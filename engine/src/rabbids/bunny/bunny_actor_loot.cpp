@@ -44,15 +44,17 @@ bool BunnyActor::lootRefresh(const core::Vec3& finishPoint, bool& finishOn) {
     loot_->basesSet(fakePlayerZombie_ ? finishPoint : object->zd_PosGet(), sight);  // 0x10098800
     BaseEnemy_Puppet* p = body();
     const bool down = p && (p->category(2) || p->category(1));
+
     // The serum callback's timed message (vt+0xE0) takes precedence.
-    const bool lootable = !alive() && !decaying_ && (!jammer_ || jammerDeathHandled_) &&
-                          down && serum_->busyValue() < 0.0f;
+    const bool lootable =
+        !alive() && !decaying_ && (!jammer_ || jammerDeathHandled_) && down && serum_->busyValue() < 0.0f;
     if (loot_trace::on()) {
         // ZD_LOOT_TRACE: a body's lootable state and what it's made of, when it changes
         const u32 key = (alive() ? 1u : 0u) | (decaying_ ? 2u : 0u) | (down ? 4u : 0u) | (lootable ? 8u : 0u) |
                         (p && p->ragdollFull() ? 16u : 0u) | (loot_->enterCallback().inUse() ? 32u : 0u);
         static std::unordered_map<const BunnyActor*, u32> last;
         auto [it, fresh] = last.try_emplace(this, ~0u);
+
         if (it->second != key) {
             it->second = key;
             const core::Vec3 at = object->zd_PosGet();
@@ -65,6 +67,7 @@ bool BunnyActor::lootRefresh(const core::Vec3& finishPoint, bool& finishOn) {
                              doctor_ ? -1 : (lootable ? 1 : 0));
         }
     }
+
     if (!doctor_) g_AIFunctionTable->MDF_ControlApplySet(loot_->modifier, lootable ? 1 : 0);
     if (lootable && !fakePlayerZombie_ && p->ragdollFull()) {
         // The corpse's point at the bone's height over the object (its m_PositionGlobal, x and y 0)
@@ -73,6 +76,7 @@ bool BunnyActor::lootRefresh(const core::Vec3& finishPoint, bool& finishOn) {
         const f32 dz = m.at(2, 3) - object->zd_PosGet().z;
         loot_->pointOffsetSet({0.0f, 0.0f, dz});  // 0x100986E0
     }
+
     finishOn = finishOn && !loot_->enterCallback().inUse();  // 0x10161CB0
     return lootable;
 }

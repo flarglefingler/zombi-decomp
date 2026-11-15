@@ -29,11 +29,13 @@ struct ReadStats {
     u64 reads = 0;
     u64 older = 0;
 };
+
 ReadStats readStats();
 
 class Modifier final : public obj::Modifier {
 public:
     Modifier(u32 fileKey, u32 objectKey, u32 sknKey, Skeleton skeleton);
+
     // Loads the .skl and the .skn it references. Throws core::LoadError.
     static std::unique_ptr<Modifier> load(const big::Library& library, u32 sklKey, u32 objectKey);
 
@@ -45,58 +47,73 @@ public:
     // The animation job's result (0xC2E3A0, waited for at the first access, 0x638D90): every
     // bone's local and owner matrix (the game's row layout, core::Mat4's storage), up to date.
     void poseSet(const std::vector<core::Mat4>& locals, const std::vector<core::Mat4>& owners);
+
     // A bone's matrix in the object's space (0x637F50, SKL_OwnerGet): the buffer at the index, the
     // owners recomputed first when +0x64 is clear (a set, or the animation's new locals, left them
     // out of date). After a flip with +0x64 kept that is the pose before the last update.
     // Unknown bones read as identity.
     core::Mat4 bone(u32 boneHash);
+
     // (tools) The bone's matrix as the skinned visuals draw it (renderOwners), not counted as a read.
     core::Mat4 boneDrawn(u32 boneHash);
+
     // SKL_OwnerSet (0x71A050): the bone's local becomes the matrix against its parent's owner
     // matrix (0x4B0A90, 0x4B0EE0), and the owners are out of date. Unknown bones are ignored.
     void boneSet(u32 boneHash, const core::Mat4& m);
+
     // SKL_OwnerTranslationGet (0x71A450): the translation of bone(). Unknown bones: zero.
     core::Vec3 boneTranslation(u32 boneHash);
+
     // SKL_OwnerTranslationSet (0x71A640): the bone's local translation becomes `t` taken into its
     // parent's owner space (0x4B0A90, 0x48D030; a root's is `t`), its rotation kept (0x71A890), and
     // the owners are out of date. Unknown bones are ignored.
     void boneTranslationSet(u32 boneHash, core::Vec3 t);
+
     // SKL_GlobalTranslationSet (0x716C50): the bone's local translation becomes the world point `t`
     // through its parent's world matrix (0x6379F0; a root's, the object's world matrix, 0xB65140)
     // inverted (0x4B0A90, 0x48D030), its rotation kept (0x71A890), and the owners out of date.
     // Unknown bones are ignored.
     void globalTranslationSet(u32 boneHash, core::Vec3 t);
+
     // [I] Whether a native set a bone (SKL_OwnerSet, SKL_OwnerTranslationSet, SKL_GlobalRotationSet,
     // SKL_GlobalTranslationSet, SKL_LocalSet): a level object's skinned visuals then draw with this
     // skeleton's pose instead of the scene's static draw (wor::Objects::renderUpdate)
     bool zd_Posed() const { return posed_; }
     void zd_PosedSet() { posed_ = true; }
+
     // SKL_GlobalRotationGet (0x715C70): the bone's world matrix (0x6379F0: its owner matrix
     // through the object's world matrix, 0x4B0EE0) with its translation the global vector
     // DAT_00DB932C ([I] zero); for an unknown bone the object's matrix ([I] the copy of its
     // transform block's +0x40, 0x476350, taken as its world matrix), translation included.
     core::Mat4 globalRotation(u32 boneHash);
+
     // SKL_GlobalRotationSet (0x715EA0): the bone's local 3x3 becomes `m` against its parent's world
     // matrix (0x6379F0; a root's, the object's world matrix, 0xB65140) inverted (0x4B0A90): the 3x3
     // of m × P⁻¹ (0x4B0EE0, copied by 0xB62580), its local translation kept, and the owners out of
     // date (+0x64 = 0; +0x65 = 1, which prepare() reads, 0x637560). Unknown bones are ignored.
     void globalRotationSet(u32 boneHash, const core::Mat4& m);
+
     // 0x7165F0: the entire matrix against the parent world matrix, including translation.
     void globalSet(u32 boneHash, const core::Mat4& m);
+
     // SKL_LocalGet (0x717460): the bone's local matrix (+0x3C; the animation job waited for,
     // 0x638D90), the identity (DAT_00DB9218) for an unknown bone.
     core::Mat4 local(u32 boneHash) const;
+
     // SKL_LocalSet (0x7189E0): the bone's local matrix, the owners out of date (+0x64 = 0; +0x65 = 1,
     // which prepare() reads, 0x637560). Unknown bones are ignored.
     void localSet(u32 boneHash, const core::Mat4& m);
+
     // Every bone's owner matrix as a read finds them (0x637F50: the buffer skl+0x4C + skl[0x48]·0xC,
     // recomputed first when +0x64 is clear).
     const std::vector<core::Mat4>& owners();
+
     // The owners the skinned visuals draw with: the buffer the last update or recompute wrote (the
     // exe's bindings hold that buffer from the hand-over, 0x63DAC0, before the flip), recomputed
     // first when +0x64 is clear. [I] The bindings' hand-over only on a state change with flag 2 isn't
     // mirrored: a skin always takes the latest pose.
     const std::vector<core::Mat4>& renderOwners();
+
     // vt+0x3C (0x637560), before the frame renders: with the locals changed (+0x65), their owners are
     // computed into the buffer at the index (0x6375E0), +0x66 set and +0x65 cleared.
     void prepare() override;
@@ -108,11 +125,13 @@ public:
     // weapon's puppet, WPN_*_PuppetFirst.obj) draws its visual with its own bones. [I] 0x71B220
     // (with +0x68: 0x71B1C0 empties a 0x408-byte block, whose readers aren't traced) isn't mirrored.
     void enterWorld() override;
+
     // vt+0x40 (0x6382C0): when its object moved (flag 2), its object's modifiers get the object's
     // world matrix, the Hips bone's world position (the object's own without a Hips) and this
     // skeleton (0x63DAC0 -> their vt+0x48, obj::Modifier::zd_SkinPlace); then, with an update run
     // (+0x66), the buffer index flips (0x6382A0) and +0x66 clears, +0x64 kept.
     void stateChange(u32 flags) override;
+
     // 0x638050: binds an object's skinned visuals to this skeleton (0x63DA50: each of the object's
     // modifiers' vt+0x44 with the bone count, the matrix buffer, the inverse bind poses (skn+0x38)
     // and the bones' hashes; obj::Modifier::zd_SkinBind).
@@ -123,6 +142,7 @@ private:
     // (+0x64 set). After the animation job, the job's own result (the exe's job writes the same
     // matrices, 0x6375E0).
     void ownersUpdate();
+
     // 0x6381C0 and the other setters: +0x64 cleared, +0x65 set
     void localsChanged();
 

@@ -31,10 +31,12 @@ bool nearestFaceAbove(const ShapeConvex& hull, V4 p, u32& face) {
     const Polytope& poly = hull.polytope();
     f32 best = std::bit_cast<f32>(0x7F7FFFFFu);
     bool found = false;
+
     for (u32 i = 0; i < poly.faceCount; i++) {
         const V4 n = V4::from(poly.faces[i].normal);
         const V4 prod = n * p;
         const f32 dist = ((prod.y + prod.x) + prod.z) - poly.faces[i].offset;
+
         if (!(0.0f < dist)) continue;
         if (dist < best) {
             best = dist;
@@ -42,6 +44,7 @@ bool nearestFaceAbove(const ShapeConvex& hull, V4 p, u32& face) {
             found = true;
         }
     }
+
     return found;
 }
 
@@ -56,6 +59,7 @@ HullFace hullFaceOf(const ShapeConvex& hull, u32 face) {
     HullFace f;
     f.plane = {pf.normal.x, pf.normal.y, pf.normal.z, pf.offset};
     for (const ClipPlane& c : hullFaceSidePlanes(hull, face, Frame{})) f.sides.push_back({c.n.x, c.n.y, c.n.z, c.d});
+
     return f;
 }
 
@@ -81,6 +85,7 @@ void contactsSphere(const Shape& target, V4 centre, f32 radius, const CastMotion
             const Vec3 e = static_cast<const ShapeBox&>(target).halfExtents;
             const V4 he{e.x, e.y, e.z, 0.0f};
             const BoxFace face = boxFace(centre, he);
+
             sphereAgainstFace(motion, centre, face.sides, face.count, boxFacePlane(face.normal, he), radius, out);
             return;
         }
@@ -90,12 +95,14 @@ void contactsSphere(const Shape& target, V4 centre, f32 radius, const CastMotion
             if (!nearestFaceAbove(hull, centre, face)) return;
             const HullFace f = hullFaceOf(hull, face);
             sphereAgainstFace(motion, centre, f.sides.data(), u32(f.sides.size()), f.plane, radius, out);
+
             return;
         }
         case Shape::TriMesh:  // 0x8C1E70
             contactsSphereMesh(static_cast<const ShapeMesh&>(target), centre, radius, motion, out);
             return;
-        default: return;  // (a heightfield, 0x8BDC90, has no shape in the data)
+        default:
+            return;  // (a heightfield, 0x8BDC90, has no shape in the data)
     }
 }
 
@@ -122,28 +129,33 @@ void contactsCapsule(const Shape& target, V4 p0, V4 p1, f32 radius, const CastMo
             const V4 he{e.x, e.y, e.z, 0.0f};
             const V4 mid = (p0 + p1) / V4::splat(2.0f);
             const BoxFace face = boxFace(mid, he);
+
             if (segmentAgainstFace(motion, p0, p1, face.sides, face.count, boxFacePlane(face.normal, he), radius, out))
                 return;
             const V4 seg[2] = {p0, p1};
             if (roundContact(gjkBoxSegment(Frame{}, he, seg, 16), 0.0f, radius, c)) out.push_back(c);
+
             return;
         }
         case Shape::Convex: {  // 0x8BB500: the nearest face above the axis' middle, the axis clipped to it;
-                               // failing that the GJK distance of the hull and the axis (0x8BC4D0, 0x8A1220)
+            // failing that the GJK distance of the hull and the axis (0x8BC4D0, 0x8A1220)
             const auto& hull = static_cast<const ShapeConvex&>(target);
             const V4 mid = (p0 + p1) / V4::splat(2.0f);
             u32 face;
+
             if (!nearestFaceAbove(hull, mid, face)) return;
             const HullFace f = hullFaceOf(hull, face);
             if (segmentAgainstFace(motion, p0, p1, f.sides.data(), u32(f.sides.size()), f.plane, radius, out)) return;
             const V4 seg[2] = {p0, p1};
             if (roundContact(gjkHullSegment(Frame{}, hull, seg, 16), 0.0f, radius, c)) out.push_back(c);
+
             return;
         }
         case Shape::TriMesh:  // 0x8C22E0
             contactsCapsuleMesh(static_cast<const ShapeMesh&>(target), p0, p1, radius, motion, out);
             return;
-        default: return;
+        default:
+            return;
     }
 }
 
@@ -164,20 +176,22 @@ void contactsBox(const Shape& target, const BoxCast& box, const CastMotion& moti
             return;
         }
         case Shape::Box: {  // 0x8BA730: the face of the target under the cast box's centre and the box's
-                            // silhouette edges against it; failing that the GJK distance of the two
-                            // (0x8BB890, 0x894C60)
+            // silhouette edges against it; failing that the GJK distance of the two
+            // (0x8BB890, 0x894C60)
             const Vec3 e = static_cast<const ShapeBox&>(target).halfExtents;
             const V4 he{e.x, e.y, e.z, 0.0f};
             const BoxFace face = boxFace(box.centre, he);
+
             if (boxAgainstFace(motion, box, face.normal, face.sides, face.count, boxFacePlane(face.normal, he), 0.0f,
                                out) != 0)
                 return;
             const gjk::BoxSide a{Frame{}, he};
             if (roundContact(gjk::distance(a, b, 16), 0.0f, 0.0f, c)) out.push_back(c);
+
             return;
         }
         case Shape::Convex: {  // 0x8BB0F0: the nearest face above the box's centre and the silhouette
-                               // edges against it; failing that the GJK distance (0x8BC010, 0x89C490)
+            // edges against it; failing that the GJK distance (0x8BC010, 0x89C490)
             const auto& hull = static_cast<const ShapeConvex&>(target);
             u32 face;
             if (!nearestFaceAbove(hull, box.centre, face)) return;
@@ -187,12 +201,14 @@ void contactsBox(const Shape& target, const BoxCast& box, const CastMotion& moti
                 return;
             const gjk::HullSide a{Frame{}, &hull};
             if (roundContact(gjk::distance(a, b, 16), 0.0f, 0.0f, c)) out.push_back(c);
+
             return;
         }
         case Shape::TriMesh:  // 0x8C1A00
             contactsBoxMesh(static_cast<const ShapeMesh&>(target), box, motion, out);
             return;
-        default: return;  // (a heightfield, 0x8BD8D0, has no shape in the data)
+        default:
+            return;  // (a heightfield, 0x8BD8D0, has no shape in the data)
     }
 }
 

@@ -26,6 +26,7 @@ namespace render {
 // A skinned draw's vertex slots (include/OpGeom.h kSkinBlendBuffer, kSkinPaletteBuffer)
 constexpr NSUInteger kSkinBlendSlot = 5, kSkinPaletteSlot = 6;
 constexpr u32 kSkinVertexSlots = (1u << kSkinBlendSlot) | (1u << kSkinPaletteSlot);
+
 // The frame's light list, which the SplashRabbids draws' vertex shaders read (constant GpuLight* [[buffer(3)]])
 constexpr NSUInteger kLightsSlot = 3;
 
@@ -58,6 +59,7 @@ private:
     id<MTLDepthStencilState> depthStencil_ = nil;
     MTLCullMode cullMode_ = MTLCullModeNone;
     u32 stencilReference_ = 0;
+
     // Which slots hold a known value (a slot set to nil is known)
     bool pipelineKnown_ = false, depthStencilKnown_ = false, cullKnown_ = false, stencilKnown_ = false;
     u32 textureKnown_ = 0, samplerKnown_ = 0, bufferKnown_ = 0;

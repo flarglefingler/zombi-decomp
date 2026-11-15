@@ -24,6 +24,7 @@ void unlink(std::vector<OverlapRecord*>& ring, OverlapRecord* r) {
         ring.pop_back();
         return;
     }
+
     ring.erase(it);
 }
 

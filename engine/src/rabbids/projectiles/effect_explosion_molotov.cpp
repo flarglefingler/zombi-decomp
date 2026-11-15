@@ -27,8 +27,8 @@ void Effect_Explosion::state7Enter() {
         if (PlayerManager* pm = PlayerManager::instance())
             if (zd_Player* player = pm->slot(0); player && player->actor) {
                 const core::Vec3 d = player->actor->object->zd_PosGet() - pos;
-                sounds_.play(oneShots_, d.y * d.y + d.x * d.x + d.z * d.z <= 81.0f ? 10 : 11, object,
-                             0, false, i64(0xFFFFFFFFu), -1, -1, 0);
+                sounds_.play(oneShots_, d.y * d.y + d.x * d.x + d.z * d.z <= 81.0f ? 10 : 11, object, 0, false,
+                             i64(0xFFFFFFFFu), -1, -1, 0);
             }
         if (!(std::fabs(offset_.x) > 1e-7f || std::fabs(offset_.y) > 1e-7f || std::fabs(offset_.z) > 1e-7f))
             n = object->zd_SightGet();
@@ -43,7 +43,11 @@ void Effect_Explosion::state7Enter() {
         falling_ = spawn(vfxFalling_);
         glass_ = spawn(vfxExploGlasse_);
         auto& phys = *g_physics_Interface;
-        struct Query { physics::zd_Ray* ray; physics::zd_QueryParams* params; physics::zd_Result* result; } q[2];
+        struct Query {
+            physics::zd_Ray* ray;
+            physics::zd_QueryParams* params;
+            physics::zd_Result* result;
+        } q[2];
         const core::Vec3 from[2] = {pos + n * 0.25f, pos + core::Vec3{0, 0, 0.1f}};
         const core::Vec3 delta[2] = {(n * 1.75f + n) * -1.0f, {0, 0, -20}};
         for (int i = 0; i < 2; ++i) {
@@ -55,16 +59,21 @@ void Effect_Explosion::state7Enter() {
             q[i].params->zd_Commit();
             q[i].result = phys.zd_CastRayWorld(2, phys.zd_WorldGet(0), q[i].ray, 1, q[i].params);
         }
+
         phys.zd_QueriesRun(2);
-        const physics::zd_CastHit* wall = q[0].result && q[0].result->zd_CountGet() ? q[0].result->zd_HitGet(0) : nullptr;
+        const physics::zd_CastHit* wall =
+            q[0].result && q[0].result->zd_CountGet() ? q[0].result->zd_HitGet(0) : nullptr;
         const core::Vec3 sight = wall ? wall->normal : n * -1.0f;
+
         if (zd_OBJ* falling = ai.SCR_ObjRefResolve(falling_)) {
             core::Vec3 banking = falling->zd_BankingGet();
             falling->zd_SightBankingSet(&sight, &banking);
             banking = falling->zd_BankingGet();
             if (zd_OBJ* glass = ai.SCR_ObjRefResolve(glass_)) glass->zd_SightBankingSet(&sight, &banking);
         }
-        const physics::zd_CastHit* floor = q[1].result && q[1].result->zd_CountGet() ? q[1].result->zd_HitGet(0) : nullptr;
+
+        const physics::zd_CastHit* floor =
+            q[1].result && q[1].result->zd_CountGet() ? q[1].result->zd_HitGet(0) : nullptr;
         fallTo_ = floor ? floor->position : pos;
         fallDelta_ = fallFrom_ - fallTo_;
         for (auto& query : q) {
@@ -73,6 +82,7 @@ void Effect_Explosion::state7Enter() {
             phys.zd_QueryParamsRelease(query.params);
         }
     }
+
     waitElapsed_ = 0;
     wait_ *= std::sqrt(fallDelta_.x * fallDelta_.x + fallDelta_.y * fallDelta_.y + fallDelta_.z * fallDelta_.z);
 }
@@ -84,7 +94,8 @@ void Effect_Explosion::state7Update(f32 dt) {
     const auto& ai = *g_AIFunctionTable;
     zd_OBJ* falling = ai.SCR_ObjRefResolve(falling_);
     if (waitElapsed_ < wait_) {
-        if (falling && wait_ > 0 && (std::fabs(fallDelta_.x) > 1e-7f || std::fabs(fallDelta_.y) > 1e-7f || std::fabs(fallDelta_.z) > 1e-7f)) {
+        if (falling && wait_ > 0 &&
+            (std::fabs(fallDelta_.x) > 1e-7f || std::fabs(fallDelta_.y) > 1e-7f || std::fabs(fallDelta_.z) > 1e-7f)) {
             const f32 t = std::clamp(waitElapsed_ / wait_, 0.0f, 1.0f);
             const core::Vec3 p = (fallTo_ - fallFrom_) * t + fallFrom_;
             falling->zd_PosSet(&p);
@@ -94,12 +105,16 @@ void Effect_Explosion::state7Update(f32 dt) {
         if (falling) {
             const core::Vec3 p = falling->zd_PosGet();
             object->zd_PosSet(&p);
-            if (auto* fx = instanceOf<SFX_ParticuleAutoDestroy>(falling)) fx->canBeDestroyedSet(true, true);
-            else ai.OBJ_DestroyRequest(falling);
+            if (auto* fx = instanceOf<SFX_ParticuleAutoDestroy>(falling))
+                fx->canBeDestroyedSet(true, true);
+            else
+                ai.OBJ_DestroyRequest(falling);
             fallTo_ = fallFrom_ = {};
         }
+
         machine_.post(7);
     }
+
     waitElapsed_ += dt;
 }
 

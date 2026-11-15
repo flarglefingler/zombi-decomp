@@ -26,6 +26,7 @@ void zd_BehaviourHitReactionRagdoll::enter(bool resumed) {
     enemy->categorySet(2);              // vt+0x120
     enemy->ragdollUsedSet(true);        // +0x284 = 1
     enemy->ragdollCommand(0x35, 0.0f);  // 0x10276080
+
     // The paf's first record's body (its kind's MOTION component, its part's body) pushed through
     // its centre (vt+0x30, a shot's, woken) by the paf's impulse along its direction, whose z
     // between −0.9 and 0 is taken as 0
@@ -41,6 +42,7 @@ void zd_BehaviourHitReactionRagdoll::enter(bool resumed) {
     const f32 k = 1.0f / std::sqrt(y * y + x * x + z * z);
     const f32 j = paf_.impulse;
     const core::Vec3 impulse{j * (k * x), j * (k * y), j * (k * z)};
+
     body->zd_ImpulseApply(&impulse, true, true);
 }
 
@@ -54,6 +56,7 @@ i32 zd_BehaviourHitReactionRagdoll::update(f32 dt, bool abort) {
     const Puppet* p = owner_->enemyPuppet();
     const bool rests = p && p->atRest();  // vt+0xB4 (0x1008D780)
     if ((!p || !rests || restTime_ != 0.0f) && maxTime_ != 0.0f) return kRunning;
+
     return kDone;
 }
 

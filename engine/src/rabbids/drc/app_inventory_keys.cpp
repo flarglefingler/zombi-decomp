@@ -53,6 +53,7 @@ std::string firstCharacters(const std::string& text, size_t n) {
         at++;
         while (at < text.size() && (u8(text[at]) & 0xC0) == 0x80) at++;
     }
+
     return text.substr(0, at);
 }
 
@@ -68,11 +69,13 @@ std::string formatStatistics(const std::string& format, const std::array<std::st
             out += format[i];
             continue;
         }
+
         if (i + 1 < format.size() && format[i + 1] == '%') {
             out += '%';
             i++;
             continue;
         }
+
         size_t j = i + 1;
         bool left = false;
         while (j < format.size() && std::strchr("-+ #0", format[j])) left |= format[j++] == '-';
@@ -81,10 +84,12 @@ std::string formatStatistics(const std::string& format, const std::array<std::st
         while (j < format.size() && std::strchr("lhL", format[j])) j++;
         const bool text = j < format.size() && (format[j] == 's' || format[j] == 'S') && next < texts.size();
         std::string arg = text ? texts[next++] : std::string();
-        if (arg.size() < width) arg = left ? arg + std::string(width - arg.size(), ' ') : std::string(width - arg.size(), ' ') + arg;
+        if (arg.size() < width)
+            arg = left ? arg + std::string(width - arg.size(), ' ') : std::string(width - arg.size(), ' ') + arg;
         out += arg;
         i = j;
     }
+
     return firstCharacters(out, 0xFF);
 }
 
@@ -95,6 +100,7 @@ void AppInventory::screenKeys() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     PlayerManager* in = controller_;
     core::Vec3 stick{};  // DAT_1039A3B0: (0, 0, 0)
+
     // (0x101F89A0: a loot container of type 6 (+0x9C8): the looting's)
     if (!inventory_ && player_ && player_->actor) inventory_ = player_->actor->inventory();  // +0x90C
     if (on_) {
@@ -116,6 +122,7 @@ void AppInventory::screenKeys() {
                 } else if (stick.y < -0.7f && selection_ % 2 == 0) {
                     to = selection_ + 1;
                 }
+
                 if (nbSlot_ <= to) to -= 2;
                 if (to < 0) to += 2;
                 if (to != selection_) {
@@ -123,6 +130,7 @@ void AppInventory::screenKeys() {
                     selection_ = to;
                 }
             }
+
             // A quick slot's old icon cleared once its blink is over ("10")
             if (quickBlink_ != -1) {
                 const f32 left = quickBlinkTimer_ - ai.TIME_GetDT();
@@ -133,6 +141,7 @@ void AppInventory::screenKeys() {
                     quickBlink_ = -1;
                 }
             }
+
             // The quick slots' keys, for a weapon or a medicine: 1 and 2 (0x115, 0x116) make the
             // selection quick slot 1 / 2 (no other quick slot keeps it), the slot they held
             // blinking for 0.35 s; 3 and 4 (0x117, 0x118) make it quick slot 3 / 4 and give a
@@ -144,6 +153,7 @@ void AppInventory::screenKeys() {
                     for (i32& h : hotkeys_)
                         if (h == selection_) h = -1;
                 };
+
                 for (i32 k = 0; k < 4; k++) {
                     if (!in || !in->menuPressed(0x115 + u32(k))) continue;
                     unique();
@@ -156,11 +166,14 @@ void AppInventory::screenKeys() {
                         hotkeys_[k - 2] = quickBlink_;
                         quickBlink_ = -1;
                     }
+
                     hotkeys_[k] = selection_;
                 }
             }
+
             // R: the selected item dropped
             if (slots_[size_t(selection_)].type != -1 && in && in->menuPressed(0x101)) drop();
+
             // E (0x103), not looting: a weapon taken out (forced), a medicine taken below full
             // health; the drag ended for anything else
             if (!looting_ && in && in->menuPressed(0x103)) {
@@ -178,13 +191,16 @@ void AppInventory::screenKeys() {
         } else {
             lootKeys(stick);  // the loot list's side
         }
+
         itemInfoSend();
+
         // Looting: T (0x106) switches the side (+0x9C5), the drag ended (0x101F9400), the notice 3
         if (looting_ && in && in->menuPressed(0x106)) {
             dragCancel();
             lootRight_ = !lootRight_;
             notice(3);  // 0x101CF150
         }
+
         // The scrolling, with the stick past 0.8: the columns shown follow the selection's (7 of
         // them), the scroll bar's ratio past 14 slots (its frame 1..100), the slots' offset
         if (0.8f < std::sqrt(stick.y * stick.y + stick.x * stick.x + stick.z * stick.z)) {
@@ -195,10 +211,12 @@ void AppInventory::screenKeys() {
                     columnLast_ = column;
                     columnFirst_ = column - 6;
                 }
+
                 if (column < columnFirst_) {
                     columnLast_ = column + 6;
                     columnFirst_ = column;
                 }
+
                 first = columnFirst_;
             } else {
                 const i32 column = lootSelection_ / 2;
@@ -206,25 +224,31 @@ void AppInventory::screenKeys() {
                     lootColumnLast_ = column;
                     lootColumnFirst_ = column - 6;
                 }
+
                 if (column < lootColumnFirst_) {
                     lootColumnLast_ = column + 6;
                     lootColumnFirst_ = column;
                 }
+
                 first = lootColumnFirst_;
             }
+
             const f32 size = dragSize_;  // +0x9E4
             f32* ratio = nullptr;
             const bool lootBar = looting_ && lootRight_ && 15 <= lootCount_;
+
             if (lootBar) {
                 ratio = &lootScrollRatio_;
                 *ratio = f32((f64(lootColumnLast_) - 6.0) / (f64(lootCount_ / 2 - 1 + lootCount_ % 2) - 6.0));
             }
+
             if ((!looting_ || !lootRight_) && 14 < nbSlot_) {
                 ratio = &scrollRatio_;
                 *ratio = f32((f64(columnLast_) - 6.0) / (f64(nbSlot_ / 2 - 1 + nbSlot_ % 2) - 6.0));
             } else if (!lootBar) {
                 ratio = nullptr;
             }
+
             if (!ratio) {
                 scrolling_ = false;
             } else {
@@ -235,11 +259,13 @@ void AppInventory::screenKeys() {
                         scrollbar_->flagsSet((scrollbar_->flags() & ~4u) | 8u);
                     }
                 }
+
                 scrolling_ = true;
                 xOffset_ = f32((f64(size) * 0.92 * f64(first)) / 684.0);
             }
         }
     }
+
     // The game's quick-slot keys (11..14: 1..4 in set 0, the first pressed): its slot used, forced
     if (!in) return;
     for (i32 k = 0; k < 4; k++) {
@@ -256,21 +282,26 @@ void AppInventory::drop() {
     Slot& s = slots_[size_t(selection_)];
     const i32 type = s.type;
     bool droppable = false;
+
     if (!questItem(type)) {
         if (type < 7)
             droppable = type != 6 && type != 1;   // not the bat or the pistol
         else
             droppable = u32(type - 0x1F6) > 1;    // not a torch
+
         // (the versus modes' bit 6 aside: not a letter of Dee, 0x218, nor a map piece 0x259..0x266)
         droppable = droppable && type != 0x218 && (type < 0x259 || 0x266 < type) && equipped_ != selection_;
     }
+
     if (!droppable) {
         notice(6);  // 0x101CF150
         return;
     }
+
     // The playable actor's 0x100DEA90(type, the slot's count, −1): its pickup put on the ground
     // (docs/gameplay/inventory.md 7.3)
     if (PlayableActor* a = player_ ? player_->actor : nullptr) a->itemDrop(type, s.count, -1);
+
     // None left (0x101F6E30): its instance forgotten (the instances' entry of 0x1024A360's index:
     // [I] without one the DLL writes -1 before the array, not reproduced)
     if (countOf(type) < 1 && inventory_) inventory_->forget(type);
@@ -281,6 +312,7 @@ void AppInventory::drop() {
         hotkeys_[i] = -1;
         hotkeyTypes_[i] = -1;
         hotkeyCounts_[i] = 0;
+
         break;
     }
 }
@@ -298,8 +330,8 @@ void AppInventory::lootKeys(core::Vec3& stick) {
     if (lootCount_ <= 0) return;
     AI_InteractiveObjectCallback* c = lootContainer();  // 0x101F6CA0
     const bool chest = c && c->lootType() == 6;          // 0x101F89A0
-    if (in && in->menuStick(&stick) &&
-        0.8f < std::sqrt(stick.y * stick.y + stick.x * stick.x + stick.z * stick.z) && 20.0f < lootSelectTimer_) {
+    if (in && in->menuStick(&stick) && 0.8f < std::sqrt(stick.y * stick.y + stick.x * stick.x + stick.z * stick.z) &&
+        20.0f < lootSelectTimer_) {
         i32 to = lootSelection_;
         if (0.7f < stick.x) {
             to = lootSelection_ + 2;
@@ -310,6 +342,7 @@ void AppInventory::lootKeys(core::Vec3& stick) {
         } else if (stick.y < -0.7f && lootSelection_ % 2 == 0) {
             to = lootSelection_ + 1;
         }
+
         if (lootCount_ <= to) to -= 2;
         if (to < 0) to += 2;
         if (0 <= to && to < 32 && (chest || loot_[size_t(to)].type != -1) && to != lootSelection_) {
@@ -317,6 +350,7 @@ void AppInventory::lootKeys(core::Vec3& stick) {
             lootSelection_ = to;
         }
     }
+
     if (lootSelection_ < 0 || 32 <= lootSelection_) return;
     const Slot e = loot_[size_t(lootSelection_)];
     if (e.type == -1 || !in || !in->menuPressed(0x103)) return;
@@ -324,6 +358,7 @@ void AppInventory::lootKeys(core::Vec3& stick) {
         notice(6);
         return;
     }
+
     const i32 placed = add(e.type, core::Mat4::identity(), e.count, e.countMax);  // 0x101F3720
     if (inventory_) inventory_->itemInstance(e.type, true);                      // 0x10249EC0(type, 1)
     dragCancel();
@@ -332,11 +367,13 @@ void AppInventory::lootKeys(core::Vec3& stick) {
         if (placed < e.count) c->add(e.type, e.count - placed);  // vt+0x54
         notice(0x2A);
     }
+
     loot_[size_t(lootSelection_)] = Slot{-1, 0, 0};  // 0x101F6450
     if (lootCount_ / 2 == lootColumnLast_ && lootCount_ % 2 == 1) {
         lootColumnLast_--;
         if (0 < lootColumnFirst_) lootColumnFirst_--;
     }
+
     if (--lootSelection_ < 0) lootSelection_ = 0;
 }
 
@@ -363,6 +400,7 @@ void AppInventory::chestPut() {
         s = Slot{};
         notice(0x2B);
     }
+
     hotkeyClear(selection_);
 }
 
@@ -373,24 +411,29 @@ void AppInventory::itemInfoSend() {
     const bool loot = looting_ && lootRight_ && 0 <= lootSelection_ && lootSelection_ < 32;
     const i32 type = loot ? loot_[size_t(lootSelection_)].type : slots_[size_t(selection_)].type;
     i32 title = -1, description = -1;
+
     for (const zd_Oasis& o : oasis_) {
         if (o.item != type) continue;
         title = o.title;
         description = o.description;
         break;
     }
+
     const i32 icon = zd_HudBagItem::iconRank(type);
     const std::string titleText = StringStruct::textOf(object, 1, title, 0);
     const std::string descriptionText = StringStruct::textOf(object, 1, description, 0);
+
     // 0x101F5F60: displayItemInfoEvent("1", icon, title, description, a, b, "PLACEHOLDER EXTRA")
     auto send = [](i32 iconRank, const std::string& t, const std::string& d, i32 a, i32 b) {
-        event("displayItemInfoEvent", {"1", std::to_string(iconRank), t, d, std::to_string(a), std::to_string(b),
-                                       "PLACEHOLDER EXTRA"});
+        event("displayItemInfoEvent",
+              {"1", std::to_string(iconRank), t, d, std::to_string(a), std::to_string(b), "PLACEHOLDER EXTRA"});
     };
+
     if (title == -1) {
         send(0, "PLACEHOLDER TITLE", "PLACEHOLDER DESCRIPTION", 0, 0);
         return;
     }
+
     // A weapon's (its template's pickup's item instance has a weapon, 0x1024A530 → 0x100D9000 →
     // 0x10169600 → 0x100D9140): its description formatted with its statistics' texts (0x10054750,
     // 0x10054950, 0x10054E40, 0x10054630, each kept to 7 characters), 4 and 0x4D; another item's
@@ -400,8 +443,10 @@ void AppInventory::itemInfoSend() {
         send(icon, titleText, descriptionText, 0xB, 0x21);
         return;
     }
-    const std::array<std::string, 4> texts = {firstCharacters(stats.firePowerText(), 7), firstCharacters(stats.firingSpeedText(), 7),
-                                              firstCharacters(stats.precisionText(), 7), firstCharacters(stats.capacityText(), 7)};
+
+    const std::array<std::string, 4> texts = {
+        firstCharacters(stats.firePowerText(), 7), firstCharacters(stats.firingSpeedText(), 7),
+        firstCharacters(stats.precisionText(), 7), firstCharacters(stats.capacityText(), 7)};
     send(icon, titleText, formatStatistics(descriptionText, texts), 4, 0x4D);
 }
 

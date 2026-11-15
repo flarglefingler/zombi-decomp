@@ -17,7 +17,11 @@ namespace snd {
 class SlibAi final : public slib::ai {
 public:
     // The sound system; null (no sound: the headless mode without --sound, screenshots) plays nothing.
-    void setSystem(System* system) { system_ = system; if (system_) system_->mixer().setMasterGain(outputMuted_ ? 0.0f : outputGain_); }
+    void setSystem(System* system) {
+        system_ = system;
+        if (system_) system_->mixer().setMasterGain(outputMuted_ ? 0.0f : outputGain_);
+    }
+
     System* system() const { return system_; }
 
     // --- slib::ai ---
@@ -29,13 +33,21 @@ public:
     void zd_InstancePause(i32 instance) override;                                        // 0xC32950
     void zd_InstanceResume(i32 instance) override;                                       // 0xC32A10
     void zd_InstanceParamSet(i32 instance, u32 id, f32 value) override;                  // 0xC32B90
-    void zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32 orientation, i32 mode) override;  // 0xC32AF0
+
+    // 0xC32AF0
+    void zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32 orientation, i32 mode) override;
     void zd_InstancePosSet(i32 instance, const core::Vec3* position) override;           // 0xC32C10
     const zd_SLIB_Sound* zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) override;    // 0xC33180
-    const zd_SNK_Bank* zd_BankMerge(const zd_SNK_Bank* target, const zd_SNK_Bank* source, u32 flags) override;  // 0xC33120
+
+    // 0xC33120
+    const zd_SNK_Bank* zd_BankMerge(const zd_SNK_Bank* target, const zd_SNK_Bank* source, u32 flags) override;
+
     // The listeners' objects and positions, kept. [I] What SLib makes of them isn't mirrored: the
     // host's listener is view 0's camera (docs/deviations.md T82)
-    bool zd_SoundSignalTest(u32 trackMask, i32 id) override { return system_ && system_->signalTest(trackMask, u32(id)); }  // 0xC32380
+    bool zd_SoundSignalTest(u32 trackMask, i32 id) override {
+        return system_ && system_->signalTest(trackMask, u32(id));
+    }  // 0xC32380
+
     void zd_ListenerPositionSet(u32 listener, const core::Vec3* position) override;     // 0xC333E0
     void zd_ListenerObjectSet(u32 listener, zd_OBJ* object) override;                   // 0xC333C0
     void zd_EnvironmentListenerSet(zd_OBJ* object) override { environmentListener_ = object; }  // 0xC337B0
@@ -44,6 +56,7 @@ public:
         outputMuted_ = mute;
         if (system_) system_->mixer().setMasterGain(outputMuted_ ? 0.0f : outputGain_);
     }
+
     void zd_OutputVolumeSet(f32 linear) override {
         outputGain_ = std::clamp(linear, 0.0f, 1.0f);
         if (system_) system_->mixer().setMasterGain(outputMuted_ ? 0.0f : outputGain_);
@@ -67,6 +80,7 @@ public:
 
 private:
     System* system_ = nullptr;
+
     // The merged banks (zd_BankMerge), which the kits that took them point at: kept as long as the interface
     std::vector<std::unique_ptr<Bank>> mergedBanks_;
     f32 outputGain_ = 1.0f;
@@ -76,8 +90,10 @@ private:
         core::Vec3 position{};
         bool positionFixed = false;
     };
+
     zd_Listener listeners_[16];
     zd_OBJ* environmentListener_ = nullptr;
+
     // The instances following an object, by the object's reference: [I] one destroyed (an
     // explosion's zone, a zombie taken away) leaves its sounds where it last was
     struct Following {
@@ -85,6 +101,7 @@ private:
         zd_OBJRef* object;
         u32 bone;  // the bone its position follows (0xFF: the object), 0x5D5700's +0x90
     };
+
     std::vector<Following> following_;
     std::vector<System::InstanceId> started_;
 };

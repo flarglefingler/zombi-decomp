@@ -12,6 +12,7 @@ bool ActorManager::add(u16 id, const void* owner, const core::Mat4& frame) {
         LOG_WARN("Actor already registered : %d", id);
         return false;
     }
+
     revision_++;
     return true;
 }

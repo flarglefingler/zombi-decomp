@@ -40,10 +40,13 @@ std::vector<Case> read(const std::string& path) {
                 after = true;
                 continue;
             }
+
             (after ? c.out : c.in).push_back(u32(std::stoul(word, nullptr, 16)));
         }
+
         cases.push_back(std::move(c));
     }
+
     return cases;
 }
 
@@ -54,6 +57,7 @@ core::Mat4 frameOf(const u32* bits) {
     for (int row = 0; row < 3; row++)
         for (int i = 0; i < 3; i++) m.m[row * 4 + i] = f(bits[row * 3 + i]);
     for (int i = 0; i < 3; i++) m.m[12 + i] = f(bits[9 + i]);
+
     return m;
 }
 
@@ -83,9 +87,10 @@ struct Tally {
             if (bad++ < 5) std::printf("aim-snap %s differs by %.2e: %s\n", name, worstOfCase, what.c_str());
         }
     }
+
     void print() const {
-        std::printf("aim-snap %s: %zu cases, %zu bit-identical, %zu outside tolerance, worst %.0e\n", name, cases, exact,
-                    bad, worst > 0 ? std::pow(10.0, std::ceil(std::log10(worst))) : 0.0);
+        std::printf("aim-snap %s: %zu cases, %zu bit-identical, %zu outside tolerance, worst %.0e\n", name, cases,
+                    exact, bad, worst > 0 ? std::pow(10.0, std::ceil(std::log10(worst))) : 0.0);
     }
 };
 
@@ -97,6 +102,7 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
         std::fprintf(stderr, "--check-aim-snap: no cases in %s\n", goldenFile.c_str());
         return 2;
     }
+
     Tally to2D{"CAM_View3Dto2D"}, to3D{"CAM_View2Dto3D"}, snap{"snap vector"};
     for (const Case& c : cases) {
         if (c.kind == "V3" || c.kind == "V2") {
@@ -108,11 +114,16 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
             (c.kind == "V3" ? cam::CAM_View3Dto2D : cam::CAM_View2Dto3D)(0, &in, &out);
             const f32 got[3] = {out.x, out.y, out.z};
             f64 worst = 0;
+
             // A world point is the eye plus terms as large as the screen point's distance: a unit in the last place of
             // the scale (the tangent) is that much of the eye's size
-            const f64 floor = c.kind == "V2" ? 1.0 + std::max({std::fabs(f(c.in[10])), std::fabs(f(c.in[11])),
-                                                                std::fabs(f(c.in[12]))}) : 1.0;
+            const f64 floor =
+                c.kind == "V2"
+                    ? 1.0 + std::max({std::fabs(f(c.in[10])), std::fabs(f(c.in[11])), std::fabs(f(c.in[12]))})
+                    : 1.0;
+
             for (int i = 0; i < 3; i++) worst = std::max(worst, error(got[i], f(c.out[i]), floor));
+
             // The 2^31 an off-screen point gets is the same number in both
             char what[200];
             std::snprintf(what, sizeof what, "%s got %g %g %g want %g %g %g (focal %g)", c.kind.c_str(), got[0], got[1],
@@ -135,21 +146,26 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
                 a.boneFactor[k] = f(b[1]);
                 a.bonePosition[k] = {f(b[2]), f(b[3]), f(b[4])};
             }
+
             f32 out[2];
             session.aimSnapVector(a, out);
+
             // Angles, within 1e-5 rad of each other (absolute: the pitch is 0 for a case that didn't clamp)
             f64 worst = 0;
             for (int i = 0; i < 2; i++) {
                 const f32 want = f(c.out[i]);
                 if (std::isnan(out[i]) && std::isnan(want)) continue;
-                worst = std::max(worst, std::isfinite(out[i]) && std::isfinite(want) ? f64(std::fabs(out[i] - want)) : 1e30);
+                worst = std::max(worst,
+                                 std::isfinite(out[i]) && std::isfinite(want) ? f64(std::fabs(out[i] - want)) : 1e30);
             }
+
             char what[200];
             std::snprintf(what, sizeof what, "got %g %g want %g %g (point %g %g, case line %zu)", out[0], out[1],
                           f(c.out[0]), f(c.out[1]), a.point[0], a.point[1], size_t(&c - cases.data()) + 1);
             snap.add(worst, 1e-5, what);
         }
     }
+
     to2D.print();
     to3D.print();
     snap.print();

@@ -32,6 +32,7 @@ core::Vec3 groundSnap(core::Vec3 p) {
     physics::Interface& physics = *g_physics_Interface;
     physics::zd_QueryParams* params = physics.zd_QueryParamsNew();  // vt+0xF4
     physics::zd_Ray* ray = physics.zd_RayNew();                     // vt+0xBC
+
     ray->zd_Set(&origin, &delta);                                   // vt+8
     params->zd_QueryMaskSet(2, 0);
     physics::zd_World* world = physics.zd_WorldGet(0);  // vt+0x1C
@@ -45,6 +46,7 @@ core::Vec3 groundSnap(core::Vec3 p) {
     if (result) physics.zd_ResultRelease(result);  // vt+0xB8
     physics.zd_QueryParamsRelease(params);         // vt+0xF8
     physics.zd_RayRelease(ray);                    // vt+0xC0
+
     return out;
 }
 
@@ -71,6 +73,7 @@ Crossable_Gen::Crossable_Gen(const reflx::View& values) {
     crossOverHorizon_ = t.b("m_NavLink_CrossOverHorizon");
     invertDirection_ = t.b("m_NavLink_InvertDirection");
     enable_ = t.b("m_NavLink_Enable");
+
     // 0x1014B6E0: the descriptor's type 1, nothing built; the client id from the navigation
     desc_.type = 1;
     if (g_navigation_Interface) clientId_ = g_navigation_Interface->zd_LinkIdNext();  // vt+0x34
@@ -119,6 +122,7 @@ void Crossable_Gen::build() {
         dir = placedSight_;
     else
         dir = crossOverHorizon_ ? object->zd_SightGet() : object->zd_XAxisGet();  // vt+0x2C / vt+0x24
+
     // h: the direction × m_NavLink_Distance, or the direction itself unless the distance may be
     // edited or the link is on the sound layer (7)
     core::Vec3 h{dir.x * distance_, dir.y * distance_, dir.z * distance_};
@@ -131,6 +135,7 @@ void Crossable_Gen::build() {
         a = groundSnap({h.x + p.x, h.y + p.y, h.z + p.z});
         b = groundSnap({p.x - h.x, p.y - h.y, p.z - h.z});
     }
+
     desc_.type = u32(type_);                    // +0x6C
     desc_.uniDirectional = uniDirectional_;     // +0x70
     desc_.layer = layer_;                       // +0x74
@@ -145,6 +150,7 @@ void Crossable_Gen::build() {
     built_ = true;
     g_navigation_Interface->zd_LinkEnable(clientId_, enable_);  // vt+0x20
     registry()[clientId_] = this;
+
     // 0x1014BAA0: each NET node whose object has custom bit 1 (all nodes if fewer than 3) goes
     // on the nearer end's list, preserving rank order.
     if (net_) {
@@ -183,13 +189,15 @@ std::vector<zd_OBJ*> Crossable_Gen::nodePath(core::Vec3 start, core::Vec3 destin
     if (sideStart == sideEnd) return {};
     i32 ranks[100]{};
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const i64 n = ai.NET_ShortPathDijkstra(net_, ranks, 100, 0, netEndRanks_[sideStart].front(),
-                                             netEndRanks_[sideEnd].front());
+    const i64 n =
+        ai.NET_ShortPathDijkstra(net_, ranks, 100, 0, netEndRanks_[sideStart].front(), netEndRanks_[sideEnd].front());
+
     if (n <= 0 || n > 100) return {};
     std::vector<zd_OBJ*> objects;
     objects.reserve(size_t(n));
     for (i64 i = n; i-- > 0;)
         if (zd_OBJ* object = ai.NET_NodeGetObj(net_, ranks[i])) objects.push_back(object);
+
     return objects;
 }
 

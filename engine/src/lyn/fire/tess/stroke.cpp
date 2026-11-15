@@ -32,6 +32,7 @@ bool bendsEnough(const Segment& s) {
     const Point2 mid{(s.x0 + s.x1) >> 1, (s.y0 + s.y1) >> 1};
     const i32 d = octagonDistance({s.cx, s.cy}, mid);
     if (d < 7) return false;
+
     return octagonDistance({s.x0, s.y0}, {s.x1, s.y1}) < d * 2;
 }
 
@@ -43,6 +44,7 @@ void halve(const Segment& s, Segment& first, Segment& second) {
     const i32 ay = (s.y0 + s.cy) >> 1;
     const i32 mx = (bx + ax) >> 1;
     const i32 my = (by + ay) >> 1;
+
     first = {s.x0, s.y0, ax, ay, mx, my, s.straight};
     second = {mx, my, bx, by, s.x1, s.y1, s.straight};
 }
@@ -61,9 +63,11 @@ Segment offsetCurve(const Segment& s, const Point2& a, const Point2& b) {
         else
             ratio = fixDiv(offsetChord, chord);
     }
+
     const Point2 startTangent{s.cx - s.x0, s.cy - s.y0};
     const Point2 endTangent{s.cx - s.x1, s.cy - s.y1};
     Point2 control;
+
     if (octagonLength(startTangent.x, startTangent.y) > octagonLength(endTangent.x, endTangent.y)) {
         const Point2 t = scaleBy(startTangent, ratio);
         control = {a.x + t.x, a.y + t.y};
@@ -71,6 +75,7 @@ Segment offsetCurve(const Segment& s, const Point2& a, const Point2& b) {
         const Point2 t = scaleBy(endTangent, ratio);
         control = {b.x + t.x, b.y + t.y};
     }
+
     return {a.x, a.y, control.x, control.y, b.x, b.y, false};
 }
 
@@ -97,6 +102,7 @@ public:
             offset(s);
         } else {
             coverage().strokeLines++;
+
             // a line straight along a row or a column, of 4 or 12 units (a pixel, three) snapped to
             // the centres of the pixels, of 8 to their edges
             Segment h = s;
@@ -117,9 +123,11 @@ public:
                     h.y1 = h.y0;
                 }
             }
+
             if (h.x0 != s.x0 || h.y0 != s.y0) coverage().strokeHinted++;
             offset(h);
         }
+
         last_ = {s.x1, s.y1};
     }
 
@@ -135,8 +143,10 @@ public:
                 join(bottom, top, last_);
                 join(top, bottom, last_);
             }
+
             return;
         }
+
         if (absWrap(startPoint_.x - endPoint_.x) < 1 && absWrap(startPoint_.y - endPoint_.y) < 1) {
             coverage().pathsClosed++;
             join(firstLeft_, lastLeft_, endPoint_);
@@ -146,6 +156,7 @@ public:
             join(firstLeft_, firstRight_, startPoint_);
             join(lastRight_, lastLeft_, endPoint_);
         }
+
         started_ = false;
     }
 
@@ -161,8 +172,10 @@ private:
                 halve(top, first, second);
                 stack.back() = second;
                 stack.push_back(first);
+
                 continue;
             }
+
             stack.pop_back();
             emit(top);
         }
@@ -179,6 +192,7 @@ private:
             if (v1.x == 0 && v1.y == 0) v1 = {s.y1 - s.y0, s.x0 - s.x1};
             scaleToLength(v1, half);
         }
+
         const Point2 leftStart{v0.x + s.x0, v0.y + s.y0}, rightStart{s.x0 - v0.x, s.y0 - v0.y};
         const Point2 leftEnd{v1.x + s.x1, v1.y + s.y1}, rightEnd{s.x1 - v1.x, s.y1 - v1.y};
         if (!s.straight) {
@@ -191,6 +205,7 @@ private:
             sink_.add(line(leftEnd, leftStart));
             sink_.add(line(rightStart, rightEnd));
         }
+
         if (!started_) {
             firstLeft_ = leftStart;
             startPoint_ = {s.x0, s.y0};
@@ -200,6 +215,7 @@ private:
             join(leftStart, lastLeft_, endPoint_);
             join(lastRight_, rightStart, endPoint_);
         }
+
         lastLeft_ = leftEnd;
         endPoint_ = {s.x1, s.y1};
         lastRight_ = rightEnd;
@@ -214,6 +230,7 @@ private:
             sink_.add(line(a, b));
             return;
         }
+
         i32 angleA = angleOf(a, centre);
         const i32 angleB = angleOf(b, centre);
         if (angleA < angleB)
@@ -224,6 +241,7 @@ private:
             sink_.add(line(a, b));
             return;
         }
+
         coverage().joinArcs++;
         i32 steps = (delta + 0x2C0000) / 0x2D0000;
         if (steps < 1) steps = 1;
@@ -232,13 +250,18 @@ private:
         const i32 radius = fixDiv(width_ >> 1, cos16(halfStep));
         i32 angle = angleA + halfStep;
         Point2 corners[16];
+
         for (i32 k = 0; k < steps; k++) {
             corners[k] = onCircle(radius, angle, centre);
             angle += step;
         }
+
         Point2 from = a;
         for (i32 k = 0; k < steps; k++) {
-            Point2 to = k == steps - 1 ? b : Point2{(corners[k + 1].x + corners[k].x) >> 1, (corners[k + 1].y + corners[k].y) >> 1};
+            Point2 to = k == steps - 1
+                            ? b
+                            : Point2{(corners[k + 1].x + corners[k].x) >> 1, (corners[k + 1].y + corners[k].y) >> 1};
+
             sink_.add({from.x, from.y, corners[k].x, corners[k].y, to.x, to.y, false});
             from = to;
         }
@@ -258,6 +281,7 @@ i32 strokeWidth(const i32 m[4], u16 widthTwips) {
     const Point2 across = transform(m, widthTwips, widthTwips);
     const i32 h = hypot16(across.x, across.y);
     const i32 w = fixMul(u32(h), 0xB505u);
+
     if (widthTwips < 1 || w > 0) return w;
     return 1;
 }
@@ -267,6 +291,7 @@ EdgeNode* strokeEdges(Arena& arena, const i32 m[4], const FillPaths& record, u16
     SegmentSink sink(arena, 2);
     Stroker stroker(sink);
     const i32 width = strokeWidth(m, widthTwips);
+
     for (const Path& path : record.paths) {
         Point2 previous = transform(m, path.x0, path.y0);
         stroker.begin(width);
@@ -287,11 +312,14 @@ EdgeNode* strokeEdges(Arena& arena, const i32 m[4], const FillPaths& record, u16
                 s.y1 = end.y;
                 s.straight = false;
             }
+
             stroker.add(s);
             previous = {s.x1, s.y1};
         }
+
         stroker.end();
     }
+
     return sink.finish();
 }
 

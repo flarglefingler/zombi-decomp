@@ -29,6 +29,7 @@ void Manifold::update(const Body& a, const Body& b, u16 shapeA, u16 shapeB, cons
         oldFeature[i] = points[i].featureId;
         oldImpulse[i] = i < count ? points[i].impulse : 0.0f;
     }
+
     const Transform& ta = a.transform();
     const Transform& tb = b.transform();
     for (u32 i = 0; i < n; i++) {
@@ -50,6 +51,7 @@ void Manifold::update(const Body& a, const Body& b, u16 shapeA, u16 shapeB, cons
         if (c.featureId == oldFeature[0]) impulse = oldImpulse[0];
         p.impulse = impulse;
     }
+
     count = n;
 }
 
@@ -57,6 +59,7 @@ void reduceContacts(Contact* c, u32& count) {
     // 0x909880 -> 0x90FED0: the contacts' points on A, the first contact's normal
     u32 pick[4];
     pickFour(count, [&](u32 i) { return c[i].pointA; }, c[0].normal, pick);
+
     // The four read, then written to the first slots
     const Contact kept[4] = {c[pick[0]], c[pick[1]], c[pick[2]], c[pick[3]]};
     for (u32 i = 0; i < 4; i++) c[i] = kept[i];

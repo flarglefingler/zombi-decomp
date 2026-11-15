@@ -32,6 +32,7 @@ std::string menuText7(i32 rank) {
     s.txtRank = 7;
     s.txdRank = rank;
     s.subRank = 0;
+
     return s.text();
 }
 
@@ -42,6 +43,7 @@ std::string firstCharacters(const std::string& text, size_t n) {
         at++;
         while (at < text.size() && (u8(text[at]) & 0xC0) == 0x80) at++;
     }
+
     return text.substr(0, at);
 }
 
@@ -51,11 +53,11 @@ i32 addNewNotebookPage(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // a trigger its NewNotebookPageParam's _PageId (0x10218FB0); 0 without either
     auto* app = dynamic_cast<APPNotebook*>(instance);
     if (!app) return 0;
-    if (const auto stock = methodStock(p); !stock.empty())
-        return app->pageAcquire(i32(stockWord(stock, 0)), 0) ? 1 : 0;
+    if (const auto stock = methodStock(p); !stock.empty()) return app->pageAcquire(i32(stockWord(stock, 0)), 0) ? 1 : 0;
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
     const reflx::View id = v->structField("_PageId");
+
     return app->pageAcquire(id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0)) ? 1 : 0;
 }
 
@@ -63,8 +65,9 @@ reflx::zd_Method g_methods[] = {
     {"Exec_AddNewNotebookPage", 0, 0, &addNewNotebookPage},
 };
 
-constexpr const char* kListNames[APPNotebook::kLists] = {"m_letterDeeList",     "m_newspapersList",    "m_queenLettersList",
-                                                     "m_prophecyNotesList", "m_survivorNotesList", "m_variousItemsList"};
+constexpr const char* kListNames[APPNotebook::kLists] = {"m_letterDeeList",     "m_newspapersList",
+                                                         "m_queenLettersList",  "m_prophecyNotesList",
+                                                         "m_survivorNotesList", "m_variousItemsList"};
 
 }  // namespace
 
@@ -88,6 +91,7 @@ APPNotebook::APPNotebook(const reflx::View& values) : DRCApplication(values) {
         std::snprintf(name, sizeof name, "dps_notebook_entry_%zu", i + 1);
         entries_[i].element = std::make_unique<zd_HudElement>(name, kPlayer);
     }
+
     scrollbar_ = std::make_unique<zd_HudElement>("dps_notebook_popup_scrollbar", kPlayer);
     popupContent_ = std::make_unique<zd_HudElement>("dps_notebook_popup_content", kPlayer);
 }
@@ -123,6 +127,7 @@ bool APPNotebook::ready() {
     page_ = 0;
     side_ = 0;
     sideSent_ = 0;
+
     return true;
 }
 
@@ -144,6 +149,7 @@ bool APPNotebook::pageAcquire(i32 pageId, u32 pageKey) {
                 std::snprintf(number, sizeof number, " %zu", i + 1);
                 text = firstCharacters(text + number, 0x1F);
             }
+
             hud->lootAdd(text, 7, -1, 1);  // 0x1012D4C0
             return true;
         }
@@ -167,6 +173,7 @@ bool APPNotebook::letterAcquired(i32 type) const {
     pageOfItem(type, &id, &key);
     for (const Page& page : lists_[kDee])
         if (page.pageId == id && page.pageKey == key) return page.acquired;
+
     return false;
 }
 
@@ -176,6 +183,7 @@ std::array<std::vector<std::pair<i32, u32>>, APPNotebook::kLists> APPNotebook::c
     for (size_t l = 0; l < kLists; l++)
         for (const Page& p : lists_[l])
             if (p.acquired) out[l].push_back({p.pageId, p.pageKey});
+
     return out;
 }
 

@@ -19,6 +19,7 @@ EnumListEnumManager::EnumListEnumManager(const reflx::View& values) {
             const reflx::View c = l.element("m_EnumList", k);
             list.choices.push_back({enumValue(c, "m_Id"), c.f32Field("m_Weight").value_or(0.0f)});
         }
+
         lists_.push_back(std::move(list));
     }
 }
@@ -37,23 +38,27 @@ i32 EnumListEnumManager::pick(i32 id) const {
             break;
         }
     if (!list || list->choices.empty()) return 0;
+
     // The weights' sum: four at a time into one running sum when there are more than three, then
     // the rest in order
     const size_t n = list->choices.size();
     f32 sum = 0;
     size_t i = 0;
+
     if (n > 3) {
         const size_t groups = (n - 4) / 4 + 1;
         for (size_t g = 0; g < groups; g++, i += 4)
             sum = sum + list->choices[i].weight + list->choices[i + 1].weight + list->choices[i + 2].weight +
                   list->choices[i + 3].weight;
     }
+
     for (; i < n; i++) sum = sum + list->choices[i].weight;
     f32 r = g_zd_RandomTable.next() * sum;
     for (const Choice& c : list->choices) {
         r = r - c.weight;
         if (r <= 0.0f) return c.id;
     }
+
     return 0;
 }
 

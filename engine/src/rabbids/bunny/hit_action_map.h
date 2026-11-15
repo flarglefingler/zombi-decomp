@@ -27,8 +27,10 @@ public:
     static zd_HitActionMap& get();
 
     bool empty() const { return entries_.empty(); }
+
     // 0x10086020: the entry of `key` (made with 0 when new) set to `generic`
     void set(const zd_HitKey& key, i32 generic) { entries_[order(key)] = generic; }
+
     // 0x100D0760 (find): the generic action of exactly `key`; false without one
     bool find(const zd_HitKey& key, i32* generic) const;
 

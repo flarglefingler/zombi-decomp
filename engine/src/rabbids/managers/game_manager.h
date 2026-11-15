@@ -51,6 +51,7 @@ public:
 
     // +0x508
     zd_Hud* hud() const { return hud_.get(); }
+
     // +0xE0 m_EllipseList (+0xE4 data, +0xE8 count): the loading cinematics of an area change
     // (CineEVT_ELLIPSE.obj), which the game flow's loading screen plays (0x1019D0D0, 0x1019D830)
     const std::vector<u32>& ellipseList() const { return ellipseList_; }
@@ -64,10 +65,13 @@ public:
     // applies to all these except lockInputs.
     // 0x10288C10: the HUD's gauges (byte +0x2D)
     bool zd_HudGaugesShown() const;
+
     // 0x10288BC0: the crosshairs (byte +0x2E)
     bool zd_CrosshairShown() const;
+
     // 0x10288D60: the move stick read for the crosshair (byte +0x28, the +0x518 one's without +0xF5)
     bool zd_StickRead() const;
+
     // 0x10288CB0 / 0x10288C60 (bytes +0x2A / +0x2C): the views manager's display modes add the
     // second display word's 0x10000 / 0x20000 without them (0x102E0040).
     bool zd_Allows2A() const;
@@ -89,14 +93,17 @@ public:
     // 0x10059710: the handling category whose m_ProficiencyItems lists the weapon type (each list
     // from its end, the categories in order), −1 for none (the melee weapons)
     i32 weaponCategory(i32 weaponType) const;
+
     // 0x10289C40: the handling level of `xp` (the game player's kills) in a category: its
     // m_XP_WeaponsPerLevel curve at xp + 0.5, + 0.5, at least 0, truncated, at most 4; 0 past the
     // categories; the versus level (m_XP_VersusWeaponLevel) with the game flags' bit 6 ([I] the game
     // flags are 0: docs/deviations.md T18)
     u32 weaponLevel(u32 category, i32 xp) const;
+
     // 0x10289D20: the category's m_XP_WeaponsPerLevel curve's last x (MTH_FloatCurveMaxXGet), truncated
     // then rounded half away from zero, at least 0; 0 past the categories
     i32 weaponMaxXp(u32 category) const;
+
     // 0x10289D90: the category's modifiers at a level (m_XP_WeaponsModifierPerLevel[category]
     // .m_ModifiersByLevel[level]), null past the categories
     const zd_WeaponModifiers* weaponModifiers(u32 category, i32 level) const;
@@ -113,6 +120,7 @@ public:
     // init adds (0x10289200) and its destructor takes out (0x10289830)
     void prohibitedZoneAdd(zd_OBJ* object);
     void prohibitedZoneRemove(zd_OBJ* object);
+
     // 0x10288EA0: when `position` is in an applied zone of a listed object that applies, it becomes that
     // object's position and the answer is true
     bool prohibitedZoneMove(core::Vec3& position) const;
@@ -121,9 +129,11 @@ public:
     // 0x10288A10: an object with a rabbids::ScannerPickable into the list (+0x4E8: data +0x4EC, count
     // +0x4F0) unless it's there already (its first update, 0x101E1350)
     void scannableAdd(zd_OBJ* object);
+
     // The list (0x100446C0 copies it): the objects' references (OBJ_ObjRefGet), which resolve to
     // null once an object is gone (the DLL keeps handles on them)
     const std::vector<zd_OBJRef*>& scannables() const { return scannables_; }
+
     // 0x10289BA0 (the player camera's frame end): each scannable that applies, its pickable's
     // marker in the view (ScannerPickable::worldMarker, 0x101DF630)
     void scannableMarkers();
@@ -141,14 +151,18 @@ public:
         i32 targetFloor = 0;          // +0x14: its hub's
         f32 time = 0;                 // +0x18: the new icon's grow (m_crvNewIconScale), 99 when restored
     };
+
     // 0x102889A0: the marker in (0x1028A0C0) unless one has its object's and its target's references
     void markerAdd(const zd_Marker& marker);
+
     // 0x102893A0 (an object's end, a pickup's use, a zombie's death, the scanner's mark): the first marker
     // of the object with that target out, with an object
     void markerRemove(zd_OBJ* object, zd_OBJ* target);
+
     // 0x10289280 (a CCTV hub's analysis, 0x101DFB80): with a live hub, the first CCTV camera's marker (9)
     // pointing at it out
     void markerRemoveTarget(zd_OBJ* hub);
+
     // 0x10289120 (the minimap's markers, 0x101E9450, when one was gone): the markers of gone objects
     // out, and those of emptied containers (their AI_InteractiveObjectCallback's entries, vt+0x58, 0)
     // with their pickable retired (+0xC3) unless of type 0x1D
@@ -166,24 +180,31 @@ public:
         bool discovered = false;      // +0x14 m_Discovered
         KeyByMission targetMap;       // +0x18 m_TargetMapByMission: the state the travel loads
     };
+
     // 0x101B3520: the shortcut item of the map discovered (its first item of that m_TargetMapId)
     bool shortcutDiscovered(i32 mapId) const;
+
     // 0x101B32E0: the first shortcut item of the map, null without one
     const zd_ShortcutItem* shortcutOfMap(i32 mapId) const;
+
     // 0x101B38D0 (a manhole's unlock, 0x101B3AB0): the first item of that m_ShortcutId, not yet
     // discovered: the macro map's sewers of its map on (0x102159D0), discovered, the save manager's record
     // (0x101C01B0), each active player's score notice 3 (0x102A80E0: [I] the score's events aren't
     // mirrored), the two discovered (+0x3F8)
     void shortcutDiscover(i32 shortcutId);
+
     // 0x101B3370 (Exec_ShortcutLoadingLocking): the first item of that m_ShortcutId: the macro map's sewers
     // of its map off, not discovered (and the save manager's record when it was), the two discovered
     void shortcutLock(i32 shortcutId);
+
     // 0x101B3430 (the save manager's restore, 0x101BE4F0 / 0x101BE6B0): with ids, each item discovered
     // when its m_ShortcutId is among them (none: the items as they are)
     void shortcutsRestore(const std::vector<i32>& ids);
+
     // 0x101B34A0 (the save manager's snapshot 0x101C0020 and record 0x101C01B0): the discovered items'
     // m_ShortcutId
     std::vector<i32> shortcutsRecord() const;
+
     // +0x3F8 (ShortcutMap +0x10): at least two items discovered, set at each change (0x101B3320 at the
     // world's init, 0x101B38D0, 0x101B3370); the unlock's scanner mark asks it (0x101B3AB0)
     bool shortcutsTwoDiscovered() const { return twoDiscovered_; }
@@ -198,6 +219,7 @@ public:
 private:
     // 0x101B3320's and the changes' end: two discovered items or more (+0x3F8)
     void shortcutsCount();
+
     // m_ShortcutMap's read (0x1028A1F0 registers it at +0x3E8)
     void shortcutsRead(const reflx::View& values);
 
@@ -216,11 +238,13 @@ private:
     f32 skipPromptDuration_ = 0;    // +0xDC m_SkipRTCPromptDuration: how long the skip button waits for its key
     u32 ingameMenuSoundBank_ = 0;    // +0x3FC m_IngameMenuSoundBank
     zd_SoundKitPlayer ingameMenuSounds_; // +0x470 (host representation)
+
     // rabbids::s_XP_WeaponProficiencyTweaksByLevel (0x74 bytes)
     struct WeaponTweaks {
         std::vector<i32> proficiencyItems;                // +0x00 m_ProficiencyItems: the weapon types
         std::array<zd_WeaponModifiers, 5> modifiersByLevel;  // +0x10 m_ModifiersByLevel
     };
+
     std::array<zd_MTH_tt_Curve*, 6> xpWeaponsPerLevel_{};  // +0xFC m_XP_WeaponsPerLevel
     std::array<WeaponTweaks, 6> xpWeaponsModifierPerLevel_;  // +0x12C m_XP_WeaponsModifierPerLevel
     u32 xpVersusWeaponLevel_ = 0;                          // +0x3E4 m_XP_VersusWeaponLevel

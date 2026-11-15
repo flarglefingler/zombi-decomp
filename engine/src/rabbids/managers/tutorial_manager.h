@@ -20,14 +20,17 @@ public:
     // 0x102F12A0 (the global DAT_10396E60) with the reflected fields
     explicit TutorialManager(const reflx::View& values);
     ~TutorialManager() override;
+
     // DAT_10396E60
     static TutorialManager* instance();
+
     // 0x102F1CD0's methods (vt+0x28): Exec_DisplayTutorial (0x102F1200 -> 0x102F16F0)
     static void methodsRegister();
 
     // vt+0x14 (0x102F1770): the window's state cleared and the window hidden
     // (DisplayTutoWindowEvent("0", "")), then the save's tutorials restored (0x101BE730 -> 0x102F18E0)
     void zd_Init() override;
+
     // vt+0x1C (0x102F17E0): once restored (+0x44), a timed tutorial's time (+0x4C) counted to its
     // duration (+0x48), then the window hidden
     void zd_Update(f32 dt) override;
@@ -35,12 +38,15 @@ public:
     // 0x102F1410: the tutorial of that id shown (`visible`, as its template allows: section 2) or its
     // window hidden; true when it was shown
     bool display(bool visible, i32 id, f32 time);
+
     // 0x102F1890: the tutorial of that id's m_canBeTriggered (+0x18); false for an id not in the list
     // (the DRC manager's readiness reads it for the GamePad tutorials' ids 10 to 14, 0x102AB000)
     bool canBeTriggered(i32 id) const;
+
     // 0x102F1980 (the HUD's reset, 0x1012DAD0): the shown tutorial's window sent again, shown or hidden
     // as asked; a tutorial of ids 10 to 14 is just let go (+0x50 cleared, nothing sent), none: nothing
     void windowRefresh(bool visible);
+
     // 0x102F18E0 (the save manager's 0x101BE730 with its records, SM+0xD80: {id, ..., count}): each
     // recorded tutorial's count and whether it may show again; then +0x44 = 1
     struct Record {
@@ -48,6 +54,7 @@ public:
         u8 triggered = 0;
         u32 enumKey = 0;
     };
+
     void restore(const std::vector<Record>& records);
     std::vector<Record> capture() const;  // 0x102F1E40: only templates 1 and 2, count truncated to a byte
 
@@ -61,6 +68,7 @@ private:
         u32 triggered = 0;        // +0x14 m_nbTriggered
         bool canBeTriggered = true;  // +0x18 m_canBeTriggered
     };
+
     std::vector<Tutorial> tutorials_;  // +0x34 m_tutorialList (+0x38 data, +0x3C count)
     bool restored_ = false;            // +0x44
     f32 duration_ = -1.0f;             // +0x48

@@ -30,6 +30,7 @@ i64 SND_Play(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags) {
     if (!sound) return 0;
     const i32 instance = g_ai->zd_Play(sound, (flags & 2) ? 0u : 1u, kit);
     if (owner && instance) g_ai->zd_InstanceOwnerSet(instance, owner, 1, 1, 0xFF);
+
     return instance;
 }
 
@@ -62,6 +63,7 @@ i64 zd_SignalSoundPlay(zd_MDF* kit, u32 bank, i64 item, zd_OBJ* owner, u32 chann
     if (!sound) return 0;
     const i32 instance = g_ai->zd_Play(sound, 3u, kit);
     if (owner && instance) g_ai->zd_InstanceOwnerSet(instance, owner, 1, 1, channel);
+
     return instance;
 }
 
@@ -83,12 +85,15 @@ void zd_ScrRegister(scr::Registry& r) {
         const u32 item = e.popWord();
         const u32 kit = e.takeModifier();
         obj::Modifier* selected = env->modifier(kit);
+
         if (kit && !selected) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
         obj::GameObject* source = owner ? env->object(owner) : nullptr;
         if (owner && !source) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
         e.pushWord(u32(SND_Play(selected ? selected->handle() : nullptr, item, source, flags)));
+
         return scr::NativeResult{};
     });
+
     // 0x80CDC0 registers SND_Stop as 0x20000 + component 22; 0x8121C0 consumes the same
     // three stack arguments and selected modifier as SND_Play, then pushes its native's zero.
     r.add(0x00020016, [](scr::Evaluator& e) {
@@ -99,11 +104,13 @@ void zd_ScrRegister(scr::Registry& r) {
         const u32 item = e.popWord();
         const u32 kit = e.takeModifier();
         obj::Modifier* selected = env->modifier(kit);
+
         if (kit && !selected) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
         obj::GameObject* source = owner ? env->object(owner) : nullptr;
         if (owner && !source) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
         SND_Stop(selected ? selected->handle() : nullptr, item, source, flags);
         e.pushWord(0);
+
         return scr::NativeResult{};
     });
 }

@@ -18,6 +18,7 @@ f32 zd_SegmentSegment(core::Vec3 p0, core::Vec3 p1, core::Vec3 q0, core::Vec3 q1
     const f32 a = core::dot(d1, d1), e = core::dot(d2, d2), f = core::dot(d2, r);
     f32 s = 0.0f, t = 0.0f;
     const f32 eps = 1e-12f;
+
     if (a <= eps && e <= eps) {
         s = t = 0.0f;
     } else if (a <= eps) {
@@ -42,6 +43,7 @@ f32 zd_SegmentSegment(core::Vec3 p0, core::Vec3 p1, core::Vec3 q0, core::Vec3 q1
             }
         }
     }
+
     cp = p0 + d1 * s;
     cq = q0 + d2 * t;
     return lengthOf(cp - cq);
@@ -54,8 +56,10 @@ bool zd_RaySegment(core::Vec3 origin, core::Vec3 delta, core::Vec3 q0, core::Vec
         out.onCapsule = origin + delta * t;
         core::Vec3 cp;
         zd_SegmentSegment(out.onCapsule, out.onCapsule, q0, q1, cp, out.onTarget);
+
         return true;
     };
+
     // A ray that starts inside the shape doesn't hit it (the library's rays against a sphere, box
     // or hull, docs/formats/motion_library.md 9.3; [I] its ray–capsule isn't decoded: the same)
     core::Vec3 cp, cq;
@@ -63,6 +67,7 @@ bool zd_RaySegment(core::Vec3 origin, core::Vec3 delta, core::Vec3 q0, core::Vec
     const f32 r2 = reach * reach, nn = core::dot(delta, delta);
     if (nn <= 0.0f) return false;
     f32 best = 2.0f;
+
     // The cylinder round q0q1, where the crossing projects inside the segment
     const core::Vec3 d = q1 - q0, m = origin - q0;
     const f32 dd = core::dot(d, d);
@@ -78,15 +83,18 @@ bool zd_RaySegment(core::Vec3 origin, core::Vec3 delta, core::Vec3 q0, core::Vec
             }
         }
     }
+
     // The end spheres
     for (const core::Vec3& centre : {q0, q1}) {
         const core::Vec3 k = origin - centre;
         const f32 b = core::dot(k, delta), c = core::dot(k, k) - r2;
         const f32 disc = b * b - nn * c;
+
         if (disc < 0.0f) continue;
         const f32 t = (-b - std::sqrt(disc)) / nn;
         if (0.0f <= t && t <= 1.0f && t < best) best = t;
     }
+
     if (1.0f < best) return false;
     return contact(best);
 }

@@ -21,6 +21,7 @@ APPMacroMap::APPMacroMap(const reflx::View& values) : DRCApplication(values) {
         const reflx::View e = values.element("m_MapIdToLevel", i);
         mapIdToLevel_.push_back({zd_EnumValue(e, "m_MapId"), e.i32Field("m_MacroMapLevel").value_or(0)});
     }
+
     for (size_t i = 0, n = values.arraySize("m_LevelToMapId"); i < n && i < size_t(kLevels); i++)
         levelToMapId_[i] = values.element("m_LevelToMapId", i).i32Field("m_value").value_or(0);
     for (size_t i = 0, n = values.arraySize("m_areaList"); i < n; i++) {
@@ -40,6 +41,7 @@ void APPMacroMap::currentPlaceSet(i32 level) {
         levels_[size_t(level)].visited = true;
         levels_[size_t(level)].current = true;
     }
+
     regionOn(currentPlace_);  // 0x10215430
     if (currentPlace_ < kLevels) {
         placePending_ = true;
@@ -84,6 +86,7 @@ void APPMacroMap::newAreaShow(i32 area, i32 subArea) {
             if (a.subArea == value) return a.textId;
         return 0;
     };
+
     const std::string a = zd_FormatW(0x80, 0x7F, "%s", StringStruct::textOf(object, 0, textId(area), 0).c_str());
     const std::string s = zd_FormatW(0x80, 0x7F, "%s", StringStruct::textOf(object, 0, textId(subArea), 0).c_str());
     if (g_FIRe_FIRe_Interface) {
@@ -96,6 +99,7 @@ bool APPMacroMap::manholeOpened(i32 level) const {
     // 0x10215A80
     if (kLevels - 1 < level) return false;
     const GameManager* gm = GameManager::instance();
+
     // ([I] a negative level: the DLL reads before the table; none in the data)
     return gm && 0 <= level && gm->shortcutDiscovered(levelToMapId_[size_t(level)]);  // 0x101B3520
 }
@@ -127,17 +131,28 @@ bool APPMacroMap::regionVisited(i32 region) const {
     // 0x102141D0: the levels' visited flags (+0x1B4) into a vector, then 0x10214860 by the region: 1
     // levels 1, 2; 2 levels 3..5; 3 levels 6, 7; ... 9 levels 18, 19; another (0) always
     auto v = [this](i32 l) { return levels_[size_t(l)].visited; };
+
     switch (region) {
-        case 1: return v(1) || v(2);
-        case 2: return v(3) || v(5) || v(4);
-        case 3: return v(6) || v(7);
-        case 4: return v(9) || v(8);
-        case 5: return v(11) || v(10);
-        case 6: return v(12) || v(13);
-        case 7: return v(14) || v(15);
-        case 8: return v(16) || v(17);
-        case 9: return v(18) || v(19);
-        default: return true;
+        case 1:
+            return v(1) || v(2);
+        case 2:
+            return v(3) || v(5) || v(4);
+        case 3:
+            return v(6) || v(7);
+        case 4:
+            return v(9) || v(8);
+        case 5:
+            return v(11) || v(10);
+        case 6:
+            return v(12) || v(13);
+        case 7:
+            return v(14) || v(15);
+        case 8:
+            return v(16) || v(17);
+        case 9:
+            return v(18) || v(19);
+        default:
+            return true;
     }
 }
 

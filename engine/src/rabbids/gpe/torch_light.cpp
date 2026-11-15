@@ -39,17 +39,20 @@ void GPE_TorchLight::zd_Update(f32) {
     PlayableActor* actor = player ? player->actor : nullptr;
     Puppet* puppet = actor && actor->puppet() ? actor->puppet()->puppetOfKind(0) : nullptr;
     const auto& ai = *g_AIFunctionTable;
+
     if (!puppet || ai.OBJ_OwnerGet(object) != puppet->object) return;
 
     const bool lit = actor->flashLightHighLit();
     zd_OBJ* halo = resolve(halo_);
     zd_OBJ* flare = resolve(flare_);
+
     if (lit != lit_ && halo && flare) {
         lit_ = lit;
         halo->zd_ControlRenderSet(lit_);
         flare->zd_ControlRenderSet(lit_);
         return;
     }
+
     zd_OBJ* haloModel = g_ai_EngineInterface->zd_ObjectGet(haloTemplate_);
     zd_OBJ* flareModel = g_ai_EngineInterface->zd_ObjectGet(flareTemplate_);
     if (!halo && !flare && haloModel && flareModel) {
@@ -60,6 +63,7 @@ void GPE_TorchLight::zd_Update(f32) {
         const core::Vec3 position = matrix.transformPoint(offset_);
         const core::Vec3 sight = object->zd_SightGet() * -1.0f;
         const core::Vec3 bank{matrix.at(0, 2), matrix.at(1, 2), matrix.at(2, 2)};
+
         halo = ai.OBJ_DuplicatePosSet(haloModel, &position);
         halo_ = ai.OBJ_ObjRefGet(halo);
         halo->zd_SightBankingSet(&sight, &bank);
@@ -73,8 +77,10 @@ void GPE_TorchLight::zd_Update(f32) {
         flare->zd_ControlRenderSet(lit_);
         actor->torchHaloSet(halo_);   // 0x101806C0: +0xF5C
         actor->torchFlareSet(flare_); // 0x10180740: +0xF58
+
         return;
     }
+
     if (!haloModel && !flareModel) {
         haloTemplate_ = 0x5800ACBA;
         flareTemplate_ = 0x5800ACC5;
@@ -86,6 +92,7 @@ void GPE_TorchLight::applyOff(ai::Model* model) {
     auto& torch = *static_cast<GPE_TorchLight*>(model);
     zd_OBJ* halo = resolve(torch.halo_);
     zd_OBJ* flare = resolve(torch.flare_);
+
     if (halo && flare) {
         halo->zd_ControlRenderSet(false);
         flare->zd_ControlRenderSet(false);
@@ -101,14 +108,17 @@ void GPE_TorchLight::beforeDestroy(ai::Model* model) {
 
 void GPE_TorchLight::methodsRegister() {
     static reflx::zd_Method methods[] = {
-        {"ApplyOff_CB", 0, 0, [](ai::Model* model, const reflx::zd_MethodParams*) -> i32 {
+        {"ApplyOff_CB", 0, 0,
+         [](ai::Model* model, const reflx::zd_MethodParams*) -> i32 {
              applyOff(model);
              return 0;
          }},
-        {"RenderOff_CB", 0, 0, [](ai::Model*, const reflx::zd_MethodParams*) -> i32 {
+        {"RenderOff_CB", 0, 0,
+         [](ai::Model*, const reflx::zd_MethodParams*) -> i32 {
              return 0;  // 0x10212D40 -> 0x1005D250
          }},
-        {"BeforeDestroy_CB", 0, 0, [](ai::Model* model, const reflx::zd_MethodParams*) -> i32 {
+        {"BeforeDestroy_CB", 0, 0,
+         [](ai::Model* model, const reflx::zd_MethodParams*) -> i32 {
              beforeDestroy(model);
              return 0;
          }},

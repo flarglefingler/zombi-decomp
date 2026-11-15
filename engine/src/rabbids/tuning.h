@@ -21,6 +21,7 @@ public:
     u32 u(const char* name) const { return get(view_.u32Field(name), name, 0u); }
     bool b(const char* name) const { return get(view_.boolField(name), name, false); }
     core::Vec3 v(const char* name) const { return get(view_.vec3Field(name), name, core::Vec3{}); }
+
     // A curve or object key; 0 when the data says null.
     u32 key(const char* name) const { return get(view_.keyField(name), name, 0u); }
 

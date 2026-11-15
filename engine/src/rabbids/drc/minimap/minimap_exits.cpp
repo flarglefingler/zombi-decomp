@@ -19,12 +19,14 @@ void MiniMap::exitsUpdate() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     PlayerManager* pm = PlayerManager::instance();
     u32 n = 0;
+
     if (pm) {
         const auto list = pm->minimapAreaTexts();
         for (size_t i = 0; i < list.size() && n != 4; i++) {
             zd_OBJ* obj = list[i].object ? ai.SCR_ObjRefResolve(list[i].object) : nullptr;
             const MiniMap_AreaText* text = list[i].instance;
             if (!obj || !text) continue;
+
             // Its text: m_AreaTextNameToOasis's first entry of its m_AreaText, the menu bank's (the players
             // list's +0x1000) file 9 entry; "??? oasis(-1)" without one or with −1
             std::string name = "??? oasis(-1)";
@@ -38,10 +40,12 @@ void MiniMap::exitsUpdate() {
                         s.subRank = 0;
                         name = s.text();
                     }
+
                     break;
                 }
             const GameManager* gm = GameManager::instance();
             if (!text->shown() || !gm || !gm->zd_HudGaugesShown() || !shownOnFloor(obj, 0xD)) continue;
+
             // The pair (0x101EB6D0): dps_minimap_sortieN at its place in view 1, its text in its alignment
             // (m_TextAlign: 0 left, 1 right, else center; "<p align=\"%s\">%ls</p>", 0x80 characters at most)
             // turned by the camera's banking against X plus X against its object's sight (0x10300540)
@@ -61,13 +65,16 @@ void MiniMap::exitsUpdate() {
             const f32 a = signedAngle(x, object->zd_BankingGet(), z);  // the camera's banking (vt+0x34)
             const f32 b = signedAngle(obj->zd_SightGet(), x, z);       // its object's sight (vt+0x2C)
             f32 r = b + a;
+
             if (r < 0.0f) r = r + 6.2831855f;
             label->rotationSet(r);  // vt+0xC
             zd_MinimapLog(12, obj, i32(n));  // (tools)
             n++;
         }
     }
+
     exitCount_ = n;
+
     // The pairs past them hidden
     for (u32 k = n; k < 4; k++) {
         exits_[size_t(k) * 2]->visibleSet(false);

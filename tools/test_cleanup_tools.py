@@ -27,6 +27,9 @@ import cleanup_rename  # noqa: E402
 import cleanup_fingerprint as fp  # noqa: E402
 import cleanup_output_contract as oc  # noqa: E402
 import check_doc_paths  # noqa: E402
+import cleanup_paragraph as pg  # noqa: E402
+import cleanup_density  # noqa: E402
+import cleanup_line_refs as lr  # noqa: E402
 
 
 def sh(cmd, cwd):
@@ -442,6 +445,386 @@ class OutputContract(unittest.TestCase):
             self.assertEqual(len(drift), 1)
         finally:
             shutil.rmtree(d, ignore_errors=True)
+
+
+def para(text, *rules):
+    """The paragraphing passes on a dedented snippet; returns the new text."""
+    out, _counts = pg.paragraph(textwrap.dedent(text).lstrip("\n"), list(rules))
+    return out
+
+
+def dd(text):
+    return textwrap.dedent(text).lstrip("\n")
+
+
+class Paragraph(unittest.TestCase):
+    """tools/cleanup_paragraph.py: each rule on its own, and what no rule may touch."""
+
+    def check(self, rule, before, after):
+        self.assertEqual(para(before, rule), dd(after))
+        self.assertEqual(para(after, rule), dd(after))  # a second run changes nothing
+
+    def test_rule_comment(self):
+        self.check("comment", """
+            void f() {
+                int a = 1;
+                foo(a);
+                // Then the second thing
+                bar(a);
+                if (a) {
+                    // the first line of a block stays
+                    baz();
+                }
+                // the last comment of a block stays
+            }
+            """, """
+            void f() {
+                int a = 1;
+                foo(a);
+
+                // Then the second thing
+                bar(a);
+                if (a) {
+                    // the first line of a block stays
+                    baz();
+                }
+                // the last comment of a block stays
+            }
+            """)
+
+    def test_rule_comment_leaves_labels_calls_and_tables(self):
+        text = """
+            void g() {
+                switch (x) {
+                    case 1:
+                        // after a label
+                        foo();
+                        break;
+                }
+                call(a,
+                     // inside a call
+                     b);
+                static const int kT[] = {
+                    1, 2,
+                    // a table row note
+                    3, 4,
+                };
+                int k = 0;  // trailing comments are not comment blocks
+            }
+            """
+        self.assertEqual(para(text, "comment"), dd(text))
+
+    def test_nothing_enters_raw_strings_macros_or_block_comments(self):
+        text = '''
+            void f() {
+                const char* s = R"(
+            x;
+            // not a comment
+            )";
+            #define M(a) \\
+                do { \\
+                    one(); \\
+                    // two
+                } while (0)
+                /* a
+                   block */
+                use(s);
+            }
+            '''
+        self.assertEqual(para(text, *pg.RULES), dd(text))
+
+    def test_rule_decls(self):
+        self.check("decls", """
+            void f() {
+                const int a = 1;
+                const int b = 2;
+                f32 c = 0;
+                use(a, b, c);
+                int x = 1;
+                int y = 2;
+                use(x, y);
+            }
+            """, """
+            void f() {
+                const int a = 1;
+                const int b = 2;
+                f32 c = 0;
+
+                use(a, b, c);
+                int x = 1;
+                int y = 2;
+                use(x, y);
+            }
+            """)
+
+    def test_rule_decls_needs_function_bodies(self):
+        text = """
+            struct S {
+                int a;
+                int b;
+                int c;
+                void f();
+            };
+            """
+        self.assertEqual(para(text, "decls"), dd(text))
+
+    def test_rule_after_block(self):
+        self.check("after-block", """
+            void f() {
+                if (a) {
+                    one();
+                }
+                two();
+                if (b) {
+                    three();
+                } else {
+                    four();
+                }
+                for (;;) {
+                    five();
+                }
+                do {
+                    six();
+                } while (c);
+                auto l = [&] {
+                    seven();
+                };
+                eight();
+            }
+            """, """
+            void f() {
+                if (a) {
+                    one();
+                }
+
+                two();
+                if (b) {
+                    three();
+                } else {
+                    four();
+                }
+
+                for (;;) {
+                    five();
+                }
+
+                do {
+                    six();
+                } while (c);
+                auto l = [&] {
+                    seven();
+                };
+
+                eight();
+            }
+            """)
+
+    def test_rule_before_jump(self):
+        self.check("before-jump", """
+            int f(int a) {
+                if (!a) return 0;
+                int b = a + 1;
+                int c = b * 2;
+                use(b, c);
+                return c;
+            }
+            int g(int a) {
+                int b = a + 1;
+                return b;
+            }
+            """, """
+            int f(int a) {
+                if (!a) return 0;
+                int b = a + 1;
+                int c = b * 2;
+                use(b, c);
+
+                return c;
+            }
+            int g(int a) {
+                int b = a + 1;
+                return b;
+            }
+            """)
+
+    def test_rule_before_jump_keeps_a_comment_with_its_jump(self):
+        self.check("before-jump", """
+            int f(int a) {
+                one();
+                two();
+                three();
+                four();
+                // the answer
+                return 1;
+            }
+            """, """
+            int f(int a) {
+                one();
+                two();
+                three();
+                four();
+
+                // the answer
+                return 1;
+            }
+            """)
+
+    def test_rule_before_jump_counts_only_the_block(self):
+        text = """
+            int f(int a) {
+                if (a == 1 &&
+                    a == 2 &&
+                    a == 3) {
+                    log(a);
+                    return 2;
+                }
+                use(a);
+            }
+            """
+        self.assertEqual(para(text, "before-jump"), dd(text))  # a 2-line block under a 3-line condition stays
+
+    def test_rule_members(self):
+        self.check("members", """
+            namespace n {
+            int f() {
+                return 1;
+            }
+            int g() {
+                return 2;
+            }
+            struct S {
+                void h() {
+                    one();
+                }
+                void i() {
+                    two();
+                }
+            public:
+                int v;
+            };
+            struct T { int a; };
+            }  // namespace n
+            """, """
+            namespace n {
+            int f() {
+                return 1;
+            }
+
+            int g() {
+                return 2;
+            }
+
+            struct S {
+                void h() {
+                    one();
+                }
+
+                void i() {
+                    two();
+                }
+
+            public:
+                int v;
+            };
+
+            struct T { int a; };
+            }  // namespace n
+            """)
+
+    def test_rule_split(self):
+        body = "\n".join("    stmt%d();" % i for i in range(40))
+        text = "void f() {\n%s\n}\n" % body
+        out = para(text, "split")
+        lines = out.split("\n")
+        cut = lines.index("")
+        self.assertEqual(lines.count(""), 2)  # the one cut, and the empty piece after the last newline
+        self.assertTrue(12 <= cut <= 28, cut)
+        self.assertEqual(out.replace("\n\n", "\n"), text)
+
+    def test_rule_split_leaves_tables_and_short_runs(self):
+        rows = "\n".join("    {%d, %d}," % (i, i) for i in range(40))
+        text = "static const int kT[][2] = {\n%s\n};\n" % rows
+        self.assertEqual(para(text, "split"), text)
+        short = "void f() {\n%s\n}\n" % "\n".join("    s%d();" % i for i in range(20))
+        self.assertEqual(para(short, "split"), short)
+
+    def test_rule_trailing(self):
+        long_comment = "x" * 120
+        text = "void f() {\n    use(a);  // %s\n    use(b);  // short\n}\n" % long_comment
+        out = para(text, "trailing")
+        self.assertEqual(out, "void f() {\n    // %s\n    use(a);\n    use(b);  // short\n}\n" % long_comment)
+        cont = "int a = 1;  // %s\n              // the rest\nint b;\n" % long_comment
+        self.assertEqual(para(cont, "trailing"), cont)  # a comment that goes on stays with its code
+
+    def test_generated_and_clang_format_off_regions_are_untouched(self):
+        generated = "// clang-format off\nvoid f() {\n    a();\n    // c\n    b();\n}\n"
+        self.assertEqual(para(generated, "comment", "after-block"), generated)
+        region = ("void f() {\n    a();\n    // clang-format off\n    b();\n    // note\n    c();\n"
+                  "    // clang-format on\n    d();\n}\n")
+        self.assertEqual(para(region, "comment"), region)
+
+    def test_all_rules_keep_every_line_and_are_idempotent(self):
+        text = """
+            #include <x>
+            namespace n {
+            struct S {
+                int a;
+                // group
+                int b;
+                int get() const { return a; }
+            private:
+                int c;
+            };
+            int f(int a) {
+                const int b = 1;
+                const int c = 2;
+                const int d = 3;
+                // use them
+                if (a) {
+                    one();
+                }
+                two();
+                return b + c + d;
+            }
+            }  // namespace n
+            """
+        out = para(text, *pg.RULES)
+        self.assertNotEqual(out, dd(text))
+        self.assertEqual(sorted(l.strip() for l in out.split("\n") if l.strip()),
+                         sorted(l.strip() for l in dd(text).split("\n") if l.strip()))
+        self.assertEqual(para(out, *pg.RULES), out)
+
+    def test_lexer_masks_match_the_shared_one(self):
+        text = 'int a = 1; // c\nconst char* s = "a // b";\n/* x\n y */ int b = \'c\';\nauto r = R"(q\n// z)";\n'
+        lines, masks, cols, multi = pg.lex(text)
+        self.assertEqual("\n".join(masks), cc.same_length_code_mask(text))
+        self.assertEqual(cols[0], 11)
+        self.assertIsNone(cols[1])
+        self.assertEqual(multi, [False, False, False, True, False, True, False])
+
+    def test_line_refs_map_old_lines_to_new(self):
+        # one blank line inserted after old line 10; old lines 20-21 rewrapped into 3; old line 30 deleted
+        hunks = [(10, 0, 11, 1), (20, 2, 21, 3), (30, 1, 33, 0)]
+        self.assertEqual(lr.map_line(hunks, 5), 5)
+        self.assertEqual(lr.map_line(hunks, 10), 10)
+        self.assertEqual(lr.map_line(hunks, 11), 12)
+        self.assertEqual(lr.map_line(hunks, 20), 21)   # the first line of a rewritten block
+        self.assertEqual(lr.map_line(hunks, 22), 24)   # after it: shifted by +2 so far
+        self.assertEqual(lr.map_line(hunks, 31), 32)   # after a deletion
+        self.assertEqual(lr.RX_REF.findall("see zz/none.cpp:120-130 and a.h:9")[0][:3], ("zz/none.cpp", "120", "130"))
+
+    def test_density_counts(self):
+        r = Repo({"engine/src/lyn/m/a.cpp": "void f() {\n    a(); b();\n    if (x) return;\n\n    c();\n}\n"})
+        try:
+            cleanup_density.cm.SRC = os.path.join(r.dir, "engine", "src")
+            sides, total, runs = cleanup_density.measure(3)
+            self.assertEqual(total["lines"], 6)
+            self.assertEqual(total["blank"], 1)
+            self.assertEqual(total["multi"], 1)
+            self.assertEqual(total["oneline"], 1)
+            self.assertEqual(total["runs"], 1)
+        finally:
+            r.close()
 
 
 if __name__ == "__main__":

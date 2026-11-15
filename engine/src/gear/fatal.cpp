@@ -43,6 +43,7 @@ void installFatalHandler() {
         } catch (...) {
             std::fprintf(stderr, "fatal: unknown exception\n");
         }
+
         std::fflush(stderr);
         _exit(3);
     });

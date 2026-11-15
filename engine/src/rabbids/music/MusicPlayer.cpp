@@ -6,10 +6,8 @@
 namespace rabbids {
 
 MusicPlayer::MusicPlayer(const reflx::View& values)
-    : m_Test1(values.structField("m_Test1")),
-      m_Test2(values.structField("m_Test2")),
-      m_TestStop1(values.structField("m_TestStop1")),
-      m_TestStop2(values.structField("m_TestStop2")) {
+    : m_Test1(values.structField("m_Test1")), m_Test2(values.structField("m_Test2")),
+      m_TestStop1(values.structField("m_TestStop1")), m_TestStop2(values.structField("m_TestStop2")) {
     // 0x10250790's fields (the constructor 0x10250440 sets none of them: the class's .rflxi gives
     // music_ID -1, music_Priority_Playing -1, the others 0)
     const Tuning t(values, kClassName);
@@ -48,6 +46,7 @@ bool MusicPlayer::passed(const ai::Trigger& t, bool* empty) {
         *empty = false;
         return t.run() != 0;
     }
+
     *empty = !(t.modifier() && t.operation());
     return false;
 }
@@ -63,11 +62,13 @@ void MusicPlayer::zd_Update(f32 dt) {
             const bool ok = passed(*t, &empty);
             if (empty ? m_Operator == 0 : ok) count++;
         }
+
         if ((m_Operator == 0 && count == 2) || (m_Operator == 1 && count != 0)) {
             if (!pending_) musicLog(music_ID, i32(music_Delai * 1000.0f), 4, object);
             pending_ = true;
         }
     }
+
     // Then music_Delai, counted in the updates' dt; at its end the music asked for (when the AI
     // manager has its music manager: else the wait starts again), at the object's position (its
     // vt+0x18), music_Priority_Playing taking music_Priority's when it's -1; then the execs
@@ -88,6 +89,7 @@ void MusicPlayer::zd_Update(f32 dt) {
             }
         }
     }
+
     // The stop, once played, with m_TestStop: both tests passing (an empty one passing) with
     // m_OperatorStop 0. With 1 the stop is never asked for (an empty second trigger returns at once,
     // and only the operator 0 stops: docs/known-bugs.md #158)
@@ -95,6 +97,7 @@ void MusicPlayer::zd_Update(f32 dt) {
     i32 count = 0;
     bool empty = false;
     bool ok = passed(m_TestStop1, &empty);
+
     if (empty ? m_OperatorStop == 0 : ok) count = 1;
     ok = passed(m_TestStop2, &empty);
     if (empty) {
@@ -103,6 +106,7 @@ void MusicPlayer::zd_Update(f32 dt) {
     } else if (ok) {
         count++;
     }
+
     MusicManager* mm = MusicManager::instance();
     if (m_OperatorStop == 0 && count == 2 && mm) {
         musicLog(music_ID, music_Priority, 6, object);

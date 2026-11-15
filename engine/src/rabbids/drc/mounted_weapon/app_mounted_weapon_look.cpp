@@ -14,9 +14,7 @@ namespace rabbids {
 namespace {
 constexpr f32 kRadians = 0.017453292f;
 
-f32 sign(f32 value) {
-    return value < 0 ? -1.0f : value > 0 ? 1.0f : 0.0f;
-}
+f32 sign(f32 value) { return value < 0 ? -1.0f : value > 0 ? 1.0f : 0.0f; }
 
 // 0x1020A1D0's two identical rotation frames: sight Y, horizontal X, their cross product Z.
 core::Mat4 rotation(core::Vec3 sight) {
@@ -35,6 +33,7 @@ core::Mat4 rotation(core::Vec3 sight) {
     matrix.m[8] = z.x;
     matrix.m[9] = z.y;
     matrix.m[10] = z.z;
+
     return matrix;
 }
 
@@ -43,6 +42,7 @@ f32 anglePillow(f32 angle, f32 previous, f32 maximum, f32 fraction) {
     const f32 absolute = std::fabs(angle);
     const f32 inner = (maximum - fraction * maximum) * kRadians;
     const f32 limit = maximum * kRadians;
+
     if (absolute < limit && inner < absolute && std::fabs(previous) - absolute < 0)
         return 1.0f - std::fabs(absolute - std::fabs(inner)) / std::fabs(limit - inner);
     return 1.0f;
@@ -67,6 +67,7 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
     core::Vec3 stick;
     const bool available = controller_->zd_LookStick(&stick);
     f32 tolerance = padTolerance_;
+
     if (tolerance < 0 && g_io_Interface) tolerance = g_io_Interface->zd_PadDeadZone();
     const bool noStick = !available || core::dot(stick, stick) <= tolerance;
     f32 yaw = 0, pitch = 0;
@@ -86,13 +87,14 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
 
         const f32 angle = std::fabs(vecAngle(stick, {sign(stick.x), 0, 0}, {0, 0, 1})) * 57.295776f;
         const f32 horizontal = evalCurve(acceleration_, accelerationTime_, 0) *
-            evalCurve(horizontalAcceleration_, horizontalTime_, 0) * horizontalSpeed_;
+                               evalCurve(horizontalAcceleration_, horizontalTime_, 0) * horizontalSpeed_;
+
         stick.x += evalCurve(diagonalCurve_, angle, 0) * stick.x;
-        yaw = sign(stick.x) * std::fabs(stick.x) * horizontal *
-            evalCurve(horizontalCurve_, std::fabs(stick.x), 0) * 0.5f * padCoefficient_;
+        yaw = sign(stick.x) * std::fabs(stick.x) * horizontal * evalCurve(horizontalCurve_, std::fabs(stick.x), 0) *
+              0.5f * padCoefficient_;
         stick.y += evalCurve(diagonalCurve_, angle, 0) * stick.y;
         pitch = padCoefficient_ * sign(stick.y) * -1.0f * std::fabs(stick.y) *
-            evalCurve(verticalCurve_, std::fabs(stick.y), 0) * verticalSpeed_;
+                evalCurve(verticalCurve_, std::fabs(stick.y), 0) * verticalSpeed_;
     } else {
         // 0x101989F0 resets +0x2CF8/+0x2CFC every frame. It fills them only for controller
         // types 4/6 (Wii U motion); PC types 1/2 leave both zero. 0x10197E80(3) changes
@@ -102,6 +104,7 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
             pitch = sampleAverage(gyroPitchSamples_, pitch * 2.0f, u32(gyroSamples_));
         }
     }
+
     core::Vec3 mouse;
     controller_->zd_LookMouse(&mouse);
     yaw += mouse.x * 0.0002f;
@@ -137,6 +140,7 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
         movement_ = noStick ? pitch * 0.5f : std::sqrt(stick.y * stick.y + stick.z * stick.z);
         return;
     }
+
     rootAxis_ = root;
     const core::Mat4 matrix = rotation(root);
     ai.SKL_LocalRotationSet(weapon_->skeleton_, 0x00596A66, &matrix);

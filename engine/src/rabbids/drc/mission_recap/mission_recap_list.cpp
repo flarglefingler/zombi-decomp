@@ -63,41 +63,47 @@ void MissionRecap::listUpdate(f32 dt) {
         remake_ = false;
         clear();  // 0x1020E200
     }
+
     MissionManager* mm = MissionManager::instance();  // DAT_1039602C
     const u32 count = mm ? mm->activeCount() : 0;     // 0x102E6A50 (+0xC0)
     PlayerManager* c = controller_;
+
     auto heightRead = [&] {
         description_->placeRead();  // 0x101258C0
         description_->placeKnow();  // 0x101253C0
         contentHeight_ = (description_->height() + description_->y()) - description_->y();
     };
+
     if (shown_ < count) {
         // The new active missions' items, each with its touch zone
         for (u32 i = shown_; i < count; i++) {
             const s_mission* m = mm->missionAt(u32(mm->activeIndexAt(i)));  // 0x102E6A20, 0x102E6B80
             std::string name = m ? MissionManager::text(m->oasisRankName) : std::string{};  // 0x102E6C80
             if (name.empty()) name = "(.. missing MISSION NAME)";  // ([I] an empty text taken as none)
+
             // 0x10129F30: AddMissionRecapItemEvent(name of the item, "1", the mission's name) and its element
             event("AddMissionRecapItemEvent", {itemName(i), "1", name});
             auto item = std::make_unique<zd_HudElement>(itemName(i), kPlayer);
-            item->elementCreate();                       // vt+0x14
+            item->elementCreate();  // vt+0x14
             item->positionSetRatio(0.0f, 0.0f, 1, true);  // 0x10125570
-            item->visibleSet(true);                       // (inline)
-            item->alphaSetIfChanged(1.0f);                // (inline)
-            item->rotationSet(0.0f);                      // vt+0xC
+            item->visibleSet(true);  // (inline)
+            item->alphaSetIfChanged(1.0f);  // (inline)
+            item->rotationSet(0.0f);  // vt+0xC
             items_.push_back(std::move(item));
             rebuilt_ = true;
             const f32 y = f32(f64(i) * 0.112500004 + 0.36805555);
             zones_.push_back(c ? c->zoneAdd(0.0f, y, 0.45f, y + 0.08472222f) : 0x80);  // 0x10196AF0
         }
+
         heightRead();
     } else if (count < shown_) {
         // Fewer: the first item removed (only it, whichever mission went)
         event("RemoveMissionRecapItemEvent", {itemName(0)});  // 0x1012AF10(0)
-        if (!items_.empty()) items_.erase(items_.begin());     // (deleted, 0x1020FA60)
+        if (!items_.empty()) items_.erase(items_.begin());  // (deleted, 0x1020FA60)
         rebuilt_ = true;
         heightRead();
     }
+
     shown_ = count;
     u32 lines = 0;
     if (items_.empty()) {
@@ -105,6 +111,7 @@ void MissionRecap::listUpdate(f32 dt) {
             rebuilt_ = false;
             return;
         }
+
         event("updateMissionDescriptionEvent", {"", "", "", "0"});  // 0x1012BDB0
     } else {
         for (u32 i = 0; i < items_.size(); i++) {
@@ -113,7 +120,8 @@ void MissionRecap::listUpdate(f32 dt) {
             if (i == selection_ && rebuilt_) {
                 event("selectRecapItemEvent", {number(i32(i))});
                 const i32 index = mm ? mm->activeIndexAt(selection_) : -1;  // 0x102E6A20
-                s_mission* m = mm ? mm->missionAt(u32(index)) : nullptr;       // 0x102E6B80
+                s_mission* m = mm ? mm->missionAt(u32(index)) : nullptr;  // 0x102E6B80
+
                 // The objectives' lines, last first, each its text and a line feed into the text
                 // (begun " ", 0x10009CF0), and its updateRecapObjectiveDescriptionEvent (0x1012BE10)
                 std::string text = " ";
@@ -124,9 +132,11 @@ void MissionRecap::listUpdate(f32 dt) {
                     lines++;
                     heightRead();
                 };
+
                 if (m && !m->hasGenericObjective) {
                     for (i32 j = i32(m->objectives.size()) - 1; j >= 0; j--) {
                         const s_objective& o = m->objectives[size_t(j)];  // 0x102E6E00
+
                         // Active, or done but for mission 5's second and eighth
                         if (o.active || (o.validated && (index != 5 || (j != 1 && j != 7))))
                             line(MissionManager::text(o.oasisRankText), o.validated);  // 0x102E6D20
@@ -141,17 +151,24 @@ void MissionRecap::listUpdate(f32 dt) {
                         if (o.validated) line(MissionManager::text(o.oasisRankText), true);
                     }
                 }
-                const std::string name = m ? MissionManager::text(m->oasisRankName) : std::string{};         // 0x102E6C80
-                const std::string description = m ? MissionManager::text(m->oasisRankDescription) : std::string{};  // 0x102E6A60
+
+                // 0x102E6C80
+                const std::string name = m ? MissionManager::text(m->oasisRankName) : std::string{};
+
+                // 0x102E6A60
+                const std::string description = m ? MissionManager::text(m->oasisRankDescription) : std::string{};
                 event("updateMissionDescriptionEvent", {name, text, description, "1"});  // 0x1012BDB0
             }
+
             item.update(dt);  // vt+0x10
         }
     }
+
     if (rebuilt_) {
         for (u32 j = lines; j < lines_; j++) event("RemoveRecapObjectiveEvent", {number(i32(j))});  // 0x1012AF70
         lines_ = lines;
     }
+
     rebuilt_ = false;
 }
 

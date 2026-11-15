@@ -69,6 +69,7 @@ std::vector<zd_OBJ*> paramObjects(const reflx::View& v, const char* name) {
         const u32 key = v.keyElement(name, i).value_or(0);
         out.push_back(key ? g_AIFunctionTable->OBJ_IsLoaded(key) : nullptr);
     }
+
     return out;
 }
 

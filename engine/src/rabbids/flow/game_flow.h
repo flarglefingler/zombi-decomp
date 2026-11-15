@@ -30,12 +30,36 @@ class zd_GameFlow {
 public:
     // The states (campaign.md 2)
     enum State : i32 {
-        kRoot = 4, kOutgame = 5, kBootScreens = 6, kLogos = 7, kOutgameLoad = 8, kUserWait = 9, kStartScreen = 0xA,
-        kMainMenu = 0xB, kSessionSetUp = 0xC, kLoading = 0xD, kLoadingCine = 0xE, kLoadingEnd = 0xF, kSetUp = 0x10,
-        kDirectStart = 0x11, kInSession = 0x12, kStart = 0x13, kPlay = 0x14, kPause = 0x15, kBackpackPause = 0x16,
-        kInGameMenu = 0x17, kState18 = 0x18, kOverlay = 0x19, kLifeEnd = 0x1A, kDeathScreen = 0x1B, kCredits = 0x1C,
-        kRoundEnd = 0x1D, kFrontEndLoad = 0x1E, kStepOut = 0x1F
+        kRoot = 4,
+        kOutgame = 5,
+        kBootScreens = 6,
+        kLogos = 7,
+        kOutgameLoad = 8,
+        kUserWait = 9,
+        kStartScreen = 0xA,
+        kMainMenu = 0xB,
+        kSessionSetUp = 0xC,
+        kLoading = 0xD,
+        kLoadingCine = 0xE,
+        kLoadingEnd = 0xF,
+        kSetUp = 0x10,
+        kDirectStart = 0x11,
+        kInSession = 0x12,
+        kStart = 0x13,
+        kPlay = 0x14,
+        kPause = 0x15,
+        kBackpackPause = 0x16,
+        kInGameMenu = 0x17,
+        kState18 = 0x18,
+        kOverlay = 0x19,
+        kLifeEnd = 0x1A,
+        kDeathScreen = 0x1B,
+        kCredits = 0x1C,
+        kRoundEnd = 0x1D,
+        kFrontEndLoad = 0x1E,
+        kStepOut = 0x1F
     };
+
     // GF+0x84's bits read here. 0x10 is the pause (or in-game menu) bit; 0x200 is set while a
     // script's cinematic camera holds a screen (Exec_StartCinematicCamera 0x10022B80) and cleared by
     // its stop (0x10022E90); Exec_Dialog_Play (0x1017A800) and Test_IsDialogFinished (0x10030CC0)
@@ -51,6 +75,7 @@ public:
     // (+0xA8) cleared, the machine reset and started (0x100143D0: the root and its first children,
     // 4 -> 5 -> 6 -> 7)
     void init();
+
     // 0x101A0D00 (the universe's update): the flow's clock (+0x94), the machine's tick (0x10014800),
     // [I] then the loading and saving texts on the main menu's movie and the online overlay's
     // check (0x101A10E0), not mirrored (the main menu, UbiServices)
@@ -67,15 +92,19 @@ public:
     // `post`, dispatched now). rabbids::SynchroLoading's (modes 5, 6), the GamePad map's travel (3),
     // Exec_ReloadWorldBeforeDying's (4)
     void levelChange(u32 state, i32 mapId, i32 mode, bool post);
+
     // +0x14: a life has ended (the death's bookkeeping, 0x101A03E0)
     bool lifeEnded() const { return lifeEnded_; }
+
     // 0x101A1490: the loading text's flag (+0x19; +0x1F set when it changes), which a door waiting for
     // its room's load sets (0x10155500, 0x101555D0); the update shows it (displayUpdate)
     void loadingTextSet(bool on) {
         displayDirty_ = displayDirty_ || display19_ != on;
         display19_ = on;
     }
+
     bool loadingText() const { return display19_; }
+
     // Its PlayerInterface vt+0x3C call is empty on PC (EXE 0xD0F818 -> 0x627F00).
     void savingTextSet(bool on) {  // 0x101A14B0
         if (display1A_ == on) return;
@@ -89,6 +118,7 @@ public:
     void post(i32 event);
     void launchCredits();  // 0x10020F00: ending flag, then event 0x1B
     void saveAndGoToMainMenu();  // 0x10022080: the M17 endings' last step (game_flow_ending.cpp)
+
     // 0x10013B30: the machine's current (leaf) state is `state`
     bool currentIs(i32 state) const { return machine_.currentIs(state); }
     i32 current() const { return machine_.leaf(); }
@@ -96,6 +126,7 @@ public:
     u32 flags() const { return flags_; }   // +0x84
     u32 firePlayers() const { return firePlayers_; }  // +0x2C: FIRe's players on (0x240: 6 and 9, a video's)
     void flagsToggle(u32 bits) { flags_ ^= bits; }
+
     // Other classes' direct writes to GF+0x84 (the trigger methods' `*flags |= bit` / `&= ~bit`)
     void flagsSet(u32 bits, bool on) { flags_ = on ? (flags_ | bits) : (flags_ & ~bits); }
     i32 mode() const { return mode_; }     // +0xDC: the load's mode (0 a new game, 1 continue, 2 rebirth...)
@@ -103,12 +134,15 @@ public:
     u32 rule() const { return rule_; }     // +0xE0: the rebirth rule (0x6F)
     i32 mapId() const { return mapId_; }   // +0xA8: the current map (an EnumRef's value)
     void mapIdSet(i32 id) { mapId_ = id; }
+
     // +0xD4: the highest rabbids::MapOverwriter priority of the session (0xC's enter clears it)
     i32 priority() const { return priority_; }
     void prioritySet(i32 p) { priority_ = p; }
+
     // +0x88: the map type (4 until a MapOverwriter sets it)
     i32 mapType() const { return mapType_; }
     void mapTypeSet(i32 t) { mapType_ = t; }
+
     // 0x101A0BA0: the rebirth rule (+0xE0) from a rule number's bits (0x102439D0)
     void ruleSet(u32 bits) { rule_ = bits; }
     void rebirthRuleSet(i32 rule);  // 0x102439D0: authored rule number to flags
@@ -128,13 +162,17 @@ public:
 
     // +0xCC: the menus (0x101A16C0)
     MainMenu& mainMenu() { return mainMenu_; }
+
     // 0x1019CDE0 (the menu's ready state 0x101AC6C0, the direct start's enter): the local players
     void playersMake();
+
     // The event 0xE that enters state 0x16 (nothing in the shipped DLL posts it, docs/debug_features.md): the
     // window's F10 with ZD_DEBUG=menu. From play or the pause only
     bool debugMenuOpen();
+
     // 0x10123C00: the pause menu's RESTART: +0xD8 = 0, +0xD9 = 1 and the world's reinit
     void debugRestart();
+
     // 0x101A0760: back to the front end: event 0x14 posted; (in multiplayer the players' reset; in
     // single player the DRC manager's views (0x102E2950, 0x102E14E0): [I] not mirrored); from the
     // pause (0x15) +0x11E set, so its exit keeps the menu
@@ -145,6 +183,7 @@ private:
     void startScreenExit();    // 0x1019F610
     void startScreenUpdate();  // 0x1019F440
     void mainMenuUpdate(f32 dt);  // 0x1019E0E0
+
     // The handlers (rabbids/flow/game_flow_session.cpp)
     void sessionSetUpEnter();   // 0x1019E490
     void sessionSetUpExit();    // 0x1019E4A0
@@ -168,6 +207,7 @@ private:
     void pauseEnter();          // 0x1019EF20
     void pauseExit();           // 0x1019EF80
     void pauseUpdate(f32 dt);   // 0x1019EEE0
+
     // State 0x16, the developer pause (rabbids/flow/game_flow_debug_pause.cpp)
     void debugPauseEnter();     // 0x1019D010
     void debugPauseExit();      // 0x1019D060
@@ -175,6 +215,7 @@ private:
     void frontEndLoadEnter();   // 0x1019F710
     void frontEndLoadExit();    // 0x1019F7F0
     void frontEndLoadUpdate();  // 0x1019D6A0
+
     // The loading under a cinematic (rabbids/flow/game_flow_level.cpp)
     bool loadingCineGuard() const;  // 0x1019D0D0 (play's event 9 to 0xE)
     void loadingCineAction();       // 0x1019D830
@@ -183,6 +224,7 @@ private:
     void loadingCineEnter();        // 0x1019D7B0
     void loadingCineExit();         // 0x1019D7F0
     void loadingCineUpdate();       // 0x1019D710
+
     // The end of a life (rabbids/flow/game_flow_death.cpp).
     void creditsEnter();  // 0x1019E6B0
     void creditsExit();   // 0x1019E7F0
@@ -191,6 +233,7 @@ private:
     void deathExit();               // 0x1019EE40
     void deathUpdate(f32 dt);       // 0x1019E870
     void deathScreen(bool continueShown);  // 0x101A3D30
+
     // 0x101A03E0(kind, infected): the zombies' kills give (0, 1), the death state (0x1019EB40) the
     // actor's kind (vt+0x158: 2 killed by 0x210000, else 1) and infection (vt+0x154: killed by
     // 0x1210000), the playable actor's own (0x100ED727) (2, 0); once in a life. [I] The ordinary grab still
@@ -200,12 +243,15 @@ private:
     friend class zd_BehaviourCrouchGrab;
     friend class zd_BehaviourLadderGrab;
     void deathBookkeeping(i32 kind, bool infected);
+
     // 0x1019CA30 (0xC's enter): the session's death bookkeeping and rebirth state cleared, the rule
     // back to 0x6F, the death's trigger list emptied
     void sessionReset();
+
     // The loading display's flags (+0x18..+0x20, 0x1019DAE0 / 0x1019DB40 / 0x1019DA00), which the
     // update shows on the main menu's movie (displayUpdate)
     void displayFlagsSet(bool loading);
+
     // 0x101A0D00's texts: when one of their flags changed (+0x1F), the loading, saving or debug
     // pages' screen through the main menu (0x101A4420, 0x101A48B0, 0x101A6BC0), the saving one held
     // for the universe's m_MinimumSavingDisplayDuration (+0x24)
@@ -219,6 +265,7 @@ private:
         zd_OBJ* object = nullptr;
         ActivatorEvent* instance = nullptr;
     };
+
     zd_LoadingCine cine_;
     bool skipShown_ = false;  // +0x34: the "press to continue" shown
     MainMenu mainMenu_;  // GF+0xCC, 0x101A16C0's menu state machine
@@ -231,6 +278,7 @@ private:
     bool loadingEndShown_ = false;  // +0x08: 1.5 s past it
     f32 setUpTime_ = 0;           // +0x10
     bool lifeEnded_ = false;      // +0x14
+
     // +0x15..+0x20: the loading and saving texts' state
     bool display15_ = false, display16_ = false, display17_ = false, display18_ = false, display19_ = false,
          display1A_ = false, display1B_ = false, display1C_ = false, display1D_ = false, display1E_ = false,
@@ -264,6 +312,7 @@ private:
 // 0x101A13A0(mask): a button of the mask just pressed on a pad that exists and is in use (the pads'
 // count, io::Interface vt+0xC: [I] the four XInput pads)
 bool zd_PadsJustPressed(u32 mask);
+
 // 0x101A4950: the skip button ("press to continue") of FIRe's player 9 shown or hidden
 void zd_SkipButtonShow(bool on);
 

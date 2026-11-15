@@ -13,6 +13,7 @@ u32 viewMask(const RenderParamsManager::Block& b) { return (b.groups & 1) ? b.vi
 
 // The groups whose volumes raise the composite's priority (0x6AC490's colours, fog, bloom and grade branches)
 constexpr u32 kColoursGroup = 0x2, kFogGroup = 0x4, kBloomGroup = 0x80, kGradeGroup = 0x400;
+
 // The effect switches that bloom's and the grade's branches test on each volume (settings +0x518)
 constexpr u32 kBloomEffect = 0x1, kGradeEffect = 0x10;
 }  // namespace
@@ -60,18 +61,23 @@ f32 RenderParamsManager::boxWeight(const core::Mat4& worldToLocal, const f32 nea
     const core::Vec3 q = worldToLocal.transformPoint(p);
     const f32 a[3] = {std::fabs(q.x), std::fabs(q.y), std::fabs(q.z)};
     f32 w = 1;
+
     for (int i = 0; i < 3; i++) {
         const f32 range = farBox[i] - nearBox[i];
-        const f32 s = range > 0 ? std::clamp((farBox[i] - a[i]) / range, 0.0f, 1.0f) : (a[i] <= farBox[i] ? 1.0f : 0.0f);
+        const f32 s =
+            range > 0 ? std::clamp((farBox[i] - a[i]) / range, 0.0f, 1.0f) : (a[i] <= farBox[i] ? 1.0f : 0.0f);
+
         w = std::min(w, s);
     }
+
     return w;
 }
 
 f32 RenderParamsManager::stackByLayer(std::vector<Stacked>& volumes) {
     // 0x6ACED0: sorted by layer, highest first (0x6A5B60); a layer's weights sum to its total (a layer's
     // volumes count even at weight 0); each layer then only covers what the layers above left
-    std::stable_sort(volumes.begin(), volumes.end(), [](const Stacked& a, const Stacked& b) { return a.layer > b.layer; });
+    std::stable_sort(volumes.begin(), volumes.end(),
+                     [](const Stacked& a, const Stacked& b) { return a.layer > b.layer; });
     f32 layerSum[256] = {};
     for (const Stacked& v : volumes) layerSum[v.layer] += v.weight;
     f32 acc = 0, rem = 1;
@@ -84,12 +90,15 @@ f32 RenderParamsManager::stackByLayer(std::vector<Stacked>& volumes) {
             rem = std::max(0.0f, 1.0f - acc);
             cur = v.layer;
         }
+
         v.weight *= rem;
     }
+
     f32 total = 0;
     for (const Stacked& v : volumes) total += v.weight;
     if (total > 0)
         for (Stacked& v : volumes) v.weight /= total;
+
     return std::min(total, 1.0f);
 }
 
@@ -109,12 +118,14 @@ void RenderParamsManager::buildComposite(u32 index, core::Vec3 camera) {
         const Volume& v = volumes_[i];
         weights[i] = boxWeight(v.worldToLocal, v.nearBox, v.farBox, camera);
     }
+
     std::vector<Stacked> stacked;
     for (u32 g = 0; g < kGroups; ++g) {
         // The group's volumes with a weight (0x6ACED0 lists a volume in each group its block claims)
         stacked.clear();
         for (size_t i = 0; i < volumes_.size(); ++i)
-            if ((volumes_[i].groups & (1u << g)) && weights[i] > 0) stacked.push_back({u32(i), volumes_[i].layer, weights[i]});
+            if ((volumes_[i].groups & (1u << g)) && weights[i] > 0)
+                stacked.push_back({u32(i), volumes_[i].layer, weights[i]});
         if (stacked.empty()) continue;
         c.strength[g] = stackByLayer(stacked);
         c.groups |= 1u << g;
@@ -131,6 +142,7 @@ void RenderParamsManager::buildComposite(u32 index, core::Vec3 camera) {
             const bool counts = bit == kColoursGroup || bit == kFogGroup ||
                                 (bit == kBloomGroup && (v.effects & kBloomEffect)) ||
                                 (bit == kGradeGroup && (v.effects & kGradeEffect));
+
             if (counts) c.priority = std::max(c.priority, v.priority);
         }
     }
@@ -142,6 +154,7 @@ f32 RenderParamsManager::blendFactor(f32 now, const Fade& f, f32 toStrength) {
     const f32 duration = f.duration <= 0.001f ? 0.001f : f.duration;
     f32 t = std::max((now - f.start) / duration, 0.0f);
     if (t > 1.0f || f.duration == 0.0f) t = 1.0f;
+
     return t * (1.0f + (toStrength - 1.0f) * t);
 }
 
@@ -149,9 +162,11 @@ void RenderParamsManager::viewUpdate(u32 index, f32 now, core::Vec3 camera) {
     // 0x6A6940
     View& v = views_[index];
     const u32 viewBit = 1u << index;
+
     // The output the view showed at the last update, which a switch now copies (0x6A7C50): the composite as it was
     const Composite before = v.composite;
     const f32 before_now = v.now;
+
     // The composite, registered after the world blocks (0x6A68C0) like any block
     buildComposite(index, camera);
     Block& composite = compositeBlocks_[index];
@@ -162,6 +177,7 @@ void RenderParamsManager::viewUpdate(u32 index, f32 now, core::Vec3 camera) {
     composite.fadeIn = composite.fadeOut = 0;  // (the reset's: 0x48A7A0)
     std::vector<const Block*> list = globals_;
     list.push_back(&composite);
+
     // The highest priority of each group among the blocks this view sees
     std::array<u8, kGroups> best{};
     for (const Block* b : list) {
@@ -169,12 +185,14 @@ void RenderParamsManager::viewUpdate(u32 index, f32 now, core::Vec3 camera) {
         for (u32 g = 0; g < kGroups; ++g)
             if ((b->groups & (1u << g)) && best[g] <= b->priority) best[g] = b->priority;
     }
+
     // Rose or held (the incoming block's fade-in) or fell (the outgoing one's fade-out)
     std::array<bool, kGroups> rising{};
     for (u32 g = 0; g < kGroups; ++g) {
         rising[g] = best[g] >= v.priority[g];
         v.priority[g] = best[g];
     }
+
     // The defaults first, then the list. [I] The blocks' per-view "changed" bits (+0x14 + view * 4,
     // all set when a block is made, a group's cleared when it takes it) aren't kept: they would only
     // start a fade again for a block that already shows the group, which no block does before its
@@ -185,6 +203,7 @@ void RenderParamsManager::viewUpdate(u32 index, f32 now, core::Vec3 camera) {
             if (!(b->groups & (1u << g)) || b->priority != best[g] || v.source[g] == b) continue;
             const Block* old = v.source[g] ? v.source[g] : &defaults_;
             Fade& f = v.fades[g];
+
             // 0x6A7C50: what the group showed at the last update is what the new blend starts from: the block it
             // was going to, in as far as its own blend had got, over the origin that one started from
             if (v.source[g]) {
@@ -202,11 +221,13 @@ void RenderParamsManager::viewUpdate(u32 index, f32 now, core::Vec3 camera) {
                         origin->from = f.origin;
                         origin->b = shown;
                     }
+
                     f.origin = std::move(origin);
                 }
             } else {
                 f.origin = nullptr;  // (the defaults)
             }
+
             f.duration = rising[g] ? b->fadeIn : old->fadeOut;
             f.start = now;
             f.from = old->key;
@@ -214,6 +235,7 @@ void RenderParamsManager::viewUpdate(u32 index, f32 now, core::Vec3 camera) {
             v.source[g] = b;
         }
     };
+
     take(&defaults_);
     for (const Block* b : list) take(b);
     v.now = now;

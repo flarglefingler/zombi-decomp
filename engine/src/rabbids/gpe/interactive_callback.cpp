@@ -92,10 +92,13 @@ void InteractiveCallback::update(f32 dt) {
                      r[0].z * p.x + r[1].z * p.y + r[2].z * p.z};
         }
     }
+
     const core::Vec3 g{globalPosition_.x + local.x, globalPosition_.y + local.y, globalPosition_.z + local.z};
     position_ = {basePosition_.x + g.x, basePosition_.y + g.y, basePosition_.z + g.z};
+
     // The base direction turned by m_Direction about Z (FUN_10301500, DAT_1035C0E8)
     direction_ = rotateCW(baseDirection_, directionDeg_ * 0.017453292f, core::Vec3{0, 0, 1});
+
     // A timed text's end: for the user it was shown to, the HUD's message hidden when its slots
     // are empty (0x1012F9B0, then 0x1012E530(0, "", 10)), the text it replaced back, the prompt
     // shown again with it when it was showing. [I] Player 0's actor's vt+0x12C and 0x100E6330
@@ -109,6 +112,7 @@ void InteractiveCallback::update(f32 dt) {
                 if (zd_Hud* hud = zd_GameHud(); hud && hud->activeTextEmpty()) hud->activeTextSet(false, "", 10);
                 timedUser_ = nullptr;
             }
+
             text_ = savedText_;  // 0x10098A10(+0x258)
             if (showing) promptRefresh();
         }
@@ -125,6 +129,7 @@ void InteractiveCallback::promptRefresh() {
     } else {
         displayed_ = false;
     }
+
     promptShow(true);
 }
 
@@ -154,6 +159,7 @@ void InteractiveCallback::promptOff() {
     const i32 type = u->controller ? u->controller->inputType() : 0;
     const i32 icon = zd_Hud::icon(type, primaryAction(), pressMode());
     const bool hide = (timedUser_ && hud->activeTextEmpty()) || displayed_ || displayed2_;
+
     if (hide) hud->activeTextSet(false, "", icon);
     userSet(nullptr);  // +0xA8
     timedUser_ = nullptr;
@@ -166,6 +172,7 @@ bool InteractiveCallback::aimBox(core::Vec3* lo, core::Vec3* hi) const {
     if (zero(zone_[0]) && zero(zone_[1])) return false;
     *lo = zone_[0];
     *hi = zone_[1];
+
     return true;
 }
 
@@ -188,6 +195,7 @@ bool InteractiveCallback::canInteract(zd_Player* player) {
     const bool b = InteractiveTemplate::canInteract(player);  // 0x10161400
     if (!test_) return b;
     const bool d = test_(player);
+
     return b && d;
 }
 
@@ -203,6 +211,7 @@ bool InteractiveCallback::offered() const {
         const zd_Hud* hud = zd_GameHud();
         if (hud && hud->activeTextEmpty()) return true;
     }
+
     return displayed_ || displayed2_;
 }
 
@@ -219,6 +228,7 @@ void InteractiveCallback::promptShow(bool show) {
     const i32 type = user()->controller ? user()->controller->inputType() : 0;
     const i32 icon = zd_Hud::icon(type, primaryAction(), pressMode());
     if (icon == -1) return;
+
     // ZD_LOOT_TRACE: the prompts of the loot containers and bodies
     const bool lootPrompt = loot_trace::on() && object && instanceOf<AI_InteractiveObjectCallback>(object);
     if (!show) {
@@ -229,8 +239,10 @@ void InteractiveCallback::promptShow(bool show) {
             displayed_ = false;
             hud->activeTextSet(false, "", icon);
         }
+
         return;
     }
+
     const std::string text = text_.text();
     if (displayed_ || text.empty()) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -240,6 +252,7 @@ void InteractiveCallback::promptShow(bool show) {
                              object->zd_SaveKeyGet(), object->zd_DebugSerialGet());
         return;
     }
+
     if (lootPrompt)
         loot_trace::line("loot prompt SHOWN on %08X (serial %u): \"%s\"", object->zd_SaveKeyGet(),
                          object->zd_DebugSerialGet(), text.c_str());
@@ -248,6 +261,7 @@ void InteractiveCallback::promptShow(bool show) {
         hud->activeTextSet(true, text, 10);
         return;
     }
+
     hud->activeTextSet(true, text, icon);
 }
 

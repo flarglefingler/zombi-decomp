@@ -16,6 +16,7 @@ class Runtime;
 
 // In the object's own space; false when it has nothing (an empty clip)
 bool ownBounds(Runtime& rt, DisplayObject& d, Rect& out);
+
 // Through its matrix, in its parent's space
 bool boundsInParent(Runtime& rt, DisplayObject& d, Rect& out);
 

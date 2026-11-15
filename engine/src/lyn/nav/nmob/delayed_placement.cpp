@@ -37,6 +37,7 @@ bool zd_DelayedPlacement::take(const core::Mat4& frame, f32 now, const Nmob& tun
     } else {
         lastPlacement_ = now;
     }
+
     frame_ = frame;  // 0x476350, then 0x834030 and EditorInterface vt+0x3C
     return true;
 }

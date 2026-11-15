@@ -10,7 +10,8 @@ constexpr u32 kLevelEnable = 0x10000001;  // SetInt / GetInt: the layer's activi
 constexpr u32 kLevelCount = 0x10000002;   // GetInt: the instance's layer count
 
 // The copies of the layers of an .mta (each layer's vt+0x4C)
-void copyLayers(std::vector<MatAnimLayer>& out, const std::shared_ptr<const Material>& mta, u32 mtaKey, Assets& assets) {
+void copyLayers(std::vector<MatAnimLayer>& out, const std::shared_ptr<const Material>& mta, u32 mtaKey,
+                Assets& assets) {
     for (size_t i = 0; i < mta->layers.size(); i++) {
         const MaterialLayer& l = mta->layers[i];
         std::shared_ptr<const Curve> curves[4];
@@ -40,10 +41,12 @@ std::shared_ptr<MatAnimInstance> MatAnimInstance::create(const std::vector<u32>&
     auto inst = std::make_shared<MatAnimInstance>();
     inst->commands_ = commands;
     inst->mtaKey_ = materialKey;
+
     // 0x499DF0 -> 0x499B30: the .mta's header and its layers' copies. [I] A layer after one of a
     // class the engine can't read to its end is missing (docs/formats/material.md: none of the zombies',
     // survivors' or weapons' materials or libraries has one)
     copyLayers(inst->layers_, mta, materialKey, assets);
+
     // 0x4EB000: each of the .mta's layers that names a sub-material appends every layer of every .mta
     // of it (0x4EA9F0(inst, -1): the library's entries in order, empty ones skipped)
     for (const MaterialLayer& l : mta->layers) {
@@ -55,6 +58,7 @@ std::shared_ptr<MatAnimInstance> MatAnimInstance::create(const std::vector<u32>&
             if (auto lib = assets.material(key)) copyLayers(inst->layers_, lib, key, assets);
         }
     }
+
     // (0x499E70: the instance's pass mask from its layers, +0x14; nothing here needs it)
     return inst;
 }
@@ -70,6 +74,7 @@ void MatAnimInstance::setInt(u32 level, u32 param, i32 value) {
         // (then vt+0x44; on an activity change the pass mask +0x14 again, 0x499AA0, the render
         // instance's vt+0x10 and its container's mask bit, 0x4EABD0: nothing here needs them)
     };
+
     if (level == 0xFFFFFFFFu) {
         for (MatAnimLayer& l : layers_) set(l);
     } else if (!layers_.empty()) {
@@ -102,6 +107,7 @@ i32 MatAnimInstance::getInt(u32 level, u32 param) const {
     const MatAnimLayer& l = layers_[clampLevel(level, layers_.size())];
     if (param == kLevelEnable) return l.active() ? 1 : 0;
     if (param == kLevelCount) return i32(layers_.size());
+
     return l.getInt(param);
 }
 
@@ -161,7 +167,9 @@ i32 matAnimCustomBits(const std::vector<u32>& mat, u32 sub, i64 level, Assets& a
     if (!mta) return 0;
     i32 l = i32(level);
     const i32 own = i32(mta->layers.size());
-    if (l < own) return l >= 0 ? i32(mta->layers[size_t(l)].groupId) : 0;  // (unsigned: a negative level is past the last)
+
+    // (unsigned: a negative level is past the last)
+    if (l < own) return l >= 0 ? i32(mta->layers[size_t(l)].groupId) : 0;
     l -= own;
     for (const MaterialLayer& base : mta->layers) {
         if (!base.subMaterialKey) continue;
@@ -175,6 +183,7 @@ i32 matAnimCustomBits(const std::vector<u32>& mat, u32 sub, i64 level, Assets& a
             l -= n;
         }
     }
+
     return 0;
 }
 

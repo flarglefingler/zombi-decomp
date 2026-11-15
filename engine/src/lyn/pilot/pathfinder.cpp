@@ -18,6 +18,7 @@ int locateEnds(const NavMeshManager& meshes, const PathRequest& req, PathResult*
     result->corridor.clear();
     start->posLocal = req.start.pos;
     start->tri = req.start.hint;
+
     // the start whatever its triangle's area type and mask (+0xA1, set by the constructor)
     PathEndpoint from = req.start;
     if (req.startAnyArea) from.patchType = from.areaType = 0xFF;
@@ -31,6 +32,7 @@ int locateEnds(const NavMeshManager& meshes, const PathRequest& req, PathResult*
     result->endPos = end->posLocal;
     result->startWorld = start->pos;
     result->endWorld = end->pos;
+
     return 2;
 }
 
@@ -45,12 +47,18 @@ int Pathfinder::compute(const PathRequest& req, PathResult* result) {
     filter_.setGoal(end.tri);
     const int r = astar_.run(filter_, req, start, end, result);  // 0x418FB0
     switch (r) {  // the table at 0x4168AC
-    case 0: return 2;
-    case 1: return 0;
-    case 2: return 1;
-    case 3: return 7;
-    case 4: return 8;
-    default: return 1;
+        case 0:
+            return 2;
+        case 1:
+            return 0;
+        case 2:
+            return 1;
+        case 3:
+            return 7;
+        case 4:
+            return 8;
+        default:
+            return 1;
     }
 }
 
@@ -67,6 +75,7 @@ bool Pathfinder::extract(const PathResult& result, std::vector<PathPoint>* point
         points->clear();
         return false;
     }
+
     // a moving mesh's points carry its actor and kind
     for (PathPoint& p : *points) {
         if (u16(p.tri) == 0xFFFF || (p.tri >> 16) == 0xFFFF) continue;
@@ -76,6 +85,7 @@ bool Pathfinder::extract(const PathResult& result, std::vector<PathPoint>* point
             p.kind = m->kind();
         }
     }
+
     return true;
 }
 

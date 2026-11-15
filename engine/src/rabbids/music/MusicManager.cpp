@@ -24,6 +24,7 @@ MusicManager* MusicManager::instance() {
 void MusicManager::zd_Init() {
     // 0x102BBBB0 (the managers' block has no null check)
     if (AIManager* m = AIManager::instance()) m->musicSet(this);
+
     // 0x102BBA40: the object's SNL modifier of ID 0, no music, no priority
     snl_ = g_AIFunctionTable->OBJ_MDFGetByID(object, kMusicComponent, 0);
     priority_ = -1;

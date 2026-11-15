@@ -18,7 +18,9 @@ void zd_HudDrc::scannerDisplay(bool shown, i32 progress, const std::string& name
     if (!g_FIRe_FIRe_Interface) return;
     const std::string a0 = std::to_string(shown ? 1 : 0), a1 = std::to_string(progress), a3 = std::to_string(last),
                       a6 = std::to_string(icon), a7 = std::to_string(level);
-    const char* args[8] = {a0.c_str(), a1.c_str(), name.c_str(), a3.c_str(), line1.c_str(), line2.c_str(), a6.c_str(), a7.c_str()};
+    const char* args[8] = {a0.c_str(),    a1.c_str(),    name.c_str(), a3.c_str(),
+                           line1.c_str(), line2.c_str(), a6.c_str(),   a7.c_str()};
+
     g_FIRe_FIRe_Interface->zd_EventCall(4, "displayScannerEvent", 8, args);
 }
 
@@ -33,6 +35,7 @@ void zd_HudDrc::scannerLineDisplay(bool shown, i32 index, const std::string& tex
     const std::string a0 = std::to_string(shown ? 1 : 0), a1 = std::to_string(index + 1), a3 = std::to_string(icon),
                       a4 = std::to_string(flag ? 1 : 0);
     const char* args[5] = {a0.c_str(), a1.c_str(), text.c_str(), a3.c_str(), a4.c_str()};
+
     g_FIRe_FIRe_Interface->zd_EventCall(4, "displayLootEvent", 5, args);
 }
 

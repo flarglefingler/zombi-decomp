@@ -23,11 +23,13 @@ i32 miniMapNavGeoGhostVisibleSet(ai::Model*, const reflx::zd_MethodParams* p) {
     zd_OBJ* o = paramObject(*v, "navGeoGhost");
     const bool visible = v->boolField("visible").value_or(false);
     NavGeometryGhost* ghost = o ? instanceOf<NavGeometryGhost>(o) : nullptr;
+
     if (!ghost) return 1;
     ghost->visibleSet(visible);
     const DRCManager* drc = DRCManager::instance();
     const auto* map = drc ? dynamic_cast<const MiniMap*>(drc->application(DRCManager::kMiniMap)) : nullptr;
     if (map && ghost->floor() == map->floor()) o->zd_ControlRenderSet(visible);
+
     return 1;
 }
 
@@ -40,6 +42,7 @@ i32 miniMapVisibilitySet(ai::Model*, const reflx::zd_MethodParams* p) {
     const bool visible = v->boolField("m_visible").value_or(false);
     if (DRCManager* drc = DRCManager::instance())
         if (auto* map = dynamic_cast<MiniMap*>(drc->applicationAt(DRCManager::kMiniMap))) map->visibleSet(visible);
+
     return 1;
 }
 

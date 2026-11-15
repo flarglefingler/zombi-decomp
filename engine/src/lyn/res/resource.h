@@ -33,6 +33,7 @@ public:
 
     // Throws unless the tag matches.
     void expectTag(const char* tag) const;
+
     // The key the reference table gives for the key stored at `dataOffset` in section 1 (a
     // reference with flag 0x10000000 whose role is that offset), else `stored`. The table is
     // what the loaders resolve through (big::RefSerializer).

@@ -36,6 +36,7 @@ bool segmentTouchesBox(Vec3 o, Vec3 d, Vec3 lo, Vec3 hi, f32 length) {
     f32 plane[3] = {0, 0, 0};
     int side[3];  // 2 within the slab, 1 below it, 0 above it
     bool inside = true;
+
     for (int i = 0; i < 3; i++) {
         if (low[i] <= origin[i]) {
             if (origin[i] <= high[i]) {
@@ -51,6 +52,7 @@ bool segmentTouchesBox(Vec3 o, Vec3 d, Vec3 lo, Vec3 hi, f32 length) {
             inside = false;
         }
     }
+
     if (inside) return true;
 
     // the face the ray enters through: the farthest of the slab entries
@@ -64,6 +66,7 @@ bool segmentTouchesBox(Vec3 o, Vec3 d, Vec3 lo, Vec3 hi, f32 length) {
             t = entry;
         }
     }
+
     if (t < 0.0f || length < t) return false;
 
     // and the point on it must lie within the box
@@ -72,6 +75,7 @@ bool segmentTouchesBox(Vec3 o, Vec3 d, Vec3 lo, Vec3 hi, f32 length) {
         const f32 p = t * step[i] + origin[i];
         if (p < low[i] || high[i] < p) return false;
     }
+
     return true;
 }
 
@@ -109,6 +113,7 @@ GeometricRay::GeometricRay(const GeometricMesh& mesh) {
         hasTags_ = hasTags_ || !out.tags.empty();
         elements_.push_back(std::move(out));
     }
+
     octree_ = mesh.octree;
 
     // The bounding volume's box: the stored one (vt+0x2C of the box, 0xB70BA0: centre minus and plus the
@@ -149,6 +154,7 @@ bool GeometricRay::testTriangle(Context& c) const {
     const f32 e1x = v1.x - v0.x, e1y = v1.y - v0.y, e1z = v1.z - v0.z;
     const f32 e2x = v2.x - v0.x, e2y = v2.y - v0.y, e2z = v2.z - v0.z;
     Vec3 n;
+
     n.x = e2z * e1y - e2y * e1z;
     n.y = e2x * e1z - e2z * e1x;
     n.z = e2y * e1x - e2x * e1y;
@@ -171,6 +177,7 @@ bool GeometricRay::testTriangle(Context& c) const {
     const f32 a[3] = {v0.x, v0.y, v0.z};
     const f32 b[3] = {v1.x, v1.y, v1.z};
     const f32 cc[3] = {v2.x, v2.y, v2.z};
+
     for (int i = 0; i < 3; i++) {
         const f32 lo = least(a[i], b[i], cc[i]);
         const f32 hi = greatest(a[i], b[i], cc[i]);
@@ -188,10 +195,12 @@ bool GeometricRay::testTriangle(Context& c) const {
     const Vec3 e2{e2x, e2y, e2z};
     const Vec3 p = mth::cross(d, e2);
     const f32 determinant = (e1.x * p.x + e1.y * p.y) + e1.z * p.z;
+
     if (!(kMinDeterminant <= determinant || determinant <= -kMinDeterminant)) return false;
     const f32 inverseDeterminant = 1.0f / determinant;
     const Vec3 toOrigin{o.x - v0.x, o.y - v0.y, o.z - v0.z};
     const f32 u = ((toOrigin.x * p.x + toOrigin.y * p.y) + toOrigin.z * p.z) * inverseDeterminant;
+
     if (u < 0.0f || 1.0f < u) return false;
     const Vec3 q = mth::cross(toOrigin, e1);
     const f32 v = ((d.x * q.x + d.y * q.y) + d.z * q.z) * inverseDeterminant;
@@ -219,11 +228,13 @@ bool GeometricRay::testTriangle(Context& c) const {
         const Vec3 along{d.x * distance, d.y * distance, d.z * distance};
         const Vec3 world = mth::mulVector(*c.matrix, along);
         const f32 worldDistance = std::sqrt((world.x * world.x + world.y * world.y) + world.z * world.z);
+
         ray.distance = worldDistance;
         const Vec3 back = mth::mulVector(*c.inverse, {d.x * worldDistance, d.y * worldDistance, d.z * worldDistance});
         c.length = std::sqrt((back.y * back.y + back.x * back.x) + back.z * back.z);
         return true;
     }
+
     c.length = ray.distance;
     return true;
 }
@@ -234,6 +245,7 @@ bool GeometricRay::walkLeaf(u32 node, Context& c) const {
     const Octree::Node& n = octree_.nodes[node];
     for (const Octree::List& list : n.lists) {
         if (list.element >= elements_.size()) continue;
+
         // the global index of the element's first triangle: the counts of those before it
         u32 first = 0;
         for (u32 e = 0; e < list.element; e++) first += u32(elements_[e].triangles.size());
@@ -255,6 +267,7 @@ bool GeometricRay::walkLeaf(u32 node, Context& c) const {
             }
         }
     }
+
     return false;
 }
 
@@ -265,13 +278,17 @@ void GeometricRay::walkNode(u32 index, Context& c) const {
 
     // the node's box: the octree's, by the quantised bytes
     const Vec3 lo = octree_.min, hi = octree_.max;
-    const Vec3 box0{(hi.x - lo.x) * f32(n.qmin[0]) * kNodeQuantum + lo.x, (hi.y - lo.y) * f32(n.qmin[1]) * kNodeQuantum + lo.y,
+    const Vec3 box0{(hi.x - lo.x) * f32(n.qmin[0]) * kNodeQuantum + lo.x,
+                    (hi.y - lo.y) * f32(n.qmin[1]) * kNodeQuantum + lo.y,
                     (hi.z - lo.z) * f32(n.qmin[2]) * kNodeQuantum + lo.z};
-    const Vec3 box1{(hi.x - lo.x) * f32(n.qmax[0]) * kNodeQuantum + lo.x, (hi.y - lo.y) * f32(n.qmax[1]) * kNodeQuantum + lo.y,
+    const Vec3 box1{(hi.x - lo.x) * f32(n.qmax[0]) * kNodeQuantum + lo.x,
+                    (hi.y - lo.y) * f32(n.qmax[1]) * kNodeQuantum + lo.y,
                     (hi.z - lo.z) * f32(n.qmax[2]) * kNodeQuantum + lo.z};
+
     if (!segmentTouchesBox(c.origin, c.direction, box0, box1, c.length)) return;
 
     if (walkLeaf(index, c)) return;
+
     // 0x512290: the children of a node whose low info bits are 1, 2 or 3 (2, 4, 8 of them from info >> 2)
     const u32 kind = n.info & 3;
     if (kind == 0) return;
@@ -319,6 +336,7 @@ bool GeometricRay::cast(const mth::TrMatrix& matrix, Vec3 origin, Vec3 direction
             if (ray.flags & 1) return true;
         }
     }
+
     ray.cachedElement = kNone;
     ray.cachedTriangle = kNone;
 
@@ -328,6 +346,7 @@ bool GeometricRay::cast(const mth::TrMatrix& matrix, Vec3 origin, Vec3 direction
         walkNode(0, c);
         return hit || c.hit;
     }
+
     for (u32 e = 0; e < elements_.size(); e++) {
         const Part& element = elements_[e];
         for (u32 i = 0; i < element.triangles.size(); i++) {
@@ -343,6 +362,7 @@ bool GeometricRay::cast(const mth::TrMatrix& matrix, Vec3 origin, Vec3 direction
             }
         }
     }
+
     return hit;
 }
 

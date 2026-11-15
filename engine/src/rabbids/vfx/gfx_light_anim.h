@@ -30,6 +30,7 @@ private:
         zd_MTH_tt_Curve* frequency = nullptr;
         f32 time = 0;
     };
+
     struct FxEmitters {
         u32 objectKey = 0;
         zd_OBJRef* object = nullptr;

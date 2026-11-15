@@ -6,6 +6,7 @@ namespace rabbids {
 
 CheatModes CheatModes::make(const reflx::View& values) {
     CheatModes c;
+
     // 0x1018F370 writes +0x106B, +0x106E..+0x1071 and +0x1072/+0x1073 as 0, +0x1081..+0x1084 as
     // 0, 1, 0, 1 and +0x108A as 0; the instance's values apply over the class defaults after it, and
     // the defaults (rabbids_Universe.rflxi) leave every flag off. The reflection fields of the
@@ -24,6 +25,7 @@ CheatModes CheatModes::make(const reflx::View& values) {
     flag("m_CheatMode_AdrenalinUnlimited", c.adrenalinUnlimited);
     flag("m_CheatMode_DoubleSpeed", c.doubleSpeed);
     flag("m_CheatMode_StaminaUnlimited", c.staminaUnlimited);
+
     c.weaponXPLevel = values.i32Field("m_CheatMode_WeaponXPLevel").value_or(c.weaponXPLevel);
     c.drcUpgradeLevel = values.i32Field("m_CheatMode_DRCUpgradeLevel").value_or(c.drcUpgradeLevel);
     flag("m_DebugMode_EnemyCount", c.enemyCount);
@@ -38,6 +40,7 @@ CheatModes CheatModes::make(const reflx::View& values) {
     flag("m_DebugMode_AnimTracker", c.animTracker);
     flag("m_DebugMode_DisplayScoreUpdates", c.scoreUpdates);
     flag("m_DebugMode_SprayPaintOffline", c.sprayPaintOffline);
+
     // (m_DebugMode_DisplayedMapping is a signed byte, -1 in the instance: off)
     c.displayedMapping = u8(values.u32Field("m_DebugMode_DisplayedMapping").value_or(0xFF) & 0xFF);
 
@@ -58,6 +61,7 @@ CheatModes CheatModes::make(const reflx::View& values) {
         if (const i32 xp = core::debugWordValue(w, "xp"); xp >= 0) c.weaponXPLevel = xp > 4 ? 4 : xp;
         if (const i32 drc = core::debugWordValue(w, "drc"); drc >= 0) c.drcUpgradeLevel = drc > 5 ? 5 : drc;
     }
+
     if (core::debugFeature(core::DebugFeature::Displays)) {
         const auto& w = core::debugDisplayWords();
         const auto has = [&](const char* word) { return core::debugWordHas(w, word); };
@@ -78,6 +82,7 @@ CheatModes CheatModes::make(const reflx::View& values) {
         c.sprayPaintOffline = c.sprayPaintOffline || has("spray");
         if (core::debugWordHas(w, "mapping")) c.displayedMapping = 0;
     }
+
     return c;
 }
 

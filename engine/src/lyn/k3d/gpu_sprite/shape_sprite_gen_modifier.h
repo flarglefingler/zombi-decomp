@@ -18,8 +18,10 @@ public:
     static constexpr u32 kComponent = 0x56;
 
     ShapeSpriteGenModifier(u32 fileKey, u32 objectKey, u32 headerFlags, std::shared_ptr<const ShapeSpriteGenFile> file);
+
     // Its messages still in the render command list go with it
     ~ShapeSpriteGenModifier() override;
+
     // Reads the .ssg (its loader 0xC15DF0). Throws core::LoadError.
     static std::unique_ptr<ShapeSpriteGenModifier> load(const big::Library& library, u32 key, u32 objectKey);
     std::unique_ptr<obj::Modifier> copy() const override;
@@ -29,6 +31,7 @@ public:
     // in the render's update list (0x48D6C0 on DAT_00D940E0) for good: the class has no apply
     // change of its own (vt+0x9C, 0xBC68D0, does nothing); then the generator's reset (vt+0xC)
     void init() override;
+
     // The render's update list (0x48D630: each item's visual's vt+0x5C with the render's dt): the
     // generator's update at its object's matrix (the item's +0x20, 0x63F550 flag 2) for the views
     // (0x477FC0, below)
@@ -37,11 +40,14 @@ public:
     // MDF_Seti (vt+0x7C, 0x835000): parameter 2 posts message 0x1A (on or off) to the render
     // command list (0xC16680 -> 0x477AF0); the others nothing
     void zd_Seti(u64 key, i64 value) override;
+
     // MDF_Setf (vt+0x80, 0x834F70): parameter 1 posts message 3 (the rate, 0xC166D0), 6 message 5
     // (a factor of the file's rate, 0xC16730)
     void zd_Setf(u64 key, f32 value) override;
+
     // MDF_Geti (vt+0x88, 0x834ED0): 2 whether the subsystem is on, 3 how many subsystems, 4 its ID
     i64 zd_Geti(u64 key) const override;
+
     // MDF_Getf (vt+0x8C, 0x834E60): 1 its rate, 5 its file's rate
     f32 zd_Getf(u64 key) const override;
 

@@ -60,8 +60,10 @@ void Weapon_Entity_Disposable::shootingEnter(f32 dt) {
     const f32 a0 = aim_.at(0, 1), a1 = aim_.at(1, 1), a2 = aim_.at(2, 1);
     const f32 c0 = aim_.at(0, 0), c1 = aim_.at(1, 0), c2 = aim_.at(2, 0);
     zd_OBJ* source = owner_ && owner_->puppet() ? owner_->puppet()->object : owner_ ? owner_->object : nullptr;
+
     if (source) {
         const core::Vec3 b = source->zd_SightGet();  // vt+0x2C
+
         // 0x10300540: the cosine (0 unless the lengths' product is positive), clamped, acosf, signed
         const f32 lengths = (b.x * b.x + b.y * b.y + b.z * b.z) * (a0 * a0 + a1 * a1 + a2 * a2);
         f32 cosine = 0.0f;
@@ -73,6 +75,7 @@ void Weapon_Entity_Disposable::shootingEnter(f32 dt) {
         if (c1 * (a2 * b.x - a0 * b.z) + c0 * (a1 * b.z - a2 * b.y) + c2 * (a0 * b.y - a1 * b.x) < 0.0f) angle = -angle;
         launchSpeed_ = linearSpeed_ * evalCurve(speedByAngle_, angle * -1.0f * 57.295776f, 1.0f);  // 0x10011490
     }
+
     Weapon_Entity::shootingEnter(dt);
 }
 
@@ -84,6 +87,7 @@ core::Vec3 Weapon_Entity_Disposable::projectileVelocity() const {
     const f32 x = d.x + directionOffset_.x, y = d.y + directionOffset_.y, z = d.z + directionOffset_.z;
     const f32 s = launchSpeed_;
     const f32 inv = 1.0f / std::sqrt(y * y + x * x + z * z);
+
     return {s * inv * x, s * inv * y, inv * z * s};
 }
 

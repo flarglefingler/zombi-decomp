@@ -34,6 +34,7 @@ void zd_BehaviourChase::chaseVoiceAt(BunnyActor& owner, Entity& target, BaseEnem
         g_AIFunctionTable->CAM_View3Dto2D(gamePlayer->view->index, &zombiePosition, &screen);
         offScreen = screen.z < 0.0f || screen.x < 0.0f || 1.0f < screen.x;
     }
+
     const zd_GameFlow* flow = zd_GameFlow::instance();
     const bool versus = flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer) && owner.type() == 0x23;
     if (offScreen && !versus) puppet.playSound(7, puppet.ownSounds(), -1, -1, 0);
@@ -45,6 +46,7 @@ i32 zd_BehaviourChase::update(f32 dt, bool abort) {
     const i32 r = zd_BehaviourPathMove::update(dt, abort);
     Entity* target = command_.targetEntity();
     auto* a = dynamic_cast<BunnyActor*>(owner_);
+
     if (a && target) a->chaseFlagSet(target, complete_);  // 0x10258C20
     BaseEnemy_Puppet* p = puppet();
     if (!p || command_.targetType != 3 || !target || !a) return kFailed;
@@ -52,6 +54,7 @@ i32 zd_BehaviourChase::update(f32 dt, bool abort) {
     const core::Vec3 tp = target->object->zd_PosGet();
     const f32 x = tp.x - ap.x, y = tp.y - ap.y, z = tp.z - ap.z;
     f32 d = 0.0f;
+
     if (0.001f < std::fabs(x) || 0.001f < std::fabs(y) || 0.001f < std::fabs(z)) d = std::sqrt(y * y + x * x + z * z);
     const i32 cat = p->speedCategory();  // +0x944
     speedCategory_ = cat;
@@ -60,6 +63,7 @@ i32 zd_BehaviourChase::update(f32 dt, bool abort) {
     else if (a->normalRadius() < d)
         speedCategory_ = 1;
     if (speedCategory_ != cat && p->speedCategorySet(speedCategory_)) chaseVoiceAt(*a, *target, *p);
+
     return r;
 }
 

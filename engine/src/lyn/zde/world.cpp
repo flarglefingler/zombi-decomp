@@ -35,6 +35,7 @@ void trace(const Modifier& zone, const motion::PhysicsBody& body) {
         const zde::Modifier* other = r.other ? r.other->entity().zone : nullptr;
         std::fprintf(stderr, " %u:%08X", r.state, other && other->owner() ? other->owner()->key() : 0u);
     }
+
     std::fprintf(stderr, "\n");
 }
 }  // namespace
@@ -57,6 +58,7 @@ void World::pairs(const Modifier& zone, F f) {
         Modifier* other = report.other->entity().zone;
         if (!other || !other->owner()) continue;
         obj::GameObject& o = *other->owner();
+
         // 0x602FE0, 0x63CDB0, 0x63CBF0
         if (!(o.control & obj::GameObject::kControlApplied) || (o.control & 0x20000000u)) continue;
         if (!filters.objectPasses(o) || !filters.modifierPasses(*other)) continue;
@@ -74,6 +76,7 @@ size_t World::overlapObjects(const Modifier& zone, zd_OBJ** out, size_t max) {
         out[n++] = h;
         return n != max;
     });
+
     return n;
 }
 
@@ -88,8 +91,10 @@ size_t World::overlapObjectsAt(const Modifier& zone, zd_OBJ** out, size_t max) {
         zd_OBJ* h = other.owner();
         if (std::find(out, out + n, h) != out + n) return true;
         out[n++] = h;
+
         return n != max;
     });
+
     return n;
 }
 
@@ -103,6 +108,7 @@ size_t World::overlapModifiers(const Modifier& zone, zd_MDF** out, size_t max) {
         out[n++] = h;
         return n != max;
     });
+
     return n;
 }
 

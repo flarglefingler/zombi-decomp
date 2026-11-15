@@ -39,8 +39,9 @@ Projectile_Base::Projectile_Base(const reflx::View& values, const char* classNam
     for (size_t i = 0; i < values.arraySize("m_ListStimulus_Impact"); i++) {
         Tuning s(values.element("m_ListStimulus_Impact", i), "rabbids::InterestPoint_Stimuli");
         impactStimuli_.push_back({s.i("m_Stimili_Type"), s.f("m_Stimuli_Timer"), s.f("m_Stimuli_Radius"),
-                                 s.i("m_Stimuli_Prio"), s.f("m_Stimuli_PathfindRadius")});
+                                  s.i("m_Stimuli_Prio"), s.f("m_Stimuli_PathfindRadius")});
     }
+
     // vt+0x54 (0x10044AD0): the machine. [I] Where the engine builds it isn't traced: here, at the
     // instance's creation (as the weapons'). The thunks 0x1003D5A3, 0x100C6A20 / 0x100447C3,
     // 0x1003D59E / 0x100C6A1B reach vt+0x74, vt+0x6C / +0x70, vt+0x64 / +0x68 (nothing)
@@ -73,6 +74,7 @@ void Projectile_Base::launch(Weapon_Entity& weapon, const zd_WeaponPafRecord& re
     damageCurve_ = attack.damageCoefByDistance;      // +0x19C
     projectileType_ = weapon.projectileType();       // +0x194
     distanceMax_ = damageCurve_ ? ai.MTH_FloatCurveMaxXGet(damageCurve_) : 1.0f;  // +0x148
+
     // +0x210 = the attack's +0x40 (the press's critical, WE+0x1F0, for the primary attack) + its
     // m_Damage_Normal; +0x214 its m_Damage_PenetrationPercentReductionAfterFirst; +0x218 = +0x210;
     // +0x21C its m_PhysicsImpulse
@@ -84,9 +86,11 @@ void Projectile_Base::launch(Weapon_Entity& weapon, const zd_WeaponPafRecord& re
     launchDir_ = weapon.bulletDir();   // +0x114 = WE+0x5BC
     velocity_ = weapon.projectileVelocity();  // +0x138: WE vt+0x124, disposable 0x1006B3F0
     dir_ = launchDir_;                 // +0x120
+
     // The impact effect: its own, else the weapon's m_Effect_Obj (+0x104)
     if (!effect_) effect_ = weapon.effectTemplate();
     start_ = object->zd_PosGet();      // +0x12C
+
     // (the weapon's list at +0x5B0, copied with its first entry into +0x1FC: empty, only the
     // weapon's constructor and copy write it)
     weapon.object->zd_MatrixGetM44(&weaponMatrix_);  // +0x150: the entity object's vt+0x3C
@@ -95,6 +99,7 @@ void Projectile_Base::launch(Weapon_Entity& weapon, const zd_WeaponPafRecord& re
         lifeMax_ = ai.MTH_FloatCurveMaxXGet(speedByLifeTime_);    // +0x10C
         speed_ = ai.MTH_FloatCurve(speedByLifeTime_, life_);       // +0x108
     }
+
     dir_ = launchDir_;
     record_ = record;                  // +0x1A4 (0x1003BDE0)
     zd_Event e{false, object, start_, dir_, speed_, life_, record.order};
@@ -112,9 +117,11 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
         ignored_ = nullptr;
     } else {
         weaponType_ = 10;
+
         // +0x220: the reference of its puppet's object (vt+0x94(0) on +0xBC)
         ignored_ = actor->puppet() ? actor->puppet()->object : nullptr;
     }
+
     owner_ = actor;                      // +0x190
     projectileType_ = 0;                 // +0x194
     damageCurve_ = attack.damageCurve;   // +0x19C
@@ -131,6 +138,7 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
         const f32 inv = 1.0f / std::sqrt(x * x + y * y + z * z);
         launchDir_ = {inv * x, inv * y, inv * z};
     }
+
     dir_ = launchDir_;                   // +0x120
     if (!effect_) effect_ = effect;      // +0x104
     start_ = {matrix.m[12], matrix.m[13], matrix.m[14]};  // +0x12C
@@ -140,13 +148,16 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
         lifeMax_ = ai.MTH_FloatCurveMaxXGet(speedByLifeTime_);  // +0x10C
         speed_ = ai.MTH_FloatCurve(speedByLifeTime_, life_);     // +0x108
     }
+
     dir_ = launchDir_;
+
     // The ray of the range along the direction from the start (ray vt+0xC: [I] set here as vt+8's
     // delta, the direction × the range), its puppet left out, world 0, one hit
     physics::Interface& phys = *g_physics_Interface;
     physics::zd_QueryParams* q = phys.zd_QueryParamsNew();  // vt+0xF4
     physics::zd_Ray* r = phys.zd_RayNew();                  // vt+0xBC
     const core::Vec3 delta{launchDir_.x * distanceMax_, launchDir_.y * distanceMax_, launchDir_.z * distanceMax_};
+
     r->zd_Set(&start_, &delta);
     if (ignored_) q->zd_IgnoreObject(ignored_);
     r->zd_Commit();
@@ -155,6 +166,7 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
     phys.zd_QueriesRun(0);                                                            // vt+0xFC
     if (res && res->zd_CountGet() != 0) {
         const physics::zd_CastHit* h = res->zd_HitGet(0);
+
         // 0x10045570: every hit supplies the world point, normal and surface, including
         // a wall without an Entity. Entity hits also keep the body part and object reference;
         // Effect_BulletImpact::apply (0x1003C820) refuses an expired/missing reference.
@@ -166,6 +178,7 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
             const u8 kind = h->zd_BodyKindGet();
             const u8 part = h->zd_ShapePartGet();
             core::Vec3 bodyPosition = h->position;
+
             if (zd_MDF* motion = ai.OBJ_MDFGet(hitObject, 0x44, kind))
                 if (physics::zd_Entity* bodies = phys.zd_EntityGet(motion))
                     if (physics::zd_Body* body = bodies->zd_BodyGet(part)) body->zd_PositionGet(&bodyPosition);
@@ -175,10 +188,12 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
             record_.part.material = record_.material;
             record_.part.count = 1;
             record_.entity = entity;
+
             // 0x10006150 -> 0x100451F0: keep the entity object's reference, not the hit puppet's.
             record_.objectRef = ai.OBJ_ObjRefGet(entity->object);
         }
     }
+
     if (res) phys.zd_ResultRelease(res);  // vt+0xB8
     phys.zd_QueryParamsRelease(q);        // vt+0xF8
     phys.zd_RayRelease(r);                // vt+0xC0
@@ -207,6 +222,7 @@ bool Projectile_Base::inWater() const {
     physics::zd_QueryParams* q = phys.zd_QueryParamsNew();
     physics::zd_Ray* ray = phys.zd_RayNew();
     core::Vec3 from = object->zd_PosGet();
+
     from.z += 2.0f;
     const core::Vec3 delta{0, 0, -4.0f};
     ray->zd_Set(&from, &delta);
@@ -221,6 +237,7 @@ bool Projectile_Base::inWater() const {
     if (result) phys.zd_ResultRelease(result);
     phys.zd_QueryParamsRelease(q);
     phys.zd_RayRelease(ray);
+
     return water;
 }
 
@@ -230,6 +247,7 @@ void Projectile_Base::impactEffectSpawn() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (!effect_) return;
     zd_EventRecord({true, object, object->zd_PosGet(), dir_, speed_, life_, record_.order});
+
     // The effect model's first AI instance that is an Effect_Base (0x10043F50), and the class test
     // on it (0xAFDED677). [I] A model has no instance here (docs/deviations.md T11): its AI
     // modifiers' classes are read instead, Effect_Base's mirrored classes
@@ -244,6 +262,7 @@ void Projectile_Base::impactEffectSpawn() {
             break;
         }
     }
+
     if (cls) {
         const bool ok = (weaponType_ != 0x52 && weaponType_ != 0x55) || !inWater();  // 0x10044CC0
         const bool explosion = std::string_view(cls) == Effect_Explosion::kClassName;  // class 0xAFDED677
@@ -252,6 +271,7 @@ void Projectile_Base::impactEffectSpawn() {
             zd_OBJ* copy = ai.OBJ_DuplicatePosSet(effect_, &p);
             const core::Vec3 banking = object->zd_BankingGet();  // vt+0x34
             const core::Vec3 sight = object->zd_SightGet();      // vt+0x2C
+
             copy->zd_SightBankingSet(&sight, &banking);          // vt+0x30
             Effect_Base* e = instanceOf<Effect_Base>(copy);      // 0x1006E130(copy, 0)
             if (!e) return;
@@ -260,11 +280,14 @@ void Projectile_Base::impactEffectSpawn() {
                 const core::Vec3 o = owner_->object->zd_PosGet();
                 offset = {o.x - record_.position.x, o.y - record_.position.y, o.z - record_.position.z};
             }
+
             e->apply(offset, record_, autoDeleteByEffect_, owner_, weaponType_, object, 0, true);  // vt+0x58
             e->start();  // vt+0x7C
         }
+
         return;
     }
+
     core::Mat4 m;
     object->zd_MatrixGetM44(&m);  // vt+0x3C
     const core::Vec3 p{m.m[12], m.m[13], m.m[14]};
@@ -292,6 +315,7 @@ void Projectile_Base::flightEnter() {
         ai.OBJ_ControlApplySet(visualObject_, 1);
         ai.OBJ_ControlRenderSet(visualObject_, 1);
     }
+
     soundKit_ = ai.OBJ_MDFGet(object, 0x16, 0);
     if (soundKit_) {
         flightSounds_.init(object);

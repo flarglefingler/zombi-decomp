@@ -30,6 +30,7 @@ void GPE_Raven::die(core::Vec3 direction) {
         grounded_ = false;
         if (ai.ACT_CurGet(action_) != 0) deathAction_ = 0x33;
     }
+
     const core::Vec3 position{bone.at(0, 3), bone.at(1, 3), bone.at(2, 3)};
     ai.OBJ_ControlRenderSet(object, 0);
     ai.OBJ_ControlApplySet(object, 0);
@@ -37,6 +38,7 @@ void GPE_Raven::die(core::Vec3 direction) {
     corpse_ = ai.OBJ_ObjRefGet(corpse);
     ai.OBJ_ControlRenderSet(corpse, 1);
     ai.OBJ_ControlApplySet(corpse, 1);
+
     // The original instance also keeps the copy's ACT, not its own old ACT.
     action_ = ai.OBJ_MDFGet(corpse, 0xF, 0);
     ai.ACT_CurSet(action_, deathAction_, 0);
@@ -49,6 +51,7 @@ void GPE_Raven::die(core::Vec3 direction) {
         corpse->zd_PosSet(&position);
         copy->sonar_.unregister();
     }
+
     if (GameManager* game = GameManager::instance()) game->markerRemove(object, nullptr);
     const ScannerPickable* source = instanceOf<ScannerPickable>(object);
     const bool known = source && source->scanKnown();

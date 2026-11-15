@@ -20,6 +20,7 @@ i32 pathChosen(ai::Model* instance, const reflx::zd_MethodParams* p) {
     if (!root || root->children.empty() || root->children.front().value.size() < sizeof(i32)) return 0;
     i32 wanted = 0;
     std::memcpy(&wanted, root->children.front().value.data(), sizeof wanted);
+
     return wanted == i32(section->chosen()) ? 1 : 0;
 }
 

@@ -31,6 +31,7 @@ TextFormat defaultFormat(const TextField& field) {
     f.rightMargin = d.rightMargin / 20.0f;
     f.indent = d.indent / 20.0f;
     f.leading = d.leading / 20.0f;
+
     return f;
 }
 
@@ -63,6 +64,7 @@ TextBox boxOf(const Rect& rect, bool wordWrap, bool password, bool complexBreaks
     box.wordWrap = wordWrap;
     box.password = password;
     box.complexBreaks = complexBreaks;
+
     return box;
 }
 
@@ -77,17 +79,20 @@ void addQuad(TextLayout& out, const TextChar& c, i32 penX, i32 penY, f32 scale, 
     const f32 y0 = f32(penY) + scale * f32(g.y);
     const f32 y1 = y0 + f32(g.h) * scale;
     f32 u0 = g.u0, v0 = g.v0, u1 = g.u1, v1 = g.v1;
+
     if (clip) {
         f32 cutLeft = 0, cutRight = 0;
         if (x0 < clipMin) {
             cutLeft = clipMin - x0;
             x0 = clipMin;
         }
+
         if (x1 < clipMin) x1 = clipMin;
         if (clipMax < x1) {
             cutRight = x1 - clipMax;
             x1 = clipMax;
         }
+
         if (clipMax < x0) x0 = clipMax;
         if (cutLeft > 0) {
             if (u0 <= u1)
@@ -95,6 +100,7 @@ void addQuad(TextLayout& out, const TextChar& c, i32 penX, i32 penY, f32 scale, 
             else
                 v0 = v0 + (cutLeft * (v1 - v0)) / width;
         }
+
         if (cutRight > 0) {
             if (u0 <= u1)
                 u1 = u1 - ((u1 - u0) * cutRight) / width;
@@ -102,6 +108,7 @@ void addQuad(TextLayout& out, const TextChar& c, i32 penX, i32 penY, f32 scale, 
                 v1 = v1 - ((v1 - v0) * cutRight) / width;
         }
     }
+
     GlyphQuad q;
     q.font = c.font;
     q.page = g.page;
@@ -114,6 +121,7 @@ void addQuad(TextLayout& out, const TextChar& c, i32 penX, i32 penY, f32 scale, 
     q.u1 = u1;
     q.v1 = v1;
     q.rotated = g.rotated();
+
     // the format's colour, opaque (its record's +0x78 with A = 255)
     q.color = Rgba{c.format->color.r, c.format->color.g, c.format->color.b, 255};
     out.quads.push_back(q);
@@ -125,25 +133,33 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
     TextLayout out;
     const EditTextDef& def = field.def();
     TextFormat base = defaultFormat(field);
+
     applyFormat(base, field.newFormat());  // the default for the text (setNewTextFormat, textColor)
-    std::vector<TextParagraph> paragraphs = field.html() ? parseHtmlText(field.text(), base,
-        [&](const std::string& selector, TextFormat& format) {
-            const auto found = field.styles().find(selector);
-            if (found == field.styles().end()) return;
-            const auto& style = found->second;
-            if (style.font) format.font = *style.font;
-            if (style.size) format.size = *style.size;
-            if (style.color) format.color = *style.color;
-            if (style.bold) format.bold = *style.bold;
-            if (style.italic) format.italic = *style.italic;
-            if (style.underline) format.underline = *style.underline;
-            if (style.align) format.align = *style.align;
-            if (style.leading) format.leading = *style.leading;
-            if (style.letterSpacing) format.letterSpacing = *style.letterSpacing;
-            if (style.leftMargin) format.leftMargin = *style.leftMargin;
-            if (style.rightMargin) format.rightMargin = *style.rightMargin;
-            if (style.indent) format.indent = *style.indent;
-        }) : plainText(field.text(), base);
+    std::vector<TextParagraph> paragraphs = field.html()
+                                                ? parseHtmlText(field.text(), base,
+                                                                [&](const std::string& selector, TextFormat& format) {
+                                                                    const auto found = field.styles().find(selector);
+                                                                    if (found == field.styles().end()) return;
+                                                                    const auto& style = found->second;
+                                                                    if (style.font) format.font = *style.font;
+                                                                    if (style.size) format.size = *style.size;
+                                                                    if (style.color) format.color = *style.color;
+                                                                    if (style.bold) format.bold = *style.bold;
+                                                                    if (style.italic) format.italic = *style.italic;
+                                                                    if (style.underline)
+                                                                        format.underline = *style.underline;
+                                                                    if (style.align) format.align = *style.align;
+                                                                    if (style.leading) format.leading = *style.leading;
+                                                                    if (style.letterSpacing)
+                                                                        format.letterSpacing = *style.letterSpacing;
+                                                                    if (style.leftMargin)
+                                                                        format.leftMargin = *style.leftMargin;
+                                                                    if (style.rightMargin)
+                                                                        format.rightMargin = *style.rightMargin;
+                                                                    if (style.indent) format.indent = *style.indent;
+                                                                })
+                                                : plainText(field.text(), base);
+
     for (TextParagraph& p : paragraphs) {  // over the text there is (setTextFormat, textColor)
         applyFormat(p.format, field.currentFormat());
         for (TextRun& r : p.runs) applyFormat(r.format, field.currentFormat());
@@ -152,6 +168,7 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
     const bool password = def.has(EditTextDef::kPassword);
     const bool wordWrap = field.wordWrap();
     const bool readOnly = def.has(EditTextDef::kReadOnly);
+
     // 0xB17D10: whether the field's font names a language (byte 3 of its DefineFont3)
     const Font* fieldFont = fonts(base.font, def.fontId);
     const bool complexBreaks = fieldFont && fieldFont->language() != 0;
@@ -174,14 +191,17 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
             if (c.glyph) c.advance = ((i32(u16(c.glyph->advance)) * c.sizeTw) >> 10) / 20;
             line.chars.push_back(c);
         };
+
         const TextFormat* last = &p.format;
         for (const TextRun& r : p.runs) {
             for (const char32_t code : r.text) add(code, r.format);
             last = &r.format;
         }
+
         if (pi + 1 < paragraphs.size()) add(U'\r', *last);
         lines.push_back(std::move(line));
     }
+
     if (lines.empty()) {
         TextLine line;
         line.paragraph = &base;
@@ -200,6 +220,7 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
         empty.descent = formatDescent(fieldFont, size);
         empty.leading = twips(base.leading);
     }
+
     std::vector<LineMetrics> metrics;
     for (const TextLine& l : lines) metrics.push_back(lineMetrics(l, empty));
 
@@ -211,6 +232,7 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
         const PlacedLine placed = placeLine(lines[i], i ? &lines[i - 1] : nullptr, box);
         textWidth = std::max(textWidth, placed.end - placed.start);
     }
+
     size_t counted = lines.size();
     if (readOnly && counted && lines[counted - 1].chars.empty()) counted--;
     i32 textHeight = 0;
@@ -234,9 +256,11 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
                 rect.xMin = rect.xMax - w;
             }
         }
+
         rect.yMax = rect.yMin + textHeight + 2 * kGutter;
         box = boxOf(rect, wordWrap, password, complexBreaks);
     }
+
     out.bounds = rect;
 
     // the quads (0xB15280, 0xB4FC20): line by line down from the box's top while they fit (a line
@@ -248,10 +272,12 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
     const bool clip = !def.has(EditTextDef::kUseOutlines) || (!wordWrap && textWidth > box.width());
     const f32 clipMin = f32(quarterPixels(box.left) - 4), clipMax = f32(quarterPixels(box.right) + 4);
     i32 accumulated = 0;
+
     for (size_t li = 0; li < lines.size(); li++) {
         const TextLine& line = lines[li];
         const LineMetrics& m = metrics[li];
         const i32 top = box.top + accumulated, bottom = top + m.total();
+
         if (li > 0 && box.height() + box.top < bottom - m.leading) break;
         const PlacedLine placed = placeLine(line, li ? &lines[li - 1] : nullptr, box);
         const i32 baseline = top + m.ascent;
@@ -266,16 +292,20 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
                     const i32 penX = ((quarterPixels(box.left + run.x + advanced) + 2) >> 2) << 2;
                     const i32 penY = quarterPixels(baseline - formatAscent(c.font, c.sizeTw));
                     const f32 scale = f32(c.sizeTw) * 4.0f / f32(c.font->atlasEm20());
+
                     addQuad(out, c, penX, penY, scale, clip, clipMin, clipMax);
                 }
+
                 i32 advance = c.advance;
                 if (k != run.count - 1) advance += c.spacingTw;
                 advanced += advance & 0xffff;
             }
         }
+
         accumulated += m.total();
         if (box.height() < accumulated) break;
     }
+
     return out;
 }
 

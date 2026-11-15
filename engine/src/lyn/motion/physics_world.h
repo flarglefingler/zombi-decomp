@@ -50,6 +50,7 @@ public:
     std::vector<PhysicsEntity*> analysis;     // +0x2C: contact analysis
     std::vector<PhysicsEntity*> sounds;       // +0x3C: contact sounds
     std::vector<PhysicsEntity*> extraction;   // +0x4C
+
     // The bodies' (0x729E10):
     std::vector<PhysicsBody*> contactReports; // +0x5C
     std::vector<PhysicsBody*> overlapReports; // +0x6C
@@ -57,10 +58,12 @@ public:
     std::vector<PhysicsBody*> door;           // +0x8C
     std::vector<PhysicsBody*> floating;       // +0x9C
     std::vector<PhysicsBody*> buoyancy;       // +0xAC
+
     // The pending effectors (+0xBC, motion/mtn/effector.h) and the evolving bodies (+0xCC), each updated
     // last to first by the post-frame
     std::vector<MtnEffector*> effectors;
     std::vector<MotionBody*> evolutions;
+
     // 0x731560: every pending effector of `owner` out of the list, last to first
     void cancelEffectors(const Modifier& owner);
 
@@ -72,23 +75,30 @@ public:
     // isn't recorded again), which the post-frame's step 12 re-tests (0x72A600: PhysicsBody::
     // enableWhenApart). Only 0x726080 passes the flag; the gamecode's callers don't
     void disablePair(PhysicsBody& a, PhysicsBody& b, bool flag);
+
     // vt+0x18 (0x731410): the pair let go again (the library's broadphase, 0x877AF0: `a`'s world's, its
     // vt+0x14); with `flag` also taken out of the list +0xDC (0x731480, order kept)
     void enablePair(PhysicsBody& a, PhysicsBody& b, bool flag);
+
     // The pairs recorded by disablePair with the flag (+0xDC, 8 bytes each: 0x7302B0's {a, b})
     struct DisabledPair {
         PhysicsBody* a = nullptr;
         PhysicsBody* b = nullptr;
     };
+
     const std::vector<DisabledPair>& disabledPairs() const { return disabledPairs_; }
+
     // [I] The exe keeps the list's raw pointers past a body's destruction (a pair outliving the
     // zombie that was half of it would read freed memory in the next post-frame); here an entity's
     // pairs go from the list when it is destroyed (docs/deviations.md T51 (8))
     void forgetPairsOf(const PhysicsEntity& entity);
+
     // vt+0x10 (0x7308E0): `a` and each body of `b`
     void disablePairs(PhysicsBody& a, PhysicsEntity& b, bool flag);
+
     // vt+0xC (0x730950): each body of `a` with each body of `b`
     void disablePairs(PhysicsEntity& a, PhysicsEntity& b, bool flag);
+
     // vt+0x1C (0x731240 -> 0x877AB0): the pair is apart (`a`'s world's broadphase, vt+0x18)
     bool pairDisabled(PhysicsBody& a, PhysicsBody& b) const;
 
@@ -125,6 +135,7 @@ bool PhysicsWorld::listRemove(std::vector<T*>& list, T* p) {
         list.erase(it);
         return true;
     }
+
     return false;
 }
 

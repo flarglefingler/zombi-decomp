@@ -27,6 +27,7 @@ bool System::objectPoint(zd_OBJRef* ref, u32 bone, core::Vec3& out) const {
         out = object->zd_PosGet();
         return true;
     }
+
     skl::Modifier* skeleton = nullptr;
     for (size_t i = 0; obj::Modifier* m = object->modifier(skl::kComponent, i); i++) {
         if (m->applied()) {
@@ -34,6 +35,7 @@ bool System::objectPoint(zd_OBJRef* ref, u32 bone, core::Vec3& out) const {
             break;
         }
     }
+
     if (!skeleton || skeleton->skeleton().find(bone) == -1) return false;
     const core::Mat4 g = object->matrix * skeleton->bone(bone);
     out = {g.at(0, 3), g.at(1, 3), g.at(2, 3)};
@@ -51,6 +53,7 @@ void System::probeSources() {
             if (!sp.propagation.completed) sp.propagation.perceived = sp.propagation.source;
         }
     }
+
     for (auto& k : keyed_) {
         objectPoint(k->ref, k->bone, k->probe.source);
         if (!k->probe.completed) k->probe.perceived = k->probe.source;
@@ -71,14 +74,19 @@ void System::probeFollowers() {
 void System::propagationUpdate(f32 dt) {
     if (instanceProbes_ == 0 && keyed_.empty()) return;  // 0x5CD310's first test: no probe, no step, no timers
     probeSources();
+
     // The listener (0x5CD310: its object's position, the environment listener, plus the config's height)
     core::Vec3 listener = listener_.position;
     listener.z += propagation_.config().listenerHeight;
+
     // The probes that step: those without a leader step themselves, those with one are moved by it
     for (Propagation::Probe* p : probes_) {
-        if (!p->leader) propagation_.step(*p, listener, dt, leaders_);
-        else propagation_.follow(*p, *p->leader, dt);
+        if (!p->leader)
+            propagation_.step(*p, listener, dt, leaders_);
+        else
+            propagation_.follow(*p, *p->leader, dt);
     }
+
     // The followers of a keyed probe sit where it does, plus their own offset from its source, and share its cutoff
     for (Propagation::Probe* f : followers_) {
         const KeyedProbe* k = keyedFind(f->keyObject, f->keyBone);
@@ -86,11 +94,13 @@ void System::propagationUpdate(f32 dt) {
         f->perceived = k->probe.perceived + (f->source - k->probe.source);
         f->cutoff = k->probe.cutoff;
     }
+
     leaderTimer_ -= dt;
     if (leaderTimer_ <= 0.0f) {
         leaderTimer_ = propagation_.config().followInterval;
         probeFollowers();
     }
+
     // The grace list: a probe whose time is out is let go of once more, which frees it
     for (size_t i = 0; i < grace_.size();) {
         const f32 left = grace_[i].time - dt;
@@ -99,6 +109,7 @@ void System::propagationUpdate(f32 dt) {
             ++i;
             continue;
         }
+
         const GraceEntry entry = grace_[i];
         grace_.erase(grace_.begin() + long(i));
         keyedRelease(entry.object, entry.bone);

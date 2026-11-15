@@ -14,6 +14,7 @@ u32 markerNumber(std::u16string_view text, size_t from) {
         if (text[i] < u'0' || text[i] > u'9') break;
         value = value * 10 + u32(text[i] - u'0');
     }
+
     return value;
 }
 
@@ -25,12 +26,10 @@ System& system() {
 }
 
 const Entry* System::entry(i32 index) const {
-    return index >= 0 && size_t(index) < entries_.size() && entries_[index].displayed
-               ? &entries_[index] : nullptr;
+    return index >= 0 && size_t(index) < entries_.size() && entries_[index].displayed ? &entries_[index] : nullptr;
 }
 
-i32 System::display(std::u16string_view text, std::array<f32, 3> position,
-                    u32 viewport, u32 option) {
+i32 System::display(std::u16string_view text, std::array<f32, 3> position, u32 viewport, u32 option) {
     // 0x517C30 -> 0x517590 uses the first slot not in use (an expired one is free), then grows in
     // blocks of 32 through at most 1024 slots. The 0xFFFF string capacity is a 16-bit field.
     size_t index = 0;
@@ -39,6 +38,7 @@ i32 System::display(std::u16string_view text, std::array<f32, 3> position,
         if (entries_.size() >= 1024) return -1;
         for (size_t i = 0; i < 32; ++i) entries_.emplace_back();
     }
+
     if (text.size() >= 65536) return -1;
     Entry& item = entries_[index];
     item = {};
@@ -48,6 +48,7 @@ i32 System::display(std::u16string_view text, std::array<f32, 3> position,
     item.option = option;
     item.time = std::bit_cast<f32>(option);  // +0x18
     item.displayed = true;
+
     return i32(index);
 }
 
@@ -76,19 +77,21 @@ std::optional<size_t> System::insertionOffset(std::u16string_view text, i32 posi
         const size_t offset = size_t(position - 20000);
         return offset < text.size() + 1 ? std::optional<size_t>(offset) : std::nullopt;
     }
+
     if (position >= 10001) {
         // 0x517DC0: seek a /M<n>/ or /m<n>/ tag, returning just after it.
         const u32 marker = u32(position - 10000);
         for (size_t i = 0; i < text.size(); ++i) {
-            if (text[i] != u'/' || i + 2 >= text.size() ||
-                (text[i + 1] != u'M' && text[i + 1] != u'm')) continue;
+            if (text[i] != u'/' || i + 2 >= text.size() || (text[i + 1] != u'M' && text[i + 1] != u'm')) continue;
             const size_t end = text.find(u'/', i + 2);
             if (end == std::u16string_view::npos) return std::nullopt;
             if (markerNumber(text, i + 2) == marker) return end + 1;
             i = end;
         }
+
         return std::nullopt;
     }
+
     // 0x517AC0: count visible characters, skipping /.../ markup. A /&.../
     // character escape counts as one visible character at its closing slash.
     i32 visible = 0;
@@ -102,6 +105,7 @@ std::optional<size_t> System::insertionOffset(std::u16string_view text, i32 posi
                 if (visible == position) return end + 1;
                 ++visible;
             }
+
             i = end + 1;
         } else {
             if (visible == position) return i;
@@ -109,6 +113,7 @@ std::optional<size_t> System::insertionOffset(std::u16string_view text, i32 posi
             ++i;
         }
     }
+
     return text.size();
 }
 
@@ -117,6 +122,7 @@ bool System::insert(i32 index, i32 position, std::u16string_view source) {
     Entry& item = entries_[index];
     const auto offset = insertionOffset(item.text, position);
     if (!offset || item.text.size() + source.size() >= 65536) return false;
+
     // STR_StringGet_W can supply a pointer into the same store; copy before mutation.
     item.text.insert(*offset, std::u16string(source));
     return true;
@@ -133,6 +139,7 @@ bool System::set3D(i32 index, u32 objectSerial, u8 option) {
     item.threeD = true;
     item.objectSerial = objectSerial;
     item.threeDOption = option;
+
     return true;
 }
 
@@ -153,8 +160,8 @@ i32 System::selectMaterial(const void* material, std::vector<std::optional<Glyph
     reset();
     material_ = material;
     sources_ = std::move(sources);
-    return i32(std::count_if(sources_.begin(), sources_.end(),
-                             [](const auto& source) { return source.has_value(); }));
+
+    return i32(std::count_if(sources_.begin(), sources_.end(), [](const auto& source) { return source.has_value(); }));
 }
 
 }  // namespace str

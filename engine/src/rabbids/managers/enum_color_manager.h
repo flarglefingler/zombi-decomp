@@ -14,8 +14,13 @@ public:
     explicit EnumColorManager(const reflx::View& values);
     void zd_Init() override;
     u32 color(i32 id) const;
+
 private:
-    struct Entry { i32 id; u32 rgba; };
+    struct Entry {
+        i32 id;
+        u32 rgba;
+    };
+
     std::vector<Entry> colors_;
 };
 }  // namespace rabbids

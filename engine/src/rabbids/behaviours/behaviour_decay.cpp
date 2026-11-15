@@ -21,16 +21,19 @@ void zd_BehaviourDecay::enter(bool) {
         for (i64 i = 0; i < count; ++i) {
             zd_MDF* m = ai.OBJ_MDFGet(p->object, 0x44, i);
             if (!m) continue;
-            if (i == 0) ai.MDF_ControlApplySet(m, 0);
+            if (i == 0)
+                ai.MDF_ControlApplySet(m, 0);
             else if (auto* e = g_physics_Interface ? g_physics_Interface->zd_EntityGet(m) : nullptr) {
                 for (u32 b = 0; b < e->zd_BodyCountGet(); ++b)
                     if (auto* body = e->zd_BodyGet(b)) body->zd_QueryFlagsSet(0);
             }
         }
+
         const i64 zones = ai.OBJ_MdfCountGetByType(p->object, 0x13);
         for (i64 i = 0; i < zones; ++i)
             if (zd_MDF* m = ai.OBJ_MDFGet(p->object, 0x13, i)) ai.MDF_ControlApplySet(m, 0);
     }
+
     clock_ = 7.0f; // literal 0x40E00000, not the reflected m_DecayDuration
     owner_->decayStart();
 }

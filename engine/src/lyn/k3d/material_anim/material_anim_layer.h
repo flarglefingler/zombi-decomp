@@ -24,7 +24,8 @@ class MatAnimLayer {
 public:
     // The source: layer `index` of the .mta `mtaKey`; its curves (+0xF4, +0xFC, +0x104, +0x10C) are
     // the material's, from `curves` (null where there's none).
-    MatAnimLayer(std::shared_ptr<const Material> mta, u32 mtaKey, u16 index, const std::shared_ptr<const Curve> curves[4]);
+    MatAnimLayer(std::shared_ptr<const Material> mta, u32 mtaKey, u16 index,
+                 const std::shared_ptr<const Curve> curves[4]);
 
     u32 mtaKey() const { return mtaKey_; }
     u16 index() const { return index_; }
@@ -45,6 +46,7 @@ public:
     bool setFloat4(u32 param, const f32 value[4]);
     i32 getInt(u32 param) const;
     bool setInt(u32 param, i32 value);
+
     // vt+0x8C: a projection (Projector 0x4FD980, its slot; the others -1, 0x4ED7D0). `renderInstance`:
     // the instance's +0x10
     i32 addProjDesc(const zd_TextureProjectorDesc& desc, i32 rank, bool attach, const VisualModifier* renderInstance);
@@ -53,6 +55,7 @@ public:
     // material clock and f4_Curves, with the frame's dt (TIME's, DAT_00D93A64); Projector's 0x4FE8D0:
     // its projections followed into the world through the render instance
     void update(f32 dt, const VisualModifier* renderInstance);
+
     // A Projector layer's projections (null for another class)
     const MatAnimProjector* projector() const { return projector_.get(); }
 
@@ -60,6 +63,7 @@ public:
     // (threshold, opacity, U and V translation) and slot 0's colour alpha (+0x7C, param 0x10006)
     const f32* curves() const { return curvesNow_; }
     f32 colorAlpha() const { return colorAlpha_; }
+
     // PostProcessMask's +0x180 (its constructor's 1; SetInt 0x1000001, 0x4F3B90): without it the layer's pass mask loses 0x80000
     bool maskEnabled() const { return maskEnabled_; }
     f32 clock() const { return clock_; }
@@ -72,6 +76,7 @@ private:
     u32 mtaKey_ = 0;
     u16 index_ = 0;
     bool splash_ = false;
+
     // SplashRabbids' run-time values
     f32 clock_ = 0;                // +0x50: the material clock. [I] The copy takes the source's, which
                                    // a library layer (inactive) never runs: 0 (docs/deviations.md)
@@ -80,6 +85,7 @@ private:
     bool maskEnabled_ = true;      // +0x180 of a PostProcessMask layer
     std::shared_ptr<const Curve> curves_[4];  // +0xF4, +0xFC, +0x104, +0x10C
     f32 curvesNow_[4] = {};        // f4_Curves (0x503580's locals, into VS_MatConst)
+
     // Projector's run-time part (+0x90..+0x3DC); the copy starts with the source's, which has none
     std::unique_ptr<MatAnimProjector> projector_;
     std::optional<MaterialLayer::Sky> sky_;

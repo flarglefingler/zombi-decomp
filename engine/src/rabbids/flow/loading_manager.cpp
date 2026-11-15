@@ -40,6 +40,7 @@ void LoadingManager::giveUp(u32 state) {
             kitsLoading_ = false;
         }
     }
+
     wanted_ = loaded_;
     wantedMode_ = loadedMode_;
 }
@@ -50,9 +51,11 @@ void LoadingManager::preload(u32 state, i32 mode) {
         giveUp(wanted_);
         return;
     }
+
     const bool loadedIsWanted = loaded_ != 0 && loaded_ == wanted_;
     const bool a = wanted_ != state || !load_ || loadedIsWanted;
     const bool b = wanted_ == 0 || wanted_ != state || load_ || loadedIsWanted;
+
     if (wanted_ == 0 || (a && b)) {
         giveUp(wanted_);
         wanted_ = state;
@@ -69,14 +72,17 @@ void LoadingManager::request(u32 state, i32 mode, bool keep) {
         const bool loadedIsWanted = loaded_ != 0 && loaded_ == wanted_;
         const bool a = wanted_ != state || !load_ || loadedIsWanted;
         const bool b = wanted_ == 0 || wanted_ != state || load_ || loadedIsWanted;
+
         if (wanted_ == 0 || (a && b)) giveUp(wanted_);
         wanted_ = state;
         wantedMode_ = mode;
         load_ = true;
         reinit_ = !keep;
         step(keep);
+
         return;
     }
+
     giveUp(wanted_);
     if (!keep) g_AIFunctionTable->WOR_Reinit();
 }
@@ -88,6 +94,7 @@ bool LoadingManager::isPreloaded(u32 state) const {
     if (wanted_ == 0 || load_ || (loaded_ != 0 && loaded_ == wanted_)) return false;
     if (handed_ == 0 || handed_ != state) return false;
     const loading::zd_Status s = status();
+
     return s == loading::kLoaded || s == loading::kCommitted;
 }
 
@@ -142,26 +149,32 @@ void LoadingManager::step(bool hold) {
     bool wantedLoaded = loaded_ != 0 && loaded_ == wanted_;
     const bool kitsIdle = !kitsPending_ && !kitsLoading_;
     const bool toLoad = !wantedLoaded || !kitsIdle;
+
     if (handed_ == 0 && status() == loading::kIdle && !toLoad) return;
+
     // Another state handed and not committing yet: cancelled
     if ((handed_ != 0 || status() != loading::kIdle) && !committing() && (handed_ == 0 || handed_ != wanted_) &&
         handed_ != 0) {
         cancel(hold);
         if (hold) return;
     }
+
     if (handed_ == 0) {
         if (status() == loading::kIdle && toLoad) {
             hand(wanted_, wantedMode_);
             if (hold) return;
         }
+
         if (handed_ == 0) return;
     }
+
     const bool wasLoaded = wantedLoaded;
     const bool commit = wantedLoaded || load_;
     if (status() == loading::kLoaded && commit) {
         if (g_loading_Interface) g_loading_Interface->zd_CommitAllow();  // vt+0xC
         if (hold) return;
     }
+
     if (handed_ != 0 && status() == loading::kCommitted) {
         if (loaded_ != handed_) zd_FlowLogAdd({zd_FlowEvent::kLoading, 2, 0, i32(handed_)});  // (the tools' log)
         loaded_ = handed_;
@@ -174,6 +187,7 @@ void LoadingManager::step(bool hold) {
                 g_AIFunctionTable->WOR_Reinit();
                 return;
             }
+
             // 0x10284D70: the weather's lists rebuilt over the new area and its state applied again
             // (0x102B8750), the enemy manager's zones (list 7, 0x10292A50); [I] the message manager's
             // (the AI manager's +0x94, 0x102BFD80) isn't mirrored (T191)

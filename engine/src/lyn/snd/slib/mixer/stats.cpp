@@ -36,11 +36,13 @@ void MixerStats::record(u32 frames, u32 outputRate, Clock::duration duration, Cl
     const i64 ns = std::chrono::duration_cast<std::chrono::nanoseconds>(duration).count();
     const i64 lockNs = std::chrono::duration_cast<std::chrono::nanoseconds>(lockWait).count();
     const i64 budget = outputRate ? i64(1e9 * double(frames) / double(outputRate)) : 0;
+
     callbacks_.fetch_add(1, std::memory_order_relaxed);
     if (ns > maxNs_.load(std::memory_order_relaxed)) {
         maxNs_.store(ns, std::memory_order_relaxed);
         budgetNs_.store(budget, std::memory_order_relaxed);
     }
+
     raise(maxLockNs_, lockNs);
     if (budget > 0 && ns * 2 > budget) overHalf_.fetch_add(1, std::memory_order_relaxed);
     if (budget > 0 && ns > budget) overBudget_.fetch_add(1, std::memory_order_relaxed);
@@ -57,6 +59,7 @@ void MixerStats::report(bool final) {
     const i64 budgetNs = budgetNs_.exchange(0);
     const u64 overHalf = overHalf_.exchange(0);
     const u64 overBudget = overBudget_.exchange(0);
+
     totalCallbacks_ += callbacks;
     totalMaxNs_ = std::max(totalMaxNs_, maxNs);
     totalMaxLockNs_ = std::max(totalMaxLockNs_, maxLockNs);
@@ -68,8 +71,10 @@ void MixerStats::report(bool final) {
                  "%llu, over it %llu",
                  (unsigned long long)callbacks, ms(maxNs), ms(budgetNs), double(maxLockNs) / 1e3,
                  (unsigned long long)overHalf, (unsigned long long)overBudget);
+
         return;
     }
+
     LOG_INFO("ZD_AUDIO_STATS total: callbacks %llu, max %.3f ms, max lock wait %.1f us, over half the budget %llu, "
              "over it %llu",
              (unsigned long long)totalCallbacks_, ms(totalMaxNs_), double(totalMaxLockNs_) / 1e3,

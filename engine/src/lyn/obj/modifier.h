@@ -27,6 +27,7 @@ class GameObject;
 class Modifier {
 public:
     Modifier(u32 type, u32 fileKey, u32 objectKey) : type_(type), fileKey_(fileKey), objectKey_(objectKey) {}
+
     // A copy has the component's data, not the original's owner or callbacks.
     Modifier(const Modifier& o) : type_(o.type_), fileKey_(o.fileKey_), objectKey_(o.objectKey_), id_(o.id_) {}
     Modifier& operator=(const Modifier&) = delete;
@@ -35,16 +36,19 @@ public:
     u32 type() const { return type_; }            // the component class (6 SKL, 15 action kit, 21 DYN, 69 AI...)
     u32 fileKey() const { return fileKey_; }      // the component's file (.skl, .dyn, .ai...)
     u32 objectKey() const { return objectKey_; }  // the .obj that lists it (the model's, for a copy)
+
     // The ID in the file's modifier header (mu16_ID, obj/modifier_header.h); -1 when the file
     // has no readable header.
     i32 id() const { return id_; }
     void setId(i32 id) { id_ = id; }
     GameObject* owner() const { return owner_; }
+
     // [I] A number no other modifier made in this process has, and no later one will (a copy has its
     // own). The host keys what it keeps per modifier by it rather than by its address, which a modifier
     // made after another was freed can take over, so that what a frame decides doesn't ride on the
     // allocator (docs/engine.md, Headless determinism; deviations.md T311).
     u64 identity() const { return identity_; }
+
     // [I] The kinds the world's lists (wor/object_lists.h) file this modifier under, worked out from its class once,
     // the first time a list is built: 0 until then (a copy starts at 0 too: its class decides)
     u32 zd_kinds() const { return kinds_; }
@@ -52,21 +56,26 @@ public:
 
     // The apply in the object pass, with the frame's dt.
     virtual void apply(f32 dt) {}
+
     // The modifier's apply flag (+0xC bit 2; MDF_ControlApplySet, 0x752A30): the object pass
     // (0x63D530) applies only the modifiers that have it. [I] The files' own (the header's bit 0,
     // 0x63EBC0) is read by the AI, COB, ANI and PAR modifiers; the other classes' start applied.
     bool applied() const { return applied_; }
+
     // (virtual: the COB modifier's is its instance's, which the DYN's candidates test, cob/modifier.h)
     virtual void appliedSet(bool on) { applied_ = on; }
+
     // The render flag (+0xC bit 8; MDF_ControlRenderSet 653, 0x752BE0; MDF_IsRender 663, 0x753970).
     // [I] It starts set: the files' own bit (the header's bit 2, 0x63EBC0) is read for the visuals,
     // the lights, the lens flares and the particle systems only, every object's
     // (k3d/visual/visual_modifier.h, k3d/light_modifier.h, k3d/lensflare_modifier.h, vfx/modifier.h).
     bool rendered() const { return rendered_; }
     void renderedSet(bool on) { rendered_ = on; }
+
     // vt+0xA0: MDF_ControlRenderSet changed the render flag while the object renders (+0x14 & 0x40):
     // a visual registers its item or takes it out (k3d/visual/visual_modifier.h); the others ignore it.
     virtual void zd_RenderChanged(bool render) { (void)render; }
+
     // vt+0x5C (from the object's 0x632B40, OBJ_SetViewportVisibility): the viewport bits under
     // `mask` replaced by `value`'s. A visual's sends them to its instance (k3d/visual/visual_modifier.h,
     // 0x756450), a table's to its links' objects (tbl/modifier.h, 0x69EE80); the others do nothing.
@@ -74,6 +83,7 @@ public:
         (void)value;
         (void)mask;
     }
+
     // vt+0x9C: its object's apply (run-time control 0x400) changed (0x630A10, for an applied
     // modifier): a zone's body enters or leaves its world (zde/modifier.h, 0x75CA50); a COB's
     // instance follows its object's activity (cob/modifier.h, 0x6B9830). [I] The others' aren't
@@ -82,16 +92,20 @@ public:
         (void)applies;
         (void)flag;
     }
+
     // The object it's on is in the world (loaded or copied there, or it was inserted into such
     // an object): the AI modifier creates its gamecode instance.
     virtual void enterWorld() {}
+
     // The object is complete (its creation, zd_OBJ::zd_Reinit): the AI modifier initialises its
     // instance, once.
     virtual void init() {}
+
     // The load separates vt+0x1C from vt+0xCC: world managers finish before level objects.
     // Only AI needs both phases; other modifiers keep their existing initialization.
     virtual void initReset() { init(); }
     virtual void initFinish() {}
+
     // The world's reinit (WOR_Reinit, 0x601880), on a world's own modifiers: vt+0x1C (0x6A2870, an
     // AI modifier's 0x7032B0: its instance's vt+0x10 and the first-apply call armed again), then,
     // once every world's had that, vt+0xCC (0x6A3030, with the modifier's flag 0x40: the
@@ -99,21 +113,26 @@ public:
     // ignore them.
     virtual void zd_Reinit() {}
     virtual void zd_ReinitInit() {}
+
     // One object's initialisation again (zd_OBJ::zd_Reinit, vt+0xB0 -> 0x632560: every modifier's
     // vt+0x1C from 0x632250, then vt+0xCC from 0x6E9680, as the world's reinit runs them): the
     // first init by default; the AI and event modifiers, once initialised, run the pair of the
     // world's reinit (its callbacks freed first), so their instance and their cues start over
     virtual void zd_ObjectReinit() { init(); }
+
     // The world's old-transform pass after the frame (0x610BE0): the DYN takes its owner's
     // current transform as the old one it sweeps from next time.
     virtual void frameEnd() {}
+
     // vt+0x3C: before the frame renders, the pass over the visible objects' modifiers whose
     // flags have 0x2002 (0x63B910 -> 0x63B9C0 -> 0x63D8B0). The action kit drops the signals that
     // ended (act/modifier.h); the others do nothing yet.
     virtual void prepare() {}
+
     // A copy for another object (OBJ_Duplicate, zd_OBJ::zd_MdfCopy): the component's data, not
     // its run-time links (callbacks, an AI modifier's instance).
     virtual std::unique_ptr<Modifier> copy() const { return std::make_unique<Modifier>(*this); }
+
     // The gamecode instance of an AI modifier; null for the others.
     virtual ai::Model* model() const { return nullptr; }
 
@@ -122,6 +141,7 @@ public:
     // register their items here (k3d/light_modifier.h, k3d/visual/visual_modifier.h), the skeleton hands
     // its object's matrix on to the skinned visuals (skl/modifier.h).
     virtual void stateChange(u32 flags) {}
+
     // vt+0x4C: the component's bounding volume in its object's space, from which the object's
     // own (+0x64) is built (0x63DB30 with flag 4, GameObject::stateChange). The base class has
     // none (0x567E10); the visual's (0x7DDE10: the instance's +0x60), the light's (0x7671E0: its
@@ -132,11 +152,13 @@ public:
     // skinned visuals to its bones (0x638050: its bone count, matrix buffer, inverse bind poses
     // and bone hashes; the visual modifier's 0x7DDE40). The others ignore it.
     virtual void zd_SkinBind(skl::Modifier& skeleton) {}
+
     // vt+0x48 (0x63DAC0, from the skeleton's vt+0x40 when its object moved, 0x6382C0): the
     // skeleton's object's world matrix, its Hips' world position and the skeleton, for the skinned
     // draws (the visual modifier's 0x7DDEB0); the TBL hands them on to the objects it links
     // (0x69EBC0). The others ignore it.
     virtual void zd_SkinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) {}
+
     // A table's (tbl/modifier.h), for the volume of a skinned visual it links (0x63EDD0): the bone
     // hash of its link to `object` (0x6A0BA0: the first link whose object it is; 0xFF for none), and
     // its skeleton (+0x3C). The others: 0xFF and null.
@@ -144,7 +166,9 @@ public:
         (void)object;
         return 0xFF;
     }
+
     virtual skl::Modifier* zd_TableSkeleton() const { return nullptr; }
+
     // A table's: the link to `object`, which is being deleted, undone (0x632690). The others: nothing.
     virtual void zd_LinkForget(const GameObject& object) { (void)object; }
 
@@ -154,12 +178,17 @@ public:
     // 0x7E8750, 0x7E7730); the others ignore sets and read 0.
     virtual void zd_Seti(u64 key, i64 value) {}
     virtual void zd_Setf(u64 key, f32 value) {}
+
     // MDF_Setv 671 (0x7545E0) calls vt+0x84. A class without a vector setter
     // must not silently consume a scripted vector operation.
     virtual bool zd_Setv(u64 key, const core::Vec3& value) {
-        (void)key; (void)value; return false;
+        (void)key;
+        (void)value;
+        return false;
     }
+
     virtual f32 zd_Getf(u64 key) const { return 0.0f; }
+
     // MDF_Geti (657, 0x7531D0) calls vt+0x88 with the key: the PAR modifier's sub-systems
     // (vfx/modifier.h, 0x7ECAB0); the others read 0.
     virtual i64 zd_Geti(u64 key) const { return 0; }
@@ -174,6 +203,7 @@ public:
     void callbackAdd(u32 id, Modifier* aiModifier, ai::ModifierCallback callback);
     void callbackRemove(u32 id, Modifier* aiModifier, ai::ModifierCallback callback);
     void callbacksRun(u32 id) const;
+
     // 0x63E8F0, first thing in the modifier's own init (0x63EBC0, which every class's vt+0x1C runs:
     // 37 call it and 7 vtables hold it as it is): every callback hooked on it freed. The instances
     // hook theirs again from their reset, init or start, which all follow.
@@ -189,6 +219,7 @@ private:
         Modifier* aiModifier = nullptr;
         ai::ModifierCallback callback = nullptr;
     };
+
     u32 type_ = 0, fileKey_ = 0, objectKey_ = 0;
     i32 id_ = -1;
     u64 identity_ = nextIdentity();
@@ -196,6 +227,7 @@ private:
         static u64 last = 0;
         return ++last;
     }
+
     bool applied_ = true;
     bool rendered_ = true;
     bool inserted_ = false;  // +0xC bit 0x10: inserted by zd_OBJ::zd_MdfCopy (0x631CF0)

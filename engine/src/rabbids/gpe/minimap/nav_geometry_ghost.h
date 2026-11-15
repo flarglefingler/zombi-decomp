@@ -18,6 +18,7 @@ public:
     static constexpr u32 kHash = 0x9F7F4ACE;
 
     explicit NavGeometryGhost(const reflx::View& values);
+
     // 0x1010BF60: (with the players list) its floor out (0x102DCAD0)
     ~NavGeometryGhost() override;
 
@@ -30,8 +31,10 @@ public:
     i32 layer() const { return layer_; }   // m_pathFindLayer (+0x30)
     i32 floor() const { return floor_; }   // m_FloorID (+0x34)
     bool visible() const { return visible_; }  // mb_Visible (+0x38)
+
     // 0x1010BFE0: mb_Visible
     void visibleSet(bool on) { visible_ = on; }
+
     // m_CCTV_Hub (+0x3C): the hub's object, as the world runs it (null without one)
     zd_OBJ* hub() const;
 

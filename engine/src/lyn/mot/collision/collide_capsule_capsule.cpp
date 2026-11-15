@@ -26,6 +26,7 @@ Frame relativeFrame(const Frame& b, const Frame& a) {
     const V4 ta{dot3(b.r0, a.t), dot3(b.r1, a.t), dot3(b.r2, a.t), 0};
     const V4 negB = -b.t;
     const V4 tb{dot3(b.r0, negB), dot3(b.r1, negB), dot3(b.r2, negB), 0};
+
     return {row(a.r0), row(a.r1), row(a.r2), ta + tb};
 }
 
@@ -36,6 +37,7 @@ V4 nearestOnSegment(V4 p, V4 q0, V4 q1, V4 d2) {
     if (along <= 0.0f) return q0;
     const f32 dd = dot3(d2, d2);
     if (dd <= along) return q1;
+
     return V4::splat(along / dd) * d2 + q0;
 }
 
@@ -81,6 +83,7 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
         const f32 distE = dot3(negU, E) - c1;
         Tagged first[2];
         u32 count = 0;
+
         if (distP <= 0.0f) first[count++] = {P, kStartTag};
         if (distE <= 0.0f) first[count++] = {E, kEndTag};
         if (distE * distP < 0.0f) {
@@ -88,6 +91,7 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
             const V4 crossing = V4::splat(t) * (E - P) + P;
             first[count++] = {crossing, 0.0f < distP ? kStartTag : kEndTag};
         }
+
         if (count == 2) {
             // ... then by Y ≤ hB (the plane u)
             const V4 p0 = first[0].p, p1 = first[1].p;
@@ -95,6 +99,7 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
             const f32 d1 = dot3(u, p1) - c2;
             Tagged second[2];
             u32 kept = 0;
+
             if (d0 <= 0.0f) second[kept++] = first[0];
             if (d1 <= 0.0f) second[kept++] = first[1];
             if (d1 * d0 < 0.0f) {
@@ -102,6 +107,7 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
                 const V4 crossing = V4::splat(t) * (p1 - p0) + p0;
                 second[kept++] = {crossing, 0.0f < d0 ? first[0].tag : first[1].tag};
             }
+
             if (kept == 2) {
                 // Each point against its nearest point on B's segment: a contact within the sum
                 const V4 s0 = second[0].p, s1 = second[1].p;
@@ -112,6 +118,7 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
                 const V4 v1 = c1p - s1;
                 const V4 len1v = dot4(v1, v1);
                 const f32 len0 = std::sqrt(len0v.x), len1 = std::sqrt(len1v.x);
+
                 // The normals: each direction over its length, a tiny one taking the other's, both
                 // tiny a unit vector perpendicular to D (0x90FC20)
                 V4 n0, n1;
@@ -125,13 +132,16 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
                     V4 p = perpendicular(D);
                     n0 = n1 = (one / sqrt4(dot4(p, p))) * p;
                 }
+
                 u32 n = 0;
                 if (len0 <= sum) {
                     world(out[n++], n0, len0 - sum, n0 * V4::splat(rA) + s0, second[0].tag, c0 - n0 * V4::splat(rB));
                 }
+
                 if (len1 <= sum) {
                     world(out[n++], n1, len1 - sum, n1 * V4::splat(rA) + s1, second[1].tag, c1p - n1 * V4::splat(rB));
                 }
+
                 return n;
             }
         }
@@ -148,6 +158,7 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
     const f32 f = dot3(r, d2);
     const f32 denominator = e * a - b * b;
     f32 sN, sD, tN, tD;
+
     if (std::fabs(denominator) <= tolerance) {
         // Parallel: s from 0, t from f / e
         sN = 0.0f;
@@ -169,7 +180,9 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
             tD = e;
         }
     }
+
     f32 sc, tc;
+
     // [the end of B's segment reached: s from the projection of that end on A's, clamped]
     auto clampedS = [&](f32 n) { return n < 0.0f ? 0.0f : (a < n ? 1.0f : n / a); };
     if (tN < 0.0f) {
@@ -182,10 +195,12 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
         sc = sN / sD;
         tc = tN / tD;
     }
+
     const V4 Pnear = P + D * V4::splat(sc);
     const V4 Qnear = Q0 + d2 * V4::splat(tc);
     const V4 diff = (r + D * V4::splat(sc)) - d2 * V4::splat(tc);
     const V4 distance2 = dot4(diff, diff);
+
     if (!(distance2.x <= sum * sum)) return 0;
     const f32 length = std::sqrt(distance2.x);
     V4 n = Qnear - Pnear;
@@ -196,6 +211,7 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
         const V4 m = abs4(n - zero);
         if (m.x <= kTolerance && m.y <= kTolerance && m.z <= kTolerance && m.w <= kTolerance) n = perpendicular(D);
     }
+
     n = (one / sqrt4(dot4(n, n))) * n;  // 0x8DF5B0
     world(out[0], n, length - sum, n * V4::splat(rA) + Pnear, 0, Qnear - n * V4::splat(rB));
     return 1;

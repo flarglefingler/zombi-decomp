@@ -20,10 +20,12 @@ public:
     f32 frameDelay() const { return frameDelay_; }   // trl+0x08, m_FrameDelay (1/30)
     f32 duration() const { return animation_.duration(); }  // trl+0x0C, the animation's +4
     f32 speed() const { return speed_; }             // trl+0x10, m_speed: the root's average speed
+
     // trl+0x14: the Edge animation; a track list without one (size 0) has none, and its leaves
     // aren't generated (0x781D20)
     bool hasAnimation() const { return hasAnimation_; }
     const edge::Animation& animation() const { return animation_; }
+
     // trl+0x1C: the signal lists, when m_Flags has 0x2 (0x797730)
     const std::vector<SignalList>& signalLists() const { return signalLists_; }
 

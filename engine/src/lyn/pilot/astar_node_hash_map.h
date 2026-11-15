@@ -37,6 +37,7 @@ public:
 
     // 0x41A550: every node back to the pool, the buckets empty
     void reset();
+
     // 0x4371C0: a fresh node from the pool (null when 2,000 are in use), put at the head of the
     // bucket of `key` (a triangle's low half, 0x434D41: key & 0x7F) by the callers
     AStarNode* alloc();
@@ -45,9 +46,11 @@ public:
         if (head) node->next = head;
         head = node;
     }
+
     // 0x436DF0: the triangle node of `tri`, or (`isLink`) the link node of `link`
     AStarNode* find(bool isLink, u32 tri, u64 link) const;
     u32 inUse() const { return inUse_; }  // +0x21C
+
     // the buckets in order, each chain from its head (0x4198F0, 0x419390 walk them so)
     const std::array<AStarNode*, 128>& buckets() const { return buckets_; }
 

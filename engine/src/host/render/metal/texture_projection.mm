@@ -27,35 +27,45 @@ void screenRect(const k3d::TextureProjector& p, const core::Mat4& vp, f32 rect[4
     const core::Vec3 x{p.matrix.m[0], p.matrix.m[1], p.matrix.m[2]}, y{p.matrix.m[4], p.matrix.m[5], p.matrix.m[6]},
         z{p.matrix.m[8], p.matrix.m[9], p.matrix.m[10]}, t{p.matrix.m[12], p.matrix.m[13], p.matrix.m[14]};
     f32 minX = 1, maxX = -1, minY = 1, maxY = -1;
+
     for (u32 i = 0; i < 8; i++) {
         const f32 lx = (i & 4) ? p.halfWidth : -p.halfWidth, ly = (i & 2) ? p.halfHeight : -p.halfHeight,
                   lz = (i & 1) ? p.farPlane : p.nearPlane;
         const core::Vec3 w{x.x * lx + y.x * ly + z.x * lz + t.x, x.y * lx + y.y * ly + z.y * lz + t.y,
                            x.z * lx + y.z * ly + z.z * lz + t.z};
-        const auto clip = [&](int r) { return vp.at(r, 0) * w.x + vp.at(r, 1) * w.y + vp.at(r, 2) * w.z + vp.at(r, 3); };
+
+        const auto clip = [&](int r) {
+            return vp.at(r, 0) * w.x + vp.at(r, 1) * w.y + vp.at(r, 2) * w.z + vp.at(r, 3);
+        };
+
         if (clip(2) < 0.0f) {
             rect[0] = 0, rect[1] = 0, rect[2] = 1, rect[3] = 1;
             return;
         }
+
         const f32 inv = 1.0f / clip(3);
         const f32 sx = inv * clip(0), sy = inv * clip(1);
         if (maxX < sx) {
             maxX = sx;
             if (1.0f - sx < 0.0f) maxX = 1.0f;
         }
+
         if (sx < minX) {
             minX = sx;
             if (sx - -1.0f < 0.0f) minX = -1.0f;
         }
+
         if (maxY < sy) {
             maxY = sy;
             if (1.0f - sy < 0.0f) maxY = 1.0f;
         }
+
         if (sy < minY) {
             minY = -1.0f;
             if (0.0f <= sy - -1.0f) minY = sy;
         }
     }
+
     rect[0] = (minX + 1.0f) * 0.5f;
     if (0.0f <= -rect[0]) rect[0] = 0.0f;
     rect[1] = 0.5f - maxY * 0.5f;
@@ -77,7 +87,8 @@ constexpr u16 kBoxTriangles[36] = {0, 2, 3, 3, 1, 0, 4, 5, 7, 7, 6, 4, 0, 1, 5, 
 // A depth-stencil state of 0x4ABA00's table, as 0x5BD6D0 turns it into D3D's: the depth test
 // (no writes in these), the stencil the same on both faces (TWOSIDEDSTENCIL off)
 id<MTLDepthStencilState> stencilState(id<MTLDevice> device, MTLCompareFunction depth, MTLCompareFunction func,
-                                      MTLStencilOperation pass, MTLStencilOperation depthFail, u8 readMask, u8 writeMask) {
+                                      MTLStencilOperation pass, MTLStencilOperation depthFail, u8 readMask,
+                                      u8 writeMask) {
     MTLDepthStencilDescriptor* d = [MTLDepthStencilDescriptor new];
     d.depthCompareFunction = depth;
     d.depthWriteEnabled = NO;
@@ -90,6 +101,7 @@ id<MTLDepthStencilState> stencilState(id<MTLDevice> device, MTLCompareFunction d
     st.writeMask = writeMask;
     d.frontFaceStencil = st;
     d.backFaceStencil = st;
+
     return [device newDepthStencilStateWithDescriptor:d];
 }
 
@@ -110,12 +122,14 @@ void Renderer::Impl::setupTextureProjection() {
         c.destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
         c.writeMask = MTLColorWriteMaskRed | MTLColorWriteMaskGreen | MTLColorWriteMaskBlue;
     }
+
     pd.depthAttachmentPixelFormat = kDepthFormatMtl();
     pd.stencilAttachmentPixelFormat = kStencilFormat;
     NSError* error = nil;
     textureProjectionPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
     if (!textureProjectionPass)
         throw core::LoadError(std::string("texture projection pipeline: ") + error.localizedDescription.UTF8String);
+
     // The stencil volume's draws: core/utils.fx's tech_QuadStencil and tech_GeomStencil (renderer
     // +0x1388, +0x1389; 0x4829D0) with blend state 0x14 (no colour writes)
     for (int k = 0; k < 2; k++) {
@@ -126,12 +140,15 @@ void Renderer::Impl::setupTextureProjection() {
             sd.colorAttachments[i].pixelFormat = formats[i];
             sd.colorAttachments[i].writeMask = MTLColorWriteMaskNone;
         }
+
         sd.depthAttachmentPixelFormat = kDepthFormatMtl();
         sd.stencilAttachmentPixelFormat = kStencilFormat;
         id<MTLRenderPipelineState> ps = [device newRenderPipelineStateWithDescriptor:sd error:&error];
-        if (!ps) throw core::LoadError(std::string("stencil volume pipeline: ") + error.localizedDescription.UTF8String);
+        if (!ps)
+            throw core::LoadError(std::string("stencil volume pipeline: ") + error.localizedDescription.UTF8String);
         (k == 0 ? quadStencilPass : geomStencilPass) = ps;
     }
+
     // Depth-stencil state (0, 6) (0x518E00): depth ALWAYS; stencil ALWAYS, REPLACE with 0 into bit
     // 0x02. (1, 7) (0x518EC0): depth LESSEQUAL; stencil ALWAYS, INVERT bit 0x02 where the depth test
     // fails, read mask 0x01. (0, 5) (0x519000): depth ALWAYS; stencil EQUAL to 0x82 under read mask
@@ -143,8 +160,13 @@ void Renderer::Impl::setupTextureProjection() {
                                  MTLStencilOperationInvert, 0x01, 0x02);
     stencilProjection = stencilState(device, MTLCompareFunctionAlways, MTLCompareFunctionEqual, MTLStencilOperationZero,
                                      MTLStencilOperationKeep, 0x82, 0x00);
-    boxMeshVertices = [device newBufferWithBytes:kBoxCorners length:sizeof(kBoxCorners) options:MTLResourceStorageModeShared];
-    boxMeshIndices = [device newBufferWithBytes:kBoxTriangles length:sizeof(kBoxTriangles) options:MTLResourceStorageModeShared];
+    boxMeshVertices = [device newBufferWithBytes:kBoxCorners
+                                          length:sizeof(kBoxCorners)
+                                         options:MTLResourceStorageModeShared];
+    boxMeshIndices = [device newBufferWithBytes:kBoxTriangles
+                                         length:sizeof(kBoxTriangles)
+                                        options:MTLResourceStorageModeShared];
+
     // Sampler state 8: bilinear, address 4 (D3DTADDRESS_BORDER). [I] Its border colour (taken as the
     // default 0, transparent black) and its mip filter (none: the base level)
     MTLSamplerDescriptor* sd = [MTLSamplerDescriptor new];
@@ -174,6 +196,7 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
         if (!assets || !texture(p.texture, *assets)) continue;
         kept.push_back(&p);
     }
+
     if (kept.empty()) return;
     MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
     id<MTLTexture> targets[2] = {albedoRT, lightParamsRT};
@@ -182,6 +205,7 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
         pass.colorAttachments[i].loadAction = MTLLoadActionLoad;
         pass.colorAttachments[i].storeAction = MTLStoreActionStore;
     }
+
     // The G-buffer's depth (as its draws wrote it, depth ranges included) and stencil
     pass.depthAttachment.texture = depthRT;
     pass.depthAttachment.loadAction = MTLLoadActionLoad;
@@ -202,6 +226,7 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
         TextureProjectionUniforms u{};
         std::copy(p->worldToTexture.m, p->worldToTexture.m + 16, u.worldToTexture);
         screenRect(*p, vp, u.rect);
+
         // 0x518D00: the rectangle's bit 0x02 cleared (0x518D30: state (0, 6), tech_QuadStencil,
         // the quad 0x4C30F0), as the device's +0x6C7C bit 3 is never set (0x5A2D00)
         [enc setRenderPipelineState:quadStencilPass];
@@ -209,6 +234,7 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
         [enc setStencilReferenceValue:0];
         [enc setVertexBytes:u.rect length:sizeof(u.rect) atIndex:3];
         [enc drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
+
         // 0x519420: the box mesh through the volume (0x5230C0: the box x 1.05 about its centre, the
         // origin + Z x (near + far) / 2, its axes scaled by the half extents) and the view's
         // projection (0xB6A550 with the renderer's +0x1A0), no culling (0x4AC7B0(0, 0)), state
@@ -217,6 +243,7 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
         const f32 mid = (p->nearPlane + p->farPlane) * 0.5f;
         const f32 half[3] = {p->halfWidth * 1.05f, p->halfHeight * 1.05f, (p->farPlane - p->nearPlane) * 0.5f * 1.05f};
         f32 volume[16] = {};
+
         for (int a = 0; a < 3; a++)
             for (int i = 0; i < 3; i++) volume[4 * a + i] = p->matrix.m[4 * a + i] * half[a];
         for (int i = 0; i < 3; i++) volume[12 + i] = p->matrix.m[8 + i] * mid + p->matrix.m[12 + i];
@@ -234,6 +261,7 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
                        indexBuffer:boxMeshIndices
                  indexBufferOffset:0];
         stats.drawCalls += 2;
+
         // 0x4AB820(0x1D, 0, 5): blend 0x1D (SrcAlpha / InvSrcAlpha, RGB) and state (0, 5): the
         // pixels with bits 0x80 and 0x02
         [enc setRenderPipelineState:textureProjectionPass];
@@ -255,6 +283,7 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
         [enc drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
         stats.drawCalls++;
     }
+
     [enc endEncoding];
 }
 

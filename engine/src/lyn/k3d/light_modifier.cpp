@@ -21,9 +21,11 @@ void notImplemented(const char* call, u64 key) {
 }  // namespace
 
 LightModifier::LightModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Light> light)
-    : obj::Modifier(kComponentLight, fileKey, objectKey), file_(std::move(light)), current_(std::make_shared<Light>(*file_)) {
+    : obj::Modifier(kComponentLight, fileKey, objectKey), file_(std::move(light)),
+      current_(std::make_shared<Light>(*file_)) {
     flags_ = file_->flags;
     multiplier_ = file_->multiplier;
+
     // 0x7592F0 -> 0x63EBC0 (vt+0x1C, the object's init 0x632250): the render flag (+0xC & 8) the
     // header's bit 2
     renderedSet(fileRendered());
@@ -33,7 +35,8 @@ LightModifier::LightModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const L
 std::unique_ptr<LightModifier> LightModifier::load(const big::Library& library, u32 ligKey, u32 objectKey) {
     auto bytes = library.read(ligKey);
     if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", ligKey));
-    return std::make_unique<LightModifier>(ligKey, objectKey, std::make_shared<const Light>(parseLight(res::Resource(std::move(*bytes)))));
+    return std::make_unique<LightModifier>(ligKey, objectKey,
+                                           std::make_shared<const Light>(parseLight(res::Resource(std::move(*bytes)))));
 }
 
 std::unique_ptr<obj::Modifier> LightModifier::copy() const {
@@ -45,6 +48,7 @@ std::unique_ptr<obj::Modifier> LightModifier::copy() const {
     m->inactive_ = inactive_;
     m->matrix_ = matrix_;
     m->initialKeep();  // 0x505690 keeps the copied light's values, whatever the file's were
+
     return m;
 }
 
@@ -70,6 +74,7 @@ void LightModifier::init() {
     multiplier_ = current_->multiplier = initial_->multiplier;
     current_->color = initial_->color;
     current_->lightMask = initial_->lightMask;
+
     switch (current_->type) {
         case LightType::Omni:
         case LightType::Direct:
@@ -102,6 +107,7 @@ void LightModifier::init() {
             std::copy(std::begin(r.sunBiasSlope), std::end(r.sunBiasSlope), l.sunBiasSlope);
             std::copy(std::begin(r.sunBiasDist), std::end(r.sunBiasDist), l.sunBiasDist);
             std::copy(std::begin(r.sunCascadeSplit), std::end(r.sunCascadeSplit), l.sunCascadeSplit);
+
             break;
         }
         default:
@@ -132,6 +138,7 @@ void LightModifier::stateChange(u32 changes) {
         const bool live = (flags_ & LightFlags::kBakeOnly) == 0 && file_->b91 != 1;  // 0x507140
         inactive_ = !((flags_ & LightFlags::kEnabled) && (live || file_->type == LightType::PointCloud));
     }
+
     // 0x63F550 for a light item (+0x71 == 1)
     const obj::GameObject* o = owner();
     if (!o) return;
@@ -164,6 +171,7 @@ void LightModifier::zd_Seti(u64 key, i64 value) {
         notImplemented("MDF_Seti", key);
         return;
     }
+
     if ((flags_ & LightFlags::kEnabled) != (before & LightFlags::kEnabled))
         if (obj::GameObject* o = owner()) o->stateChange(1);
 }
@@ -176,41 +184,62 @@ void LightModifier::zd_Setf(u64 key, f32 value) {
         current_->multiplier = value;
         return;
     }
+
     // The exe's per-type switch checks the light type before changing the type data. The four
     // radii are the values animated by GFX_LightAnim (0x1013CB50/0x1013C840).
     const LightType type = current_->type;
     if ((type == LightType::Omni && (key == 100 || key == 101)) ||
         (type == LightType::Spot && (key == 102 || key == 103)) ||
         (type == LightType::Direct && (key == 150 || key == 151))) {
-        if (key == 100 || key == 102 || key == 150) current_->nearRadius = value;
-        else current_->farRadius = value;
+        if (key == 100 || key == 102 || key == 150)
+            current_->nearRadius = value;
+        else
+            current_->farRadius = value;
+
         return;
     }
+
     if (type == LightType::Spot) {
-        if (key == 104) { current_->littleAlpha = value; return; }
-        if (key == 105) { current_->bigAlpha = value; return; }
-        if (key >= 106 && key <= 108) { current_->shaft[key - 106] = value; return; }
+        if (key == 104) {
+            current_->littleAlpha = value;
+            return;
+        }
+
+        if (key == 105) {
+            current_->bigAlpha = value;
+            return;
+        }
+
+        if (key >= 106 && key <= 108) {
+            current_->shaft[key - 106] = value;
+            return;
+        }
     }
+
     // [I] The key/type/offset pairs are verified at 0x7E7730 and 0x7E8750; the names of the
     // type-struct fields are inferred from the .lig loader's order (deviations.md T67).
     if (type == LightType::BoxDir && key >= 202 && key <= 204) {
         (&current_->boxFar.x)[key - 202] = value;
         return;
     }
+
     if ((type == LightType::BoxEnv && key == 302) || (type == LightType::SphericEnv && key == 402)) {
         current_->env.twist = value;
         return;
     }
+
     if (type == LightType::SphericEnv && (key == 400 || key == 401)) {
         (key == 400 ? current_->nearRadius : current_->farRadius) = value;
         return;
     }
+
     if (type == LightType::Sun && key >= 500 && key <= 502) {
         if (key == 500) current_->sunMaxShadowDist = value;
         if (key == 501) current_->sunCascadeFactor = value;
         if (key == 502) current_->sunThresholdFarCulling = value;
         return;
     }
+
     notImplemented("MDF_Setf", key);
 }
 
@@ -227,6 +256,7 @@ f32 LightModifier::zd_Getf(u64 key) const {
         if (key == 105) return current_->bigAlpha;
         if (key >= 106 && key <= 108) return current_->shaft[key - 106];
     }
+
     if (type == LightType::BoxDir && key >= 202 && key <= 204) return (&current_->boxFar.x)[key - 202];
     if ((type == LightType::BoxEnv && key == 302) || (type == LightType::SphericEnv && key == 402))
         return current_->env.twist;
@@ -234,11 +264,13 @@ f32 LightModifier::zd_Getf(u64 key) const {
         if (key == 400) return current_->nearRadius;
         if (key == 401) return current_->farRadius;
     }
+
     if (type == LightType::Sun) {
         if (key == 500) return current_->sunMaxShadowDist;
         if (key == 501) return current_->sunCascadeFactor;
         if (key == 502) return current_->sunThresholdFarCulling;
     }
+
     if (key != 0 && key < 0x1F7) notImplemented("MDF_Getf", key);
     return 0.0f;
 }
@@ -254,6 +286,7 @@ LightItem LightModifier::item() const {
     it.placed.sectors = sectors_;
     it.multiplier = multiplier_;
     it.flags = flags_;
+
     return it;
 }
 

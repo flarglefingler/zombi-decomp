@@ -20,16 +20,20 @@ class PlayableActor;
 class zd_BehaviourBackpack final : public zd_Behaviour {
 public:
     i32 id() const override { return 0x43; }
+
     // 0x100F6CC0: the weapon lowered (0x100E5A40(1)); the bag's reference (+0xC) let go, its link
     // (+0x10) none, the state (+8) 0
     void enter(bool resumed) override;
+
     // 0x100FADD0 (docs/gameplay/inventory.md 9.3): failed without the DRC manager; aborted, the
     // manager's current application none when of group 1 (0x102AAB50), and 3 returned
     i32 update(f32 dt, bool abort) override;
+
     // 0x100F8E00: the bag hidden and unlinked; aborted, the manager's close (0x102ACC00); the
     // weapon raised (0x100E5870(1)); the camera's first person (0x101935F0(1)); not aborted, the
     // puppet looks along its object's sight (vt+0x108)
     void exit(bool aborted) override;
+
     // 0x10105E30: the DRC manager's start (0x102AC4F0) while it runs: in its closing states (3 and 4)
     // the search begins again (state 0)
     void restart() {
@@ -38,6 +42,7 @@ public:
 
 private:
     i32 state_ = 0;            // +8
+
     // The bag hidden, unlinked and let go (0x100FADD0's state 3, 0x100F8E00)
     void bagRelease(PlayableActor& a);
     zd_OBJ* bag_ = nullptr;    // +0xC: the bag's reference

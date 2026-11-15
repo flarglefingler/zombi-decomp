@@ -30,8 +30,9 @@ void AppInventory::lootStart(AI_InteractiveObjectCallback* container) {
         lootEnd();
         return;
     }
-    loot_trace::line("inventory looting STARTS: container %08X (serial %u) app on %d", container->object->zd_SaveKeyGet(),
-                     container->object->zd_DebugSerialGet(), on_ ? 1 : 0);
+
+    loot_trace::line("inventory looting STARTS: container %08X (serial %u) app on %d",
+                     container->object->zd_SaveKeyGet(), container->object->zd_DebugSerialGet(), on_ ? 1 : 0);
     lootRight_ = true;       // +0x9C5
     lootSelection_ = 0;      // +0x868
     lootColumnLast_ = 6;     // +0x864
@@ -46,6 +47,7 @@ bool AppInventory::lootStallGuard() {
         const char* v = std::getenv("ZD_LOOT_STALL_GUARD");
         return v && *v && std::string(v) != "0";
     }();
+
     return on;
 }
 
@@ -63,8 +65,10 @@ void AppInventory::lootEndAs(bool appOn) {
             for (i32 i = 0; i < nbSlot_; i++) lootScreen_[size_t(i)].element->zoneRemove();
             lootZonesMade_ = false;
         }
+
         if (AI_InteractiveObjectCallback* c = lootContainer()) c->closeByApp(player_);  // 0x10177710
     }
+
     lootRef_ = nullptr;
     looting_ = false;
 }
@@ -80,13 +84,16 @@ void AppInventory::lootList() {
     DRCManager* drc = DRCManager::instance();
     AI_InteractiveObjectCallback* c = lootContainer();
     static bool announced = false;  // (ZD_LOOT_TRACE: once per looting)
+
     if (!c) {
         if (!announced)
             loot_trace::line("loot list: the container is GONE (reference unresolved or no loot callback): close");
         announced = true;
         if (drc) drc->lootClose(nullptr, false);  // 0x102ACC70(0, 0)
+
         return;
     }
+
     if (player_ && player_->actor && (player_->actor->grabber() || player_->actor->puncher())) {
         if (!announced) {
             loot_trace::line("loot list: the player is %s: close (the screen goes, the kneel stays until the attack "
@@ -94,13 +101,16 @@ void AppInventory::lootList() {
                              player_->actor->grabber() ? "GRABBED" : "PUNCHED");
             if (drc) drc->zd_LootTrace("the zombie that holds the attack slot");
         }
+
         announced = true;
         if (drc) drc->lootClose(nullptr, false);
         return;
     }
+
     announced = false;
     lootCount_ = c->slotCount();     // vt+0x60
     lootEntries_ = c->entryCount();  // vt+0x58
+
     // ([I] past 32 the DLL writes on past +0x490's entries; a chest has at most 30 typed: kept to 32)
     const i32 n = std::min(lootCount_, 32);
     for (i32 i = 0; i < n; i++) {
@@ -109,17 +119,21 @@ void AppInventory::lootList() {
             s = Slot{-1, -1, -1};
             continue;
         }
+
         const AI_InteractiveObjectCallback::Item& it = c->item(i);
         s.type = it.type;
         s.count = it.count;
         s.countMax = 1;
+
         // The type's template's pickup (0x1024A530, 0x100D9000): a weapon its item instance's clip
         // capacity (0x10169600, 0x100D9140, +0x4B0), another its m_Pickable_CapacityMax (+0x438)
         i32 max = 0, capacity = -1;
         bool hasWeapon = false;
         if (inventory_ && inventory_->templatePickable(s.type, nullptr, &max, &hasWeapon, &capacity)) {
-            if (!weaponType(s.type)) s.countMax = max;
-            else if (hasWeapon) s.countMax = capacity;
+            if (!weaponType(s.type))
+                s.countMax = max;
+            else if (hasWeapon)
+                s.countMax = capacity;
         }
     }
 }

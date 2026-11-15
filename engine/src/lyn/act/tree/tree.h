@@ -29,22 +29,30 @@ public:
     // father. Null for a type the engine doesn't implement (7..10: logged).
     Node* nodeAdd(u32 type, Node* parent);
     Node* nodeMake(u32 type);
+
     // 0x6E8020: the node, its children and theirs, off the tree and deleted.
     void nodeDelete(Node* node);
+
     // 0x6E8330: the node with that handle, null if none.
     Node* nodeByHandle(u32 handle) const;
+
     // Whether the node is one of this tree's (the natives' check of a handle).
     bool owns(const Node* node) const;
+
     // Tools: how many nodes the tree holds, its item nodes' own trees' included.
     size_t nodeCount() const;
+
     // The item node whose tree this is, among this tree's nodes (the natives' check of a tree
     // handle), or null.
     Tree* itemTree(const void* tree);
+
     // 0x6E7850: every node and variable gone; the handles count from 1 again.
     void clear();
+
     // 0x6E7A80: a copy of an item's tree from its action (nodes with their handles, fathers,
     // variables), after a clear.
     void copyFrom(const TreeData& data);
+
     // 0x6E7690: a finished blend node, removed after the goForward.
     void removalQueue(Node* blend);
 
@@ -56,6 +64,7 @@ public:
 
     // Variables (+0x4C, a map by key; 0x6E83B0): null when there's none.
     TreeData::Variable* variable(u32 key);
+
     // 0x6E8300: the tree's magic-box move, its root's +0x50 (identity without a root).
     const core::Mat4& mb() const;
 
@@ -64,6 +73,7 @@ public:
     std::vector<edge::Leaf> leaves;          // +0x78
     CurSignals* signals = nullptr;           // +0x84: the component's crossed signals (an item's tree: its tree's)
     const ActionTable* table = nullptr;      // +0x90: the component's actions (an item's tree: its tree's)
+
     // +0x8C: the skeleton the anims sample their magic box on (the component's, +0xFEC; an item's
     // tree: its tree's); null without an Edge skeleton
     const edge::Skeleton* skeleton = nullptr;

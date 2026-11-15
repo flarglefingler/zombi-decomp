@@ -29,10 +29,32 @@ std::string lower(const std::string& s) {
 // FIRe's own from its table (0xD05028: forceframerate 22, blendMode 23, fireDPSId 24,
 // fireRenderOptions 25)
 constexpr const char* kProperties[] = {
-    "_x",           "_y",         "_xscale",   "_yscale",      "_currentframe", "_totalframes",      "_alpha",
-    "_visible",     "_width",     "_height",   "_rotation",    "_target",       "_framesloaded",     "_name",
-    "_droptarget",  "_url",       "_highquality", "_focusrect", "_soundbuftime", "_quality",         "_xmouse",
-    "_ymouse",      "_forceframerate", "_blendmode", "_firedpsid", "_firerenderoptions",
+    "_x",
+    "_y",
+    "_xscale",
+    "_yscale",
+    "_currentframe",
+    "_totalframes",
+    "_alpha",
+    "_visible",
+    "_width",
+    "_height",
+    "_rotation",
+    "_target",
+    "_framesloaded",
+    "_name",
+    "_droptarget",
+    "_url",
+    "_highquality",
+    "_focusrect",
+    "_soundbuftime",
+    "_quality",
+    "_xmouse",
+    "_ymouse",
+    "_forceframerate",
+    "_blendmode",
+    "_firedpsid",
+    "_firerenderoptions",
 };
 constexpr u32 kPropertyCount = sizeof(kProperties) / sizeof(kProperties[0]);
 
@@ -41,6 +63,7 @@ i32 propertyIndex(const std::string& name) {
     const std::string l = lower(name);
     for (u32 i = 0; i < kPropertyCount; i++)
         if (l == kProperties[i]) return i32(i);
+
     return -1;
 }
 
@@ -81,8 +104,10 @@ void setSize(Runtime& rt, DisplayObject& d, f64 value, bool width) {
             r.yMax = r.yMin + tw;
         f.setBounds(r);
         d.markScripted();
+
         return;
     }
+
     Rect before;
     if (!boundsInParent(rt, d, before)) before = Rect{};
     const f64 oldWidth = f64(before.xMax - before.xMin) / 20.0, oldHeight = f64(before.yMax - before.yMin) / 20.0;
@@ -90,7 +115,8 @@ void setSize(Runtime& rt, DisplayObject& d, f64 value, bool width) {
     d.setMatrixWords(unitScaleMatrix(d.matrix(), s));
     Rect measured;
     if (!boundsInParent(rt, d, measured)) measured = Rect{};
-    const f64 unitWidth = f64(measured.xMax - measured.xMin) / 20.0, unitHeight = f64(measured.yMax - measured.yMin) / 20.0;
+    const f64 unitWidth = f64(measured.xMax - measured.xMin) / 20.0,
+              unitHeight = f64(measured.yMax - measured.yMin) / 20.0;
     if (width) {
         s.xscale = unitWidth == 0 ? 0.0 : (value / unitWidth) * 100.0;
         s.yscale = unitHeight == 0 ? 0.0 : (oldHeight / unitHeight) * 100.0;
@@ -98,6 +124,7 @@ void setSize(Runtime& rt, DisplayObject& d, f64 value, bool width) {
         s.xscale = unitWidth == 0 ? 0.0 : (oldWidth / unitWidth) * 100.0;
         s.yscale = unitHeight == 0 ? 0.0 : (value / unitHeight) * 100.0;
     }
+
     composeFromScript(d, s);
 }
 
@@ -183,21 +210,36 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
                 m.apply(r.xMin, r.yMin, cornerX, cornerY);
                 v = i == 0 ? cornerX : cornerY;
             }
+
             out = Value(f64(v) / 20.0);
             break;
         }
-        case 2: out = Value(d.scaleRotation().xscale); break;
-        case 3: out = Value(d.scaleRotation().yscale); break;
-        case 4: out = clip ? Value(f64(clip->currentFrame() + 1)) : Value(); break;
-        case 5: out = clip ? Value(f64(clip->frameCount())) : Value(); break;
-        case 6: out = Value(f64(d.colorTransform().mult[3]) / 256.0 * 100.0); break;
-        case 7: out = Value(d.visible()); break;
+        case 2:
+            out = Value(d.scaleRotation().xscale);
+            break;
+        case 3:
+            out = Value(d.scaleRotation().yscale);
+            break;
+        case 4:
+            out = clip ? Value(f64(clip->currentFrame() + 1)) : Value();
+            break;
+        case 5:
+            out = clip ? Value(f64(clip->frameCount())) : Value();
+
+            break;
+        case 6:
+            out = Value(f64(d.colorTransform().mult[3]) / 256.0 * 100.0);
+            break;
+        case 7:
+            out = Value(d.visible());
+            break;
         case 8:
         case 9: {
             Rect b;
             f64 v = 0;
             if (boundsInParent(rt, d, b)) v = (i == 8 ? b.xMax - b.xMin : b.yMax - b.yMin) / 20.0;
             out = Value(v);
+
             break;
         }
         case 10: {
@@ -208,17 +250,37 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
             else if (degrees < -180.0)
                 degrees += 360.0;
             out = Value(degrees);
+
             break;
         }
-        case 11: out = Value(slashPath(d)); break;
-        case 12: out = clip ? Value(f64(clip->frameCount())) : Value(); break;
-        case 13: out = Value(d.name()); break;
-        case 14: out = Value(""); break;
-        case 15: out = Value(""); break;  // [I] the movie's URL: FIRe's movies have none
-        case 16: out = Value(1); break;
-        case 17: out = Value(true); break;
-        case 18: out = Value(5); break;
-        case 19: out = Value("HIGH"); break;
+        case 11:
+            out = Value(slashPath(d));
+            break;
+        case 12:
+            out = clip ? Value(f64(clip->frameCount())) : Value();
+            break;
+        case 13:
+            out = Value(d.name());
+            break;
+        case 14:
+            out = Value("");
+            break;
+        case 15:
+            out = Value("");
+            break;  // [I] the movie's URL: FIRe's movies have none
+        case 16:
+            out = Value(1);
+
+            break;
+        case 17:
+            out = Value(true);
+            break;
+        case 18:
+            out = Value(5);
+            break;
+        case 19:
+            out = Value("HIGH");
+            break;
         case 20:
         case 21: {
             // 0xAF79F0 case 0x14 / 0x15: the pointer's position taken into the clip's own space
@@ -229,12 +291,18 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
                 out = Value(arith::made(0.0));
                 break;
             }
+
             out = Value(arith::made(f64(i == 20 ? lx : ly) / 20.0));
             break;
         }
-        case 24: out = d.fireDPSId().empty() ? Value() : Value(d.fireDPSId()); break;
-        default: out = Value(); break;
+        case 24:
+            out = d.fireDPSId().empty() ? Value() : Value(d.fireDPSId());
+            break;
+        default:
+            out = Value();
+            break;
     }
+
     return true;
 }
 
@@ -256,9 +324,11 @@ bool setDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
                     m.applyVector(r.xMin, r.yMin, offsetX, offsetY);
                     target = i32(u32(target) - u32(i == 0 ? offsetX : offsetY));
                 }
+
                 d.setTranslation(i == 0 ? target : m.tx, i == 1 ? target : m.ty);
                 d.markScripted();
             }
+
             break;
         case 2:  // 0xAFDAE0 case 2 and 3: an infinite number changes nothing
             if (coerceNumber(rt, value, n) && !std::isinf(n)) setScaleX(d, n);
@@ -274,6 +344,7 @@ bool setDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
                 d.setColorTransform(c);
                 d.markAlphaScripted();  // 0xAFDAE0 case 6 sets the exe's +0xDC bit 0 (deviation 13)
             }
+
             break;
         case 7:  // _visible: a number (Flash 4's), "false" is NaN and changes nothing
             if (coerceNumber(rt, value, n)) d.setVisible(n != 0);
@@ -296,6 +367,7 @@ bool setDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
         default:
             break;  // read-only, or nothing in FIRe's player to change
     }
+
     return true;
 }
 
@@ -304,29 +376,35 @@ bool StageObject::getLocal(Runtime& rt, const std::string& name, Value& out) {
         if (coverageOn()) noteEvent("script: a removed clip's object read, " + name);  // the census of OT-0248
         return false;
     }
+
     if (!name.empty() && name[0] == '_') {
         // the path names (SWF 7+: case-sensitive)
         if (name == "_root") {
             out = objectOf(rt, rootOf(display_));
             return true;
         }
+
         if (name == "_parent") {
             out = display_->parent() ? objectOf(rt, display_->parent()) : Value();
             return true;
         }
+
         if (name == "_global") {
             out = Value(rt.global());
             return true;
         }
+
         if (name == "_level0" || name == "_flash0") {
             out = objectOf(rt, rootOf(display_));
             return true;
         }
     }
+
     if (DisplayObject* child = childNamed(display_, name)) {
         out = objectOf(rt, child);
         return true;
     }
+
     if (TextField* f = textField(); f && getTextFieldProperty(rt, *f, name, out)) return true;
     return getDisplayProperty(rt, *display_, name, out);
 }
@@ -339,6 +417,7 @@ bool StageObject::setLocal(Runtime& rt, const std::string& name, const Value& va
     if (!display_ && coverageOn()) noteEvent("script: a removed clip's object set, " + name);
     if (!display_ || hasOwn(name)) return false;
     if (TextField* f = textField(); f && setTextFieldProperty(rt, *f, name, value)) return true;
+
     return setDisplayProperty(rt, *display_, name, value);
 }
 
@@ -347,6 +426,7 @@ bool StageObject::hasLocal(Runtime& rt, const std::string& name) {
     if (isDisplayProperty(name)) return true;
     if (textField() && isTextFieldProperty(name)) return true;
     if (childNamed(display_, name)) return true;
+
     return name == "_root" || name == "_parent" || name == "_global" || name == "_level0";
 }
 

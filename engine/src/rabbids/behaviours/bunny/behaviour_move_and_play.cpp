@@ -32,8 +32,10 @@ void zd_BehaviourMoveAndPlay::face() {
         zd_EntityCommand c;
         c.merge(o);
         owner_->commandSubmit(c);  // 0x1025B880
+
         return;
     }
+
     if (BaseEnemy_Puppet* p = puppet()) p->pendingSightSet(sight_);  // +0xD4
 }
 
@@ -48,20 +50,24 @@ i32 zd_BehaviourMoveAndPlay::update(f32 dt, bool abort) {
             r = kRunning;
         }
     }
+
     if (phase_ != 2) {
         if (phase_ == 3) {
             BaseEnemy_Puppet* p = puppet();
             if (!p || p->actions().genericDone(generic_)) return kDone;  // 0x1025BEA0
             face();
         }
+
         return r;
     }
+
     if (generic_ == -1) return kDone;
     face();
     if (BaseEnemy_Puppet* p = puppet()) {
         p->playGenericAction(generic_, false, false, 0);  // 0x1025BF90
         kitAction_ = p->actions().kitAction();
     }
+
     phase_ = 3;
     return r;
 }

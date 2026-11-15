@@ -27,6 +27,7 @@ public:
 
     explicit LevelManager(const reflx::View& values);
     ~LevelManager() override;
+
     // vt+0x0C (0x10286CA0): the AI manager's +0x3C
     void zd_Init() override;
 
@@ -35,8 +36,10 @@ public:
 
     // 0x10286AB0: a player spawn set, type 1 (the commander's, +0x9C) or else the player's (+0x94)
     void spawnSet(i32 type, zd_OBJ* spawn);
+
     // +0x94 / +0x9C: the spawn's object, null for none
     zd_OBJ* spawn(i32 type) const { return type == 1 ? spawnCommander_ : spawnPlayer_; }
+
     // 0x10286B50: the struct's lists kept (+0x34..), then each type's spawn picked from them
     // (0x102869D0, 0x102868F0: in single player one draw of the gamecode's generator for a list
     // that isn't empty)

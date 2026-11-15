@@ -20,25 +20,58 @@ const XInputPad* state(const Input& in, i32 pad) {
 u8 value(const XInputPad* p, u32 mask) {
     if (!p) return 0;
     u16 bit = 0;
+
     switch (mask) {
-        case 0x1: bit = 0x1000; break;  // A
-        case 0x2: bit = 0x2000; break;  // B
-        case 0x4: bit = 0x4000; break;  // X
-        case 0x8: bit = 0x8000; break;  // Y
-        case 0x10: bit = 0x0100; break; // LB
-        case 0x20: bit = 0x0200; break; // RB
-        case 0x40: return p->leftTrigger;
-        case 0x80: return p->rightTrigger;
-        case 0x100: bit = 0x0020; break; // Back
-        case 0x200: bit = 0x0010; break; // Start
-        case 0x400: bit = 0x0040; break; // left stick click
-        case 0x800: bit = 0x0080; break; // right stick click
-        case 0x1000: bit = 0x0001; break; // D-pad up
-        case 0x2000: bit = 0x0008; break; // D-pad right
-        case 0x4000: bit = 0x0002; break; // D-pad down
-        case 0x8000: bit = 0x0004; break; // D-pad left
-        default: return 0;
+        case 0x1:
+            bit = 0x1000;
+            break;  // A
+        case 0x2:
+            bit = 0x2000;
+            break;  // B
+        case 0x4:
+            bit = 0x4000;
+            break;  // X
+        case 0x8:
+            bit = 0x8000;
+            break;  // Y
+        case 0x10:
+            bit = 0x0100;
+            break; // LB
+        case 0x20:
+            bit = 0x0200;
+            break; // RB
+        case 0x40:
+            return p->leftTrigger;
+        case 0x80:
+            return p->rightTrigger;
+        case 0x100:
+            bit = 0x0020;
+            break; // Back
+        case 0x200:
+            bit = 0x0010;
+            break; // Start
+        case 0x400:
+            bit = 0x0040;
+            break; // left stick click
+        case 0x800:
+            bit = 0x0080;
+            break; // right stick click
+        case 0x1000:
+            bit = 0x0001;
+            break; // D-pad up
+        case 0x2000:
+            bit = 0x0008;
+            break; // D-pad right
+        case 0x4000:
+            bit = 0x0002;
+            break; // D-pad down
+        case 0x8000:
+            bit = 0x0004;
+            break; // D-pad left
+        default:
+            return 0;
     }
+
     return (p->buttons & bit) ? 255 : 0;
 }
 
@@ -65,9 +98,7 @@ i32 PadInterface::zd_XboxPadIndex() const {
     return zd_PadExists(0) ? 0 : -1;
 }
 
-void PadInterface::zd_MousePosition(core::Vec3* out) const {
-    *out = {current().pointerX, current().pointerY, 0};
-}
+void PadInterface::zd_MousePosition(core::Vec3* out) const { *out = {current().pointerX, current().pointerY, 0}; }
 
 bool PadInterface::zd_PadExists(i32 pad) const { return state(current(), pad) != nullptr; }
 
@@ -80,12 +111,15 @@ void PadInterface::zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const {
         *out = {f32(p->rightTrigger) / 255.0f, f32(p->leftTrigger) / 255.0f, 0};
         return;
     }
+
     if (stick != 0 && stick != 1) return;
     f32 x = axis(stick == 0 ? p->thumbLX : p->thumbRX);
     f32 y = axis(stick == 0 ? p->thumbLY : p->thumbRY);
+
     // 0xBB7940: radial dead zone is zero; only vectors longer than one are scaled to one.
     f32 length = std::sqrt(x * x + y * y);
     if (length > 1.0f) x /= length, y /= length;
+
     // io vt+0x30 (0xBB4260, the call the gamecode makes) then passes the vector through 0xBB3830
     // with the interface's threshold (+4: 0.1 from 0xBA0790 until the universe's reset sets it to
     // m_ControlTweaks_DeadZonesPercentage, 0.015): a shorter vector reads 0, a longer one is
@@ -99,6 +133,7 @@ void PadInterface::zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const {
     } else {
         x /= length, y /= length;
     }
+
     *out = {x, y, 0};
 }
 
@@ -117,13 +152,16 @@ bool PadInterface::zd_PadHeld(i32 pad, u32 mask) const { return held(current(), 
 bool PadInterface::zd_PadJustPressed(i32 pad, u32 mask) const {
     return held(current(), pad, mask) && !held(previous(), pad, mask);
 }
+
 bool PadInterface::zd_PadJustReleased(i32 pad, u32 mask) const {
     return !held(current(), pad, mask) && held(previous(), pad, mask);
 }
+
 bool PadInterface::zd_WindowActive() const { return current().windowActive; }
 
 void PadInterface::zd_PadVibrate(i32 pad, i32 motor, f32 force, f32 duration) {
     if (!rumble_ || !zd_PadExists(pad) || (motor != 0 && motor != 1)) return;
+
     // io vt+0xBC -> 0xBB5150 -> 0xBC6820 -> 0xBB7CE0: the exe uses x87 fistp with the
     // truncate rounding mode for strength * 65535 and seconds * 1000. SDL owns the stop timer.
     const u16 strength = u16(std::clamp(force, 0.0f, 1.0f) * 65535.0f);

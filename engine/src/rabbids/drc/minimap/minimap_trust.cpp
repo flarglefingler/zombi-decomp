@@ -36,6 +36,7 @@ void MiniMap::trustUpdate(f32 dt) {
         state_ &= ~0x400000u;
         return;
     }
+
     trustReset();
 }
 

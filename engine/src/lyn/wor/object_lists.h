@@ -45,7 +45,7 @@ constexpr u32 kLensFlare = 1u << 6;     // k3d::LensFlareModifier
 constexpr u32 kRenderParams = 1u << 7;  // rdp::Modifier
 constexpr u32 kSkeleton = 1u << 8;      // skl::Modifier
 constexpr u32 kRenderUpdate = 1u << 9;  // overrides obj::Modifier::zd_RenderUpdate: visual, particles, trail, sprites
-constexpr u32 kKnown = 1u << 31;        // the other bits are worked out
+constexpr u32 kKnown = 1u << 31;  // the other bits are worked out
 }  // namespace ModifierKind
 
 // The world's per-kind lists of its objects' modifiers (the exe keeps its K3D items in lists too, 0x538420; the
@@ -65,17 +65,19 @@ public:
         obj::GameObject* object;
         T* modifier;
     };
+
     // A modifier with a render update (zd_RenderUpdate), with its trail view when it is one
     struct RenderUpdateEntry {
         obj::GameObject* object;
         obj::Modifier* modifier;
         k3d::TrailModifier* trail;
     };
+
     // A level object's modifiers by kind, as placements() reads them: [begin, end) into the flat lists
     struct LevelEntry {
         obj::GameObject* object;
         rdp::Modifier* renderParams;  // its last render-parameter modifier, null for none
-        skl::Modifier* skeleton;      // its last skeleton, null for none
+        skl::Modifier* skeleton;  // its last skeleton, null for none
         u32 lights[2], flares[2], visuals[2];
     };
 
@@ -84,14 +86,17 @@ public:
 
     void invalidate() { valid_ = false; }
     bool valid() const { return valid_; }
+
     // Brings the lists up to date (a no-op while nothing changed): `objects` the world's, in order, `level` the
     // level objects loadLevel and levelObject took in
-    void update(const std::vector<std::unique_ptr<obj::GameObject>>& objects, const std::vector<obj::GameObject*>& level);
+    void update(const std::vector<std::unique_ptr<obj::GameObject>>& objects,
+                const std::vector<obj::GameObject*>& level);
 
     const std::vector<Entry<k3d::VisualModifier>>& visuals() const { return visuals_; }
     const std::vector<Entry<vfx::Modifier>>& particles() const { return particles_; }
     const std::vector<Entry<k3d::TrailModifier>>& trails() const { return trails_; }
     const std::vector<Entry<k3d::EffectModifier>>& effects() const { return effects_; }
+
     // The event modifiers whose list has video tracks (the others give no frames)
     const std::vector<Entry<eve::EventModifier>>& videoEvents() const { return videoEvents_; }
     const std::vector<Entry<k3d::LightModifier>>& lights() const { return lights_; }
@@ -101,8 +106,10 @@ public:
     const std::vector<k3d::LightModifier*>& levelLights() const { return levelLights_; }
     const std::vector<k3d::LensFlareModifier*>& levelFlares() const { return levelFlares_; }
     const std::vector<k3d::VisualModifier*>& levelVisuals() const { return levelVisuals_; }
+
     // The level objects with a skeleton: their indices into level(), in level order
     const std::vector<u32>& levelSkeletons() const { return levelSkeletons_; }
+
     // The first level object of that key that isn't destroyed (placements() finds a hierarchy's father by it); null for
     // none
     const obj::GameObject* levelObjectByKey(u32 key) const;

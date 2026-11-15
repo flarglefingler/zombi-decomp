@@ -14,11 +14,12 @@ namespace {
 // 0x10298660: the speaker's type by the line's output (0x10301720's comparisons, in its order); one it
 // doesn't name gets 2, CB-DRC's
 i32 speakerType(const char* output) {
-    static const char* const kNames[] = {"AnsweringMachine", "AudioLog", "CB-DRC", "HP-SAFEHOUSE", "Megaphone",
-                                         "Megaphone_Multi", "Narrator", "Other", "PA System", "PlaySchool",
-                                         "Radio", "TubeSpkr", "Voice"};
+    static const char* const kNames[] = {
+        "AnsweringMachine", "AudioLog",   "CB-DRC", "HP-SAFEHOUSE", "Megaphone", "Megaphone_Multi", "Narrator", "Other",
+        "PA System",        "PlaySchool", "Radio",  "TubeSpkr",     "Voice"};
     for (i32 i = 0; i < i32(std::size(kNames)); i++)
         if (std::strcmp(output, kNames[i]) == 0) return i;
+
     return 2;
 }
 }  // namespace
@@ -28,6 +29,7 @@ i32 DialogManager::speakerBank(const char* output) const {
     const i32 type = speakerType(output);
     for (const SpecificBank& b : specificBanks_)
         if (b.type == type) return b.id;
+
     return -1;
 }
 
@@ -41,6 +43,7 @@ void DialogManager::linePlay(u32 line) {
     g_slib_ai->zd_InstanceStop(voice_);        // vt+0x68
     g_slib_ai->zd_InstanceStop(radioStatic_);
     radioState_ = 0;
+
     // A radio speaker (the line's LYN_Output, vt+0x50) outside a cinematic: the radio's click (item 1 of
     // the speaker's bank of SND_PrepperVoice_Radio's kit, 0x1003A4C0), the voice paused until it's over
     const char* output = sdk->zd_LineOutputGet(line);
@@ -52,18 +55,22 @@ void DialogManager::linePlay(u32 line) {
             if (radioClick_ != 0) radioState_ = 1;
         }
     }
+
     // The voice (slib::ai vt+0x64; the flags 3 and the line's bit 7, which slib::ai doesn't read)
     voice_ = g_slib_ai->zd_Play(voice, 3u | (line & 0x80u), nullptr);
     if (radioState_ == 1) g_slib_ai->zd_InstancePause(voice_);  // vt+0x6C
+
     // At the speaker (its object's vt+0x18; vt+0x9C), which is then let go
     if (zd_OBJ* speaker = speaker_ ? ai.SCR_ObjRefResolve(speaker_) : nullptr) {
         const core::Vec3 p = speaker->zd_PosGet();
         g_slib_ai->zd_InstancePosSet(voice_, &p);
         speaker_ = nullptr;
     }
+
     const char* text = sdk->zd_LineTextGet(line);           // vt+0x4C
     const f32 duration = g_slib_ai->zd_SoundDurationGet(voice);  // vt+0x34
     const Universe* u = Universe::instance();
+
     if (u && !u->subtitlesOff()) subtitleAdd(text, duration);  // 0x10298D60 unless +0x10D5
     voiceLeft_ = duration;  // +0x100
 }

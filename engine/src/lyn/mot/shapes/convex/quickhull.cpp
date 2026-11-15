@@ -18,6 +18,7 @@ struct Face {
     u16 v[3] = {0, 0, 0};
     u16 n[3] = {kNone, kNone, kNone};
     u16 flags = 0;
+
     // The state's pool of 4-byte nodes (+0x4C, free list +0x58) holds these lists as linked lists;
     // nothing reads their order, only who is in them
     std::vector<u16> outside;
@@ -31,13 +32,20 @@ struct Face {
 template <typename F>
 auto& faceSlot(F& f, u32 index) {
     switch (index) {
-        case 0: return f.v[0];
-        case 1: return f.v[1];
-        case 2: return f.v[2];
-        case 3: return f.n[0];
-        case 4: return f.n[1];
-        case 5: return f.n[2];
-        default: return f.flags;
+        case 0:
+            return f.v[0];
+        case 1:
+            return f.v[1];
+        case 2:
+            return f.v[2];
+        case 3:
+            return f.n[0];
+        case 4:
+            return f.n[1];
+        case 5:
+            return f.n[2];
+        default:
+            return f.flags;
     }
 }
 
@@ -46,7 +54,8 @@ auto& faceSlot(F& f, u32 index) {
 // further (faceSlot): n[k]; with no vertex u the u32 wraps round to v2, with two to the flags
 // (neither happens on a closed hull)
 u32 edgeFrom(const Face& f, u16 u) {
-    const u32 e0 = f.v[0] == u ? 0xFFFFFFFFu : 0u, e1 = f.v[1] == u ? 0xFFFFFFFFu : 0u, e2 = f.v[2] == u ? 0xFFFFFFFFu : 0u;
+    const u32 e0 = f.v[0] == u ? 0xFFFFFFFFu : 0u, e1 = f.v[1] == u ? 0xFFFFFFFFu : 0u,
+              e2 = f.v[2] == u ? 0xFFFFFFFFu : 0u;
     return (~e2 & ~e1 & ~e0) | (e2 & 2u) | (e1 & 1u);
 }
 
@@ -90,6 +99,7 @@ private:
 i32 QuickHull::run(const Vec3* points, u32 count, std::vector<Vec3>& vertices, std::vector<HullTriangle>& triangles) {
     // 0x8F41B0
     if (count < 4) return -0x5B;
+
     // 0x8F42F0: the points' box; a side no longer than 1e−4 fails
     Vec3 min, max;
     pointBox(points, count, min, max);
@@ -99,6 +109,7 @@ i32 QuickHull::run(const Vec3* points, u32 count, std::vector<Vec3>& vertices, s
     i32 a = 0, b = 0, c = 0, d = 0;
     if (const i32 r = simplex(a, b, c, d)) return r;
     initialFaces(u16(a), u16(b), u16(c), u16(d));
+
     // While a face has a point farther than the tolerance above it: the faces that point sees, the
     // nearly coplanar ones next to them, their removal and the cone from the point to the horizon
     for (;;) {
@@ -110,6 +121,7 @@ i32 QuickHull::run(const Vec3* points, u32 count, std::vector<Vec3>& vertices, s
         removeFlagged(1);
         addHorizonFaces(eye);
     }
+
     output(vertices, triangles);
     return 0;
 }
@@ -150,9 +162,11 @@ i32 QuickHull::simplex(i32& a, i32& b, i32& c, i32& d) const {
             b = i;
         }
     }
+
     const f32 inv = 1.0f / std::sqrt(best);
     const Vec3 pa = p[a];
     const Vec3 dir{(p[b].x - pa.x) * inv, (p[b].y - pa.y) * inv, (p[b].z - pa.z) * inv};
+
     c = -1;
     f32 farthest = -1.0f;
     for (i32 i = 0; i < n; i++) {
@@ -161,16 +175,19 @@ i32 QuickHull::simplex(i32& a, i32& b, i32& c, i32& d) const {
         const f32 t = ((q.x - pa.x) * dir.x + (q.y - pa.y) * dir.y) + (q.z - pa.z) * dir.z;
         const Vec3 r{q.x - (dir.x * t + pa.x), q.y - (dir.y * t + pa.y), q.z - (dir.z * t + pa.z)};
         const f32 d2 = (r.y * r.y + r.x * r.x) + r.z * r.z;
+
         if (d2 > farthest) {
             farthest = d2;
             c = i;
         }
     }
+
     if (1e-4f >= std::fabs(std::sqrt(farthest))) return -0x5E;
     const Vec3 e1{p[b].x - pa.x, p[b].y - pa.y, p[b].z - pa.z};
     const Vec3 e2{p[c].x - pa.x, p[c].y - pa.y, p[c].z - pa.z};
     const Vec3 nrm{e1.y * e2.z - e1.z * e2.y, e1.z * e2.x - e1.x * e2.z, e1.x * e2.y - e1.y * e2.x};
     const f32 d0 = (nrm.y * pa.y + nrm.x * pa.x) + nrm.z * pa.z;
+
     d = -1;
     f32 height = 0.0f;
     for (i32 i = 0; i < n; i++) {
@@ -181,7 +198,9 @@ i32 QuickHull::simplex(i32& a, i32& b, i32& c, i32& d) const {
             d = i;
         }
     }
+
     if (d < 0 || 1e-4f >= std::fabs(height)) return -0x5D;
+
     // The fourth point below the first three's plane, as the faces' winding wants
     if (height > 0.0f) std::swap(a, b);
     return 0;
@@ -200,6 +219,7 @@ u16 QuickHull::addFace(u16 a, u16 b, u16 c, u16 n0, u16 n1, u16 n2) {
     const f32 ny = e1.z * e2.x - e2.z * e1.x;
     const f32 nz = e1.x * e2.y - e1.y * e2.x;
     const f32 inv = 1.0f / std::sqrt((ny * ny + nx * nx) + nz * nz);
+
     f.normal = {nx * inv, ny * inv, nz * inv};
     const f32 third = 0.33333334f;
     const Vec3 centre{((pa.x + pb.x) + pc.x) * third, ((pa.y + pb.y) + pc.y) * third, ((pa.z + pb.z) + pc.z) * third};
@@ -208,6 +228,7 @@ u16 QuickHull::addFace(u16 a, u16 b, u16 c, u16 n0, u16 n1, u16 n2) {
     faceRefs_[a]++;
     faceRefs_[b]++;
     faceRefs_[c]++;
+
     return u16(index);
 }
 
@@ -217,12 +238,14 @@ void QuickHull::assign(u32 face, u16 point) {
     Face& f = faces_[face];
     const Vec3 q = points_[point];
     const f32 d = ((q.y * f.normal.y + q.x * f.normal.x) + q.z * f.normal.z) - f.offset;
+
     if (d <= 0.0f) return;
     f.outside.push_back(point);
     if (d > f.farDistance) {
         f.far = point;
         f.farDistance = d;
     }
+
     outsideCount_[point]++;
 }
 
@@ -252,6 +275,7 @@ u16 QuickHull::farthest() const {
             best = f.farDistance;
             eye = f.far;
         }
+
     return eye;
 }
 
@@ -281,6 +305,7 @@ void QuickHull::extendVisible(Vec3 p, u16 flag) {
             const Vec3 A = points_[nb.v[0]] - p, B = points_[nb.v[1]] - p, C = points_[nb.v[2]] - p;
             bool degenerate = true;
             const f32 la = (A.y * A.y + A.x * A.x) + A.z * A.z;
+
             if (!(1e-7f > la)) {
                 const f32 lb = (B.y * B.y + B.x * B.x) + B.z * B.z;
                 if (!(1e-7f > lb)) {
@@ -289,19 +314,24 @@ void QuickHull::extendVisible(Vec3 p, u16 flag) {
                         const f32 ia = 1.0f / std::sqrt(la), ib = 1.0f / std::sqrt(lb), ic = 1.0f / std::sqrt(lc);
                         const Vec3 a{A.x * ia, A.y * ia, A.z * ia}, b{B.x * ib, B.y * ib, B.z * ib},
                             c{C.x * ic, C.y * ic, C.z * ic};
+
                         auto parallel = [](Vec3 v) {
                             return std::fabs(v.x) <= 1e-7f && std::fabs(v.y) <= 1e-7f && std::fabs(v.z) <= 1e-7f;
                         };
-                        degenerate = parallel(mot::cross(a, b)) || parallel(mot::cross(b, c)) || parallel(mot::cross(c, a));
+
+                        degenerate =
+                            parallel(mot::cross(a, b)) || parallel(mot::cross(b, c)) || parallel(mot::cross(c, a));
                     }
                 }
             }
+
             if (nb.flags & flag) continue;
             const f32 dot = (f.normal.y * nb.normal.y + nb.normal.x * f.normal.x) + f.normal.z * nb.normal.z;
             if (!(dot > 0.5f) && !degenerate) continue;
             const Vec3 U = points_[f.v[k]] - p, W = points_[f.v[(k + 1) % 3]] - p;
             const Vec3 uw = mot::cross(U, W);
             const f32 side = (nb.normal.x * uw.x + nb.normal.y * uw.y) + nb.normal.z * uw.z;
+
             if (side <= 0.0f) {
                 nb.flags |= flag;
                 visible_.push_back(ni);
@@ -318,6 +348,7 @@ void QuickHull::removeFlagged(u16 flag) {
         else
             i++;
     }
+
     visible_.clear();
 }
 
@@ -341,6 +372,7 @@ void QuickHull::removeFace(u32 index) {
                 neighbourSlot(nb, edgeFrom(nb, f.v[(k + 1) % 3])) = u16(index);
             }
     }
+
     faces_.pop_back();
 }
 
@@ -364,6 +396,7 @@ void QuickHull::addHorizonFaces(u16 eye) {
                 faces_[nf].n[1] = u16(i);
                 faces_[i].n[k] = nf;
             }
+
     const u32 now = u32(faces_.size());
     u32 n = u32(pending_.size());
     for (u32 i = 0; i < n;) {
@@ -378,6 +411,7 @@ void QuickHull::addHorizonFaces(u16 eye) {
             i++;
         }
     }
+
     for (u32 f = old; f < now; f++) {
         u32 g = 0, k = 0;
         walk(f, g, k);

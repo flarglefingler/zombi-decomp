@@ -36,6 +36,7 @@ struct MicAngleResult {
         u32 micro = 0;
         Millibel level = 0;            // added to the micro's register (0x5E1BA0)
     };
+
     std::vector<Level> levels;         // one entry for each micro that had the insert
     bool applied = false;              // at least one micro had the insert
     u32 cutoff = 0;                    // the weighted mean of the micros' cutoffs, truncated: min'd into +0x30

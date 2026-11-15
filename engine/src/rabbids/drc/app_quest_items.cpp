@@ -28,6 +28,7 @@ i32 APPQuestItems::backpackSize(i32 type) {
     if (type == 0x214) return 0;
     if (type == 0x215) return 1;
     if (type == 0x216) return 2;
+
     return -1;
 }
 
@@ -60,6 +61,7 @@ bool APPQuestItems::ready() {
     if (!actor || !actor->inventory()) return false;
     zd_Hud* hud = zd_GameHud();
     if (!hud) return false;
+
     // (0x102DB5C0: the first game player of state 1 with an actor, unused)
     hudDrc_ = hud->drcPart();
     if (!hudDrc_) return false;
@@ -70,6 +72,7 @@ bool APPQuestItems::ready() {
     flag17C_ = false;
     slotsApply();         // 0x10211BA0
     for (Slot& s : slots_) s.element->elementCreate();  // vt+0x14
+
     return true;
 }
 
@@ -83,8 +86,10 @@ bool APPQuestItems::add(i32 type, i32 count) {
             if (!universe || !universe->saves().lostItemsFound(u32(count))) return false;
             restore();  // 0x101BE550
             if (const DRCManager* drc = DRCManager::instance())
-                if (auto* map = dynamic_cast<APPMacroMap*>(drc->applicationAt(24))) map->lostItemsMark(false);  // 0x10215910
+                if (auto* map = dynamic_cast<APPMacroMap*>(drc->applicationAt(24)))
+                    map->lostItemsMark(false);  // 0x10215910
             if (MissionManager* m = MissionManager::instance()) m->genericObjectiveDone(1);  // 0x102E68E0
+
             return true;
         }
         case 0x209:
@@ -99,12 +104,14 @@ bool APPQuestItems::add(i32 type, i32 count) {
                 // (No save capture here: 0x10210870 returns after 0x10211450. The save's quest items
                 // keep the old backpack until the next capture: docs/known-bugs.md 196)
             }
+
             return false;
         default:
             if (entryAdd(type, count)) {
                 if (Universe* universe = Universe::instance()) universe->saves().questCapture();
                 return true;
             }
+
             return false;
     }
 }
@@ -113,8 +120,22 @@ bool APPQuestItems::entryAdd(i32 type, i32 count) {
     // 0x102109A0
     i32 i = 0;
     switch (type) {
-        case 0x1F9: case 0x1FA: case 0x1FD: case 0x203: case 0x205: case 0x206: case 0x20A: case 0x20B:
-        case 0x20C: case 0x20D: case 0x20E: case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213:
+        case 0x1F9:
+        case 0x1FA:
+        case 0x1FD:
+        case 0x203:
+        case 0x205:
+        case 0x206:
+        case 0x20A:
+        case 0x20B:
+        case 0x20C:
+        case 0x20D:
+        case 0x20E:
+        case 0x20F:
+        case 0x210:
+        case 0x211:
+        case 0x212:
+        case 0x213:
         case 0x217:
             if (2 < u32(documents_)) return false;
             i = documents_ + 0xF;
@@ -125,10 +146,12 @@ bool APPQuestItems::entryAdd(i32 type, i32 count) {
             if (i == 0x12) i = taken_++;
             break;
     }
+
     // (No bound on +0x1A8 here: the add's caller asked the fit, 0x10210D10, first)
     entries_[size_t(i)].count += count;
     entries_[size_t(i)].type = type;
     itemEventSend(1, i, type, entries_[size_t(i)].count);  // 0x10211890
+
     return true;
 }
 
@@ -147,9 +170,24 @@ void APPQuestItems::savedAdd(i32 type, i32 count) {
     // 0x10211230's body
     if (type == -1) return;
     i32 i = 0;
+
     switch (type) {
-        case 0x1F9: case 0x1FA: case 0x1FD: case 0x203: case 0x205: case 0x206: case 0x20A: case 0x20B:
-        case 0x20C: case 0x20D: case 0x20E: case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213:
+        case 0x1F9:
+        case 0x1FA:
+        case 0x1FD:
+        case 0x203:
+        case 0x205:
+        case 0x206:
+        case 0x20A:
+        case 0x20B:
+        case 0x20C:
+        case 0x20D:
+        case 0x20E:
+        case 0x20F:
+        case 0x210:
+        case 0x211:
+        case 0x212:
+        case 0x213:
         case 0x217:
             if (2 < u32(documents_)) return;
             i = documents_ + 0xF;
@@ -160,6 +198,7 @@ void APPQuestItems::savedAdd(i32 type, i32 count) {
             if (i == 0x12) i = taken_++;
             break;
     }
+
     // ([I] the DLL has no bound on +0x1A8 here: a save holds at most the 15 it wrote)
     if (i < 0 || kEntries <= i) return;
     entries_[size_t(i)].count += count;
@@ -192,6 +231,7 @@ void APPQuestItems::lostBagsSpawn() {
         const core::Vec3 from{up.x + r.position.x, up.y + r.position.y, up.z + r.position.z};
         const core::Vec3 along{up.x * -0.75f, up.y * -0.75f, up.z * -0.75f};
         zd_OBJ* bag = actor ? actor->itemThrow(from, along, 0x204, 1, i32(r.id)) : nullptr;  // 0x100DECD0
+
         if (!bag) continue;
         AI_InteractiveObjectCallback* loot = instanceOf<AI_InteractiveObjectCallback>(bag);  // 0x10093150
         if (!loot) continue;
@@ -209,10 +249,12 @@ bool APPQuestItems::countSet(i32 type, i32 count) {
             remove(type);
             return true;
         }
+
         e.count = 0;
         add(type, count);
         return true;
     }
+
     add(type, count);
     return true;
 }
@@ -226,8 +268,10 @@ bool APPQuestItems::countTake(i32 type, i32 n) {
         if (e.count < n) return false;
         e.count -= n;
         itemEventSend(1, i, e.type, e.count);  // 0x10211890
+
         return true;
     }
+
     return false;
 }
 
@@ -235,15 +279,32 @@ void APPQuestItems::remove(i32 type) {
     // 0x10210F00
     i32* counter = &taken_;
     i32 base = 0;
+
     switch (type) {
-        case 0x1F9: case 0x1FA: case 0x1FD: case 0x203: case 0x205: case 0x206: case 0x20A: case 0x20B:
-        case 0x20C: case 0x20D: case 0x20E: case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213:
+        case 0x1F9:
+        case 0x1FA:
+        case 0x1FD:
+        case 0x203:
+        case 0x205:
+        case 0x206:
+        case 0x20A:
+        case 0x20B:
+        case 0x20C:
+        case 0x20D:
+        case 0x20E:
+        case 0x20F:
+        case 0x210:
+        case 0x211:
+        case 0x212:
+        case 0x213:
         case 0x217:
             counter = &documents_;
             base = 0xF;  // (+0x174 → the entry 15)
             break;
-        default: break;
+        default:
+            break;
     }
+
     const u32 n = u32(*counter);
     for (u32 i = 0; i < n; i++) {
         Entry& e = entries_[size_t(base) + i];
@@ -255,19 +316,24 @@ void APPQuestItems::remove(i32 type) {
                 to = entries_[size_t(base) + j + 1];
                 itemEventSend(1, base + i32(j), to.type, to.type == 0x208 ? 1 : to.count);  // 0x10211890
             }
+
             entries_[size_t(base) + n - 1] = Entry{};
+
             // The last one emptied: setQuestItemEvent("0", it, the empty icon (0x10125D40(−1)), "")
             const std::string slot = std::to_string(base + i32(n) - 1);
             const std::string empty = std::to_string(zd_HudBagItem::iconRank(-1));
             const char* argv[4] = {"0", slot.c_str(), empty.c_str(), ""};
+
             if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(2, "setQuestItemEvent", 4, argv);
             (*counter)--;
         } else {
             e.count--;
             itemEventSend(1, base + i32(i), e.type, e.count);  // 0x10211890
         }
+
         break;
     }
+
     if (Universe* universe = Universe::instance()) universe->saves().questCapture();
 }
 
@@ -280,10 +346,13 @@ void APPQuestItems::entriesClear(bool all) {
             const std::string slot = std::to_string(i);
             const std::string empty = std::to_string(zd_HudBagItem::iconRank(-1));
             const char* argv[4] = {"0", slot.c_str(), empty.c_str(), ""};
+
             if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(2, "setQuestItemEvent", 4, argv);
         }
+
         e = Entry{};
     }
+
     taken_ = 0;
     documents_ = 0;
 }
@@ -314,11 +383,13 @@ void APPQuestItems::slotsApply() {
     if (DRCManager* drc = DRCManager::instance())
         if (auto* inventory = dynamic_cast<AppInventory*>(drc->application(DRCManager::kInventory)))
             inventory->slotsInUseSet(entries_[kBackpack].type);
+
     // Outside multiplayer (the flow's bit 0x40), the cinematic survivor's backpack at the held one's
     // size (the backpack's entry with a count: 0x10210AD0's test, inline; 0x102DCDC0)
     PlayerManager* pm = PlayerManager::instance();
     const zd_GameFlow* flow = zd_GameFlow::instance();
     if (pm && (!flow || !(flow->flags() & zd_GameFlow::kFlagMultiplayer))) pm->cineBackpackShow(backpack());
+
     // Player 0's actor's (0x102DB320(0) -> vt+0x12C, 0x100E35F0)
     if (PlayableActor* actor = pm ? pm->actor() : nullptr) actor->backpackShow();
 }

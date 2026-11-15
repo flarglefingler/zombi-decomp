@@ -14,6 +14,7 @@ bool MixFiles::registerExcluded(const SceneMix& mix) {
         excluded_.insert(mix.excludedKeys.begin(), mix.excludedKeys.end());  // zd_AIRegistry_Register
         return true;
     }
+
     return registered_ == &mix;
 }
 
@@ -27,6 +28,7 @@ void MixFiles::add(const SceneMix& mix, f32 weight) {
             record.sum += roundAway(f32(file.level) * weight);
             continue;
         }
+
         // The two highest priorities keep their level and weight; an equal priority does not replace
         if (record.priority[0] < mix.priority) {
             record.priority[1] = record.priority[0];
@@ -48,6 +50,7 @@ Millibel MixFiles::level(u32 setKey, Millibel base) const {
     if (it == records_.end()) return base;
     const Record& record = it->second;
     if (record.priority[0] == 0) return base + record.sum;
+
     // Overriding: the lower priority first, then the higher one on that result, each moving the level
     // toward its own by its weight, rounded away from zero
     f32 value = f32(base);
@@ -59,6 +62,7 @@ Millibel MixFiles::level(u32 setKey, Millibel base) const {
         value = f32(roundAway(value));
         value = (f32(record.level[0]) - value) * record.weight[0] + value;
     }
+
     return clampMb(roundAway(value));
 }
 

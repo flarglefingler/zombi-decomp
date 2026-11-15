@@ -26,10 +26,12 @@ struct TextureProjector {
     f32 fadeFraction = 0.5f;      // +0xF0
     f32 lifetime = 0, fadeTime = 0;  // +0xF4, +0xF8
     f32 created = 0;              // +0xFC: the render's clock at its creation
+
     // +0x100..+0x108: the light parameters it paints (the pass's f4_LightParam: x, y × 0.01, z),
     // the constructor's (0x522330) 0, 40, 0
     f32 lightParams[3] = {0, 40, 0};
     u8 spotAttenuation = 0, spotId = 0;  // +0x10C, +0x10D
+
     // +0x9C (0x522920): world to texture, in the DLL's rows (a row vector times it): the inverse
     // of the matrix, the box's off-centre orthographic projection (0xB63A40: x / hw, y / hh, (z -
     // near) / (far - near)) and the bias u = 0.5x + 0.5, v = 0.5y + 0.5, w = 2z - 1
@@ -41,8 +43,10 @@ struct TextureProjector {
     // at the origin), its texture, the half sizes and the rest; then 0x5233D0's volume (0x522860)
     // and texture matrix (0x522920).
     void fill(const zd_TextureProjectorDesc& desc);
+
     // 0x522920
     void textureMatrixBuild();
+
     // The box (−hw, −hh, near)..(hw, hh, far) in its frame (0x522860), as a world box for the
     // sectors' queries (0x4A2EC0)
     WorldBox worldBox() const;

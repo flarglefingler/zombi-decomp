@@ -37,6 +37,7 @@ zd_WeaponStats zd_WeaponStats::read(const reflx::View& weapon) {
     Tuning t(weapon, "rabbids::Weapon_Entity");
     const reflx::View attack = weapon.structField("m_Attack_Primary");
     Tuning a(attack, "rabbids::AttackType");
+
     s.shootAnimTimerBeforeSkip = a.f("m_ShootAnimTimer_BeforeSkip");
     s.shootAnimTimerBeforeSkipWithPerk = a.f("m_ShootAnimTimer_BeforeSkip_WithPerk");
     s.firingAnimationSpeed = a.f("m_Firing_AnimationSpeed");
@@ -51,6 +52,7 @@ zd_WeaponStats zd_WeaponStats::read(const reflx::View& weapon) {
     s.openingAngleMove = t.f("m_Prescision_OpeningAngle_Move");
     s.openingAngleMovePerk = t.f("m_Prescision_OpeningAngle_Move_Perk");
     s.perks = WeaponPerkForUpdagrade::read(weapon.structField("m_MyWeaponPerk"));
+
     return s;
 }
 
@@ -61,6 +63,7 @@ void zd_WeaponStats::perkSet(u32 perk, bool on) {
             if (e.canHave != 0) e.onWeapon = on;
         return;
     }
+
     if (perk < P::kPerks && perks.perks[perk].canHave != 0) perks.perks[perk].onWeapon = on;
 }
 
@@ -74,6 +77,7 @@ std::string zd_WeaponStats::firePowerText() const {
     if (fake.isActivate) return on ? fake.withPerkName : fake.originalName;
     f32 v = on ? damageNormalPerk : damageNormal;
     if (weaponType == 0x10 || weaponType == 0xF || weaponType == 2) v = f32(projectileCountByShot) * v;
+
     return printedU(truncatedU(v));
 }
 
@@ -92,6 +96,7 @@ std::string zd_WeaponStats::firingSpeedText() const {
         v = shootAnimTimerBeforeSkip;
         if (v < 0.0f) v = firingAnimationSpeed;
     }
+
     return printed("%.2f", double(v));
 }
 
@@ -102,6 +107,7 @@ std::string zd_WeaponStats::precisionText() const {
     const P::FakeName& fake = perks.perks[P::kPrecision].fake;
     if (fake.isActivate) return on ? fake.withPerkName : fake.originalName;
     const f32 v = on ? openingAngleMovePerk + openingAngleIdlePerk : openingAngleMove + openingAngleIdle;  // (ADDSS)
+
     return printed("%.2f", double(v));
 }
 
@@ -111,16 +117,21 @@ std::string zd_WeaponStats::capacityText() const {
     const bool on = perks.statActive(P::kClipCapacity);
     const P::FakeName& fake = perks.perks[P::kClipCapacity].fake;
     if (fake.isActivate) return on ? fake.withPerkName : fake.originalName;
+
     return printedU(on ? clipCapacityPerk : clipCapacity);
 }
 
 std::string zd_WeaponStats::statText(u32 perk) const {
     // 0x10054AC0's jump table (0x10054C98)
     switch (perk) {
-        case P::kFirePower: return firePowerText();
-        case P::kFiringSpeed: return firingSpeedText();
-        case P::kClipCapacity: return capacityText();
-        case P::kPrecision: return precisionText();
+        case P::kFirePower:
+            return firePowerText();
+        case P::kFiringSpeed:
+            return firingSpeedText();
+        case P::kClipCapacity:
+            return capacityText();
+        case P::kPrecision:
+            return precisionText();
         case P::kScope:
         case P::kSilencer: {
             // A StringStruct {the players list's menu bank (DAT_103952F4 +0x1000's first), file 7,
@@ -132,9 +143,11 @@ std::string zd_WeaponStats::statText(u32 perk) const {
             s.txtRank = 7;
             s.txdRank = perks.perks[perk].canHave == 0 && !perks.forceUpgrade ? 0x30 : 0x2F;
             s.subRank = 0;
+
             return s.text();
         }
-        default: return "";  // (DAT_103191A0)
+        default:
+            return "";  // (DAT_103191A0)
     }
 }
 
@@ -152,9 +165,12 @@ std::string zd_WeaponStats::perkText(u32 perk) const {
             if (v < 0.0f) v = shootAnimTimerBeforeSkip < 0.0f ? firingAnimationSpeed - 0.06f : 0.0f;
             return printed("%.2f", double(v));  // (DAT_1031FA34: "%.2f")
         }
-        case P::kClipCapacity: return printedU(clipCapacityPerk);
-        case P::kPrecision: return printed("%.2f", double(openingAngleMovePerk + openingAngleIdlePerk));
-        default: return "x2/x4";  // (DAT_1031FA40)
+        case P::kClipCapacity:
+            return printedU(clipCapacityPerk);
+        case P::kPrecision:
+            return printed("%.2f", double(openingAngleMovePerk + openingAngleIdlePerk));
+        default:
+            return "x2/x4";  // (DAT_1031FA40)
     }
 }
 

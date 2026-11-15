@@ -19,6 +19,7 @@ Constraint& Entity::addConstraint(std::unique_ptr<Constraint> c) {
     constraints_.push_back(std::move(c));
     if (joint.bodyB) linkConstraint(joint);
     if (world_ && joinsIslands(joint)) world_->constraintAdded(joint);
+
     return joint;
 }
 

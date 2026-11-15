@@ -58,23 +58,27 @@ bool SaveManager::zd_TestProfileSelect(bool rebirth) {
     newGame(0);
     if (rebirth) {
         if (rebirthState_.hash != reflx::hashName("rabbids_save::PlayerState")) return false;
+
         // [I] T101: this direct-start fixture selects the rebirth equipment without a death.
         // Retail 0x101BB790 follows the state replacement with 0x102D8FB0, which fills in
         // the next survivor's DNA. Keep the current first survivor for the fixture so the
         // otherwise blank template cannot select mismatched arms, body, head and voice.
-        const Node* dna = viewOf(profile_).structField("player").structField("state")
-                              .structField("character").rawNode();
+        const Node* dna =
+            viewOf(profile_).structField("player").structField("state").structField("character").rawNode();
         if (!dna || !dna->hash) return false;
         const Node currentDna = *dna;
         Node& player = objectField(profile_, "player", "rabbids_save::Player");
         Node& state = field(player, "state", 0x20);
+
         state.children = {rebirthState_};
         field(state.children.front(), "character", 0x20).children = {currentDna};
+
         // 0x101BB790 runs 0x101BDDF0 right after the state's copy: the fixture's torch is the
         // reborn survivor's, full (99 of 99), not the template's 1
         zd_RebirthTorchesFill(state.children.front());
         treeRead();
     }
+
     return true;
 }
 
@@ -86,6 +90,7 @@ void SaveManager::zd_TestSurvivalSet(bool on) {
 
 void SaveManager::zd_TestSequenceDone(i32 map, u32 key, u32 index) {
     if (!hasProfile_) newGame(0);
+
     // A save made in that map names it as the player state's loadedMapId, which the level's objects
     // read their records under before the state's MapOverwriter publishes the map (currentMap)
     if (!resumeMapId_) resumeMapId_ = map;
@@ -94,6 +99,7 @@ void SaveManager::zd_TestSequenceDone(i32 map, u32 key, u32 index) {
         r.complete = true;  // the record of a sequencer all complete (0x10248D30: complete, no details)
         return;
     }
+
     if (r.details.size() <= index) r.details.resize(index + 1);
     r.details[index] |= 1;
 }
@@ -139,8 +145,8 @@ void SaveManager::profileRead(const std::vector<u8>& payload) {
 void SaveManager::profileReadFailure() {
     // 0x101BDCA0: the default profile, then 0x101BDDF0's torch refill.
     profile_ = defaultProfile_;
-    Node& state = objectField(objectField(profile_, "player", "rabbids_save::Player"),
-                              "state", "rabbids_save::PlayerState");
+    Node& state =
+        objectField(objectField(profile_, "player", "rabbids_save::Player"), "state", "rabbids_save::PlayerState");
     zd_RebirthTorchesFill(state);
     hasProfile_ = true;
     treeRead();
@@ -159,10 +165,12 @@ bool SaveManager::continueLoad(u32 slot) {
         LOG_WARN("save: %s: %s", name.c_str(), e.what());
         return false;
     }
+
     slot_ = slot;
     hasProfile_ = true;
     continued_ = true;
     treeRead();
+
     return true;
 }
 
@@ -175,6 +183,7 @@ void SaveManager::slotRead(u32 slot, const std::vector<u8>& payload) {
     SlotInfo out;
     const Node info = rabbids_save::zd_RecordRead(payload, "rabbids_save::ProfileInfo");
     const reflx::View v = viewOf(info);
+
     out.present = true;
     out.gameover = v.boolField("gameover").value_or(false);
     out.dead = v.boolField("dead").value_or(false);

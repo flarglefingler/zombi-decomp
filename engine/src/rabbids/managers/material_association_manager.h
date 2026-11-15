@@ -19,7 +19,10 @@ public:
     i32 zombieMaterial(i32 humanMaterial) const;  // 0x102C89F0: first match, else unchanged
 
 private:
-    struct Association { i32 human = 0, zombie = 0; };
+    struct Association {
+        i32 human = 0, zombie = 0;
+    };
+
     std::vector<Association> associations_;
 };
 

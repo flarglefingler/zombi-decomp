@@ -14,6 +14,7 @@ public:
     static constexpr const char* kClassName = "rabbids::SoundBankObject";
 
     explicit SoundBankObject(const reflx::View&) {}
+
     // vt+0x14 (0x102BDD50): the characters manager's sound bank object (+0xF4) is this one.
     void zd_Init() override;
 };

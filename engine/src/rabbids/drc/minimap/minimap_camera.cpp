@@ -25,6 +25,7 @@ core::Vec3 lerp(const core::Vec3& from, const core::Vec3& to, f32 w) {
 void MiniMap::cameraUpdate(f32 dt) {
     // 0x101EC570
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The zoom's transition (2): its time over m_cameraZoomDuration; at its end the distance switched
     // (1 toggled, 2 cleared), else the distance's difference so far
     f32 zoom = 0.0f;
@@ -39,12 +40,14 @@ void MiniMap::cameraUpdate(f32 dt) {
             zoom = (distanceFar_ - distanceClose_) * zoomTime_;
         }
     }
+
     const core::Vec3 player = playerPos();   // 0x1019A150
     const core::Vec3 sight = playerSight();  // 0x1019A180
     const core::Vec3 moved{lastPlayer_.x - player.x, lastPlayer_.y - player.y, lastPlayer_.z - player.z};
     const core::Vec3 turned{lastSight_.x - sight.x, lastSight_.y - sight.y, lastSight_.z - sight.z};
     const bool hasMoved = ai.MTH_VecNullEpsilon(&moved) == 0;
     const bool hasTurned = ai.MTH_VecNullEpsilon(&turned) == 0;
+
     if (hasMoved) popupClose();  // 0x101EB770
     const f32 distance = (state_ & 1) ? distanceClose_ : distanceFar_;
     if (!(state_ & 8)) {
@@ -65,6 +68,7 @@ void MiniMap::cameraUpdate(f32 dt) {
         core::Vec3 pos{player.x, player.y, distance + zoom + lastPlayer_.z};
         core::Vec3 up = playerSight();
         const core::Vec3 down{-0.0f, -0.0f, -1.0f};  // −DAT_1035C0E8
+
         if (state_ & 0x10000) {
             recalTime_ = dt / autoRecalDuration_ + recalTime_;
             if (1.0f <= recalTime_) {
@@ -76,9 +80,11 @@ void MiniMap::cameraUpdate(f32 dt) {
                 up = lerp(recalFromSight_, up, w);
             }
         }
+
         object->zd_PosSet(&pos);                // vt+0x1C
         object->zd_SightBankingSet(&down, &up);  // vt+0x30
     }
+
     lastPlayer_ = player;
     lastSight_ = sight;
 }

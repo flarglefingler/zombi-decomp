@@ -37,6 +37,7 @@ void ZDE_LocalPosGet(zd_MDF* zde, core::Vec3* out) {
     // 1839, 0x80A300: the centre (0x75D090). [I] Its call of the modifier's vt+0x64 after isn't traced
     shapeRead(zde, 0, out);
 }
+
 void ZDE_GetMin(zd_MDF* zde, core::Vec3* out) { shapeRead(zde, 1, out); }  // 1834, 0x809DC0 -> 0x75D240
 void ZDE_GetMax(zd_MDF* zde, core::Vec3* out) { shapeRead(zde, 2, out); }  // 1833, 0x809C80 -> 0x75D150
 
@@ -45,6 +46,7 @@ i64 ZDE_OverlapSnPBvBvGetAllObj(zd_MDF* zde, zd_OBJ** out, i64 max) {
     const Modifier* m = zoneOf(zde);
     const size_t n = m && max > 0 ? World::overlapObjects(*m, out, size_t(max)) : 0;
     wor::queryFilters().clear();
+
     return i64(n);
 }
 
@@ -53,6 +55,7 @@ i64 ZDE_OverlapSnPBvPosGetAllObj(zd_MDF* zde, zd_OBJ** out, i64 max) {
     const Modifier* m = zoneOf(zde);
     const size_t n = m && max > 0 ? World::overlapObjectsAt(*m, out, size_t(max)) : 0;
     wor::queryFilters().clear();
+
     return i64(n);
 }
 
@@ -61,6 +64,7 @@ i64 ZDE_OverlapSnPBvBvGetAllMdf(zd_MDF* zde, zd_MDF** out, i64 max) {
     const Modifier* m = zoneOf(zde);
     const size_t n = m && max > 0 ? World::overlapModifiers(*m, out, size_t(max)) : 0;
     wor::queryFilters().clear();
+
     return i64(n);
 }
 

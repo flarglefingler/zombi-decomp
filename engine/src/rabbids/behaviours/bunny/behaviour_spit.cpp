@@ -38,6 +38,7 @@ void zd_BehaviourSpit::enter(bool resumed) {
         target_ = nullptr;
         return;
     }
+
     playGeneric(*owner_, sub_, 0x200020);
     phase_ = 1;
 }
@@ -48,6 +49,7 @@ i32 zd_BehaviourSpit::update(f32, bool abort) {
     Entity* target = zd_EntityOfRef(target_);  // SCR_ObjRefResolve, OBJ_MDFGet 0x45, vt+0x2C
     if (!target) return kFailed;
     i32 result = kRunning;
+
     if (phase_ == 1) {
         if (sub_.ended()) {  // 0x100A14D0
             if (sub_.succeeded()) {  // 0x100A1460
@@ -68,11 +70,13 @@ i32 zd_BehaviourSpit::update(f32, bool abort) {
             if (p && p->hitSignal() && !launched_) launch(*target);
         }
     }
+
     // Facing and looking at the target (0x1000CBA0, 0x1025A4E0 twice, 0x1025B880)
     zd_EntityCommand c;
     c.sight.entity(target);
     c.look.entity(target);
     owner_->commandSubmit(c);
+
     return result;
 }
 
@@ -88,11 +92,13 @@ void zd_BehaviourSpit::launch(Entity& target) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     auto* zombie = dynamic_cast<BunnyActor*>(owner_);
     if (!zombie) return;
+
     // The projectile's template (0x1001E210 on +0x524: its object when its reference is loaded)
     zd_OBJ* tpl = zombie->spitProjectile() ? g_ai_EngineInterface->zd_ObjectGet(zombie->spitProjectile()) : nullptr;
     if (!tpl) return;
     BaseEnemy_Puppet* p = zombie->body();  // vt+0xA4
     if (!p) return;
+
     // The chin's world matrix (SKL_GlobalGet on the puppet's skeleton, P+0x6CC = CharacterVFX's
     // m_BloodMouth_BoneId)
     core::Mat4 m = core::Mat4::identity();  // (0x1000C8C0 with 0x1035C090)
@@ -108,6 +114,7 @@ void zd_BehaviourSpit::launch(Entity& target) {
     phys.zd_WorldGravityGet(phys.zd_WorldGet(0), &g);  // world vt+0x2C
     const f32 gn = -std::sqrt(g.x * g.x + g.y * g.y + g.z * g.z);
     const f32 speed = zombie->spitShootNorm();  // +0x510
+
     // (the game flags' RTS bit 6 and a turret target, aimed straight: [I] not taken, no RTS mode)
     const core::Vec3 own = zombie->eye(), eye = target.eye();  // vt+0x5C
     core::Vec3 v;
@@ -116,6 +123,7 @@ void zd_BehaviourSpit::launch(Entity& target) {
         const f32 inv = 1.0f / std::sqrt(dx * dx + dy * dy + dz * dz);
         v = {dx * inv * speed, dy * inv * speed, dz * inv * speed};
     }
+
     const zd_ProjectileAttack attack;  // 0x1004D4E0
     const f32 inv = 1.0f / std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
     proj->launchBy({v.x * inv, v.y * inv, v.z * inv}, m, 1.0f, attack, nullptr, v, zombie);  // vt+0x7C

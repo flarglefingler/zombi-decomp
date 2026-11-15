@@ -37,6 +37,7 @@ core::Mat4 inverseAffine(const core::Mat4& w) {
     f32 c20 = p[9] * p[4] - p[5] * p[8];    // local_18
     const f32 det = p[0] * c00 + p[1] * c10 + p[2] * c20;
     f32 r[9];
+
     if (det == 0.0f) {
         r[0] = 1, r[1] = 0, r[2] = 0, r[3] = 0, r[4] = 1, r[5] = 0, r[6] = 0, r[7] = 0, r[8] = 1;
     } else {
@@ -51,6 +52,7 @@ core::Mat4 inverseAffine(const core::Mat4& w) {
         r[7] = (p[1] * p[8] - p[0] * p[9]) * k;
         r[8] = (p[0] * p[5] - p[1] * p[4]) * k;
     }
+
     core::Mat4 out;
     for (int i = 0; i < 3; i++)
         for (int j = 0; j < 3; j++) out.m[i * 4 + j] = r[i * 3 + j];
@@ -58,6 +60,7 @@ core::Mat4 inverseAffine(const core::Mat4& w) {
     out.m[12] = ty * r[3] + tx * r[0] + r[6] * tz;
     out.m[13] = ty * r[4] + tx * r[1] + r[7] * tz;
     out.m[14] = ty * r[5] + tx * r[2] + r[8] * tz;
+
     return out;
 }
 
@@ -73,6 +76,7 @@ bool boxNear(core::Vec3 lo, core::Vec3 hi, const std::vector<core::Vec3>& points
         if (const f32 e = p.z - hi.z; 0.0f < e) d = d + e * e;
         if (d < radius * radius) return true;
     }
+
     return false;
 }
 
@@ -99,6 +103,7 @@ bool accept(core::Vec3 p, const Spawn& s) {
             if (dist2(p, a) < r2) return true;
         return false;
     }
+
     for (size_t j = 0; j < s.cameras->size(); j++)
         if (inner * inner <= dist2(p, (*s.cameras)[j]) && dist2(p, (*s.ahead)[j]) < r2) return true;
     return false;
@@ -110,6 +115,7 @@ void spawnOnPart(const ShapeSpriteGenFile::Part& part, const Spawn& s) {
     if (part.triangles.empty()) return;
     const f32 n = (s.rate * part.area) * s.dt;
     const u32 chance = lcg();
+
     // The count truncated (fistp under round-toward-zero), the fraction against the draw
     const i32 whole = i32(n);
     u32 count = u32(whole);
@@ -132,6 +138,7 @@ void spawnOnPart(const ShapeSpriteGenFile::Part& part, const Spawn& s) {
                         } else {
                             hi = mid - 1;
                         }
+
                         mid = (hi + lo) >> 1;
                         tri = &tris[mid];
                     } while (lo < hi);
@@ -140,6 +147,7 @@ void spawnOnPart(const ShapeSpriteGenFile::Part& part, const Spawn& s) {
                 tri = &tris[last - 1];
             }
         }
+
         const f32 a = f32(i32(lcg())) * kRand17Scale;
         const f32 b = f32(i32(lcg())) * kRand17Scale;
         const f32 big = a < b ? b : a, small = a < b ? a : b;
@@ -147,6 +155,7 @@ void spawnOnPart(const ShapeSpriteGenFile::Part& part, const Spawn& s) {
         const core::Vec3 p{(tri->c.x * small + wb * tri->b.x) + tri->a.x * wa,
                            (tri->c.y * small + tri->b.y * wb) + tri->a.y * wa,
                            (tri->c.z * small + tri->b.z * wb) + tri->a.z * wa};
+
         if (accept(p, s)) s.out->push_back(p);
     }
 }
@@ -162,12 +171,14 @@ u32 fadedColor(u32 color, core::Vec3 p, const std::vector<core::Vec3>& cameras, 
             f = 1.0f;
             break;
         }
+
         if (farDist >= d) {
             f32 t = 1.0f - (d - nearDist) / (farDist - nearDist);
             t = t * t;
             if (f - t < 0.0f) f = t;
         }
     }
+
     const f32 alpha = f32(f64(color >> 24)) * f;
     return (u32(i32(alpha)) << 24) | (color & 0xFFFFFF);
 }
@@ -199,10 +210,17 @@ void ShapeSpriteGen::command(u32 parameter, u32 index, u32 bits) {
     if (index >= states_.size()) return;
     State& s = states_[index];
     switch (parameter) {
-        case 3: s.rate = std::bit_cast<f32>(bits); break;                                    // 0xC14F40, +0xC
-        case 5: s.rate = std::bit_cast<f32>(bits) * file_->subsystems[index].rate; break;   // +0xC = v * +8
-        case 0x1A: s.flags = bits ? (s.flags | 0x10) : (s.flags & ~0x10u); break;          // 0xC16220
-        default: break;  // [the editor's parameters, which no native posts]
+        case 3:
+            s.rate = std::bit_cast<f32>(bits);
+            break;                                    // 0xC14F40, +0xC
+        case 5:
+            s.rate = std::bit_cast<f32>(bits) * file_->subsystems[index].rate;
+            break;   // +0xC = v * +8
+        case 0x1A:
+            s.flags = bits ? (s.flags | 0x10) : (s.flags & ~0x10u);
+            break;          // 0xC16220
+        default:
+            break;  // [the editor's parameters, which no native posts]
     }
 }
 
@@ -223,6 +241,7 @@ const MaterialLayer* ShapeSpriteGen::material(u32 index, u32* mtaKey) const {
     const MaterialLayer& layer = mta->layers[0];
     if (!layer.isClass("GPUSprite")) return nullptr;
     if (mtaKey) *mtaKey = key;
+
     return &layer;
 }
 
@@ -233,6 +252,7 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
     if (0.0f <= dt - kMaxDt) dt = kMaxDt;
     const core::Mat4 inv = inverseAffine(world);  // 0x4B0A90
     if (views.empty()) return;
+
     // (kept between calls, with their storage: a call makes no list of its own)
     thread_local std::vector<core::Vec3> points, cameras, ahead;
     points.reserve(kOutCapacity);
@@ -244,6 +264,7 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
         if (!(st.flags & 0x10)) continue;
         const ShapeSpriteGenFile::Subsystem& sub = file_->subsystems[i];
         const MaterialLayer::GpuSprite& mat = layer->gpuSprite;
+
         // Each camera, and the point `ahead` along its sight, in the shape's space
         cameras.clear();
         ahead.clear();
@@ -253,6 +274,7 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
             cameras.push_back(rowTransform(inv, v.eye));
             ahead.push_back(rowTransform(inv, a));
         }
+
         // 0xC153A0: the points, from the parts whose box is near (when the shape's is)
         points.clear();
         const Spawn spawn{&points, &cameras, &ahead, st.rate, sub.radius, sub.innerRadius, dt};
@@ -263,8 +285,8 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
         const u32 count = u32(points.size());
         st.spawnedPerSecond = i32(f32(f64(count)) / dt);  // +0x68, truncated
         if (count == 0) continue;
-        const bool subSprite = (mat.flags & GpuSpriteFlags::kSubSprite) &&
-                               (i32(mat.subSprites[0]) > 1 || i32(mat.subSprites[1]) > 1);
+        const bool subSprite =
+            (mat.flags & GpuSpriteFlags::kSubSprite) && (i32(mat.subSprites[0]) > 1 || i32(mat.subSprites[1]) > 1);
         const f32 farDist = sub.ahead + sub.radius;
         const f32 nearDist = farDist - sub.fade * farDist;
         const f32 scale = core::Rand16x4::scale();
@@ -277,17 +299,20 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
         core::Rand16x4& lanes = core::rand16x4();
         core::RandomTable& table = core::randomTable();
         SpriteRecord batch[kBatch];
+
         for (u32 done = 0; done < count;) {
             const u32 n = std::min(count - done, kBatch);
             for (u32 k = 0; k < n; k++) {
                 const core::Vec3 p = points[done + k];
                 SpriteRecord& r = batch[k];
                 r = SpriteRecord{};
+
                 // The world position: ((x R0 + T) + y R1) + z R2, plus a random offset
                 lanes.step();
                 const f32 x = (p.x * world.m[0] + world.m[12]) + p.y * world.m[4] + p.z * world.m[8];
                 const f32 y = (p.x * world.m[1] + world.m[13]) + p.y * world.m[5] + p.z * world.m[9];
                 const f32 z = (p.x * world.m[2] + world.m[14]) + p.y * world.m[6] + p.z * world.m[10];
+
                 r.position[0] = x + (f32(i32(lanes.state[0])) * spread[0] + sub.positionOffsetMin.x);
                 r.position[1] = y + (f32(i32(lanes.state[1])) * spread[1] + sub.positionOffsetMin.y);
                 r.position[2] = z + (f32(i32(lanes.state[2])) * spread[2] + sub.positionOffsetMin.z);
@@ -295,6 +320,7 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
                 r.speed[0] = f32(i32(lanes.state[0])) * speedSpread[0] + sub.initSpeedMin.x;
                 r.speed[1] = f32(i32(lanes.state[1])) * speedSpread[1] + sub.initSpeedMin.y;
                 r.speed[2] = f32(i32(lanes.state[2])) * speedSpread[2] + sub.initSpeedMin.z;
+
                 // The life, scaled by the material's lifetime (the pack stores 1 / it)
                 r.life = ((sub.lifeMax - sub.lifeMin) * table.next() + sub.lifeMin) * mat.lifetime;
                 r.symmetry[0] = (st.flags & 1) && (lcg() & 1) ? -1 : 1;
@@ -310,12 +336,14 @@ void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std
                     r.subSprite[0] = u16(col % mat.subSprites[0]);
                     r.subSprite[1] = u16(row % mat.subSprites[1]);
                 }
+
                 // The item's first two rows, for the planar extrusions
                 for (int c = 0; c < 3; c++) {
                     r.direction1[c] = world.m[c];
                     r.direction2[c] = world.m[4 + c];
                 }
             }
+
             packs.submit(batch, n, mtaKey, mat, viewportMask);  // 0x498F30
             done += n;
         }

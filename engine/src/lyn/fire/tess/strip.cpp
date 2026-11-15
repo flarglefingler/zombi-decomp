@@ -53,6 +53,7 @@ struct Zipper {
             s0 = 1 - s0;
             s1 = 1 - s1;
         }
+
         return true;
     }
 
@@ -64,6 +65,7 @@ struct Zipper {
         const i32 ex12 = ex >> 12;
         const i32 c1 = mulw((pt[b].y - oy) >> 12, ex12) - mulw((pt[b].x - ox) >> 12, ey);
         const i32 c2 = mulw(seg[a].x >> 12, ey) - mulw(seg[a].y >> 12, ex12);
+
         return !((c2 < 0 || c1 < 0) && (c2 > 0 || c1 > 0));
     }
 
@@ -75,12 +77,14 @@ struct Zipper {
         const i32 dx1 = (n1.x >> 6) - (p1.x >> 6);
         const i32 dy0 = (n0.y >> 6) - ay;
         const i32 det = fixMul(u32(dy1), u32(dx0)) - fixMul(u32(dx1), u32(dy0));
+
         if (det == 0) return false;
         const i32 ry = ay - (p1.y >> 6);
         const i32 rx = ax - (p1.x >> 6);
         const i32 t0 = fixMul(u32(dx1), u32(ry)) - fixMul(u32(dy1), u32(rx));
         const i32 t1 = fixMul(u32(dx0), u32(ry)) - fixMul(u32(dy0), u32(rx));
         bool hit;
+
         if (det < 1)
             hit = t0 < 1 && det <= t0 && t1 < 1 && det <= t1;
         else
@@ -90,6 +94,7 @@ struct Zipper {
         out.x = mulw(fixMul(u32(dx0), t) + ax, 0x40);
         out.y = mulw(fixMul(u32(dy0), t) + ay, 0x40);
         coverage().crossings++;
+
         return true;
     }
 
@@ -103,6 +108,7 @@ struct Zipper {
             out->push_back(f32(p.x) * k);
             out->push_back(f32(p.y) * k);
         }
+
         return 3;
     }
 
@@ -117,6 +123,7 @@ struct Zipper {
     int run() {
         if (!flag[s0] && !flag[s1]) return 0;
         int n = 0;
+
         do {
             bool both = true;  // then both sides step (0xB532E2)
             const int a = s0, b = s1;
@@ -145,6 +152,7 @@ struct Zipper {
                     both = crossed(a, b, n);
                 }
             }
+
             if (both) {
                 if (!flag[s0] && !flag[s1]) return n;
                 advance(s0);
@@ -161,8 +169,10 @@ struct Zipper {
             n += tri(nxt[a], nxt[b], x);
             s0 = 1 - s0;
             s1 = 1 - s1;
+
             return true;
         }
+
         coverage().singleSteps++;
         if (pt[a].y >= nxt[b].y) {
             n += tri(pt[b], nxt[b], pt[a]);
@@ -171,6 +181,7 @@ struct Zipper {
             n += tri(nxt[a], pt[a], pt[b]);
             advance(a);
         }
+
         return false;
     }
 };
@@ -196,6 +207,7 @@ bool buildRowMask(const std::vector<const RegionList*>& shared, RowMask& mask) {
             }
         }
     }
+
     if (lo > hi) return false;
     mask.firstRow = lo >> 16;
     const i32 span = ((hi >> 16) - mask.firstRow) + 0x1F;
@@ -204,12 +216,14 @@ bool buildRowMask(const std::vector<const RegionList*>& shared, RowMask& mask) {
         const i32 index = i32(i16(u32(y) >> 16)) - mask.firstRow;
         mask.bits[size_t(index >> 5)] |= 1u << (index & 31);
     };
+
     for (const RegionList* list : shared) {
         for (const Region* r = list->head; r; r = r->next) {
             set(r->yStart);
             for (const Band* b = r->bands; b; b = b->next) set(b->yEnd);
         }
     }
+
     return true;
 }
 
@@ -230,8 +244,8 @@ i32 xAtEnd(EdgeNode* edge, i32 y0, i32 y1) {
     i32 x = 0, y = 0, frac = 0;
     edge->rec->at(y0, y1, x, y, frac);
     i32 sx = 0, sy = 0;
-    while (edge->rec->next(y1, x, y, sx, sy)) {
-    }
+    while (edge->rec->next(y1, x, y, sx, sy)) {}
+
     return x;
 }
 
@@ -239,6 +253,7 @@ void fan(const Corners& corners, i32 y, i32 lo, i32 hi, std::vector<f32>& out) {
     const auto row = corners.find(y);
     if (row == corners.end()) return;
     const f32 k = 1.0f / 65536.0f;
+
     // the first corner at or after lo is lo itself; the one after it starts the fan if it's inside
     auto it = row->second.lower_bound(lo);
     if (it == row->second.end()) return;
@@ -272,9 +287,11 @@ void hairlines(const RegionList& regions, std::vector<f32>& out) {
             start = last->yEnd;
             last = last->next;
         }
+
         corners[last->yEnd].insert(xAtEnd(last->left, start, last->yEnd));
         corners[last->yEnd].insert(xAtEnd(last->right, start, last->yEnd));
     }
+
     for (Region* r = regions.head; r; r = r->next) {
         const Band* first = r->bands;
         if (!first) continue;
@@ -289,6 +306,7 @@ void hairlines(const RegionList& regions, std::vector<f32>& out) {
             start = last->yEnd;
             last = last->next;
         }
+
         lo = xAtEnd(last->left, start, last->yEnd);
         hi = xAtEnd(last->right, start, last->yEnd);
         if (lo > hi) std::swap(lo, hi);
@@ -306,6 +324,7 @@ void triangulate(const RegionList& regions, const RowMask* mask, std::vector<f32
             const i32 bandEnd = band->yEnd;
             i32 pieceStart = y;
             i32 rowEnd = y + kRow;
+
             do {
                 y = rowEnd;
                 i32 end = bandEnd;
@@ -317,6 +336,7 @@ void triangulate(const RegionList& regions, const RowMask* mask, std::vector<f32
                         y += kRow;
                     }
                 }
+
                 y = end;
                 if (mask && y < bandEnd) coverage().maskCuts++;
                 zip.start(band->left, band->right, pieceStart, y);

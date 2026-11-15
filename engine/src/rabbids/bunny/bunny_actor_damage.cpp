@@ -19,13 +19,32 @@ bool melee(i32 weaponType) { return weaponType == 6 || weaponType == 0x15 || wea
 // 0x10096850's switch of the weapon type (the sound's switch 0, its value)
 i32 weaponSwitch(i32 weaponType) {
     switch (weaponType) {
-        case 1: case 2: case 3: case 0xB: case 0xC: case 0xD: case 0xE: case 0xF:
-        case 0x10: case 0x11: case 0x12: case 0x13: case 0x14: return 0;
-        case 4: return 1;
-        case 6: case 0x15: case 0x16: return 2;
-        case 8: return 3;
-        case 9: return 4;
-        default: return -1;
+        case 1:
+        case 2:
+        case 3:
+        case 0xB:
+        case 0xC:
+        case 0xD:
+        case 0xE:
+        case 0xF:
+        case 0x10:
+        case 0x11:
+        case 0x12:
+        case 0x13:
+        case 0x14:
+            return 0;
+        case 4:
+            return 1;
+        case 6:
+        case 0x15:
+        case 0x16:
+            return 2;
+        case 8:
+            return 3;
+        case 9:
+            return 4;
+        default:
+            return -1;
     }
 }
 }  // namespace
@@ -44,11 +63,13 @@ void BunnyActor::pafReceive(const zd_Paf& paf) {
         Entity* s = paf.sender.get();  // 0x1025C1C0
         if (s && s->type() == 0x15) attacker_ = g_AIFunctionTable->OBJ_ObjRefGet(s->object);
     }
+
     const auto* bp = dynamic_cast<const BunnyPuppet*>(enemyPuppet());  // vt+0xA4
     const bool dispatch =
         !(jammer_ && isRunning(0x50)) &&
         !(bp && 0 <= bp->pushedId() && ((paf.type & 0x8002) == 0x8002 || (paf.type & 0x8004) == 0x8004));
     zd_Paf p = paf;  // (the receiver changes the paf it's handed)
+
     explosiveTrigger(p);
     if (!dispatch) return;
     pafDispatch(p);
@@ -68,6 +89,7 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
     bool decap = false;
     if (r.cut && r.dead && r.headshot) {
         decap = true;
+
         // 0x10096850: release the hanging body's visual attachment as well as its MOTION constraint.
         const auto& ai = *g_AIFunctionTable;
         if (zd_OBJ* constraint = g_ai_EngineInterface->zd_LevelObjectGet(tuning_.constraint)) {
@@ -77,14 +99,17 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
                 ai.OBJ_ControlRenderSet(ropeObject_, 0);
                 if (auto* puppet = dynamic_cast<BunnyPuppet*>(enemyPuppet())) puppet->ropeSet(nullptr);
             }
+
             ropeObject_ = nullptr;
             if (puppet_) puppet_->stopGenericAction(puppet_->actions().generic());
             deathCallbacksRun();  // vt+0x1B0 -> 0x10254210
         }
     }
+
     auto* body = dynamic_cast<BaseEnemy_Puppet*>(enemyPuppet());  // vt+0xA4
     const bool back = !r.front;
     const i32 wt = paf.weaponType;
+
     if (!stuck()) {
         if (body) {
             if (paf.type == 0x8020) {
@@ -123,6 +148,7 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
     } else {
         r.generic = r.dead ? 0x100020 : (1 < r.level ? 0x80043 : 0x80030);
     }
+
     // The sounds (the zombie's kit): a headshot 0x53 (alive, by a melee weapon) or 0x50, with the
     // weapon's switch; armour 0x19 / 0x1A; a cut head 0x51; dead 0x28 (a burn 0x2C); pushed 0x33 with
     // the attacker's weapon's switch 8; alive 0x14 (0x18)
@@ -132,38 +158,68 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
         r.sound = (!r.dead && melee(wt)) ? 0x53 : 0x50;
         r.switchVariable = 0;
     }
+
     if (r.armour && !burn) {
         r.switchValue = weaponSwitch(wt);
         r.switchVariable = 0;
         r.sound = i32(r.headshot) + 0x19;
         return;
     }
+
     if (decap) {
         r.sound = 0x51;
         return;
     }
+
     if (r.dead && !r.headshot) {
         r.sound = i32(burn) * 4 + 0x28;
         return;
     }
+
     if (wt == 9) {
         if (paf.type != 0x8004 && paf.type != 0x8002 && paf.type != 0x8008 && paf.type != 0x8010) {
             r.sound = 0x33;
             r.switchValue = -1;
             r.switchVariable = 8;
+
             // By the attacker's playable actor's weapon in use (+0xDE0, its m_WeaponType +0x278)
             Entity* attacker = paf.sender.get();  // 0x1025C1C0
             Entity* a = attacker ? attacker->zd_ActorGet() : nullptr;              // vt+0xAC
             auto* pa = a ? dynamic_cast<PlayableActor*>(a->zd_PlayableGet()) : nullptr;  // vt+0x12C
+
             if (pa && pa->weaponInUse()) {
                 switch (pa->weaponInUse()->weaponType()) {
-                    case 1: case 0xD: case 0xE: r.switchValue = 1; break;
-                    case 2: case 3: case 4: case 0xB: case 0xC: case 0xF: case 0x10: case 0x12: case 0x13:
-                    case 0x14: r.switchValue = 2; break;
-                    case 6: case 8: case 0x15: case 0x16: r.switchValue = 3; break;
-                    case 9: r.switchValue = 0; break;
-                    case 0x11: r.switchValue = 4; break;
-                    default: break;
+                    case 1:
+                    case 0xD:
+                    case 0xE:
+                        r.switchValue = 1;
+                        break;
+                    case 2:
+                    case 3:
+                    case 4:
+                    case 0xB:
+                    case 0xC:
+                    case 0xF:
+                    case 0x10:
+                    case 0x12:
+                    case 0x13:
+                    case 0x14:
+                        r.switchValue = 2;
+                        break;
+                    case 6:
+                    case 8:
+                    case 0x15:
+                    case 0x16:
+                        r.switchValue = 3;
+                        break;
+                    case 9:
+                        r.switchValue = 0;
+                        break;
+                    case 0x11:
+                        r.switchValue = 4;
+                        break;
+                    default:
+                        break;
                 }
             }
         }
@@ -181,6 +237,7 @@ i32 BunnyActor::meleeComboCategory() const {
     const f32 ratio = h / max;
     if (ratio < percentLife_[0]) return 0x23;  // +0xC08
     if (ratio < percentLife_[1]) return 0x22;  // +0xC0C
+
     return -1;
 }
 

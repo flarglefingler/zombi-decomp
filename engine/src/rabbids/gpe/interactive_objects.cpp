@@ -14,8 +14,7 @@ InteractiveObjects::Panel::Panel(const reflx::View& v) : text(v, "m_Text") {
     connector = v.i32Field("m_LogicalConnector").value_or(0);
     for (size_t i = 0, n = v.arraySize("m_TriggersNeeded"); i < n; ++i)
         needed.emplace_back(v.element("m_TriggersNeeded", i));
-    for (size_t i = 0, n = v.arraySize("m_Triggers"); i < n; ++i)
-        triggers.emplace_back(v.element("m_Triggers", i));
+    for (size_t i = 0, n = v.arraySize("m_Triggers"); i < n; ++i) triggers.emplace_back(v.element("m_Triggers", i));
 }
 
 void InteractiveObjects::Panel::bind(zd_MDF* owner) {
@@ -30,6 +29,7 @@ bool InteractiveObjects::Panel::ready() const {
         if (t.hasMethod() && t.run() != 0) ++passed;
     if (connector == 0) return passed == i32(needed.size());
     if (connector == 1 && !needed.empty()) return passed != 0;
+
     return needed.empty();
 }
 
@@ -40,9 +40,9 @@ void InteractiveObjects::Panel::execute() const {
 }
 
 InteractiveObjects::InteractiveObjects(const reflx::View& values)
-    : InteractiveTemplate(values, kClassName),
-      oneShot_(values.structField("m_Oneshot_Panel")), timer_(values.structField("m_Timer_Panel")),
-      on_(values.structField("m_On_Panel")), off_(values.structField("m_Off_Panel")) {
+    : InteractiveTemplate(values, kClassName), oneShot_(values.structField("m_Oneshot_Panel")),
+      timer_(values.structField("m_Timer_Panel")), on_(values.structField("m_On_Panel")),
+      off_(values.structField("m_Off_Panel")) {
     // 0x101603A0's reflected fields; absent instance values come from the shipped .rflxi.
     Tuning t(values, kClassName);
     range_ = t.f("m_Range");
@@ -53,6 +53,7 @@ InteractiveObjects::InteractiveObjects(const reflx::View& values)
     mode_ = t.i("m_Mode");
     button_ = t.i("m_Button");
     animation_ = t.i("m_PlayerInteractionAnimation");
+
     reachPosition_ = t.b("m_Reach_Position");
     reachOrientation_ = t.b("m_Reach_Orientation");
     waypoint_ = t.key("m_Reach_Waypoint");
@@ -71,8 +72,7 @@ InteractiveObjects::InteractiveObjects(const reflx::View& values)
 void InteractiveObjects::panelSelect() {
     // 0x10160160: the active panel is copied from the mode's reflected panel on reset.
     toggle_ = mode_ == 2 && initialMode_ == 0;
-    active_ = mode_ == 0 ? &oneShot_ : mode_ == 1 ? &timer_ : mode_ == 2 ?
-              (toggle_ ? &on_ : &off_) : nullptr;
+    active_ = mode_ == 0 ? &oneShot_ : mode_ == 1 ? &timer_ : mode_ == 2 ? (toggle_ ? &on_ : &off_) : nullptr;
 }
 
 void InteractiveObjects::zd_Reset() {
@@ -113,8 +113,15 @@ void InteractiveObjects::directionUpdate() const {
     direction_ = rotateCW(object->zd_SightGet(), directionAngle_ * 0.01745329252f, {0, 0, 1});
 }
 
-const core::Vec3& InteractiveObjects::point() const { pointUpdate(); return point_; }
-const core::Vec3& InteractiveObjects::direction() const { directionUpdate(); return direction_; }
+const core::Vec3& InteractiveObjects::point() const {
+    pointUpdate();
+    return point_;
+}
+
+const core::Vec3& InteractiveObjects::direction() const {
+    directionUpdate();
+    return direction_;
+}
 
 void InteractiveObjects::zd_Update(f32 dt) {
     // 0x1015F960: base input, then a selected/ready timer panel counts down and executes.
@@ -126,11 +133,13 @@ void InteractiveObjects::zd_Update(f32 dt) {
         promptShow(true);
         return;
     }
+
     if (mode_ != 1) return;
     if (timerRemaining_ > 0.0f) {
         timerRemaining_ -= dt;
         return;
     }
+
     timerRemaining_ = delay_;
     available_ = true;
     for (const ai::Trigger& t : timerDeactivate_)
@@ -201,10 +210,12 @@ i32 stop(ai::Model* model, const reflx::zd_MethodParams*) {
     if (auto* o = dynamic_cast<InteractiveObjects*>(model)) o->stopInteractions();
     return 0;
 }
+
 i32 isOn(ai::Model* model, const reflx::zd_MethodParams*) {
     const auto* o = dynamic_cast<const InteractiveObjects*>(model);
     return o && o->isOn() ? 1 : 0;
 }
+
 reflx::zd_Method methods[] = {
     {"Exec_StopInteractions", 0, 0, &stop},  // 0x1015F120 -> 0x1015FD40
     {"Test_IsOn", 0, 0, &isOn},              // 0x1015F150 -> 0x10160130 -> +0xF8

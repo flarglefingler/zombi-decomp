@@ -21,14 +21,17 @@ std::vector<Vec3> outwardNormals(const Vec3* p, const HullTriangle* triangles, u
         const Vec3 a = p[t.v[0]], b = p[t.v[1]], c = p[t.v[2]];
         const Vec3 e1{b.x - a.x, b.y - a.y, b.z - a.z}, e2{c.x - a.x, c.y - a.y, c.z - a.z};
         Vec3 n = mot::cross(e1, e2);
+
         if (!(std::fabs(n.x) <= 1e-10f) || !(std::fabs(n.y) <= 1e-10f) || !(std::fabs(n.z) <= 1e-10f)) {
             const f32 inv = 1.0f / std::sqrt((n.y * n.y + n.x * n.x) + n.z * n.z);
             n = {n.x * inv, n.y * inv, n.z * inv};
         }
+
         const f32 side = ((average.y - a.y) * n.y + (average.x - a.x) * n.x) + (average.z - a.z) * n.z;
         if (side > 0.0f) n = {-n.x, -n.y, -n.z};
         normals[i] = n;
     }
+
     return normals;
 }
 
@@ -40,6 +43,7 @@ u16 angleKey(Vec3 n, Vec3 t, Vec3 b) {
     const f32 y = (b.x * n.x + b.y * n.y) + b.z * n.z;
     const f32 x = (t.x * n.x + t.y * n.y) + t.z * n.z;
     const f32 angle = f32(crt::libm_sse2_atan2(f64(y), f64(x)));
+
     return u16(truncate((angle + 3.1415927f) * 10430.219f));
 }
 
@@ -61,6 +65,7 @@ void sortByAngle(std::vector<Vec3>& fan, Vec3 t, Vec3 b) {
                 previous = key;
             }
         }
+
         if (!swapped) return;
         pass++;
         if (pass >= n - 1) return;
@@ -80,10 +85,12 @@ bool cornerVertex(std::vector<Vec3> fan) {
         sy = sy + v.y;
         sz = sz + v.z;
     }
+
     if (n < 3) return false;
     const f32 invCount = 1.0f / f32(f64(n));
     Vec3 a{invCount * sx, invCount * sy, invCount * sz};
     const f32 inv = 1.0f / std::sqrt((a.y * a.y + a.x * a.x) + a.z * a.z);
+
     a = {a.x * inv, a.y * inv, a.z * inv};
     const f32 ax = std::fabs(a.x), ay = std::fabs(a.y), az = std::fabs(a.z);
     Vec3 t;
@@ -95,6 +102,7 @@ bool cornerVertex(std::vector<Vec3> fan) {
     } else {
         t = {a.y * 0.0f - a.z, a.z * 0.0f - a.x * 0.0f, a.x - a.y * 0.0f};  // a × Y
     }
+
     const f32 it = 1.0f / std::sqrt((t.x * t.x + t.y * t.y) + t.z * t.z);
     t = {t.x * it, t.y * it, t.z * it};
     Vec3 b = mot::cross(a, t);
@@ -110,6 +118,7 @@ bool cornerVertex(std::vector<Vec3> fan) {
             i--;
         }
     }
+
     return m >= 3;
 }
 
@@ -135,6 +144,7 @@ void SupportMap::build(const Vec3* p, u16 count, const HullTriangle* triangles, 
         for (auto it = around[v].rbegin(); it != around[v].rend(); ++it) fan.push_back(normals[*it]);
         if (cornerVertex(std::move(fan))) cell.insert(cell.begin(), v);
     }
+
     // 0x8FA0A0: a list of one is stored in the cell itself, longer ones in `lists`
     cells.assign(1, 0);
     lists.clear();
@@ -158,14 +168,17 @@ u32 SupportMap::support(const Vec3* p, u32 count, Vec3 d) const {
                 index = i;
             }
         }
+
         return index;
     }
+
     const f32 k = (1.0f / std::sqrt((d.x * d.x + d.y * d.y) + d.z * d.z)) * half;
     auto clampIndex = [this](f32 v) {
         i32 i = truncate(v);
         if (!(i > 0)) i = 0;
         return i < last ? i : last;
     };
+
     const i32 ix = clampIndex(half + d.x * k), iy = clampIndex(half + d.y * k), iz = clampIndex(half + d.z * k);
     const u32 cell = cells[u32((iz * resolution + iy) * resolution + ix)];
     if (!(cell & 1)) return cell >> 1;
@@ -181,6 +194,7 @@ u32 SupportMap::support(const Vec3* p, u32 count, Vec3 d) const {
             index = v;
         }
     }
+
     return index;
 }
 

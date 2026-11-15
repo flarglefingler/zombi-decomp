@@ -31,6 +31,7 @@ u64 hashWords(const std::vector<u32>& words) {
             h *= 0x100000001B3ull;
         }
     }
+
     return h;
 }
 
@@ -57,6 +58,7 @@ Path readPath(std::istringstream& ss) {
         ss >> nd.cx >> nd.cy >> nd.ex >> nd.ey;
         p.nodes.push_back(nd);
     }
+
     return p;
 }
 
@@ -68,6 +70,7 @@ int fireTessCheck(const char* file) {
         std::printf("fire-tess-check: can't open %s\n", file);
         return 1;
     }
+
     Counter c;
     std::string line;
     std::vector<std::string> pending;
@@ -82,6 +85,7 @@ int fireTessCheck(const char* file) {
             i++;
             continue;
         }
+
         long long a = 0, b = 0, d = 0, e = 0, r = 0;
         if (tag == "isqrt") {
             ss >> a >> r;
@@ -137,8 +141,10 @@ int fireTessCheck(const char* file) {
                 } else {
                     break;
                 }
+
                 i++;
             }
+
             c.cases++;
             const auto got = tessellateFills(fills, u32(scale));
             std::vector<std::vector<u32>> mine;
@@ -148,6 +154,7 @@ int fireTessCheck(const char* file) {
                 for (f32 f : v) w.push_back(bitsOf(f));
                 mine.push_back(std::move(w));
             }
+
             bool ok = mine.size() == expectedHash.size();
             for (size_t k = 0; ok && k < mine.size(); k++)
                 ok = mine[k].size() == expectedSize[k] && hashWords(mine[k]) == expectedHash[k];
@@ -156,6 +163,7 @@ int fireTessCheck(const char* file) {
             long long width = 0, nodes = 0, cc;
             i32 m[4];
             std::string h;
+
             ss >> width >> a >> b >> cc >> d >> nodes >> h;
             m[0] = i32(a);
             m[1] = i32(b);
@@ -171,10 +179,12 @@ int fireTessCheck(const char* file) {
                 record.paths.push_back(readPath(ls));
                 i++;
             }
+
             c.cases++;
             Arena arena;
             EdgeNode* oldest = strokeEdges(arena, m, record, u16(width));
             std::vector<EdgeNode*> chain;
+
             for (EdgeNode* n = oldest; n; n = n->order) chain.push_back(n);
             std::reverse(chain.begin(), chain.end());  // the exe's list, newest first
             std::vector<u32> words;
@@ -182,10 +192,12 @@ int fireTessCheck(const char* file) {
                 words.insert(words.end(), {u32(n->x0), u32(n->y0), u32(n->cx), u32(n->cy), u32(n->x1), u32(n->y1),
                                            u32(n->straight), u32(n->level), u32(u8(n->direction))});
             }
+
             if (chain.size() != size_t(nodes) || hashWords(words) != std::stoull(h, nullptr, 16)) c.fail(head);
         } else {
             i++;
         }
+
         (void)e;
     }
 
@@ -199,21 +211,37 @@ int fireTessCheck(const char* file) {
         const char* name;
         u64 count;
     } required[] = {
-        {"halvings", v.halvings},         {"clampedControls", v.clampedControls}, {"flatCurves", v.flatCurves},
-        {"swappedEdges", v.swappedEdges}, {"flushes", v.flushes},                 {"windingFlushes", v.windingFlushes},
-        {"startFlushes", v.startFlushes}, {"endFlushes", v.endFlushes},           {"orderFlushes", v.orderFlushes},
-        {"resorts", v.resorts},           {"bandsExtended", v.bandsExtended},     {"bandsContinued", v.bandsContinued},
-        {"regionsNew", v.regionsNew},     {"turnRounds", v.turnRounds},           {"hairlineFans", v.hairlineFans},
-        {"strokes", v.strokes},           {"strokeLines", v.strokeLines},         {"strokeHinted", v.strokeHinted},
-        {"joinArcs", v.joinArcs},         {"joinLines", v.joinLines},             {"capsOpen", v.capsOpen},
+        {"halvings", v.halvings},
+        {"clampedControls", v.clampedControls},
+        {"flatCurves", v.flatCurves},
+        {"swappedEdges", v.swappedEdges},
+        {"flushes", v.flushes},
+        {"windingFlushes", v.windingFlushes},
+        {"startFlushes", v.startFlushes},
+        {"endFlushes", v.endFlushes},
+        {"orderFlushes", v.orderFlushes},
+        {"resorts", v.resorts},
+        {"bandsExtended", v.bandsExtended},
+        {"bandsContinued", v.bandsContinued},
+        {"regionsNew", v.regionsNew},
+        {"turnRounds", v.turnRounds},
+        {"hairlineFans", v.hairlineFans},
+        {"strokes", v.strokes},
+        {"strokeLines", v.strokeLines},
+        {"strokeHinted", v.strokeHinted},
+        {"joinArcs", v.joinArcs},
+        {"joinLines", v.joinLines},
+        {"capsOpen", v.capsOpen},
         {"pathsClosed", v.pathsClosed},
     };
+
     for (const auto& r : required) {
         if (r.count == 0) {
             std::printf("FAIL the movies reach %s and no case does\n", r.name);
             c.failures++;
         }
     }
+
     return c.failures ? 1 : 0;
 }
 

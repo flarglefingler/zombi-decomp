@@ -27,6 +27,7 @@ struct Stump {
     u32 part, bone;
     i32 body;
 };
+
 constexpr Stump kStumps[] = {
     {0x863D09FC, kRightUpLeg, 4},  // RightLeg
     {0x060DF401, kLeftUpLeg, 3},   // LeftLeg
@@ -51,6 +52,7 @@ void CharacterVFX::cut(u32 part) {
     e.owner = puppet_->object;
     e.bone = part;
     zd_GoreLogAdd(e);
+
     // The ragdoll's body off: the object's MOTION 1 (physics vt+0x2C -> vt+0x28(body) -> vt+0xDC(0))
     if (zd_MDF* motion = g_AIFunctionTable->OBJ_MDFGet(puppet_->object, 0x44, 1); motion && s->body != -1)
         g_physics_Interface->zd_EntityGet(motion)->zd_BodyGet(u32(s->body))->zd_EnableSet(false);
@@ -58,10 +60,12 @@ void CharacterVFX::cut(u32 part) {
         headOff(s->bone);
         return;
     }
+
     if (part == kHeadDeform1) {
         halfHead(s->bone);
         return;
     }
+
     // A limb. (The projectiles stuck on the part (+0x2C0, 0x10268F70) unlinked and dropped: [I]
     // none, no such weapon.) The frame: the stump bone's world matrix's Y as the sight and X as the
     // banking (0x102FF6F0), at the part's position
@@ -79,10 +83,12 @@ void CharacterVFX::cut(u32 part) {
         m.m[4 * r + 2] = rows[r].z;
         m.m[4 * r + 3] = 0;
     }
+
     m.m[12] = p.x;
     m.m[13] = p.y;
     m.m[14] = p.z;
     m.m[15] = 1;
+
     // The candidates: every entry flagged for this limb, the pendulums apart
     std::vector<u32> stumps, pendulums;
     for (const Dismemberment& d : dismemberment_) {
@@ -94,11 +100,13 @@ void CharacterVFX::cut(u32 part) {
         else
             stumps.push_back(kJapan ? d.sfxTemplateJapan : d.sfxTemplate);
     }
+
     // A stump drawn (0x10046D90), spawned on the stump bone, kept (+0x2E0)
     if (!stumps.empty()) {
         const i32 i = zd_RandomRange(0, i32(stumps.size()));
         cutFx_.push_back(puppet_->effectSpawn(stumps[size_t(i)], s->bone, &m, false));
     }
+
     // Half the time (a table draw against m_Pendulum_Probability) a pendulum too
     if (!kJapan && !pendulums.empty() && g_zd_RandomTable.next() <= pendulumProbability_) {
         const i32 i = zd_RandomRange(0, i32(pendulums.size()));
@@ -122,6 +130,7 @@ void CharacterVFX::headOff(u32 bone) {
         halfHeadShown_ = false;
         Puppet::effectDestroy(halfHeadFx_);
     }
+
     headshotFx_ = puppet_->effectSpawn(kJapan ? headshotJapan_ : headshot_, bone, nullptr, false);  // +0x254
     bloodspurtFx_ = puppet_->effectSpawn(bloodspurt_, bone, nullptr, false);                         // +0x258
 }
@@ -131,18 +140,21 @@ void CharacterVFX::headSmash() {
 #pragma clang fp contract(off)
     if (headSmashed_ || !enabled_) return;
     headSmashed_ = true;
+
     // The neck's horizon (its world X axis) made level and unit: the effect's X; Z up (0, 0, 1)
     // normalised; Y = Z × X normalised
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 zl = 1.0f / std::sqrt(0.0f * 0.0f + 0.0f * 0.0f + 1.0f * 1.0f);
     const core::Vec3 z{zl * 0.0f, zl * 0.0f, zl * 1.0f};
     core::Vec3 h{0, 0, 1};  // (the global it starts from, DAT_1035C0E8)
+
     ai.SKL_GlobalHorizonGet(skeleton_, i64(u64(kNeck)), &h);
     const f32 hl = 1.0f / std::sqrt(h.x * h.x + h.y * h.y);
     const core::Vec3 x{hl * h.x, hl * h.y, hl * 0.0f};
     const f32 cz = x.y * z.x - x.x * z.y;
     core::Vec3 y{z.y * x.z - x.y * z.z, x.x * z.z - z.x * x.z, cz};
     const f32 yl = 1.0f / std::sqrt(y.x * y.x + y.y * y.y + cz * cz);
+
     y = {yl * y.x, yl * y.y, yl * cz};
     core::Mat4 m = core::Mat4::identity();  // (0x10048FB0)
     m.m[0] = y.x, m.m[1] = y.y, m.m[2] = y.z;
@@ -162,6 +174,7 @@ u32 CharacterVFX::explode(i32 limbs, bool head) {
     if (exploded_ || decaying_ || !enabled_) return bone;
     exploded_ = true;
     explodedFx_ = puppet_->effectSpawn(explodedTpl_, boneDefault_, nullptr, false);  // +0x270, 0x102728D0
+
     // The parts it may cut: the head (with `head`), the forearms, the legs; `limbs` times, one of
     // those left drawn (the generator modulo their count), cut, and replaced by the last. The bone
     // given: the first cut, then the next cut while it's a forearm, the head over a leg
@@ -178,9 +191,11 @@ u32 CharacterVFX::explode(i32 limbs, bool head) {
         } else if (bone != kHead) {
             bone = parts[i];
         }
+
         parts[i] = parts.back();
         parts.pop_back();
     }
+
     return bone;
 }
 

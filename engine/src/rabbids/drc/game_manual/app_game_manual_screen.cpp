@@ -36,13 +36,20 @@ std::string fixed2(f32 v) {
 // 0x10234380: a page's template, its frame of the movie
 const char* templateName(i32 id) {
     switch (id) {
-        case 0: return "guidpage_base";
-        case 1: return "guidpage_mappingleft";
-        case 2: return "guidpage_mappingright";
-        case 3: return "guidpage_postit_1";
-        case 4: return "guidpage_postit_2";
-        case 5: return "guidpage_postit_3";
-        default: return "";
+        case 0:
+            return "guidpage_base";
+        case 1:
+            return "guidpage_mappingleft";
+        case 2:
+            return "guidpage_mappingright";
+        case 3:
+            return "guidpage_postit_1";
+        case 4:
+            return "guidpage_postit_2";
+        case 5:
+            return "guidpage_postit_3";
+        default:
+            return "";
     }
 }
 
@@ -111,6 +118,7 @@ void APPGameManual::pointerSend() const {
         x = p.x;
         y = p.y;
     }
+
     event("UpdateNotebookEvent", {fixed2(x * 854.0f - 427.0f), fixed2(y * 480.0f - 240.0f)});
 }
 
@@ -124,6 +132,7 @@ void APPGameManual::activeSet(bool on) {
         if (c) c->zoneRemove(zone);  // 0x10196BE0
         zone = 0x80;
     };
+
     if (!on) {
         for (Entry& e : entries_)
             if (e.firstPage != -1) e.element->framePlaySet(1, false);
@@ -135,8 +144,10 @@ void APPGameManual::activeSet(bool on) {
         zoneFree(leftZone_);
         zoneFree(rightZone_);
         for (Entry& e : entries_) zoneFree(e.zone);
+
         return;
     }
+
     pageCount_ = 0;
     flipLeft_ = flipRight_ = false;
     gotoPage_ = -1;
@@ -146,6 +157,7 @@ void APPGameManual::activeSet(bool on) {
     event("displayNotebookEvent", {"1"});
     pageAdd("start");
     pageAdd("guidpage_base");
+
     // The sections after the controls' (the first list isn't the book's)
     sectionAdd(0, lists_[kSurvivalRules]);
     sectionAdd(1, lists_[kPrepperPad]);
@@ -160,13 +172,17 @@ void APPGameManual::activeSet(bool on) {
         zoneFree(rightZone_);
         rightZone_ = c->zoneAdd(0.5f, 0.229f, 0.927f, 0.966f);
         zoneFree(summaryZone_);
-        summaryZone_ = c->zoneAdd(307.0f / 1280.0f, 213.0f / 720.0f, 349.0f / 1280.0f, 299.0f / 720.0f);  // 0x101CF2A0 / 0x101CF2E0 (…, 2)
+
+        // 0x101CF2A0 / 0x101CF2E0 (…, 2)
+        summaryZone_ = c->zoneAdd(307.0f / 1280.0f, 213.0f / 720.0f, 349.0f / 1280.0f, 299.0f / 720.0f);
     }
+
     // The menus' stick as the input reads it (action 0x110's vector in set 1)
     lastStick_ = {};
     if (c) c->menuStick(&lastStick_);
     for (size_t i = 0; i < entries_.size(); i++)
-        if (entries_[i].firstPage != -1) entries_[i].element->framePlaySet(i == 0 ? 2 : 1, false);  // (inline 0x10096440)
+        if (entries_[i].firstPage != -1)
+            entries_[i].element->framePlaySet(i == 0 ? 2 : 1, false);  // (inline 0x10096440)
     pageCount_ -= 3;  // (the start, the first blank and the end)
 }
 
@@ -187,6 +203,7 @@ void APPGameManual::iconsUpdate() {
         a0 = 0x10;
         a1 = u32(page_) < u32(pageCount_ - 2) ? 0xF : 0xD;
     }
+
     iconSet(0, a0);
     iconSet(1, a1);
     iconSet(2, a2);

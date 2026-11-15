@@ -15,11 +15,13 @@ VideoTrack::~VideoTrack() = default;
 
 void VideoTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
     (void)fraction;
+
     // 0x796900 advances the active clip until the cue changes; 0x796ED0
     // closes it on track stop. Full-screen and texture tracks share this.
     const EventComponent& file = event.component();
     const auto it = std::find_if(file.videos.begin(), file.videos.end(),
-        [track](const EventVideoTrack& t) { return t.trackIndex == track; });
+                                 [track](const EventVideoTrack& t) { return t.trackIndex == track; });
+
     if (it == file.videos.end() || cue >= it->cues.size()) return;
     const EventVideoCue& c = it->cues[cue];
     if (!c.clipKey) return;
@@ -30,6 +32,7 @@ void VideoTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
         player_ = std::make_unique<bink::Player>(world.library(), c.clipKey, sound ? &sound->mixer() : nullptr);
         cueTime_ = 0;
     }
+
     player_->update(std::max(0.0f, cueTime - cueTime_));
     cueTime_ = cueTime;
 }

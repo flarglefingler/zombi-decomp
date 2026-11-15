@@ -14,6 +14,7 @@ namespace rabbids {
 class zd_BehaviourWaitUpright final : public zd_BehaviourGenericAction {
 public:
     zd_BehaviourWaitUpright() : zd_BehaviourGenericAction(0x31) {}
+
     // 0x10263520
     void enter(bool resumed) override;
 };

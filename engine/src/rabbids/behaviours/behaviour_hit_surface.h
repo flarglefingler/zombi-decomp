@@ -17,10 +17,12 @@ class Entity;
 class zd_BehaviourHitSurface final : public zd_BehaviourHit {
 public:
     i32 id() const override { return 0xD; }
+
     // 0x10262900: +0x34 the damage, +0x38 the impulse and +0x3C the position cleared, +0x28 the
     // direction (0, 1, 0), +0x48 the weapon type -1, the sender (0x1025C820: its handle, none for
     // none), +0x50 and +0x70 cleared, +0x7D set (the reaction is played), +0x7C and +0x7E cleared
     void initSurface(f32 damage, Entity* sender);
+
     // 0x10261830: the hit base's enter (the action's, the death's generic, the damage), then for a
     // standing actor with an enemy puppet the generic 0x80019 (the puppet's vt+0x1BC) and the hit
     // effect of m_CharacterVFX at level 1 on the Spine (0x10267A00)

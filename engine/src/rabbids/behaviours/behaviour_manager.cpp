@@ -38,6 +38,7 @@ void zd_BehaviourHandle::release() {
         *it = h.back();
         h.pop_back();
     }
+
     record_ = nullptr;
 }
 
@@ -49,6 +50,7 @@ zd_BehaviourManager::~zd_BehaviourManager() {
             r->handles.clear();
             delete r;
         }
+
         l->clear();
     }
 }
@@ -88,6 +90,7 @@ bool zd_BehaviourManager::canDo(i32 priority, u32 channels, u32 blocked, bool fo
     for (const zd_BehaviourRecord* r : suspended_)
         if ((r->flags & zd_BehaviourRecord::kResumable) && conflict(channels, blocked, *r) && p <= u32(priorityOf(*r)))
             return false;
+
     return true;
 }
 
@@ -96,6 +99,7 @@ bool zd_BehaviourManager::isRunning(i32 id) const {
     for (const List* l : {&pending_, &running_, &suspended_})
         for (const zd_BehaviourRecord* r : *l)
             if (r->behaviour->id() == id) return true;
+
     return false;
 }
 
@@ -118,6 +122,7 @@ void zd_BehaviourManager::displaceOne(zd_BehaviourRecord& n, zd_BehaviourRecord&
     if (&n == &o) return;
     if ((blockedOf(n) & channelsOf(o)) == 0 && (channelsOf(n) & blockedOf(o)) == 0) return;
     const u32 pn = u32(priorityOf(n)), po = u32(priorityOf(o));
+
     // A resumable newcomer cancels the other's resumption
     if (n.flags & zd_BehaviourRecord::kResumable) o.flags &= ~zd_BehaviourRecord::kResumable;
     if (o.flags & zd_BehaviourRecord::kKill) return;
@@ -127,6 +132,7 @@ void zd_BehaviourManager::displaceOne(zd_BehaviourRecord& n, zd_BehaviourRecord&
                 o.flags |= zd_BehaviourRecord::kKill;
             else
                 n.flags |= zd_BehaviourRecord::kKill;
+
             break;
         case zd_BehaviourRecord::kRunning:
             if (po < pn)
@@ -135,8 +141,10 @@ void zd_BehaviourManager::displaceOne(zd_BehaviourRecord& n, zd_BehaviourRecord&
                 o.flags |= zd_BehaviourRecord::kStopRequested;  // its update gets abort
             else
                 n.flags |= zd_BehaviourRecord::kKill;  // the newcomer dies before entering
+
             break;
-        default: break;
+        default:
+            break;
     }
 }
 
@@ -146,11 +154,13 @@ void zd_BehaviourManager::displace(zd_BehaviourRecord& n) {
         for (zd_BehaviourRecord* o : *l) displaceOne(n, *o);
 }
 
-void zd_BehaviourManager::schedule(zd_BehaviourHandle& handle, std::unique_ptr<zd_Behaviour> behaviour, bool resumable) {
+void zd_BehaviourManager::schedule(zd_BehaviourHandle& handle, std::unique_ptr<zd_Behaviour> behaviour,
+                                   bool resumable) {
     // 0x1025D770 (the behaviour's vt+8: nothing)
     auto* r = new zd_BehaviourRecord;
     r->behaviour = std::move(behaviour);
-    r->flags = resumable ? (zd_BehaviourRecord::kPending | zd_BehaviourRecord::kResumable) : zd_BehaviourRecord::kPending;
+    r->flags =
+        resumable ? (zd_BehaviourRecord::kPending | zd_BehaviourRecord::kResumable) : zd_BehaviourRecord::kPending;
     displace(*r);
     pending_.push_back(r);
     handle.assign(r);
@@ -182,6 +192,7 @@ bool zd_BehaviourManager::run(zd_BehaviourRecord* r, f32 dt, bool push) {
     } else {
         result = zd_Behaviour::kAborted;
     }
+
     r->flags = (r->flags & ~3u) | zd_BehaviourRecord::kEnded;  // ended before its stop runs
     result = r->behaviour->stop(result);                         // vt+0x18
     u32 outcome = 0;
@@ -194,11 +205,13 @@ bool zd_BehaviourManager::run(zd_BehaviourRecord* r, f32 dt, bool push) {
     } else if (result == 3) {
         outcome = zd_BehaviourRecord::kAborted;
     }
+
     r->flags |= outcome;
     if (r->flags & zd_BehaviourRecord::kResumable) {
         suspended_.push_back(r);  // aborted and resumable: waits to resume
         return true;
     }
+
     retire(r);
     return true;
 }
@@ -211,6 +224,7 @@ void zd_BehaviourManager::update(f32 dt) {
         destroy(r);
         return true;
     });
+
     // 2. Suspended (0x1025DEB0): a resumable one back to pending when it may start again
     walk(suspended_, [&](zd_BehaviourRecord* r) {
         if (r->flags & zd_BehaviourRecord::kResumable) {
@@ -218,13 +232,17 @@ void zd_BehaviourManager::update(f32 dt) {
             r->flags = zd_BehaviourRecord::kPending | zd_BehaviourRecord::kResumed | zd_BehaviourRecord::kResumable;
             displace(*r);
             pending_.push_back(r);
+
             return true;
         }
+
         retire(r);
         return true;
     });
+
     // 3. Running (0x1025E000)
     walk(running_, [&](zd_BehaviourRecord* r) { return run(r, dt, false); });
+
     // 4. Pending (0x1025E190): entered and updated once, the same update, unless a running one
     // conflicts (it waits)
     walk(pending_, [&](zd_BehaviourRecord* r) {
@@ -236,14 +254,17 @@ void zd_BehaviourManager::update(f32 dt) {
                 suspended_.push_back(r);
             else
                 retire(r);
+
             return true;
         }
+
         const u32 ch = channelsOf(*r), bl = blockedOf(*r);
         for (const zd_BehaviourRecord* o : running_)
             if ((blockedOf(*o) & ch) != 0 || (channelsOf(*o) & bl) != 0) return false;
         r->behaviour->enter((r->flags & zd_BehaviourRecord::kResumed) != 0);  // vt+0x10
         r->flags = (r->flags & ~5u) | zd_BehaviourRecord::kRunning;
         run(r, dt, true);
+
         return true;
     });
 }
@@ -255,6 +276,7 @@ std::string zd_BehaviourManager::text() const {
         std::snprintf(b, sizeof b, "%s%02X%s", s.empty() ? "" : " ", unsigned(r->behaviour->id()), suffix);
         s += b;
     };
+
     for (const zd_BehaviourRecord* r : running_) add(r, "");
     for (const zd_BehaviourRecord* r : pending_) add(r, "p");
     for (const zd_BehaviourRecord* r : suspended_) add(r, "s");

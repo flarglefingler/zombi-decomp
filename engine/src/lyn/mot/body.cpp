@@ -27,11 +27,13 @@ bool Body::containsPoint(u32 entry, Vec3 p) const {
     const Transform& l = e.local ? *e.local : identity;
     const Vec3 d2{inBody.x - l.t.x, inBody.y - l.t.y, inBody.z - l.t.z};
     const Vec3 inShape{dot(d2, l.x), dot(d2, l.y), dot(d2, l.z)};
+
     return e.shape && e.shape->containsPoint(inShape);
 }
 
 Transform ShapeEntry::transformIn(const Transform& b) const {
     if (!local) return b;
+
     // 0x8E6D60 with 0x8E8540: the rows of the local rotation through the body's, the local origin
     // through the body's transform
     Transform w;
@@ -39,6 +41,7 @@ Transform ShapeEntry::transformIn(const Transform& b) const {
     w.y = b.rotate(local->y);
     w.z = b.rotate(local->z);
     w.t = b.apply(local->t);
+
     return w;
 }
 
@@ -58,6 +61,7 @@ u32 Body::addShape(std::unique_ptr<Shape> shape, const Transform& t) {
     while (index < entries_.size() && entries_[index].shape) index++;
     if (index == entries_.size()) entries_.emplace_back();
     ShapeEntry& e = entries_[index];
+
     // A local transform only when it differs from the identity by more than 1e−6 in a term
     auto off = [](f32 v, f32 want) { return 1e-6f < std::fabs(v - want); };
     if (off(t.x.x, 1) || off(t.x.y, 0) || off(t.x.z, 0) || off(t.y.x, 0) || off(t.y.y, 1) || off(t.y.z, 0) ||
@@ -67,6 +71,7 @@ u32 Body::addShape(std::unique_ptr<Shape> shape, const Transform& t) {
         e.local.reset();
     e.queryFlags = e.group = e.rules = ~0ull;
     e.localGroup = e.localRules = ~0u;
+
     // A volumetric shape's mass at density 1000 (vt+0x30 × 1000)
     e.mass = shape && shape->volumetric() ? shape->volume() * 1000.0f : 0.0f;
     e.flags = u8((e.flags & ~ShapeEntry::Flag10) | 0xF);
@@ -78,6 +83,7 @@ u32 Body::addShape(std::unique_ptr<Shape> shape, const Transform& t) {
         const bool collidable = !proxy.movable() || keyframed();
         e.flags = u8((e.flags & ~ShapeEntry::Collidable) | (collidable ? ShapeEntry::Collidable : 0));
     }
+
     updateFilter();
     updateAabb();  // vt+0x38
     if (World* w = world()) w->bodyChanged(*this);  // the listeners' event 0 (DAT_00DB5AC0)
@@ -96,6 +102,7 @@ void Body::updateFilter() {
         localGroup |= e.localGroup;
         localRules |= e.localRules;
     }
+
     proxy.queryFlags = query;
     proxy.group = group;
     proxy.rules = rules;
@@ -117,6 +124,7 @@ void Body::updateCcd() {
             break;
         }
     }
+
     if (any) {
         if (ccd_) return;
         ccd_ = true;
@@ -143,10 +151,12 @@ void Body::setShapeTransform(u32 entry, const Transform& t, bool update) {
     const bool identity =
         !(off(t.x.x, 1) || off(t.x.y, 0) || off(t.x.z, 0) || off(t.y.x, 0) || off(t.y.y, 1) || off(t.y.z, 0) ||
           off(t.z.x, 0) || off(t.z.y, 0) || off(t.z.z, 1) || off(t.t.x, 0) || off(t.t.y, 0) || off(t.t.z, 0));
+
     if (identity)
         e.local.reset();
     else
         e.local = std::make_unique<Transform>(t);
+
     // [I] +0x70, set to !update, isn't read by anything mirrored
     if (update) changed();
 }
@@ -163,6 +173,7 @@ void Body::updateAabb() {
         proxy.aabb = {transform_.t, transform_.t};
         return;
     }
+
     size_t first = 0;
     while (first < entries_.size() && !entries_[first].shape) first++;
     if (first == entries_.size()) first = 0;  // [I] every entry empty: the exe reads entry 0's shape
@@ -170,6 +181,7 @@ void Body::updateAabb() {
         proxy.aabb = {transform_.t, transform_.t};
         return;
     }
+
     Aabb box = entries_[first].shape->aabb(entries_[first].transformIn(transform_));
     for (size_t i = first + 1; i < entries_.size(); i++) {
         if (!entries_[i].shape) continue;
@@ -181,6 +193,7 @@ void Body::updateAabb() {
         if (!(b.max.y - box.max.y < 0.0f)) box.max.y = b.max.y;
         if (!(b.max.z - box.max.z < 0.0f)) box.max.z = b.max.z;
     }
+
     proxy.aabb = box;
 }
 
@@ -191,6 +204,7 @@ void Body::setKeyframed(bool on) {
         proxy.flags = u8(on ? proxy.flags | Proxy::Keyframed : proxy.flags & ~Proxy::Keyframed);
         if (World* w = world()) w->bodyKeyframed(*this, on);
     }
+
     for (ShapeEntry& e : entries_) {
         const bool collidable = (e.flags & ShapeEntry::Volumetric) || on;
         e.flags = u8((e.flags & ~ShapeEntry::Collidable) | (collidable ? ShapeEntry::Collidable : 0));
@@ -205,6 +219,7 @@ void Body::setEnabled(bool on) {
         if (World* w = world()) w->bodyEnabled(*this, true);  // 0x8782E0(6)
         return;
     }
+
     if (World* w = world()) w->bodyEnabled(*this, false);  // 0x8782E0(7)
     proxy.flags |= Proxy::Disabled;
 }

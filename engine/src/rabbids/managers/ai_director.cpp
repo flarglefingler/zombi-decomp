@@ -31,6 +31,7 @@ void AIDirector::start() {
     if (missionForced_ != -1) dataset_ = missionForced_;
     const i64 seed = i64(i32(g_AIFunctionTable->MTH_IntRand(0, 100000)));
     g_AIFunctionTable->MTH_RandSeedSet(seed);
+
     // (ours) ZD_DIRECTOR_TRACE=1: the seed, to stdout (tools/check_ai_director.py, docs/engine.md)
     if (std::getenv("ZD_DIRECTOR_TRACE")) std::printf("ai-director start: reseed %d\n", int(seed));
 }
@@ -65,6 +66,7 @@ i32 execMissionSet(ai::Model* m, const reflx::zd_MethodParams* p) {
     } else {
         return 0;  // (the original returns 0 when the parameters hold nothing)
     }
+
     director->missionSet(mission);
     return 1;
 }
@@ -85,6 +87,7 @@ i32 testMissionGet(ai::Model* m, const reflx::zd_MethodParams* p) {
     } else {
         return 0;
     }
+
     return director->missionIs(mission, inverse) ? 1 : 0;
 }
 

@@ -42,6 +42,7 @@ public:
 
     // vt+0x18 (0x10045BC0): the machine started (0x100143D0): its root 5, then 6
     void zd_Start() override;
+
     // vt+0x1C (0x10251910): vt+0x48 (nothing), vt+0x4C (0x100447D0: the machine's tick), vt+0x50
     // (nothing)
     void zd_Update(f32 dt) override;
@@ -52,6 +53,7 @@ public:
     // (WE+0x5BC), the impact effect (m_Effect_Obj, when it has none of its own), the start, the
     // record, the speed at life time 0
     void launch(Weapon_Entity& weapon, const zd_WeaponPafRecord& record);
+
     // vt+0x7C (0x10045570): launched by `actor` (null: weapon type −1, no puppet left out): weapon
     // type 10, its puppet's object left out of the rays (+0x220); the attack's damage curve,
     // +0x20, damage (+0x210, +0x218), reduction and impulse; the range (+0x148); the direction
@@ -62,6 +64,7 @@ public:
     // hit also retains its object reference and body part (0x10045570).
     virtual void launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 range, const zd_ProjectileAttack& attack,
                           zd_OBJ* effect, core::Vec3 velocity, Entity* actor);
+
     // 0x100447F0: the damage curve (+0x19C) at a distance (−1: the distance flown, √+0x144), 1
     // without one
     f32 damageFactor(f32 distance) const;
@@ -92,6 +95,7 @@ public:
         bool flight = false;  // tools: the crossbow's moving bolt, one sample per update
         core::Vec3 velocity;  // tools: a weapon launch's +0x138 (WE vt+0x124; zero for the guns)
     };
+
     static std::vector<zd_Event> zd_EventsTake();
 
 protected:
@@ -100,16 +104,20 @@ protected:
     // root's transitions: event 6 → 7, event 7 → 8
     // vt+0x74 (0x10044AC0). [I] Not mirrored: the projectiles mirrored override it
     virtual void launchEnter() {}
+
     // vt+0x6C (0x10044970): the visual (m_ProjectileVisual: duplicated at the projectile, applied,
     // rendered) and the sound kit (class 0x16): item 1, tracked at +0xDC.
     virtual void flightEnter();
+
     // vt+0x70 (0x10044860): the life time (+0x110) + dt, the speed (+0x108) its curve's there; past
     // the curve's last x (+0x10C), event 7 queued; the visual follows the projectile
     virtual void flightUpdate(f32 dt);
+
     // vt+0x64 (0x10044910): the impact effect (0x10044F30); the sound kit's list +0xDC stopped
     // before the visual (+0x68's copy) and the projectile are destroyed
     // (OBJ_DestroyRequest). The bullet overrides it (projectile_ray.h)
     virtual void impactEnter();
+
     // 0x10044F30: the impact effect (+0x104): an Effect_Explosion's (0x10043F50, class 0xAFDED677;
     // not for weapon types 0x52 / 0x55 when 0x10044CC0 reports water) copied at the projectile with its sight
     // and banking, before the speed curve's end (+0x10C 0 or the life +0x110 under it), applied
@@ -133,6 +141,7 @@ protected:
         i32 priority = 0;
         f32 pathRadius = 0;
     };
+
     std::vector<zd_ImpactStimulus> impactStimuli_;  // +0x74, consumed by 0x100498B0
     // +0x84 m_ListStimulus_Start: no reader in these projectile classes (firearms.md 8.5).
 

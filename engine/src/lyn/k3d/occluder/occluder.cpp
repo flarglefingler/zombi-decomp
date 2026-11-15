@@ -34,6 +34,7 @@ bool clipSegment(const f32* plane, f32* s) {
         s[4] = (s[4] - s[1]) * t + s[1];
         s[5] = (s[5] - s[2]) * t + s[2];
     }
+
     return false;
 }
 
@@ -75,11 +76,13 @@ Occluder Occluder::make(const std::vector<core::Vec3>& world) {
             if (maxy - p.y < 0.0f) maxy = p.y;
             if (maxz - p.z < 0.0f) maxz = p.z;
         }
+
         const f32 cx = (maxx + minx) * 0.5f;
         const f32 cy = (maxy + miny) * 0.5f;
         const f32 cz = (maxz + (minz - 1000.0f)) * 0.5f;
         const f32 hx = maxx - cx;
         const f32 hy = maxy - cy;
+
         o.center[0] = cx;
         o.center[1] = cy;
         o.center[2] = cz;
@@ -88,6 +91,7 @@ Occluder Occluder::make(const std::vector<core::Vec3>& world) {
         o.half[2] = maxz - cz;
         o.reach = std::sqrt(hx * hx + hy * hy) * 10.0f;
     }
+
     return o;
 }
 
@@ -97,14 +101,17 @@ bool Occluder::touches(const OcclusionView& v, const f32* planes, u8 planeCount,
     f32 f = v.farDistance;
     if (reach - v.farDistance < 0.0f) f = reach;
     f = f + center[0] * v.nearPlane[0] + center[1] * v.nearPlane[1] + center[2] * v.nearPlane[2] + v.nearPlane[3];
-    if (0.0f <= f ||
-        -(std::fabs(half[1] * v.nearPlane[1]) + std::fabs(half[0] * v.nearPlane[0]) + std::fabs(half[2] * v.nearPlane[2])) <= f) {
+    if (0.0f <= f || -(std::fabs(half[1] * v.nearPlane[1]) + std::fabs(half[0] * v.nearPlane[0]) +
+                       std::fabs(half[2] * v.nearPlane[2])) <= f) {
         for (const f32* p = planes + skip * 4; p < planes + planeCount * 4; p += 4) {
             const f32 d = p[0] * center[0] + p[1] * center[1] + p[2] * center[2] + p[3];
-            if (0.0f < d && std::fabs(half[1] * p[1]) + std::fabs(p[0] * half[0]) + std::fabs(half[2] * p[2]) < d) return false;
+            if (0.0f < d && std::fabs(half[1] * p[1]) + std::fabs(p[0] * half[0]) + std::fabs(half[2] * p[2]) < d)
+                return false;
         }
+
         return true;
     }
+
     return false;
 }
 
@@ -125,6 +132,7 @@ bool Occluder::project(const OcclusionView& v) {
         const f32 inv = 1.0f / w;
         const f32 pz = inv * (A[2] * x + A[6] * y + A[10] * z + A[14]);
         const f32 px = inv * (y * A[4] + A[0] * x + z * A[8] + A[12]);
+
         if (0.0f <= pz && pz <= 1.0f) {
             const f32 py = (A[1] * x + A[5] * y + A[9] * z + A[13]) * inv;
             inFront++;
@@ -135,6 +143,7 @@ bool Occluder::project(const OcclusionView& v) {
                 leftProj[3] = w;
                 leftIndex = i;
             }
+
             if (rightProj[0] <= px && px != rightProj[0]) {
                 rightProj[0] = px;
                 rightProj[1] = py;
@@ -142,10 +151,12 @@ bool Occluder::project(const OcclusionView& v) {
                 rightProj[3] = w;
                 rightIndex = i;
             }
+
             const f32 nz = -pz;
             if (key <= nz && nz != key) key = nz;
         }
     }
+
     if (!points.empty() && inFront > 1 && leftProj[0] <= 1.0f && -1.0f <= rightProj[0]) {
         f32 fVar1 = leftProj[0];
         f32 fVar13 = rightProj[0];
@@ -154,47 +165,58 @@ bool Occluder::project(const OcclusionView& v) {
             const f32 fVar9 = leftProj[2] - fVar10;
             f32 fVar11 = (fVar13 - -1.0f) / (fVar13 - fVar1);
             f32 local_c = fVar9 * fVar11 + fVar10;
+
             if (1.0f < local_c) {
                 fVar11 = (1.0f - fVar10) / fVar9;
                 local_c = fVar9 * fVar11 + fVar10;
             }
+
             fVar13 = rightProj[0];
             if (local_c < 0.0f) {
                 fVar11 = -fVar10 / fVar9;
                 local_c = fVar9 * fVar11 + fVar10;
             }
+
             const f32 nx = (fVar1 - fVar13) * fVar11 + fVar13;
             const f32 ny = (leftProj[1] - rightProj[1]) * fVar11 + rightProj[1];
             const f32 nw = 1.0f / ((1.0f / leftProj[3] - 1.0f / rightProj[3]) * fVar11 + 1.0f / rightProj[3]);
+
             leftProj[0] = nx;
             leftProj[1] = ny;
             leftProj[2] = local_c;
             leftProj[3] = nw;
         }
+
         if (1.0f < fVar13) {
             fVar13 = fVar13 - leftProj[0];
             const f32 fVar1b = leftProj[2];
             const f32 fVar10 = rightProj[2] - fVar1b;
             f32 fVar9 = (1.0f - leftProj[0]) / fVar13;
             f32 local_c = fVar9 * fVar10 + fVar1b;
+
             if (1.0f < local_c) {
                 fVar9 = (1.0f - fVar1b) / fVar10;
                 local_c = fVar9 * fVar10 + fVar1b;
             }
+
             if (local_c < 0.0f) {
                 fVar9 = -fVar1b / fVar10;
                 local_c = fVar9 * fVar10 + fVar1b;
             }
+
             const f32 nx = fVar13 * fVar9 + leftProj[0];
             const f32 ny = (rightProj[1] - leftProj[1]) * fVar9 + leftProj[1];
             const f32 nw = 1.0f / ((1.0f / rightProj[3] - 1.0f / leftProj[3]) * fVar9 + 1.0f / leftProj[3]);
+
             rightProj[0] = nx;
             rightProj[1] = ny;
             rightProj[2] = local_c;
             rightProj[3] = nw;
         }
+
         return true;
     }
+
     return false;
 }
 
@@ -205,6 +227,7 @@ bool Occluder::buildPlanes(const OcclusionView& v) {
     f32 fVar8 = leftProj[1] * s;
     f32 fVar10 = leftProj[2] * s;
     f32 fVar6 = s * leftProj[0];
+
     left[0] = B[4] * fVar8 + B[0] * fVar6 + fVar10 * B[8] + B[12] * s;
     left[1] = B[5] * fVar8 + B[1] * fVar6 + B[9] * fVar10 + B[13] * s;
     left[2] = B[6] * fVar8 + B[2] * fVar6 + B[10] * fVar10 + B[14] * s;
@@ -212,6 +235,7 @@ bool Occluder::buildPlanes(const OcclusionView& v) {
     const f32 fVar7 = s * rightProj[0];
     const f32 fVar9 = rightProj[1] * s;
     const f32 fVar11 = rightProj[2] * s;
+
     right[0] = B[0] * fVar7 + B[4] * fVar9 + B[8] * fVar11 + B[12] * s;
     right[1] = B[5] * fVar9 + B[1] * fVar7 + B[9] * fVar11 + B[13] * s;
     right[2] = B[6] * fVar9 + B[2] * fVar7 + B[10] * fVar11 + B[14] * s;
@@ -253,6 +277,7 @@ bool Occluder::buildPlanes(const OcclusionView& v) {
         const f32 d7 = fStack_10 - left[1];
         const f32 fVar11b = right[1] + v.direction[1];
         const f32 d9 = -(local_14 - left[0]);
+
         plane[1][0] = d7;
         plane[1][1] = d9;
         plane[1][2] = 0;
@@ -267,6 +292,7 @@ bool Occluder::buildPlanes(const OcclusionView& v) {
                 plane[1][1] = inv * d9;
             }
         }
+
         plane[1][3] = -(plane[1][1] * left[1] + plane[1][0] * left[0]);
         const f32 e7 = right[1] - fVar11b;
         const f32 e9 = -(right[0] - fVar3);
@@ -283,6 +309,7 @@ bool Occluder::buildPlanes(const OcclusionView& v) {
                 plane[2][1] = (1.0f / len) * e9;
             }
         }
+
         plane[2][3] = -(fVar11b * plane[2][1] + fVar3 * plane[2][0]);
         const f32 g3 = right[1] - left[1];
         const f32 g9 = -(right[0] - left[0]);
@@ -300,18 +327,23 @@ bool Occluder::buildPlanes(const OcclusionView& v) {
                 plane[0][1] = inv * g9;
             }
         }
+
         pos[0] = local_14;
         pos[1] = fStack_10;
         pos[2] = local_c;
     }
+
     plane[0][3] = -(plane[0][1] * left[1] + plane[0][0] * left[0]);
+
     // +0x54: the plane through the left point, the eye (or the shifted point) and the right point (0xB72850)
-    const PlaneEq pe = planeThrough3({left[0], left[1], left[2]}, {pos[0], pos[1], pos[2]}, {right[0], right[1], right[2]});
+    const PlaneEq pe =
+        planeThrough3({left[0], left[1], left[2]}, {pos[0], pos[1], pos[2]}, {right[0], right[1], right[2]});
     plane[3][0] = pe.n[0];
     plane[3][1] = pe.n[1];
     plane[3][2] = pe.n[2];
     plane[3][3] = pe.d;
     planeCount = 4;
+
     return true;
 }
 
@@ -352,6 +384,7 @@ bool Occluder::computeArea(const OcclusionView& v) {
     auto swapPlane = [&](int a, int b) {
         for (int i = 0; i < 4; i++) std::swap(plane[a][i], plane[b][i]);
     };
+
     if (0.999f < local_5c && 0.999f < local_218_3) planeCount--;
     f32 auVar17 = local_5c;
     f32 auVar18 = fVar13;
@@ -359,10 +392,12 @@ bool Occluder::computeArea(const OcclusionView& v) {
         planeCount--;
         swapPlane(2, planeCount);
     }
+
     if (local_60 < -0.999f && local_1f0 < -0.999f) {
         planeCount--;
         swapPlane(1, planeCount);
     }
+
     // the quad's bottom edge is y = -1 (the strip reaches down 100 units)
     if (-1.0f <= local_5c) {
         if (local_218_3 < -1.0f) {
@@ -378,6 +413,7 @@ bool Occluder::computeArea(const OcclusionView& v) {
         local_5c = -1.0f;
         local_1f0 = local_60;
     }
+
     // two triangles (A, B, Bbottom) and (A, Bbottom, Abottom), clipped to the [-1, 1] square
     std::array<std::array<f32, 6>, 64> tri{};
     tri[0] = {local_60, auVar17, local_58, local_218_3, auVar18, -1.0f};
@@ -389,6 +425,7 @@ bool Occluder::computeArea(const OcclusionView& v) {
         const int ot = 1 - ax;              // the other axis
         const f32 edge = pass == 0 ? -1.0f : 1.0f;
         int limit = n;
+
         for (int idx = 0; idx < limit; idx++) {
             f32* t = tri[idx].data();
             for (int k = 0; k < 3; k++) {
@@ -396,6 +433,7 @@ bool Occluder::computeArea(const OcclusionView& v) {
                 f32* next = t + ((k + 1) % 3) * 2;
                 f32* prev = t + ((k + 2) % 3) * 2;
                 const bool curOut = pass == 0 ? (cur[ax] <= -1.0f && cur[ax] != -1.0f) : (1.0f < cur[ax]);
+
                 if (!curOut) continue;
                 auto outside = [&](f32 val) { return pass == 0 ? val < -1.0f : 1.0f < val; };
                 auto inside = [&](f32 val) { return pass == 0 ? -1.0f <= val : val <= 1.0f; };
@@ -413,30 +451,38 @@ bool Occluder::computeArea(const OcclusionView& v) {
                     nt[4 + ax] = edge;
                     nt[4 + ot] = yPrev;
                     n++;
+
                     break;
                 }
+
                 if (outside(next[ax])) {
                     if (inside(prev[ax])) {
                         const f32 curOt = ((cur[ot] - prev[ot]) * (edge - prev[ax])) / (cur[ax] - prev[ax]) + prev[ot];
-                        const f32 nextOt = ((next[ot] - prev[ot]) * (edge - prev[ax])) / (next[ax] - prev[ax]) + prev[ot];
+                        const f32 nextOt =
+                            ((next[ot] - prev[ot]) * (edge - prev[ax])) / (next[ax] - prev[ax]) + prev[ot];
+
                         cur[ax] = edge;
                         cur[ot] = curOt;
                         next[ax] = edge;
                         next[ot] = nextOt;
+
                         break;
                     }
+
                     if (outside(prev[ax])) {
                         // all three outside: the triangle goes (the last takes its place)
                         n--;
                         tri[idx] = tri[n];
                         if (n < limit) limit = n;
                         idx--;
+
                         break;
                     }
                 }
             }
         }
     }
+
     f32 sum = 0;
     area = 0;
     for (int i = 0; i < n; i++) {
@@ -447,14 +493,17 @@ bool Occluder::computeArea(const OcclusionView& v) {
         const f32 d20 = p[0] - p[4];
         const f32 d13 = p[0] - p[2];
         f32 d15 = p[2] - p[4];
+
         d15 = d15 * d15;
         const f32 a = std::sqrt(d9 * d9 + d13 * d13);
         const f32 b = std::sqrt(d14 * d14 + d15);
         const f32 c = std::sqrt(d19 * d19 + d20 * d20);
         const f32 sp = (b + a + c) * 0.5f;
         const f32 sb = sp - b;
+
         sum = std::sqrt((sp - a) * sp * sb * (sp - c)) + sum;
     }
+
     area = sum;
     return kEps < area;
 }

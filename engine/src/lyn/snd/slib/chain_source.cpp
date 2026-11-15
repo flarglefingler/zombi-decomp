@@ -7,6 +7,7 @@ namespace snd {
 
 void ChainSource::push(std::shared_ptr<Source> wave, u32 slot) {
     std::lock_guard<std::mutex> lock(mutex_);
+
     // A file of another format isn't part of the chain: SLib builds the voice from the first file's
     // (0x5CA270) and queues the others' data as it is, so the chain's sets share one
     if (!wave || wave->channels() != channels_) return;
@@ -51,6 +52,7 @@ bool ChainSource::ready() const {
     if (has_) return playing_.wave ? playing_.wave->ready() : true;
     if (queue_.empty()) return true;  // nothing to wait for: read() ends it or starves
     const Segment& first = queue_.front();
+
     return first.wave ? first.wave->ready() : true;
 }
 
@@ -59,6 +61,7 @@ bool ChainSource::advance() {
         has_ = false;
         return false;
     }
+
     playing_ = std::move(queue_.front());
     queue_.pop_front();
     has_ = true;
@@ -76,8 +79,10 @@ u32 ChainSource::read(i16* dst, u32 frames) {
             playing_.silence -= n;
             done += n;
             if (playing_.silence == 0) has_ = false;
+
             continue;
         }
+
         const u32 want = frames - done;
         const u32 n = playing_.wave->read(dst + size_t(done) * channels_, want);
         done += n;
@@ -88,6 +93,7 @@ u32 ChainSource::read(i16* dst, u32 frames) {
             has_ = false;
         }
     }
+
     return done;
 }
 

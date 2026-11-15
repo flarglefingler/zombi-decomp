@@ -24,8 +24,7 @@ u32 checksum(const u8* p, u32 size) {
 }
 
 bool validName(std::string_view name) {
-    return !name.empty() && name.find('/') == name.npos && name.find('\\') == name.npos &&
-           name != "." && name != "..";
+    return !name.empty() && name.find('/') == name.npos && name.find('\\') == name.npos && name != "." && name != "..";
 }
 }  // namespace
 
@@ -67,6 +66,7 @@ bool Files::zd_Write(const char* name, const u8* payload, u32 size, u32 version)
         std::filesystem::remove(temporary);
         LOG_WARN("savegame: can't commit %s: %s", file.string().c_str(), ec.message().c_str());
     }
+
     return !ec;
 }
 
@@ -76,10 +76,12 @@ bool Files::zd_Read(const char* name, std::vector<u8>& payload, u32 version) {
     std::ifstream in(file, std::ios::binary);
     if (!in) return false;
     std::vector<u8> bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    if (bytes.size() < 16 || core::readU32(bytes.data()) != 0x464D5453 ||
-        core::readU32(bytes.data() + 8) != version || core::readU32(bytes.data() + 12) != bytes.size() - 16 ||
-        core::readU32(bytes.data() + 4) != checksum(bytes.data() + 16, u32(bytes.size() - 16))) return false;
+    if (bytes.size() < 16 || core::readU32(bytes.data()) != 0x464D5453 || core::readU32(bytes.data() + 8) != version ||
+        core::readU32(bytes.data() + 12) != bytes.size() - 16 ||
+        core::readU32(bytes.data() + 4) != checksum(bytes.data() + 16, u32(bytes.size() - 16)))
+        return false;
     payload.assign(bytes.begin() + 16, bytes.end());
+
     return true;
 }
 
@@ -93,6 +95,7 @@ bool Files::zd_Erase(const char* name) {
     if (file.empty()) return false;
     std::error_code ec;
     std::filesystem::remove(file, ec);
+
     return !ec && !std::filesystem::exists(file);
 }
 

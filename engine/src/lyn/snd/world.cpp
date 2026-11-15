@@ -29,15 +29,24 @@ constexpr u32 kControlApplyAtLoad = 0x4;  // mu32_ControlFlags: Apply (0x8) set 
 
 const char* modeName(u8 mode) {
     switch (mode) {
-        case SoundKit::None: return "script";
-        case SoundKit::Zone: return "zone";
-        case SoundKit::Condition: return "condition";
-        case SoundKit::OnceAtStart: return "once";
-        case SoundKit::Always: return "always";
-        case SoundKit::ActivatedWithControl: return "activation(ctl)";
-        case SoundKit::Activated: return "activation";
-        case SoundKit::MixState: return "mix-state";
-        default: return "?";
+        case SoundKit::None:
+            return "script";
+        case SoundKit::Zone:
+            return "zone";
+        case SoundKit::Condition:
+            return "condition";
+        case SoundKit::OnceAtStart:
+            return "once";
+        case SoundKit::Always:
+            return "always";
+        case SoundKit::ActivatedWithControl:
+            return "activation(ctl)";
+        case SoundKit::Activated:
+            return "activation";
+        case SoundKit::MixState:
+            return "mix-state";
+        default:
+            return "?";
     }
 }
 
@@ -62,6 +71,7 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
                 zones.push_back({});
             }
         }
+
         for (const res::Ref& ref : so.refs) {
             if (!ref.resolvedByLoader()) continue;
             try {
@@ -76,6 +86,7 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
                     e->transform = so.transform;
                     e->position = {so.transform.m[12], so.transform.m[13], so.transform.m[14]};
                     for (int i = 0; i < 3; i++) e->axes[i] = axisOf(so.transform, i);
+
                     // 0x63EBC0 copies the MDF header's bit 0 to its apply flag;
                     // 0x632287 applies the owner from its control flags.
                     e->applied = (so.controlFlags & kControlApplyAtLoad) && (e->kit.modifierFlags & 1);
@@ -94,6 +105,7 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
                     f->componentKey = ref.key;
                     f->name = objName;
                     f->field = parseSoundField(res::Resource(std::move(*bytes)));
+
                     // The field's frame is the file's own (0x835360: the matrix and the offset after the mesh key), not
                     // its object's transform (0x6DF590, 0x6DF500)
                     f->matrix = fieldFrame(f->field);
@@ -105,6 +117,7 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
                     for (int l = 0; l < 2; l++) {
                         if (f->field.banks[l]) f->banks[l] = system_.bank(f->field.banks[l]);
                     }
+
                     fields_.push_back(std::move(f));
                 }
             } catch (const std::exception& e) {
@@ -113,6 +126,7 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
             }
         }
     }
+
     LOG_INFO("sound: %zu emitters (%zu start on their own), %zu sound fields", emitters_.size(), autoEmitters(),
              fields_.size());
     activate();
@@ -131,18 +145,21 @@ void SoundWorld::kitApplyChanged(u32 objectKey, u32 componentKey, bool applies, 
     for (auto& ptr : emitters_) {
         Emitter& e = *ptr;
         if (e.objectKey != objectKey || e.componentKey != componentKey) continue;
+
         // 0x75EFC0 does nothing for a control change (no sector flag) of an object whose sector is inactive
         // (+0x18 & 0x10000 set); its kit comes back applied or not as the control left it (0x630A10, sectorsPass)
         if (e.sectorOff && !flag) {
             e.sectorHeld = applies;
             continue;
         }
+
         kitApplyChanged(e, applies, flag);
     }
 }
 
 void SoundWorld::kitApplyChanged(KitModifier& modifier, bool applies, bool flag) {
     if (!modifier.owner()) return;
+
     // A kit of the scene's sound objects is found by its keys; else it is a run-time object's, whose player (once it
     // has stepped) is its modifier's
     if (sceneKit(modifier.owner()) && sceneKit(modifier.owner()->key(), modifier.fileKey())) {
@@ -153,7 +170,8 @@ void SoundWorld::kitApplyChanged(KitModifier& modifier, bool applies, bool flag)
 }
 
 void SoundWorld::kitApplyChanged(Emitter& e, bool applies, bool flag) {
-    if (std::getenv("ZD_SND_LOG")) LOG_INFO("sound: %s %s (flag %d)", e.name.c_str(), applies ? "applies" : "unapplies", flag ? 1 : 0);
+    if (std::getenv("ZD_SND_LOG"))
+        LOG_INFO("sound: %s %s (flag %d)", e.name.c_str(), applies ? "applies" : "unapplies", flag ? 1 : 0);
     if (applies) {
         // 0x75EFC0: the control and ordinary activation bits of the kit player.
         if (flag) e.signals |= 1;
@@ -165,15 +183,16 @@ void SoundWorld::kitApplyChanged(Emitter& e, bool applies, bool flag) {
         // through the stop signal before the component stops updating.
         if (flag) e.signals = 2;
         e.signals = 8;
-        if (e.kit.stopModeByte() == SoundKit::ActivatedWithControl ||
-            e.kit.stopModeByte() == SoundKit::Activated) {
+        if (e.kit.stopModeByte() == SoundKit::ActivatedWithControl || e.kit.stopModeByte() == SoundKit::Activated) {
             for (int i = 0; i < 10; ++i) {
                 updateEmitter(e, 0);
                 if (e.state == 7 || e.state == 4 || e.state == 0 || e.state == 1) break;
             }
+
             // 0x813BE0 if ten updates cannot settle the player
             if (e.state != 7 && e.state != 4 && e.state != 0 && e.state != 1) playerReset(e);
         }
+
         e.signals &= ~0xAu;
         e.applied = false;
     }
@@ -196,6 +215,7 @@ std::unique_ptr<KitPlayer> SoundWorld::kitPlayerMake(const KitModifier& modifier
             e->zoneModifiers.push_back(zone);
         }
     e->signals = 1 | 4;
+
     return e;
 }
 
@@ -212,13 +232,16 @@ void SoundWorld::kitApply(KitModifier& modifier, f32 dt) {
     if (sceneKit(object) && sceneKit(object->key(), modifier.fileKey())) return;
     if (!modifier.player()) {
         modifier.playerSet(kitPlayerMake(modifier));
-        if (std::getenv("ZD_SND_LOG")) LOG_INFO("sound: %s's kit steps (mode %u)", modifier.player()->name.c_str(), modifier.kit().mode());
+        if (std::getenv("ZD_SND_LOG"))
+            LOG_INFO("sound: %s's kit steps (mode %u)", modifier.player()->name.c_str(), modifier.kit().mode());
     }
+
     KitPlayer& e = *modifier.player();
     e.owner = object;
     e.applied = true;  // (the pass only reaches an applied modifier)
     kitPlayerPlace(e);
     updateEmitter(e, dt);
+
     // SLib's instances follow their object (the player's start gave them the owner, vt+0x2C): the localizers that
     // place the sound themselves (modes 1, 3, 4, 7) do so in the update's last loop
     if (!localizerPlaces(e) && e.kit.localizerMode != 1)
@@ -266,6 +289,7 @@ void SoundWorld::reinitPlayer(Emitter& e) {
 
 void SoundWorld::reinit() {
     for (auto& ptr : emitters_) reinitPlayer(*ptr);
+
     // (the run-time objects' kit modifiers get the same vt+0x1C)
     if (objects_)
         for (const auto& object : objects_->all())
@@ -290,6 +314,7 @@ void SoundWorld::takeRetainedFrom(SoundWorld& previous) {
         for (auto& old : previous.emitters_)
             if (current->objectKey == old->objectKey && current->componentKey == old->componentKey) {
                 current.swap(old);
+
                 // (the sector table is rebuilt with the scene: the kept player's sectors are the new scene's)
                 current->sectors = old->sectors;
                 current->sectorControl = old->sectorControl;
@@ -306,6 +331,7 @@ void SoundWorld::takeRetainedFrom(SoundWorld& previous) {
 SoundWorld::~SoundWorld() {
     if (gActiveSoundWorld == this) gActiveSoundWorld = nullptr;
     system_.setOcclusionEvaluator({});
+
     // The objects of the worlds a commit drops are deleted (0x6311A0), each kit modifier's unload destroys its
     // player's instances (0x75F140 -> 0x8138E0: SLib vt+8, at once, with no fade-out) and each field's layers their
     // beds' (0x738D50); the engine's sound objects are the scene's, so the world's end does it for the ones it holds
@@ -324,6 +350,7 @@ std::vector<std::string> SoundWorld::activeSources() const {
         if (const size_t at = s.find(" ("); at != std::string::npos) s.resize(at);
         return s;
     };
+
     for (const auto& f : fields_)
         for (u32 l = 0; l < 2; l++)
             for (const Field::Slot& slot : f->layers[l].slots)
@@ -333,6 +360,7 @@ std::vector<std::string> SoundWorld::activeSources() const {
         for (System::InstanceId id : e->instances)
             if (system_.playing(id)) out.push_back("kit " + e->name + " " + label(id));
     std::sort(out.begin(), out.end());
+
     return out;
 }
 
@@ -346,6 +374,7 @@ u32 SoundWorld::occlusionFrequency(core::Vec3 source) const {
     const Field* chosen = nullptr;
     int area = -1, layer = 0;
     f32 highest = -1e30f;
+
     for (const auto& fp : fields_) {
         const Field& f = *fp;
         if (!(f.field.flags & 12)) continue;
@@ -357,13 +386,18 @@ u32 SoundWorld::occlusionFrequency(core::Vec3 source) const {
         area = hit->area[l];
         layer = l;
     }
+
     if (!chosen || area < 0) return 0;
     const Field::Layer& st = chosen->layers[layer];
     const u32 closed = system_.config().occlusionInitFreq;
     if (st.state == 0 || st.uid == area) return 0;
     if (st.state == 1) return closed;
+
     // states 2 and 3: the source's area is one of the bind's two sides, the cutoff rising with that side's share
-    const f32 open = st.slots[0].area == area ? 1.0f - st.frame[0].progression : st.slots[1].area == area ? st.frame[0].progression : 0.0f;
+    const f32 open = st.slots[0].area == area   ? 1.0f - st.frame[0].progression
+                     : st.slots[1].area == area ? st.frame[0].progression
+                                                : 0.0f;
+
     return u32(roundAway(f32(closed) + open * f32(20000 - closed)));
 }
 
@@ -384,6 +418,7 @@ i32 SoundWorld::runTrigger(Emitter& e, SoundKit::TriggerSlot slot) const {
         trigger = objects_->classes().triggerStock(resource);
         if (!trigger) return -2;
     }
+
     // (a run-time object's kit runs its triggers on its own object, the model's key being a copy's too)
     return trigger->run(e.owner ? e.owner : objects_->loadedObject(e.objectKey));
 }
@@ -401,6 +436,7 @@ std::optional<core::Vec3> SoundWorld::activatorPosition(bool isMicro, u32 value)
         if (value == 100) return listener_.position;
         return std::nullopt;
     }
+
     if (!value || !objects_) return std::nullopt;
     const obj::GameObject* object = objects_->loadedObject(value);
     if (!object) return std::nullopt;
@@ -419,6 +455,7 @@ bool SoundWorld::zoneHolds(const Emitter& e, u32 index, core::Vec3 point) const 
         if (zone.entity()) return zone.overlapPos(point);
         return zone.active() && zone.zone().contains(e.transform, point);  // (no physics world: the tools)
     }
+
     const zde::Zone& zone = e.zones[index];
     if (!e.applied || !(zone.headerFlags & 1) || (zone.flags & 2) || zone.affectsNavmesh) return false;
     return zone.contains(e.transform, point);
@@ -429,10 +466,14 @@ bool SoundWorld::playCondition(Emitter& e) const {
     const SoundKit& k = e.kit;
     bool c = false;
     switch (k.mode()) {
-        case SoundKit::Always: return true;
-        case SoundKit::ActivatedWithControl: return (e.signals & 1) != 0;
-        case SoundKit::Activated: return (e.signals & 4) != 0;
-        case SoundKit::OnceAtStart: return e.playCount == 0;
+        case SoundKit::Always:
+            return true;
+        case SoundKit::ActivatedWithControl:
+            return (e.signals & 1) != 0;
+        case SoundKit::Activated:
+            return (e.signals & 4) != 0;
+        case SoundKit::OnceAtStart:
+            return e.playCount == 0;
         case SoundKit::Condition: {
             const i32 result = runTrigger(e, SoundKit::PlayTest);
             return result >= 0 && ((result != 0) != k.inverted());
@@ -444,13 +485,15 @@ bool SoundWorld::playCondition(Emitter& e) const {
             const std::optional<core::Vec3> at = activatorPosition(k.playActivatorIsMicro, k.playActivator);
             if (!at) return false;
             c = zoneHolds(e, k.playZone, *at);
+
             return k.inverted() ? !c : c;
         }
         case SoundKit::MixState: {  // 0x6E1770: the group's count of updated set instances, last update's
             const bool active = system_.groupActive(k.playArg);
             return k.inverted() ? !active : active;
         }
-        default: return false;
+        default:
+            return false;
     }
 }
 
@@ -459,16 +502,21 @@ bool SoundWorld::stopCondition(Emitter& e) const {
     const SoundKit& k = e.kit;
     const bool inverted = (k.stopMode & 0xFF00) == 0x100;
     switch (k.stopModeByte()) {
-        case SoundKit::Always: return true;
-        case SoundKit::ActivatedWithControl: return (e.signals & 2) != 0;
-        case SoundKit::Activated: return (e.signals & 8) != 0;
-        case SoundKit::OnceAtStart: return e.stopCount == 0;
+        case SoundKit::Always:
+            return true;
+        case SoundKit::ActivatedWithControl:
+            return (e.signals & 2) != 0;
+        case SoundKit::Activated:
+            return (e.signals & 8) != 0;
+        case SoundKit::OnceAtStart:
+            return e.stopCount == 0;
         case SoundKit::Zone: {
             // 0x6E19C0 case 1, as the play condition's
             if (k.stopZone >= e.zones.size()) return false;
             const std::optional<core::Vec3> at = activatorPosition(k.stopActivatorIsMicro, k.stopActivator);
             if (!at) return false;
             const bool c = zoneHolds(e, k.stopZone, *at);
+
             return inverted ? !c : c;
         }
         case SoundKit::Condition: {
@@ -479,7 +527,8 @@ bool SoundWorld::stopCondition(Emitter& e) const {
             const bool active = system_.groupActive(k.stopArg);
             return inverted ? !active : active;
         }
-        default: return false;
+        default:
+            return false;
     }
 }
 
@@ -497,6 +546,7 @@ std::optional<core::Vec3> SoundWorld::localizerObject(u32 objectKey, bool needsA
             return object->zd_PosGet();
         }
     }
+
     const auto it = placements_.find(objectKey);
     if (it == placements_.end()) return std::nullopt;
     if (needsApplied && !it->second.requested) return std::nullopt;
@@ -511,6 +561,7 @@ std::optional<core::Vec3> SoundWorld::localizerPlace(const Emitter& e) const {
         if (!position) continue;
         found.push_back({*position, mbToLinear(entry.weightMb)});
     }
+
     // 0x6E10C0 gives the one micro of the engine, the listener's, to 0x6E1CF0
     return snd::localizerPlace(found, u32(k.localizers.size()), listener_.position, k.localizerMode != 3);
 }
@@ -535,6 +586,7 @@ void SoundWorld::zoneOffsetApply(Emitter& e, System::InstanceId id) {
     const core::Vec3 draw{table.next() * 1.0f + 0.0f, table.next() * 1.0f + 0.0f, table.next() * 1.0f + 0.0f};
     core::Vec3 point{0, 0, 0};
     const u32 index = e.kit.localizerZone;
+
     if (index != 0xFFFFFFFFu && index < e.zones.size()) point = e.zones[index].randomPoint(e.transform, draw);
     system_.setPosition(id, point);
     e.offsets[id] = point - e.position;
@@ -556,22 +608,28 @@ void SoundWorld::playKit(Emitter& e) {
     p.positioned = true;
     p.deferred = true;  // 0x6E0D70: SLib's vt+4 with the flag 0x20, the start waits for the next update (SA-035)
     p.position = e.position;
+
     // 0x6E0D70: the localizer places the sound as it starts (modes 3, 4, 7: the localizer objects, held silent when
     // there are none); the other modes put it at the object
     const bool placed = localizerPlaces(e);
     if (placed) {
         if (const auto place = localizerPlace(e)) p.position = *place;
     }
+
     for (int i = 0; i < 3; i++) p.axes[i] = e.axes[i];
-    p.owner = e.switchOwner ? e.switchOwner : Owner(reinterpret_cast<uintptr_t>(&e));  // the kit is its instances' switch owner
+
+    // the kit is its instances' switch owner
+    p.owner = e.switchOwner ? e.switchOwner : Owner(reinterpret_cast<uintptr_t>(&e));
     auto start = [&](u32 key, u32 type) {
         if (System::InstanceId id = system_.play(key, type, p)) {
             // 0x6E0D70 gives every instance its kit's object to follow (vt+0x2C), which the object system's events
             // name; the scene's sound objects have one only where the gamecode runs the object too
             obj::GameObject* follows = e.owner ? e.owner : (objects_ ? objects_->loadedObject(e.objectKey) : nullptr);
+
             // (a scene object the gamecode doesn't run has none: the player stands for it in the sector events,
             // sectorsPass)
             system_.trackObject(id, follows ? static_cast<const void*>(follows) : static_cast<const void*>(&e));
+
             // The exe plays with SLib's flag 0x20, so the start waits for the next update (0x5C24E0) and this follow comes
             // before the filter insert registered a probe, which 0x5C82B0 tests (flag 0x80000): it joins no keyed probe
             // (followObject only sets the instance's position object); a re-follow of a started instance does
@@ -581,9 +639,11 @@ void SoundWorld::playKit(Emitter& e) {
             e.instances.push_back(id);
             if (std::getenv("ZD_SND_LOG")) LOG_INFO("sound: %s plays %s", e.name.c_str(), system_.describe(id).c_str());
         } else if (std::getenv("ZD_SND_LOG")) {
-            LOG_INFO("sound: %s plays nothing (%s, type %u)", e.name.c_str(), system_.library().nameOf(key).c_str(), type);
+            LOG_INFO("sound: %s plays nothing (%s, type %u)", e.name.c_str(), system_.library().nameOf(key).c_str(),
+                     type);
         }
     };
+
     if (!e.kit.useBank) {
         start(e.kit.soundKey, e.kit.soundType);
     } else if (!e.kit.banks.empty()) {
@@ -608,13 +668,16 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
         for (System::InstanceId id : e.instances) {
             if (system_.playing(id)) return true;
         }
+
         return false;
     };
+
     auto limitReached = [&] {
         const u8 kind = k.limitKind();
         if (kind == 2) return !system_.customLimitHolds(e.componentKey, e.playCount, k.playLimit);  // 0x6E1690
         return (kind == 1 || kind == 3) && k.playLimit <= e.playCount;
     };
+
     auto retriggerPlay = [&] {
         if (playCondition(e)) {
             e.playTimer += dt;
@@ -623,6 +686,7 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
             e.playTimer = 0;
         }
     };
+
     auto checkStop = [&] {
         if (stopCondition(e)) {
             e.stopTimer += dt;
@@ -636,6 +700,7 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
             e.stopTimer = 0;
         }
     };
+
     switch (e.state) {
         case 0:
             if (k.mode() == SoundKit::None) {
@@ -644,6 +709,7 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
                 e.state = 1;
                 if (limitReached()) e.state = 7;
             }
+
             break;
         case 1:
             if (playCondition(e)) {
@@ -657,6 +723,7 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
             } else {
                 e.playTimer = 0;
             }
+
             break;
         case 2:
             if (k.retrigger()) {
@@ -665,6 +732,7 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
             } else if (!isPlaying()) {
                 e.state = 5;
             }
+
             break;
         case 3:
             if (k.retrigger()) {
@@ -675,6 +743,7 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
             } else {
                 checkStop();
             }
+
             break;
         case 5:
             switch (k.mode()) {
@@ -690,6 +759,7 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
                     e.state = 4;
                     break;
             }
+
             break;
         case 6:  // re-arm on the falling edge; "always" re-arms at once
             if (k.mode() == SoundKit::Always || !playCondition(e)) e.state = 1;
@@ -699,7 +769,9 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
             stopKit(e);
             break;
     }
+
     if (entry != 0) e.signals &= ~5u;
+
     // 0x6E0240's last loop: each instance the player has left, placed again against the micro as it is now
     // (modes 3, 4, 7), or at its offset from the object as it stands (mode 1: the zone's random point of the start)
     if (localizerPlaces(e)) {
@@ -732,6 +804,7 @@ void SoundWorld::updateFields() {
             fieldUpdateAlone(system_, *f);
         }
     }
+
     globalSnfUpdate(system_, global);
 }
 
@@ -760,10 +833,13 @@ void SoundWorld::sectorsPass() {
                     kitApplyChanged(e, true, true);
                 }
             }
+
             continue;
         }
+
         if (!active == e.sectorOff) continue;  // inactive and was: no change
         e.sectorOff = !active;
+
         // (0x630A10: the SLib event names the object; the player stands for a scene object the gamecode doesn't run)
         system_.objectEvent(active ? System::ObjectEvent::SectorActive : System::ObjectEvent::SectorInactive, &e);
         if (!active) {
@@ -786,6 +862,7 @@ void SoundWorld::update(f32 dt, const Listener& listener, f32 wallDt) {
         sectorsPass();
         for (auto& e : emitters_) updateEmitter(*e, dt);
     }
+
     system_.update(dt, wallDt);
 }
 
@@ -803,10 +880,12 @@ i32 SoundWorld::bindFind(u32 objectKey, u32 layer, core::Vec3 world, f32 height)
     const SoundField::Layer& l = f->field.layers[layer];
     for (u32 idx : l.sortedBinds) {
         const SoundField::Bind* s = f->field.shapeOf(layer, l.binds[idx]);
+
         // ([I] a bind without a shape: the exe reads the shape it was linked to without a check;
         // none in the data)
         if (s && bindShapeHolds(*s, p, height)) return i32(l.binds[idx].uid);
     }
+
     return -1;
 }
 
@@ -816,6 +895,7 @@ i32 SoundWorld::areaFind(u32 objectKey, u32 layer, core::Vec3 world) const {
     const Field* f = field(objectKey);
     if (!f || layer > 1) return -1;
     const auto hit = castFromWorld(*f, world);
+
     return hit ? i32(hit->area[layer]) : -1;
 }
 
@@ -835,6 +915,7 @@ i32 SoundWorld::areaCurrent(u32 objectKey, u32 layer) const {
     const Field* f = field(objectKey);
     if (!f || layer > 1) return -1;
     const Field::Layer& state = f->layers[layer];
+
     return state.state == 1 ? state.uid : -1;
 }
 
@@ -851,6 +932,7 @@ i32 SoundWorld::bindAreas(u32 objectKey, u32 layer, i32 (&areas)[4]) const {
         areas[i] = st.slots[i].area;
         count++;
     }
+
     return count;
 }
 
@@ -859,6 +941,7 @@ i32 SoundWorld::bindCurrent(u32 objectKey, u32 layer) const {
     const Field* f = field(objectKey);
     if (!f || layer > 1) return -1;
     const Field::Layer& st = f->layers[layer];
+
     return st.state == 2 || st.state == 3 ? st.uid : -1;
 }
 
@@ -893,9 +976,11 @@ std::vector<SoundWorld::LayerReport> SoundWorld::report() const {
                 r.volume0 = st.volume[0];
                 r.volume1 = st.volume[1];
             }
+
             out.push_back(std::move(r));
         }
     }
+
     return out;
 }
 
@@ -904,6 +989,7 @@ std::string SoundWorld::bindName(u32 layer, i32 uid) const {
     for (const auto& f : fields_)
         for (const SoundField::Bind& b : f->field.layers[layer].binds)
             if (i32(b.uid) == uid) return b.name;
+
     return "-";
 }
 
@@ -922,15 +1008,17 @@ std::string SoundWorld::status() const {
             if (st.state == 1) {
                 what = areaName(st.area);
             } else if (st.state == 2 || st.state == 3) {
-                what = core::format("%s %.0f%% %s", areaName(st.slots[0].area).c_str(), (1 - st.frame[0].progression) * 100,
-                                    areaName(st.slots[1].area).c_str());
+                what = core::format("%s %.0f%% %s", areaName(st.slots[0].area).c_str(),
+                                    (1 - st.frame[0].progression) * 100, areaName(st.slots[1].area).c_str());
             } else {
                 continue;
             }
+
             if (!s.empty()) s += " · ";
             s += l == 0 ? what : "mix " + what;
         }
     }
+
     return s;
 }
 
@@ -940,8 +1028,11 @@ std::vector<std::string> SoundWorld::candidates() const {
         GlobalSnf::Candidate c[2];
         fieldCandidates(*f, c);
         for (u32 l = 0; l < 2; l++)
-            if (c[l].kind) out.push_back(core::format("%s L%u %s %d z %.3f", f->name.c_str(), l, c[l].kind == 1 ? "area" : "bind", c[l].uid, c[l].z));
+            if (c[l].kind)
+                out.push_back(core::format("%s L%u %s %d z %.3f", f->name.c_str(), l, c[l].kind == 1 ? "area" : "bind",
+                                           c[l].uid, c[l].z));
     }
+
     return out;
 }
 
@@ -954,16 +1045,22 @@ void SoundWorld::scanBinds() const {
                 const SoundField::Bind* s = f->field.shapeOf(l, b);
                 if (!s) continue;
                 constexpr f32 step = 0.1f;
-                const int nx = int((s->boxMax.x - s->boxMin.x) / step) + 1, ny = int((s->boxMax.y - s->boxMin.y) / step) + 1;
+                const int nx = int((s->boxMax.x - s->boxMin.x) / step) + 1,
+                          ny = int((s->boxMax.y - s->boxMin.y) / step) + 1;
+
                 if (nx <= 0 || ny <= 0 || nx > 4000 || ny > 4000) continue;
                 std::vector<f32> grid(size_t(nx) * size_t(ny), -1.0f);
                 f32 lo = 2, hi = -1;
                 size_t held = 0;
                 std::map<int, size_t> over;  // a perimeter's samples by the area under them (-1: no floor)
                 size_t below = 0, equal = 0, above = 0;  // and by the floor's height against the box's top
+
                 for (int y = 0; y < ny; y++)
                     for (int x = 0; x < nx; x++) {
-                        const core::Vec3 p{s->boxMin.x + f32(x) * step, s->boxMin.y + f32(y) * step, s->type == 5 ? std::max((s->vects[0].z + s->vects[1].z) * 0.5f, s->boxMin.z) : s->boxMin.z + 0.5f};
+                        const core::Vec3 p{s->boxMin.x + f32(x) * step, s->boxMin.y + f32(y) * step,
+                                           s->type == 5 ? std::max((s->vects[0].z + s->vects[1].z) * 0.5f, s->boxMin.z)
+                                                        : s->boxMin.z + 0.5f};
+
                         if (!bindShapeHolds(*s, p)) continue;
                         BindFrame frame;
                         bindShapeProgression(*s, 1.0f, p, {0, 1, 0}, [](u32, f32 v) { return v; }, frame);
@@ -974,13 +1071,18 @@ void SoundWorld::scanBinds() const {
                         if (s->type == 4) {
                             const auto hit = castFromField(*f, p);
                             over[hit ? int(hit->area[l]) : -1]++;
+
                             // the floor against the box's top, as 0x737E90 asks (the floor below the top: the bind holds)
-                            if (hit) (hit->world.z < fieldToWorld(*f, s->boxMax).z ? below : hit->world.z == fieldToWorld(*f, s->boxMax).z ? equal : above)++;
+                            if (hit)
+                                (hit->world.z < fieldToWorld(*f, s->boxMax).z    ? below
+                                 : hit->world.z == fieldToWorld(*f, s->boxMax).z ? equal
+                                                                                 : above)++;
                         }
                     }
                 size_t jumps = 0;
                 f32 worst = 0;
                 int jx = 0, jy = 0;
+
                 for (int y = 0; y < ny; y++)
                     for (int x = 0; x < nx; x++) {
                         const f32 a = grid[size_t(y) * size_t(nx) + size_t(x)];
@@ -997,6 +1099,7 @@ void SoundWorld::scanBinds() const {
                                     jx = x;
                                     jy = y;
                                 }
+
                                 jumps++;
                             }
                         }
@@ -1009,16 +1112,23 @@ void SoundWorld::scanBinds() const {
                     for (int dy = -1; dy <= 1; dy++) {
                         for (int dx = -1; dx <= 1; dx++) {
                             const int xx = jx + dx, yy = jy + dy;
-                            const f32 v = xx >= 0 && yy >= 0 && xx < nx && yy < ny ? grid[size_t(yy) * size_t(nx) + size_t(xx)] : -9;
+                            const f32 v = xx >= 0 && yy >= 0 && xx < nx && yy < ny
+                                              ? grid[size_t(yy) * size_t(nx) + size_t(xx)]
+                                              : -9;
+
                             std::printf(" %6.3f", v);
                         }
+
                         std::printf("\n");
                     }
                 }
+
                 std::printf("bind %s L%u %-22s type %u held %6zu range %.3f..%.3f jumps %zu%s\n", f->name.c_str(), l,
                             b.name.c_str(), s->type, held, held ? lo : 0.0f, held ? hi : 0.0f, jumps,
                             jumps ? core::format(" (worst %.2f at %.2f,%.2f)", worst, s->boxMin.x + f32(jx) * step,
-                                                 s->boxMin.y + f32(jy) * step).c_str() : "");
+                                                 s->boxMin.y + f32(jy) * step)
+                                        .c_str()
+                                  : "");
                 if (s->type == 4) {
                     // A perimeter's two sides: the areas under the held samples, and under its side points (probed
                     // from the point itself, as the layer does, layer_update.cpp)
@@ -1034,11 +1144,14 @@ void SoundWorld::scanBinds() const {
                     line += "; sides:";
                     for (int k = 0; k < count; k++) {
                         const auto hit = castFromField(*f, points[k]);
-                        line += core::format(" %s (%.2f,%.2f)", areaName(hit ? int(hit->area[l]) : -1).c_str(), points[k].x, points[k].y);
+                        line += core::format(" %s (%.2f,%.2f)", areaName(hit ? int(hit->area[l]) : -1).c_str(),
+                                             points[k].x, points[k].y);
                     }
+
                     std::printf("%s\n", line.c_str());
-                    std::printf("    floor below the box top %zu, equal %zu, above %zu (the bind holds where it is below)\n", below, equal,
-                                above);
+                    std::printf(
+                        "    floor below the box top %zu, equal %zu, above %zu (the bind holds where it is below)\n",
+                        below, equal, above);
                 }
             }
         }
@@ -1049,18 +1162,22 @@ void SoundWorld::list() const {
     const big::Library& lib = system_.library();
     for (const auto& e : emitters_) {
         const SoundKit& k = e->kit;
-        const bool autoStart = e->applied && k.complete && k.mode() >= SoundKit::OnceAtStart && k.mode() <= SoundKit::Activated;
+        const bool autoStart =
+            e->applied && k.complete && k.mode() >= SoundKit::OnceAtStart && k.mode() <= SoundKit::Activated;
         std::string sound = k.useBank ? core::format("%zu bank(s)", k.banks.size()) : lib.nameOf(k.soundKey);
+
         // A zone-mode kit's activator (0x846F50): "micro 100" (the camera's) or "object 8B0114C0" (0: none)
         std::string activator;
         if (k.mode() == SoundKit::Zone)
-            activator = k.playActivatorIsMicro ? core::format(" zone %u activator micro %u", k.playZone, k.playActivator)
-                                               : core::format(" zone %u activator object %08X", k.playZone, k.playActivator);
-        std::printf("emitter %-44s %s %-15s play %08X stop %08X delay %.1f max %u loc %u/%u limits %u/%u%s %s @ %.1f,%.1f,%.1f: %s\n",
-                    e->name.c_str(), autoStart ? "AUTO" : (e->applied ? "on  " : "off "), modeName(k.mode()), k.playMode,
-                    k.stopMode, k.playDelay, k.maxInstance, unsigned(k.localizerMode), unsigned(k.localizerFlag),
-                    unsigned(k.playLimit), unsigned(k.stopLimit), activator.c_str(), k.complete ? "" : "(graph)", e->position.x,
-                    e->position.y, e->position.z, sound.c_str());
+            activator = k.playActivatorIsMicro
+                            ? core::format(" zone %u activator micro %u", k.playZone, k.playActivator)
+                            : core::format(" zone %u activator object %08X", k.playZone, k.playActivator);
+        std::printf(
+            "emitter %-44s %s %-15s play %08X stop %08X delay %.1f max %u loc %u/%u limits %u/%u%s %s @ %.1f,%.1f,%.1f: %s\n",
+            e->name.c_str(), autoStart ? "AUTO" : (e->applied ? "on  " : "off "), modeName(k.mode()), k.playMode,
+            k.stopMode, k.playDelay, k.maxInstance, unsigned(k.localizerMode), unsigned(k.localizerFlag),
+            unsigned(k.playLimit), unsigned(k.stopLimit), activator.c_str(), k.complete ? "" : "(graph)", e->position.x,
+            e->position.y, e->position.z, sound.c_str());
         if (!k.useBank && k.soundType == u32(SlibType::Set)) {
             if (auto s = system_.set(k.soundKey)) {
                 const Insert* v3 = s->insert(Insert::kVolume3d);
@@ -1070,15 +1187,18 @@ void SoundWorld::list() const {
                     std::printf(", 3D %s near/mid/far %.1f/%.1f/%.1f", (v3->volume3d.flags & 1) ? "sphere" : "box",
                                 v3->volume3d.range[0][0], v3->volume3d.range[0][1], v3->volume3d.range[0][2]);
                 }
+
                 std::printf("\n");
             }
         }
     }
+
     for (const auto& f : fields_) {
-        std::printf("field %s @ %.1f,%.1f,%.1f: mesh %s (%zu triangles), banks %s / %s, flags %X, ray %.1f, activator z %.2f\n",
-                    f->name.c_str(), f->matrix.t.x, f->matrix.t.y, f->matrix.t.z,
-                    lib.nameOf(f->field.meshKey).c_str(), f->mesh->triangleCount(), lib.nameOf(f->field.banks[0]).c_str(),
-                    lib.nameOf(f->field.banks[1]).c_str(), f->field.flags, f->field.rayDepth, f->field.activatorZ);
+        std::printf(
+            "field %s @ %.1f,%.1f,%.1f: mesh %s (%zu triangles), banks %s / %s, flags %X, ray %.1f, activator z %.2f\n",
+            f->name.c_str(), f->matrix.t.x, f->matrix.t.y, f->matrix.t.z, lib.nameOf(f->field.meshKey).c_str(),
+            f->mesh->triangleCount(), lib.nameOf(f->field.banks[0]).c_str(), lib.nameOf(f->field.banks[1]).c_str(),
+            f->field.flags, f->field.rayDepth, f->field.activatorZ);
         for (int l = 0; l < 2; l++) {
             const SoundField::Layer& layer = f->field.layers[l];
             for (const SoundField::Area& a : layer.areas) {
@@ -1086,6 +1206,7 @@ void SoundWorld::list() const {
                 if (f->banks[l] && a.uid < f->banks[l]->items.size()) item = lib.nameOf(f->banks[l]->items[a.uid].key);
                 std::printf("  layer %d area %3u %-20s -> %s\n", l, a.uid, a.name.c_str(), item.c_str());
             }
+
             for (size_t i = 0; i < layer.binds.size(); i++) {
                 const SoundField::Bind& b = layer.binds[i];
                 const SoundField::Bind* s = f->field.shapeOf(u32(l), b);

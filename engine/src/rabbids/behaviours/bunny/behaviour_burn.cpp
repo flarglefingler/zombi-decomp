@@ -23,7 +23,9 @@ i32 zd_BehaviourBurn::update(f32 dt, bool abort) {
     duration_ = std::max(0.0f, duration_ - dt);
     damageClock_ = std::max(0.0f, damageClock_ - dt);
     const bool dead = owner_->healthOf(false) <= 0;
-    if (dead) afterDeath_ = std::max(0.0f, afterDeath_ - dt);
+
+    if (dead)
+        afterDeath_ = std::max(0.0f, afterDeath_ - dt);
     else if (damageClock_ == 0) {
         if (paf_.weaponType != 0x52) paf_.weaponType = -1;
         paf_.type = 0x200;
@@ -43,6 +45,7 @@ i32 zd_BehaviourBurn::update(f32 dt, bool abort) {
             damageClock_ = owner_->burnDamageTimer();
         }
     }
+
     if (afterDeath_ != 0 && duration_ != 0) return kRunning;
     if (dead) owner_->reviveSet(false);
     if (auto* p = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet())) p->effects().burnStop();
@@ -62,6 +65,7 @@ void zd_BehaviourBurnDeath::enter(bool resumed) {
             p->ragdollCommand(0x33, 1);
         }
     }
+
     playGeneric(0x10001B, false, true);
     if (p) p->categorySet(2);
 }

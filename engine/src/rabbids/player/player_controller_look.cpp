@@ -22,26 +22,34 @@ namespace rabbids {
 
 namespace {
 constexpr core::Vec3 kZ{0, 0, 1};  // DAT_1035C0E8
+
 // The mouse's counts in radians (1/30000, 0x1032AF50), the turn's wrap 2π (0x1032AF88)
 constexpr f32 kMouseToRadians = 3.3333334e-05f;
 constexpr double kTwoPi = 6.2831854820251465;
 constexpr f32 kDegreesToRadians = 0.017453292f;
 constexpr f32 kRadiansToDegrees = 57.295776f;
+
 // A stick below this isn't pushed (the turn rates' lerps aim at the target; 0x1032AF68, a double)
 constexpr double kStickPushed = 0.001;
+
 // The change of direction that restarts the ramps: the stick turned more than 150 degrees from the turn (cos 150°)
 constexpr double kCosineTurnedBack = -0.8660253882408142;  // 0x1032AF98
+
 // The two sticks' squared length from which a pushed axis counts for the 90 degree timers (0x1032AF70)
 constexpr double kStickAlongSquared = 0.098;
 constexpr f32 kStickAlong = 0.9f;
 constexpr double kStickFull = 0.95;  // 0x1032AF80
+
 // The U-turn's seed of the pad's yaw rate: 0.05 turned the way the last step went (0x100EFA70)
 constexpr f32 kUturnNudge = 0.05f;
+
 // The one shape of the damped springs 0x100EFA70 uses (10 per second)
 constexpr f32 kSpringRate = 10.0f;
+
 // 0x0.0001: the assist's strength under which it is out (0x100F0278)
 constexpr f32 kAssistMin = 0.0001f;
 constexpr f32 kAssistSlowRate = -100.0f;  // 0x1032AFA0: exp(-100 h dt)
+
 // A tweak curve value, 0 without one (FUN_100F3C20 and its family: the profile's curve, else element 0's)
 f32 curveOr(zd_MTH_tt_Curve* curve, f32 x, f32 ifNull) { return evalCurve(curve, x, ifNull); }
 
@@ -51,6 +59,7 @@ f32 clamp01(f32 v) {
     f32 r = v;
     if (!(r >= 0.0f)) r = 0.0f;
     if (!(1.0f - r >= 0.0f)) r = 1.0f;
+
     return r;
 }
 
@@ -62,6 +71,7 @@ void springStep(f32& position, f32& velocity, f32 dt) {
     const f32 k = 1.0f / (f * 0.48f * f + f + 1.0f + f * 0.235f * f * f);
     const f32 step = (x * kSpringRate + velocity) * dt;
     const f32 newPosition = (step + x) * k + 1.0f;
+
     velocity = (velocity - step * kSpringRate) * k;
     position = newPosition;
 }
@@ -81,6 +91,7 @@ void zd_PlayerController::reset() {
     springYawVelocity_ = 0;
     springPitch_ = 1;
     springPitchVelocity_ = 0;
+
     snapOn_ = false;
     snapTimer_ = 0;
     snapTarget_ = nullptr;
@@ -102,6 +113,7 @@ void zd_PlayerController::targetsSet(f32 yaw, f32 pitch) {
         springYaw_ = 0;
         springYawVelocity_ = 0;
     }
+
     if (pitchTarget_ != pitch) {
         pitchTarget_ = pitch;
         springPitch_ = 0;
@@ -114,6 +126,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 dt = ai.TIME_GetDT();
     const RotationTweakData& tweak = actor_.rotationTweak();
+
     // [I, deviations.md T24 (2)] The tweak profile (the input map's +0x2C58) is 0: the tweaks' elements are read
     // at index 0 (the DLL falls back to index 0's curve where the profile's is null)
     // 0x100F38C0: the move and look sticks are read unless the controller's +0x33A8 bit 14 is set; nothing in the
@@ -128,6 +141,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
         const f32 calibration = PlayableActor::calibrationFactor(actor_.viewCalibration(), look);
         look = {look.x * calibration, look.y * calibration, calibration * look.z};
     }
+
     const bool aiming = actor_.aiming();  // vt+0x1CC
     const int profile = aiming ? 1 : 0;   // the IS_ fields of the same tweak
     rawLook_ = look;                      // +0x180
@@ -146,17 +160,20 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             const f32 inverse = 1.0f / n;
             look = {look.x * inverse, look.y * inverse, look.z * inverse};
         }
+
         look = {look.x * speedMax, speedMax * look.y, speedMax * look.z};
         padValue = angleRemap(look, speedMax, aiming);
     } else {
         core::Vec3 copy = stickIn;
         padValue = angleRemap(copy, length, aiming);
+
         // 0x100EE5C0: the axes through the remap curves
         const f32 signX = look.x < 0.0f ? -1.0f : 1.0f;
         look.x = curveOr(tweak.padXRemap[profile], std::fabs(look.x), 0.0f) * signX;
         const f32 signY = look.y < 0.0f ? -1.0f : 1.0f;
         look.y = curveOr(tweak.padYRemap[profile], std::fabs(look.y), 0.0f) * signY;
     }
+
     const f32 lengthSquared = (look.y * look.y + look.x * look.x) + look.z * look.z;  // local_18
 
     // The ramp timers: they run while the stick keeps its direction (within 150 degrees of the turn's), else they
@@ -167,6 +184,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
         const f32 directionLength = std::sqrt(direction.y * direction.y + direction.x * direction.x);
         const f32 turnLength = std::sqrt(turn.y * turn.y + turn.x * turn.x);
         const f32 dot = (direction.x * turn.x + direction.y * turn.y) + direction.z * turn.z;
+
         if (double(directionLength) * kCosineTurnedBack * double(turnLength) < double(dot)) {
             rampYaw_ += dt;
             rampPitch_ += dt;
@@ -178,11 +196,13 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
                 springYaw_ = 0;
                 springYawVelocity_ = 0;
             }
+
             if (pitchTarget_ != 0.0f) {
                 pitchTarget_ = 0;
                 springPitch_ = 0;
                 springPitchVelocity_ = 0;
             }
+
             yawRate_ = 0;
             pitchRate_ = 0;
         }
@@ -194,6 +214,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             springYaw_ = 0;
             springYawVelocity_ = 0;
         }
+
         if (pitchTarget_ != 0.0f) {
             pitchTarget_ = 0;
             springPitch_ = 0;
@@ -210,6 +231,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
     AimingHelper* snapHelper = nullptr;  // local_10
     f32 strength = 0.0f;                 // local_28
     bool decay = view == nullptr || manager == nullptr;
+
     if (!decay) {
         const f32 score = manager->update(centre, view->index, actor_);
         const f32 factor = manager->rotationStickFactor(lengthSquared);  // 0x102B4590 at the stick's squared length
@@ -225,6 +247,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             assist_ = strength;
         }
     }
+
     if (decay) {
         // 0x100F0278: while the blend is above 0 the assist fades out at m_NoAimingHelper_BlendSpeed; the turn
         // rates take the targets' values (the springs' ends) meanwhile
@@ -240,13 +263,14 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
 
     // The strafe tracking: without a target or a move it fades out; with both it takes the bearing change the
     // player's own move makes to the target, times the manager's shape, speed and distance factors
-    const bool moved = !(std::fabs(moveStick.x) <= 1e-07f && std::fabs(moveStick.y) <= 1e-07f &&
-                         std::fabs(moveStick.z) <= 1e-07f);
+    const bool moved =
+        !(std::fabs(moveStick.x) <= 1e-07f && std::fabs(moveStick.y) <= 1e-07f && std::fabs(moveStick.z) <= 1e-07f);
     if (!canMove || !moved || target == nullptr) {
         if (!ai.MTH_FloatNullEpsilon(strafe_)) {
             const f32 magnitude = ai.MTH_FloatAbs(strafe_);
             const f32 step = ai.MTH_FloatMin(actor_.noAimingHelperBlendSpeed() * dt, magnitude);
             const f32 sign = strafe_ < 0.0f ? -1.0f : 1.0f;  // MTH_FloatSign
+
             strafe_ = sign * (magnitude - step);
         }
     } else {
@@ -254,11 +278,13 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
         const f32 distance = target->distance();  // +0x18: +0x10C
         const core::Vec3 velocity = actor_.velocity();  // vt+0x70
         core::Vec3 local;
+
         ai.OBJ_VecGlobalToLocal(actor_.object, &velocity, &local);
         const f32 speed = ai.MTH_FloatAbs(local.x);
         const f32 factor = manager->strafeFactor(ratio, speed, distance);  // 0x102B45C0
         HumanPuppet* puppet = actor_.puppet();
         Puppet* body = puppet ? puppet->puppetOfKind(0) : nullptr;  // vt+0x94(0)
+
         if (body == nullptr) {
             strafe_ = 0.0f;  // (the DLL reads the missing puppet's object: not reachable, the player always has one)
         } else {
@@ -268,6 +294,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             const core::Vec3 sight = body->object->zd_SightGet();  // vt+0x2C
             const core::Vec3 sightFlat{sight.x, sight.y, 0.0f};
             const f32 along = (sight.y * offset.y + sight.x * offset.x) + offset.z * 0.0f;
+
             // The point on the player's sight line level with the target, and where the move takes the player
             const core::Vec3 ahead{bodyPosition.x + along * sight.x, bodyPosition.y + along * sight.y,
                                    bodyPosition.z + along * 0.0f};
@@ -275,6 +302,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             const core::Vec3 next{bodyPosition.x + velocity.x * deltaTime, bodyPosition.y + velocity.y * deltaTime,
                                   bodyPosition.z + velocity.z * deltaTime};
             const core::Vec3 toLine{ahead.x - next.x, ahead.y - next.y, ahead.z - next.z};
+
             if (1e-07f < std::fabs(toLine.x) || 1e-07f < std::fabs(toLine.y)) {
                 const f32 inverse = 1.0f / std::sqrt(toLine.y * toLine.y + toLine.x * toLine.x);
                 const core::Vec3 unit{toLine.x * inverse, toLine.y * inverse, inverse * 0.0f};
@@ -297,6 +325,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             const f32 x = std::fabs(rawLook_.x);
             const f32 y = std::fabs(rawLook_.y);
             const f32 squared = y * y + x * x;
+
             if (double(squared) < kStickAlongSquared || x < kStickAlong) {
                 timeAlongX_ = 0;
             } else {
@@ -308,6 +337,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
                     targetsSet(yawTarget_, pitchRate_);
                 }
             }
+
             if (double(squared) < kStickAlongSquared || y < kStickAlong) {
                 timeAlongY_ = 0;
             } else {
@@ -320,12 +350,13 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
                 }
             }
         }
-        if ((flags_ & 2) != 0 || tweak.changeDirection90 < length ||
-            0.5f < std::fabs(length - stickLengthPrevious_)) {
+
+        if ((flags_ & 2) != 0 || tweak.changeDirection90 < length || 0.5f < std::fabs(length - stickLengthPrevious_)) {
             if ((flags_ & 4) != 0) {
                 rampYaw_ = 1.0f;
                 rampPitch_ = 1.0f;
             }
+
             f32 hor, ver;
             if (!aiming) {
                 hor = curveOr(tweak.accelerationHor[0], rampYaw_, 1.0f);    // 0x100F3AA0
@@ -334,6 +365,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
                 hor = curveOr(tweak.accelerationHor[1], rampYaw_, 1.0f);    // 0x100F3E20
                 ver = curveOr(tweak.accelerationVer[1], rampPitch_, 1.0f);  // 0x100F3EA0
             }
+
             ramp = ((ver - hor) * padValue * 0.011111111f + hor);  // the stick's angle remap over 90
         } else {
             ramp = 1.0f;
@@ -357,11 +389,13 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             springYaw_ = 0;
             springYawVelocity_ = 0;
         }
+
         if (pitchTarget_ != 0.0f) {
             pitchTarget_ = 0;
             springPitch_ = 0;
             springPitchVelocity_ = 0;
         }
+
         yawRate_ = 0;
         pitchRate_ = 0;
         ramp = curveOr(tweak.accelerationHor[1], 0.0f, 1.0f);  // 0x100F3E20(profile, 0)
@@ -376,6 +410,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             yawRate_ = yawTarget_;
         }
     }
+
     stick_ = {look.x, look.y};
     stickLengthPrevious_ = length;
 
@@ -387,6 +422,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
         yawWanted = yawWanted * coefficient;
         pitchWanted = pitchWanted * coefficient;
     }
+
     f32 increaseRate, decreaseRate;
     if ((flags_ & 0x10) == 0) {
         if (aiming) {
@@ -394,6 +430,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             const f32 yawIs = speed * ramp * yawWanted;
             const f32 pitchIs = speed * ramp * pitchWanted;
             const f32 coef = actor_.aimRotationCoef();
+
             yawWanted = coef * yawIs;
             pitchWanted = pitchIs * coef;
             decreaseRate = tweak.blendDecrease[1];
@@ -434,6 +471,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
     } else {
         yawLerp = ai.MTH_FloatMin(1.0f, decreaseRate * dt);
     }
+
     const f32 yawRateBefore = yawRate_;
     yawRate_ = yawLerp * (yawWanted - yawRateBefore) + yawRateBefore;
     if (kStickPushed <= double(std::fabs(stick_.y))) {
@@ -442,8 +480,10 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
     } else {
         pitchLerp = ai.MTH_FloatMin(1.0f, decreaseRate * dt);
     }
+
     const f32 pitchRateBefore = pitchRate_;
     pitchRate_ = pitchLerp * (pitchWanted - pitchRateBefore) + pitchRateBefore;
+
     // A stick flipped at full deflection: the rates are held to 1 rad/s
     if ((flags_ & 8) == 0 && kStickFull < double(length) &&
         (0.5f < std::fabs(stickPrevious_.x - stick_.x) || 0.5f < std::fabs(stickPrevious_.y - stick_.y))) {
@@ -453,6 +493,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
         pitchRate_ = ai.MTH_FloatMin(std::fabs(pitchRate_), 1.0f) * pitchSign;
         targetsSet(yawRate_, pitchRate_);
     }
+
     f32 yaw = yawRate_ * dt;      // param_5
     f32 pitch = pitchRate_ * dt;  // param_3
     turnFactor_ = 1.0f;
@@ -468,6 +509,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             slow = (slow - 1.0f) * actor_.aimingHelperNoAimRotationFactor() + 1.0f;
             strafeTurn = strafeTurn * clamp01(actor_.aimingHelperNoAimStrafeFactor());
         }
+
         const f32 slowedYaw = yaw * slow;
         yaw = strafeTurn + slowedYaw;
         yawRate_ = ((1.0f / dt) * slowedYaw + yawRate_) * 0.5f;
@@ -475,10 +517,12 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
         f32 fraction = yaw / (yawRate_ * dt);
         pitchRate_ = ((1.0f / dt) * pitch + pitchRate_) * 0.5f;
         turnFactor_ = clamp01(fraction);
+
         // The pad's aim button (the binding +0x48's vt+4)
         const bool aimHeld = in.aimPadHeld;
         Universe* universe = Universe::instance();
         const bool noAssist = universe && universe->saves().optionBool("noAimingAssist", false);  // +0x10D3
+
         if (aiming && !noAssist && aimHeld) {
             snapping = true;
             f32 elapsed = snapTimer_;
@@ -490,13 +534,16 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
                     snapTarget_ = ai.OBJ_ObjRefGet(snapHelper->object);
                 }
             }
+
             const f32 t = elapsed / actor_.aimingHelperSnapTime();
             zd_OBJ* snapObject = ai.SCR_ObjRefResolve(snapTarget_);
             AimingHelper* snapOf = snapObject ? instanceOf<AimingHelper>(snapObject) : nullptr;  // 0x100EB920
+
             if (snapOn_ && snapOf != nullptr && t <= 1.0f) {
                 const f32 snapDistance = snapOf->distance();
                 const f32 snapLimit = actor_.aimingHelperSnapDistance();
                 const f32 speed = curveOr(actor_.aimingHelperSnapSpeed(), t, 0.0f);  // 0x100F41A0
+
                 if (0.0f < speed && snapDistance < snapLimit) {
                     core::Vec2 vector;
                     snapOf->snapVector(&vector, centre, view->index);  // 0x102B2750
@@ -506,6 +553,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
                         (0.2f < std::fabs(stick_.x) || 0.2f < std::fabs(stick_.y))) {
                         snapTimer_ = dt * 2.0f + snapTimer_;
                     }
+
                     rampYaw_ = 0;
                     rampPitch_ = 0;
                     targetsSet(0, 0);
@@ -513,9 +561,11 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
                     pitchRate_ = 0;
                 }
             }
+
             snapTimer_ = dt + snapTimer_;
         }
     }
+
     if (!snapping) {
         snapTarget_ = nullptr;
         snapTimer_ = 0;
@@ -525,6 +575,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
     // sensitivity
     look_.x = f32(std::fmod(double(yaw), kTwoPi));
     look_.y = f32(std::fmod(double(pitch), kTwoPi));
+
     // The mouse (FUN_10196E70: PlayerManager::controlInput's, the stick-free half)
     const core::Vec2 mouse = in.mouse;
     look_.x = look_.x - mouse.x * kMouseToRadians;
@@ -533,6 +584,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
     const f32 smoothedYaw = (yaw - uturnMaskYaw_) * mask + uturnMaskYaw_;
     if (smoothedYaw != 0.0f) actor_.lastPadYawSet(smoothedYaw);  // +0xC14
     const f32 sensitivity = in.padSensitivity;  // ((pad sensitivity) - 50) * 0.012 + 1
+
     // The actor's yaw (+0x880) and pitch (+0x894) input (the +0x87C / +0x890 masks the network's replication
     // would read aren't kept)
     const f32 yawInput = (smoothedYaw - mouse.x * kMouseToRadians) * sensitivity;
@@ -545,6 +597,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
         const core::Vec3 sight = puppet ? puppet->look() : actor_.object->zd_SightGet();
         const f32 current = std::asin(sight.z);
         f32 limited = actor_.footkickMinPitch() * kDegreesToRadians;
+
         if (0.0f <= current - limited) limited = current;
         if (actor_.footkickMaxPitch() * kDegreesToRadians - limited < 0.0f)
             limited = actor_.footkickMaxPitch() * kDegreesToRadians;
@@ -555,6 +608,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
             pitchInput = f32(std::fmod(double(correction), kTwoPi));
         }
     }
+
     actor_.lookSet(yawInput, pitchInput);
 }
 
@@ -567,12 +621,14 @@ f32 zd_PlayerController::angleRemap(core::Vec3& stick, f32 length, bool aiming) 
     const f32 degrees = vecAngle(reference, stick, kZ) * kRadiansToDegrees;
     const f32 absolute = std::fabs(degrees);
     f32 folded = absolute;
+
     if (90.0f < absolute) folded = 180.0f - absolute;
     const f32 value = curveOr(tweak.padValueFromAngle[aiming ? 1 : 0], folded, 0.0f);  // 0x100F3BA0 / 0x100F3F20
     f32 mapped = value;
     if (90.0f < absolute) mapped = 180.0f - value;
     const f32 sign = degrees < 0.0f ? -1.0f : 1.0f;
     stick = rotateCW(reference, sign * mapped * -kDegreesToRadians, kZ);
+
     return value;
 }
 

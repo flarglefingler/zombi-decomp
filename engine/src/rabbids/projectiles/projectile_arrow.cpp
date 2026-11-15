@@ -28,11 +28,13 @@ void Projectile_Arrow::flightUpdate(f32 dt) {
         machine_.dispatch(7);
         return;
     }
+
     if (travelled2_ > record_.distance * record_.distance) {
         object->zd_PosSet(&record_.position);
         machine_.dispatch(7);
         return;
     }
+
     const core::Vec3 q{p.x + dir_.x * speed_ * dt, p.y + dir_.y * speed_ * dt, p.z + dir_.z * speed_ * dt};
     object->zd_PosSet(&q);
     if (trail_) trail_->zd_PosSet(&q);
@@ -56,11 +58,14 @@ void Projectile_Arrow::impactEnter() {
             breaks = zombie->jammerTeleporting();
         }
     }
+
     zd_EventRecord({true, object, object->zd_PosGet(), dir_, speed_, life_, record_.order});
     impact();  // 0x1004CFE0: damage and the projectile reference in the paf
     if (!breaks) return;
+
     // 0x1004BD14: the arrow object's sound-kit item 0 plays only when the bolt breaks.
     if (soundKit_) g_AIFunctionTable->SND_Play(soundKit_, 0, object, -1);
+
     // 0x1004BD68..0x1004BF80: the break effect is VFX_Explo_Arrow.obj (0x5800BAA4)
     // for the shipped crossbow's projectile type. It is a visual object, not a pickable bolt.
     if (zd_OBJ* tpl = g_ai_EngineInterface->zd_ObjectGet(0x5800BAA4u)) {
@@ -70,10 +75,12 @@ void Projectile_Arrow::impactEnter() {
                 const core::Vec3 sight = fx->zd_SightGet();
                 fx->zd_BankingSightSet(&record_.normal, &sight);
             }
+
             g_AIFunctionTable->OBJ_ControlApplySet(fx, 1);
             g_AIFunctionTable->OBJ_ControlRenderSet(fx, 1);
         }
     }
+
     end();  // vt+0x84, 0x1004BA10
 }
 

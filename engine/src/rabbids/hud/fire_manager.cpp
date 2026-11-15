@@ -25,6 +25,7 @@ FireManager::~FireManager() {
         listener_.iface->zd_ListenerRemove(&listener_);  // vt+0xA4
         listener_.iface = nullptr;
     }
+
     if (g_fireManager == this) g_fireManager = nullptr;
 }
 
@@ -55,12 +56,14 @@ i32 FireManager::commandGet(const std::string& name) {
         flag = 0;
         return was != 0 ? 1 : 0;
     };
+
     if (name == "NotebookPage") return notebookPage_;
     if (name == "NotebookIsFlipping") return notebookIsFlipping_;
     if (name == "AutoflipBegin") return once(autoflipBegin_);
     if (name == "FlipProceeded") return once(flipProceeded_);
     if (name == "CreditsFinished") return once(creditsFinished_);
     if (name == "ClearCross") return once(clearCross_);
+
     return -1;
 }
 

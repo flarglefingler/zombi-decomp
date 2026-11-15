@@ -49,8 +49,10 @@ void AI_InteractiveObjectCallback::partsUpdate(f32 dt) {
             partSet(i, ratio);  // 0x10177250
             moving = true;
         }
+
         p.progress = dt + p.progress;
     }
+
     if (moving) return;
     const i32 state = partsState_;
     partsState_ = 0;
@@ -66,6 +68,7 @@ void AI_InteractiveObjectCallback::partSet(i32 i, f32 ratio) {
     const f32 v = p.value * ratio;
     const f32 angle = v * 3.1415927f * 0.0055555557f;
     const core::Vec3 banking = o->zd_BankingGet();  // vt+0x34
+
     switch (p.type) {
         case 0: {
             const core::Vec3 s = rotateCW(p.initSight, angle, p.initX);
@@ -82,11 +85,14 @@ void AI_InteractiveObjectCallback::partSet(i32 i, f32 ratio) {
             o->zd_SightBankingSet(&s, &kUp);
             return;
         }
-        case 3: case 4: case 5: {
+        case 3:
+        case 4:
+        case 5: {
             // Moved along the kept X axis, sight, or the current banking
             const core::Vec3 d = p.type == 3 ? p.initX : p.type == 4 ? p.initSight : banking;
             const core::Vec3 to{v * d.x + p.initPosition.x, v * d.y + p.initPosition.y, v * d.z + p.initPosition.z};
             o->zd_PosSet(&to);  // vt+0x1C
+
             return;
         }
         default:
@@ -105,6 +111,7 @@ void AI_InteractiveObjectCallback::partReset(i32 i) {
         o->zd_XAxisBankingSet(&p.initX, &kUp);
         return;
     }
+
     o->zd_PosSet(&p.initPosition);
 }
 

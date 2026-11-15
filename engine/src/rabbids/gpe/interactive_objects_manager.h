@@ -37,8 +37,10 @@ public:
     // selections' too with `alsoSelections`, else a deselect per occurrence)
     void registerTemplate(InteractiveTemplate* t);
     void unregisterTemplate(InteractiveTemplate* t, bool alsoSelections);
+
     // 0x102B5260
     bool registered(const InteractiveTemplate* t) const;
+
     // 0x102B52A0: the registered templates of a type (m_InteractiveTemplateType)
     std::vector<InteractiveTemplate*> templatesOfType(u32 type) const;
 
@@ -52,8 +54,10 @@ public:
         f32 allowed = 0;                              // +0x1C: the allowed angle (deg)
         zd_OBJ* object = nullptr;                     // +0x24: the templates' object (a handle)
     };
+
     // Player p's selection (+0x48 + p·0x28), for the tools
     const Candidate& selection(int p) const { return selections_[size_t(p)]; }
+
     // 0x102B54A0: a player's selection holds a busy template (vt+0xE0 above −1)
     bool anyBusy() const {
         for (int p = 0; p < playerCount_; p++)

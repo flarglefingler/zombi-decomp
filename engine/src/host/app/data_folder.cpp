@@ -37,6 +37,7 @@ bool holdsArchives(const std::filesystem::path& folder) {
     for (const auto& entry : std::filesystem::directory_iterator(folder, error)) {
         if (entry.path().extension() == ".bfz") return true;
     }
+
     return false;
 }
 
@@ -96,6 +97,7 @@ std::string findDataFolder(const std::string& given, DataPrompt prompt) {
             LOG_ERROR("no Data folder chosen");
             return "";
         }
+
         rememberFolder(chosen);
         return chosen.string();
     }

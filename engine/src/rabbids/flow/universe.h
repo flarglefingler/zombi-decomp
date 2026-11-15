@@ -35,6 +35,7 @@ public:
     // vt+0x14 (0x1018F740): the save manager's init (0x101BCE60), the game flow's (0x101A0870), and
     // the AI manager's +0x60 ([I] not loaded here: skipped)
     void zd_Init() override;
+
     // vt+0x1C (0x1018F770): the game flow (0x101A0D00), the loading manager (0x101B24C0) and the save
     // manager (0x101C0280), in that order
     void zd_Update(f32 dt) override;
@@ -52,26 +53,32 @@ public:
     u32 loadingCine() const { return loadingCine_; }    // m_LoadingCine (CineEVT_BK_Loading.obj)
     u32 introCine() const { return introCine_; }        // m_IntroCine (CineEVT_INTRO.obj)
     f32 minimumSavingDisplayDuration() const { return minimumSavingDisplayDuration_; }  // +0x4C
+
     // +0x10D5, an option of the block at +0x10D0 (its constructor 0x1018E0D0 sets it; the options'
     // reset 0x1018E490, category 4, to "the audio language is the text one's", 0 for the Japanese
     // version; the options menu's item 7 toggles it, 0x101A9BF0): the dialogues' subtitles hidden
     // (0x102988A0). [I] No profile or options menu here: the constructor's 1, English voices with English
     // texts; the tools' --subtitles clears it as the menu would
     bool ammoUnlimited() const { return cheats_.ammoUnlimited; } // +0x1070 m_CheatMode_AmmoUnlimited
+
     // The developer flags (+0x1068..+0x108C): all off in retail; the DLL's developer menus and
     // ZD_CHEATS / ZD_DEBUG_DISPLAYS set them (docs/debug_features.md)
     CheatModes& cheats() { return cheats_; }
     const CheatModes& cheats() const { return cheats_; }
+
     // +0x113A: the top menu's MAP LAUNCHER row and its action 4 (0x101ADC40, 0x101ADD70). 0x1018F370
     // clears it and no code sets it; ZD_MAP_LAUNCHER sets it ([I], docs/deviations.md T346)
     bool mapLauncher() const { return mapLauncher_; }
+
     // The level list the launcher shows (m_missionList, +0x40/+0x44: rabbids::mapLauncherParams
     // {m_wogKey, m_wogName}) in the data's order
     struct MapLauncherEntry {
         u32 wogKey = 0;
         std::string name;
     };
+
     const std::vector<MapLauncherEntry>& mapLauncherList() const { return mapLauncherList_; }
+
     // +0x1139 (0x1018F507: the boot environment's territory, bootEnvironment::Interface vt+0x18, is 2).
     // The PC's reports -1, read as 1 (docs/gameplay/gore.md 10), so this is false: Test_IsJapanVersion's
     // (0x10030DA0) answer

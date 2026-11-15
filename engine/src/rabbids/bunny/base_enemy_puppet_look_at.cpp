@@ -34,6 +34,7 @@ core::Vec3 BaseEnemy_Puppet::look() {
 #pragma clang fp contract(off)
     g_AIFunctionTable->SKL_GlobalSightGet(skeleton_, kHead, &headSight_);  // +0x960
     core::Vec3& s = headSight_;
+
     // COMISS: a NaN z takes the object's sight, a NaN x, y or z counts as above 1e−4
     const bool nonNull = !(1e-04f >= std::fabs(s.x)) || !(1e-04f >= std::fabs(s.y)) || !(1e-04f >= std::fabs(s.z));
     if (std::fabs(s.z) < 0.8f && nonNull) {
@@ -42,6 +43,7 @@ core::Vec3 BaseEnemy_Puppet::look() {
         s = {s.x * k, s.y * k, s.z * k};
         return s;
     }
+
     s = object->zd_SightGet();  // vt+0x2C
     return s;
 }
@@ -55,12 +57,14 @@ void BaseEnemy_Puppet::lookAtUpdate(f32 dt) {
         to = 1.0f;
         lookAtDir_ = target_.look;  // +0x954 = +0x8C
     }
+
     lookAtWeight_ = moveToward(lookAtWeight_, to, dt * 2.0f);  // 0x100113D0
     if (lookAtWeight_ == 0.0f || !headOn) return;
     const core::Vec3 hp = headPosition();  // vt+0xF0 (0x1008D630: +0x99C, the last frame's)
     const core::Vec3 point{lookAtDir_.x + hp.x, lookAtDir_.y + hp.y, lookAtDir_.z + hp.z};
     const f32 eyeWeight = lookAtWeight_ * 0.9f;   // 0x1031DC54
     const f32 cone = 0.7853982f * 1.1111112f;     // DAT_10357648 × 0x10328AA0 (50°)
+
     lookAtHeadNeck(kHead, kNeck, kSpine2, lookAtDir_, lookAtWeight_);
     lookAtEye(kLeftEye, kHead, point, eyeWeight, cone, true);
     lookAtEye(kRightEye, kHead, point, eyeWeight, cone, true);
@@ -79,12 +83,14 @@ void BaseEnemy_Puppet::lookAtHeadNeck(u32 head, u32 neck, u32 parent, core::Vec3
     ai.SKL_OwnerGet(skeleton_, parent, &op);
     core::Mat4 n = mulRows(ln, op);  // the neck in the object's space
     core::Mat4 h = mulRows(lh, n);   // the head's
+
     // The animation's own angles: its locals' sights (0x102FF0C0), the yaws negated
     f32 yawN = 0.0f, pitchN = 0.0f, yawH = 0.0f, pitchH = 0.0f;
     sightAngles({ln.m[4], ln.m[5], ln.m[6]}, &yawN, &pitchN);
     yawN = -yawN;
     sightAngles({lh.m[4], lh.m[5], lh.m[6]}, &yawH, &pitchH);
     yawH = -yawH;
+
     // The frame: the identity at the head (0x1000C8C0 of DAT_1035C090), toward CamBox while the
     // body's custom flags have 0x10 (the detections' 0x7010), back after (0x102FEFB0)
     core::Mat4 f;
@@ -98,6 +104,7 @@ void BaseEnemy_Puppet::lookAtHeadNeck(u32 head, u32 neck, u32 parent, core::Vec3
         camBoxBlend_ = moveToward(camBoxBlend_, 0.0f, ai.TIME_GetDT() * 2.0f);
         f = matrixSlerp(f, camBox_, camBoxBlend_);
     }
+
     // The look in the object's axes, then the frame's; the frame's sight for a null look (COMISS:
     // a NaN component counts as above 1e−7)
     core::Vec3 v;
@@ -107,6 +114,7 @@ void BaseEnemy_Puppet::lookAtHeadNeck(u32 head, u32 neck, u32 parent, core::Vec3
         ai.OBJ_VecGlobalToLocal(object, &look, &v);
         v = vecInFrame(f, v);  // 0x100247F0
     }
+
     // Its yaw and pitch (0x102FF0C0's code), the pitch negated past a quarter turn of yaw, times
     // the weight, kept to ±1.5 and ±1.3 (COMISS: a NaN takes the bound) and slewed at 8/s
     f32 yaw = 0.0f, pitch = 0.0f;
@@ -122,16 +130,19 @@ void BaseEnemy_Puppet::lookAtHeadNeck(u32 head, u32 neck, u32 parent, core::Vec3
     lookAtPitch_ = moveToward(lookAtPitch_, pitch, ai.TIME_GetDT() * 8.0f);  // +0xA38
     yaw = lookAtYaw_;
     pitch = lookAtPitch_;
+
     // Scaled down where the animation already turns the same way (0x10011490)
     const f32 a = pitchH + pitchN, b = yawH + yawN;
     if (0.0f < lookAtYaw_ * a && lookAtHorizontal_) yaw = ai.MTH_FloatCurve(lookAtHorizontal_, a) * lookAtYaw_;
     if (0.0f < lookAtPitch_ * b && lookAtVertical_) pitch = ai.MTH_FloatCurve(lookAtVertical_, b) * lookAtPitch_;
+
     // 0.4 of each to the neck, and 0.4 more to the head after it
     const f32 yawPart = yaw * -0.4f, pitchPart = pitch * 0.4f;
     const core::Mat4 r = eulerRotation({0.0f, 0.0f, yawPart});  // 0x102FF2B0
     turn(n, r, pitchPart);
     h = mulRows(lh, n);
     turn(h, r, pitchPart);
+
     // The locals back (0x1005F560, 0x10012790)
     const core::Mat4 lnNew = mulRows(n, inverseRows(op));
     const core::Mat4 lhNew = mulRows(h, inverseRows(n));
@@ -151,10 +162,12 @@ void BaseEnemy_Puppet::lookAtEye(u32 eye, u32 head, core::Vec3 point, f32 w, f32
     if (1e-07f > l2) return;
     const f32 k = 1.0f / std::sqrt(l2);
     const core::Vec3 d{k * dx, k * dy, k * dz};
+
     // Kept within the cone about the head's sight
     core::Vec3 axis{};
     if (headAxis) ai.SKL_GlobalSightGet(skeleton_, head, &axis);
     const core::Vec3 c = coneClamp(d, axis, cone);  // 0x10300CD0
+
     // The eye's backward axis blended toward it by the look-at's weight
     core::Vec3 s{};
     ai.SKL_GlobalSightGet(skeleton_, eye, &s);
@@ -167,6 +180,7 @@ void BaseEnemy_Puppet::lookAtEye(u32 eye, u32 head, core::Vec3 point, f32 w, f32
     const core::Vec3 n{kk * ax.x, kk * ax.y, kk * ax.z};
     const f32 angle = signedAngle(e, c, n) * w;  // 0x10300540
     core::Mat4 rot;
+
     ai.MTH_M44FromRotation(&n, angle, &rot);
     core::Mat4 g;
     ai.SKL_GlobalRotationGet(skeleton_, eye, &g);

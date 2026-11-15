@@ -22,6 +22,7 @@ bool BunnyActor::screamDue(f32 d) const {
     const Puppet* first = puppet_ ? puppet_->puppetOfKind(0) : nullptr;  // vt+0x94(0)
     if (!first) return false;
     if (first->category(4) || !(screamerCopies_.size() < screamerMax_) || crossing(true)) return false;
+
     return !first->category(7) && !first->category(2) && !first->category(3);
 }
 
@@ -43,6 +44,7 @@ bool BunnyActor::screamerSpawners(std::vector<zd_OBJ*>& out) const {
         if (!o) return false;
         out.push_back(o);
     }
+
     return true;
 }
 
@@ -70,6 +72,7 @@ void BunnyActor::screamerUpdate(f32 dt) {
             }
         }
     }
+
     // A screamer's or a screamer's zombie's aura time (+0xD1C) runs down while above −1; at 0 the
     // aura goes (CharacterVFX 0x10269D90)
     if ((screamerSpawned_ || screamer_) && -1.0f < screamerVfxIn_) {

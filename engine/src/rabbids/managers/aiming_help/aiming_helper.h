@@ -29,11 +29,14 @@ public:
     static constexpr u32 kHash = 0xE417C8FB;
 
     explicit AimingHelper(const reflx::View& values);
+
     // 0x102B1F60: out of the manager's list and the user manager's
     ~AimingHelper() override;
+
     // vt+0x14 (0x102B39C0): listed with the manager (the AI manager's +0x78, when there is one), the object's
     // skeleton component found (OBJ_MDFGet class 6, +0x120)
     void zd_Init() override;
+
     // vt+0x18 (0x102B3980): its puppet found (the object's first rabbids::Puppet, 0x10140E70, +0x11C),
     // BeforeDestroy_CB hooked on the modifier (0xDFFFF) and the user manager's event 0x2000 (the object pass's
     // end) asked for
@@ -47,6 +50,7 @@ public:
     // curve, the snap score (+0x114) from the snap box's. `point` the screen's centre (0.5, 0.5), `view`
     // the world matrix of the view (rows horizon, sight, banking, position), `viewIndex` its index.
     bool record(core::Vec2 point, const core::Mat4& view, i32 viewIndex, bool aiming);
+
     // 0x102B31D0: the clear line of sight from the view to the helper: the physics rays (the query mask 0x801
     // for the bones' points, the default one for the aim point alone) from the view's position that the
     // player's puppet's bodies are ignored by; with the bones, two points (their weighted centre, then the
@@ -54,6 +58,7 @@ public:
     // are blocked; else the aim point's one ray must reach this object (or an object that rabbids::ObjOwner
     // names it the owner of)
     bool lineOfSight(i32 viewIndex, const PlayableActor& actor) const;
+
     // 0x102B2750: the snap's 2D vector (yaw in out->x, pitch in out->y, radians) that carries the crosshair
     // `point` onto the helper's bones' span: aiming_helper_snap.cpp
     void snapVector(core::Vec2* out, core::Vec2 point, i32 viewIndex) const;
@@ -65,6 +70,7 @@ public:
         f32 factor = 0;       // m_ShapeSnapBoneFactor
         core::Vec3 position;  // m_ShapeSnapBonePosition: the bone's position in the object's frame, each frame
     };
+
     // 0x102B2750's body on explicit data: the four bones, m_ShapeSnapBoneOffSet's two numbers and the object's frame
     // (vt+0x3C's matrix). snapVector gives it the helper's own; the check against the DLL's code under an emulator
     // (tools/aim_snap_golden.py) gives it invented ones
@@ -74,7 +80,9 @@ public:
     // The record (this+0xF4 in the original, the manager reads it through them)
     f32 score() const { return score_; }                // +0x108
     f32 distance() const { return distance_; }          // +0x10C: from the view's position
-    f32 ratio() const { return ratio_; }                // +0x110: the point's distance to the centre over the shape's radius
+
+    // +0x110: the point's distance to the centre over the shape's radius
+    f32 ratio() const { return ratio_; }
     f32 snapScore() const { return snapScore_; }        // +0x114
     f32 snapRatio() const { return snapRatio_; }        // +0x118
     core::Vec3 aimPoint() const { return aimPoint_; }   // +0xF4
@@ -82,6 +90,7 @@ public:
 private:
     // The listener (+0x30, vtable 0x1034B058): vt+0x40 (0x102B3A30) at the object pass's end
     void zd_ObjectPassEnd() override;
+
     // BeforeDestroy_CB (0x102B1DE0 -> 0x102B2000): out of the manager's list and the user manager's
     static void callbackBeforeDestroy(ai::Model* helper);
 
@@ -101,6 +110,7 @@ private:
     zd_MTH_tt_Curve* snapDistanceFactor_ = nullptr;  // +0xDC m_SnapDistanceFactorCurve
     zd_MTH_tt_Curve* snapDistanceScaleX_ = nullptr;  // +0xE4 m_SnapDistanceScaleCurve_X
     zd_MTH_tt_Curve* snapDistanceScaleY_ = nullptr;  // +0xEC m_SnapDistanceScaleCurve_Y
+
     // The record
     core::Vec3 aimPoint_;     // +0xF4
     core::Vec2 screen_;       // +0x100: the aim point on the screen

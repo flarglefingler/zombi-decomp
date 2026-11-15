@@ -2,7 +2,9 @@
 
 #include "abi/reflx_identifiable.h"
 
-namespace ai { class ClassRegistrator; }
+namespace ai {
+class ClassRegistrator;
+}
 
 namespace reflx {
 

@@ -14,6 +14,7 @@ struct PlaneEq {
     f32 n[3] = {};
     f32 d = 0;
 };
+
 PlaneEq planeThrough3(const core::Vec3& a, const core::Vec3& b, const core::Vec3& c);
 
 // 0xB72F10(out, &count, points, n, weld): the points within `weld` of an earlier one are dropped

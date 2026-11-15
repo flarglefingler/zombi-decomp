@@ -20,6 +20,7 @@ void zd_BehaviourPush::enter(bool resumed) {
         time_ = 0.0f;
         shot_ = false;
     }
+
     if (!pa) return;
     pa->invincibilityRaise(pa->pushInvincibility());  // +0xE64 to m_TimePushBack_Invicibility
     action_ = kPush;
@@ -30,6 +31,7 @@ void zd_BehaviourPush::enter(bool resumed) {
         voiceAllowed_ = true;
         return;
     }
+
     state_ = 3;
     voiceAllowed_ = true;
 }
@@ -58,6 +60,7 @@ i32 zd_BehaviourPush::update(f32 dt, bool abort) {
                         boots->shoot(1, {m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]});
                         boots->pafRecordsFrom(hits_);
                         time_ = time_ + dt;
+
                         break;
                     }
                 }
@@ -67,8 +70,10 @@ i32 zd_BehaviourPush::update(f32 dt, bool abort) {
                     pa->playSound(kVoicePushBack, p->ownSoundList(), -1, -1, 1);
                     voiceAllowed_ = false;
                 }
+
                 if (!(boots && boots->shotRunning())) state_ = 2;
             }
+
             time_ = time_ + dt;
             break;
         case 2:
@@ -77,8 +82,10 @@ i32 zd_BehaviourPush::update(f32 dt, bool abort) {
             break;
         case 3:
             return kDone;
-        default: break;
+        default:
+            break;
     }
+
     // The action's speed: the weapon in use's push curve (0x10052FC0), else the actor's
     // (0x100DF1E0), at the action's ratio and the strain
     const f32 ratio = p->actions().nodeRatio(action_);
@@ -86,10 +93,12 @@ i32 zd_BehaviourPush::update(f32 dt, bool abort) {
     if (Weapon_Entity* w = pa->weaponInUse()) speed = w->footkickSpeed(ratio, strain_);
     if (!(0.0f <= speed)) speed = pa->footkickSpeed(ratio, strain_);
     p->actions().speedSet(action_, speed);  // 0x102735D0
+
     // The controller's move and turn factors by the push's time (hthCoefFromTime_Move / _Rotate)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     pa->moveModifierPush(pa->hthCoefMove() ? ai.MTH_FloatCurve(pa->hthCoefMove(), time_) : 1.0f);
     pa->rotationModifierPush(pa->hthCoefRotate() ? ai.MTH_FloatCurve(pa->hthCoefRotate(), time_) : 1.0f);
+
     // The push-back's stamina drain (0x100E0870 case 1)
     pa->updateStamina(1, dt);
     if (abort) return shot_ ? kDone : kAborted;  // (+0x2C == 0) * 2 + 1

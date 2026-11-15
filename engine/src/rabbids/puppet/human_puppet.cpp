@@ -21,18 +21,20 @@ void HumanPuppet::zd_InteractionFrameAdjust(core::Mat4& frame, i32 action, i32 l
     core::Vec3 offset{frame.m[4], frame.m[5], frame.m[6]};
     if (action == 0xE8) {
         offset = offset * 0.3333f;
-    } else if (action == 0x123 || action == 0x124 || action == 0x125 ||
-               action == lootAction || action == lootAction + 1) {
+    } else if (action == 0x123 || action == 0x124 || action == 0x125 || action == lootAction ||
+               action == lootAction + 1) {
         core::Mat4 sample;
         actionBone(0x9BD6CFAB, lootAction, 0, 0.0f, sample);
-        const f32 length = std::sqrt(sample.m[12] * sample.m[12] + sample.m[13] * sample.m[13] +
-                                    sample.m[14] * sample.m[14]);
+        const f32 length =
+            std::sqrt(sample.m[12] * sample.m[12] + sample.m[13] * sample.m[13] + sample.m[14] * sample.m[14]);
         const core::Vec3 from = position();
         core::Vec3 direction{frame.m[12] - from.x, frame.m[13] - from.y, 0.0f};
+
         if (std::fabs(direction.x) > 1e-07f || std::fabs(direction.y) > 1e-07f) {
             direction = direction * (1.0f / std::sqrt(direction.x * direction.x + direction.y * direction.y));
             core::Vec3 axes[3];
             frameRows(direction, {frame.m[8], frame.m[9], frame.m[10]}, axes);
+
             // 0x10300440 copies the rotation, preserving the target translation.
             for (int i = 0; i < 3; ++i) {
                 frame.m[i * 4] = axes[i].x;
@@ -40,10 +42,12 @@ void HumanPuppet::zd_InteractionFrameAdjust(core::Mat4& frame, i32 action, i32 l
                 frame.m[i * 4 + 2] = axes[i].z;
                 frame.m[i * 4 + 3] = 0.0f;
             }
+
             frame.m[15] = 1.0f;
             offset = direction * length;
         }
     }
+
     frame.m[12] -= offset.x;
     frame.m[13] -= offset.y;
     frame.m[14] -= offset.z;
@@ -77,16 +81,19 @@ void HumanPuppet::humanInit() {
             if (other_) other_->kind_ = 2;
         }
     }
+
     // The campaign's copies (the game flags' bit 6 clear: [I] the versus modes aren't mirrored, T18)
     if (zd_OBJ* t = engine.zd_ObjectGet(backpackTemplate_)) backpack_ = ai.OBJ_Duplicate(t);
     if (zd_OBJ* t = engine.zd_ObjectGet(syringeTemplate_)) {
         syringe_ = ai.OBJ_Duplicate(t);
         if (syringe_) syringe_->zd_ControlRenderSet(false);  // vt+0x74(0)
     }
+
     if (zd_OBJ* t = engine.zd_ObjectGet(hammerTemplate_)) {
         hammer_ = ai.OBJ_Duplicate(t);
         if (hammer_) hammer_->zd_ControlRenderSet(false);
     }
+
     syringeShown_ = false;
     keepSyringeShown_ = false;
     syringeLink_ = -1;
@@ -100,7 +107,9 @@ void HumanPuppet::controlSet(bool apply, bool render) {
     if (syringe_ && syringe_->zd_ControlRenderGet() != render)  // vt+0x70
         syringe_->zd_ControlRenderSet(syringeShown_ && render);
     if (other_) other_->controlSet(apply, render);
-    if (Shape_Manager* s = object ? instanceOf<Shape_Manager>(object) : nullptr) s->zd_PartsControlSet(apply, render);  // 0x10278EB0
+
+    // 0x10278EB0
+    if (Shape_Manager* s = object ? instanceOf<Shape_Manager>(object) : nullptr) s->zd_PartsControlSet(apply, render);
 }
 
 Puppet* HumanPuppet::puppetOfKind(int kind) {
@@ -119,6 +128,7 @@ void HumanPuppet::otherSet(HumanPuppet* other) {
         other_ = other;
         return;
     }
+
     slave_ = nullptr;
     other_ = nullptr;
 }
@@ -172,6 +182,7 @@ PlayableActor* HumanPuppet::playableActor() const {
 void HumanPuppet::humanSignals() {
     // 0x10071D10: the base's (0x10271420), then the lists
     signalsPlay();
+
     // +0xE4F of the actor's playable actor: signal list 6002 (0x1772) live now, set or cleared every
     // update; +0xE58 takes list 1013 (0x3F5) the same way (the actor's update hides the weapon in
     // hand while it's set, PlayableActor::weaponRenderFollow)
@@ -179,6 +190,7 @@ void HumanPuppet::humanSignals() {
         held->heldSet(signalNow(0x1772));
         held->weaponHiddenSet(signalNow(0x3F5));
     }
+
     autoRefireSignals();
     cameraSignals();
     if (signalNow(0x3F4))
@@ -207,6 +219,7 @@ void HumanPuppet::cameraSignals() {
     const i64 n = ai.ACT_CurNumSignalsGet(kit, 0xFA1);
     PlayableActor* pa = playableActor();
     CAM_PlayableActorCamera* cam = pa ? pa->camera() : nullptr;
+
     if (!cam) return;
     for (i64 i = 0; i < n; i++)
         if (ai.ACT_CurSignalFlagsGet(kit, 0xFA1, i) & 1) cam->deadSet(ai.ACT_CurSignalIdIdGet(kit, 0xFA1, i) != 0);
@@ -219,6 +232,7 @@ void HumanPuppet::syringeSignals() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     i32 action = -1;
     const i64 n = ai.ACT_CurNumSignalsGet(kit, 0x177B);
+
     for (i64 i = 0; i < n && action < 0; i++) action = i32(ai.ACT_CurSignalIdIdGet(kit, 0x177B, i));
     syringeSet(ai.ACT_CurNumSignalsGet(kit, 0x1774) > 0, action);
 }
@@ -236,8 +250,10 @@ void HumanPuppet::syringeSet(bool show, i32 action) {
         syringe_->zd_ControlApplySet(false);
         syringe_->zd_ControlRenderSet(false);
         boneUnlink(syringeLink_);
+
         return;
     }
+
     if (!syringeShown_) {
         syringeShown_ = true;
         if (!syringe_) return;
@@ -249,6 +265,7 @@ void HumanPuppet::syringeSet(bool show, i32 action) {
         syringeLink_ = boneLink(syringe_, 0x9820BF06, &grip);
         if (zd_MDF* kit = g_AIFunctionTable->OBJ_MDFGet(syringe_, 0xF, 0)) g_AIFunctionTable->ACT_CurSet(kit, 0, 0);
     }
+
     if (syringe_ && action >= 0) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         if (zd_MDF* kit = ai.OBJ_MDFGet(syringe_, 0xF, 0); kit && ai.ACT_CurGet(kit) != action)
@@ -274,7 +291,9 @@ void HumanPuppet::stateFrom(Puppet& oldPuppet) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 p = old->pitch();          // vt+0x104
     const core::Vec3 up = old->lookUp();  // vt+0x100
+
     lookSet(old->look(), up, p);          // vt+0xFC, vt+0x108
+
     // vt+0x1C8 with vt+0x1CC's value: the 0 vt+0x1CC's call left on the stack is the time
     viewModeSet(old->viewMode(), 0.0f);
     old->effectsReset();  // vt+0x1C4
@@ -282,16 +301,19 @@ void HumanPuppet::stateFrom(Puppet& oldPuppet) {
         syringeHoldSet(old->keepSyringeShown_);
         syringeSet(old->syringeShown_, -1);
     }
+
     targetSet(old->target());  // vt+0x110
     setGait(old->gait());      // vt+0x90 (0x100DF6B0: itself) -> vt+0x1A4, then vt+0x1A0
     if (sharedLib::SoftCol* mine = softColGet())
         if (const sharedLib::SoftCol* theirs = old->softColGet()) mine->excludedCopy(*theirs);  // vt+0xE0's +0x10
+
     // `old`'s hammer (vt+0x1C0) hidden while it renders (vt+0x70, vt+0x74(0)) and its link (+0x2F8)
     // undone (0x102722D0)
     if (zd_OBJ* h = old->hammer_; h && h->zd_ControlRenderGet()) {
         h->zd_ControlRenderSet(false);
         old->hammerUnlink();
     }
+
     if (dyn_ && old->dyn_) {
         core::Vec3 v;
         ai.DYN_SpeedGet(old->dyn_, &v);
@@ -301,9 +323,11 @@ void HumanPuppet::stateFrom(Puppet& oldPuppet) {
         ai.DYN_FrictionGet(old->dyn_, &v);
         ai.DYN_FrictionSet(dyn_, &v);
     }
+
     // 0x102725E0: its uncollidables taken out of its DYN and forgotten. (The copy of `old`'s that
     // follows walks this puppet's count, 0 by then, so none is added: docs/known-bugs.md #113)
     unColClear();
+
     // 0x1027E610: the steering's state; the control bits' low byte
     Steering& s = steeringMutable();
     const Steering& o = old->steeringMutable();

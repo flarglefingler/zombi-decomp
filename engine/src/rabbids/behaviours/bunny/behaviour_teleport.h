@@ -16,15 +16,19 @@ namespace rabbids {
 class zd_BehaviourJammerTeleport final : public zd_Behaviour {
 public:
     i32 id() const override { return 0x50; }
+
     // vt+0x34 (0x100A6780): the target (its object's reference, +0x10)
     void configure(zd_OBJRef* target) { target_ = target; }
+
     // 0x100A5EA0: the clocks −1, the puppet's action stopped (0x1025BFC0) and the hit-teleport
     // played (0x1025BF90(0x8002F, 0, 0)), the actor following its puppet (+0x1A4 = 2)
     void enter(bool resumed) override;
+
     // 0x100A5FE0: 3 aborted. Before she's gone (+0xC < 0): once the reaction's over (0x1025BEA0),
     // she goes; after (+0xC ≥ 0): both clocks run, past the reappearance's time she's back (done),
     // else each second a whisper
     i32 update(f32 dt, bool abort) override;
+
     // 0x100A5F00: the next reappearance's and re-attack's draws (+0xCC8, +0xCCC); her body shown and
     // switched on again, the ghost ended
     void exit(bool aborted) override;
@@ -33,6 +37,7 @@ private:
     // 0x100A5FE0's vanishing: her body hidden and off, her look off, the ghost made facing the
     // target (else along her sight), her disappearing voice (item 0x39)
     void vanish();
+
     // 0x100A5FE0's reappearance: the ghost ended, a teleport point drawn, she's placed there facing
     // the player, her look back, item 0x38 and the flash
     void reappear();

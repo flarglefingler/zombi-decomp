@@ -23,6 +23,7 @@ Group parseGroup(const res::Resource& resource) {
         m.key = r.readU32();
         m.flag = r.readU32();
     }
+
     g.name = r.readFixedString(0x40);
     if (resource.version() >= 2) g.prefabRevision = r.readU32();
     return g;

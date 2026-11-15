@@ -28,9 +28,11 @@ public:
     // vt+0x10 (0x1023DD80): status −1, no zombie, the timer 0, the door's position 0; a copy doesn't
     // save (m_Save 0). (BeforeDestroy_CB on its AI modifier, 0xDFFFF: hooked, ai_spawner_template.cpp.)
     void zd_Reset() override;
+
     // vt+0x14 (0x1023DC60): its object's reference (+0x158); with m_Save and the save's
     // rabbids_save::SpawnerTemplate{dontRespawn} for its id, status 2 (the save manager's record).
     void zd_Init() override;
+
     // vt+0x1C (0x1023DCB0): the delay counted, the spawn when it's reached and the frame's lock is
     // free (then the lock taken), the status kept up (0x1023DBF0)
     void zd_Update(f32 dt) override;
@@ -43,26 +45,34 @@ public:
     // State, for the tools
     i32 status() const { return status_; }        // +0x144: −1 not spawned, 0 alive, 1 dead, 2 gone
     BunnyActor* zombie() const { return zombie_; } // +0x14C
+
     // 0x1023D870 (Test_JammerDeathIsFinsihed): spawned and its zombie gone or her death handled
     bool jammerDeathFinished() const;
     zd_OBJ* zombieObject() const;                  // +0x148 resolved
+
     // 0x1023CEF0: its zombie while it lives (status 0, its reference resolving), else none
     BunnyActor* liveZombie() const;
+
     // +0x16C: a screamer's copy (its zombie gets the aura for a while, BunnyActor's take)
     void screamerSpawnSet() { screamer_ = true; }
+
     // A horde's spawn (rabbids::EnemyInWave, 0x10171F8A after spawn()): its zombie placed at its
     // entity's own position (+0x154 1), the spawner not saved (+0x140 m_Save 0)
     void hordeSpawnSet() {
         horde_ = true;
         save_ = false;
     }
+
     f32 timer() const { return timer_; }           // +0x15C
     f32 delay() const { return delay_; }           // +0x30 m_DelaiBeforeActivation
     const zd_ZombiTunning& tuning() const { return tuning_; }
+
     // Tool only: make this placed spawner's next zombie evolved before its ready callback.
     void zd_EvolvedForCheckSet() { tuning_.evolved = true; }
+
     // Tool only: the roaming radius the next zombie takes (ZOMBI --headless --zroam).
     void zd_RoamingRadiusForCheckSet(f32 radius) { tuning_.roamingRadius = radius; }
+
     // Tool only: an item the next zombie's loot is given (ZOMBI --headless --zitem), as m_ItemPolicy 1 with an m_Items entry.
     void zd_ItemForCheckAdd(i32 type, i32 count) {
         tuning_.itemPolicy = 1;
@@ -71,6 +81,7 @@ public:
         item.quantity = count;
         tuning_.items.push_back(item);
     }
+
     // Tools only (ZOMBI --headless --zombies, rabbids/tools.cpp): the spawners alive, in the order they
     // were made. The DLL keeps no such list.
     static const std::vector<AI_Spawner_Template*>& zd_All();
@@ -79,25 +90,34 @@ public:
     // all but BeforeDestroy_CB and CB_SpawnedObjDestroyed (the death and destruction delegates are
     // wired separately: docs/deviations.md T84)
     static void methodsRegister();
+
     // The methods' bodies (ai_spawner_template_methods.cpp)
     // 0x1023CA30: its live zombie's perception (vt+0x150: the omniscience mode for a duration), or
     // kept for its next one (+0x178, +0x170, +0x174)
     void perceptionChange(i32 mode, f32 duration);
+
     // 0x1023D8F0: its status (0x1023DBF0 first) is `value`, or gone (2) for dead (1)
     bool statusIs(i32 value);
+
     // 0x1023CCF0: its zombie's object destroyed (OBJ_DestroyRequest); false without one
     bool zombieRemove();
+
     // 0x1023CDF0: its zombie (its object's first AI instance) woken as a scream wakes a sleeper
     // (0x100963E0)
     bool sleeperWake();
+
     // 0x1023D960: it spawned, its zombie is there and its brain holds a target (+0x2F0's +0x5C)
     bool zombieHasTarget() const;
+
     // 0x1023CD30: its live zombie, a screamer, made to scream at the first live player
     bool screamForce();
+
     // 0x1023DA30: spawned, its zombie there, and its health at most `ratio` percent of its maximum
     bool zombieHealthAtMost(i32 ratio) const;
+
     // 0x1023CAE0 (Exec_DoHeadShot): its zombie's forced head hit
     void headShot();
+
     // 0x1023CC20: its zombie (its object's first AI instance) plays the generic action `generic`
     // (behaviour 0x51)
     void animationPlay(i32 generic);
@@ -107,9 +127,11 @@ private:
     static void beforeDestroy(ai::Model* owner); // 0x1023DB70
     void callbacksRemove();
     bool callbacksHooked_ = false;
+
     // 0x1023D390: the ready callback (the entity manager's, on its next update)
     static void readyCallback(ai::Model* owner, Entity* model, Entity* ready, i32 param);
     void ready(Entity* entity);
+
     // 0x1023DBF0: the zombie's object gone: status 2; its health at 0 and not reviving (vt+0x180):
     // status 1
     void post();

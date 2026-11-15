@@ -455,6 +455,9 @@ def main():
     lines = [
         '#pragma once',
         '',
+        '// The generator lays this file out (one entry per line, its comment after it): clang-format leaves it alone.',
+        '// clang-format off',
+        '',
         '#include <cstddef>',
         '',
         '#include "abi/handles.h"',

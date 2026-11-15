@@ -13,6 +13,7 @@ namespace rabbids {
 
 struct StringStruct {
     StringStruct() = default;
+
     // The struct field `name` of a reflected instance
     StringStruct(const reflx::View& values, const char* name);
 
@@ -25,6 +26,7 @@ struct StringStruct {
     // OBJ_MDFGet), L"MISSING OASIS ID" for a rank of −1; empty without an owner, a modifier or a
     // line. [I] The owner is resolved through ai::EngineInterface's stand-in (docs/deviations.md T9).
     std::string text() const;
+
     // TextGet with the owner object itself (an application's own object, +0x1C)
     static std::string textOf(zd_OBJ* owner, i32 txtRank, i32 txdRank, i32 subRank);
 

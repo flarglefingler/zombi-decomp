@@ -33,8 +33,10 @@ Skeleton Skeleton::parse(std::span<const u8> b) {
             jp.translation[i] = core::readF32(p + 16 + 4 * i);
             jp.scale[i] = core::readF32(p + 32 + 4 * i);
         }
+
         s.hashes_[j] = core::readU32(b.data() + hashes + 4 * j);
     }
+
     return s;
 }
 

@@ -19,12 +19,14 @@ public:
         sounds_.init(object);
         stop();
     }
+
     void zd_Start() override {
         // 0x1024DD90, stop on apply-off and destruction.
         auto& engine = *g_ai_EngineInterface;
         engine.zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, stopCallback);
         engine.zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, stopCallback);
     }
+
     void zd_Update(f32) override;
 
 private:
@@ -33,6 +35,7 @@ private:
         for (auto& list : active_) soundListStop(list);
         active_.clear();
     }
+
     zd_MDF* kit_ = nullptr;
     zd_SoundKitPlayer sounds_;
     zd_SoundInstanceList oneShot_{{-1}, -1};
@@ -46,10 +49,12 @@ void SoundAction::zd_Update(f32) {
         soundListStop(list);
         return true;
     });
+
     if (!kit_) return;
     const auto& ai = *g_AIFunctionTable;
     constexpr i64 kSounds = 2000;
     const i64 count = ai.ACT_CurNumSignalsGet(kit_, kSounds);
+
     for (i64 i = 0; i < count; ++i) {
         if (ai.ACT_CurSignalTypeGet(kit_, kSounds, i) != 1) continue;
         const i32 item = i32(ai.ACT_CurSignalSoundIdGet(kit_, kSounds, i));
@@ -59,16 +64,17 @@ void SoundAction::zd_Update(f32) {
             const u32 bank = u32(ai.ACT_CurSignalSoundBankGet(kit_, kSounds, i));
             const i32 instance = sounds_.play(list, item, object, rank, false, 0xFFFFFFFFu, -1, -1, bank);
             const i32 channel = i32(ai.ACT_CurSignalSoundChannelGet(kit_, kSounds, i));
-            if (instance > 0 && channel != 0xFF)
-                g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, channel);
+
+            if (instance > 0 && channel != 0xFF) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, channel);
         };
+
         if (!ai.ACT_CurSignalSoundIsStopOnOut(kit_, kSounds, i)) {
             if (flags & 5) play(oneShot_);
             continue;
         }
-        const auto found = std::find_if(active_.begin(), active_.end(), [item](const auto& list) {
-            return list.item == item;
-        });
+
+        const auto found =
+            std::find_if(active_.begin(), active_.end(), [item](const auto& list) { return list.item == item; });
         if (flags & 6) {
             if (found != active_.end()) {
                 soundListStop(*found);
@@ -83,8 +89,6 @@ void SoundAction::zd_Update(f32) {
 
 }  // namespace
 
-void zd_SoundActionRegister() {
-    registerClass<SoundAction>();
-}
+void zd_SoundActionRegister() { registerClass<SoundAction>(); }
 
 }  // namespace rabbids

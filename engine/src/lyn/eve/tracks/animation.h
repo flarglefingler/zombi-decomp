@@ -6,9 +6,16 @@
 #include "gear/math.h"
 #include "eve/tracks/track.h"
 
-namespace anim { class TrackList; struct Signal; }
-namespace edge { class Skeleton; }
-namespace obj { class GameObject; }
+namespace anim {
+class TrackList;
+struct Signal;
+}  // namespace anim
+namespace edge {
+class Skeleton;
+}
+namespace obj {
+class GameObject;
+}
 
 // Type 17, an animation (vt+0x38 0x841F30): the cue's track list played on the bound object's
 // skeleton from its start frame at its rate, blended from the previous cue's over its blend frames
@@ -33,6 +40,7 @@ private:
     u32 previousKey_ = 0;
     std::shared_ptr<const anim::TrackList> previousList_;
     f32 time_ = 0;
+
     // The magic box (joint 0) of the last pose, which the exe keeps in the skeleton's local 0 between
     // frames, and the animation player's time (0x841F30's local_8 +0x14): the root motion's base
     core::Mat4 magicBox_;

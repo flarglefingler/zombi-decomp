@@ -12,9 +12,11 @@ LoadingManager* loadingManager() {
     Universe* u = Universe::instance();
     return u ? &u->loading() : nullptr;
 }
+
 // The universe's +0x74 / +0x81 test the update and Exec_Load share: a whole-session load wanted (the
 // loading manager's wanted state to be loaded, with WOR_Reinit after its commit)
 bool sessionLoadWanted(const LoadingManager& lm) { return lm.isWantedLoad(lm.wanted()) && lm.reinitAfter(); }
+
 // The tools' log (--flow): asked for (1) or dropped (0)
 void loadingLog(const DynLoading& d, i32 what, u32 state) {
     zd_FlowEvent e{zd_FlowEvent::kLoading, what, 0, i32(state)};
@@ -36,11 +38,13 @@ void DynLoading::zd_Update(f32) {
         if (trigger_.hasMethod() && trigger_.run() != 0) load();
         return;
     }
+
     if (lm->isLoaded(picked_)) {
         if (!lm->isWantedLoad(lm->wanted())) return;
     } else if (lm->isWantedLoad(picked_)) {
         return;
     }
+
     if (trigger_.hasMethod()) trigger_.run();
     loadingLog(*this, 0, picked_);
     picked_ = 0;
@@ -55,6 +59,7 @@ void DynLoading::load() {
         if (lm) lm->request(picked_, 3, true);  // 0x101B2310(state, 3, 1) (0x101B24D0 before it, unread)
         return;
     }
+
     g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
 }
 
@@ -79,14 +84,17 @@ i32 isLoaded(ai::Model* instance, const reflx::zd_MethodParams*) {
     const auto* d = dynamic_cast<const DynLoading*>(instance);
     return d && d->loaded() ? 1 : 0;
 }
+
 i32 isLoading(ai::Model* instance, const reflx::zd_MethodParams*) {
     const auto* d = dynamic_cast<const DynLoading*>(instance);
     return d && d->loading() ? 1 : 0;
 }
+
 i32 execLoadMethod(ai::Model* instance, const reflx::zd_MethodParams*) {
     if (auto* d = dynamic_cast<DynLoading*>(instance)) d->execLoad();
     return 1;
 }
+
 reflx::zd_Method g_methods[] = {
     {"Test_IsLoaded", 0, 0, &isLoaded},
     {"Test_IsLoading", 0, 0, &isLoading},

@@ -22,6 +22,7 @@ struct InverseDelay {
     bool inverse = false;
     f32 delay = 0;
 };
+
 const InverseDelay* inverseDelay(const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     const ai::Trigger* t = ai::Trigger::from(p);
@@ -41,6 +42,7 @@ i32 enemiesZombiSeePlayer(ai::Model* instance, const reflx::zd_MethodParams* p) 
     const InverseDelay* s = inverseDelay(p);
     if (!m || !s) return 0;
     if (s->inverse) return (m->maxState() == 0 && s->delay <= m->calm()) ? 1 : 0;
+
     return m->maxState() != 0 ? 1 : 0;
 }
 
@@ -51,6 +53,7 @@ i32 enemiesZombiGrabPlayer(ai::Model* instance, const reflx::zd_MethodParams* p)
     const InverseDelay* s = inverseDelay(p);
     if (!m || !s) return 0;
     if (s->inverse) return (m->maxState() != 2 && s->delay <= m->calm()) ? 1 : 0;
+
     return m->maxState() == 2 ? 1 : 0;
 }
 

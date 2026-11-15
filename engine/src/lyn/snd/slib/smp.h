@@ -23,6 +23,7 @@ struct MultiPlayer {
     std::vector<u16> chances; // Random: per child
     u8 history = 0;           // Random, version >= 3: no-repeat depth
     u16 variable = 0;         // Switch (+0x2C): the sound variable (Variables_SWITCH.sva)
+
     // Switch, version >= 6 (+0x34): non-zero registers the instance on the variable
     // (0x5CACA0), so a change while it plays stops its child and starts the new one
     // (0x5E5FE0). No shipped multi-player sets it.
@@ -32,6 +33,7 @@ struct MultiPlayer {
         u32 key = 0;          // 0: an empty slot (nothing plays)
         u32 type = 0;         // SLib type
     };
+
     std::vector<Child> children;
 
     // Switch: the child for a variable value (0x5EB9F0: the first slot with that value), -1
@@ -53,6 +55,7 @@ struct SwitchVariables {
         std::vector<u8> values;       // +8: the allowed values; values[0] is the default
         std::vector<std::string> valueNames;
     };
+
     std::vector<Variable> variables;
 
     const Variable* find(u32 id) const;  // 0x5D70C0
@@ -69,6 +72,7 @@ struct Bank {
         u32 key = 0;
         u32 type = 0;  // SLib type; 0 = empty
     };
+
     std::vector<Item> items;
 };
 

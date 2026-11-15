@@ -28,6 +28,7 @@ void windowEvent(bool visible, const std::string& text) {
         const char* argv[2] = {v.c_str(), text.c_str()};
         g_FIRe_FIRe_Interface->zd_EventCall(kHudPlayer, "DisplayTutoWindowEvent", 2, argv);
     }
+
     zd_FlowEvent e;  // (tools)
     e.kind = zd_FlowEvent::kNote;
     std::snprintf(e.text, sizeof(e.text), "tutorial %s: %s", visible ? "shown" : "hidden", text.c_str());
@@ -65,9 +66,12 @@ void TutorialManager::zd_Init() {
     time_ = 0;
     shown_ = nullptr;
     windowEvent(false, "");
+
     // 0x101BE730 -> 0x102F18E0: restore before any tutorial is offered.
-    if (Universe* universe = Universe::instance()) universe->saves().tutorialsRestore();
-    else restore({});
+    if (Universe* universe = Universe::instance())
+        universe->saves().tutorialsRestore();
+    else
+        restore({});
 }
 
 void TutorialManager::zd_Update(f32 dt) {
@@ -92,9 +96,11 @@ void TutorialManager::restore(const std::vector<Record>& records) {
                 t.triggered = r.triggered;
                 t.canBeTriggered = r.triggered < t.canTrigger;
             }
+
             break;
         }
     }
+
     restored_ = true;
 }
 
@@ -105,6 +111,7 @@ std::vector<TutorialManager::Record> TutorialManager::capture() const {
         if (tutorial.template_ == 1 || tutorial.template_ == 2)
             records.push_back({tutorial.id, u8(tutorial.triggered), tutorial.enumKey});
     }
+
     return records;
 }
 
@@ -124,6 +131,7 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
             break;
         }
     if (!t) return false;
+
     // The text: the manager's object's TXT modifier, file 0, entry m_oasisId, sub-entry 0 (0x100061D0,
     // 0x1004EF70, 0x10010D10)
     auto text = [this, t] { return StringStruct::textOf(object, 0, i32(t->oasisId), 0); };
@@ -132,22 +140,27 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
         duration_ = -1.0f;
         time_ = 0;
         shown_ = nullptr;
+
         return false;
     }
+
     shown_ = t;
     if (!t->canBeTriggered) return false;
     auto show = [&] {
         windowEvent(true, text());  // 0x102F1830
     };
+
     auto timed = [&] {
         if (time != -1.0f) {
             duration_ = time;
             time_ = 0;
         }
     };
+
     auto record = [] {
         if (Universe* universe = Universe::instance()) universe->saves().tutorialsCapture();
     };
+
     switch (t->template_) {
         case 1:
             if (t->oasisId != 0xFFFFFFFFu) show();
@@ -155,6 +168,7 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
             t->canBeTriggered = false;
             timed();
             record();
+
             return true;
         case 2:
         case 4:
@@ -164,8 +178,10 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
                 if (t->triggered == t->canTrigger) t->canBeTriggered = false;
                 timed();
                 record();
+
                 return true;
             }
+
             if (t->template_ == 4) t->canBeTriggered = false;
             break;
         case 3:
@@ -175,6 +191,7 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
         default:
             break;
     }
+
     t->canTrigger = 0;
     return false;
 }
@@ -186,6 +203,7 @@ void TutorialManager::windowRefresh(bool visible) {
         shown_ = nullptr;
         return;
     }
+
     windowEvent(visible, StringStruct::textOf(object, 0, i32(shown_->oasisId), 0));
 }
 
@@ -196,6 +214,7 @@ i32 displayTutorial(ai::Model* instance, const reflx::zd_MethodParams* p) {
     auto* m = dynamic_cast<TutorialManager*>(instance);
     const reflx::View* v = methodParams(p);
     if (!m || !v) return 0;
+
     return m->display(v->boolField("m_visible").value_or(false), zd_EnumValue(*v, "m_tutorialId"),
                       v->f32Field("m_time").value_or(-1.0f))
                ? 1

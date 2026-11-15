@@ -11,6 +11,7 @@ namespace fire::as {
 void installObjectClass(Runtime& rt, Object* global) {
     Runtime::Classes& c = rt.classes();
     Object* proto = c.objectProto;
+
     // Object(v): v as an object, for undefined / null a new one without a prototype (it traces
     // "[type Object]"); new Object(v): v as an object, else the new object (Ruffle's, MIT)
     NativeFunction* ctor = rt.makeNative(
@@ -27,33 +28,40 @@ void installObjectClass(Runtime& rt, Object* global) {
     rt.defineMethod(proto, "valueOf", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         return thisVal.isObject() ? thisVal : Value(rt.toObject(thisVal));
     });
+
     rt.defineMethod(proto, "toString", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         Object* o = thisVal.object();
         return Value(o && o->isFunction() ? "[type Function]" : "[object Object]");
     });
+
     rt.defineMethod(proto, "toLocaleString", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         Object* o = rt.toObject(thisVal);
         return o ? o->callMethod(rt, "toString", {}) : Value();
     });
+
     rt.defineMethod(proto, "hasOwnProperty", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = rt.toObject(thisVal);
         if (!o || args.empty()) return Value(false);
         return Value(o->hasOwn(rt.toString(args[0])));
     });
+
     rt.defineMethod(proto, "isPropertyEnumerable", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = rt.toObject(thisVal);
         if (!o || args.empty()) return Value(false);
         const Property* p = o->properties().find(rt.toString(args[0]));
         return Value(p && p->enumerable());
     });
+
     rt.defineMethod(proto, "isPrototypeOf", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = thisVal.object();
         Object* other = arg(args, 0).object();
         if (!o || !other) return Value(false);
         for (Object* p = other->proto().object(); p; p = p->proto().object())
             if (p == o) return Value(true);
+
         return Value(false);
     });
+
     // addProperty(name, getter, setter): a virtual property; a null setter makes it read-only
     rt.defineMethod(proto, "addProperty", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = thisVal.object();
@@ -69,8 +77,10 @@ void installObjectClass(Runtime& rt, Object* global) {
         } else {
             return Value(false);
         }
+
         return Value(true);
     });
+
     // [I] watch / unwatch: no movie watches a property
     rt.defineMethod(proto, "watch", [](Runtime& rt, const Value&, Args) -> Value { return Value(false); });
     rt.defineMethod(proto, "unwatch", [](Runtime& rt, const Value&, Args) -> Value { return Value(false); });
@@ -82,6 +92,7 @@ void installObjectClass(Runtime& rt, Object* global) {
         const Value& ctorVal = args[1];
         if (!ctorVal.isNullish() && !(ctorVal.object() && ctorVal.object()->isFunction())) return Value(false);
         rt.registerClass(rt.toString(args[0]), ctorVal);
+
         return Value(true);
     });
 }

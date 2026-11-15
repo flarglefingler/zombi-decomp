@@ -83,6 +83,7 @@ i32 fixedDivide(i32 x, i32 y);
 struct StageRect {
     i32 xMin = 0, xMax = 0, yMin = 0, yMax = 0;
 };
+
 Matrix computeStageMatrix(const StageRect& stage, const StageRect& display, u32 shift, u32 mode, const Matrix& user);
 
 // FIRe's sub-pixel unit: the device keeps vertices in quarter pixels (the device byte +0x12E is 4,

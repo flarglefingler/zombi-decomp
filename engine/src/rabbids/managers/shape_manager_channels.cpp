@@ -37,6 +37,7 @@ void Shape_Manager::zd_Update(f32) {
             }
         }
     }
+
     // 0x10278D90's end: with +0xA2 and a live puppet, the parts' draw masks, the flag cleared
     if (drawMaskPending_ && puppet_) {
         drawMasksApply();
@@ -65,9 +66,11 @@ void Shape_Manager::drawMasksApply() {
         for (zd_OBJ* o : objects) {
             const i64 count = ai.OBJ_MdfCountGet(o);
             for (i64 r = 0; r < count; r++)
-                if (zd_MDF* m = ai.OBJ_MdfByRankGet(o, r); m && ai.MDF_GetType(m) == kVisual) ai.VIS_DrawMaskSet(m, set, clear);
+                if (zd_MDF* m = ai.OBJ_MdfByRankGet(o, r); m && ai.MDF_GetType(m) == kVisual)
+                    ai.VIS_DrawMaskSet(m, set, clear);
         }
     }
+
     for (const zd_OBJRef* ref : {head_, accessory_})
         if (zd_OBJ* o = ref ? entryObject(ref) : nullptr)
             if (zd_MDF* m = ai.OBJ_MDFGet(o, kVisual, 0)) ai.VIS_DrawMaskSet(m, set, clear);
@@ -85,11 +88,13 @@ void Shape_Manager::channelMapBuild(zd_OBJ* puppet) {
     // 0x1027A4B0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     channels_.clear();
+
     // One object's first visual: each .mat entry's instance and each of its levels
     auto add = [&](zd_OBJ* o, zd_MDF* table, bool shape) {
         zd_MDF* mdf = o ? ai.OBJ_MDFGet(o, kVisual, 0) : nullptr;
         if (!mdf) return;
         const i64 subs = ai.MAT_SubCountGet(ai.VIS_MaterialGet(mdf));
+
         // the shape objects' region (0x1027A8C0), the head's and the accessory's 1
         const i32 region = shape ? regionOf(o, table) : 1;
         for (i64 sub = 0; sub < subs; sub++) {
@@ -100,6 +105,7 @@ void Shape_Manager::channelMapBuild(zd_OBJ* puppet) {
                 channelAdd(o, mdf, inst, sub, level, region, i32(ai.MATANIM_CustomBitsGetInst(mdf, inst, level)));
         }
     };
+
     if (zd_MDF* table = puppet ? ai.OBJ_MDFGet(puppet, kTable, 0) : nullptr) {
         const i64 n = ai.TBL_NumShapeObjsGet(table);
         if (n > 0) {
@@ -108,6 +114,7 @@ void Shape_Manager::channelMapBuild(zd_OBJ* puppet) {
             for (zd_OBJ* o : objects) add(o, table, true);
         }
     }
+
     if (head_) add(ai.SCR_ObjRefResolve(head_), nullptr, false);
     if (accessory_) add(ai.SCR_ObjRefResolve(accessory_), nullptr, false);
 }
@@ -119,6 +126,7 @@ void Shape_Manager::channelSet(i32 channel, bool on, u32 regions) {
         if (channels_.empty() && !noChannels_) queued_.push_back({channel, regions, on});  // 0x1026B9C0
         return;
     }
+
     Channel& c = it->second;
     if (c.on == on) return;
     c.on = on;
@@ -132,7 +140,8 @@ void Shape_Manager::channelFloatSet(i32 channel, i32 param, f32 value) {
     auto it = channels_.find(channel);
     if (it == channels_.end()) return;
     for (const ChannelEntry& e : it->second.entries)
-        if (entryObject(e.object) && e.visual && e.inst) g_AIFunctionTable->MATANIM_SetFloat(e.inst, e.level, param, value);
+        if (entryObject(e.object) && e.visual && e.inst)
+            g_AIFunctionTable->MATANIM_SetFloat(e.inst, e.level, param, value);
 }
 
 f32 Shape_Manager::channelFloatGet(i32 channel, i32 param) const {
@@ -146,6 +155,7 @@ f32 Shape_Manager::channelFloatGet(i32 channel, i32 param) const {
         if (i32(ai.MATANIM_GetInt(e.inst, e.level, kLevelEnable)) == 0) continue;  // (its low 32 bits)
         return ai.MATANIM_GetFloat(e.inst, e.level, param);
     }
+
     return 0.0f;
 }
 
@@ -162,6 +172,7 @@ i32 Shape_Manager::channelProjectionAdd(i32 region, i32 channel, const zd_Textur
         ai.MATANIM_AddProjDesc(e.inst, e.level, desc, rank, attach ? 1 : 0);
         n++;
     }
+
     return n;
 }
 
@@ -170,6 +181,7 @@ i32 Shape_Manager::zd_ChannelEntries(i32 channel, u32 regions) const {
     i32 n = 0;
     if (it != channels_.end())
         for (const ChannelEntry& e : it->second.entries) n += (u32(e.region) & regions) ? 1 : 0;
+
     return n;
 }
 

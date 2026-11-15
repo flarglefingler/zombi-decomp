@@ -26,6 +26,7 @@ void orthonormalBasis(Vec3& u, Vec3& v, Vec3 w) {
         const f32 inv = invSqrt(w.x * w.x + w.z * w.z);
         u = {-w.z * inv, 0, w.x * inv};
     }
+
     v = {w.y * u.z - w.z * u.y, w.z * u.x - w.x * u.z, w.x * u.y - w.y * u.x};
 }
 
@@ -40,6 +41,7 @@ int findLineCapsule(Vec3 origin, Vec3 direction, const Capsule& capsule, f32 t[2
     Vec3 w = capsule.direction;
     const f32 wLength = wml::normalize(w);
     Vec3 u, v;
+
     orthonormalBasis(u, v, w);
     Vec3 d{wml::dot(u, direction), wml::dot(v, direction), wml::dot(w, direction)};
     const f32 dLength = wml::normalize(d);
@@ -57,11 +59,13 @@ int findLineCapsule(Vec3 origin, Vec3 direction, const Capsule& capsule, f32 t[2
             t[1] = -((wLength - p.z) + std::sqrt(discr)) * invDLength;
             return 2;
         }
+
         if (along > 0 && discr >= 0) {
             t[0] = -(p.z + std::sqrt(discr)) * invDLength;
             t[1] = ((wLength - p.z) + std::sqrt(discr)) * invDLength;
             return 2;
         }
+
         return 0;
     }
 
@@ -69,6 +73,7 @@ int findLineCapsule(Vec3 origin, Vec3 direction, const Capsule& capsule, f32 t[2
     f32 b = p.x * d.x + p.y * d.y;
     f32 c = (p.x * p.x + p.y * p.y) - radiusSq;
     f32 discr = b * b - a * c;
+
     if (discr < 0) return 0;
     int q = 0;
     if (discr <= 0) {
@@ -81,18 +86,22 @@ int findLineCapsule(Vec3 origin, Vec3 direction, const Capsule& capsule, f32 t[2
         const f32 root = std::sqrt(discr);
         f32 s = (-b - root) * (1.0f / a);
         f32 tt = s * d.z + p.z;
+
         if (0 <= tt && tt <= wLength) {
             t[0] = s * invDLength;
             q = 1;
         }
+
         s = (-b + std::sqrt(discr)) * (1.0f / a);
         tt = s * d.z + p.z;
         if (0 <= tt && tt <= wLength) {
             t[q] = s * invDLength;
             q++;
         }
+
         if (q == 2) return 2;
     }
+
     // Bottom hemisphere
     b = p.z * d.z + b;
     c = p.z * p.z + c;
@@ -108,12 +117,14 @@ int findLineCapsule(Vec3 origin, Vec3 direction, const Capsule& capsule, f32 t[2
             t[q] = s * invDLength;
             if (++q == 2) return 2;
         }
+
         s = -b + std::sqrt(discr);
         if (s * d.z + p.z <= 0) {
             t[q] = s * invDLength;
             if (++q == 2) return 2;
         }
     }
+
     // Top hemisphere
     b = b - d.z * wLength;
     discr = b * b - ((wLength - p.z * 2.0f) * wLength + c);
@@ -128,12 +139,14 @@ int findLineCapsule(Vec3 origin, Vec3 direction, const Capsule& capsule, f32 t[2
             t[q] = s * invDLength;
             if (++q == 2) return 2;
         }
+
         s = -b + std::sqrt(discr);
         if (wLength <= s * d.z + p.z) {
             t[q] = s * invDLength;
             q++;
         }
     }
+
     return q;
 }
 
@@ -145,6 +158,7 @@ bool findSegmentCapsule(const Segment& seg, const Capsule& capsule, int& quantit
     for (int i = 0; i < quantity; i++) {
         if (0 <= t[i] && t[i] <= 1.0f) points[kept++] = add(seg.origin, mul(t[i], seg.direction));
     }
+
     quantity = kept;
     return quantity > 0;
 }
@@ -154,11 +168,13 @@ void closestPoint(const Segment& seg, const Sphere& sphere, Vec3& point) {
     const f32 a = wml::squaredLength(seg.direction);
     const Vec3 w = sub(sphere.center, seg.origin);
     f32 t = wml::dot(w, seg.direction) / a;
+
     if (t <= 1.0f) {
         if (t < 0) t = 0;
     } else {
         t = 1;
     }
+
     point = add(seg.origin, mul(t, seg.direction));
 }
 
@@ -171,17 +187,20 @@ bool findTriSphereCoplanar(int vertex, const Vec3 v[3], Vec3 normal, Vec3 sideNo
         tFirst = 0;
         return false;
     }
+
     const Vec3 vel = sub(sphVelocity, triVelocity);
     if (!(0 < wml::dot(vel, diff))) return false;  // moving away
     const f32 start = wml::dot(sideNormal, v[vertex]);
     const f32 origin = wml::dot(sideNormal, sphere.center);
     f32 speed = wml::dot(sideNormal, vel);
+
     if (speed == 0) speed = kEpsilon;
     const f32 time = (start - origin) / speed;
     const Vec3 p = add(sphere.center, mul(time, vel));
     const f32 side1 = wml::dot(side, v[vertex]);
     const f32 point = wml::dot(side, p);
     Segment seg;
+
     if (point < side1) {
         seg.origin = vertex == 0 ? v[2] : v[vertex - 1];
         seg.direction = sub(v[vertex], seg.origin);
@@ -189,6 +208,7 @@ bool findTriSphereCoplanar(int vertex, const Vec3 v[3], Vec3 normal, Vec3 sideNo
         seg.origin = v[vertex];
         seg.direction = sub(v[(vertex + 1) % 3], v[vertex]);
     }
+
     return findIntersection(seg, triVelocity, sphere, sphVelocity, tFirst, tMax, quantity, points, normal);
 }
 
@@ -199,6 +219,7 @@ f32 dot(Vec3 a, Vec3 b) {
     s = a.x * b.x + s;
     s = a.y * b.y + s;
     s = a.z * b.z + s;
+
     return s;
 }
 
@@ -210,6 +231,7 @@ f32 normalize(Vec3& a) {
         a = {0, 0, 0};
         return 0;
     }
+
     const f32 inv = 1.0f / len;
     a = {a.x * inv, a.y * inv, a.z * inv};
     return len;
@@ -224,15 +246,18 @@ bool findSphereVertexIntersection(Vec3 vertex, const Sphere& sphere, Vec3 sphVel
     const Vec3 c = wml::cross(d, vel);
     const f32 rSq = sphere.radius * sphere.radius;
     const f32 vSq = wml::squaredLength(vel);
+
     if (!(wml::squaredLength(c) <= rSq * vSq)) return false;  // the path passes beside the vertex
     const f32 dDotV = wml::dot(d, vel);
     const f32 diff = wml::squaredLength(d) - rSq;
     const f32 inv = invSqrt(std::fabs(dDotV * dDotV - vSq * diff));
+
     // No check of the direction: a sphere moving away gets a negative time (the exe's behaviour).
     tFirst = (diff * inv) / (1.0f - dDotV * inv);
     if (!(tFirst <= tMax)) return false;
     quantity = 1;
     points[0] = add(vertex, mul(tFirst, triVelocity));
+
     return true;
 }
 
@@ -242,6 +267,7 @@ bool findDeepestIntersection(const Segment& seg, const Sphere& sphere, Vec3& poi
     const f32 b = wml::dot(diff, seg.direction);
     const f32 c = wml::squaredLength(diff) - sphere.radius * sphere.radius;
     const f32 discr = b * b - a * c;
+
     if (!(0 <= discr)) return false;
     if (discr <= 0) {
         const f32 t = -b / a;
@@ -249,19 +275,23 @@ bool findDeepestIntersection(const Segment& seg, const Sphere& sphere, Vec3& poi
         point = add(seg.origin, mul(t, seg.direction));
         return true;
     }
+
     const f32 root = std::sqrt(discr);
     const f32 inv = 1.0f / a;
     const f32 t0 = (-b - root) * inv;
     const f32 t1 = (-b + root) * inv;
+
     if (1.0f < t0 || t1 < 0) return false;
     if (t0 < 0 || !(t1 <= 1.0f)) {
         closestPoint(seg, sphere, point);
         return true;
     }
+
     const Vec3 p0 = add(seg.origin, mul(t0, seg.direction));
     const Vec3 p1 = add(seg.origin, mul(t1, seg.direction));
     const Vec3 sum = add(p0, p1);
     const f32 half = 1.0f / 2.0f;  // 0xBCD620: v · (1/s)
+
     point = {half * sum.x, half * sum.y, half * sum.z};
     return true;
 }
@@ -273,6 +303,7 @@ bool findIntersection(const Segment& seg, Vec3 segVelocity, const Sphere& sphere
         quantity = kEdge;
         return true;
     }
+
     Capsule capsule;
     capsule.origin = seg.origin;
     capsule.direction = seg.direction;
@@ -289,6 +320,7 @@ bool findIntersection(const Segment& seg, Vec3 segVelocity, const Sphere& sphere
     const f32 origDot = wml::dot(seg.direction, segOrigin);
     const f32 endDot = wml::squaredLength(seg.direction) + origDot;
     const f32 sphDot = wml::dot(seg.direction, center);
+
     if (origDot <= sphDot) {
         if (sphDot <= endDot) {
             points[0] = add(segOrigin, mul((sphDot - origDot) / (endDot - origDot), seg.direction));
@@ -298,6 +330,7 @@ bool findIntersection(const Segment& seg, Vec3 segVelocity, const Sphere& sphere
     } else {
         points[0] = segOrigin;
     }
+
     Vec3 n = triNormal;
     wml::normalize(n);
     quantity = -0.9f <= n.z ? 1 : kEdge;  // an edge of an up-facing triangle (E1 × E0 points down)
@@ -315,6 +348,7 @@ bool findIntersection(const Triangle& tri, Vec3 triVelocity, const Sphere& spher
     const f32 nDotT = wml::dot(n, v[0]);
     const f32 dist = nDotC - nDotT;
     const Vec3 exn[3] = {wml::cross(e[0], n), wml::cross(e[1], n), wml::cross(e[2], n)};
+
     auto edge = [&](int i) {
         Segment seg{v[i], e[i]};
         return findIntersection(seg, triVelocity, sphere, sphVelocity, tFirst, tMax, quantity, points, n);
@@ -332,27 +366,38 @@ bool findIntersection(const Triangle& tri, Vec3 triVelocity, const Sphere& spher
             if (!(0 < wml::dot(vel, n))) return false;
             spherePoint = add(sphere.center, mul(sphere.radius, n));
         }
+
         const f32 time = (wml::dot(n, v[0]) - wml::dot(n, spherePoint)) / wml::dot(n, vel);
         const Vec3 at = add(spherePoint, mul(time, vel));
         bool inside[3];
+
         for (int i = 0; i < 3; i++) inside[i] = wml::dot(exn[i], v[i]) <= wml::dot(exn[i], at);
         if (!inside[0]) {
             if (!inside[1]) {
                 if (!inside[2]) return false;
-                return findSphereVertexIntersection(v[1], sphere, sphVelocity, triVelocity, tFirst, tMax, quantity, points);
+                return findSphereVertexIntersection(v[1], sphere, sphVelocity, triVelocity, tFirst, tMax, quantity,
+                                                    points);
             }
-            if (!inside[2]) return findSphereVertexIntersection(v[0], sphere, sphVelocity, triVelocity, tFirst, tMax, quantity, points);
+
+            if (!inside[2])
+                return findSphereVertexIntersection(v[0], sphere, sphVelocity, triVelocity, tFirst, tMax, quantity,
+                                                    points);
             return edge(0);
         }
+
         if (!inside[1]) {
-            if (!inside[2]) return findSphereVertexIntersection(v[2], sphere, sphVelocity, triVelocity, tFirst, tMax, quantity, points);
+            if (!inside[2])
+                return findSphereVertexIntersection(v[2], sphere, sphVelocity, triVelocity, tFirst, tMax, quantity,
+                                                    points);
             return edge(1);
         }
+
         if (!inside[2]) return edge(2);
         if (!(time <= tMax)) return false;
         tFirst = time;
         quantity = 1;
         points[0] = add(at, mul(time, triVelocity));
+
         return true;
     }
 
@@ -362,16 +407,25 @@ bool findIntersection(const Triangle& tri, Vec3 triVelocity, const Sphere& spher
     if (!inside[0]) {
         if (!inside[1]) {
             if (!inside[2]) return false;
-            return findTriSphereCoplanar(1, v, n, exn[1], e[1], sphere, triVelocity, sphVelocity, tFirst, tMax, quantity, points);
+            return findTriSphereCoplanar(1, v, n, exn[1], e[1], sphere, triVelocity, sphVelocity, tFirst, tMax,
+                                         quantity, points);
         }
-        if (!inside[2]) return findTriSphereCoplanar(0, v, n, exn[0], e[0], sphere, triVelocity, sphVelocity, tFirst, tMax, quantity, points);
+
+        if (!inside[2])
+            return findTriSphereCoplanar(0, v, n, exn[0], e[0], sphere, triVelocity, sphVelocity, tFirst, tMax,
+                                         quantity, points);
         return edge(0);
     }
+
     if (!inside[1]) {
-        if (!inside[2]) return findTriSphereCoplanar(2, v, n, exn[2], e[2], sphere, triVelocity, sphVelocity, tFirst, tMax, quantity, points);
+        if (!inside[2])
+            return findTriSphereCoplanar(2, v, n, exn[2], e[2], sphere, triVelocity, sphVelocity, tFirst, tMax,
+                                         quantity, points);
         return edge(1);
     }
+
     if (!inside[2]) return edge(2);
+
     // The centre is over the face: LyN's code 666 (Wml returns no intersection here). The point is
     // the centre projected onto the plane.
     Vec3 unit = n;
@@ -379,6 +433,7 @@ bool findIntersection(const Triangle& tri, Vec3 triVelocity, const Sphere& spher
     const Vec3 top = add(sphere.center, mul(sphere.radius, unit));
     const f32 a = wml::dot(unit, v[0]);
     const f32 b = wml::dot(unit, top);
+
     tFirst = -1.0f;
     quantity = kEmbedded;
     points[0] = add(top, mul(a - b, unit));

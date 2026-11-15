@@ -33,8 +33,12 @@ public:
     bool zd_Busy() const override { return task_.valid(); }
     u32 zd_Result() const override { return result_; }
     void zd_Update() override;
+
     // Headless probes can wait between simulated frames without advancing game time.
-    void zd_WaitForWorker() { if (task_.valid()) task_.wait(); }
+    void zd_WaitForWorker() {
+        if (task_.valid()) task_.wait();
+    }
+
     const std::filesystem::path& directory() const { return directory_; }
 
 private:
@@ -51,7 +55,9 @@ private:
         enum class Output { None, Read, List } output = Output::None;
         int workOpen = -1;
     };
+
     bool start(std::function<Result()> operation);  // 0xB97DD0 guards one job at a time
+
     // Declared last: its destructor waits before the fields a worker uses are destroyed.
     std::future<Result> task_;
 };

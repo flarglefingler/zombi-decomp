@@ -47,6 +47,7 @@ void SaveManager::tutorialsRestore() {
         records.push_back({id.i32Field("m_value").value_or(0), u8(record.u32Field("count").value_or(0)),
                            id.u32Field("m_enumKey").value_or(0)});
     }
+
     manager->restore(records);
 }
 
@@ -59,10 +60,11 @@ void SaveManager::snapshot() {
             // 0x101BFD50 copies the live slot's +0x450, +0x448 and +0x458
             // into the reflected player state before rebirth replaces it.
             if (const zd_Player* slot = pm->player(0)) {
-                Node& state = objectField(objectField(profile_, "player", "rabbids_save::Player"),
-                                          "state", "rabbids_save::PlayerState");
+                Node& state = objectField(objectField(profile_, "player", "rabbids_save::Player"), "state",
+                                          "rabbids_save::PlayerState");
                 setU32(state, "kills", slot->kills);
                 setF32(state, "playTime", f32(slot->playTime));
+
                 // 0x1019AA90 (into +0xBB0): the six handling categories' kills as the state's xp
                 // (rabbids_save::PlayerXP +0xB0: weaponsXP, packed u32s, 0x101C36F0)
                 Node& weaponsXp = field(objectField(state, "xp", "rabbids_save::PlayerXP"), "weaponsXP", 6, 0x14);
@@ -76,13 +78,16 @@ void SaveManager::snapshot() {
                     weaponsXp.elements.push_back(i * 4);
                     for (u32 b = 0; b < 4; b++) weaponsXp.value.push_back(u8(u32(slot->weaponXp[i]) >> (8 * b)));
                 }
+
                 setU32(objectField(state, "score", "rabbids_save::PlayerScore"), "currentScore", slot->score);
+
                 // 0x1019A5C0 (into +0xC08): the items seen and the weapons' perks as the player's
                 // weaponProgression (rabbids_save::WeaponProgression +0x108: weapons, each a
                 // rabbids_save::WeaponState {weaponType, known, perks [{perkType, active}]})
                 Node& progression = objectField(objectField(profile_, "player", "rabbids_save::Player"),
                                                 "weaponProgression", "rabbids_save::WeaponProgression");
                 Node& weapons = array(progression, "weapons");
+
                 for (const zd_Player::zd_WeaponState& w : slot->weaponProgressionCapture()) {
                     Node n = makeNode("rabbids_save::WeaponState", 0x20, 4);
                     setI32(n, "weaponType", w.type);
@@ -94,9 +99,11 @@ void SaveManager::snapshot() {
                         setBool(e, "active", perk.second);
                         perks.children.push_back(std::move(e));
                     }
+
                     weapons.children.push_back(std::move(n));
                 }
             }
+
             health_ = actor->healthOf(false);
             hasHealth_ = true;
             if (const DRCManager* drc = DRCManager::instance())
@@ -110,32 +117,39 @@ void SaveManager::snapshot() {
                         const i32 selected = inv->hotkey(i);
                         inventory_.hotkeys |= u32(selected < 0 ? 31 : selected) << (5 * i);
                     }
+
                     for (i32 i = 0; i < inv->slotCount(); i++) {
                         const auto& s = inv->slot(i);
                         i32 count = s.count;
                         if (s.type == 0x1F6 || s.type == 0x1F7) count = i32(actor->flashLightBattery());
                         inventory_.items.push_back({s.type, count, s.countMax});
                     }
+
                     for (i32 i = 0; i < inv->holsterCount(); i++) {
                         const auto& s = inv->holster(i);
                         inventory_.items.push_back({s.type, s.count, s.countMax});
                     }
                 }
+
             // 0x101BFD50, with the DRC manager after the inventory's and the quest items': the macro
             // map's state into +0xCC8 (0x102AAE70 -> 0x101BFC00 -> 0x10214E90)
             if (const DRCManager* drc = DRCManager::instance())
                 if (const APPMacroMap* map = drc->macroMap()) map->stateRecord(macromap_);
         }
     }
+
     // 0x101BFD50's end, with the game player whether or not it has an actor: the pad's level
     // (0x1019A920 into +0xD3C)
     if (const PlayerManager* pm = PlayerManager::instance())
         if (const zd_Player* slot = pm->player(0)) drcLevel_ = slot->drcLevel;
+
     // With the game manager, its discovered shortcuts into +0xD50 (0x101B34A0)
     if (const GameManager* gm = GameManager::instance()) shortcuts_ = gm->shortcutsRecord();
-    if (const MissionManager* mm = MissionManager::instance(); mm && !mm->captureBlocked()) missions_ = mm->saveCapture();
+    if (const MissionManager* mm = MissionManager::instance(); mm && !mm->captureBlocked())
+        missions_ = mm->saveCapture();
     ressourcesCapture();  // 0x102C5C90 (+0xD90)
     questCapture();
+
     // 0x101C0020: the achievement mask requires the active player and its actor.
     if (const PlayerManager* pm = PlayerManager::instance(); pm && pm->player(0) && pm->actor())
         if (const AchievementManager* manager = AchievementManager::instance())
@@ -153,6 +167,7 @@ void SaveManager::restore() {
         if (zd_Player* slot = pm->player(0)) slot->dnaSet(characterDna());  // 0x101BE380 -> 0x101BE800
         if (!usedCharacters_.empty()) pm->survivorUsedSet(usedCharacters_);
     }
+
     // With the game manager, its shortcuts from +0xD50 (0x101B3430)
     if (GameManager* gm = GameManager::instance()) gm->shortcutsRestore(shortcuts_);
     if (AchievementManager* manager = AchievementManager::instance())
@@ -195,23 +210,30 @@ void SaveManager::playerApply() {
                         const reflx::View e = w.element("perks", j);
                         st.perks.push_back({e.i32Field("perkType").value_or(0), e.boolField("active").value_or(false)});
                     }
+
                     states.push_back(std::move(st));
                 }
+
                 slot->weaponProgressionRestore(states);
                 slot->kills = state.u32Field("kills").value_or(0);
+
                 // 0x1019AA30 (+0xBB0): the six categories' kills 0, then the saved ones (six at most)
                 slot->weaponXp.fill(0);
                 const reflx::View xp = state.structField("xp");
                 for (size_t i = 0, n = xp.arraySize("weaponsXP"); i < n && i < 6; i++)
                     slot->weaponXp[i] = i32(xp.keyElement("weaponsXP", i).value_or(0));
+
                 // +0x454: the profile's stats.deaths (+0xBC4)
-                slot->deaths = viewOf(profile_).structField("player").structField("stats").u32Field("deaths").value_or(0);
+                slot->deaths =
+                    viewOf(profile_).structField("player").structField("stats").u32Field("deaths").value_or(0);
                 slot->playTime = state.f32Field("playTime").value_or(0);
                 slot->score = state.structField("score").u32Field("currentScore").value_or(0);
+
                 // 0x1019A420: the pad's level as saved, stored directly (not 0x1019A820, so the
                 // quest items' pad keeps its own count)
                 slot->drcLevel = drcLevel_;
             }
+
             // With the DRC manager, after the quest items' (0x102111E0): the macro map's state from
             // +0xCC8 (0x102AAE70 -> 0x101BE220 -> 0x10214A30)
             if (DRCManager* drc = DRCManager::instance())
@@ -231,10 +253,12 @@ void SaveManager::questCapture() {
         const auto& e = app->entry(i);
         if (e.type != -1) quest_.items.push_back({e.type, e.count});
     }
+
     for (i32 i = 0; i < app->savedDocumentsCount(); i++) {
         const auto& e = app->entry(15 + i);
         if (e.type != -1) quest_.missionItems.push_back({e.type, e.count});
     }
+
     const auto& backpack = app->entry(APPQuestItems::kBackpack);
     quest_.backpack = {backpack.type, backpack.count};
 }
@@ -258,6 +282,7 @@ bool SaveManager::missionItemsLose(core::Vec3 position, bool keep) {
     } else {
         note("save: mission items lost");
     }
+
     quest_.missionItems.clear();
     return true;
 }
@@ -268,6 +293,7 @@ std::vector<SaveManager::QuestItemLost> SaveManager::lostItemsOfMap(i32 map) con
     if (!map) return out;
     for (const QuestItemLost& r : quest_.lostItems)
         if (r.world == map) out.push_back(r);
+
     return out;
 }
 
@@ -280,8 +306,10 @@ bool SaveManager::lostItemsFound(u32 id) {
         note(text);
         quest_.missionItems.insert(quest_.missionItems.end(), it->items.begin(), it->items.end());
         quest_.lostItems.erase(it);
+
         return true;
     }
+
     return false;
 }
 
@@ -320,12 +348,14 @@ void SaveManager::lastZombieRecord(i32 map, core::Vec3 position, bool infected) 
             if (item.type >= 0 && item.count != 0 && retained(item.type))
                 record.inventory.push_back({item.type, item.count});
         }
+
         for (i32 i = 0; i < inv->holsterCount(); i++) {
             const auto& item = inv->holster(i);
             if (item.type >= 0 && item.count != 0 && retained(item.type))
                 record.inventory.push_back({item.type, item.count});
         }
     }
+
     lastZombie_ = std::move(record);
     Node& player = objectField(profile_, "player", "rabbids_save::Player");
     Node& zombie = objectField(player, "lastZombie", "rabbids_save::PlayerZombie");
@@ -339,6 +369,7 @@ void SaveManager::lastZombieRecord(i32 map, core::Vec3 position, bool infected) 
         Node& character = field(zombie, "CharacterDNA", 0x20);
         character.children = {lastZombie_.dna};
     }
+
     Node& content = objectField(zombie, "inventory", "rabbids_save::InventoryContent");
     Node& items = array(content, "items");
     for (const ZombieItem& item : lastZombie_.inventory) {
@@ -347,6 +378,7 @@ void SaveManager::lastZombieRecord(i32 map, core::Vec3 position, bool infected) 
         setU32(n, "count", u32(item.count));
         items.children.push_back(std::move(n));
     }
+
     setI32(objectField(player, "zombifiedMapId", "data::EnumRef"), "m_value", map);
     note(infected ? "death: the previous survivor's zombie recorded (infected)"
                   : "death: the previous survivor's zombie recorded (not infected: a body)");
@@ -394,16 +426,18 @@ void SaveManager::rebirth(bool useRebirthState) {
     Node& player = objectField(profile_, "player", "rabbids_save::Player");
     Node& old = objectField(player, "state", "rabbids_save::PlayerState");
     const reflx::View before = viewOf(old);
+
     lastDeathScore_ = before.structField("score").u32Field("currentScore").value_or(0);
     const f32 playTime = before.f32Field("playTime").value_or(0);
     const i32 current = before.structField("character").u32Field("name").value_or(0);
     Node& stats = objectField(player, "stats", "rabbids_save::PlayerStats");
     const reflx::View previous = viewOf(stats);
+
     setU32(stats, "deaths", previous.u32Field("deaths").value_or(0) + 1);
     setU32(stats, "highScore", std::max(previous.u32Field("highScore").value_or(0), lastDeathScore_));
     setF32(stats, "combinedPlayTime", previous.f32Field("combinedPlayTime").value_or(0) + playTime);
-    const Node* replacement = useRebirthState ? &rebirthState_
-                                              : viewOf(defaultProfile_).structField("player").structField("state").rawNode();
+    const Node* replacement =
+        useRebirthState ? &rebirthState_ : viewOf(defaultProfile_).structField("player").structField("state").rawNode();
     if (!replacement || !replacement->hash) return;
     field(player, "state", 0x20).children = {*replacement};
     Node& state = objectField(player, "state", "rabbids_save::PlayerState");
@@ -414,39 +448,45 @@ void SaveManager::rebirth(bool useRebirthState) {
         Node& dna = objectField(state, "character", "rabbids_save::PlayerDna");
         setU32(dna, "name", selected.index);
         Node& spawn = objectField(dna, "m_SpawnData", "rabbids::Entity_ChoosenSpawnData_Extended");
-        static constexpr const char* fields[] = {"m_Family", "m_Template", "m_ShapeIdx", "m_HeadId", "m_SkinSet",
-                                                 "m_SkinColor", "m_UpBodyMat", "m_UpBodyColor", "m_LowBodyMat",
-                                                 "m_LowBodyColor", "m_BankSoundIndex"};
+        static constexpr const char* fields[] = {"m_Family",     "m_Template",     "m_ShapeIdx",      "m_HeadId",
+                                                 "m_SkinSet",    "m_SkinColor",    "m_UpBodyMat",     "m_UpBodyColor",
+                                                 "m_LowBodyMat", "m_LowBodyColor", "m_BankSoundIndex"};
+
         for (size_t i = 0; i < std::size(fields); i++) {
             if (i == 2 || i == 10)
                 setI32(spawn, fields[i], selected.spawn[i]);
             else
                 setI32(objectField(spawn, fields[i], "data::EnumRef"), "m_value", selected.spawn[i]);
         }
+
         setBool(objectField(dna, "idInfos", "rabbids::CharacterIdInfos"), "m_IsWoman", selected.woman);
         charactersSet(profile_, usedCharacters_);
     }
+
     treeRead();
     note("rebirth: player state replaced from the universe's template");
 }
 
 reflx::View SaveManager::spawnData() const {
     if (!hasProfile_) return {};
-    return viewOf(profile_).structField("player").structField("state").structField("character").structField("m_SpawnData");
+    return viewOf(profile_)
+        .structField("player")
+        .structField("state")
+        .structField("character")
+        .structField("m_SpawnData");
 }
 
 reflx::View SaveManager::characterDna() const {
     if (!hasProfile_) return {};
-    return viewOf(profile_).structField("player").structField("state")
-        .structField("character");
+    return viewOf(profile_).structField("player").structField("state").structField("character");
 }
 
 u32 SaveManager::deathBestScore() const {
     // 0x1019EB40 / 0x1019E870: the campaign's profile high score or the
     // global Survival score, before the recap's max with this life.
-    return survivorMode_ ? viewOf(global_).u32Field("survivorHighScore").value_or(0)
-                         : viewOf(profile_).structField("player").structField("stats")
-                               .u32Field("highScore").value_or(0);
+    return survivorMode_
+               ? viewOf(global_).u32Field("survivorHighScore").value_or(0)
+               : viewOf(profile_).structField("player").structField("stats").u32Field("highScore").value_or(0);
 }
 
 u32 SaveManager::profileHighScore() const {
@@ -457,8 +497,12 @@ u32 SaveManager::profileHighScore() const {
 u32 SaveManager::survivorIndex() const {
     // The active PlayerDna's name, read by 0x102D8FB0 when the next name is selected.
     if (!hasProfile_) return 0;
-    return viewOf(profile_).structField("player").structField("state")
-        .structField("character").u32Field("name").value_or(0);
+    return viewOf(profile_)
+        .structField("player")
+        .structField("state")
+        .structField("character")
+        .u32Field("name")
+        .value_or(0);
 }
 
 void SaveManager::newCharacterClear() {
@@ -474,9 +518,10 @@ void SaveManager::newCharacterClear() {
 void SaveManager::newCharacterIdentitySet(i32 firstName, i32 lastName, i32 job, i32 age, bool woman) {
     // 0x101BFCC0
     if (!hasProfile_ || !newCharacter_) return;
-    Node& state = objectField(objectField(profile_, "player", "rabbids_save::Player"),
-                              "state", "rabbids_save::PlayerState");
+    Node& state =
+        objectField(objectField(profile_, "player", "rabbids_save::Player"), "state", "rabbids_save::PlayerState");
     Node& dna = objectField(state, "character", "rabbids_save::PlayerDna");
+
     // 0x101BFCC0 clears the UTF-16 string. 0x707FE0 writes the terminator too:
     // even an empty string has a unit count of one and a UTF-16 NUL.
     Node& profileName = field(dna, "profileName", 0x34);
@@ -496,15 +541,20 @@ void SaveManager::newCharacterLookSet(const Shape_Manager::SpawnData& look) {
     // skin and outfit materials. Copying only the accessory left later
     // survivors' first-person arms with the pre-preview skin colour.
     if (!hasProfile_ || !newCharacter_) return;
-    Node& state = objectField(objectField(profile_, "player", "rabbids_save::Player"),
-                              "state", "rabbids_save::PlayerState");
+    Node& state =
+        objectField(objectField(profile_, "player", "rabbids_save::Player"), "state", "rabbids_save::PlayerState");
     Node& dna = objectField(state, "character", "rabbids_save::PlayerDna");
     Node& spawn = objectField(dna, "m_SpawnData", "rabbids::Entity_ChoosenSpawnData_Extended");
+
     setI32(spawn, "m_ShapeIdx", look.shape);
-    for (const auto& [name, value] : std::initializer_list<std::pair<const char*, i32>>{
-             {"m_HeadId", look.head}, {"m_SkinSet", look.skinSet}, {"m_SkinColor", look.skinColor},
-             {"m_UpBodyMat", look.upBodyMat}, {"m_UpBodyColor", look.upBodyColor},
-             {"m_LowBodyMat", look.lowBodyMat}, {"m_LowBodyColor", look.lowBodyColor}})
+    for (const auto& [name, value] :
+         std::initializer_list<std::pair<const char*, i32>>{{"m_HeadId", look.head},
+                                                            {"m_SkinSet", look.skinSet},
+                                                            {"m_SkinColor", look.skinColor},
+                                                            {"m_UpBodyMat", look.upBodyMat},
+                                                            {"m_UpBodyColor", look.upBodyColor},
+                                                            {"m_LowBodyMat", look.lowBodyMat},
+                                                            {"m_LowBodyColor", look.lowBodyColor}})
         setI32(objectField(spawn, name, "data::EnumRef"), "m_value", value);
     setI32(spawn, "m_AccessoryIdx", look.accessory);
     setBool(spawn, "m_bHasHat", look.hasHat);
@@ -549,6 +599,7 @@ void SaveManager::deathRecap() {
             changed();  // 0x101BCDE0
         }
     }
+
     zd_FlowEvent event{zd_FlowEvent::kNote};
     std::snprintf(event.text, sizeof(event.text), "death: recap score %u best %u deaths %u", lastDeathScore_, best,
                   stats.u32Field("deaths").value_or(0));
@@ -558,6 +609,7 @@ void SaveManager::deathRecap() {
 i32 SaveManager::currentMap() const {
     const Universe* u = Universe::instance();
     const i32 active = u ? const_cast<Universe*>(u)->gameFlow().mapId() : 0;
+
     // The menu loads the slot before the state/world initialises and MapOverwriter publishes its
     // map id. A saved object's init already needs the resume map's records at that point.
     return active ? active : resumeMapId_;

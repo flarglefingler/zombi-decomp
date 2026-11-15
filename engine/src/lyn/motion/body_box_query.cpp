@@ -25,6 +25,7 @@ BodyBoxQuery::~BodyBoxQuery() {
 
 void BodyBoxQuery::setBox(PhysicsBody& body) {
     if (!box_) return;
+
     // 0x724BB0: the body's box (vt+0x1C), its middle ((min + max) × 0.5, 0x7255A0) and half extents
     // ((max − min) × 0.5)
     core::Vec3 minMax[2];
@@ -33,6 +34,7 @@ void BodyBoxQuery::setBox(PhysicsBody& body) {
                             (minMax[0].z + minMax[1].z) * 0.5f};
     const core::Vec3 size{minMax[1].x - minMax[0].x, minMax[1].y - minMax[0].y, minMax[1].z - minMax[0].z};
     const core::Vec3 half{size.x * 0.5f, size.y * 0.5f, size.z * 0.5f};
+
     // The identity frame (0xDB9218) with its translation row the middle
     core::Mat4 frame = core::Mat4::identity();
     frame.m[12] = centre.x;
@@ -50,11 +52,13 @@ void BodyBoxQuery::setBox(PhysicsBody& body) {
             break;
         }
     }
+
     params_->zd_QueryMaskSet(mask, 0);
 }
 
 void BodyBoxQuery::queryWorld(i32 context, i32 maxHits) {
     if (!box_) return;
+
     // 0x7282A0: the Main World (vt+0x1C(0)), the box (vt+0xC) and params (vt+8) committed, an earlier
     // result released, the query queued (vt+0xB4)
     physics::zd_World* world = queries_->zd_WorldGet(0);
@@ -66,6 +70,7 @@ void BodyBoxQuery::queryWorld(i32 context, i32 maxHits) {
 
 void BodyBoxQuery::queryBody(i32 context, i32 maxHits, PhysicsBody& other) {
     if (!box_) return;
+
     // 0x728360: the same, the query against the one body (vt+0xB0)
     box_->zd_Commit();
     params_->zd_Commit();

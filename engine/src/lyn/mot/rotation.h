@@ -29,6 +29,7 @@ V4 angleAbout(V4 a, V4 b, V4 c);
 struct Quaternion {
     f32 x = 0, y = 0, z = 0, w = 1;
 };
+
 Quaternion quaternionOf(const Matrix3& m);
 
 }  // namespace mot

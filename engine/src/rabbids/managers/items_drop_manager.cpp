@@ -69,10 +69,12 @@ ItemsDropManager::NeedData ItemsDropManager::needRead(const reflx::View& v) {
         d.probas.push_back(std::bit_cast<f32>(nb.keyElement("m_Probas", i).value_or(0)));
     const reflx::View cat = v.structField("m_CategoryProba");
     d.categories = {cat.f32Field("m_Medipack_Food_Prob").value_or(0), cat.f32Field("m_Ammo_Prob").value_or(0),
-                    cat.f32Field("m_ShootingWeapon_Prob").value_or(0), cat.f32Field("m_ThrowingWeapon_Prob").value_or(0),
-                    cat.f32Field("m_Trap_Prob").value_or(0)};
-    static constexpr const char* kLists[5] = {"m_Medipack_Food_TypeProba", "m_Ammo_TypeProba", "m_Shooting_Weapon_TypeProba",
-                                              "m_Throwing_Weapon_TypeProba", "m_Trap_TypeProba"};
+                    cat.f32Field("m_ShootingWeapon_Prob").value_or(0),
+                    cat.f32Field("m_ThrowingWeapon_Prob").value_or(0), cat.f32Field("m_Trap_Prob").value_or(0)};
+    static constexpr const char* kLists[5] = {"m_Medipack_Food_TypeProba", "m_Ammo_TypeProba",
+                                              "m_Shooting_Weapon_TypeProba", "m_Throwing_Weapon_TypeProba",
+                                              "m_Trap_TypeProba"};
+
     for (size_t c = 0; c < 5; c++)
         for (size_t i = 0, n = v.arraySize(kLists[c]); i < n; i++) {
             const reflx::View e = v.element(kLists[c], i);
@@ -81,8 +83,9 @@ ItemsDropManager::NeedData ItemsDropManager::needRead(const reflx::View& v) {
         }
     const reflx::View max = v.structField("m_NbMaxItemsBySpawn");
     d.maxBySpawn = {max.i32Field("m_Nb_Max_Medipack_Food").value_or(-1), max.i32Field("m_Nb_Max_Ammo").value_or(-1),
-                    max.i32Field("m_Nb_Max_ShootingWeapon").value_or(-1), max.i32Field("m_Nb_Max_ThrowingWeapon").value_or(-1),
-                    max.i32Field("m_Nb_Max_Trap").value_or(-1)};
+                    max.i32Field("m_Nb_Max_ShootingWeapon").value_or(-1),
+                    max.i32Field("m_Nb_Max_ThrowingWeapon").value_or(-1), max.i32Field("m_Nb_Max_Trap").value_or(-1)};
+
     return d;
 }
 
@@ -132,6 +135,7 @@ void ItemsDropManager::zombieRegister(zd_OBJ* object) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJRef* ref = ai.OBJ_ObjRefGet(object);
     const BunnyActor* b = instanceOf<BunnyActor>(object);  // 0x10049490
+
     if (!b || b->playerZombie() || !instanceOf<AI_InteractiveObjectCallback>(object)) return;  // 0x10093150
     (b->special() ? special_ : ordinary_).push_back(ref);  // 0x10054120
     dropLog(1, object, b->special(), 0);
@@ -151,11 +155,13 @@ void ItemsDropManager::zd_Update(f32 dt) {
             for (i32 t = r[0]; t < r[1]; t++)
                 if (seenTest(t)) seen_.push_back(t);
     }
+
     timer_ += dt;
     if (timer_ < 5.0f) {
         simulationUpdate();
         return;
     }
+
     zd_Player* gp = gamePlayer();
     PlayableActor* actor = gp ? gp->actor : nullptr;
     if (actor && actor->inventory()) {
@@ -164,12 +170,14 @@ void ItemsDropManager::zd_Update(f32 dt) {
             simulationUpdate();
             return;
         }
+
         playerNeeds_ = decide();  // +0x40
         dropLog(2, nullptr, playerNeeds_, count);
         if (0 <= playerNeeds_ && playerNeeds_ < 3 && needs_[size_t(playerNeeds_)].curve)
             deal(needs_[size_t(playerNeeds_)], count);  // 0x102CA290
         timer_ = 0;
     }
+
     ordinary_.clear();
     special_.clear();
     corpses_ = 0;
@@ -201,6 +209,7 @@ i32 ItemsDropManager::decide() {
                 medicines_++;
             }
         }
+
         // Each gun's rounds (its slots', 0x101F6DD0) and ammunition (0x101F6CD0)
         const DRCManager* drc = DRCManager::instance();
         const AppInventory* app = drc ? drc->inventory() : nullptr;  // 0x102AABF0(0xC)
@@ -210,8 +219,10 @@ i32 ItemsDropManager::decide() {
             gunRounds_.push_back(rounds + ammo);
         }
     }
+
     // The health (0x10255200(0) over 0x10255240(0)) below its ratio without a medicine: the health
     if (actor->healthOf(false) / actor->maxHealth() < healthRatioMin_ && medicines_ == 0) return 0;
+
     // The ammunition when every gun's rounds are at most max(m_NbAmmoMin, its pickup's count ×
     // the ratio) (a gun whose pickup doesn't resolve isn't asked)
     bool need = !guns_.empty();
@@ -226,6 +237,7 @@ i32 ItemsDropManager::decide() {
             break;
         }
     }
+
     return need ? 1 : 2;
 }
 
@@ -235,6 +247,7 @@ void ItemsDropManager::countProbabilities(const NeedData& need, std::vector<f32>
     const i32 n = i32(nbMaxItemsByZombie_) * count + 1;
     const f32 step = 1.0f / f32(n);
     f32 x = 0, sum = 0;
+
     for (i32 i = 0; i < n; i++) {
         const f32 a = ai.MTH_FloatCurve(need.curve, x);  // 0x10011490
         x = x + step;
@@ -244,10 +257,12 @@ void ItemsDropManager::countProbabilities(const NeedData& need, std::vector<f32>
         out.push_back(v);
         sum = v + sum;
     }
+
     if (0.0f < sum) {
         for (f32& v : out) v = (1.0f / sum) * v;
         return;
     }
+
     out.clear();
 }
 
@@ -271,9 +286,11 @@ void ItemsDropManager::normalise(std::vector<f32>& v, f32 sum) {
             for (size_t l = 0; l < 4; l++) c[l] = b[l] + a[l];
             s = (c[2] + c[0]) + (c[3] + c[1]);
         }
+
         for (; i < n; i++) s = s + v[i];
         sum = s;
     }
+
     if (0.0f < sum)
         for (f32& x : v) x = (1.0f / sum) * x;
 }
@@ -291,6 +308,7 @@ void ItemsDropManager::weightsAdjust(std::vector<f32>& weights, const std::vecto
                 break;
             }
     }
+
     for (size_t i = 0; i < list.size(); i++)
         if (std::find(seen_.begin(), seen_.end(), list[i].type) == seen_.end()) weights[i] = 0;
 }
@@ -301,6 +319,7 @@ i32 ItemsDropManager::capacityMax(i32 type) const {
     zd_Player* gp = gamePlayer();
     const PlayableActor* actor = gp ? gp->actor : nullptr;
     const Inventory* inv = actor ? actor->inventory() : nullptr;
+
     if (!inv) return 0;
     i32 count = 0, max = 0;
     if (!inv->templatePickable(type, &count, &max, nullptr, nullptr)) return 0;
@@ -313,19 +332,23 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
     std::vector<f32> probas;
     countProbabilities(need, probas, count);  // 0x102CAB40
     if (count < 1) return;
+
     // How many items: the first count whose cumulated probability passes the table's next value
     const u32 at = g_zd_RandomTable.cursor++ & 0x7FF;
     const f32 draw = g_zd_RandomTable.values[at];
     const i32 n = i32(nbMaxItemsByZombie_) * count + 1;
     i32 items = 0;
     f32 acc = 0;
+
     for (;;) {
         acc = acc + (size_t(items) < probas.size() ? probas[size_t(items)] : 0.0f);
         if (!(acc <= draw)) break;
         items++;
         if (n <= items) return;
     }
+
     if (items < 1) return;
+
     // The categories' draws: each a category by its probability; a category with a maximum that's
     // reached dropped out and the rest normalised again
     std::vector<f32> categories(need.categories.begin(), need.categories.end());
@@ -336,6 +359,7 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
     if (!(0.0f < sum)) return;
     normalise(categories, sum);
     f32 left = 1.0f;
+
     for (i32 k = 0; k < items; k++) {
         const f32 r = g_zd_RandomTable.next();
         f32 cum = 0;
@@ -352,10 +376,12 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
                         left = 1.0f;
                     }
                 }
+
                 break;
             }
         }
     }
+
     // Each category's items: a type by the weights (the guns' ammunition favoured, the unseen
     // types out); an ammunition's quantity from m_AmmoQuantity_Curve at the next value (in percent
     // of the type's m_Pickable_CapacityMax, at least 1), another's its m_Quantity
@@ -378,19 +404,24 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
                     if (u32(type - 0x65) < 10 && ammoQuantityCurve_) {
                         const u32 second = g_zd_RandomTable.cursor;
                         g_zd_RandomTable.cursor = first + 2;
-                        const f32 v = g_AIFunctionTable->MTH_FloatCurve(ammoQuantityCurve_, g_zd_RandomTable.values[second & 0x7FF]);
+                        const f32 v = g_AIFunctionTable->MTH_FloatCurve(ammoQuantityCurve_,
+                                                                        g_zd_RandomTable.values[second & 0x7FF]);
                         const i32 cap = capacityMax(type);  // 0x102CB3E0
+
                         quantity = i32(f32(u32(cap)) * v * 0.01f) & 0xFF;
                         if (quantity == 0) quantity = 1;
                     }
+
                     drops.push_back({type, quantity});
                     break;
                 }
             }
         }
     }
+
     if (drops.empty()) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The special zombies first, one drop each in their order
     i32 given = 0;
     for (size_t z = 0; z < special_.size() && given < i32(drops.size()); z++) {
@@ -402,6 +433,7 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
         (void)loot->itemTotal();                                             // vt+0x5C
         given++;
     }
+
     // Then a list at random (both: the table's next value below 0.5 the special ones), an entry of it
     // by the generator: its loot takes the next drop and leaves the list at m_NbMaxItemsbyZombie items;
     // an entry that's gone leaves it (more than 20 such misses end the dealing)
@@ -417,22 +449,26 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
             list = &ordinary_;
             if (g_zd_RandomTable.next() < 0.5f) list = &special_;
         }
+
         const i32 size = i32(list->size());
         const i32 pick = i32(g_zd_Random.step()) % std::abs(size);
         zd_OBJ* o = ai.SCR_ObjRefResolve((*list)[size_t(pick)]);
         AI_InteractiveObjectCallback* loot = zombieLoot(o);
         bool remove = true, dealt = false;
+
         if (loot) {
             loot->add(drops[size_t(given)].first, drops[size_t(given)].second);  // vt+0x54
             dropLog(3, o, drops[size_t(given)].first, drops[size_t(given)].second);
             dealt = true;
             remove = nbMaxItemsByZombie_ <= u32(loot->itemTotal());              // vt+0x5C
         }
+
         if (remove) {
             // The first entry equal to the picked one out
             const auto it = std::find(list->begin(), list->end(), (*list)[size_t(pick)]);
             list->erase(it);
         }
+
         if (dealt)
             given++;
         else

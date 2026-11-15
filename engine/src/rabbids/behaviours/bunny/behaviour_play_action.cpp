@@ -35,6 +35,7 @@ void zd_BehaviourPlayAction::enter(bool) {
     if (action_ == -1) {
         if (generic_ != -1 && p) {
             p->stopAction(p->actions().action());  // 0x1025BFC0
+
             // 0x1000EC20 -> 0x1025BF90
             p->playGenericAction(generic_, b1_, b2_, 0);
             kitAction_ = p->actions().kitAction();
@@ -44,6 +45,7 @@ void zd_BehaviourPlayAction::enter(bool) {
         p->playAction(action_, b1_, b2_, 0);
         kitAction_ = p->actions().kitAction();
     }
+
     if (soundItem_ != -1 && p) p->playSound(soundItem_, p->ownSounds(), -1, -1, 0);  // 0x10274E90
 }
 
@@ -52,6 +54,7 @@ i32 zd_BehaviourPlayAction::update(f32, bool abort) {
     if (abort) return kAborted;
     if (action_ == -1 && genericEnded(generic_)) return kDone;
     if (actionEnded(action_) && generic_ == -1) return kDone;
+
     return kRunning;
 }
 

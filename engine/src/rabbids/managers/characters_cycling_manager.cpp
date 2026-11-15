@@ -50,9 +50,10 @@ CharactersCyclingManager::CharactersCyclingManager(const reflx::View& manager) {
 
 u32 CharactersCyclingManager::soundBankWog(i32 kind, i32 voice) const {
     // 0x102BD260
-    const std::vector<u32>* list = (kind == 3 || kind == 1) ? &maleSoundBankWogs_
+    const std::vector<u32>* list = (kind == 3 || kind == 1)   ? &maleSoundBankWogs_
                                    : (kind == 4 || kind == 2) ? &femaleSoundBankWogs_
                                                               : nullptr;
+
     if (!list || voice < 0 || size_t(voice) >= list->size()) return 0;  // DAT_10397C98
     return (*list)[size_t(voice)];
 }
@@ -91,16 +92,22 @@ void CharactersCyclingManager::enumObjectManagerAdd(EnumObjectManager* m) {
     // 0x102BC8B0
     if (!m) return;
     switch (m->type()) {
-        case 1: outfits_.emplace(m->id(), m); break;  // (an id already there keeps its manager)
-        case 4: heads_ = m; break;
-        case 2: accessories_ = m; break;
-        default: break;
+        case 1:
+            outfits_.emplace(m->id(), m);
+            break;  // (an id already there keeps its manager)
+        case 4:
+            heads_ = m;
+            break;
+        case 2:
+            accessories_ = m;
+            break;
+        default:
+            break;
     }
 }
 
 void CharactersCyclingManager::enumObjectManagerRemove(EnumObjectManager* m) {
-    for (auto it = outfits_.begin(); it != outfits_.end();)
-        it = it->second == m ? outfits_.erase(it) : std::next(it);
+    for (auto it = outfits_.begin(); it != outfits_.end();) it = it->second == m ? outfits_.erase(it) : std::next(it);
     if (heads_ == m) heads_ = nullptr;
     if (accessories_ == m) accessories_ = nullptr;
 }
@@ -119,33 +126,60 @@ i32 CharactersCyclingManager::listPick(i32 type, i32 list) const {
 i32 CharactersCyclingManager::familyManagerId(i32 family) {
     // 0x102BCEA0
     switch (family) {
-        case 0: return 3;
-        case 1: return 4;
-        case 2: return 5;
-        case 3: return 2;
-        case 4: return 6;
-        case 5: return 1;
-        case 10: return 10;
-        case 0xB: return 9;
-        case 0xC: return 0xB;
-        case 0xD: return 8;
-        case 0x16: return 0x44;
-        case 0x17: return 0x46;
-        case 0x18: return 7;
-        case 0x19: return 0x45;
-        case 0x1A: return 0x12;
-        case 0x1B: return 0x10;
-        case 0x1C: return 0x11;
-        case 0x1D: return 0x13;
-        case 0x1E: return 0x14;
-        case 0x1F: return 0x15;
-        case 0x20: return 0x37;
-        case 0x21: return 0x36;
-        case 0x22: return 0x38;
-        case 0x23: return 0x43;
-        case 0x24: return 0x41;
-        case 0x25: return 0x42;
-        default: return 0;
+        case 0:
+            return 3;
+        case 1:
+            return 4;
+        case 2:
+            return 5;
+        case 3:
+            return 2;
+        case 4:
+            return 6;
+        case 5:
+            return 1;
+        case 10:
+            return 10;
+        case 0xB:
+            return 9;
+        case 0xC:
+            return 0xB;
+        case 0xD:
+            return 8;
+        case 0x16:
+            return 0x44;
+        case 0x17:
+            return 0x46;
+        case 0x18:
+            return 7;
+        case 0x19:
+            return 0x45;
+        case 0x1A:
+            return 0x12;
+        case 0x1B:
+            return 0x10;
+        case 0x1C:
+            return 0x11;
+        case 0x1D:
+            return 0x13;
+        case 0x1E:
+            return 0x14;
+        case 0x1F:
+            return 0x15;
+        case 0x20:
+            return 0x37;
+        case 0x21:
+            return 0x36;
+        case 0x22:
+            return 0x38;
+        case 0x23:
+            return 0x43;
+        case 0x24:
+            return 0x41;
+        case 0x25:
+            return 0x42;
+        default:
+            return 0;
     }
 }
 
@@ -164,6 +198,7 @@ zd_OBJ* CharactersCyclingManager::zombieMake(zd_OBJ* actorTemplate, const std::v
         shapes->picksMake(shape, variant, head, 0, 0, 0);  // 0x1027B110(param_4, param_5, param_6, 0, 0, 0)
         shapes->zd_PuppetSetup(nullptr, body, 0, true);   // 0x10278FD0(0, body, 0, 1)
     }
+
     return actorObject;
 }
 
@@ -175,7 +210,7 @@ zd_OBJ* CharactersCyclingManager::outfitTemplate(i32 key, i32 outfit) const {
 }
 
 zd_OBJ* CharactersCyclingManager::playerZombieMake(zd_OBJ* actorTemplate, i32 family, i32 outfit,
-                                                     const Shape_Manager::SpawnData& look, bool infected) {
+                                                   const Shape_Manager::SpawnData& look, bool infected) {
     // 0x102DB3C0 first checks the selected name's m_ZombieKey. The shipped Mng_Player entries
     // have zero keys, so 0x102BD420 selects from the character kit's outfit manager at
     // family + mode (mode 3 for the infected former survivor, 2 for the uninfected fake).
@@ -194,9 +229,11 @@ zd_OBJ* CharactersCyclingManager::playerZombieMake(zd_OBJ* actorTemplate, i32 fa
         if (actorObject) g_AIFunctionTable->OBJ_DestroyRequest(actorObject);
         return nullptr;
     }
+
     if (Puppet* puppet = instanceOf<Puppet>(body)) actor->puppetSet(puppet);
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {
         shapes->familyManagerSet(family);  // 0x102BD4A0, Shape_Manager +0xB4
+
         // 0x102BD4A0: 0x1026E7C0's ECX is the saved CharacterDNA (EBX at
         // 0x102BD542), which copies its entire m_SpawnData. The family word
         // goes into Shape_Manager +0xB4; the infected mode changes the outfit
@@ -204,6 +241,7 @@ zd_OBJ* CharactersCyclingManager::playerZombieMake(zd_OBJ* actorTemplate, i32 fa
         shapes->spawnDataSet(look);
         shapes->zd_PuppetSetup(nullptr, body, infected ? 0 : 2, false);  // 0x10278FD0(0, body, kind, 0)
     }
+
     if (AIManager::instance() && instanceOf<BunnyPuppet>(body))
         voiceMerge(body, fixed, outfit != 2 || family == 0x1B, false);  // 0x102BD4A0
     return actorObject;
@@ -213,6 +251,7 @@ zd_OBJ* CharactersCyclingManager::specialMake(zd_OBJ* actorTemplate, i32 special
     // 0x102BCC80
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (special == -1) return nullptr;
+
     // 0x102BD340: the first entry of that family, its puppet's object when it's loaded
     zd_OBJ* tmpl = nullptr;
     for (const auto& [family, key] : specials_)
@@ -230,23 +269,27 @@ zd_OBJ* CharactersCyclingManager::specialMake(zd_OBJ* actorTemplate, i32 special
         ai.OBJ_DestroyRequest(body);
         return nullptr;
     }
+
     Actor* actor = instanceOf<Actor>(actorObject);  // 0x10090330
     if (!actor) {
         ai.OBJ_DestroyRequest(body);
         ai.OBJ_DestroyRequest(actorObject);
         return nullptr;
     }
+
     if (Puppet* puppet = instanceOf<Puppet>(body)) actor->puppetSet(puppet);  // 0x1025C7C0
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {             // 0x100717C0
         shapes->familyManagerSet(familyManagerId(special));                    // +0xB4 = 0x102BCEA0
         shapes->picksMake(-1, -1, 0, 0, 0, 0);                                 // 0x1027B110
         shapes->zd_PuppetSetup(nullptr, body, 0, true);                        // 0x10278FD0(0, body, 0, 1)
     }
+
     // The voice (with the AI manager, DAT_1038D7B4): a rabbids::BunnyPuppet (0x1002DCE0) without a
     // sound kit of ID 0 of its own (OBJ_MDFGetByID(body, 0x16, 0)) gets the male round's, or the
     // armored banks' for 22 (0x102BD720(puppet, fixed part, 1, special == 0x16))
     if (AIManager::instance() && instanceOf<BunnyPuppet>(body) && !ai.OBJ_MDFGetByID(body, kSoundKit, 0))
         voiceMerge(body, fixedPart, true, special == 0x16);
+
     return actorObject;
 }
 
@@ -255,6 +298,7 @@ zd_OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i3
     const i32 n = i32(familySet.size());
     if (n < 1) return nullptr;
     const i32 family = familySet[size_t(i32(g_zd_Random.step()) % n)];
+
     // 0x102BD3A0: the outfit manager of the family, then the outfit by its id or by weight
     auto it = outfits_.find(familyManagerId(family));
     if (it == outfits_.end()) {
@@ -262,6 +306,7 @@ zd_OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i3
                  familyManagerId(family));
         return nullptr;
     }
+
     i32 id = outfit;
     zd_OBJ* tmpl = outfit != 0 ? it->second->objectById(outfit) : it->second->pick(&id);
     if (!tmpl) return nullptr;
@@ -272,9 +317,12 @@ zd_OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i3
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {
         shapes->familySet(familyManagerId(family), id);  // +0xB4, +0xB8
     }
+
     // The voice, for a rabbids::BunnyPuppet (0x1002DCE0, hash 0xC69212B6): male unless the outfit is
     // 2 (the female one) of a family other than 0x1B (the BeefEaters, whose 2 is "Blue")
-    if (AIManager::instance() && instanceOf<BunnyPuppet>(body)) voiceMerge(body, fixedPart, id != 2 || family == 0x1B, false);
+    if (AIManager::instance() && instanceOf<BunnyPuppet>(body))
+        voiceMerge(body, fixedPart, id != 2 || family == 0x1B, false);
+
     return body;
 }
 
@@ -316,10 +364,12 @@ void CharactersCyclingManager::voiceMerge(zd_OBJ* body, zd_OBJ* fixedPart, bool 
         femaleVoice_ = (femaleVoice_ + 1) % i32(femaleSoundBanks_.size());
         found = true;
     }
+
     if (found) {
         zd_OBJ* bankObject = bank ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr;
         g_AIFunctionTable->OBJ_MdfMergeById(body, bankObject, kSoundKit, 0);
     }
+
     body->zd_MdfCopy(fixedPart, kSoundKit, 1, 0x10);  // vt+0xA0
 }
 
@@ -345,6 +395,7 @@ zd_OBJ* CharactersCyclingManager::puppetMake(zd_OBJ* survivor, i32 kind) const {
         p->zd_MdfCopy(soundBankObject_->object, kSoundKit, 0, 0xD);
         p->zd_MdfCopy(soundBankObject_->object, kSoundKit, 1, 0xE);
     }
+
     g_AIFunctionTable->OBJ_ControlOldPosSet(p, 1);  // (0x102BC930's own call: the old transform kept)
     p->zd_Reinit();
     return p;

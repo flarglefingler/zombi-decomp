@@ -31,12 +31,15 @@ TriangleFace triangleFace(const V4 tri[3], V4 ref) {
     const V4 raw2 = raw * raw;
     const V4 normal = (one / sqrt4(raw2.zzzz() + (raw2.xxxx() + raw2.yyyy()))) * raw;
     TriangleFace f;
+
     for (u32 i = 0; i < 3; i++) {
         const V4 s = cross4(e[i], normal);
         const V4 s2 = s * s;
         const V4 n = s * (one / sqrt4(s2.zzzz() + (s2.xxxx() + s2.yyyy())));
+
         f.sides[i] = {n.x, n.y, n.z, sumXYZ(n * tri[i])};
     }
+
     const V4 t = normal * rel0;
     const V4 faceN = 0.0f < sumXYZ(t) ? -normal : normal;
     f.face = {faceN.x, faceN.y, faceN.z, sumXYZ(tri[0] * faceN)};
@@ -63,6 +66,7 @@ void contactsCapsuleTriangle(const V4 tri[3], V4 p0, V4 p1, f32 radius, const Ca
     const gjk::TriangleSide a{{tri[0], tri[1], tri[2]}};
     const gjk::SegmentSide b{p0, p1};
     Contact c;
+
     if (roundContact(gjk::distance(a, b, 16), 0.0f, radius, c)) out.push_back(c);
 }
 
@@ -75,6 +79,7 @@ void contactsBoxTriangle(const V4 tri[3], const BoxCast& box, const CastMotion& 
     const gjk::TriangleSide a{{tri[0], tri[1], tri[2]}};
     const gjk::BoxSide b{Frame{box.x, box.y, box.z, box.centre}, box.halfExtents};
     Contact c;
+
     if (roundContact(gjk::distance(a, b, 16), 0.0f, 0.0f, c)) out.push_back(c);
 }
 
@@ -86,14 +91,17 @@ void eachTriangle(const ShapeMesh& mesh, const CastMotion& motion, std::vector<C
     const MeshData& data = *mesh.data;
     const V4 scale{mesh.scale.x, mesh.scale.y, mesh.scale.z, 0.0f};
     bool done = false;
+
     sweptCandidates(mesh, motion.boxCentre, motion.dir.xyz(), motion.length, motion.halfExtent, [&](u32 k) {
         if (done) return;
+
         // A mesh with a material per triangle: the triangle's own material meets the cast shape's
         // (0x8C1C50: its group and rules against the record's +0x30 / +0x38), else it is skipped
         if (motion.castMaterial && !mesh.triangleMaterial.empty()) {
             const Material* m = mesh.materialOf(k);
             if (!materialsMeet(*motion.castMaterial, m ? *m : Material::defaultMaterial())) return;
         }
+
         const auto& t = data.triangles()[k];
         V4 tri[3];
         for (u32 i = 0; i < 3; i++) tri[i] = V4::from(data.points()[t[i]]) * scale;
@@ -103,6 +111,7 @@ void eachTriangle(const ShapeMesh& mesh, const CastMotion& motion, std::vector<C
             out[i].featureId = 0;
             out[i].key = u32(k) << 16 | data.patch(k);
         }
+
         if (out.size() == motion.maxHits) done = true;
     });
 }

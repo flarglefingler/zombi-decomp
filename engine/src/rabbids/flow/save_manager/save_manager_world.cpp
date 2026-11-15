@@ -73,6 +73,7 @@ std::optional<SaveManager::DoorRecord> SaveManager::doorRead(u32 key) const {
                      fallback ? " (the game flow's map is 0: the resume map's)" : "",
                      elsewhere.empty() ? "" : "; a record in", elsewhere.c_str());
     }
+
     return std::nullopt;
 }
 

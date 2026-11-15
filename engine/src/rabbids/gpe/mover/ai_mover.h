@@ -23,15 +23,20 @@ public:
 
     void zd_Init() override;
     void zd_Update(f32 dt) override;
+
     // Exec_Move (0x101482A0): +0x247 = move; a start prepares every object again (0x10148B90)
     void moveSet(bool move);
+
     // Test_IsOver (0x10148E00)
     bool over() const;
+
     // Test_IsMoving (0x10148D70): a move has been made (+0x248) and isn't over
     bool isMoving() const;
+
     // Test_IsAtHalfCycle (0x10148D50): the last object's flag m_IsAtHalfCycle (+0xCC), set when one of
     // its legs ended and cleared when the next update has taken the end (0x10148E80)
     bool atHalfCycle() const { return items_.back().reached; }
+
     // Exec_HideObjectMover (0x10148200): every object's render switch (OBJ_ControlRenderSet) set to `hide`
     // as the parameter's byte stands (the DLL passes it unchanged)
     void hideObjectMover(bool hide);
@@ -55,6 +60,7 @@ private:
         bool returning = false;       // +0xCD m_MoveBack: the translation's leg back (the return speed)
         f32 wait = 0;                 // [0x34] m_Timer_OnPoint
         bool atPointA = true;         // [0x35] m_IsPointA
+
         // [0x10]/[0x20]: the translation's ends (the matrices' translation rows, swapped at each leg)
         core::Vec3 start{}, end{};
     };
@@ -68,8 +74,10 @@ private:
     void updateRotation(MovingObject& item, zd_OBJ& target, f32 dt);     // 0x101491B0
     void updateReach(MovingObject& item, zd_OBJ& target, f32 dt);        // 0x10148FE0
     void playPointSound(bool atPointA, zd_OBJ* target);      // 0x10148C80
+
     // The last object's counter that Test_IsOver / Test_IsMoving read (0x10148E00, 0x10148D70)
     i32 lastLegs() const;
+
     // ZD_MOVER_TRACE: a line per event of the mover whose object's name contains the text
     void trace(const char* event, const MovingObject* item = nullptr) const;
 

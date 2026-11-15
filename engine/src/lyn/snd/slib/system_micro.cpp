@@ -25,6 +25,7 @@ bool System::microAngle(const SoundSet& set, core::Vec3 source, Millibel& level,
     if (!result.applied) return false;
     level = result.levels.empty() ? 0 : result.levels.front().level;
     cutoff = result.cutoff;
+
     return true;
 }
 

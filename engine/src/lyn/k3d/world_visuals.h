@@ -11,8 +11,7 @@ namespace k3d {
 // zombies' heads and accessories are not in the scene, and their visuals are made the first
 // time one shows (a frame of 17 to 28 ms each: docs/performance_report.md, F13). The renderer prepares
 // these while the level loads (Scene::kitVisuals).
-std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32>& worldKeys,
-                              bool withOutfits = false);
+std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32>& worldKeys, bool withOutfits = false);
 
 // The visuals of a level state's zombie kit (wor::zombieKitWorlds), by worldVisuals: the heads and the
 // accessories. Not the outfits' body parts, which the puppets' tables (.tbl, .grp) name, unless

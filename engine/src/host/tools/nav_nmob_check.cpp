@@ -16,10 +16,10 @@ int nmobCheck() {
     state.reset(frame);
     auto expect = [&](f32 time, bool wanted) {
         const bool actual = state.take(frame, time, tuning);
-        if (actual != wanted)
-            std::fprintf(stderr, "NMOB at %.3f: placement %d, expected %d\n", time, actual, wanted);
+        if (actual != wanted) std::fprintf(stderr, "NMOB at %.3f: placement %d, expected %d\n", time, actual, wanted);
         return actual == wanted;
     };
+
     frame.at(0, 3) = 1;
     if (!expect(0.125f, false)) return 1;
     frame.at(0, 3) = 0.5f;
@@ -42,6 +42,7 @@ int nmobCheck() {
     frame.at(2, 3) = 2;
     if (!expect(0.125f, false) || !expect(0.25f, true)) return 1;
     std::puts("ok  NMOB checks basis changes too; reinit resets both clocks");
+
     return 0;
 }
 

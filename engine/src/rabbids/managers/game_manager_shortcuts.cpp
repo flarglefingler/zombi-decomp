@@ -53,6 +53,7 @@ const GameManager::zd_ShortcutItem* GameManager::shortcutOfMap(i32 mapId) const 
     if (mapId == 0) return nullptr;
     for (const zd_ShortcutItem& item : shortcuts_)
         if (item.targetMapId == mapId) return &item;
+
     return nullptr;
 }
 
@@ -69,6 +70,7 @@ void GameManager::shortcutDiscover(i32 shortcutId) {
     if (APPMacroMap* map = macroMap()) map->sewersSet(item->targetMapId, true);  // 0x102159D0
     item->discovered = true;
     recordToSave(*this);
+
     // Each active player (0x102DBCF0 over the four slots, set) gets the score's event 3
     // (0x10024280, 0x102A80E0)
     if (ScoreManager* score = ScoreManager::instance())
@@ -93,6 +95,7 @@ void GameManager::shortcutLock(i32 shortcutId) {
         item->discovered = false;
         recordToSave(*this);
     }
+
     shortcutsCount();
 }
 
@@ -111,6 +114,7 @@ std::vector<i32> GameManager::shortcutsRecord() const {
     std::vector<i32> ids;
     for (const zd_ShortcutItem& item : shortcuts_)
         if (item.discovered) ids.push_back(item.shortcutId);
+
     return ids;
 }
 
@@ -121,6 +125,7 @@ void GameManager::shortcutsCount() {
         if (2 <= n) break;
         n += item.discovered ? 1 : 0;
     }
+
     twoDiscovered_ = 1 < n;
 }
 

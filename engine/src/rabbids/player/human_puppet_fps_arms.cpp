@@ -42,6 +42,7 @@ f32 HumanPuppetFPS::weaponIkCoef(bool strafe, f32 value) const {
     if (!weapon_ || !actor_) return value;
     const PlayableActor* pa = dynamic_cast<const PlayableActor*>(actor_);
     const bool aiming = pa && pa->aiming();
+
     return (strafe ? weapon_->ikStrafeCoef(aiming) : weapon_->ikRotationCoef(aiming)) * value;
 }
 
@@ -56,6 +57,7 @@ void HumanPuppetFPS::strafeTilt(f32 dt, core::Mat4& spine) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const core::Vec3 v = steering_.measuredVelocity();
     core::Vec3 local;
+
     ai.OBJ_VecGlobalToLocal(object, &v, &local);
     f32 k = straffBlend_ * dt;
     if (k < 0.0f) k = 0.0f;
@@ -78,6 +80,7 @@ bool HumanPuppetFPS::armsOffset(f32 dt, core::Vec3& arms) {
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     bool force = false;
+
     // The strafe's offset along the object's X: clamp(+0x720 / m_IK_Straff_MaxSpeed) ×
     // m_IK_Straff_MaxOffset × the weapon's strafe coefficient
     if (strafe_ != 0.0f) {
@@ -86,8 +89,10 @@ bool HumanPuppetFPS::armsOffset(f32 dt, core::Vec3& arms) {
         arms = {x.x * f + arms.x, x.y * f + arms.y, x.z * f + arms.z};
         force = true;
     }
+
     // The crouch's camera curves, and its clock (human_puppet_fps_crouch.cpp)
     crouchClock(dt, arms);
+
     // The landing's camera curve × the landing's coefficient along world Z (DAT_1035C0E8), and the
     // landing's clock (TIME_GetDT): past the hips curve's last x, both −1
     if (0.0f <= landT_) {
@@ -96,6 +101,7 @@ bool HumanPuppetFPS::armsOffset(f32 dt, core::Vec3& arms) {
         landT_ = ai.TIME_GetDT() + landT_;
         if (ai.MTH_FloatCurveMaxXGet(landingHips_) < landT_) landT_ = landCoef_ = -1.0f;
     }
+
     // The turns' lag: +0x718 toward the yaw speed (+0x268) at m_IK_Rotation_Blend·dt (at most 1),
     // along the object's X × clamp(it / m_IK_Rotation_MaxSpeed) × m_IK_Rotation_MaxOffset × the
     // weapon's rotation coefficient
@@ -109,6 +115,7 @@ bool HumanPuppetFPS::armsOffset(f32 dt, core::Vec3& arms) {
         const f32 f = clampUnit(lagYaw_ / rotationMaxSpeed_) * reach;
         arms = {f * x.x + arms.x, x.y * f + arms.y, x.z * f + arms.z};
     }
+
     // The free look's angles (+0x73C toward the yaw from the look to the sight, +0x6C0, and +0x740
     // toward the pitch, +0x6A0) in the view mode 1 (a ladder's), with the pitch's lag 0; in the
     // others both back toward 0 and the pitch's lag (+0x71C) toward −the pitch speed (+0x26C), along
@@ -125,6 +132,7 @@ bool HumanPuppetFPS::armsOffset(f32 dt, core::Vec3& arms) {
         const f32 f = clampUnit(lagPitch_ / rotationMaxSpeed_) * reach;
         arms = {f * z.x + arms.x, z.y * f + arms.y, z.z * f + arms.z};
     }
+
     // The jump's camera curve along world Z at +0x724, which starts (0) the first time the puppet is
     // in the air (vt+0x180, 0x1007A570) and plays to its last x; no other writer of +0x724 is known,
     // so it plays once
@@ -134,6 +142,7 @@ bool HumanPuppetFPS::armsOffset(f32 dt, core::Vec3& arms) {
         arms = {f * 0.0f + arms.x, f * 0.0f + arms.y, f * 1.0f + arms.z};
         jumpT_ = dt + jumpT_;
     }
+
     return force;
 }
 

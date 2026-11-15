@@ -25,12 +25,14 @@ BoxFace boxFace(V4 p, V4 he) {
                   0.0f < a.w ? a.w : kFloatMax};
     const bool yBelowX = q.y < q.x, zBelowX = q.z < q.x, zBelowY = q.z < q.y;
     u32 axis;
+
     if (yBelowX)
         axis = zBelowY ? 2 : 1;
     else
         axis = zBelowX ? 2 : 0;
     BoxFace f;
     const V4 unit = kDirections[axis * 2];
+
     // the sign: each lane, by 0 < p·axis, the axis or its negation
     const V4 pa = p * unit;
     f.normal = {0.0f < pa.x ? unit.x : -unit.x, 0.0f < pa.y ? unit.y : -unit.y, 0.0f < pa.z ? unit.z : -unit.z,
@@ -41,6 +43,7 @@ BoxFace boxFace(V4 p, V4 he) {
         const V4 w = (he * dir) * dir;
         f.sides[f.count++] = {dir.x, dir.y, dir.z, w.hsumYXZ()};
     }
+
     return f;
 }
 
@@ -63,6 +66,7 @@ void sphereAgainstFace(const CastMotion& motion, V4 centre, const V4* sides, u32
         const V4 s = dot4(sides[i].masked(), hit) - V4::splat(sides[i].w);
         if (0.0f < s.x) return;
     }
+
     Contact c;
     c.normal = v.xyz();
     c.separation = t.x - radius;
@@ -79,10 +83,12 @@ bool segmentAgainstFace(const CastMotion& motion, V4 p0, V4 p1, const V4* sides,
     V4 bufA[2] = {p0, p1}, bufB[2];
     V4 *cur = bufA, *next = bufB;
     u32 n = 2;
+
     for (u32 i = 0; i < count; i++) {
         const V4 pl = sides[i];
         const V4 nn = pl.masked();
         const V4 d = V4::splat(pl.w);
+
         if (n == 1) {
             const V4 s = dot4(nn, cur[0].masked()) - d;
             if (0.0f < s.x) {
@@ -95,6 +101,7 @@ bool segmentAgainstFace(const CastMotion& motion, V4 p0, V4 p1, const V4* sides,
             const V4 m0 = cur[0].masked(), m1 = cur[1].masked();
             const f32 a = (dot4(nn, m0) - d).x, b = (dot4(nn, m1) - d).x;
             u32 kept = 0;
+
             if (a <= 0.0f) next[kept++] = cur[0];
             if (b <= 0.0f) next[kept++] = cur[1];
             if (b * a < 0.0f) {
@@ -104,17 +111,22 @@ bool segmentAgainstFace(const CastMotion& motion, V4 p0, V4 p1, const V4* sides,
                 x.w = 0.0f < a ? cur[0].w : cur[1].w;
                 next[kept++] = x;
             }
+
             n = kept;
         }
+
         std::swap(cur, next);
     }
+
     if (n != 2) return false;
+
     // 0x8E0DA0: a contact for each end above the face plane by more than the radius
     const V4 fn = face.masked();
     const V4 nn = -fn;
     const V4 d = V4::splat(face.w);
     const V4 r = V4::splat(radius);
     bool added = false;
+
     for (u32 k = 0; k < 2; k++) {
         const V4 pk = cur[k].masked();
         const V4 s = dot4(pk, fn) - d;
@@ -130,6 +142,7 @@ bool segmentAgainstFace(const CastMotion& motion, V4 p0, V4 p1, const V4* sides,
         added = true;
         if (out.size() == motion.maxHits) break;
     }
+
     return added;
 }
 

@@ -50,8 +50,10 @@ struct EdgeRec {
 
     // 0xB3FDF0
     void init(EdgeNode* n, i32 tolerance);
+
     // 0xB40120: the position at row y0 (16.16): where the walker stands, and the x to add to reach y0
     bool at(i32 y0, i32 y1, i32& outX, i32& outY, i32& frac);
+
     // 0xB3FF70: the next point at or before y1 and the step to it
     bool next(i32 y1, i32& outX, i32& outY, i32& stepX, i32& stepY);
 };
@@ -73,6 +75,7 @@ struct ActiveEdge {
 
     // 0xB40300: the edge as it stands at `row`
     void start(const EdgeNode& n, i32 row);
+
     // 0xB40480: a curve walked until its y reaches `rowRaw`
     void advanceTo(i32 rowRaw);
 };

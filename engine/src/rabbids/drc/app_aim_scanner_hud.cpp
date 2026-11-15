@@ -34,10 +34,15 @@ zd_HudDrc* hudPart() {
 // 0x101D5ED0: a scanner type's line icon (0x24 for 0x49, 0x2B for 0x4C, 0x2E for the destructibles)
 i32 entityLineIcon(i32 type) {
     switch (type) {
-        case 0x49: return 0x24;
-        case 0x4C: return 0x2B;
-        case 0x50: case 0x51: return 0x2E;
-        default: return 2;
+        case 0x49:
+            return 0x24;
+        case 0x4C:
+            return 0x2B;
+        case 0x50:
+        case 0x51:
+            return 0x2E;
+        default:
+            return 2;
     }
 }
 
@@ -54,50 +59,132 @@ i32 APPAim::itemIcon(i32 item) {
     if (item < 0x12E) {
         if (item == 0x12D) return 0x1B;
         switch (item) {
-            case 1: case 0xE: case 0x65: return 3;
-            case 2: case 0xF: case 0x10: case 0x66: return 0xB;
-            case 4: case 0x68: return 6;
-            case 6: return 0x2C;
-            case 10: case 0x6E: return 0x1B;
-            case 0xB: case 0xC: case 0x6A: return 0xD;
-            case 0xD: case 0x6C: return 0x21;
-            case 0x11: case 0x12: case 0x6D: return 5;
-            case 0x13: case 0x14: case 0x6B: return 4;
-            case 0x15: return 0x5E;
-            case 0x16: return 0x5D;
-            case 0x51: return 8;
-            case 0x52: return 10;
-            case 0x55: return 0xC;
-            case 0xC9: case 0xCA: case 0xCB: return 9;
-            case 0xCC: case 0xCD: case 0xCE: case 0xCF: case 0xD0: return 7;
-            case 0xD3: case 0xD4: case 0xD5: return 0x2E;
-            default: return 2;
+            case 1:
+            case 0xE:
+            case 0x65:
+                return 3;
+            case 2:
+            case 0xF:
+            case 0x10:
+            case 0x66:
+                return 0xB;
+            case 4:
+            case 0x68:
+                return 6;
+            case 6:
+                return 0x2C;
+            case 10:
+            case 0x6E:
+                return 0x1B;
+            case 0xB:
+            case 0xC:
+            case 0x6A:
+                return 0xD;
+            case 0xD:
+            case 0x6C:
+                return 0x21;
+            case 0x11:
+            case 0x12:
+            case 0x6D:
+                return 5;
+            case 0x13:
+            case 0x14:
+            case 0x6B:
+                return 4;
+            case 0x15:
+                return 0x5E;
+            case 0x16:
+                return 0x5D;
+            case 0x51:
+                return 8;
+            case 0x52:
+                return 10;
+            case 0x55:
+                return 0xC;
+            case 0xC9:
+            case 0xCA:
+            case 0xCB:
+                return 9;
+            case 0xCC:
+            case 0xCD:
+            case 0xCE:
+            case 0xCF:
+            case 0xD0:
+                return 7;
+            case 0xD3:
+            case 0xD4:
+            case 0xD5:
+                return 0x2E;
+            default:
+                return 2;
         }
     }
+
     if (0x266 < item) return 2;
     if (0x259 <= item) return 0x22;
     switch (item) {
-        case 0x12E: return 0xE;
-        case 0x12F: return 0x1A;
-        case 0x1C3: case 0x1C4: case 0x1C5: case 0x1C6: case 0x1C7: case 0x1C8: return 0x20;
-        case 0x1F8: return 0x18;
-        case 0x1F9: case 0x1FC: return 0x11;
-        case 0x1FA: case 0x202: case 0x20B: case 0x20C: case 0x20D: case 0x20E: return 0xF;
-        case 0x1FB: return 0x12;
-        case 0x1FD: case 0x1FE: return 0x13;
-        case 0x1FF: return 0x1E;
-        case 0x200: return 0x14;
-        case 0x201: return 0x15;
-        case 0x203: case 0x205: case 0x20A: case 0x211: case 0x212: return 0x27;
-        case 0x204: return 0x1C;
-        case 0x207: return 0x1D;
-        case 0x208: case 0x209: return 0x1F;
-        case 0x20F: case 0x210: return 0x22;
-        case 0x213: return 0x23;
-        case 0x214: case 0x215: case 0x216: return 0x25;
-        case 0x217: return 0x26;
-        case 0x218: return 0x28;
-        default: return 2;
+        case 0x12E:
+            return 0xE;
+        case 0x12F:
+            return 0x1A;
+        case 0x1C3:
+        case 0x1C4:
+        case 0x1C5:
+        case 0x1C6:
+        case 0x1C7:
+        case 0x1C8:
+            return 0x20;
+        case 0x1F8:
+            return 0x18;
+        case 0x1F9:
+        case 0x1FC:
+            return 0x11;
+        case 0x1FA:
+        case 0x202:
+        case 0x20B:
+        case 0x20C:
+        case 0x20D:
+        case 0x20E:
+            return 0xF;
+        case 0x1FB:
+            return 0x12;
+        case 0x1FD:
+        case 0x1FE:
+            return 0x13;
+        case 0x1FF:
+            return 0x1E;
+        case 0x200:
+            return 0x14;
+        case 0x201:
+            return 0x15;
+        case 0x203:
+        case 0x205:
+        case 0x20A:
+        case 0x211:
+        case 0x212:
+            return 0x27;
+        case 0x204:
+            return 0x1C;
+        case 0x207:
+            return 0x1D;
+        case 0x208:
+        case 0x209:
+            return 0x1F;
+        case 0x20F:
+        case 0x210:
+            return 0x22;
+        case 0x213:
+            return 0x23;
+        case 0x214:
+        case 0x215:
+        case 0x216:
+            return 0x25;
+        case 0x217:
+            return 0x26;
+        case 0x218:
+            return 0x28;
+        default:
+            return 2;
     }
 }
 
@@ -109,6 +196,7 @@ bool APPAim::matchupItem(i32 type, i32* item) const {
             *item = m.inventoryItemType;
             return true;
         }
+
     return false;
 }
 
@@ -122,6 +210,7 @@ bool APPAim::blockerHelp(i32 type, i32* unblocker, i32* helpRank) const {
             *helpRank = b.helpRank;
             return true;
         }
+
     return false;
 }
 
@@ -132,6 +221,7 @@ void APPAim::textsLoad() {
         for (i32 i = 0; i < 0x2F; i++) texts_.push_back(text(1, i));
         scannerInitSent_ = false;
     }
+
     if (!scannerInitSent_ && player_ && hudPart()) {
         zd_HudDrc::scannerInit(texts_[14], texts_[15], texts_[16], texts_[17]);
         scannerInitSent_ = true;
@@ -144,11 +234,15 @@ void APPAim::scannerLightPage(i32 page, bool force) {
     if (!player_) return;
     textsLoad();
     if (!hudPart()) return;
+
     // Page 0 hides the button (state 1); 1 and 2 show it at state 2 and 3; another page hides it at 0
     i32 visible = 0, state = 0;
-    if (page == 0) state = 1;
-    else if (page == 1) visible = 1, state = 2;
-    else if (page == 2) visible = 1, state = 3;
+    if (page == 0)
+        state = 1;
+    else if (page == 1)
+        visible = 1, state = 2;
+    else if (page == 2)
+        visible = 1, state = 3;
     zd_HudDrc::scannerLight(visible, state);  // 0x1012B1B0
     lightPage_ = page;
 }
@@ -171,6 +265,7 @@ void APPAim::lineShow(const std::string& text, i32 icon, bool flag) {
         linesShown_[0] = true;
         part->scannerLineDisplay(true, 0, text, icon, flag);
     }
+
     linesClear(3);
 }
 
@@ -189,27 +284,35 @@ std::string APPAim::messageCode(const ScannerPickable& p) {
             const u8 c = u8(full[at]);
             const size_t len = c < 0x80 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
             const size_t w = len == 4 ? 2 : 1;
+
             if (units + w > 0x3F) break;
             units += w;
             at += len;
         }
+
         messageCode_ = full.substr(0, at);
     }
+
     if (p.messageLdType() == 2) {
         const u32 code = u32(p.code());
         const u32 lowThree = code % 1000, lowTwo = lowThree % 100;
-        const u32 digits[4] = {(code - lowThree) / 1000, (lowThree - lowTwo) / 100, (lowTwo - lowTwo % 10) / 10, lowTwo % 10};
+        const u32 digits[4] = {(code - lowThree) / 1000, (lowThree - lowTwo) / 100, (lowTwo - lowTwo % 10) / 10,
+                               lowTwo % 10};
         std::string out;
+
         for (int i = 0; i < 4; i++) {
             if (i) out += "-";
             out += p.mask(i) ? std::to_string(digits[i]) : std::string("X");
         }
+
         messageCode_ = out;
     }
+
     return messageCode_;
 }
 
-void APPAim::targetInfo(const Target& t, std::string* name, std::string* details, i32* count, i32 index, i32* lineIcon) {
+void APPAim::targetInfo(const Target& t, std::string* name, std::string* details, i32* count, i32 index,
+                        i32* lineIcon) {
     // 0x101DA670: a target's name, its details (an item's name; a zombie's or container's contents: the
     // `index`th entry, or with −1 the first five each with its count) and the count of its contents,
     // and the line's icon
@@ -228,12 +331,15 @@ void APPAim::targetInfo(const Target& t, std::string* name, std::string* details
         const MiniMap_Objective* mo = instanceOf<MiniMap_Objective>(obj);  // 0x1001AFB0
         MissionManager* mm = MissionManager::instance();
         const s_mission* m = mo && mm ? mm->mission(mo->missionEnumId()) : nullptr;
+
         if (!m && mo && mm && mm->genericObjective(mo->objectiveEnumId())) m = mm->activeWithGenericObjective();
         if (m) *name = MissionManager::text(m->oasisRankName);
         *count = 0;
         *lineIcon = 1;
+
         return;
     }
+
     if (type == ScannerPickable::kZombie) {
         // A zombie: "Infected" (0x101DB050(1, 1)); with the virucide (0x100974D0) +0x440, a previous
         // survivor's +0x444; a previous survivor's without it the menus' text (0, 0x33), or (1, 0x2D) laid
@@ -253,6 +359,7 @@ void APPAim::targetInfo(const Target& t, std::string* name, std::string* details
         *count = 1;
         *details += texts_[46];
         *lineIcon = entityLineIcon(type);
+
         return;
     } else {
         loot = instanceOf<AI_InteractiveObjectCallback>(obj);  // 0x10093150
@@ -266,32 +373,47 @@ void APPAim::targetInfo(const Target& t, std::string* name, std::string* details
             type = own ? own->type() : type;
             if (!blockerType(type)) {
                 switch (type) {
-                    case ScannerPickable::kLoot: case ScannerPickable::kCctvHub: case ScannerPickable::kCctvHubAnalysed:
-                    case 0x4C: case 0x4D: case 0x57:
+                    case ScannerPickable::kLoot:
+                    case ScannerPickable::kCctvHub:
+                    case ScannerPickable::kCctvHubAnalysed:
+                    case 0x4C:
+                    case 0x4D:
+                    case 0x57:
                         *name = entityName(type, true);
                         break;
-                    case 0x4B: *name = analysable(type) ? entityName(type, true) : "???"; break;
-                    case 0x4E: *name = own && own->scanKnown() ? entityName(type, true) : "???"; break;
-                    default: *name = texts_[0]; break;
+                    case 0x4B:
+                        *name = analysable(type) ? entityName(type, true) : "???";
+                        break;
+                    case 0x4E:
+                        *name = own && own->scanKnown() ? entityName(type, true) : "???";
+                        break;
+                    default:
+                        *name = texts_[0];
+                        break;
                 }
+
                 *lineIcon = entityLineIcon(type);
             } else {
                 *name = entityName(type, true);
             }
+
             if (const PickableObject* pick = instanceOf<PickableObject>(obj); pick && index < 1) {
                 const i32 item = pick->inventoryType();  // +0x430
                 *details += itemName(item, true);
                 if (*lineIcon == 2) *lineIcon = itemIcon(item);
             }
+
             t.pickable->typeSet(type);  // (+0x30, its own)
             return;
         }
+
         // A container: its type by its m_lootType (0x101D5B10) and that type's name; the pickable's
         // type becomes it
         type = ScannerPickable::lootScannerType(loot->lootType());
         *name = entityName(type, true);
         t.pickable->typeSet(type);
     }
+
     // The contents (LAB_101DA93B): the loot's entries ({type, count}, vt+0x58)
     if (!loot) return;
     const i32 n = loot->entryCount();
@@ -321,6 +443,7 @@ void APPAim::contentsShow(const Target& t, i32 count) {
             count = 3;
         }
     }
+
     for (i32 i = 0; i < count; i++) {
         std::string name, details;
         i32 n = 0, icon = 0;
@@ -333,21 +456,26 @@ void APPAim::contentsShow(const Target& t, i32 count) {
             part->scannerLineDisplay(true, i, details, icon, true);
         }
     }
+
     const i32 type = t.pickable->type();
     if ((type == ScannerPickable::kZombie || APPAim::containerType(type)) && count == 0) {
         if (part) {
             linesShown_[0] = true;
             part->scannerLineDisplay(true, 0, text(1, 0x12), 1, true);
         }
+
         count = 1;
     }
+
     if (more) {
         if (part && !linesShown_[3]) {
             linesShown_[3] = true;
             part->scannerLineDisplay(true, 3, text(1, 0x13), 1, true);
         }
+
         return;
     }
+
     for (; count < 4; count++) {
         if (part && linesShown_[size_t(count)]) {
             linesShown_[size_t(count)] = false;
@@ -363,7 +491,9 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
     std::string name, line1, line2, details, text;
     i32 icon = 0, count = 0, lineIcon = 0;
     bool flag = false;
-    auto send = [&]() { part->scannerDisplay(shown, progress, name, line1, line2, icon, levelClass_, last); };  // 0x1012A650
+
+    // 0x1012A650
+    auto send = [&]() { part->scannerDisplay(shown, progress, name, line1, line2, icon, levelClass_, last); };
     if (!shown || !t) return send();
     targetInfo(*t, &name, &details, &count, 0, &lineIcon);  // 0x101DA670
     if (!t->pickable) return send();
@@ -371,6 +501,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
     zd_OBJ* obj = t->object();
     icon = iconOf(*t, count);  // 0x101DAB00
     const i32 type = p->type();
+
     if (!analysing_) {
         // Not analysed at this level: detected / being detected
         line1 = texts_[11];
@@ -389,6 +520,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
             text = texts_[1];
             flag = true;
         }
+
         lineIcon = 1;
     } else if (type == ScannerPickable::kMiniMapObjective) {
         // Its objective's line (0x102E6BB0 by its mission and objective numbers, else 0x102E6B00;
@@ -398,6 +530,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
         const MiniMap_Objective* mo = obj ? instanceOf<MiniMap_Objective>(obj) : nullptr;
         MissionManager* mm = MissionManager::instance();
         const s_objective* o = mo && mm ? mm->objective(mo->missionEnumId(), mo->objectiveEnumId()) : nullptr;
+
         if (!o && mo && mm) o = mm->genericObjective(mo->objectiveEnumId());
         if (o) text = MissionManager::text(o->oasisRankText);
         lineIcon = 1;
@@ -410,6 +543,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                 text = texts_[7];
                 flag = true;
             }
+
             lineIcon = 1;
         } else {
             text = texts_[23];
@@ -420,6 +554,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
         line1 = type == ScannerPickable::kDoorHack ? texts_[6] : texts_[3];
         line2 = texts_[13];
         lineIcon = 1;
+
         if (!p->scanKnown()) {
             if (p->scanning()) {
                 text = type == ScannerPickable::kDoorHack ? texts_[7] : texts_[4];
@@ -448,11 +583,13 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
         }
     } else if (type == ScannerPickable::kZombie || APPAim::containerType(type)) {
         line1 = texts_[3];
+
         line2 = texts_[5];
         if (p->scanKnown()) {
             contentsShow(*t, count);  // 0x101DA1B0
             return send();
         }
+
         if (p->scanning()) {
             text = texts_[4];
         } else if (count < 1) {
@@ -460,6 +597,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
         } else {
             text = texts_[1];
         }
+
         flag = true;
         lineIcon = 1;
     } else {
@@ -473,6 +611,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                 text = texts_[4];
                 flag = true;
                 lineIcon = 1;
+
                 break;
             case ScannerPickable::kCctvHub:
             case ScannerPickable::kCctvHubAnalysed:
@@ -483,12 +622,14 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                         text = texts_[7];
                         flag = true;
                     }
+
                     lineIcon = 1;
                 } else {
                     text = texts_[10];
                     flag = true;
                     lineIcon = 0x19;
                 }
+
                 break;
             case 0x4B:
                 line1 = texts_[3];
@@ -499,6 +640,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                         flag = true;
                     }
                 }
+
                 lineIcon = 1;
                 break;
             case 0x4C:
@@ -509,12 +651,14 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                         text = texts_[12];
                         flag = true;
                     }
+
                     lineIcon = 1;
                 } else {
                     text = texts_[37];
                     flag = true;
                     lineIcon = 0x2B;
                 }
+
                 break;
             case 0x4D:
                 line1 = texts_[3];
@@ -528,6 +672,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                     text = texts_[38];
                     flag = true;
                 }
+
                 lineIcon = 1;
                 break;
             case 0x4E:
@@ -537,6 +682,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                     text = texts_[41];
                     flag = true;
                 }
+
                 lineIcon = 1;
                 break;
             default:
@@ -548,14 +694,17 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                         text = texts_[4];
                         flag = true;
                     }
+
                     lineIcon = 1;
                 } else {
                     text = details;
                     flag = true;
                 }
+
                 break;
         }
     }
+
     lineShow(text, lineIcon, flag);  // 0x101DA140
     send();
 }
@@ -565,18 +714,21 @@ i32 APPAim::iconOf(const Target& t, i32 count) {
     const ScannerPickable* p = t.pickable;
     const i32 type = p ? p->type() : 0;
     i32 variant = 0;
+
     switch (type) {
         case ScannerPickable::kZombie: {
             // 1 with contents and analysable or known; 2 a previous survivor's (+0xE7A)
             if (0 < count && (analysable(type) || p->scanKnown())) variant = 1;
             const BunnyActor* zombie = zombieOf(t.object());
             if (zombie && zombie->playerZombie()) variant = 2;
+
             break;
         }
         case ScannerPickable::kLoot:
             if (p->scanKnown()) variant = 2;  // ([I] the online loot's 0x1017F750: 1)
             break;
-        case 0x4B: case 0x4D:
+        case 0x4B:
+        case 0x4D:
             if (p->scanKnown()) variant = 1;
             break;
         case 0x4C: {
@@ -585,27 +737,42 @@ i32 APPAim::iconOf(const Target& t, i32 count) {
             const DRCManager* drc = DRCManager::instance();
             const APPMacroMap* map = drc ? drc->macroMap() : nullptr;
             if (map && map->currentPlaceSewer()) variant = 1;
+
             break;
         }
-        default: break;
+        default:
+            break;
     }
+
     // 0x101D5F30
     // A minimap objective's: 0x1B off the minimap's floor (0x101EBAA0(its object, 0)), else 0x1A
-    if (type == ScannerPickable::kMiniMapObjective) return minimap_ && !minimap_->shownOnFloor(t.object(), 0) ? 0x1B : 0x1A;
+    if (type == ScannerPickable::kMiniMapObjective)
+        return minimap_ && !minimap_->shownOnFloor(t.object(), 0) ? 0x1B : 0x1A;
     if (blockerType(type)) return type == ScannerPickable::kDoor ? 0x17 : 0xB;
     if (APPAim::itemType(type)) return 0xC;
     if (type == 0x21) return 0xF;
     if (APPAim::containerType(type)) return 4;
+
     switch (type) {
-        case ScannerPickable::kZombie: return variant == 2 ? 6 : variant == 1 ? 5 : 7;
-        case ScannerPickable::kLoot: return variant == 1 ? 0x10 : variant == 2 ? 0xE : 0x11;
-        case ScannerPickable::kCctvHub: return 8;
-        case ScannerPickable::kCctvHubAnalysed: return 10;
-        case 0x4B: case 0x4D: return variant == 1 ? 0x12 : 0x11;
-        case 0x4C: return 0x13;
-        case 0x4E: return 0x18;
-        case ScannerPickable::kDestructible: return 0x19;
-        default: return 0xD;
+        case ScannerPickable::kZombie:
+            return variant == 2 ? 6 : variant == 1 ? 5 : 7;
+        case ScannerPickable::kLoot:
+            return variant == 1 ? 0x10 : variant == 2 ? 0xE : 0x11;
+        case ScannerPickable::kCctvHub:
+            return 8;
+        case ScannerPickable::kCctvHubAnalysed:
+            return 10;
+        case 0x4B:
+        case 0x4D:
+            return variant == 1 ? 0x12 : 0x11;
+        case 0x4C:
+            return 0x13;
+        case 0x4E:
+            return 0x18;
+        case ScannerPickable::kDestructible:
+            return 0x19;
+        default:
+            return 0xD;
     }
 }
 

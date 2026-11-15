@@ -30,6 +30,7 @@ bool anyPlayer() {
     if (!pm) return false;
     for (int i = 0; i < 4; i++)
         if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) return true;
+
     return false;
 }
 }  // namespace
@@ -76,11 +77,13 @@ void InterestManager::pointAdd(zd_OBJ* object, core::Vec3 position, i32 tickets,
     points_.push_back(std::move(s));
 }
 
-InterestPoint* InterestManager::pointNearest(const core::Vec3& at, core::Vec3* position, const zd_OBJRef* exclude) const {
+InterestPoint* InterestManager::pointNearest(const core::Vec3& at, core::Vec3* position,
+                                             const zd_OBJRef* exclude) const {
     // 0x10295C80
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     InterestPoint* best = nullptr;
     f32 bestDistance = 3.402822e+38f;
+
     for (const Stimulus& p : points_) {
         zd_OBJ* object = ai.SCR_ObjRefResolve(p.emitter);
         if (!object || p.emitter == exclude) continue;
@@ -94,6 +97,7 @@ InterestPoint* InterestManager::pointNearest(const core::Vec3& at, core::Vec3* p
             bestDistance = distance;
         }
     }
+
     return best;
 }
 
@@ -110,15 +114,17 @@ void InterestManager::emit(core::Vec3 position, f32 life, f32 radius, f32 pathRa
         if (exists(emitter, type)) return;  // 0x10296000
     } else {
         for (const auto& [k, s] : stimuli_)  // 0x10295F40
-            if (s.type == type && s.position.x == position.x && s.position.y == position.y && s.position.z == position.z)
+            if (s.type == type && s.position.x == position.x && s.position.y == position.y &&
+                s.position.z == position.z)
                 return;
     }
+
     static const bool trace = std::getenv("ZD_INTEREST_TRACE") != nullptr;  // tools: each stimulus added
     if (trace)
         std::fprintf(stderr,
                      "interest type 0x%X at %.3f,%.3f,%.3f life %.2f radius %.2f path %.2f priority %d follow %d\n",
-                     type, f64(position.x), f64(position.y), f64(position.z), f64(life), f64(radius),
-                     f64(pathRadius), priority, follow ? 1 : 0);
+                     type, f64(position.x), f64(position.y), f64(position.z), f64(life), f64(radius), f64(pathRadius),
+                     priority, follow ? 1 : 0);
     Stimulus s;  // 0x10295060 (tickets −1)
     s.position = position;
     s.life = life;
@@ -139,6 +145,7 @@ bool InterestManager::exists(zd_OBJ* emitter, u32 type) const {
     const zd_OBJRef* ref = g_AIFunctionTable->OBJ_ObjRefGet(emitter);
     for (const auto& [k, s] : stimuli_)
         if (s.type == type && s.emitter == ref) return true;
+
     return false;
 }
 
@@ -181,16 +188,19 @@ void InterestManager::update(f32 dt) {
                 if (s.follow) ai.OBJ_PosGet(o, &s.position);
             }
         }
+
         if (-1.0f < s.life) {
             f32 l = s.life - dt;
             if (0.0f <= -l) l = 0.0f;
             s.life = l;
             keep = keep && 0.0f < l;
         }
+
         if (!keep) {
             it = stimuli_.erase(it);
             continue;
         }
+
         for (auto c = s.cache.begin(); c != s.cache.end();) {
             const bool gone = ai.SCR_ObjRefResolve(c->zombie) == nullptr;
             const f32 t = c->timer;
@@ -200,8 +210,10 @@ void InterestManager::update(f32 dt) {
             else
                 ++c;
         }
+
         ++it;
     }
+
     // The inhibition zones: followed, aged (none here)
     for (auto z = zones_.begin(); z != zones_.end();) {
         if (z->follow)
@@ -213,6 +225,7 @@ void InterestManager::update(f32 dt) {
                 continue;
             }
         }
+
         ++z;
     }
 }
@@ -224,6 +237,7 @@ u32 InterestManager::inhibitionMask(u32 capacity, core::Vec3 p) const {
         const f32 x = z.position.x - p.x, y = z.position.y - p.y, h = z.position.z - p.z;
         if (y * y + x * x + h * h <= z.radius * z.radius) capacity &= ~z.mask;
     }
+
     return capacity;
 }
 
@@ -237,6 +251,7 @@ void InterestManager::select(u32 capacity, zd_OBJRef* zombie, ActorDetector& det
     Stimulus* best = nullptr;
     f32 bestD = 3.402822e+38f;
     i32 priority = 0;
+
     for (auto& [key, s] : stimuli_) {
         if (!(capacity & s.type) || s.priority < priority) continue;
         if (!((!s.onlyFor && s.emitter != zombie) || s.onlyFor == zombie)) continue;
@@ -245,13 +260,17 @@ void InterestManager::select(u32 capacity, zd_OBJRef* zombie, ActorDetector& det
         core::Vec3 v{zpos.x - s.position.x, zpos.y - s.position.y, zpos.z - s.position.z};
         const f32 d = ai.MTH_VecNorm(&v);
         f32 w = smell;
+
         if (!(s.type & 1)) w = (s.type & 0x10) ? audition : 1.0f;
         const bool inSight = d <= s.radius;
         const bool inPath = d <= s.pathRadius;
         const bool always = (s.type & 0x2000) != 0;
+
         if (!(inSight || inPath || always) || !(d / w <= bestD)) continue;
         bool ok = false;
-        auto c = std::find_if(s.cache.begin(), s.cache.end(), [&](const Stimulus::Cache& e) { return e.zombie == zombie; });
+        auto c =
+            std::find_if(s.cache.begin(), s.cache.end(), [&](const Stimulus::Cache& e) { return e.zombie == zombie; });
+
         if (c == s.cache.end()) {
             f32 k = 0.5f;
             if (always) {
@@ -263,7 +282,9 @@ void InterestManager::select(u32 capacity, zd_OBJRef* zombie, ActorDetector& det
                     physics::Interface& phys = *g_physics_Interface;
                     physics::zd_QueryParams* q = phys.zd_QueryParamsNew();
                     physics::zd_Ray* r = phys.zd_RayNew();
-                    const core::Vec3 delta{s.position.x - zpos.x, s.position.y - zpos.y, (s.position.z - zpos.z) + 0.1f};
+                    const core::Vec3 delta{s.position.x - zpos.x, s.position.y - zpos.y,
+                                           (s.position.z - zpos.z) + 0.1f};
+
                     r->zd_Set(&zpos, &delta);
                     q->zd_QueryMaskSet(0x801, 0);
                     if (zd_OBJ* e = ai.SCR_ObjRefResolve(s.emitter)) q->zd_IgnoreObject(e);
@@ -276,6 +297,7 @@ void InterestManager::select(u32 capacity, zd_OBJRef* zombie, ActorDetector& det
                     phys.zd_RayRelease(r);
                     phys.zd_QueryParamsRelease(q);
                 }
+
                 if (!ok && inPath) {
                     k = 2.0f;
                     navigation::zd_PathRequest req;  // 0x10093AF0
@@ -288,16 +310,19 @@ void InterestManager::select(u32 capacity, zd_OBJRef* zombie, ActorDetector& det
                     if (path && path->zd_Compute(&req) == 0) ok = path->zd_LengthGet() < s.pathRadius;
                 }
             }
+
             s.cache.push_back({zombie, (g_zd_RandomTable.next() * 0.20000005f + 0.9f) * k, ok});  // 0x102951D0
         } else {
             ok = c->ok;
         }
+
         if (ok) {
             priority = s.priority;
             bestD = d;
             best = &s;
         }
     }
+
     if (best) {
         // The emitter's entity (0x1001AF10) and the type (0x10258A50); the position, heard, the
         // type and the priority
@@ -305,6 +330,7 @@ void InterestManager::select(u32 capacity, zd_OBJRef* zombie, ActorDetector& det
             if (Entity* e = entityOf(o)) detector.stimulusEntitySet(e, best->type);
         detector.stimulusSet(best->position, best->type, best->priority);
     }
+
     if (path) path->zd_Release();
 }
 
@@ -321,6 +347,7 @@ void InterestManager::radiiDrive(zd_OBJ* emitter, u32 type, f32 radius, f32 path
         f32 p = s.pathRadius - (s.pathRadius - pathRadius) * (1.0f / divisor);
         if (0.0f <= -p) p = 0.0f;
         s.pathRadius = p;
+
         return;
     }
 }

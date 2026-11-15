@@ -24,6 +24,7 @@ void readBasicRabbids(res::Reader& r, MaterialLayer& l) {
         sp.enabled = r.readU32();
         l.slotParams.push_back(sp);
     }
+
     u32 transparency = l.classVersion != 0 ? r.readU32() : 0;  // +0x58
     l.blendMode = transparency;
     if (transparency != 0) {
@@ -31,7 +32,9 @@ void readBasicRabbids(res::Reader& r, MaterialLayer& l) {
     } else if (l.classFlags & 0x40) {
         l.alpha = AlphaMode::Mask;
     }
-    if (l.classVersion < 17) throw core::LoadError(core::format("BasicRabbids version %u not supported", l.classVersion));
+
+    if (l.classVersion < 17)
+        throw core::LoadError(core::format("BasicRabbids version %u not supported", l.classVersion));
     l.rgbaoMode = r.readU32();                                // +0x5C
     for (f32& v : l.rim) v = r.readF32();                     // +0xF0..+0xFC
     r.skip(20);                                               // +0x100 object (0x515A90): vec4, u32
@@ -56,6 +59,7 @@ bool readUvModifier(res::Reader& r, const std::string& name, UvModifier& m) {
     for (const auto& t : kTypes)
         if (name == t.name) m.type = t.type;
     if (!m.type) return false;
+
     r.skip(8);  // base class (0x549B70): u32, u32
     const u32 v = m.version = r.readU32();
     switch (m.type) {
@@ -71,6 +75,7 @@ bool readUvModifier(res::Reader& r, const std::string& name, UvModifier& m) {
                 m.center[0] = r.readF32();
                 m.center[1] = r.readF32();
             }
+
             if (v > 2) m.flags = r.readU32();
             break;
         case UvModifier::Rotation:  // 0x549BF0
@@ -79,6 +84,7 @@ bool readUvModifier(res::Reader& r, const std::string& name, UvModifier& m) {
                 m.center[0] = r.readF32();
                 m.center[1] = r.readF32();
             }
+
             m.flags = r.readU32();
             break;
         case UvModifier::TileAnimation:  // 0x54A1F0
@@ -86,23 +92,27 @@ bool readUvModifier(res::Reader& r, const std::string& name, UvModifier& m) {
             m.rows = r.readU16();
             m.rate = r.readF32();
             if (v == 1) m.rate = 1.0f / m.rate;
+
             break;
         case UvModifier::Sinus:  // 0x54A0D0: amplitude u (+0x10), frequency u, amplitude v, frequency v
             m.value[0] = r.readF32();
             m.freq[0] = r.readF32();
             m.value[1] = r.readF32();
             m.freq[1] = r.readF32();
+
             break;
         case UvModifier::SinusRotation:  // 0x549E50: amplitude (+0x10), frequency, centre
             m.value[0] = r.readF32();
             m.freq[0] = r.readF32();
             m.center[0] = r.readF32();
             m.center[1] = r.readF32();
+
             break;
         case UvModifier::SinusScale:  // 0x549F60
             for (f32& f : m.raw) f = r.readF32();
             break;
     }
+
     return true;
 }
 
@@ -120,10 +130,12 @@ bool readUvMapper(res::Reader& r, UvMapper& mapper) {
             r.skip(0x14);
             continue;
         }
+
         UvModifier m;
         if (!readUvModifier(r, name, m)) return false;
         mapper.modifiers.push_back(m);
     }
+
     return true;
 }
 
@@ -144,40 +156,47 @@ bool readSplashRabbids(res::Reader& r, MaterialLayer& l) {
         for (f32& c : l.slotParams[i].color) c = r.readF32();
         l.slotParams[i].enabled = r.readU32();
     }
+
     if (v != 0) {
         for (SplashParams::Curve& c : s.curves) {  // loaded through 0xB619F0
             c.key = r.readU32();
             c.value = r.readF32();
         }
     }
+
     s.blendMode = r.readU32();                  // +0x60
     if (v > 0x11) s.spriteLighting = r.readU32();  // +0x64
     if (v > 1) {
         s.period = r.readF32();                 // +0x54
         r.skip(4);
     }
+
     if (v > 2) s.depthFactor = r.readF32();     // +0x128
     if (v > 3) {
         s.specIntensity = r.readF32();          // +0x114
         s.specPower = r.readF32();              // +0x118
         s.selfIllum = r.readF32();              // +0x124
     }
+
     if (v > 4) {
         s.animSpeed = r.readF32();              // +0x134
         s.animColumns = r.readF32();            // +0x138
         if (v > 10) s.animLines = r.readF32();  // +0x13C
     }
+
     if (v > 5 && !readUvMapper(r, s.uv[0])) return false;  // +0x160
     if (v < 8 && s.blendMode != 0 && !(s.flags & SplashFlags::kDiffuseLighting)) s.selfIllum = 1;
     if (v > 8) {
         s.cubeIntensity = r.readF32();          // +0x11C
         s.cubeBlur = r.readF32();               // +0x120
     }
+
     if (v > 9) {
         for (f32& f : s.noiseIntensity) f = r.readF32();  // +0x1C4
         for (f32& f : s.noiseScale) f = r.readF32();      // +0x1D0
         for (f32& f : s.noiseSpeed) f = r.readF32();      // +0x1DC
     }
+
     if (v > 12) {
         s.refractionIntensity = r.readF32();    // +0x2A0
         if (!readUvMapper(r, s.uv[1])) return false;  // +0x1F0
@@ -185,16 +204,22 @@ bool readSplashRabbids(res::Reader& r, MaterialLayer& l) {
         if (v > 13) s.onlyRefract = r.readU32();      // +0x2A4
         if (v > 14) s.refractionMask = r.readU32();   // +0x2A8
     }
+
     if (v > 11) s.uv2Details = r.readU32();     // +0x1BC
     if (v > 15) {
         s.nearFade = r.readF32();               // +0x12C
         s.angularFade = r.readF32();            // +0x130
     }
+
     if (s.blendMode == 0) s.flags &= ~(SplashFlags::kSmog | SplashFlags::kFog | SplashFlags::kDepthTransparency);
     l.classFlags = s.flags;
+
     // Blend mode 0 is tech_GBuffer (alpha-tested with flag 0x40); the others are forward
     // (USE_ALPHABLEND, 0x501F4E).
-    l.alpha = s.blendMode != 0 ? AlphaMode::Blend : (s.flags & SplashFlags::kAlphaTest) ? AlphaMode::Mask : AlphaMode::Opaque;
+    l.alpha = s.blendMode != 0                      ? AlphaMode::Blend
+              : (s.flags & SplashFlags::kAlphaTest) ? AlphaMode::Mask
+                                                    : AlphaMode::Opaque;
+
     return true;
 }
 
@@ -218,11 +243,13 @@ bool readRefraction(res::Reader& r, MaterialLayer& l) {
         l.textureSlots[1] = r.readU32();                   // +0x104
         l.slotParams[1].enabled = r.readU32();             // +0x10C
     }
+
     if (v > 2) {
         f.animFlags = r.readU32();                         // +0x124
         f.animColumns = r.readF32();                       // +0x128
         f.animSpeed = r.readF32();                         // +0x12C
     }
+
     return true;
 }
 
@@ -245,6 +272,7 @@ bool readProjector(res::Reader& r, MaterialLayer& l) {
         for (f32& c : l.slotParams[i].color) c = r.readF32();
         l.slotParams[i].enabled = r.readU32();
     }
+
     p.threshold = r.readF32();      // +0x8C
     p.blendState = r.readU32();     // +0x3E0
     p.specIntensity = r.readF32();  // +0x3E4
@@ -252,6 +280,7 @@ bool readProjector(res::Reader& r, MaterialLayer& l) {
     p.selfIllum = r.readF32();      // +0x3F4
     p.envBlur = r.readF32();        // +0x3F0
     p.envIntensity = r.readF32();   // +0x3EC
+
     // (the draw is the forward pass's, its alpha the projections': Blend)
     l.alpha = AlphaMode::Blend;
     return readUvMapper(r, p.uv);   // +0x3F8
@@ -265,6 +294,7 @@ void readSkyMat(res::Reader& r, MaterialLayer& l) {
     auto colour = [&](f32 c[4]) {
         for (int i = 3; i >= 0; i--) c[i] = r.readF32();
     };
+
     if (v > 2) {
         const u32 pv = v > 5 ? r.readU32() : 0;
         colour(s.colorUp);
@@ -289,17 +319,20 @@ void readSkyMat(res::Reader& r, MaterialLayer& l) {
             layer.scale[1] = r.readF32();
             for (f32& c : layer.color) c = r.readF32();
         }
+
         if (pv > 7) {
             s.sunHaloEnable = r.readU32();
             s.backEnable = r.readU32();
         }
     }
+
     if (v > 5) {
         for (int i = 0; i < 4; i++) {
             s.textures[i] = r.readU32();
             s.textureEnable[i] = r.readU32();
         }
     }
+
     if (v < 9) s.layers[0].color[3] = 0;
     for (int i = 0; i < 4; i++) l.textureSlots.push_back(s.textureEnable[i] ? s.textures[i] : 0);
 }
@@ -321,6 +354,7 @@ void readSmogRabbids(res::Reader& r, MaterialLayer& l) {
         s.noiseIntensity = r.readF32();                    // +0x7C
         if (l.classVersion < 3) r.skip(24);
     }
+
     if (l.classVersion > 2) s.noiseScale = r.readF32();    // +0x80
     l.alpha = AlphaMode::Blend;
 }
@@ -337,6 +371,7 @@ bool readCrackDirt(res::Reader& r, MaterialLayer& l) {
         l.textureSlots[i] = r.readU32();
         l.slotParams[i].enabled = r.readU32();
     };
+
     slot(0);  // diffuse
     MaterialLayer::SlotParams& diffuse = l.slotParams[0];
     for (int c = 3; c >= 0; c--) diffuse.color[c] = r.readF32();  // +0x104 down to +0xF8
@@ -359,6 +394,7 @@ bool readCrackDirt(res::Reader& r, MaterialLayer& l) {
         cd.uvScale[0] = m.value[0];
         cd.uvScale[1] = m.value[1];
     }
+
     if (l.classVersion > 8) r.skip(12);  // +0x178..+0x180
     if (l.classVersion > 9) {
         cd.hardnessCenter = r.readF32();
@@ -368,6 +404,7 @@ bool readCrackDirt(res::Reader& r, MaterialLayer& l) {
         cd.noiseStrength = r.readF32();
         cd.noiseOffset = r.readF32();
     }
+
     return true;
 }
 
@@ -380,6 +417,7 @@ bool readVertexTransparency(res::Reader& r, MaterialLayer& l) {
     l.slotParams.assign(3, MaterialLayer::SlotParams{});
     l.textureSlots[0] = r.readU32();  // +0x1AC
     l.slotParams[0].enabled = r.readU32();  // +0x1B0
+
     // 0x4F6E00 reads B, G, R, A (+0x1C0..+0x1B4), then intensity (+0x1C4).
     // The omitted alpha was the parser's four-byte stop before the next layer.
     const f32 b = r.readF32(), g = r.readF32(), red = r.readF32(), a = r.readF32(), intensity = r.readF32();
@@ -402,6 +440,7 @@ bool readVertexTransparency(res::Reader& r, MaterialLayer& l) {
     l.vertexTransparency.blendState = r.readU32();  // +0x214
     r.skip(4);  // +0x198 (version 8)
     l.alpha = AlphaMode::Blend;
+
     return true;
 }
 
@@ -421,6 +460,7 @@ bool readBasicOpaque(res::Reader& r, MaterialLayer& l) {
     auto asFloat = [](u32 bits) { return std::bit_cast<f32>(bits); };
     p.color[0] = asFloat(diffuse[7]) * asFloat(diffuse[8]);
     p.color[1] = asFloat(diffuse[6]) * asFloat(diffuse[8]);
+
     p.color[2] = asFloat(diffuse[5]) * asFloat(diffuse[8]);
     p.color[3] = asFloat(diffuse[4]) * asFloat(diffuse[8]);
     if (!readUvMapper(r, p.uv[0])) return false;
@@ -436,6 +476,7 @@ bool readBasicOpaque(res::Reader& r, MaterialLayer& l) {
     p.color2Mod = r.readU32();           // +0x20C, 0x49AB40: USE_COLOR2_MOD
     r.skip(4 * 4);                       // +0x210, +0x21C, +0x220, +0x214
     p.xyzMapping = r.readU32();          // +0x218, m_isLevelDesignMaterial: USE_XYZ_MAPPING in 0x49AB40
+
     return true;
 }
 
@@ -461,6 +502,7 @@ bool readSelfIllum(res::Reader& r, MaterialLayer& l) {
     l.textureSlots.push_back(r.readU32());  // +0x84
     l.slotParams.push_back({});
     l.slotParams[1].enabled = r.readU32();  // +0x88
+
     return readUvMapper(r, p.uv);          // +0xA4
 }
 
@@ -480,6 +522,7 @@ bool readGpuSprite(res::Reader& r, MaterialLayer& l) {
     g.selfIllum = r.readF32();                  // +0x7C
     g.nearFade = r.readF32();                   // +0x84
     g.extrusion = r.readU32();                  // +0x88
+
     g.subSprites[0] = r.readU32();              // +0x8C
     g.subSprites[1] = r.readU32();              // +0x90
     g.animTiles[0] = r.readU32();               // +0x94
@@ -496,6 +539,7 @@ bool readGpuSprite(res::Reader& r, MaterialLayer& l) {
     for (f32& a : g.acceleration) a = r.readF32();  // +0xC0
     g.extent = r.readF32();                     // +0xCC
     l.alpha = AlphaMode::Blend;                 // always USE_ALPHABLEND (0x4FB98E)
+
     return true;
 }
 
@@ -517,6 +561,7 @@ bool readLdrBloom(res::Reader& r, MaterialLayer& l) {
     l.slotParams[0].color[3] = b.color[3];
     l.slotParams[0].intensity = b.intensity;
     l.slotParams[0].enabled = b.useTexture;
+
     return true;
 }
 
@@ -537,6 +582,7 @@ bool readPostProcessMask(res::Reader& r, MaterialLayer& l) {
         p.mode178 = r.readU32();  // +0x178
         p.mode174 = r.readU32();   // +0x174
     }
+
     if (v > 3) p.mode17C = r.readU32();  // +0x17C
     return readUvMapper(r, p.uv);        // +0xDC
 }
@@ -563,6 +609,7 @@ bool readSimpleSprite(res::Reader& r, MaterialLayer& l) {
         l.textureSlots[1] = r.readU32();           // +0x1C4
         l.slotParams[1].enabled = r.readU32();     // +0x1CC
     }
+
     return true;
 }
 
@@ -577,6 +624,7 @@ bool readCastShadowOnly(res::Reader& r, MaterialLayer& l) {
     for (f32& x : c.values) x = r.readF32();    // +0x5C..+0x6C
     c.flags = r.readU32();                      // +0x50
     l.classFlags = c.flags;
+
     return true;
 }
 
@@ -590,6 +638,7 @@ bool readPixelLit(res::Reader& r, MaterialLayer& l) {
     l.slotParams.assign(6, MaterialLayer::SlotParams{});
     for (auto& s : l.slotParams) s.enabled = 0;
     if (v < 7) return true;
+
     // {key, words}: +0x22C {+0x230, +0x240, +0x23C, +0x238, +0x234, +0x244}, +0x248 {+0x24C},
     // +0x250 {+0x254}, +0x258 {+0x25C, +0x26C, +0x268, +0x264, +0x260, +0x270..+0x288}, +0x28C {+0x290}
     static const int kCounts[5] = {6, 1, 1, 12, 1};
@@ -597,6 +646,7 @@ bool readPixelLit(res::Reader& r, MaterialLayer& l) {
         l.textureSlots[g] = r.readU32();
         for (int i = 0; i < kCounts[g]; i++) p.groupWords[g].push_back(r.readU32());
     }
+
     for (u32& w : p.words294) w = r.readU32();      // +0x2A0, +0x29C, +0x298, +0x294
     l.textureSlots[5] = r.readU32();                // +0x2A8
     p.groupWords[5].push_back(r.readU32());         // its flags word: +0x2AC = bit 0, +0x2B0 = bit 1
@@ -609,6 +659,7 @@ bool readPixelLit(res::Reader& r, MaterialLayer& l) {
     p.words208[3] = r.readU32();                    // +0x214
     p.words208[4] = r.readU32();                    // +0x2D4
     if (v > 8) p.words208[5] = r.readU32();         // +0x218
+
     return true;
 }
 
@@ -616,11 +667,26 @@ bool readPixelLit(res::Reader& r, MaterialLayer& l) {
 // layer of any other name makes zd_MTA_Load (0x54CAF0) stop: the factory (0xD9428C vt+0x14) returns
 // null for it. "BasicTransparent" is renamed to PixelLitTransparency before the lookup.
 bool registeredClass(const std::string& name) {
-    static const char* const kNames[] = {"SimpleSprite", "BasicOpaque", "SkyMat", "CrackDirt", "LDRBloom",
-                                         "PixelLitTransparency", "PostProcessMask", "Refraction", "SelfIllum",
-                                         "VertexLitTransparency", "SphericalBillboard", "AnimLayers", "CastShadowOnly",
-                                         "GPUSprite", "SmogRabbids", "Projector", "BasicRabbids", "SplashRabbids",
+    static const char* const kNames[] = {"SimpleSprite",
+                                         "BasicOpaque",
+                                         "SkyMat",
+                                         "CrackDirt",
+                                         "LDRBloom",
+                                         "PixelLitTransparency",
+                                         "PostProcessMask",
+                                         "Refraction",
+                                         "SelfIllum",
+                                         "VertexLitTransparency",
+                                         "SphericalBillboard",
+                                         "AnimLayers",
+                                         "CastShadowOnly",
+                                         "GPUSprite",
+                                         "SmogRabbids",
+                                         "Projector",
+                                         "BasicRabbids",
+                                         "SplashRabbids",
                                          "BasicTransparent"};
+
     return std::any_of(std::begin(kNames), std::end(kNames), [&](const char* n) { return name == n; });
 }
 
@@ -636,13 +702,16 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
         const f32 a2 = a * na + b * nc, b2 = a * nb + b * nd;
         const f32 c2 = c * na + d * nc, d2 = c * nb + d * nd;
         const f32 e2 = e * na + f * nc + ne, f2 = e * nb + f * nd + nf;
+
         a = a2, b = b2, c = c2, d = d2, e = e2, f = f2;
     };
+
     // Rotation by `angle` about (cu, cv) (0x5A4820): [[cos, -sin], [sin, cos]]
     auto rotate = [&](f32 angle, f32 cu, f32 cv) {
         const f32 cs = std::cos(angle), sn = std::sin(angle);
         apply(cs, -sn, sn, cs, cu - cu * cs - cv * sn, cv - cv * cs + cu * sn);
     };
+
     for (const UvModifier& m : mapper.modifiers) {
         switch (m.type) {
             case UvModifier::Translation: {  // offset = ((T - 1) * animated + 1) * speed
@@ -664,6 +733,7 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
                 const f32 k = f32(int(m.rate * t)) * (1.0f / n);
                 const f32 x = (n * (k - f32(int(k))) + (m.rate < 0 ? n : 0.0f)) * (1.0f / cols);
                 const f32 row = f32(int(x));
+
                 apply(1.0f / cols, 0, 0, 1.0f / rows, x - row, 1.0f - (1.0f / rows) * row);
                 break;
             }
@@ -677,25 +747,34 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
                 break;
         }
     }
+
     if (!mapper.planarProjected()) {
         const f32 m[8] = {a, c, 0, e, b, d, 0, f};
         std::copy(m, m + 8, out);
         return;
     }
+
     // Planar (0x5A4BC0 with a gizmo): the plane's projection P (0x5A5340, here on the identity
     // gizmo) gives (s, t) from the position, then the modifiers; the rows uploaded are the columns
     // of G x P x M (0xB6B1C0), which the shader dots with (x, y, z, 1) (ComputeSourceUV). The world
     // gizmo's G is applied per draw (planarWorldGizmo).
     f32 ps[3] = {}, pt[3] = {};
     switch (mapper.axis & 0xF0) {
-        case 0x10: ps[0] = 1, pt[2] = 1; break;  // x, z
-        case 0x20: ps[0] = 1, pt[1] = 1; break;  // x, y
+        case 0x10:
+            ps[0] = 1, pt[2] = 1;
+            break;  // x, z
+        case 0x20:
+            ps[0] = 1, pt[1] = 1;
+            break;  // x, y
         case 0x30:                               // the diagonal plane
             ps[0] = 0.70710677f, ps[1] = -0.70710677f;
             pt[0] = 0.57735026f, pt[1] = -0.57735026f, pt[2] = 0.57735026f;
             break;
-        default: ps[1] = 1, pt[2] = 1; break;    // y, z
+        default:
+            ps[1] = 1, pt[2] = 1;
+            break;    // y, z
     }
+
     const f32 m[8] = {a * ps[0] + c * pt[0], a * ps[1] + c * pt[1], a * ps[2] + c * pt[2], e,
                       b * ps[0] + d * pt[0], b * ps[1] + d * pt[1], b * ps[2] + d * pt[2], f};
     std::copy(m, m + 8, out);
@@ -743,9 +822,11 @@ std::vector<u32> parseMaterialList(const res::Resource& resource) {
     u16 marker = r.readU16();
     u16 version = r.readU16();
     u16 count = r.readU16();
+
     if (marker != 0xFFFF || version < 4) {
         throw core::LoadError(core::format("material list version %u not supported", version));
     }
+
     std::vector<u32> keys(count);
     for (u32& k : keys) k = r.readU32();
     return keys;
@@ -775,6 +856,7 @@ Material parseMaterial(const res::Resource& resource) {
             m.unregisteredClass = l.className;
             break;
         }
+
         l.headerFlags = r.readU32();  // +0x08
         l.inactive = (l.headerFlags & 1) != 0;
         l.groupId = r.readU32();      // +0x14
@@ -783,6 +865,7 @@ Material parseMaterial(const res::Resource& resource) {
         r.skip(4);                    // +0x18
         bool complete = false;  // class data read to its end, so the next layer can be read
         bool decoded = true;    // the layer's fields are usable
+
         if (l.className == "BasicRabbids") {
             readBasicRabbids(r, l);
             complete = true;
@@ -821,11 +904,13 @@ Material parseMaterial(const res::Resource& resource) {
         } else {
             decoded = false;  // unknown class data length: can't reach the next layer
         }
+
         l.classDecoded = decoded;
         m.layers.push_back(std::move(l));
         if (!complete) break;
         if (i + 1 == layerCount) m.allLayersRead = true;
     }
+
     if (layerCount == 0) m.allLayersRead = true;
     m.trailingBytes = r.remaining();
     return m;
@@ -845,6 +930,7 @@ MaterialLayer::MaskDraw MaterialLayer::maskDraw(const PostProcessMask& p, bool a
         d.params[0] = 0.0f;
         d.writeBits |= 1;
     }
+
     if (p.mode174 == 1) {
         d.params[1] = 1.0f;
         d.writeBits |= 2;
@@ -852,6 +938,7 @@ MaterialLayer::MaskDraw MaterialLayer::maskDraw(const PostProcessMask& p, bool a
         d.params[1] = 0.0f;
         d.writeBits |= 2;
     }
+
     if (p.mode17C == 1 && p.enabled != 0 && active) {
         d.params[2] = 1.0f;
         d.writeBits |= 4;
@@ -867,24 +954,34 @@ MaterialLayer::MaskDraw MaterialLayer::maskDraw(const PostProcessMask& p, bool a
             d.writeBits = 4;
             d.destColorBlend = true;
         }
+
         d.params[2] = 0.0f;
     }
+
     return d;
 }
 
 // 0x4F42C0: the bits of the view's mask state (view80+8) as one layer leaves them.
 u32 MaterialLayer::maskViewBits(const PostProcessMask& p, u32 bits, bool active) {
-    if (p.mode178 == 1) bits = (bits & ~2u) | 1u;
-    else if (p.mode178 == 2) bits = (bits & ~1u) | 2u;
-    if (p.mode174 == 1) bits = (bits & ~8u) | 4u;
-    else if (p.mode174 == 2) bits = (bits & ~4u) | 8u;
+    if (p.mode178 == 1)
+        bits = (bits & ~2u) | 1u;
+    else if (p.mode178 == 2)
+        bits = (bits & ~1u) | 2u;
+    if (p.mode174 == 1)
+        bits = (bits & ~8u) | 4u;
+    else if (p.mode174 == 2)
+        bits = (bits & ~4u) | 8u;
     if (!active) return bits;
     switch (p.mode17C) {
         case 1:
-        case 3: return (bits & ~0x20u) | 0x10u;
-        case 2: return (bits & ~0x50u) | 0x20u;
-        case 4: return (bits & ~0x20u) | 0x40u;
-        default: return bits;
+        case 3:
+            return (bits & ~0x20u) | 0x10u;
+        case 2:
+            return (bits & ~0x50u) | 0x20u;
+        case 4:
+            return (bits & ~0x20u) | 0x40u;
+        default:
+            return bits;
     }
 }
 

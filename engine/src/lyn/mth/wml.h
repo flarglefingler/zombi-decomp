@@ -11,10 +11,12 @@ namespace mth::wml {
 struct Triangle {  // Wml::Triangle3<float>: origin, edge0 = V1 − V0, edge1 = V2 − V0
     core::Vec3 origin, edge0, edge1;
 };
+
 struct Sphere {    // Wml::Sphere3<float>
     core::Vec3 center;
     f32 radius = 0;
 };
+
 struct Segment {   // Wml::Segment3<float>: origin, direction = end − origin
     core::Vec3 origin, direction;
 };

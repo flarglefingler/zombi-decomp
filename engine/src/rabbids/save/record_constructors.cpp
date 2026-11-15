@@ -11,6 +11,7 @@ reflx::Node& field(reflx::Node& value, const char* name) {
     for (auto& child : value.children) {
         if (child.hash == hash) return child;
     }
+
     throw core::LoadError(core::format("save constructor: missing field %s", name));
 }
 
@@ -49,6 +50,7 @@ void zd_RecordConstruct(reflx::Node& value) {
         enumKey(value, "m_LowBodyMat", 0x38D019BC);
         enumKey(value, "m_LowBodyColor", 0x38D019BB);
     }
+
     // 0x102FE250: EnumRef's value and enum key are zero; DAT_10397C98 is BSS.
     // 0x102C5130: UserScore's string starts null (serialized as one UTF-16 NUL).
     // 0x101B9570: World's EnumRef and thirteen vectors start empty.

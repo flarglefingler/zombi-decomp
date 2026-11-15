@@ -36,8 +36,10 @@ i32 KeyByMission::pick(bool activeOnly) const {
                 }
             }
         }
+
         if (ok) picked = i32(i);
     }
+
     return picked;
 }
 

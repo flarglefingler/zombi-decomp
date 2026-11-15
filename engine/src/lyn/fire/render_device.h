@@ -36,12 +36,14 @@ enum class BlendMode : u8 {
     Alpha = 12,
     Erase = 13,
 };
+
 BlendMode blendModeOf(u8 swfBlendMode);
 
 struct DrawState {
     // The vertices' coordinates (twips) to the display's pixels: the node's matrix after the
     // stage's (0xADF8F0: scaled to fit and centred, docs/formats/fire.md 8.2)
     Affine matrix;
+
     // VS_FireConst.colorTransformMul = SetColor's colour (vt+0x28, the draw's +0x50) times
     // SetColorTransform's multipliers (vt+0x38, +0x60); PS_ElemConst.colorTransformAdd its
     // additions (+0x90); 0-1 units
@@ -49,6 +51,7 @@ struct DrawState {
     f32 mult[4] = {1, 1, 1, 1};
     f32 add[4] = {0, 0, 0, 0};
     u32 texture = 0;          // a .tex key; 0: the default texture, white (solid fills)
+
     // A gradient fill's ramp (0xB3C4B0 -> the gradient texture, vt+0x3C 0x4BF660), sampled instead
     // of `texture`: linear with the wrap sampler (global sampler 6; 2, clamped, only while a bound
     // texture is the render target)
@@ -63,13 +66,17 @@ struct DrawState {
 class RenderDevice {
 public:
     virtual ~RenderDevice() = default;
+
     // The display the player draws into, in pixels (the device's +0xA4 / +0xA8, 0x4C1620)
     virtual void displaySize(u32& width, u32& height) const = 0;
+
     // BeginDisplay (vt+0x04, 0x4BF7C0) and EndDisplay (vt+0x08, 0x4BFF70)
     virtual void beginDisplay() = 0;
     virtual void endDisplay() = 0;
+
     // A triangle list of `count` vertices of `format` (DrawUP, vt+0x1C, 0x4C0FB0)
     virtual void drawTriangles(const DrawState& state, VertexFormat format, const void* vertices, u32 count) = 0;
+
     // The masks in force, submitted as a chain each time it changes (0xAD8050): the first mask's
     // triangles (BeginSubmitMask, vt+0x4C, 0x4C1440), each further one's (NextNestedMask, vt+0x50,
     // 0x4C0240), then what they mask (EndSubmitMask, vt+0x54, 0x4BFE90), until DisableMask

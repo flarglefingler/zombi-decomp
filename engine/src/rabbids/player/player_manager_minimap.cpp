@@ -89,12 +89,11 @@ bool PlayerManager::sonarActorAdd(zd_SonarActor* actor) {
         if (zd_OBJ* ao = resolve(a->object); ao && ao == o) return false;
     sonarActors_.push_back(actor);
     zd_MinimapLog(5, o, 3, 1);  // (tools)
+
     return true;
 }
 
-void PlayerManager::zd_SonarActorForget(const zd_SonarActor* actor) {
-    std::erase(sonarActors_, actor);
-}
+void PlayerManager::zd_SonarActorForget(const zd_SonarActor* actor) { std::erase(sonarActors_, actor); }
 
 void PlayerManager::sonarActorRemove(const zd_SonarActor* actor) {
     // 0x101F1150: the first entry whose object resolves and is the entry's
@@ -181,12 +180,15 @@ bool PlayerManager::minimapFloorOf(const core::Vec3& point, u32* index, zd_OBJ* 
                 in = ai.ZDE_OverlapBvPos(zone, &point) != 0;
             }
         }
+
         if (in) {
             *index = i;
             return true;
         }
+
         i++;
     }
+
     return false;
 }
 
@@ -195,6 +197,7 @@ i32 PlayerManager::minimapFloorMin(zd_OBJ* hub) const {
     i32 m = 0x29A;
     for (const zd_MinimapFloor& f : floors_)
         if (!hub || resolve(f.hub) == hub) m = std::min(m, f.floor);
+
     return m;
 }
 
@@ -203,6 +206,7 @@ i32 PlayerManager::minimapFloorMax(zd_OBJ* hub) const {
     i32 m = -0x29A;
     for (const zd_MinimapFloor& f : floors_)
         if (!hub || resolve(f.hub) == hub) m = std::max(m, f.floor);
+
     return m;
 }
 
@@ -218,6 +222,7 @@ i32 PlayerManager::minimapFloorCount(zd_OBJ* hub) const {
             prev = f.floor;
         }
     }
+
     return n;
 }
 
@@ -230,6 +235,7 @@ i32 PlayerManager::minimapFloorRange(zd_OBJ* hub) const {
         hi = std::max(hi, f.floor);
         lo = std::min(lo, f.floor);
     }
+
     return std::abs(hi - lo) + 1;
 }
 
@@ -242,6 +248,7 @@ i32 PlayerManager::minimapFloorRank(i32 floor) const {
         if (f.floor == floor) return rank;
         prev = f.floor;
     }
+
     return 0;
 }
 
@@ -265,6 +272,7 @@ std::vector<i32> PlayerManager::minimapFloorList() const {
         out.push_back(0x29A);
         n++;
     }
+
     return out;
 }
 
@@ -284,10 +292,12 @@ u32 PlayerManager::minimapFloorShow(i32 floor, bool blink) {
         o->zd_ControlRenderSet(true);
         zd_MinimapLog(4, o, 1);  // (tools)
     }
+
     if (blink) {
         revealTime_ = 0;
         revealWaiting_ = true;
     }
+
     return u32(shownGhosts_.size());
 }
 
@@ -307,6 +317,7 @@ void PlayerManager::minimapUpdate(f32 dt) {
         if (index < floors_.size()) {
             const zd_MinimapFloor& f = floors_[index];
             zd_OBJ* ghost = resolve(f.ghost);
+
             // ([I] a floor whose ghost's object is gone: its instance went with it, nothing read)
             if (ghost && resolve(currentGhost_) != ghost) {
                 const bool otherFloor = minimapFloor_ != f.floor;
@@ -322,10 +333,12 @@ void PlayerManager::minimapUpdate(f32 dt) {
                     ghost->zd_ControlRenderSet(f.instance->visible());
                     zd_MinimapLog(4, ghost, f.instance->visible() ? 1 : 0);  // (tools)
                 }
+
                 if (keep) shownGhosts_.push_back(f.ghost);  // 0x10042350
             }
         }
     }
+
     // m_crvMiniMapRevealBlink: the blink waits for the scanner to be off, then the shown ghosts
     // whose mb_Visible is set are rendered as the curve says until its end
     zd_MTH_tt_Curve* curve = revealBlinkCurve_ ? g_ai_EngineInterface->zd_CurveGet(revealBlinkCurve_) : nullptr;
@@ -338,12 +351,14 @@ void PlayerManager::minimapUpdate(f32 dt) {
             revealBlinking_ = true;
         }
     }
+
     if (!revealBlinking_) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i32 on = i32(std::lrint(ai.MTH_FloatCurve(curve, revealTime_)));  // (the x87's rounding, to nearest)
     for (zd_OBJRef* r : shownGhosts_)
         if (zd_OBJ* o = resolve(r))
-            if (const NavGeometryGhost* g = instanceOf<NavGeometryGhost>(o); g && g->visible()) o->zd_ControlRenderSet(on != 0);
+            if (const NavGeometryGhost* g = instanceOf<NavGeometryGhost>(o); g && g->visible())
+                o->zd_ControlRenderSet(on != 0);
     revealTime_ += dt;
     if (ai.MTH_FloatCurveMaxXGet(curve) <= revealTime_) revealBlinking_ = false;
 }

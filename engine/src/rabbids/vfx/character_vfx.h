@@ -23,23 +23,27 @@ class CharacterVFX {
 public:
     // +0xF8 m_BloodMouth_BoneId (the zombie puppet's +0x6CC: the spit leaves the mouth there)
     u32 mouthBone() const { return bloodMouthBone_; }
+
     // The spitter's smoke (character_vfx_specials.cpp; docs/gameplay/zombie_types.md 5.4).
     // 0x1026A210 (the take): m_Spitter_SFXTemplate_Body on m_BoneId_Default once (+0x1FC, not
     // destroyable, the bone's default frame), +0x1B4 on; 0x1026A250 (the death's start): the body's
     // smoke let go (0x10272820), +0x1B4 off
     void spitterSmokeStart();
     void spitterSmokeStop();
+
     // 0x10265A60 / 0x10265B20: flames, sound, material transition.
     void burnStart();
     void burnStop();
     void decayStart(); // 0x10265D90
     void decayStop();  // 0x10266160
+
     // The super zombie's look (character_vfx_specials.cpp; docs/gameplay/zombie_types.md 7.1).
     // 0x1026AA30 (the take): the material channel 0x3D on for regions 0x30, m_SuperZombie_SFXTemplate_Body
     // on m_BoneId_Default once (+0x208), +0x1B5 on; 0x1026AA80 (the death's start): the channel off,
     // the body's smoke let go, +0x1B5 off
     void superLookStart();
     void superLookStop();
+
     // The radar jammer (character_vfx_jammer.cpp; docs/gameplay/zombie_types.md 8): her look on
     // (0x10268420: DistortWave 0x15 and EyesFX 0x16, m_JammerMagnetic_SFXTemplate linked to Hips
     // once, +0x324 / +0x328; with `sound` the hum, item 0x11D, into +0x224) or off (0x10268530);
@@ -48,6 +52,7 @@ public:
     // (0x102685F0); the exploding death (0x102682B0: the Death channel 0x17 for `time`,
     // m_JammerExplodingDeath_SFXTemplate at the Hips) and its clock in the update
     void jammerLookSet(bool on, bool sound);
+
     // The screamer (character_vfx_screamer.cpp; docs/gameplay/zombie_types.md 9): his aura
     // (0x10269D50: m_Screamer_SFXTemplate on Spine2 once, +0x1F8, not destroyable) and its end
     // (0x10269D90); the scream's burst (0x10269CC0: m_Screamer_ScreamSFXTemplate on Spine2 unless
@@ -59,22 +64,29 @@ public:
     void ghostMake(core::Vec3 dir);
     void ghostDestroy();
     void teleportFlash();
+
     // 0x10269EA0 / 0x1026AF90: wet material and linked shoulder/head rain
     // emitters, exposed only when projected onto outdoor navmesh layer 5.
     void rainSet(bool on, i32 channel);
     i32 rainChannel() const { return rainChannel_; }
     bool rainVisible() const { return rainVisible_; }
-    i32 rainFxCount() const { return (rainShoulder_[0] != nullptr) + (rainShoulder_[1] != nullptr) +
-                                     (rainHead_ != nullptr); }
+    i32 rainFxCount() const {
+        return (rainShoulder_[0] != nullptr) + (rainShoulder_[1] != nullptr) + (rainHead_ != nullptr);
+    }
+
     // The water curtains' copies on (+0x355) and how many there are (tools)
     bool curtainOn() const { return curtainOn_; }
-    i32 curtainFxCount() const { return (curtainFx_[0] != nullptr) + (curtainFx_[1] != nullptr) +
-                                        (curtainFx_[2] != nullptr); }
+    i32 curtainFxCount() const {
+        return (curtainFx_[0] != nullptr) + (curtainFx_[1] != nullptr) + (curtainFx_[2] != nullptr);
+    }
+
     void explodingDeath(f32 time);
     void deathShaderUpdate(f32 dt);
     f32 timeJamDeathShader() const { return timeJamDeathShader_; }  // +0x168 (the puppet's +0x73C)
+
     // +0x2D: the take's m_bCanGetDismembered off for a jammer (her puppet's +0x601)
     void canDismemberSet(bool on) { canDismember_ = on; }
+
     // 0x10264C00 and the fields of 0x1026BB30. The constructor takes one value of the gamecode's
     // random table (+0x33C = (value + 1) × 0.4: the first period of the rain's check, 0x1026AF90,
     // which the init sets back to 0; docs/gameplay/zombie_types.md 12.4)
@@ -83,8 +95,10 @@ public:
     // 0x1026B410 (from the BaseEnemy_Puppet's init 0x100D0490): the puppet (+0x358), its object
     // (+0x1A4), skeleton (+0x1A8) and table (+0x1AC); the rain's timer and position 0
     void init(Puppet* puppet);
+
     // The rabbids::BunnyPuppet's vt+0x1A8 (0x10086A60): m_VisualId_Normal (+0) = 100
     void visualNormalSet(i32 id) { visualNormal_ = id; }
+
     // 0x10269930: every effect destroyed (the head's stages, the hits', the splashes', the mouth's,
     // the stuck projectiles', the cut limbs'), the cut and stuck sets emptied, the decay ended, every
     // visual of the object hidden; with `start` m_VisualId_Normal shown, the effects enabled (+0x1C1)
@@ -92,6 +106,7 @@ public:
     // (0x3D for regions 0x30, then per visual 0xC, 0xD, 0xB, 2 and 1 for 0x7F); the super zombie's
     // and the spitter's body smoke. [I] Electrified remains unmirrored (T65).
     void clear(bool start);
+
     // 0x1026AC20 (the puppet's after-physics callback 0x100867A0): the cut bones shrunk (0x10266F00),
     // the blood mouth's timer (0x10265540), the puddle (0x10265610: never armed, known-bugs.md #52),
     // the rain's exposure (0x1026AF90), the super zombie's and the spitter's arms (0x1026AAC0,
@@ -111,23 +126,28 @@ public:
     // (0x10271400: a projection on the blood channel's entries of the bone's region)
     void hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 type, i32 weaponType, i32 level, u32 bone,
                    bool armour);
+
     // 0x102657C0: the blood splash behind: a ray 5 m from `pos` along −v (v = −dir, tilted: a
     // quarter of the way to up, 0x103006B0), the puppet's object ignored; at its hit
     // m_BloodSplash_SFXTemplate spawned (Z = v, Y = (0, 1, 0)), kept in the splashes' list (+0x2B0)
     void splash(core::Vec3 pos, core::Vec3 dir, bool tilted);
+
     // 0x102663C0 (CUT): with m_bCanGetDismembered, a part not cut yet among the limbs, the head and
     // HeadDeform1: into the cut set (shrunk every frame), its ragdoll body off ([I] MOTION:
     // recorded), then the head off (Head), the half head (HeadDeform1), or a limb's stump drawn among
     // its entries and spawned on the stump bone (half the time a pendulum too)
     void cut(u32 part);
+
     // 0x10267630 (the finishing blow's kill, the BunnyPuppet's vt+0x5C): once (+0x1BB),
     // m_FinishHim_SFXTemplate on Neck, its frame the neck's horizon (SKL_GlobalHorizonGet) made level
     void headSmash();
+
     // 0x102673F0 (an explosion's hit, the hit reaction's enter, docs/gameplay/gore.md 5.2): once
     // (+0x1BC), not decaying and enabled: m_Exploded_SFXTemplate on m_BoneId_Default (+0x270), then
     // `limbs` cuts drawn among the forearms, the legs and (with `head`) the head; the bone the hit
     // takes: Spine, or the cuts' (the first; a forearm replaced by the next; a leg by the head)
     u32 explode(i32 limbs, bool head);
+
     // 0x10265500 (the death's enter, the head off): the blood mouth's effects destroyed
     void mouthStop();
 
@@ -135,16 +155,21 @@ public:
     // +0x1B7, the decay (+0x1BE) and +0x356 clear, the objects +0x214, +0x21C and +0x220 gone. [I]
     // The electrified flag remains absent (T65); burning and its retained copies are checked.
     bool quiet() const;
+
     // 0x10266D00: a bone in the cut set (+0x2CC)
     bool boneCut(u32 bone) const { return cut_.count(bone) != 0; }
+
     // 0x10266E60: a leg cut off (LeftLeg 0x060DF401 or RightLeg 0x863D09FC in the cut set): the
     // zombie crawls (its default category 4, BunnyPuppet's crawl-ahead test 0x1008DA80) and takes
     // only the default and drop links (BunnyActor vt+0xF0, 0x10097450)
     bool legCut() const { return boneCut(0x060DF401u) || boneCut(0x863D09FCu); }
+
     // 0x10266D50: a bone holding a projectile (+0x2D4)
     bool boneStuck(u32 bone) const { return stuck_.count(bone) != 0; }
+
     // 0x102668B0: the bone noted as holding a projectile.
     void boneStick(u32 bone) { stuck_.insert(bone); }
+
     // 0x10269250: retain a crossbow projectile on the hit bone and follow its skeleton/table.
     bool projectileStick(zd_OBJRef* projectile, u32 bone, core::Vec3 hit, bool cut);
     void projectileRemove();  // 0x10268A90: destroy the first retained projectile whose reference resolves
@@ -157,23 +182,29 @@ public:
 private:
     // 0x102678D0: once (+0x1BA, not after the head off), m_HalfHeadshot_SFXTemplate on the bone
     void halfHead(u32 bone);
+
     // 0x10267940: once (+0x1B9): the mouth stopped, the half head's effect removed,
     // m_Headshot_SFXTemplate and m_Headshot_Bloodspurt_SFXTemplate on the bone
     void headOff(u32 bone);
+
     // 0x10265430: the blood mouth on m_BloodMouth_BoneId (not with the head cut), its spread
     // effect's sub-effects off (0x10272890), a 10–30 s timer drawn from the table
     void mouthStart();
+
     // 0x10265540: the mouth's timer, then a 1 s spread (a new table draw each time), which switches
     // the spread effect's sub-effects (+0x268, never made: known-bugs.md #53)
     void mouthUpdate(f32 dt);
+
     // 0x10265610 (character_vfx_hits.cpp): the blood pool under the body. With its trigger (+0x1C0),
     // no pool yet (+0x26C), not decaying, enabled and the puppet at rest (vt+0xB4): a ray 0.5 m down
     // from m_BoneId_Default, the puppet's object ignored; at its hit m_BloodPuddle_SFXTemplate
     // spawned (Z the hit's normal, Y the object's sight, 0.01 m above the hit) into +0x26C.
     // Unreachable: nothing arms the trigger (known-bugs.md #52)
     void puddle();
+
     // 0x10266F00: every cut bone's local rotation rows scaled by 0.01 (SKL_LocalGet / LocalSet)
     void shrink();
+
     // 0x1026A280 (the update): for each forearm (LeftForeArm, RightForeArm), with +0x1B4 and the
     // forearm not cut, m_Spitter_SFXTemplate_Arm on it once (+0x200, +0x204); otherwise its smoke
     // let go
@@ -182,6 +213,7 @@ private:
     void decayAlign();  // 0x1026AE00
     void burnArms();       // 0x10265C10
     void burnFadeUpdate(f32 dt); // 0x1026AC20
+
     // 0x1026AAC0 (the update, before the spitter's): the same for the super zombie, with +0x1B5 and
     // m_SuperZombie_SFXTemplate_Arm (+0x20C, +0x210)
     void superArms();
@@ -189,15 +221,18 @@ private:
     void rainFxClear();
     void rainFxPhase(zd_OBJRef* ref, bool light, bool heavy);
     zd_OBJRef* rainFxSpawn(u32 key, u32 bone, i32& link, bool reverse);
+
     // 0x1026A360: the water curtain's copies made where missing: m_ShoulderUnderWaterCurtain's on
     // the two shoulders (F60647E5 with the link offset diag(1, -1, -1), 2D4660A8), m_HeadUnderWater-
     // Curtain's on the head (07C159A2); each applied, rendered, an SFX_ParticuleAutoDestroy's not
     // to be destroyed (0x1011FDF0(0, 0)); +0x355 set
     void curtainSpawn();
     zd_OBJRef* curtainFxSpawn(u32 key, u32 bone, i32& link, bool reverse);
+
     // 0x1026A790: each copy's link destroyed while it exists, the copy let go (an SFX_Particule-
     // AutoDestroy's stopped and left to die, 0x1011FDF0(1, 1), else destroyed); +0x355 cleared
     void curtainClear();
+
     // A hook for the tools (ZOMBI --headless --melee's effects) on the puppet: what isn't mirrored
     void hook(const char* what);
 
@@ -275,6 +310,7 @@ private:
     bool exploded_ = false;       // +0x1BC
     bool decaying_ = false;       // +0x1BE
     bool mouthOn_ = false;        // +0x1BF
+
     // +0x1C0: the puddle's trigger. Never armed in the original (0x10265E73, 0x10269A70 only clear
     // it; known-bugs #52), so never set here either
     bool puddleArmed_ = false;
@@ -293,7 +329,12 @@ private:
     std::vector<zd_OBJRef*> splashFx_;   // +0x2B0
     std::set<u32> cut_;                  // +0x2CC
     std::set<u32> stuck_;                // +0x2D4
-    struct StuckProjectile { zd_OBJRef* object; i64 link; u32 bone; };
+    struct StuckProjectile {
+        zd_OBJRef* object;
+        i64 link;
+        u32 bone;
+    };
+
     std::vector<StuckProjectile> stuckProjectiles_;  // +0x2C0
     std::vector<zd_OBJRef*> cutFx_;      // +0x2E0
     f32 specialTimer_ = 0;               // +0x33C
@@ -303,6 +344,7 @@ private:
     zd_OBJRef* rainShoulder_[2] = {};     // +0x278, +0x280
     zd_OBJRef* rainHead_ = nullptr;       // +0x288
     i32 rainLinks_[3] = {-1, -1, -1};     // +0x27C, +0x284, +0x28C
+
     // The water curtain's copies (+0x2F0 / +0x2F4 the shoulders', +0x2F8 the head's) and their
     // links (+0x2FC / +0x300 / +0x304), +0x355 while they're made
     zd_OBJRef* curtainFx_[3] = {};

@@ -33,11 +33,13 @@ bool sweepBeyondFarthest(const QueryRecord& q, Vec3 centre, Vec3 boxMin, Vec3 bo
     f32 dx = std::fabs(centre.x - cx) - (cx - lox);
     f32 dz = std::fabs(centre.z - cz) - (cz - loz);
     f32 dy = std::fabs(centre.y - cy) - (cy - loy);
+
     if (-dx >= 0.0f) dx = 0.0f;
     if (-dy >= 0.0f) dy = 0.0f;
     if (-dz >= 0.0f) dz = 0.0f;
     const f32 far = hits.farthest();
     length = far;
+
     return (dy * dy + dx * dx) + dz * dz >= far * far;
 }
 
@@ -56,6 +58,7 @@ void sweepEntries(QueryRecord& q, f32& length, Body& b, QueryHits& hits, bool& h
                   Sweep&& sweep) {
     bool any = false;
     const std::vector<ShapeEntry>& entries = b.entries();
+
     for (u32 i = 0; i < entries.size(); i++) {
         if (!go) break;
         if (i != 0 && hits.count() != 0 && hits.count() == q.maxHits) length = hits.farthest();
@@ -76,6 +79,7 @@ void sweepEntries(QueryRecord& q, f32& length, Body& b, QueryHits& hits, bool& h
             go = true;
         }
     }
+
     if (any) hit = true;
 }
 
@@ -120,6 +124,7 @@ void testCapsuleBody(QueryRecord& q, Body& b, const QueryFilter& filter, QueryHi
             const f32 ex = std::fabs(h * d.axis.x) + d.radius;
             const f32 ey = std::fabs(d.axis.y * h) + d.radius;
             const f32 ez = std::fabs(d.axis.z * h) + d.radius;
+
             d.boxMin = {d.centre.x - ex, d.centre.y - ey, d.centre.z - ez};
             d.boxMax = {ex + d.centre.x, ey + d.centre.y, ez + d.centre.z};
         },
@@ -129,6 +134,7 @@ void testCapsuleBody(QueryRecord& q, Body& b, const QueryFilter& filter, QueryHi
             const f32 ax = d.axis.x * h, ay = d.axis.y * h, az = d.axis.z * h;
             const V4 p0{d.centre.x - ax, d.centre.y - ay, d.centre.z - az, 0.0f};
             const V4 p1{d.centre.x + ax, d.centre.y + ay, d.centre.z + az, 0.0f};
+
             return sweepCapsuleShape(q, s, p0, p1, d.radius, out);
         });
     d = saved;  // 0x87D270 (+0x5C .. +0xA4)
@@ -142,6 +148,7 @@ QueryRecord sweepRecord(u32 maxHits, const QueryFilter& filter) {
     q.materialAny = filter.materialAny;
     q.materialAll = filter.materialAll;
     q.maxHits = maxHits;
+
     return q;
 }
 
@@ -153,6 +160,7 @@ QueryResult runBodies(QueryRecord& q, const std::vector<Body*>& candidates, cons
         if (!go) break;
         test(q, *b, filter, hits, hit, go);
     }
+
     QueryResult r;
     r.hit = hit;
     r.hits = hits.inOrder();
@@ -166,6 +174,7 @@ std::vector<Body*> sweepCandidates(const World& world, const QueryRecord& q, Vec
     const Aabb box{{std::min(c.x, end.x), std::min(c.y, end.y), std::min(c.z, end.z)},
                    {std::max(c.x, end.x), std::max(c.y, end.y), std::max(c.z, end.z)}};
     std::vector<Body*> out;
+
     for (Body* b : world.broadPhase().proxies())
         if (proxyAnswers(q, *b, box, e)) out.push_back(b);
     return out;
@@ -182,6 +191,7 @@ SphereDescriptor sphereDescriptor(Vec3 centre, f32 radius, Vec3 dir, f32 length)
     d.centre = centre;
     d.boxMin = {centre.x - radius, centre.y - radius, centre.z - radius};
     d.boxMax = {centre.x + radius, centre.y + radius, centre.z + radius};
+
     return d;
 }
 
@@ -197,6 +207,7 @@ CapsuleDescriptor capsuleDescriptor(Vec3 centre, Vec3 axis, f32 halfLength, f32 
     const f32 ez = std::fabs(axis.z * halfLength) + radius;
     const f32 ex = std::fabs(axis.x * halfLength) + radius;
     const f32 ey = std::fabs(axis.y * halfLength) + radius;
+
     d.boxMin = {centre.x - ex, centre.y - ey, centre.z - ez};
     d.boxMax = {centre.x + ex, centre.y + ey, centre.z + ez};
     return d;
@@ -218,11 +229,13 @@ QueryResult castCapsuleBodies(const std::vector<Body*>& candidates, const Capsul
     return runBodies(q, candidates, filter, testCapsuleBody);
 }
 
-QueryResult castSphereWorld(const World& world, const SphereDescriptor& sphere, u32 maxHits, const QueryFilter& filter) {
+QueryResult castSphereWorld(const World& world, const SphereDescriptor& sphere, u32 maxHits,
+                            const QueryFilter& filter) {
     // 0x8D6250: the broadphase's walk with the sphere's box (+0x80)
     const QueryRecord q = sweepRecord(maxHits, filter);
     const Vec3 e{(sphere.boxMax.x - sphere.boxMin.x) * 0.5f, (sphere.boxMax.y - sphere.boxMin.y) * 0.5f,
                  (sphere.boxMax.z - sphere.boxMin.z) * 0.5f};
+
     return castSphereBodies(sweepCandidates(world, q, sphere.centre, sphere.dir, sphere.length, e), sphere, maxHits,
                             filter);
 }
@@ -233,6 +246,7 @@ QueryResult castCapsuleWorld(const World& world, const CapsuleDescriptor& capsul
     const QueryRecord q = sweepRecord(maxHits, filter);
     const Vec3 e{(capsule.boxMax.x - capsule.boxMin.x) * 0.5f, (capsule.boxMax.y - capsule.boxMin.y) * 0.5f,
                  (capsule.boxMax.z - capsule.boxMin.z) * 0.5f};
+
     return castCapsuleBodies(sweepCandidates(world, q, capsule.centre, capsule.dir, capsule.length, e), capsule,
                              maxHits, filter);
 }

@@ -15,18 +15,17 @@ namespace rabbids {
 namespace {
 std::vector<ai::Trigger> triggersRead(const reflx::View& values, const char* field) {
     std::vector<ai::Trigger> result;
-    for (size_t i = 0, n = values.arraySize(field); i < n; i++)
-        result.emplace_back(values.element(field, i));
+    for (size_t i = 0, n = values.arraySize(field); i < n; i++) result.emplace_back(values.element(field, i));
     return result;
 }
 }  // namespace
 
 ActivatorEvent::ActivatorEvent(const reflx::View& values)
-    : startTests_(triggersRead(values, "m_Start_TriggerTest")),
-      startExec_(triggersRead(values, "m_Start_TriggerExec")),
+    : startTests_(triggersRead(values, "m_Start_TriggerTest")), startExec_(triggersRead(values, "m_Start_TriggerExec")),
       stopExec_(triggersRead(values, "m_Stop_TriggerExec")) {
     startFade_ = FadeParams::read(values.structField("m_Start_Fade"));
     stopFade_ = FadeParams::read(values.structField("m_Stop_Fade"));
+
     // 0x1014EA50 registers the fields at their original offsets.
     kind_ = values.i32Field("m_Kind").value_or(0);
     priority_ = values.i32Field("m_Priority").value_or(0);
@@ -69,6 +68,7 @@ bool ActivatorEvent::zd_PlayerManagerSlot() const {
     // flow's outgame bit 2 is clear (GF+0x84 >> 1 & 1, e.g. 0x1014DC18).
     if (kind_ == 0) return false;
     const zd_GameFlow* flow = zd_GameFlow::instance();
+
     return !flow || (!flow->loadingCineIs(this) && !(flow->flags() & zd_GameFlow::kFlagOutgame));
 }
 
@@ -104,12 +104,13 @@ void ActivatorEvent::zd_Reset() {
     if (reinitAtEnd_) save_ = false;
     if (kind_ == 0) {
         priority_ = 0;
+
         // 0x1014E960 zeros two whole words at +0x28 and +0x2C.
         lockInputs_ = lockPlayers_ = hidePlayers_ = lockNPCs_ = false;
         hideNPCs_ = hideHUD_ = hideCrosshair_ = displayCinematicInterface_ = false;
     } else if (kind_ == 2) {
-        lockInputs_ = lockPlayers_ = hidePlayers_ = lockNPCs_ = hideNPCs_ = hideHUD_ =
-            hideCrosshair_ = displayCinematicInterface_ = true;
+        lockInputs_ = lockPlayers_ = hidePlayers_ = lockNPCs_ = hideNPCs_ = hideHUD_ = hideCrosshair_ =
+            displayCinematicInterface_ = true;
     }
 }
 
@@ -126,10 +127,12 @@ void ActivatorEvent::zd_Init() {
         const u32 draw = g_zd_Random.step();  // 0x1014E529's DAT_1035C010 step
         skip = i32((draw % 99) + 1) <= skipProba_;
     }
+
     if (!skip && save_ && object) {
         if (Universe* universe = Universe::instance())
             skip = universe->saves().activatorDone(object->zd_SaveKeyGet());  // 0x101BDEC0
     }
+
     if (skip) {
         if (core::debugTraces().eve)
             LOG_INFO("EVE activator %08X bypassed at its init (skip probability %d, saved %d)",
@@ -142,8 +145,10 @@ void ActivatorEvent::zd_Init() {
 void ActivatorEvent::zd_Start() {
     // 0x1014E4A0: the normal path starts the state machine; a finished or
     // eventless object has its apply control switched off.
-    if (event_ && !over_) machine_.start();
-    else if (object) g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
+    if (event_ && !over_)
+        machine_.start();
+    else if (object)
+        g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
 }
 
 void ActivatorEvent::zd_Update(f32 dt) {
@@ -172,6 +177,7 @@ bool ActivatorEvent::startTest() const {
         if (passed != andMode) return passed;
         result = andMode;
     }
+
     return result;
 }
 
@@ -213,16 +219,15 @@ void ActivatorEvent::sessionEnter() {
             pm->cinematicSet(this);  // 0x10289660
         }
     }
+
     if (displayCinematicInterface_)
-        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5))
-            g_AIFunctionTable->MDF_ControlApplySet(m, 1);
+        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5)) g_AIFunctionTable->MDF_ControlApplySet(m, 1);
 }
 
 void ActivatorEvent::sessionExit() {
     // 0x1014DAD0
     if (displayCinematicInterface_)
-        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5))
-            g_AIFunctionTable->MDF_ControlApplySet(m, 0);
+        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
     const zd_GameFlow* flow = zd_GameFlow::instance();
     if (PlayerManager* pm = PlayerManager::instance()) {
         if (kind_ == 0) {
@@ -231,6 +236,7 @@ void ActivatorEvent::sessionExit() {
             pm->cinematicRemove(this);  // 0x10289730
         }
     }
+
     if (!reinitAtEnd_) over_ = true;
     if (!reinitAtEnd_ && save_ && object)
         if (Universe* universe = Universe::instance())
@@ -255,9 +261,11 @@ void ActivatorEvent::eventExit() {
             g_AIFunctionTable->EVE_Skip(event_);  // 0x829D80 is empty on PC
             bypassRun();
         }
+
         if (reinitAtEnd_) g_AIFunctionTable->EVE_ReinitAll(event_);
         g_AIFunctionTable->EVE_StopAll(event_);
     }
+
     for (const ai::Trigger& t : stopExec_)
         if (t.hasMethod()) t.run();
     playing_ = false;

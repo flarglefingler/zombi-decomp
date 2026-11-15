@@ -24,6 +24,7 @@ class PhysicsBody;
 // 0x645540: the surface of `body`'s shape entry `entry` at `triangle` (the hit's original triangle
 // index, or −1)
 u32 hitSurface(PhysicsBody& body, u32 entry, u32 triangle);
+
 // 0x645210 (0x645280 for a mesh)
 u32 hitGameMaterial(PhysicsBody& body, u32 entry, u32 triangle);
 

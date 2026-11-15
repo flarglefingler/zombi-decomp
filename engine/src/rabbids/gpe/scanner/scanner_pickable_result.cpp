@@ -42,6 +42,7 @@ bool ScannerPickable::result(zd_OBJ* target) {
     scanner->levelsUpdate();  // 0x101DCFF0
     if (!GameManager::instance()) return false;
     const i32 type = type_;
+
     // Not persistent: the target's visuals' material animation group 0x33 off (0x10010E20(target,
     // −1, 0x33, 0, 0): the scan's highlight)
     if (!persistant_) zd_MatAnimGroupEnable(target, -1, 0x33, false, false);
@@ -52,6 +53,7 @@ bool ScannerPickable::result(zd_OBJ* target) {
         if (door) door->locksOff();
         return true;
     }
+
     if (!APPAim::blockerType(type)) {
         switch (type) {
             case kZombie: {
@@ -66,6 +68,7 @@ bool ScannerPickable::result(zd_OBJ* target) {
                         shapes->channelSet(0x21, true, 0x7F);
                         zd_ScannerLog(7, carrier->object, 1);  // (tools)
                     }
+
                 break;
             }
             case kLoot:
@@ -79,9 +82,12 @@ bool ScannerPickable::result(zd_OBJ* target) {
                 const ai::AIFunctionTable& ai = *g_AIFunctionTable;
                 zd_OBJ* hub = cctvCameraHub_ ? g_ai_EngineInterface->zd_LevelObjectGet(cctvCameraHub_) : nullptr;
                 const ScannerPickable* hubPickable = hub ? instanceOf<ScannerPickable>(hub) : nullptr;  // 0x1001B0F0
+
                 if (scanner->displayCctvArrow() && hubPickable && !hubPickable->analysed()) {
-                    zd_OBJ* fake = fakeCctvCameraHub_ ? g_ai_EngineInterface->zd_LevelObjectGet(fakeCctvCameraHub_) : nullptr;
+                    zd_OBJ* fake =
+                        fakeCctvCameraHub_ ? g_ai_EngineInterface->zd_LevelObjectGet(fakeCctvCameraHub_) : nullptr;
                     GameManager::zd_Marker m;
+
                     m.object = target ? ai.OBJ_ObjRefGet(target) : nullptr;
                     m.kind = 9;
                     m.target = ai.OBJ_ObjRefGet(fake ? fake : hub);
@@ -89,6 +95,7 @@ bool ScannerPickable::result(zd_OBJ* target) {
                     if (hubPickable->useSpecificFloor()) m.targetFloor = hubPickable->specificFloor();
                     GameManager::instance()->markerAdd(m);
                 }
+
                 hubCheck();  // 0x101DF500
                 return true;
             }
@@ -101,6 +108,7 @@ bool ScannerPickable::result(zd_OBJ* target) {
                     if (pm->minimapTime() <= 1.0f) return false;
                     pm->minimapObjectiveRemove(target);
                 }
+
                 GameManager::instance()->markerRemoveTarget(target);
                 relatedMiniMapsReveal();
                 return true;
@@ -113,8 +121,10 @@ bool ScannerPickable::result(zd_OBJ* target) {
                         p->drcLevelSet(4);
                         return true;
                     }
+
                 break;
-            default: break;
+            default:
+                break;
         }
     } else if (type == kDoorHack) {
         // A door's hack (0x101E05D0): its locks armed for the Prepper (the DoorBlocker's 0x1016D120)
@@ -127,6 +137,7 @@ bool ScannerPickable::result(zd_OBJ* target) {
         persistant_ = false;
         return true;
     }
+
     return true;
 }
 
@@ -135,6 +146,7 @@ void ScannerPickable::hubCheck() {
     zd_OBJ* hub = cctvCameraHub_ ? g_ai_EngineInterface->zd_LevelObjectGet(cctvCameraHub_) : nullptr;
     ScannerPickable* p = hub ? instanceOf<ScannerPickable>(hub) : nullptr;  // 0x1001B0F0
     if (!p || p->scanKnown()) return;
+
     // 0x101E0440: its related cameras known
     u32 known = 0;
     for (u32 key : p->cctvHubRelatedCameras_)

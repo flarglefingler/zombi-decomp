@@ -45,6 +45,7 @@ void DialogManager::zd_Reset() {
     subtitles_.clear();  // 0x10299270 on +0x60 (and the lines' list +0x74 emptied)
     cineTimer_ = cineTimer2_ = -1.0f;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The radio's object (ai::EngineInterface vt+0x18), its handle (+0x104) and the sound helper on it
     zd_OBJ* radio = g_ai_EngineInterface->zd_ObjectGet(kRadioObject);
     radio_ = radio ? ai.OBJ_ObjRefGet(radio) : nullptr;
@@ -66,6 +67,7 @@ bool DialogManager::heldMissionsActive() {
         const s_mission* m = mm->missionAt(index);
         return m && mm->missionActive(m->enumID);
     };
+
     return active(0x13) || active(0x12);
 }
 
@@ -99,10 +101,13 @@ void DialogManager::zd_Update(f32 dt) {
             e.c = i32(line_);
             zd_FlowLogAdd(e);
         }
+
         line_ = 0xFFFFFFFFu;
         priority_ = 0;
     }
+
     cineUpdate(dt);  // 0x10298370
+
     // More than three subtitles kept: the oldest dropped (+0x70)
     if (subtitles_.size() > 3) subtitles_.pop_back();
     subtitlesExpire();   // 0x10298E10
@@ -116,7 +121,9 @@ void DialogManager::zd_Update(f32 dt) {
             radioClick_ = 0;
             g_slib_ai->zd_InstanceResume(voice_);
             if (radioBank_ >= 0 && radio)
-                radioStatic_ = soundKitItemPlay(ai.OBJ_MDFGet(radio, 0x16, 0), u32(radioBank_), 3, nullptr, true);  // 0x1003A4C0
+                radioStatic_ =
+                    soundKitItemPlay(ai.OBJ_MDFGet(radio, 0x16, 0), u32(radioBank_), 3, nullptr, true);  // 0x1003A4C0
+
             return;
         case 2:
             // The voice's time over (+0x100): the helper's tracked sound stopped (0x1003A4B0)
@@ -125,6 +132,7 @@ void DialogManager::zd_Update(f32 dt) {
                 radioState_ = 3;
                 return;
             }
+
             voiceLeft_ = voiceLeft_ - dt;
             return;
         case 3:
@@ -147,8 +155,10 @@ void DialogManager::play(zd_MDF* txt, TeXTs::zd_TextCursor* cursor, bool random,
         e.a = 6;  // skipped once: the rank was the one to skip (+0xEC)
         e.c = txdRank;
         zd_FlowLogAdd(e);
+
         return;
     }
+
     if (!(priority_ < priority || priority == 0)) {
         zd_FlowEvent e;
         e.kind = zd_FlowEvent::kDialog;
@@ -156,8 +166,10 @@ void DialogManager::play(zd_MDF* txt, TeXTs::zd_TextCursor* cursor, bool random,
         e.b = priority;
         e.c = txdRank;
         zd_FlowLogAdd(e);
+
         return;
     }
+
     if (!random) {
         if (txdRank != -1) sdk->zd_EntrySelect(cursor, txdRank, sub);  // vt+0x30 for sub −1, else vt+0x2C
     } else {
@@ -167,9 +179,11 @@ void DialogManager::play(zd_MDF* txt, TeXTs::zd_TextCursor* cursor, bool random,
         const i32 r = count ? i32(g_zd_Random.step()) % std::abs(count) : 0;
         sdk->zd_EntrySelect(cursor, r, sub);
     }
+
     u32 lines[4] = {};
     const u32 n = sdk->zd_EntryLinesGet(cursor, lines);  // vt+0x34 into +0x74
     if (n == 0) return;
+
     // (the loop's counter never moves: the line taken is the last of the entry's)
     const u32 line = lines[n - 1];
     linePlay(line);  // 0x102988A0
@@ -185,7 +199,8 @@ void DialogManager::play(zd_MDF* txt, TeXTs::zd_TextCursor* cursor, bool random,
     // (the lines' list emptied)
 }
 
-void DialogManager::scriptPlay(zd_OBJ* owner, zd_OBJ* speaker, i32 rank, bool random, i32 txdRank, i32 sub, i32 priority) {
+void DialogManager::scriptPlay(zd_OBJ* owner, zd_OBJ* speaker, i32 rank, bool random, i32 txdRank, i32 sub,
+                               i32 priority) {
     // 0x10298490's body
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     textOwner_ = owner ? ai.OBJ_ObjRefGet(owner) : nullptr;  // (0x1002F9A0 on +0xD0)
@@ -230,13 +245,16 @@ i32 playDialog(ai::Model* instance, const reflx::zd_MethodParams* p) {
             m->scriptPlay(stockObject(stock, 0x28), stockObject(stock, 0x2c), i32(stockWord(stock, 0)),
                           stockWord(stock, 4) != 0, i32(stockWord(stock, 8)), i32(stockWord(stock, 0xc)),
                           i32(stockWord(stock, 0x10)));
+
         return 0;
     }
+
     const reflx::View* v = methodParams(p);
     if (!m || !v) return 0;
     m->scriptPlay(paramObject(*v, "m_TextOwner"), paramObject(*v, "m_Speaker"), v->i32Field("m_Rank").value_or(0),
                   v->boolField("m_Random").value_or(false), v->i32Field("m_TxdRank").value_or(0),
                   v->i32Field("m_TxdSubRank").value_or(-1), v->i32Field("m_priority").value_or(0));
+
     return 0;
 }
 
@@ -245,8 +263,8 @@ i32 playCineDialog(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // reflected ai::Trigger view does not start a line on this path.
     const auto stock = methodStock(p);
     auto* manager = dynamic_cast<DialogManager*>(instance);
-    if (manager && !stock.empty())
-        manager->cineLinePlay(stockWord(stock, 0), stockFloat(stock, 0x14));
+    if (manager && !stock.empty()) manager->cineLinePlay(stockWord(stock, 0), stockFloat(stock, 0x14));
+
     return 0;
 }
 

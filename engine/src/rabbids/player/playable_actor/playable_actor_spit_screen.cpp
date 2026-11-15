@@ -25,6 +25,7 @@ void PlayableActor::spitScreenUpdate() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* fx = ai.SCR_ObjRefResolve(spitScreenFx_);
     if (!fx) return;
+
     // The view object (0x100DF330(4)'s vt+0x54; [I] as the blood's: the player's camera's object)
     const CAM_PlayableActorCamera* cam = player_ ? player_->camera() : nullptr;
     zd_OBJ* view = cam ? cam->object : nullptr;
@@ -32,11 +33,13 @@ void PlayableActor::spitScreenUpdate() {
         const core::Vec3 sight = view->zd_SightGet();
         const core::Vec3 p = view->zd_PosGet();
         const core::Vec3 at{p.x + sight.x * 0.15f, p.y + sight.y * 0.15f, p.z + sight.z * 0.15f};
+
         fx->zd_PosSet(&at);  // vt+0x1C
         const core::Vec3 banking = view->zd_BankingGet();
         fx->zd_SightBankingSet(&sight, &banking);  // vt+0x30
         ai.OBJ_HieSetFather(fx, view);
     }
+
     if (ai.OBJ_IsApply(fx) == 0) {
         ai.OBJ_ControlApplySet(fx, 1);
         if (ai.OBJ_IsRender(fx) == 0) ai.OBJ_ControlRenderSet(fx, 1);

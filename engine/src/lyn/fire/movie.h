@@ -55,16 +55,20 @@ struct GradientDef {
 struct FrameLabel {
     std::string name;
 };
+
 struct RemoveObject {
     u16 depth = 0;
 };
+
 struct DoAction {
     std::span<const u8> code;  // AVM1 bytecode (as/activation.h)
 };
+
 struct DoInitAction {  // in the root's frames: a sprite's class code, run once
     u16 spriteId = 0;
     std::span<const u8> code;
 };
+
 using ControlTag = std::variant<PlaceObject, RemoveObject, DoAction, FrameLabel, DoInitAction>;
 
 struct SpriteDef {
@@ -129,6 +133,7 @@ private:
         CharacterType type;
         u32 index;
     };
+
     std::unordered_map<u16, Entry> characters_;
     std::vector<Shape> shapes_;
     std::vector<MorphShape> morphShapes_;

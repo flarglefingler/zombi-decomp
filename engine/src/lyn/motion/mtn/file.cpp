@@ -6,8 +6,7 @@
 namespace motion {
 
 core::Mat4 Shape::transform() const {
-    return core::Mat4::fromRowAxes(transformInBody,
-                                   {transformInBody[12], transformInBody[13], transformInBody[14]});
+    return core::Mat4::fromRowAxes(transformInBody, {transformInBody[12], transformInBody[13], transformInBody[14]});
 }
 
 namespace {
@@ -23,6 +22,7 @@ core::Vec3 readVec3(res::Reader& r) {
     v.x = r.readF32();
     v.y = r.readF32();
     v.z = r.readF32();
+
     return v;
 }
 
@@ -33,16 +33,24 @@ Shape readShape(const res::Resource& resource, res::Reader& r) {
     s.gameMaterialId = r.readU32();
     s.soundMaterialId = r.readU32();
     switch (s.type) {  // the type data (vt+0x10)
-        case Shape::Sphere: s.radius = r.readF32(); break;  // 0x7A7FC0
-        case Shape::Box: s.halfExtents = readVec3(r); break;  // 0x7A7E50
+        case Shape::Sphere:
+            s.radius = r.readF32();
+            break;  // 0x7A7FC0
+        case Shape::Box:
+            s.halfExtents = readVec3(r);
+            break;  // 0x7A7E50
         case Shape::Capsule:  // 0x7A7EB0: radius into +0x94, halfLength into +0x90
             s.radius = r.readF32();
             s.halfLength = r.readF32();
             break;
         case Shape::Mesh:
-        case Shape::Hull: s.geoKey = readKey(resource, r); break;  // 0x7A7F20
-        default: throw core::LoadError(core::format("shape type %u", s.type));
+        case Shape::Hull:
+            s.geoKey = readKey(resource, r);
+            break;  // 0x7A7F20
+        default:
+            throw core::LoadError(core::format("shape type %u", s.type));
     }
+
     s.flags = r.readU32();
     s.editorFlags = r.readU32();
     s.collisionGroup = r.readU32();
@@ -53,6 +61,7 @@ Shape readShape(const res::Resource& resource, res::Reader& r) {
     s.queryFlags = r.readU32();
     s.queryFlags |= u64(r.readU32()) << 32;
     for (f32& f : s.transformInBody) f = r.readF32();
+
     return s;
 }
 
@@ -75,6 +84,7 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
     b.mass = r.readF32();
     b.density = r.readF32();
     b.localCenterOfMass = readVec3(r);
+
     b.shootSensibility = r.readF32();
     b.floatingZonesSensibility = r.readF32();
     b.repulsiveZonesSensibility = r.readF32();
@@ -94,6 +104,7 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
                 s.fileType = r.readU32();
                 z.soundFx.push_back(s);
             }
+
             z.density = r.readF32();
             z.appliedLinearHorizontalDamping = r.readF32();
             z.appliedLinearVerticalDamping = r.readF32();
@@ -106,6 +117,7 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
             z.waveHalfAmplitude = r.readF32();
             z.waveSpeed = r.readF32();
             b.floating = z;
+
             break;
         }
         case Body::Repulsive: {  // 0x740140
@@ -116,6 +128,7 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
             z.movementInfluence = r.readF32();
             for (u32& bone : z.adaptToSkeletonBone) bone = r.readU32();
             b.repulsive = z;
+
             break;
         }
         case Body::Door: {  // 0x73FDF0
@@ -123,10 +136,13 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
             z.rotationStrength = r.readF32();
             z.centrifugalStrength = r.readF32();
             b.door = z;
+
             break;
         }
-        default: break;  // 0x61DAC0: none for 0, 1, 2
+        default:
+            break;  // 0x61DAC0: none for 0, 1, 2
     }
+
     return b;
 }
 
@@ -152,11 +168,13 @@ Constraint readConstraint(const res::Resource& resource, res::Reader& r) {
                 l.stiffness = r.readF32();
                 l.damping = r.readF32();
             }
+
             for (Constraint::Angular& a : c.angular) {
                 a.freedom = r.readU32();
                 a.limitMin = r.readF32();
                 a.limitMax = r.readF32();
             }
+
             break;
         case Constraint::Hinge:
             c.anchorOnAttached = readVec3(r);
@@ -168,6 +186,7 @@ Constraint readConstraint(const res::Resource& resource, res::Reader& r) {
             c.minLimit = r.readF32();
             c.maxLimit = r.readF32();
             c.useLimits = r.readU32();
+
             break;
         case Constraint::PointToPoint:
             c.anchorOnAttached = readVec3(r);
@@ -184,8 +203,10 @@ Constraint readConstraint(const res::Resource& resource, res::Reader& r) {
             c.coneLimit2 = r.readF32();  // version >= 0x10
             c.twistLimit = r.readF32();
             c.useTwistLimit = r.readU32();
+
             break;
     }
+
     return c;
 }
 
@@ -204,6 +225,7 @@ Configuration readConfiguration(res::Reader& r) {
     c.evolutionType = i32(r.readU32());
     c.evolutionMotorsStrengthGoal = r.readF32();
     c.evolutionDuration = r.readF32();
+
     return c;
 }
 
@@ -220,6 +242,7 @@ Effector readEffector(res::Reader& r) {
     for (u32 i = 0; i < contacts; i++) e.applyOnContactBodies.push_back(r.readU32());
     const u32 configurations = r.readU32();
     for (u32 i = 0; i < configurations; i++) e.configurations.push_back(readConfiguration(r));
+
     return e;
 }
 
@@ -249,6 +272,7 @@ File parseFile(const res::Resource& resource) {
         s.key = readKey(resource, r);
         s.fileType = r.readU32();
     }
+
     f.soundImpactStopsOtherSounds = r.readU32();
     f.skeletonExtractionPeriod = r.readF32();  // version > 0x37
     const u32 bodies = r.readU32();
@@ -259,6 +283,7 @@ File parseFile(const res::Resource& resource) {
     for (u32 i = 0; i < effectors; i++) f.effectors.push_back(readEffector(r));
     f.editorFlags = r.readU32();  // version >= 0x17
     f.trailingBytes = r.remaining();
+
     return f;
 }
 

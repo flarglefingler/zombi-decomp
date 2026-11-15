@@ -12,6 +12,7 @@ core::Vec3 readVec3(res::Reader& r) {
     v.x = r.readF32();
     v.y = r.readF32();
     v.z = r.readF32();
+
     return v;
 }
 
@@ -49,6 +50,7 @@ ProbeCloud readProbeCloud(res::Reader& r, u32 version) {
         p.flags = r.readU32();
         for (f32& v : p.sh) v = r.readF32();
     }
+
     u32 tetraCount = r.readU32();
     c.tetraDets.resize(tetraCount);
     for (f32& d : c.tetraDets) d = r.readF32();  // m_shTetraDets
@@ -59,6 +61,7 @@ ProbeCloud readProbeCloud(res::Reader& r, u32 version) {
             if (i >= count) throw core::LoadError("probe cloud tetrahedron references a missing probe");
         }
     }
+
     u32 listCount = r.readU32();
     c.cellTetras.resize(listCount);
     for (u16& t : c.cellTetras) t = r.readU16();
@@ -73,6 +76,7 @@ ProbeCloud readProbeCloud(res::Reader& r, u32 version) {
         c.cellFirst.push_back(first);
         first += n;
     }
+
     if (first > listCount) throw core::LoadError("probe cloud grid overruns its tetrahedron list");
     return c;
 }
@@ -92,6 +96,7 @@ void readInfluence(res::Reader& r, Light& l) {
         if (v > 9) l.shGroup = r.readU8();  // +0x39
         if (v > 3) l.probeCloud = readProbeCloud(r, v);
     }
+
     r.readU32();
     r.readU32();
     r.readU32();                            // optional .tex
@@ -108,6 +113,7 @@ ModifierHeader readModifierHeader(res::Reader& r) {
     h.type = r.readU16();
     h.id = r.readU16();
     r.readU32();  // reference slot, resolved through the reference table
+
     return h;
 }
 
@@ -125,6 +131,7 @@ Light parseLight(const res::Resource& resource) {
     } else {
         type = u8(marker);
     }
+
     if (type == 1) type = 0;
     if (l.version < 0x11 && type == 8) type = 0;
     l.type = LightType(type);
@@ -149,16 +156,19 @@ Light parseLight(const res::Resource& resource) {
     } else {
         l.normalAttFactor = r.readF32();  // mt_Params.m_normalAttFactor
     }
+
     if (l.version > 0x1D) l.shadowLodDist = r.readF32();  // mf_ShadowLodDist
     if (l.version >= 0xB) {
         l.editableRenderMask = r.readU32();  // mu32_EditableRenderMask
         if (l.version < 0x1D) l.editableRenderMask |= 0x4000;
     }
+
     if (l.version > 0x1F) l.viewportVisibility = r.readU32();  // m_viewportVisibilityInitValue
     if (l.flags & LightFlags::kVsm) {
         l.vsmEpsilon = r.readF32();             // m_vsmEpsilon
         l.vsmLightBleedingScale = r.readF32();  // m_vsmLightBleedingScale
     }
+
     if (l.version > 8) {
         l.textures[0] = r.readU32();
         l.textures[1] = r.readU32();
@@ -178,6 +188,7 @@ Light parseLight(const res::Resource& resource) {
             } else {
                 l.shaft[0] = l.shaft[1] = l.shaft[2] = 1;
             }
+
             break;
         case 5:  // pt_BoxDir
             l.boxNear = readVec3(r);
@@ -187,6 +198,7 @@ Light parseLight(const res::Resource& resource) {
             } else {
                 l.shaft[0] = l.shaft[1] = l.shaft[2] = 1;
             }
+
             break;
         case 6:  // box environment: t_Near, t_Far
             l.boxNear = readVec3(r);
@@ -210,15 +222,19 @@ Light parseLight(const res::Resource& resource) {
                 l.sunCascades = std::min<u8>(r.readU8(), 4);         // +0
                 if (l.version < 0x18) l.sunFarShadow = 0xFF;
             }
+
             if (l.version >= 0x13) l.sunEveryFrame = std::min<u8>(r.readU8(), 4);  // +1
             if (l.version > 0x18) l.sunMode = r.readU8();            // +3
             if (l.version >= 5) {
                 l.sunVolumeMin = readVec3(r);  // t_SunVolumMin (+0x10)
                 l.sunVolumeMax = readVec3(r);  // t_SunVolumMax (+0x1C)
             }
+
             l.sunThresholdFarCulling = 7.0f;
-            if (l.version >= 0xD) l.sunThresholdFarCulling = r.readF32();  // f_ThresholdFarCulling (+0xC)
-            else if (l.version >= 0xC) r.readF32();                       // read, then 7 below version 0xD
+            if (l.version >= 0xD)
+                l.sunThresholdFarCulling = r.readF32();  // f_ThresholdFarCulling (+0xC)
+            else if (l.version >= 0xC)
+                r.readF32();                       // read, then 7 below version 0xD
             if (l.version >= 0x18) {
                 for (f32& v : l.sunBiasBase) v = r.readF32();      // f_ShwBiasBaseVP (+0x28)
                 for (f32& v : l.sunBiasSlope) v = r.readF32();     // f_ShwBiasSlopeVP (+0x38)
@@ -227,6 +243,7 @@ Light parseLight(const res::Resource& resource) {
             } else if (l.version >= 0xF) {
                 throw core::LoadError("old sun light layout not supported");
             }
+
             break;
         }
         case 10:
@@ -240,14 +257,19 @@ Light parseLight(const res::Resource& resource) {
         l.shadowParams[0] = r.readF32();
         l.shadowParams[1] = r.readF32();
     }
+
     if (l.version > 0x1A) {
         l.influenceVersion = l.version > 0x1B ? r.readU32() : 0;
         readInfluence(r, l);
     }
+
     if (l.version < 0x15) {
-        if (type >= 6 && type <= 8) l.flags &= ~0x2000000u;
-        else l.flags |= 0x2000000;
+        if (type >= 6 && type <= 8)
+            l.flags &= ~0x2000000u;
+        else
+            l.flags |= 0x2000000;
     }
+
     if (l.version < 0x17) l.flags &= ~0x4000000u;
     if (r.remaining() != 0) throw core::LoadError(core::format("%zu bytes left after the light", r.remaining()));
     return l;
@@ -267,11 +289,13 @@ bool ProbeCloud::sample(core::Vec3 p, f32 out[16]) const {
                    d = probes[t[3]].position;
         core::Vec3 ab = b - a, ac = c - a, ad = d - a, ap = p - a;
         f32 det = core::dot(ab, core::cross(ac, ad));
+
         if (std::fabs(det) < 1e-12f) return false;
         w[1] = core::dot(ap, core::cross(ac, ad)) / det;
         w[2] = core::dot(ab, core::cross(ap, ad)) / det;
         w[3] = core::dot(ab, core::cross(ac, ap)) / det;
         w[0] = 1 - w[1] - w[2] - w[3];
+
         return std::min({w[0], w[1], w[2], w[3]}) >= 0.0f;
     };
 
@@ -283,10 +307,12 @@ bool ProbeCloud::sample(core::Vec3 p, f32 out[16]) const {
         const auto& t = tetras[ti];
         if (!weigh(t, w)) continue;
         for (int j = 0; j < 16; j++)
-            out[j] = probes[t[0]].sh[j] * w[0] + probes[t[1]].sh[j] * w[1] +
-                     probes[t[2]].sh[j] * w[2] + probes[t[3]].sh[j] * w[3];
+            out[j] = probes[t[0]].sh[j] * w[0] + probes[t[1]].sh[j] * w[1] + probes[t[2]].sh[j] * w[2] +
+                     probes[t[3]].sh[j] * w[3];
+
         return true;
     }
+
     return false;
 }
 

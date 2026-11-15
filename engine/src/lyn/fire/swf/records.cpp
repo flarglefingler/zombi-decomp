@@ -18,6 +18,7 @@ ColorTransform ColorTransform::operator*(const ColorTransform& inner) const {
         r.mult[i] = (mult[i] * inner.mult[i]) >> 8;
         r.add[i] = ((mult[i] * inner.add[i]) >> 8) + add[i];
     }
+
     return r;
 }
 
@@ -29,6 +30,7 @@ u32 BitReader::ub(u32 bits) {
         v = (v << 1) | ((data_[byte] >> (7 - (bit_ & 7))) & 1);
         bit_++;
     }
+
     return v;
 }
 
@@ -47,6 +49,7 @@ Rect readRect(BitReader& bits) {
     r.yMin = bits.sb(n);
     r.yMax = bits.sb(n);
     bits.align();
+
     return r;
 }
 
@@ -57,15 +60,18 @@ Matrix readMatrix(BitReader& bits) {
         m.a = bits.sb(n);
         m.d = bits.sb(n);
     }
+
     if (bits.ub(1)) {  // HasRotate
         const u32 n = bits.ub(5);
         m.b = bits.sb(n);
         m.c = bits.sb(n);
     }
+
     const u32 n = bits.ub(5);
     m.tx = bits.sb(n);
     m.ty = bits.sb(n);
     bits.align();
+
     return m;
 }
 
@@ -74,11 +80,13 @@ ColorTransform readColorTransform(BitReader& bits, bool withAlpha) {
     const bool hasAdd = bits.ub(1), hasMult = bits.ub(1);
     const u32 n = bits.ub(4);
     const int k = withAlpha ? 4 : 3;
+
     if (hasMult)
         for (int i = 0; i < k; i++) cx.mult[i] = bits.sb(n);
     if (hasAdd)
         for (int i = 0; i < k; i++) cx.add[i] = bits.sb(n);
     bits.align();
+
     return cx;
 }
 
@@ -115,6 +123,7 @@ std::string TagReader::cstr() {
         if (!c) break;
         s += char(c);
     }
+
     return s;
 }
 
@@ -123,6 +132,7 @@ Rgba TagReader::rgb() {
     c.r = u8_();
     c.g = u8_();
     c.b = u8_();
+
     return c;
 }
 

@@ -23,10 +23,13 @@ public:
     static constexpr const char* kClassName = "rabbids::GPE_Destructible";
     explicit GPE_Destructible(const reflx::View& v) : GPE_Destructible(v, kClassName) {}
     void zd_Reset() override;
+
     // +0x1B8/+0x1C0: the owner delegate invoked by 0x1013FD60.
     void destructionCallbackSet(std::function<void()> callback) { destructionCallback_ = std::move(callback); }
+
     // vt+0x18 (0x10140140): the Entity's start (0x1025CA20), then the object's custom bit 4
     void zd_Start() override;
+
     // vt+0xD0 (0x1013FD50): every weapon but the boots (9)
     bool zd_HittableBy(i32 weapon) const override { return weapon != 9; }
 
@@ -34,6 +37,7 @@ protected:
     GPE_Destructible(const reflx::View& v, const char* name);
     i32 rank() const override { return 30; }
     void zd_Update1(f32 dt) override { entityUpdate(dt); }  // 0x1025B790
+
     // 0x1013FDC0: m_DamageEffectAtDestruction copied at the object, its Z turned to the ground
     // under the first body's box centre, applied with `attacker` and started
     void damageEffect(Entity* attacker);
@@ -54,24 +58,37 @@ public:
     static constexpr const char* kClassName = "rabbids::GPE_Destructible_Gen";
     explicit GPE_Destructible_Gen(const reflx::View& v);
     ~GPE_Destructible_Gen() override;
+
     // vt+0x10 (0x101434C0)
     void zd_Reset() override;
+
     // vt+0x14 (0x10143460): the Entity's init (0x1025CAA0), then CB_Paf on its rank-0 modifier
     void zd_Init() override;
+
     // 0x10143740's methods (TrigExec_ObjectDestroy, TrigTest_Paf, TrigTest_Destroy,
     // TrigTest_NotDestroy, TrigTest_PafThreshold, TrigExec_StopText)
     static void methodsRegister();
+
     // TrigExec_ObjectDestroy (0x10142930)
     i32 scriptDestroy(const reflx::View& v);
+
     // TrigExec_StopText (0x101433B0): the kick prompt's switch (+0x6D5) off
     void stopText() { kickPrompt_ = false; }
+
     // TrigTest_Destroy / TrigTest_NotDestroy (0x101433C0 / 0x101433D0)
     bool destroyed() const { return destroyed_; }
+
     // TrigTest_Paf (0x101433E0): hit since the last test (+0x6B4), cleared
-    bool takePaf() { const bool p = paffed_; paffed_ = false; return p; }
+    bool takePaf() {
+        const bool p = paffed_;
+        paffed_ = false;
+        return p;
+    }
+
     // TrigTest_PafThreshold (0x10143400): the health below m_Threshold percent of the total (at or
     // above it with m_InvertResult)
     bool threshold(f32 percent, bool invert) const;
+
     // Tools only (ZOMBI --headless --destructibles)
     void zd_StateGet(zd_DestructibleState* out) const;
 
@@ -83,13 +100,16 @@ private:
     // CB_Paf (0x10141DD0)
     static void onPaf(ai::Model* m, const zd_Paf& p);
     bool accepts(const zd_Paf& p) const;
+
     // 0x10142630: the action by the state (on a hit, its destruction, a hit after it)
     void hitAnimation();
+
     // 0x10142830: the hit's sound into +0x794 (Sound_OnPaf, item 1 by default; after the
     // destruction Sound_OnPafAfterDestruction, 3)
     void hitSound();
     i32 animationPick(const std::vector<i32>& choices, i32 fallback) const;
     void play(zd_SoundInstanceList& list, i32 item);  // 0x10039F00 with the object
+
     // 0x10144300 (state 1) and 0x10144260 (state 2)
     void forceTests(f32 dt);
     void destructionDelay(f32 dt);
@@ -127,6 +147,7 @@ private:
     zd_MDF* zone_ = nullptr;            // +0x67C: its zone (class 0x13), the kick prompt's
     zd_MDF* action_ = nullptr;          // +0x680: its action kit (class 0xF)
     zd_MDF* soundKit_ = nullptr;        // +0x684: its sound kit (class 0x16)
+
     // +0x688: the last hit's sender when it's a player (type 0x15). [I] Held through the Entity's
     // handle where the DLL keeps the pointer (T204)
     zd_EntityHandle attacker_;

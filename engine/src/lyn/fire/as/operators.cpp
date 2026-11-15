@@ -15,6 +15,7 @@ Value add2(Runtime& rt, const Value& a, const Value& b) {
     const Value pb = rt.toPrimitive(b);
     const Value pa = rt.toPrimitive(a);
     if (pa.isString() || pb.isString()) return Value(rt.toString(pa) + rt.toString(pb));
+
     return Value(arith::add(rt.toNumber(pa), rt.toNumber(pb)));
 }
 
@@ -24,13 +25,19 @@ bool equalsImpl(Runtime& rt, const Value& a, const Value& b, int depth) {
     if (a.isNullish() && b.isNullish()) return true;
     if (a.type() == b.type()) {
         switch (a.type()) {
-            case T::Boolean: return a.boolean() == b.boolean();
-            case T::String: return a.string() == b.string();
-            case T::Object: return a.object() == b.object();
-            case T::Number: return a.number() == b.number();  // 0xAF9C10 case 1: NaN is not equal to itself
-            default: return true;
+            case T::Boolean:
+                return a.boolean() == b.boolean();
+            case T::String:
+                return a.string() == b.string();
+            case T::Object:
+                return a.object() == b.object();
+            case T::Number:
+                return a.number() == b.number();  // 0xAF9C10 case 1: NaN is not equal to itself
+            default:
+                return true;
         }
     }
+
     if (depth > 4) return false;
     if (a.isBoolean()) return equalsImpl(rt, Value(a.boolean() ? 1.0 : 0.0), b, depth + 1);
     if (b.isBoolean()) return equalsImpl(rt, a, Value(b.boolean() ? 1.0 : 0.0), depth + 1);
@@ -40,8 +47,10 @@ bool equalsImpl(Runtime& rt, const Value& a, const Value& b, int depth) {
         const Value& obj = a.isObject() ? a : b;
         const Value& other = a.isObject() ? b : a;
         const Value prim = rt.toPrimitive(obj);
+
         return prim.isPrimitive() && equalsImpl(rt, other, prim, depth + 1);
     }
+
     return false;
 }
 }  // namespace
@@ -56,12 +65,18 @@ bool strictEquals(const Value& a, const Value& b) {
     if (a.type() != b.type()) return false;
     switch (a.type()) {
         case T::Undefined:
-        case T::Null: return true;
-        case T::Boolean: return a.boolean() == b.boolean();
-        case T::Number: return a.number() == b.number();  // 0x66 -> 0xAF9C10 case 1
-        case T::String: return a.string() == b.string();
-        case T::Object: return a.object() == b.object();
+        case T::Null:
+            return true;
+        case T::Boolean:
+            return a.boolean() == b.boolean();
+        case T::Number:
+            return a.number() == b.number();  // 0x66 -> 0xAF9C10 case 1
+        case T::String:
+            return a.string() == b.string();
+        case T::Object:
+            return a.object() == b.object();
     }
+
     return false;
 }
 
@@ -75,6 +90,7 @@ Value abstractLess(Runtime& rt, const Value& a, const Value& b) {
     if (pa.isString() && pb.isString()) return Value(toUtf16(pa.string()) < toUtf16(pb.string()));
     const f64 x = rt.toNumber(pa), y = rt.toNumber(pb);
     if (std::isnan(x) || std::isnan(y)) return Value();
+
     return Value(x < y);
 }
 
@@ -103,6 +119,7 @@ bool instanceOf(Runtime& rt, const Value& object, const Value& ctor) {
             stack.insert(stack.end(), i->interfaces().begin(), i->interfaces().end());
         }
     }
+
     return false;
 }
 

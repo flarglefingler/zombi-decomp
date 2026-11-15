@@ -37,6 +37,7 @@ void PlayableActor::heartbeat() {
         if (-1 < heartbeat_.item) soundListStop(heartbeat_);
         return;
     }
+
     if (heartbeat_.item < 0) playSound(kHeartbeat, heartbeat_, -1, -1, kEffectsKit);
 }
 
@@ -57,6 +58,7 @@ f32 PlayableActor::fallDamageOf(f32 height) const {
         const f32 spare = std::max(healthOf(false) - 1.0f, 0.0f);  // 0x10255200(0)
         if (spare - damage < 0.0f) return spare;
     }
+
     return damage;
 }
 
@@ -102,6 +104,7 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
     if (paf.type == 0x101) return;
     if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr; first && first->zd_PafImmune()) return;
     if (!(0.0f < health_)) return;
+
     // The spitter's puddle's paf (0x10002) while the spit's slime is on the view (+0xF74)
     if (paf.type == 0x10002 && g_AIFunctionTable->SCR_ObjRefResolve(spitScreenFx_)) return;
     if (!(paf.type & 0x200000)) {
@@ -123,6 +126,7 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
             zd_BehaviourHandle h;
             startDirect(h, std::move(b));  // 0x10253F60
         }
+
         // The hit indicator, 0x100DF6C0(the paf's position, 2.0): the newest of 8 kept at +0xD58,
         // which 0x100DF7B0 shows. Type 0x10001: the spit's slime on the view (0x100E2DF0);
         // otherwise the paf's +0x2C clear: the hit screen's time (+0xD74) up to
@@ -138,6 +142,7 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
             if (vomitTimer_ < vomitScreenDuration_) vomitTimer_ = vomitScreenDuration_;
         }
     }
+
     {
         // 0x100E16D0: the hit's camera action, channel 1, no duplicate-channel suppression.
 #pragma clang fp contract(off)
@@ -151,8 +156,10 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
                 } else {
                     const core::Vec3 sight = object->zd_SightGet();
                     const f32 dot = sight.y * paf.dir.y + paf.dir.x * sight.x + sight.z * paf.dir.z;
-                    if (dot <= -0.7f) shake = 2;
-                    else if (0.7f <= dot) shake = 1;
+                    if (dot <= -0.7f)
+                        shake = 2;
+                    else if (0.7f <= dot)
+                        shake = 1;
                     else {
                         const core::Vec3 x = object->zd_XAxisGet();
                         const f32 side = paf.dir.y * x.y + paf.dir.x * x.x + paf.dir.z * x.z;
@@ -161,8 +168,10 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
                 }
             }
         }
+
         shakeAdd(shake, 1, -2.0f, false);
     }
+
     if (paf.type & 0x200) burnTime_ = 3.0f; // 0x100E19C1
 }
 
@@ -187,19 +196,30 @@ void PlayableActor::deathStart() {
     const i32 a = p->actions().action();
     i32 death = 2;
     bool attached = true;
+
     switch (a) {
         case 0xF2:
-        case 0x13B: death = 4; break;
-        case 10: death = p->zd_InDeepWater() ? 0xC : 8; break;  // (0x10273F60 != 0) * 4 + 8
+        case 0x13B:
+            death = 4;
+            break;
+        case 10:
+            death = p->zd_InDeepWater() ? 0xC : 8;
+            break;  // (0x10273F60 != 0) * 4 + 8
         case 0xEE:
         case 0xEF:
         case 0xF5:
         case 0xF6:
         case 0xF7:
         case 0xF8:
-        case 0x1AC: death = 3; break;
-        case 0xF3: death = 6; break;
-        case 0xF4: death = 5; break;
+        case 0x1AC:
+            death = 3;
+            break;
+        case 0xF3:
+            death = 6;
+            break;
+        case 0xF4:
+            death = 5;
+            break;
         default:
             // (the game flow's +0xF4 off: +0xCA1 = 1.) +0xC94 ([I] its writer, 0x100DD700, isn't
             // traced: 0): 7; in water deeper than 0.1 (0x10273F90): 11, or 12 killed by a fall
@@ -209,12 +229,16 @@ void PlayableActor::deathStart() {
             else if (killedBy() & 0x400000)
                 death = 9;
             attached = false;
+
             break;
     }
+
     if (attached && camera_) camera_->thirdPersonRequest(0);
     p->playAction(death, false, false, 0);  // 0x1025BF60(a, 0, 0)
+
     // (The puppet's vt+0xE0(6, 0): [I] not traced.) View mode 2 over 0.2 s (vt+0x1C8).
     p->viewModeSet(2, 0.2f);
+
     // The held weapon's vt+0x15C is empty (0x101FFEF0). The authored action signal 1012
     // handles lowering in HumanPuppet::humanSignals. Last, the HUD's active text sent with
     // `visible` 2 (0x1012EEE0(0, 0); with the game flags' bit 6, 0x1012E530(0, "", −1) first)
@@ -227,6 +251,7 @@ void PlayableActor::deadUpdate(f32 dt) {
     deathDialogTimer_ -= dt;
     if (deathDialogTimer_ > 0.0f) return;
     deathDialogPending_ = false;
+
     // (Universe +0x10CC: the game flow, its +0xA8 the map; 0x68 the Nightmare's)
     if (const zd_GameFlow* flow = zd_GameFlow::instance(); flow && flow->mapId() == 0x68) return;
     if (AIManager* m = AIManager::instance())

@@ -25,6 +25,7 @@ public:
 
     // Audio thread: one finished callback
     void record(u32 frames, u32 outputRate, Clock::duration duration, Clock::duration lockWait);
+
     // Game thread: prints (and restarts the maxima) when the period has passed
     void report(bool final = false);
 

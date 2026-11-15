@@ -22,7 +22,8 @@ size_t padded(size_t n, size_t m) { return (n + m - 1) & ~(m - 1); }
 }  // namespace
 
 Animation Animation::parse(std::vector<u8> blob) {
-    if (blob.size() < 0x70 || core::readU32(blob.data()) != kTag) throw core::LoadError("edgeAnim: unexpected animation tag");
+    if (blob.size() < 0x70 || core::readU32(blob.data()) != kTag)
+        throw core::LoadError("edgeAnim: unexpected animation tag");
     Animation a;
     const u8* p = blob.data();
     a.duration_ = core::readF32(p + 0x04);
@@ -31,7 +32,8 @@ Animation Animation::parse(std::vector<u8> blob) {
     a.numHashes_ = core::readU16(p + 0x0E);
     a.numFrameSets_ = core::readU16(p + 0x12);
     for (int i = 0; i < 8; i++) a.counts_[i] = core::readU16(p + 0x16 + 2 * i);
-    if (p[0x26]) throw core::LoadError(core::format("edgeAnim: bit-packed channels (flags %02X) aren't implemented", p[0x26]));
+    if (p[0x26])
+        throw core::LoadError(core::format("edgeAnim: bit-packed channels (flags %02X) aren't implemented", p[0x26]));
     a.weightsSize_ = core::readU32(p + 0x28);
     a.weightsAt_ = core::readU32(p + 0x34);
     if (a.weightsSize_ && size_t(a.weightsAt_) + a.weightsSize_ > blob.size())
@@ -42,6 +44,7 @@ Animation Animation::parse(std::vector<u8> blob) {
         a.lists_[i] = at;
         at += padded(a.counts_[i], i == 0 ? 8 : 4) * 2;
     }
+
     a.constR_ = rel(blob, 0x40);
     a.constT_ = rel(blob, 0x44);
     a.constS_ = rel(blob, 0x48);
@@ -53,9 +56,11 @@ Animation Animation::parse(std::vector<u8> blob) {
         (a.counts_[0] && !within(a.constR_, 6 * size_t(a.counts_[0]))) ||
         (a.counts_[1] && !within(a.constT_, 12 * size_t(a.counts_[1]))) ||
         (a.counts_[2] && !within(a.constS_, 12 * size_t(a.counts_[2]))) ||
-        (a.numFrameSets_ && (!within(a.setOffsets_, 8 * size_t(a.numFrameSets_)) || !within(a.setTable_, 4 * size_t(a.numFrameSets_)))))
+        (a.numFrameSets_ &&
+         (!within(a.setOffsets_, 8 * size_t(a.numFrameSets_)) || !within(a.setTable_, 4 * size_t(a.numFrameSets_)))))
         throw core::LoadError("edgeAnim: a block is out of the animation");
     a.blob_ = std::move(blob);
+
     return a;
 }
 
@@ -106,8 +111,10 @@ bool Animation::frameLocate(f32 time, Frame& f) const {
                 hi = mid;
         } while (lo + 1 < hi);
     }
+
     const u32 first = core::readU16(b + setTable_ + 4 * lo);
     f.n = core::readU16(b + setTable_ + 4 * lo + 2);
+
     // Stage 3 (x87): the frame in the set, truncated, and the fraction, exact before its rounding
     // to f32; past the set's last intermediate frame, the last frame
     const f64 inSet = f64(frame) - f64(first);
@@ -134,6 +141,7 @@ bool Animation::frameLocate(f32 time, Frame& f) const {
     const size_t keysU = (f.keys[2] + sz[6] + 3) & ~size_t(3);
     const size_t next = (keysU + sz[7] + 15) & ~size_t(15);
     u16 ns[3];
+
     for (int i = 0; i < 3; i++) ns[i] = core::readU16(b + next + 2 * i);
     f.last[0] = next + 16;
     f.last[1] = f.last[0] + ns[0];
@@ -142,6 +150,7 @@ bool Animation::frameLocate(f32 time, Frame& f) const {
         LOG_WARN("edgeAnim: frame set %u is out of the animation", lo);
         return false;
     }
+
     return true;
 }
 
@@ -164,11 +173,13 @@ void Animation::keyInterpolate(const Frame& f, int kind, u32 c, u32 channel, u32
     const u8* b = blob_.data();
     const size_t stride = kind == 0 ? 6 : 12;
     u32 total = 0, before = 0;
+
     for (u32 p = 0; p < f.n; p++) {
         const u32 k = keyBit(f, channel, p);
         total += k;
         if (p < f.idx) before += k;
     }
+
     u32 f0 = 0, f1 = f.n + 1;
     for (u32 p = f.idx; p-- > 0;)
         if (keyBit(f, channel, p)) {
@@ -184,6 +195,7 @@ void Animation::keyInterpolate(const Frame& f, int kind, u32 c, u32 channel, u32
     const size_t k1 = before == total ? f.last[kind] + stride * c : f.keys[kind] + stride * (run + before);
     const f32 fromKey = f32(i32(f.idx - f0)), toKey = f32(i32(f1 - f.idx));
     const f32 u = (fromKey + f.frac) / (toKey + fromKey);
+
     if (kind == 0) {
         jp.rotation = slerp(decode48(b + k0), decode48(b + k1), u);
     } else {
@@ -196,6 +208,7 @@ void Animation::keyInterpolate(const Frame& f, int kind, u32 c, u32 channel, u32
 
 void Animation::evaluate(f32 time, const Skeleton& skeleton, std::vector<JointPose>& pose) const {
     const u32 numJoints = skeleton.numJoints();
+
     // 0xC34460: the bind pose (user channels would be set to 0 here)
     pose.assign(numJoints + 1, JointPose{});
     for (u32 j = 0; j < numJoints; j++) pose[j] = skeleton.bindPose()[j];
@@ -212,6 +225,7 @@ void Animation::evaluate(f32 time, const Skeleton& skeleton, std::vector<JointPo
     if (numFrameSets_ < 2) return;  // (0xAA3E90: frame sets only with 1 < +0x12 entries)
     Frame f;
     if (!frameLocate(time, f)) return;
+
     // Animated channels, rotations then translations then scales, each channel's keys after those of
     // the channels of its kind before it
     u32 channelBase = 0;
@@ -221,6 +235,7 @@ void Animation::evaluate(f32 time, const Skeleton& skeleton, std::vector<JointPo
             keyInterpolate(f, kind, c, channelBase + c, run, pose[joints[4 + kind][c]]);
             run += keyCount(f, channelBase + c);
         }
+
         channelBase += counts_[4 + kind];
     }
 }
@@ -241,6 +256,7 @@ JointPose Animation::evaluateJoint(f32 time, const Skeleton& skeleton, u32 index
     Frame f;
     const bool animated = numFrameSets_ >= 2 && frameLocate(time, f);
     u32 channelBase = 0;
+
     for (int kind = 0; kind < 3; kind++) {
         const i32 cc = find(kind);
         if (0 <= cc && u32(cc) < counts_[kind]) {
@@ -260,8 +276,10 @@ JointPose Animation::evaluateJoint(f32 time, const Skeleton& skeleton, u32 index
                 keyInterpolate(f, kind, u32(ca), channelBase + u32(ca), run, jp);
             }
         }
+
         channelBase += counts_[4 + kind];
     }
+
     return jp;
 }
 

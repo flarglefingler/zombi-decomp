@@ -34,6 +34,7 @@ void PlayableActor::waterScreenStart(bool immediate) {
             }
         }
     }
+
     if (immediate) waterScreenTime_ = waterFadeIn_;
 }
 
@@ -50,6 +51,7 @@ void PlayableActor::waterScreenStop(bool now) {
         waterScreenFx_ = nullptr;
         return;
     }
+
     const f32 held = waterDuration_ + waterFadeIn_;
     if (waterScreenTime_ <= held) waterScreenTime_ = held;
 }
@@ -67,15 +69,18 @@ void PlayableActor::waterScreenUpdate(f32 dt) {
             const core::Vec3 sight = view->zd_SightGet();
             const core::Vec3 p = view->zd_PosGet();
             const core::Vec3 at{p.x + sight.x * 0.15f, p.y + sight.y * 0.15f, p.z + sight.z * 0.15f};
+
             fx->zd_PosSet(&at);
             const core::Vec3 banking = view->zd_BankingGet();
             fx->zd_SightBankingSet(&sight, &banking);
             ai.OBJ_HieSetFather(fx, view);
         }
+
         if (ai.OBJ_IsApply(fx) == 0) {
             ai.OBJ_ControlApplySet(fx, 1);
             if (ai.OBJ_IsRender(fx) == 0) ai.OBJ_ControlRenderSet(fx, 1);
         }
+
         // Its clock (+0xF7C) on: the opacity from 0 to 1 over the fade in (+0xB54), 1 held
         // (+0xB58), down to 0 over the fade out (+0xB5C); past it the copy destroyed and let go, and
         // nothing more this update (the curtain's part below skipped)
@@ -90,6 +95,7 @@ void PlayableActor::waterScreenUpdate(f32 dt) {
                     waterScreenFx_ = nullptr;
                     return;
                 }
+
                 alpha = 1.0f - (t - held) / waterFadeOut_;
             } else {
                 alpha = 1.0f;
@@ -97,6 +103,7 @@ void PlayableActor::waterScreenUpdate(f32 dt) {
         } else {
             alpha = t / waterFadeIn_;
         }
+
         // On each sub-material of its visual (class 3), each level of the material animation
         // instance: the opacity (MATANIM_SetFloat 0x10006)
         if (zd_MDF* vis = ai.OBJ_MDFGet(fx, 3, 0)) {
@@ -109,6 +116,7 @@ void PlayableActor::waterScreenUpdate(f32 dt) {
             }
         }
     }
+
     waterCurtainUpdate();
 }
 

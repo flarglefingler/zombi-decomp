@@ -14,6 +14,7 @@ public:
     void activate() { machine_.post(8); } // vt+0x134, 0x10163D90 (argument unused)
     void deactivate() { machine_.post(7); } // vt+0x138, 0x10163DA0
     i32 trapState() const { return machine_.leaf(); }
+
 protected:
     AI_Trap(const reflx::View& v, const char* className);
     virtual void idleEnter() {}

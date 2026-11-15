@@ -36,6 +36,7 @@ void build(u16 branch, std::span<const Branch> branches, std::span<const Leaf> l
             out.push_back({2, leaf});
         }
     }
+
     if (br.flags & 1) warnOnce(warned, "a branch with flag 1 (command 4)");
     out.push_back({3, branch});
 }
@@ -64,6 +65,7 @@ constexpr f32 kByteToUnit = 0.003921569f;  // 0xC6A7B0: 1/255 as the job holds i
 // weights) α' = α and every new weight is 255.
 void blend(Pose& left, const Pose& right, f32 alpha) {
     const size_t joints = left.joints.size();
+
     // The weights are written over the left pose's own: each joint's is read before it is written, and a pose
     // without weights reads none
     std::vector<u8>& weights = left.weights;
@@ -73,6 +75,7 @@ void blend(Pose& left, const Pose& right, f32 alpha) {
         const u8 wB = right.weighted ? right.weights[j] : 0xFF;
         JointPose& l = left.joints[j];
         const JointPose& r = right.joints[j];
+
         if (wA > 0 && wB > 0) {
             const f32 fA = f32(wA) * kByteToUnit, fB = f32(wB) * kByteToUnit;
             const f32 m = fA < fB ? fB : fA;  // maxps
@@ -80,11 +83,13 @@ void blend(Pose& left, const Pose& right, f32 alpha) {
             const f32 kk = ((-m * k) * k + k) + k;
             const f32 a = (fA < fB ? ((fA * alpha + fB) - fA) : fB * alpha) * kk;
             const f32 b = 1.0f - a;
+
             l.rotation = slerp(l.rotation, r.rotation, a);
             for (int i = 0; i < 3; i++) {
                 l.translation[i] = l.translation[i] * b + r.translation[i] * a;
                 l.scale[i] = l.scale[i] * b + r.scale[i] * a;
             }
+
             l.translation[3] = l.scale[3] = 1.0f;
             const i32 w = i32((a * fB + b * fA) * 255.0f);
             weights[j] = u8(w < 0 ? 0 : (w > 255 ? 255 : w));
@@ -98,6 +103,7 @@ void blend(Pose& left, const Pose& right, f32 alpha) {
             weights[j] = 0;
         }
     }
+
     left.weighted = true;
 }
 
@@ -108,17 +114,32 @@ Matrix jointMatrix(const JointPose& p, bool weighedBetween = false) {
     const Quat& q = p.rotation;
     const f32 len = (q.w * q.w + q.y * q.y) + (q.z * q.z + q.x * q.x);
     const f32 r = rsqrtEstimate(len);
+
     auto unit = [&](f32 c) {
         const f32 k = 0.5f - r * r * len * 0.5f;
         return weighedBetween ? (k * c) * r + c * r : k * r * c + r * c;
     };
+
     const f32 x = unit(q.x), y = unit(q.y), z = unit(q.z), w = unit(q.w);
     const f32 x2 = x + x, y2 = y + y, z2 = z + z;
     const f32 sx = p.scale[0], sy = p.scale[1], sz = p.scale[2];
-    return {sx * ((1.0f - z2 * z) - y2 * y), sx * (x * y2 + z2 * w), sx * (z * x2 - y2 * w), sx * 0.0f,
-            sy * (x * y2 - z2 * w), sy * ((1.0f - x2 * x) - z2 * z), sy * (y * z2 + x2 * w), sy * 0.0f,
-            sz * (z * x2 + y2 * w), sz * (y * z2 - x2 * w), sz * ((1.0f - y2 * y) - x2 * x), sz * 0.0f,
-            p.translation[0], p.translation[1], p.translation[2], 1.0f};
+
+    return {sx * ((1.0f - z2 * z) - y2 * y),
+            sx * (x * y2 + z2 * w),
+            sx * (z * x2 - y2 * w),
+            sx * 0.0f,
+            sy * (x * y2 - z2 * w),
+            sy * ((1.0f - x2 * x) - z2 * z),
+            sy * (y * z2 + x2 * w),
+            sy * 0.0f,
+            sz * (z * x2 + y2 * w),
+            sz * (y * z2 - x2 * w),
+            sz * ((1.0f - y2 * y) - x2 * x),
+            sz * 0.0f,
+            p.translation[0],
+            p.translation[1],
+            p.translation[2],
+            1.0f};
 }
 
 // 0xC2E3A0, a joint with weight w strictly between 0 and 0xFF: the pose's joint towards the
@@ -132,10 +153,12 @@ JointPose towardsBind(const JointPose& pose, const JointPose& bind, u8 weight) {
     const Quat& p = pose.rotation;
     Quat b = bind.rotation;
     f32 d = ((b.x * p.x + b.y * p.y) + b.z * p.z) + b.w * p.w;
+
     if (d < 0.0f) {
         d = -d;
         b = {-b.x, -b.y, -b.z, -b.w};
     }
+
     f32 cBind, cPose;
     if (0.999f <= d) {
         cBind = 1.0f - t;
@@ -146,6 +169,7 @@ JointPose towardsBind(const JointPose& pose, const JointPose& bind, u8 weight) {
         cBind = std::sin((1.0f - t) * theta) * inv;
         cPose = std::sin(theta * t) * inv;
     }
+
     JointPose out;
     out.rotation = {p.x * cPose + b.x * cBind, p.y * cPose + b.y * cBind, p.z * cPose + b.z * cBind,
                     p.w * cPose + b.w * cBind};
@@ -153,6 +177,7 @@ JointPose towardsBind(const JointPose& pose, const JointPose& bind, u8 weight) {
         out.translation[i] = bind.translation[i] + (pose.translation[i] - bind.translation[i]) * t;
         out.scale[i] = bind.scale[i] + (pose.scale[i] - bind.scale[i]) * t;
     }
+
     out.translation[3] = out.scale[3] = 1.0f;
     return out;
 }
@@ -166,6 +191,7 @@ Matrix compose(const Matrix& l, const Matrix& P) {
             if (i == 3) v = v + P[12 + c];
             o[4 * i + c] = v;
         }
+
     return o;
 }
 
@@ -174,6 +200,7 @@ Matrix compose(const Matrix& l, const Matrix& P) {
 void evaluate(std::span<const Branch> branches, std::span<const Leaf> leaves, const Skeleton& skeleton,
               std::span<const i32> parents, std::vector<Matrix>& local, std::vector<Matrix>& owner) {
     static bool warnedOp = false;
+
     // 0xC34F70: the root is branch 0, or leaf 0 when there are no branches. (The command list and the pose stack
     // are kept between calls: a pose keeps its vectors, and a pop only lowers the depth.)
     static thread_local std::vector<Command> commands;
@@ -184,6 +211,7 @@ void evaluate(std::span<const Branch> branches, std::span<const Leaf> leaves, co
         build(0, branches, leaves, commands);
     else if (!leaves.empty())
         commands.push_back({2, 0});
+
     // 0xC34750: the commands on a stack of poses
     for (const Command& c : commands) {
         if (c.op == 2) {
@@ -208,13 +236,16 @@ void evaluate(std::span<const Branch> branches, std::span<const Leaf> leaves, co
             depth--;
         }
     }
+
     if (depth == 0) return;
+
     // The top pose's joint matrices, joint by joint in bone order. With weights (the pose's flag
     // bits 0 or 1) a joint weighed 0xFF is the pose's, 0 the skeleton's bind pose, any other the
     // pose's towards the bind pose
     const Pose& top = stack[depth - 1];
     const std::vector<JointPose>& pose = top.joints;
     const u32 numJoints = skeleton.numJoints();
+
     local.resize(numJoints);
     owner.resize(numJoints);
     for (u32 j = 0; j < numJoints; j++) {

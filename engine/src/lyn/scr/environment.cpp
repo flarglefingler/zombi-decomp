@@ -13,8 +13,7 @@ namespace scr {
 Environment::Environment(wor::Objects& world, obj::Modifier* script) : world_(world), script_(script) {}
 
 std::optional<u32> Environment::script() {
-    return script_ && world_.worldModifierAlive(script_) ? std::optional<u32>(handle(script_))
-                                                         : std::nullopt;
+    return script_ && world_.worldModifierAlive(script_) ? std::optional<u32>(handle(script_)) : std::nullopt;
 }
 
 std::vector<u8>* Environment::scriptGlobals(u32 id) {
@@ -33,6 +32,7 @@ obj::GameObject* Environment::object(u32 keyOrToken) {
     obj::GameObject* result = world_.scrObject(keyOrToken);
     if (result && !loaded && result->key() == keyOrToken && core::debugTraces().scr)
         LOG_INFO("SCR take-in %08X %s", keyOrToken, world_.library().nameOf(keyOrToken).c_str());
+
     return result;
 }
 
@@ -45,6 +45,7 @@ std::optional<u32> Environment::objectRef(u32 serial) {
     if (!selected) return 0;
     const u32 word = world_.scrObjectWord(selected);
     if (!word) return std::nullopt;
+
     return word;
 }
 
@@ -53,16 +54,17 @@ u32 Environment::nextToken() {
     // even stable ID and maps it back at the native boundary (T108).
     const u32 id = nextHandle_;
     nextHandle_ += 2;
+
     return id;
 }
 
 u32 Environment::handle(obj::Modifier* modifier) {
     if (!modifier) return 0;
-    if (const auto found = reverseHandles_.find(modifier); found != reverseHandles_.end())
-        return found->second;
+    if (const auto found = reverseHandles_.find(modifier); found != reverseHandles_.end()) return found->second;
     const u32 id = nextToken();
     handles_.emplace(id, Handle{modifier->owner() ? modifier->owner()->zd_serial : 0, modifier});
     reverseHandles_.emplace(modifier, id);
+
     return id;
 }
 
@@ -76,6 +78,7 @@ obj::Modifier* Environment::modifier(u32 id) const {
     if (!owner) return nullptr;
     for (const auto& item : owner->modifiers())
         if (item.get() == found->second.pointer) return item.get();
+
     return nullptr;
 }
 
@@ -87,6 +90,7 @@ std::optional<u32> Environment::modifierRef(u32 reference, u32 selectedObject) {
     const u32 type = reference >> 17;
     const i32 ordinal = i32((reference & 0xffffu) >> 1);
     obj::Modifier* selected = nullptr;
+
     if (reference & 0x10000u) {
         // [I, T108] The host's combined world-modifier list represents the PC
         // main world at DAT_00D32724+0xC. The type/ordinal lookup itself is
@@ -96,6 +100,7 @@ std::optional<u32> Environment::modifierRef(u32 reference, u32 selectedObject) {
         obj::GameObject* target = object(selectedObject);
         selected = target ? obj::Modifier::from(obj::OBJ_MDFGet(target, type, ordinal)) : nullptr;
     }
+
     return handle(selected);  // PC 0x6339A0 returns null for an absent component.
 }
 
@@ -105,6 +110,7 @@ u32 Environment::animHandle(k3d::MatAnimInstance* instance) {
         const auto live = animHandles_.at(old->second).lock();
         if (live && live.get() == instance) return old->second;
     }
+
     const u32 id = nextToken();
     animHandles_[id] = instance->shared_from_this();
     reverseAnimHandles_[instance] = id;
@@ -118,11 +124,11 @@ std::shared_ptr<k3d::MatAnimInstance> Environment::anim(u32 id) const {
 
 u32 Environment::subFxToken(u32 modifierHandle, vfx::Emitter* emitter) {
     if (!emitter) return 0;
-    if (auto found = reverseSubFxTokens_.find(emitter); found != reverseSubFxTokens_.end())
-        return found->second;
+    if (auto found = reverseSubFxTokens_.find(emitter); found != reverseSubFxTokens_.end()) return found->second;
     const u32 token = nextToken();
     subFxTokens_.emplace(token, SubFx{modifierHandle, emitter});
     reverseSubFxTokens_.emplace(emitter, token);
+
     return token;
 }
 

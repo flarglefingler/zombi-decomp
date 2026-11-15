@@ -24,6 +24,7 @@ u64 NavMeshManager::load(res::Reader& r) {
         m->actorsSet(actors_);
         const u64 id = m->id();
         byIndex_[m->index()] = std::move(m);
+
         return id;
     } catch (const core::LoadError& e) {
         LOG_WARN("Pilot: %s", e.what());
@@ -35,13 +36,17 @@ bool NavMeshManager::destroy(u64 id) {
     // 0x40B2F0 → 0x40B3E0: the slot emptied; the id keeps its index
     const u16 index = indexOf(id);
     if (index == 0xFFFF) {
-        LOG_WARN("Tried to destroy NavMesh with ID %lld, but no NavMesh with that ID exists in the manager.", (long long)id);
+        LOG_WARN("Tried to destroy NavMesh with ID %lld, but no NavMesh with that ID exists in the manager.",
+                 (long long)id);
         return false;
     }
+
     if (!byIndex_[index]) {
-        LOG_WARN("Tried to destroy NavMesh with ID %lld, but NavMesh associated with this ID is already NULL.", (long long)id);
+        LOG_WARN("Tried to destroy NavMesh with ID %lld, but NavMesh associated with this ID is already NULL.",
+                 (long long)id);
         return false;
     }
+
     byIndex_[index].reset();
     return true;
 }
@@ -57,6 +62,7 @@ u16 NavMeshManager::indexFor(u64 id) {
     const u16 next = u16(byIndex_.size());
     byIndex_.emplace_back();
     indices_[id] = next;
+
     return next;
 }
 
@@ -95,12 +101,14 @@ void NavMeshManager::query(const PathEndpoint& e, std::vector<const NavMesh*>* o
     const Vec4 a = e.pos - e.dir * e.backlength;
     const Vec4 b = e.dir * e.length + e.pos;
     const f32 r = e.radius;
+
     for (const auto& m : byIndex_) {
         if (!m || m->layer() != e.layer) continue;
         const auto [lo, hi] = m->worldBounds();
         auto overlaps = [r](f32 s0, f32 s1, f32 l, f32 h) {
             return std::fmax(s0, s1) >= l - r && std::fmin(s0, s1) <= h + r;
         };
+
         if (overlaps(a.x, b.x, lo.x, hi.x) && overlaps(a.y, b.y, lo.y, hi.y) && overlaps(a.z, b.z, lo.z, hi.z))
             out->push_back(m.get());
     }
@@ -113,6 +121,7 @@ bool NavMeshManager::locate(const PathEndpoint& e, NavIndex* out, bool allowNear
         hintMesh = meshByIndex(u16(e.hint >> 16));
         if (hintMesh && hintMesh->locate(e, out, false)) return true;
     }
+
     // Then every mesh near it: the nearest point a ray found (inside) and the nearest the near
     // search found, by their squared distance to the endpoint; the hint's mesh only near-searched,
     // and last
@@ -121,6 +130,7 @@ bool NavMeshManager::locate(const PathEndpoint& e, NavIndex* out, bool allowNear
     NavIndex cand;  // one candidate for every mesh, as the exe's (its +0x34 isn't reset)
     NavIndex in, outside;
     f32 bestIn = kFltMax, bestOut = kFltMax;
+
     for (size_t i = 0; i < list.size(); i++) {
         const NavMesh* m = list[i];
         if (m == hintMesh) {
@@ -129,6 +139,7 @@ bool NavMeshManager::locate(const PathEndpoint& e, NavIndex* out, bool allowNear
                 list.push_back(m);
                 continue;
             }
+
             if (m->locateNear(e, &cand)) {
                 const Vec4 d = cand.pos - e.pos;
                 const f32 dd = dot(d, d);
@@ -137,8 +148,10 @@ bool NavMeshManager::locate(const PathEndpoint& e, NavIndex* out, bool allowNear
                     bestOut = dd;
                 }
             }
+
             continue;
         }
+
         if (!m->locate(e, &cand, allowNear)) continue;
         const Vec4 d = cand.pos - e.pos;
         const f32 dd = dot(d, d);
@@ -152,6 +165,7 @@ bool NavMeshManager::locate(const PathEndpoint& e, NavIndex* out, bool allowNear
             bestOut = dd;
         }
     }
+
     const NavIndex& chosen = allowNear && !(bestIn <= bestOut) ? outside : in;
     *out = chosen;
     return out->tri != kNoTriangle;
@@ -180,6 +194,7 @@ bool NavMeshManager::portal(u32 a, u32 b, Vec4* left, Vec4* right) const {
             return true;
         }
     }
+
     return false;
 }
 

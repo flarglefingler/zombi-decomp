@@ -33,32 +33,60 @@ i32 Weapon_Entity::reserve() const {
     const PlayableActor* pa = playableOf(owner_);
     if (!pa) return 0;
     const Inventory* inv = pa->inventory();
+
     return inv ? inv->ammunitionOf(weaponType_) : 0;
 }
 
 i32 Weapon_Entity::ammunitionOf(i32 type) {
     // 0x10053510
     switch (type) {
-        case 1: case 0xE: return 0x65;
-        case 2: case 0xF: case 0x10: return 0x66;
-        case 3: case 0x54: return 0x67;
-        case 4: return 0x68;
-        case 6: return 6;
-        case 8: return 8;
-        case 10: return 0x6E;
-        case 0xB: case 0xC: return 0x6A;
-        case 0xD: return 0x6C;
-        case 0x11: case 0x12: return 0x6D;
-        case 0x13: case 0x14: return 0x6B;
-        case 0x15: return 0x15;
-        case 0x16: return 0x16;
-        case 0x51: return 0x51;
-        case 0x52: return 0x52;
-        case 0x53: return 0x53;
-        case 0x55: return 0x55;
-        case 0x12E: return 0x12E;
-        case 0x12F: return 0x12F;
-        default: return -1;
+        case 1:
+        case 0xE:
+            return 0x65;
+        case 2:
+        case 0xF:
+        case 0x10:
+            return 0x66;
+        case 3:
+        case 0x54:
+            return 0x67;
+        case 4:
+            return 0x68;
+        case 6:
+            return 6;
+        case 8:
+            return 8;
+        case 10:
+            return 0x6E;
+        case 0xB:
+        case 0xC:
+            return 0x6A;
+        case 0xD:
+            return 0x6C;
+        case 0x11:
+        case 0x12:
+            return 0x6D;
+        case 0x13:
+        case 0x14:
+            return 0x6B;
+        case 0x15:
+            return 0x15;
+        case 0x16:
+            return 0x16;
+        case 0x51:
+            return 0x51;
+        case 0x52:
+            return 0x52;
+        case 0x53:
+            return 0x53;
+        case 0x55:
+            return 0x55;
+        case 0x12E:
+            return 0x12E;
+        case 0x12F:
+            return 0x12F;
+        default:
+            return -1;
     }
 }
 
@@ -74,6 +102,7 @@ bool Weapon_Entity::reloadWarning() const {
     // m_Reload_PercentRemainingForWarning (+0x288)
     if (clipCapacity_ < 2) return clipCapacity_ == 1 && ammunition() == 0 && !ammoCheat();
     if (ammunition() < 0 || reserve() == 0) return false;
+
     return f32(ammunition()) / f32(clipCapacity_) <= reloadPercentWarning_;  // 0x100533B0
 }
 
@@ -112,10 +141,12 @@ void Weapon_Entity::transfer(bool rumble) {
         if (r < n) n = r;
         if (0 < r && clipCapacity_ != -1) clip_ = clip_ + n < clipCapacity_ ? clip_ + n : clipCapacity_;
     }
+
     if (PlayableActor* pa = playableOf(owner_); pa && pa->player()) {
         if (Inventory* inv = pa->inventory()) inv->transfer(clip_ - before);
         pa->weaponFlagsClear(0x10);
     }
+
     if (rumble) {
         PadRumble::queue(rumbleReload_);
         hudStateUpdate();
@@ -175,6 +206,7 @@ void Weapon_Entity::reloadEnter() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     reloadTransferred_ = false;
     reloadTransferNow_ = false;
+
     reloadBarrelRoundIn_ = false;
     reloadFromAim_ = false;
     reloadEjectTimer_ = 0.0f;
@@ -189,6 +221,7 @@ void Weapon_Entity::reloadEnter() {
         puppet_->actions().speedSet(puppetAction_, attack.reloadingAnimationSpeed);
         ai.SND_InstanceParamSet(-1, 0xA5, attack.reloadingAnimationSpeed);
     }
+
     reloadTimer_ = 0.0f;
     if (!reloadOneByOne_) {
         reloadCount_ = 0;
@@ -204,11 +237,13 @@ void Weapon_Entity::reloadEnter() {
             reloadBothBarrels_ = 0;
         }
     }
+
     if (!reloadOneByOne_ && 0 <= puppetAction_ && dynamic_cast<const Weapon_Puppet*>(puppet_) &&
         puppet_->hasAction(puppetAction_, false)) {
         const f32 d = puppet_->actionDuration(puppetAction_);  // 0x1025BD90
         if (0.0f < d) attack.reloadingDuration = d;
     }
+
     if (pa) pa->weaponFlagsSet(0x10);
 }
 
@@ -221,22 +256,27 @@ void Weapon_Entity::reloadUpdate(f32 dt) {
         reloadOneByOneUpdate(dt);
         return;
     }
+
     const AttackType& attack = *attack_;
     auto played = [&] { return !puppet_ || puppet_->actions().zd_NotPlaying(puppetAction_); };  // 0x1025BE80
     const bool transferNow = reloadTransferNow_ || played() || attack.reloadingDuration < reloadTimer_;
+
     if (transferNow && !reloadTransferred_ && reloadCount_ == 0) {
         transfer(true);
         if (PlayableActor* pa = playableOf(owner_)) pa->weaponFlagsClear(0x10);
         reloadTransferred_ = true;
     }
+
     if (reloadCount_ == 0 && (played() || attack.reloadingDuration < reloadTimer_)) {
         if (!reloadTransferred_) {
             transfer(true);
             if (PlayableActor* pa = playableOf(owner_)) pa->weaponFlagsClear(0x10);
         }
+
         reloadTransferred_ = false;
         machine_.dispatch(9);
     }
+
     reloadTimer_ = dt + reloadTimer_;
 }
 
@@ -246,6 +286,7 @@ f32 Weapon_Entity::reloadRoundTime() const {
     f32 t = 0.0f;
     if (weaponType_ == 2 || weaponType_ == 0x10) t = 0.24f;
     if (reloadExpert()) t = t - 0.05f;
+
     return t;
 }
 
@@ -278,6 +319,7 @@ void Weapon_Entity::reloadOneByOneUpdate(f32 dt) {
         specialReloadUpdate(dt);
         return;
     }
+
     if (0 < reloadCount_) {
         if (currentAttack().reloadingDuration <= reloadTimer_) {
             reloadRoundIn_ = false;
@@ -288,26 +330,33 @@ void Weapon_Entity::reloadOneByOneUpdate(f32 dt) {
                 PadRumble::queue(rumbleReload_);  // 0x10056570 -> 0x102BE6B0
                 reloadRoundIn_ = true;
             }
+
             reloadTimer_ = reloadTimer_ + dt;
         }
+
         if (0 < reloadCount_ && reserve() != 0) return;
     }
+
     const i32 end = reloadExpert() ? 0xD : 4;
     auto played = [&](i32 a) { return !puppet_ || puppet_->actions().zd_NotPlaying(a); };  // 0x1025BE80
     const bool hasEnd = puppet_ && puppet_->hasAction(end, false);  // 0x10272F90
+
     if (played(puppetAction_) && puppetAction_ != end && hasEnd) {
         puppet_->stopAction(puppetAction_);  // vt+0x12C
         puppet_->stopAction(0);
         return;
     }
+
     if (!hasEnd) {
         if (puppet_) {
             puppet_->stopAction(puppetAction_);
             puppet_->stopAction(0);
         }
+
         machine_.post(9);
         return;
     }
+
     if (puppetAction_ == end && puppet_->actions().zd_NotPlaying(end)) machine_.post(9);  // 0x10273350
 }
 

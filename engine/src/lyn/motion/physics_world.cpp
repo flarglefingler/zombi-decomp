@@ -32,6 +32,7 @@ void PhysicsWorld::step(f32 dt) {
                 substep_(substep);
                 postSubstep();
             }
+
             postFrame_(dt);
             break;
         case 1: {
@@ -52,6 +53,7 @@ void PhysicsWorld::step(f32 dt) {
                 substep_(substep);
                 postSubstep();
             }
+
             postFrame_(done);
             break;
         }
@@ -65,6 +67,7 @@ void PhysicsWorld::step(f32 dt) {
                 substep_(substep);
                 postSubstep();
             }
+
             postFrame_(dt);
             break;
         case 3: {
@@ -91,16 +94,20 @@ void PhysicsWorld::step(f32 dt) {
                     postSubstep();
                     remainder = remainder - substep;
                 }
+
                 if (1e-7f < remainder) {
                     preSubstep(remainder);
                     substep_(remainder);
                     postSubstep();
                 }
+
                 postFrame_(dt);
             }
+
             break;
         }
-        default: break;
+        default:
+            break;
     }
 }
 
@@ -144,6 +151,7 @@ void PhysicsWorld::disablePair(PhysicsBody& a, PhysicsBody& b, bool flag) {
     if (!ready(a) || !ready(b)) return;
     if (pairDisabled(a, b)) return;
     if (mot::World* w = a.library().world()) w->broadPhase().exclude(a.library(), b.library());  // 0x8779F0
+
     // With the flag, a pair that is now excluded is recorded for the re-test (0x7302B0, 0x730A00)
     if (flag && pairDisabled(a, b)) listPair(a, b);
 }
@@ -151,6 +159,7 @@ void PhysicsWorld::disablePair(PhysicsBody& a, PhysicsBody& b, bool flag) {
 void PhysicsWorld::enablePair(PhysicsBody& a, PhysicsBody& b, bool flag) {
     // 0x731410: 0x877AF0, the library's broadphase letting the pair go (the world of `a`)
     if (mot::World* w = a.library().world()) w->broadPhase().include(a.library(), b.library());
+
     // With the flag, the pair out of the list (0x731480)
     if (flag) unlistPair(a, b);
 }
@@ -160,6 +169,7 @@ bool PhysicsWorld::listPair(PhysicsBody& a, PhysicsBody& b) {
     for (const DisabledPair& p : disabledPairs_)
         if ((p.a == &a && p.b == &b) || (p.a == &b && p.b == &a)) return false;
     disabledPairs_.push_back({&a, &b});  // 0x731360
+
     return true;
 }
 
@@ -170,11 +180,13 @@ bool PhysicsWorld::unlistPair(PhysicsBody& a, PhysicsBody& b) {
         disabledPairs_.erase(it);
         return true;
     }
+
     return false;
 }
 
 void PhysicsWorld::forgetPairsOf(const PhysicsEntity& entity) {
-    std::erase_if(disabledPairs_, [&](const DisabledPair& p) { return &p.a->entity() == &entity || &p.b->entity() == &entity; });
+    std::erase_if(disabledPairs_,
+                  [&](const DisabledPair& p) { return &p.a->entity() == &entity || &p.b->entity() == &entity; });
 }
 
 void PhysicsWorld::disablePairs(PhysicsBody& a, PhysicsEntity& b, bool flag) {
@@ -206,36 +218,46 @@ void PhysicsWorld::postFrame_(f32 dt) {
     // 1: the floating zones' exits (0x79D6C0, the list +0x9C)
     size_t n = floating.size();
     for (size_t i = 0; i < n && i < floating.size(); i++) floating[i]->floatingZoneExits();
+
     // 2: the overlap reports (0x799780)
     n = overlapReports.size();
     for (size_t i = 0; i < n && i < overlapReports.size(); i++) overlapReports[i]->makeOverlapReports();
+
     // 3: the contact reports (0x7995B0)
     n = contactReports.size();
     for (size_t i = 0; i < n && i < contactReports.size(); i++) contactReports[i]->makeContactReports();
+
     // 4: the pending effectors, last to first (0x7A1200)
     for (size_t i = effectors.size(); i-- > 0;)
         if (i < effectors.size()) effectors[i]->update(dt);
+
     // 5: the evolutions, last to first (0x742030)
     for (size_t i = evolutions.size(); i-- > 0;)
         if (i < evolutions.size()) evolutions[i]->updateEvolution(dt);
+
     // 6: the repulsive zones (0x79D7D0)
     n = repulsive.size();
     for (size_t i = 0; i < n && i < repulsive.size(); i++) repulsive[i]->updateRepulsiveZone();
+
     // 7: the door zones (0x79ECB0)
     n = door.size();
     for (size_t i = 0; i < n && i < door.size(); i++) door[i]->updateDoorZone(dt);
+
     // 8: the floating zones (0x79D140)
     n = floating.size();
     for (size_t i = 0; i < n && i < floating.size(); i++) floating[i]->updateFloatingZone();
+
     // 9: the write-back (+0x1C: each entity's MTN modifier, entity vt+4, 0x752260)
     n = postFrame.size();
     for (size_t i = 0; i < n && i < postFrame.size(); i++)
         if (Modifier* m = postFrame[i]->owner) m->writeBack();
+
     // 10, 11: contact analysis (0x72F470) and its sounds (0x72FCF0)
     n = analysis.size();
     for (size_t i = 0; i < n && i < analysis.size(); i++) analysis[i]->analyzeContacts(dt);
     n = sounds.size();
     for (size_t i = 0; i < n && i < sounds.size(); i++) sounds[i]->contactSounds();
+
     // 12: the disabled pairs' re-test, last to first (0x72A600 on each pair's first body: the pair let
     // go when its box no longer meets the other body)
     for (size_t i = disabledPairs_.size(); i-- > 0;)
@@ -243,6 +265,7 @@ void PhysicsWorld::postFrame_(f32 dt) {
             const DisabledPair pair = disabledPairs_[i];
             pair.a->enableWhenApart(*pair.b);
         }
+
     // 13: extraction, last to first (0x730200)
     for (size_t i = extraction.size(); i-- > 0;)
         if (i < extraction.size()) extraction[i]->extractPeriodically(dt);

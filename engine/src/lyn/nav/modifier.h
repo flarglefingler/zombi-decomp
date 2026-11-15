@@ -26,7 +26,8 @@ class Modifier {
 public:
     // The load (0x76A690): the file read, its Pilot blob into the navmesh manager (EditorInterface
     // vt+0xC) and the ids kept (+0x8C). Throws core::LoadError.
-    static std::unique_ptr<Modifier> load(const big::Library& library, u32 key, navigation::EditorImplementation& editor);
+    static std::unique_ptr<Modifier> load(const big::Library& library, u32 key,
+                                          navigation::EditorImplementation& editor);
 
     // The world's .nav modifiers in its .mdf's order, each loaded, then its AfterLoading and Attach
     // run, as the world's load does (0x60E2F0: vt+0xC0 then vt+0xC4). A .nav that can't be read is
@@ -39,9 +40,11 @@ public:
     // vt+0x3C/+0x58; the Nursery's master owner is not at the origin, docs/formats/nav.md), and
     // a non-master .nav's meshes that ride no actor destroyed (vt+0x20)
     void afterLoading();
+
     // vt+0xC4 (0x7691C0): the LyN navlinks added (0x76A570, EditorInterface vt+0x60; [I] not moved
     // by the owner's matrix), the ids no longer valid dropped and released (vt+0x10, vt+0x14)
     void attach();
+
     // [I] The world's unload (an area change, 0x610FD0): its meshes released (EditorInterface vt+0x14).
     // The destructor (0x769120 -> 0x768FF0) hands EditorInterface vt+0x54 (0xBA0350) its listener
     // (found in the registry, told, deleted) and frees its two lists (0x768F60, 0x768ED0); it releases

@@ -16,8 +16,10 @@ std::shared_ptr<const Kit> Kit::load(const big::Library& library, u32 ackKey) {
         if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
         return res::Resource(std::move(*bytes));
     };
+
     const res::Resource ack = read(ackKey);
     ack.expectTag("ACK");
+
     // version >= 4: u32 numActions; the actions are the first numActions entries of the reference
     // table, each loaded (0x807460) into the slot its role names. (Version 0 kits, a table of 0x200
     // entries in the data, don't occur.)
@@ -25,6 +27,7 @@ std::shared_ptr<const Kit> Kit::load(const big::Library& library, u32 ackKey) {
     res::Reader r(ack.data());
     const u32 numActions = r.readU32();
     auto kit = std::make_shared<Kit>();
+
     auto trackList = [&](u32 key) -> const anim::TrackList* {
         if (!key) return nullptr;
         auto it = kit->trackLists_.find(key);
@@ -49,14 +52,17 @@ std::shared_ptr<const Kit> Kit::load(const big::Library& library, u32 ackKey) {
             LOG_WARN("%s: %s", library.nameOf(ref.key).c_str(), e.what());
             continue;
         }
+
         for (Item& it : a->items) {
             it.trl = trackList(it.trlKey);
             if (it.tree)
                 for (TreeData::Node& n : it.tree->nodes)
                     if (n.type == 4) n.trl = trackList(n.trlKey);
         }
+
         kit->actions_[ref.role] = std::move(a);
     }
+
     return kit;
 }
 

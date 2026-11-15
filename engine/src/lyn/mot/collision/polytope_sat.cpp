@@ -25,11 +25,13 @@ FaceQuery queryFaces(const Frame& fa, const Polytope& a, const Frame& fb, const 
         const Vec3 n = rotate3(fa, face.normal);
         const f32 d = ((fa.t.y * n.y + fa.t.x * n.x) + fa.t.z * n.z) + face.offset;
         const Vec3 m{-n.x, -n.y, -n.z};
+
         // The direction in B's frame: each of B's rows dotted with it
         const Vec3 dl{(m.y * fb.r0.y + m.x * fb.r0.x) + m.z * fb.r0.z, (m.y * fb.r1.y + m.x * fb.r1.x) + m.z * fb.r1.z,
                       (m.y * fb.r2.y + m.x * fb.r2.x) + m.z * fb.r2.z};
         f32 most = -3.4028235e38f;
         i32 support = -1;
+
         for (u32 j = 0; j < b.pointCount; j++) {
             const Vec3 v = b.points[j];
             const f32 s = (v.y * dl.y + v.x * dl.x) + v.z * dl.z;
@@ -38,6 +40,7 @@ FaceQuery queryFaces(const Frame& fa, const Polytope& a, const Frame& fb, const 
                 support = i32(j);
             }
         }
+
         // No point beats −FLT_MAX only when the direction is NaN (a degenerate face's normal): the
         // exe reads the point before B's first (index −1, whatever lies there), and the
         // separation is NaN whichever it is; here the origin stands in
@@ -46,6 +49,7 @@ FaceQuery queryFaces(const Frame& fa, const Polytope& a, const Frame& fb, const 
         if (0.0f < separation) return {separation, i32(i)};
         if (best.separation < separation) best = {separation, i32(i)};
     }
+
     return best;
 }
 
@@ -72,6 +76,7 @@ EdgeQuery queryEdges(const Frame& fa, const Polytope& a, const Frame& fb, const 
         const Vec3 na = rotate3(rel, a.faces[ea.f0].normal);
         const Vec3 nb = rotate3(rel, a.faces[ea.f1].normal);
         const Vec3 p0 = apply3(rel, a.points[ea.v0]);
+
         for (u32 j = 0; j < b.edgeCount; j++) {
             const PolytopeEdge& eb = b.edges[j];
             const Vec3 c = b.faces[eb.f0].normal;
@@ -81,6 +86,7 @@ EdgeQuery queryEdges(const Frame& fa, const Polytope& a, const Frame& fb, const 
             const Vec3 e{q0.x - q1.x, q0.y - q1.y, q0.z - q1.z};
             const f32 inv1 = 1.0f / std::sqrt((e.y * e.y + e.x * e.x) + e.z * e.z);
             const Vec3 en{inv1 * e.x, inv1 * e.y, inv1 * e.z};
+
             // The arcs: A's (−na, −nb) and B's (c, d), the test of 0x8CBC80's three products
             const Vec3 ma{-na.x, -na.y, -na.z}, mb{-nb.x, -nb.y, -nb.z};
             const Vec3 bxa{ma.z * mb.y - ma.y * mb.z, ma.x * mb.z - ma.z * mb.x, ma.y * mb.x - ma.x * mb.y};
@@ -88,27 +94,32 @@ EdgeQuery queryEdges(const Frame& fa, const Polytope& a, const Frame& fb, const 
             const f32 dba = (bxa.y * d.y + bxa.x * d.x) + bxa.z * d.z;
             const f32 adc = (ma.y * en.y + ma.x * en.x) + ma.z * en.z;
             const f32 bdc = (mb.y * en.y + mb.x * en.x) + mb.z * en.z;
+
             if (!(1e-6f < cba * bdc)) continue;
             if (!(dba * cba < -1e-6f)) continue;
             if (!(adc * bdc < -1e-6f)) continue;
+
             // The axis: A's edge × B's (in B's frame), out of A
             const Vec3 p1 = apply3(rel, a.points[ea.v1]);
             const Vec3 ab{p0.x - p1.x, p0.y - p1.y, p0.z - p1.z};
             Vec3 n{e.z * ab.y - e.y * ab.z, e.x * ab.z - e.z * ab.x, e.y * ab.x - e.x * ab.y};
             const f32 len = std::sqrt((n.y * n.y + n.x * n.x) + n.z * n.z);
             f32 separation = -3.4028235e38f;
+
             if (!(len < 0.001f)) {
                 n = {n.x / len, n.y / len, n.z / len};
                 const f32 out = ((nb.y + na.y) * n.y + (nb.x + na.x) * n.x) + (nb.z + na.z) * n.z;
                 if (out < 0.0f) n = {-n.x, -n.y, -n.z};
                 separation = dotYXZ3(n, q0) - dotYXZ3(n, p0);
             }
+
             if (most < separation && separation < 0.0f) {
                 most = separation;
                 best = {separation, i32(i), i32(j)};
             }
         }
     }
+
     return best;
 }
 
@@ -123,6 +134,7 @@ SatResult querySat(const Frame& fa, const Polytope& a, const Frame& fb, const Po
         if (qa.separation * 0.98f + 0.01f < qe.separation && qb.separation * 0.98f + 0.01f < qe.separation)
             return {2, qe.edgeA, qe.edgeB, qe.separation};
     }
+
     if (qb.separation * 0.98f + 0.01f < qa.separation) return {0, qa.face, -1, qa.separation};
     return {1, -1, qb.face, qb.separation};
 }

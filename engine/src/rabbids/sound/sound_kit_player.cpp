@@ -16,7 +16,8 @@ bool soundListPlaying(const zd_SoundInstanceList& list) {
 
 void soundListStop(zd_SoundInstanceList& list) {
     for (i32 id : list.instances)
-        if (list.item != -1 && g_AIFunctionTable->SND_InstanceIsPlaying(id) != 0) g_AIFunctionTable->SND_InstanceStop(id);
+        if (list.item != -1 && g_AIFunctionTable->SND_InstanceIsPlaying(id) != 0)
+            g_AIFunctionTable->SND_InstanceStop(id);
     list.item = -1;
 }
 
@@ -31,12 +32,14 @@ i32 soundKitItemPlay(zd_MDF* kit, u32 bank, i32 item, zd_OBJ* follow, bool flag1
     if (!sound) return 0;
     const i32 instance = g_slib_ai->zd_Play(sound, (flag1 ? 1u : 0u) | 2u, kit);
     if (follow && instance) g_slib_ai->zd_InstanceOwnerSet(instance, follow, 1, 1, 0xFF);
+
     return instance;
 }
 
 void zd_SoundKitPlayer::listOwnerSet(bool own, zd_OBJ* object, i32 position, i32 orientation, i32 mode) const {
     // 0x10039D40
-    for (i32 instance : (own ? own_ : tracked_).instances) g_slib_ai->zd_InstanceOwnerSet(instance, object, position, orientation, mode);
+    for (i32 instance : (own ? own_ : tracked_).instances)
+        g_slib_ai->zd_InstanceOwnerSet(instance, object, position, orientation, mode);
 }
 
 void zd_SoundKitPlayer::init(zd_OBJ* object) {
@@ -63,6 +66,7 @@ i32 zd_SoundKitPlayer::play(zd_SoundInstanceList& list, i32 item, zd_OBJ* owner,
         reset_ = true;
         if (result != -1) return result;
     }
+
     // (the list's first instance; [I] 0 for an empty list, whose first slot the DLL would read)
     return list.instances.empty() ? 0 : list.instances[0];
 }
@@ -76,6 +80,7 @@ i32 zd_SoundKitPlayer::playKit(zd_SoundInstanceList& list, i32 kitRank, i32 item
     if (!kit) return -1;
     if (switchVariable >= 0 && switchValue >= 0) g_slib_ai->zd_SwitchSet(kit, switchVariable, switchValue);
     zd_OBJ* follow = owner ? owner : ai.MDF_OwnerGet(kit);
+
     // (the debug display of the item and the switch, STR_DisplayViewport_W, when a debug flag is set)
     if (list.untracked()) return i32(ai.SND_Play(kit, item, follow, flags));
     if (reset_) {
@@ -84,11 +89,13 @@ i32 zd_SoundKitPlayer::playKit(zd_SoundInstanceList& list, i32 kitRank, i32 item
         list.item = item;
         reset_ = false;
     }
+
     // 0x1003A4C0: the kit's bank, its item, played with the kit as the switch owner, following the
     // object. The play flags are 3 | (a stale value & 0xFFFFFF82), a local that's never set
     // (known-bugs.md #29); slib::ai only reads bits 1, 2, 4, 8 and 0x20, so it's 3.
     const i32 instance = soundKitItemPlay(kit, bank, item, follow, true);
     list.instances.push_back(instance);
+
     return instance;
 }
 

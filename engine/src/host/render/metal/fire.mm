@@ -21,11 +21,16 @@ namespace {
 
 u32 vertexSize(fire::VertexFormat f) {  // 0x4BF970
     switch (f) {
-        case fire::VertexFormat::XY: return 8;
-        case fire::VertexFormat::XYUV: return 16;
-        case fire::VertexFormat::XYColor: return 12;
-        case fire::VertexFormat::XYUVColor: return 20;
+        case fire::VertexFormat::XY:
+            return 8;
+        case fire::VertexFormat::XYUV:
+            return 16;
+        case fire::VertexFormat::XYColor:
+            return 12;
+        case fire::VertexFormat::XYUVColor:
+            return 20;
     }
+
     return 8;
 }
 
@@ -61,11 +66,16 @@ FirePass::FirePass(id<MTLDevice> device, id<MTLLibrary> library, std::function<i
             d.frontFaceStencil = s;
             d.backFaceStencil = s;
         }
+
         stencilStates_[i] = [device_ newDepthStencilStateWithDescriptor:d];
     }
+
     // the default texture a draw without a bitmap samples (0x4BF700: DAT_00d93cb0 + 0x5C) [I: white]
-    MTLTextureDescriptor* td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:1 height:1
-                                                                             mipmapped:NO];
+    MTLTextureDescriptor* td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                                                                                  width:1
+                                                                                 height:1
+                                                                              mipmapped:NO];
+
     white_ = [device_ newTextureWithDescriptor:td];
     const u8 px[4] = {255, 255, 255, 255};
     [white_ replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:px bytesPerRow:4];
@@ -81,12 +91,14 @@ id<MTLTexture> FirePass::rampTexture(const fire::GradientRamp& ramp) {
                                                                                      width:ramp.width
                                                                                     height:ramp.height
                                                                                  mipmapped:NO];
+
         t = [device_ newTextureWithDescriptor:d];
         [t replaceRegion:MTLRegionMake2D(0, 0, ramp.width, ramp.height)
              mipmapLevel:0
                withBytes:ramp.pixels.data()
              bytesPerRow:size_t(ramp.width) * 4];
     }
+
     return t;
 }
 
@@ -101,6 +113,7 @@ id<MTLSamplerState> FirePass::sampler(bool smooth, bool repeat) {
         d.sAddressMode = d.tAddressMode = repeat ? MTLSamplerAddressModeRepeat : MTLSamplerAddressModeClampToEdge;
         s = [device_ newSamplerStateWithDescriptor:d];
     }
+
     return s;
 }
 
@@ -128,6 +141,7 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
     const bool bc4 = defines && s.textureBc4, multiply = defines && s.blend == fire::BlendMode::Multiply;
     const u32 key = pipelineKey(format, s, mask);
     auto it = pipelines_.find(key);
+
     if (it != pipelines_.end()) return it->second;
     const auto compileStart = std::chrono::steady_clock::now();
 
@@ -139,13 +153,16 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
     [cv setConstantValue:&multiply type:MTLDataTypeBool atIndex:4];
     [cv setConstantValue:&bc4 type:MTLDataTypeBool atIndex:5];
     NSError* error = nil;
-    id<MTLFunction> vs = [library_ newFunctionWithName:uvGen ? @"VS_FireBasicTexUVGen" : @"VS_FireBasicTex" constantValues:cv
+    id<MTLFunction> vs = [library_ newFunctionWithName:uvGen ? @"VS_FireBasicTexUVGen" : @"VS_FireBasicTex"
+                                        constantValues:cv
                                                  error:&error];
     id<MTLFunction> fs = vs ? [library_ newFunctionWithName:@"PS_FireBasicTex" constantValues:cv error:&error] : nil;
+
     if (!vs || !fs) {
         LOG_ERROR("fire: shader: %s", error.localizedDescription.UTF8String);
         return pipelines_[key] = nil;
     }
+
     MTLVertexDescriptor* vd = [MTLVertexDescriptor new];  // the vertex declarations (+0x24C, +0x19C)
     vd.attributes[0].format = MTLVertexFormatFloat2;
     vd.attributes[0].offset = 0;
@@ -155,11 +172,13 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
         vd.attributes[1].offset = 8;
         vd.attributes[1].bufferIndex = 0;
     }
+
     if (colorInput) {  // a D3DCOLOR
         vd.attributes[2].format = MTLVertexFormatUChar4Normalized_BGRA;
         vd.attributes[2].offset = uvInput ? 16 : 8;
         vd.attributes[2].bufferIndex = 0;
     }
+
     vd.layouts[0].stride = vertexSize(format);
     MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
     pd.vertexFunction = vs;
@@ -174,6 +193,7 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
         c.sourceRGBBlendFactor = c.sourceAlphaBlendFactor = src;
         c.destinationRGBBlendFactor = c.destinationAlphaBlendFactor = dst;
     };
+
     using B = fire::BlendMode;
     if (mask) {
         c.writeMask = MTLColorWriteMaskNone;  // global blend 0x14
@@ -194,11 +214,13 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
         // factor 0xFFFF7F00 (set in flush), dst + src x (1, 0.5, 0, 1)
         factors(MTLBlendOperationAdd, MTLBlendFactorBlendColor, MTLBlendFactorOne);
     }
+
     id<MTLRenderPipelineState> p = [device_ newRenderPipelineStateWithDescriptor:pd error:&error];
     if (std::getenv("ZD_CPU_PROFILE"))
         LOG_INFO("ZD_CPU_PROFILE FIRe pipeline key %08X (%s): %.1f ms", key, preparing_ ? "prepared" : "made at a draw",
                  std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - compileStart).count());
     if (!p) LOG_ERROR("fire: pipeline: %s", error.localizedDescription.UTF8String);
+
     return pipelines_[key] = p;
 }
 
@@ -214,6 +236,7 @@ bool FirePass::prepare() {
         fire::BlendMode blend;
         bool mask;
     };
+
     static const Wanted kWanted[] = {
         {fire::VertexFormat::XYUV, false, fire::BlendMode::Normal, false},
         {fire::VertexFormat::XYUV, true, fire::BlendMode::Normal, false},
@@ -234,8 +257,10 @@ bool FirePass::prepare() {
         preparing_ = true;
         pipeline(w.format, s, w.mask);
         preparing_ = false;
+
         return false;
     }
+
     return true;
 }
 
@@ -246,17 +271,22 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
     target_ = target;
     width_ = w;
     height_ = h;
+
     // The display: the render device's size for the game's ratio (0x4C1620), which the view's rectangle
     // (the whole target here, the viewport's size) is stretched over (flush)
     // (ZD_FIRE_DISPLAY_RATIO=0, diagnostic: the display at the target's size, the engine's old layout)
     static const char* overrideRatio = std::getenv("ZD_FIRE_DISPLAY_RATIO");
-    fire::zd_FireDisplaySize(overrideRatio ? u32(std::atoi(overrideRatio)) : ratio, w, h, w, h, displayWidth_, displayHeight_);
-    if (std::getenv("ZD_LOG_FIRE_DISPLAY")) LOG_INFO("fire display ratio %u: %ux%u over target %ux%u", ratio, displayWidth_, displayHeight_, w, h);
+    fire::zd_FireDisplaySize(overrideRatio ? u32(std::atoi(overrideRatio)) : ratio, w, h, w, h, displayWidth_,
+                             displayHeight_);
+    if (std::getenv("ZD_LOG_FIRE_DISPLAY"))
+        LOG_INFO("fire display ratio %u: %ux%u over target %ux%u", ratio, displayWidth_, displayHeight_, w, h);
+
     // The view's rectangle in pixels (0x48CDA0: each edge size x r + 0.5 rounded to the nearest, ties to
     // even, as the x87 store does: 0 for 0, kept in the target)
     auto edge = [](f32 r, u32 size) { return u32(std::clamp(std::lrint(f64(size) * r + 0.5), 0l, long(size))); };
     const u32 left = edge(rect[0], w), top = edge(rect[1], h);
     const u32 right = edge(rect[0] + rect[2], w), bottom = edge(rect[1] + rect[3], h);
+
     rect_[0] = left;
     rect_[1] = top;
     rect_[2] = right > left ? right - left : 0;
@@ -267,16 +297,22 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
         const u32 y = std::max(top, edge(clip[1], h));
         const u32 xEnd = std::min(right, edge(clip[0] + clip[2], w));
         const u32 yEnd = std::min(bottom, edge(clip[1] + clip[3], h));
+
         scissor_ = {x, y, xEnd > x ? xEnd - x : 0, yEnd > y ? yEnd - y : 0};
     }
+
     smoothAll_ = (player.flags() & 4) != 0;
     if (!stencil_ || stencil_.width != w || stencil_.height != h) {
-        MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatStencil8 width:w
-                                                                                    height:h mipmapped:NO];
+        MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatStencil8
+                                                                                     width:w
+                                                                                    height:h
+                                                                                 mipmapped:NO];
+
         d.usage = MTLTextureUsageRenderTarget;
         d.storageMode = MTLStorageModePrivate;
         stencil_ = [device_ newTextureWithDescriptor:d];
     }
+
     player.draw(*this);
     cb_ = nil;
     target_ = nil;
@@ -312,6 +348,7 @@ void FirePass::drawTriangles(const fire::DrawState& s, fire::VertexFormat format
     const size_t offset = vertices_.size();
     vertices_.resize(offset + bytes);
     std::memcpy(vertices_.data() + offset, vertices, bytes);
+
     // a further mask's triangles test the reference NextNestedMask had before it raised it
     const u8 ref = u8(stencilMode_ == kIncrement ? reference_ - 1 : reference_);
     commands_.push_back({s, format, offset, count, stencilMode_, ref, std::exchange(clearPending_, false)});
@@ -326,6 +363,7 @@ void FirePass::beginSubmitMask() {
     } else {
         reference_++;
     }
+
     stencilMode_ = kReplace;
 }
 
@@ -348,6 +386,7 @@ void FirePass::flush() {
     if (commands_.empty() || !cb_) return;
     buffers_.attach(frame_, cb_);
     id<MTLBuffer> vb = buffers_.take(device_, frame_, vertices_.data(), vertices_.size());
+
     // A pass with its stencil cleared at the start
     auto begin = [&](bool clear) {
         finish();
@@ -362,11 +401,13 @@ void FirePass::flush() {
         encoder_ = [cb_ renderCommandEncoderWithDescriptor:p];
         encoderTarget_ = target_;
         encoder_.label = @"fire";
+
         // the view's rectangle: K3D keeps the viewport the whole target and scissors to it (0x4772B0)
         [encoder_ setScissorRect:scissor_];
         EncoderState::of(encoder_).cullMode(MTLCullModeNone);             // CULLMODE NONE (0x4AB820)
         [encoder_ setBlendColorRed:1 green:127.0f / 255 blue:0 alpha:1];  // D3DRS_BLENDFACTOR 0xFFFF7F00
     };
+
     // The display's pass is the one still open from the frame's previous display when this display's first
     // draws (up to its first stencil clear) use no stencil: the clear at the start of a pass can't then be seen,
     // so the draws go on in the open pass. The colour is loaded from and stored to the same target either way,
@@ -376,6 +417,7 @@ void FirePass::flush() {
         if (c.clearStencil) break;
         stencilUnseen &= c.stencil == kNone;
     }
+
     bool cleanPass = false;  // the pass has no draw yet and its stencil is cleared
     if (encoder_ && encoderTarget_ == target_ && stencilUnseen) {
         [encoder_ setScissorRect:scissor_];  // this display's view rectangle
@@ -383,6 +425,7 @@ void FirePass::flush() {
         begin(true);
         cleanPass = true;
     }
+
     // the display's pixels to clip space: an orthographic projection of the display (0xB63A40;
     // its half-pixel offset is D3D9's pixel centres, none on Metal) into the view's rectangle
     // (0x4C0800 from the display entry's rectangle: a display pixel p at the rectangle's left + p x
@@ -390,14 +433,17 @@ void FirePass::flush() {
     const f32 sx = f32(rect_[2]) / f32(displayWidth_), sy = f32(rect_[3]) / f32(displayHeight_);
     const f32 kx = 2.0f * sx / width_, ky = -2.0f * sy / height_;
     const f32 bx = 2.0f * f32(rect_[0]) / width_ - 1.0f, by = 1.0f - 2.0f * f32(rect_[1]) / height_;
+
     for (const Command& c : commands_) {
         if (c.clearStencil && !cleanPass) {
             begin(true);
             cleanPass = true;
         }
+
         const fire::DrawState& s = c.state;
         const bool mask = c.stencil == kReplace || c.stencil == kIncrement;
         id<MTLRenderPipelineState> pipe = pipeline(c.format, s, mask);
+
         if (!pipe) continue;
         id<MTLTexture> tex = s.ramp ? rampTexture(*s.ramp) : s.texture ? textures_(s.texture) : white_;
         if (!tex) continue;  // [I] a texture that didn't load: the draw is skipped
@@ -410,6 +456,7 @@ void FirePass::flush() {
             k.colorTransformMul[i] = s.color[i] * s.mult[i];  // 0x4C0800: +0x50 x +0x60
             k.colorTransformAdd[i] = s.add[i];
         }
+
         EncoderState& state = EncoderState::of(encoder_);
         state.pipeline(pipe);
         state.depthStencil(stencilStates_[c.stencil]);
@@ -422,6 +469,7 @@ void FirePass::flush() {
         [encoder_ drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:c.count];
         cleanPass = false;
     }
+
     commands_.clear();
     vertices_.clear();
 }
@@ -433,15 +481,17 @@ void Renderer::Impl::encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
                                 const std::vector<fire::Player*>& players, const f32 rect[4], const f32* clip) {
     FirePass& fire = fireDevice();
     for (fire::Player* p : players)
-        fire.encode(cb, output.colorAttachments[0].texture, w, h, k3d::renderGlobals().ratio, *p, rect, clip, shFrameStamp);
+        fire.encode(cb, output.colorAttachments[0].texture, w, h, k3d::renderGlobals().ratio, *p, rect, clip,
+                    shFrameStamp);
     fire.finish();  // (the players' displays share a pass where they can: the next pass starts after it)
 }
 
 FirePass& Renderer::Impl::fireDevice() {
     if (!firePass)
-        firePass = std::make_unique<FirePass>(device, shaderLibrary("material/G0/basic_Rendering"),
-                                              [this](u32 key) -> id<MTLTexture> { return assets ? rawTexture(key, *assets) : nil; },
-                                              frameBuffers);
+        firePass = std::make_unique<FirePass>(
+            device, shaderLibrary("material/G0/basic_Rendering"),
+            [this](u32 key) -> id<MTLTexture> { return assets ? rawTexture(key, *assets) : nil; }, frameBuffers);
+
     return *firePass;
 }
 

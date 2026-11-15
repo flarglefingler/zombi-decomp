@@ -29,6 +29,7 @@ Quaternion unitQuaternion(const Matrix3& m) {
     const Quaternion q = quaternionOf(m);
     const f32 n = ((q.y * q.y + q.x * q.x) + q.z * q.z) + q.w * q.w;
     const f32 inv = 1.0f / std::sqrt(n);
+
     return {q.x * inv, q.y * inv, q.z * inv, q.w * inv};
 }
 
@@ -50,6 +51,7 @@ JointBodies JointBodies::of(const Body& a, const Body& b) {
     if (!j.bStatic) j.comB = V4::from(static_cast<const RigidBody&>(b).localCenterOfMass());
     j.ia = a.islandSlot;
     j.ib = b.islandSlot;
+
     return j;
 }
 
@@ -60,6 +62,7 @@ void addAnchorBlock(JointRowContext& c, const JointBodies& j, V4 anchorA, V4 anc
     const V4 pB = j.fb.apply(anchorB);
     const V4 negArmA = -arm(j.fa, anchorA - j.comA);
     const V4 bias = withW((pA - pB) * (V4::splat(c.invH) * c.beta), kMax);
+
     if (j.bStatic) {
         BlockRow& r = c.rows.anchors.emplace_back();
         r.slot = nextSlot(c);
@@ -67,8 +70,10 @@ void addAnchorBlock(JointRowContext& c, const JointBodies& j, V4 anchorA, V4 anc
         r.other = j.ib;
         r.bias = bias;
         r.ja = skewRows(negArmA);
+
         return;
     }
+
     BlockRow2& r = c.rows.anchors2.emplace_back();
     r.slot = nextSlot(c);
     r.jaB = skewRows(arm(j.fb, anchorB - j.comB));
@@ -84,6 +89,7 @@ void addLimitRow(JointRowContext& c, const JointBodies& j, V4 axis, V4 angle, V4
     const V4 x = invH * err;
     const bool inside = 0.0f <= err.x && 0.0f <= err.y && 0.0f <= err.z && 0.0f <= err.w;
     const V4 bias = inside ? x : c.beta * x;
+
     if (j.bStatic) {
         NormalRow& r = c.rows.limits.emplace_back();
         r.slot = nextSlot(c);
@@ -92,8 +98,10 @@ void addLimitRow(JointRowContext& c, const JointBodies& j, V4 axis, V4 angle, V4
         r.bias = bias;
         r.jl = V4{0, 0, 0, 0};
         r.ja = axis * dir;
+
         return;
     }
+
     NormalRow2& r = c.rows.limits2.emplace_back();
     r.slot = nextSlot(c);
     r.jaB = axis * -dir;
@@ -104,8 +112,8 @@ void addLimitRow(JointRowContext& c, const JointBodies& j, V4 axis, V4 angle, V4
     r.jaA = axis * dir;
 }
 
-void addMotorRow(JointRowContext& c, const JointBodies& j, u32 mode, V4 axis, V4 target, V4 angle,
-                 V4 maxVelocity, V4 maxForce) {
+void addMotorRow(JointRowContext& c, const JointBodies& j, u32 mode, V4 axis, V4 target, V4 angle, V4 maxVelocity,
+                 V4 maxForce) {
     const V4 h = V4::splat(c.h), invH = V4::splat(c.invH);
     V4 v = target;
     if (mode != 2) v = min4(max4((target - angle) * invH, -maxVelocity), maxVelocity);
@@ -118,8 +126,10 @@ void addMotorRow(JointRowContext& c, const JointBodies& j, u32 mode, V4 axis, V4
         r.jl = V4{0, 0, 0, 0};
         r.ja = axis;
         r.bias = bias;
+
         return;
     }
+
     BoundedRow2& r = c.rows.motors2.emplace_back();
     r.jaB = -axis;
     r.slot = nextSlot(c);
@@ -130,24 +140,28 @@ void addMotorRow(JointRowContext& c, const JointBodies& j, u32 mode, V4 axis, V4
     r.bias = bias;
 }
 
-void addOrientationMotor(JointRowContext& c, const JointBodies& j, V4 maxVelocity, V4 maxForce,
-                         const Matrix3& target, const Matrix3& rel, const M34& rotationA) {
+void addOrientationMotor(JointRowContext& c, const JointBodies& j, V4 maxVelocity, V4 maxForce, const Matrix3& target,
+                         const Matrix3& rel, const M34& rotationA) {
     const V4 h = V4::splat(c.h), invH = V4::splat(c.invH);
     const M34 identity{V4{1, 0, 0, 0}, V4{0, 1, 0, 0}, V4{0, 0, 1, 0}};
     BlockRow* one = nullptr;
     BlockRow2* two = nullptr;
+
     if (j.bStatic) {
         one = &c.rows.motors3.emplace_back();
     } else {
         two = &c.rows.motors3_2.emplace_back();
         two->jaB = {V4{-1, 0, 0, 0}, V4{0, -1, 0, 0}, V4{0, 0, -1, 0}};  // 0xCB2260
     }
+
     const u32 slot = nextSlot(c);
+
     // The rotation still to go: q2 ⊗ conj(q1), q1 the relative rotation's, q2 the target's (its
     // sign turned to q1's side)
     const Quaternion q1 = unitQuaternion(rel);
     Quaternion q2 = unitQuaternion(target);
     const f32 d = ((q2.y * q1.y + q2.x * q1.x) + q2.z * q1.z) + q2.w * q1.w;
+
     if (0.0f > d) q2 = {-q2.x, -q2.y, -q2.z, -q2.w};
     const f32 x1 = -q1.x, y1 = -q1.y, z1 = -q1.z, w1 = q1.w;
     const f32 px = q2.w * x1 + ((q2.z * y1 - q2.y * z1) + q2.x * w1);
@@ -158,6 +172,7 @@ void addOrientationMotor(JointRowContext& c, const JointBodies& j, V4 maxVelocit
     const V4 scale = V4::splat(0.4f) * (V4::splat(-2.0f) * invH);  // 0xCB3800, 0xCB3990
     V4 e = V4{clampedAsin(inv * px), clampedAsin(inv * py), clampedAsin(inv * pz), 0} * scale;
     const V4 len = sqrt4(dot4(e, e));
+
     if (maxVelocity.x < len.x && maxVelocity.y < len.y && maxVelocity.z < len.z) e = (e / len) * maxVelocity;
     const V4 bias = withW(mulRows(rotationA, e), (maxForce * h).x);
     if (one) {

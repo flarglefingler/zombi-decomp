@@ -14,19 +14,45 @@
 namespace core::perf {
 
 enum Slot : size_t {
-    Frame, Events, DrawableWait, Input, Update, ObjectPass, Universe, WorldObjects,
-    Motion, Queries, ObjectEnd, RenderUpdate, AiSound, Fire, Sound, SceneUpdate,
-    RenderEncode, RenderTargets, VisualCollect, Shadows, EnvCaptures, SceneEncode,
-    PostEncode, FireEncode, PresentCommit, AudioMixer, ViewerSets, Particles, Count
+    Frame,
+    Events,
+    DrawableWait,
+    Input,
+    Update,
+    ObjectPass,
+    Universe,
+    WorldObjects,
+    Motion,
+    Queries,
+    ObjectEnd,
+    RenderUpdate,
+    AiSound,
+    Fire,
+    Sound,
+    SceneUpdate,
+    RenderEncode,
+    RenderTargets,
+    VisualCollect,
+    Shadows,
+    EnvCaptures,
+    SceneEncode,
+    PostEncode,
+    FireEncode,
+    PresentCommit,
+    AudioMixer,
+    ViewerSets,
+    Particles,
+    Count
 };
 
 inline constexpr std::array<const char*, Count> names = {
-    "frame", "events", "drawable wait", "input", "update", "object pass", "universe",
-    "world objects", "MOTION", "queries", "object end", "render update", "AI sound",
-    "FIRe", "sound mixer", "scene update", "render encode", "render targets",
-    "visual collect", "shadows", "env captures", "scene encode", "post encode",
-    "FIRe encode", "present commit", "audio mixer", "state to renderer", "particles"
-};
+    "frame",          "events",         "drawable wait",     "input",
+    "update",         "object pass",    "universe",          "world objects",
+    "MOTION",         "queries",        "object end",        "render update",
+    "AI sound",       "FIRe",           "sound mixer",       "scene update",
+    "render encode",  "render targets", "visual collect",    "shadows",
+    "env captures",   "scene encode",   "post encode",       "FIRe encode",
+    "present commit", "audio mixer",    "state to renderer", "particles"};
 
 inline bool enabled() {
     static const bool on = std::getenv("ZD_CPU_PROFILE") != nullptr;
@@ -37,6 +63,7 @@ using Clock = std::chrono::steady_clock;
 inline std::array<double, Count> current{};
 inline std::array<std::array<double, Count>, 240> samples{};
 inline size_t sampled = 0;
+
 // Every frame since the benchmark run began (tools/perf_bench.py): kept only when asked for
 inline bool keepAll = false;
 inline std::vector<std::array<double, Count>> all;
@@ -65,9 +92,10 @@ inline void frameEnd(double frameMs) {
         std::array<double, 240> sorted{};
         for (size_t i = 0; i < sampled; ++i) sorted[i] = samples[i][s];
         std::sort(sorted.begin(), sorted.end());
-        std::fprintf(stderr, "  %-15s %6.2f %6.2f %6.2f %6.2f\n", names[s], sorted[119], sorted[227],
-                     sorted[237], sorted[239]);
+        std::fprintf(stderr, "  %-15s %6.2f %6.2f %6.2f %6.2f\n", names[s], sorted[119], sorted[227], sorted[237],
+                     sorted[239]);
     }
+
     sampled = 0;
 }
 
@@ -82,6 +110,7 @@ inline void summary(std::FILE* out) {
             v.push_back(f[s]);
             sum += f[s];
         }
+
         std::sort(v.begin(), v.end());
         std::fprintf(out, "ZD_BENCH_CPU %s | %.4f %.4f %.4f %.4f\n", names[s], sum / double(v.size()), v[v.size() / 2],
                      v[size_t(double(v.size() - 1) * 0.95)], v.back());

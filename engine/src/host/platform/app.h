@@ -25,11 +25,14 @@ struct Input {
     // left and right modifiers set both their own code and the generic one).
     bool vk[256] = {};
     u32 mouseButtons = 0;  // bit 0 left, 1 right, 2 middle, 3 and 4 the side buttons
+
     // The mouse's movement since the last frame while it's captured (or dragged), unscaled by
     // the window (x right, y down, like the game's IO_MouseMove).
     f32 rawMouseX = 0, rawMouseY = 0;
+
     // Window-relative pointer for the PC menu's io::Interface vt+0xB8.
     f32 pointerX = 0, pointerY = 0;
+
     // XInput's four user indices, read every frame by io::PadInterface.
     XInputPad pads[4];
     bool windowActive = true;  // the game's key tests require the display to be the active window
@@ -41,12 +44,16 @@ class AppHandler {
 public:
     virtual ~AppHandler() = default;
     virtual void update(f32 dt, const Input& input) = 0;
+
     // commandBuffer: id<MTLCommandBuffer>; pass: MTLRenderPassDescriptor* for the drawable.
     virtual void render(void* commandBuffer, void* pass, u32 width, u32 height) = 0;
+
     // Text shown in the window title (e.g. stats); empty keeps the title.
     virtual const char* status() { return ""; }
+
     // Esc: true when the app used it (e.g. to leave play mode); otherwise the window closes.
     virtual bool escape() { return false; }
+
     // Polled every frame: while true the mouse is captured (the cursor hidden and held still,
     // Input::rawMouseX/Y report its movement). Released while the window hasn't the focus.
     virtual bool wantsMouseCapture() { return false; }

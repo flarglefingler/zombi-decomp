@@ -11,12 +11,16 @@ namespace {
 
 // The initial bounds of the lowest and highest bone: 0x10320964 (3.402822e+38) and 0x1032ECF0 (its negative)
 constexpr f32 kBoundsMax = std::bit_cast<f32>(0x7F7FFFF8u);
+
 // How far past the bones' screen points the span's sides go (0x103212C8)
 constexpr f32 kSpanExtension = 1.2f;
+
 // The horizontal line through the crosshair runs from 1 left of the span's centre to 1 right of it (0x103193E0)
 constexpr f32 kLineHalfLength = 1.0f;
+
 // The bone every side of the span starts from, on the screen
 constexpr size_t kPivotBone = 1;
+
 // The helper's snap bones (m_ShapeSnapBones: four, the last handled like the first three)
 constexpr size_t kBoneCount = 4;
 
@@ -59,6 +63,7 @@ void AimingHelper::snapVectorOf(core::Vec2* out, core::Vec2 point, i32 viewIndex
     core::Vec3 viewPosition, horizon, sight, banking;
     ai.CAM_ViewPosGet(viewIndex, &viewPosition);
     ai.CAM_ViewHorizonGet(viewIndex, &horizon);
+
     // The sight is fetched and never read again (original dead call)
     ai.CAM_ViewSightGet(viewIndex, &sight);
     ai.CAM_ViewBankingGet(viewIndex, &banking);
@@ -69,6 +74,7 @@ void AimingHelper::snapVectorOf(core::Vec2* out, core::Vec2 point, i32 viewIndex
     core::Vec3 lowBone{0.0f, 0.0f, kBoundsMax};    // [ebp-0x38]: 0x102B2806..0x102B2814
     core::Vec3 highBone{0.0f, 0.0f, -kBoundsMax};  // [ebp-0x2c]: 0x102B2819..0x102B2827
     core::Vec3 weighted{};                         // the zero vector (0x1039A3B0): the sum of position × factor
+
     // [I] zero where the original leaves the slot of a bone without a name uninitialised on the stack
     core::Vec3 boneScreen[kBoneCount] = {};        // [ebp-0x160]: each bone's CAM_View3Dto2D, 12 bytes apart
     for (size_t k = 0; k < kBoneCount; k++) {
@@ -76,10 +82,12 @@ void AimingHelper::snapVectorOf(core::Vec2* out, core::Vec2 point, i32 viewIndex
         if (bone.id == 0) continue;  // 0x102B2845
         if (bone.position.z < lowBone.z) lowBone = bone.position;     // 0x102B284F..0x102B2864
         if (highBone.z < bone.position.z) highBone = bone.position;   // 0x102B2867..0x102B2878
+
         // 0x102B287B..0x102B28AB: the weighted sum (x, then y, then z, each the product plus the sum)
         weighted.x = bone.position.x * bone.factor + weighted.x;
         weighted.y = bone.position.y * bone.factor + weighted.y;
         weighted.z = bone.position.z * bone.factor + weighted.z;
+
         // 0x102B28AE..0x102B29A4: the bone in the world, and where it falls on the screen
         const core::Vec3 world = toWorld(frame, bone.position);
         ai.CAM_View3Dto2D(viewIndex, &world, &boneScreen[k]);
@@ -122,6 +130,7 @@ void AimingHelper::snapVectorOf(core::Vec2* out, core::Vec2 point, i32 viewIndex
         target.y = low2D.y;
         pitchClamped = true;
     }
+
     if (high2D.y > target.y) {
         target.y = high2D.y;
         pitchClamped = true;
@@ -139,12 +148,15 @@ void AimingHelper::snapVectorOf(core::Vec2* out, core::Vec2 point, i32 viewIndex
     const core::Vec2 bone2{boneScreen[2].x, boneScreen[2].y};
     const core::Vec2 bone3{boneScreen[3].x, boneScreen[3].y};
     core::Vec2 cross;
+
     if (segmentCross2D(&cross, lineLeft, lineRight, sideEnd(pivot, bone0), pivot)) {  // 0x102B2E84..0x102B2EA3
         target.x = cross.x;
     } else {
         target.x = centre2D.x;  // [ebp+0xc]
+
         // 0x102B2EBE..0x102B2F5D
         if (segmentCross2D(&cross, lineLeft, lineRight, pivot, sideEnd(pivot, bone2))) target.x = cross.x;
+
         // 0x102B2F73..0x102B3043
         if (segmentCross2D(&cross, lineLeft, lineRight, pivot, sideEnd(pivot, bone3)) &&
             std::fabs(point.x - cross.x) < std::fabs(point.x - target.x)) {
@@ -177,6 +189,7 @@ void AimingHelper::snapVectorOf(core::Vec2* out, core::Vec2 point, i32 viewIndex
         out->y = 0.0f;
         return;
     }
+
     const core::Vec3 crosshairSide = projectOnPlane(toCrosshair, horizon);
     const core::Vec3 targetSide = projectOnPlane(toTarget, horizon);
     out->y = vecAngle(crosshairSide, targetSide, horizon);

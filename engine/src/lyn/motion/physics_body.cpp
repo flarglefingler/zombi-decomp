@@ -129,6 +129,7 @@ void PhysicsBody::setLinearDamping(f32 d) {
         savedLinearDamping = d;
         return;
     }
+
     linearDamping_[0] = linearDamping_[1] = linearDamping_[2] = d;
     if (mot::RigidBody* r = rigid()) {
         const f32 l = dampingToLibrary(d);
@@ -154,6 +155,7 @@ void PhysicsBody::setAngularDamping(f32 d) {
         savedAngularDamping = d;
         return;
     }
+
     angularDamping_ = d;
     if (mot::RigidBody* r = rigid()) r->angularDamping = dampingToLibrary(d);
 }
@@ -193,22 +195,27 @@ PhysicsBody::Drive PhysicsBody::driveVelocities(const core::Mat4& c, const core:
     const f32 r1 = r0 - r0 * (r0 * dt - 1.0f);
     const f32 s1 = r1 * 1.0f;
     const f32 inv = s1 - s1 * (r1 * dt - 1.0f);
+
     // The centres of mass in the world: ((r0·c.x + t) + r1·c.y) + r2·c.z, lane by lane
     auto centre = [&](const core::Mat4& m, int i) {
         return ((m.m[i] * com.x + m.m[12 + i]) + m.m[4 + i] * com.y) + m.m[8 + i] * com.z;
     };
+
     Drive d;
     d.v = {(centre(t, 0) - centre(c, 0)) * inv, (centre(t, 1) - centre(c, 1)) * inv,
            (centre(t, 2) - centre(c, 2)) * inv};
+
     // The rotation still to go: q = a ⊗ conj(q_current), a the target's quaternion turned to the
     // current one's side (negated when (x + z) + (y + w) of their products isn't positive)
     const mth::Quat4 qc = mth::matrixToQuat(c);
     mth::Quat4 a = mth::matrixToQuat(t);
     const f32 dot = (a.x * qc.x + a.z * qc.z) + (a.y * qc.y + a.w * qc.w);
+
     if (dot <= 0.0f) a = {-a.x, -a.y, -a.z, -a.w};
     const f32 bx = -qc.x, by = -qc.y, bz = -qc.z, bw = qc.w;
     const f32 q[3] = {(a.x * bw - a.z * by) + (a.w * bx + a.y * bz), (a.y * bw - a.x * bz) + (a.w * by + a.z * bx),
                       (a.z * bw - a.y * bx) + (a.w * bz + a.x * by)};
+
     // Each lane's asin: π/2 − √(1 − |q|)·P(|q|) (mth/sse.h), q's sign bit ORed in; ω = 2·asin·(1/dt)
     // as asin·(1/dt) + asin·(1/dt)
     f32 w[3];
@@ -217,8 +224,10 @@ PhysicsBody::Drive PhysicsBody::driveVelocities(const core::Mat4& c, const core:
         const f32 asin = std::bit_cast<f32>(0x3FC90FDBu) - mth::sqrtOneMinus(x) * mth::acosPoly(x);
         const f32 s = std::bit_cast<f32>(std::bit_cast<u32>(asin) | (std::bit_cast<u32>(q[i]) & 0x80000000u));
         const f32 k = s * inv;
+
         w[i] = k + k;
     }
+
     d.w = {w[0], w[1], w[2]};
     d.v2 = d.v.x * d.v.x + (d.v.y * d.v.y + d.v.z * d.v.z);
     d.w2 = d.w.x * d.w.x + (d.w.y * d.w.y + d.w.z * d.w.z);
@@ -229,6 +238,7 @@ void PhysicsBody::driveTo(const core::Mat4& target, f32 dt, f32 maxLinear, f32 m
     // 0x7267B0: the velocities read first (vt+0x24, +0x2C)
     const core::Mat4 c = physicsMatrix();
     const core::Vec3 v0 = linearVelocity(), w0 = angularVelocity();
+
     // At the target: each row's x, y and z within 1e−4 (CMPLEPS on the ANDNPS'd differences;
     // PSLLDQ, PCMPEQD, MOVMSKPS 0xF leave the w lanes out)
     const f32 near = std::bit_cast<f32>(0x38D1B717u);
@@ -242,16 +252,20 @@ void PhysicsBody::driveTo(const core::Mat4& target, f32 dt, f32 maxLinear, f32 m
         auto moving = [&](core::Vec3 v) {
             return !(std::fabs(v.x) <= still && std::fabs(v.y) <= still && std::fabs(v.z) <= still);
         };
+
         if (moving(v0)) setLinearVelocity({}, true);
         if (moving(w0)) setAngularVelocity({}, true);
         return;
     }
+
     const Drive d = driveVelocities(c, target, localCenterOfMass(), dt);
+
     // COMISS: a NaN passes both tests
     if (d.v2 >= maxLinear * maxLinear || d.w2 >= maxAngular * maxAngular) {
         teleport(target);  // 0x729C50
         return;
     }
+
     setLinearVelocity(d.v, true);   // vt+0x20
     setAngularVelocity(d.w, true);  // vt+0x28
 }
@@ -268,6 +282,7 @@ void PhysicsBody::driveParentMotor(const core::Mat4& m) {
         const mot::V4 secAttached = h.swapped ? h.desc.secondaryA : h.desc.secondaryB;
         const mot::V4 axisBase = h.swapped ? h.desc.axisB : h.desc.axisA;
         core::Vec3 b;
+
         for (int i = 0; i < 3; i++)
             (&b.x)[i] = (m.m[4 + i] * secAttached.y + m.m[i] * secAttached.x) + m.m[8 + i] * secAttached.z;
         const f32 angle = mth::vecAngle({secBase.x, secBase.y, secBase.z}, b, {axisBase.x, axisBase.y, axisBase.z});
@@ -294,6 +309,7 @@ void PhysicsBody::setSleepingLinearVelocity(f32 v) {
     else if (mot::RigidBody* r = rigid())
         r->sleepThresholds[0] = v;  // 0x8801B0 -> 0x87F7F0
 }
+
 void PhysicsBody::setSleepingAngularVelocity(f32 v) {
     // 0x729AD0: in a floating zone only kept (+0xA8)
     if (floatingZone)
@@ -301,6 +317,7 @@ void PhysicsBody::setSleepingAngularVelocity(f32 v) {
     else if (mot::RigidBody* r = rigid())
         r->sleepThresholds[1] = v;  // 0x880190 -> 0x87F6E0
 }
+
 void PhysicsBody::setSleepingStillDuration(f32 t) {
     // 0x729BD0: in a floating zone only kept (+0xAC)
     if (floatingZone)
@@ -331,10 +348,12 @@ core::Vec3 PhysicsBody::shotImpulse(core::Vec3 j) const {
     const f32 m = mass();  // vt+0x44
     const f32 d = std::sqrt((1.0f * 1.0f - m) * 0.4f + m);
     const f32 k = m / d;
+
     j = {j.x * k, j.y * k, j.z * k};
     const f32 s = shootSensibility;  // +0x88
     j = {j.x * s, j.y * s, j.z * s};
     const f32 f = floatingZone ? floatingZone->floating.shotFactor : 1.0f;  // +0x98's +0x118
+
     return {j.x * f, j.y * f, j.z * f};
 }
 
@@ -342,6 +361,7 @@ void PhysicsBody::applyImpulse(core::Vec3 j, bool shot, bool wake) {
     // 0x7249B0
     if (isStatic()) return;  // vt+0xC
     if (shot) j = shotImpulse(j);
+
     // 0x87FB90
     mot::RigidBody* r = rigid();
     if (!r) return;
@@ -360,6 +380,7 @@ core::Vec3 PhysicsBody::shotPoint(core::Vec3 p) const {
     const core::Vec3 c{m.m[4] * l.y + l.x * m.m[0] + m.m[8] * l.z + m.m[12],
                        m.m[1] * l.x + m.m[5] * l.y + m.m[9] * l.z + m.m[13],
                        m.m[2] * l.x + m.m[6] * l.y + m.m[10] * l.z + m.m[14]};
+
     return {p.x * 0.39999998f + c.x * 0.6f, p.y * 0.39999998f + c.y * 0.6f, p.z * 0.39999998f + c.z * 0.6f};
 }
 
@@ -367,6 +388,7 @@ void PhysicsBody::applyImpulseAt(core::Vec3 j, core::Vec3 p, bool shot, bool wak
     // 0x724A30
     if (isStatic()) return;  // vt+0xC
     if (shot) j = shotImpulse(j);
+
     // 0x87FC10: unless asleep (+0x4B & 0xF) and not woken
     mot::RigidBody* r = rigid();
     if (!r) return;
@@ -400,6 +422,7 @@ void PhysicsBody::updateActive() {
         markOverlapsExited();
         if (isFloatingZone()) releaseFloatingZone();
     }
+
     library_->setEnabled(active);  // 0x878BF0
     if (!active)
         if (mot::RigidBody* r = rigid()) r->linearVelocity = r->angularVelocity = {};
@@ -438,11 +461,13 @@ void PhysicsBody::setKeyframed(bool on) {
     if (isStatic() || on == keyframed()) return;
     library_->setKeyframed(on);  // 0x880090 (vt+0x44, then the wake)
     if (mot::World* w = library_->world()) w->wakeBody(*library_);
+
     // [I] 0x72A380: its .mtn body's type set to 1 or 2 (a readback into the file's data, not
     // mirrored: docs/deviations.md T51 (5))
     for (auto& s : shapes_) s->swapRagdollGroup(on);  // 0x79FD00, 0x7A0320
     updateLists(false);
     entity_.updateLists();
+
     // Leaving it, the bodies its box overlaps ignored until apart (0x726080, the .mtn flag 0x800).
     // 0x72A700 then calls an empty function (0x627F00) for each shape: nothing to do
     if (!on) ignoreOverlappedBodies();
@@ -461,6 +486,7 @@ void PhysicsBody::updateLists(bool removing) {
     const bool in = entity_.inWorld() && library_->enabled() && !removing;
     PhysicsWorld& world = entity_.managerWorld();  // 0x645820(entity +0x10)
     const bool reports = (flags & 4) || (flags & 8) || (flags & 0x10);
+
     if (in && reports && !keyframed())
         PhysicsWorld::listAdd(world.contactReports, this);  // 0x724330
     else
@@ -512,13 +538,16 @@ void PhysicsBody::makeContactReports() {
             }
         if (seen) continue;
         ContactReport r = ContactReport::from(contacts_[i]);  // 0x7A0990
+
         // 0x7A07F0 / 0x7A08E0: each side's object (its entity's MTN modifier's, +0x20), destroyed
         auto destroyed = [](const PhysicsBody* b) {
             const obj::GameObject* o = b ? b->entity().ownerObject() : nullptr;
             return o && o->destroyed;
         };
+
         if (!destroyed(r.body) && !destroyed(r.other)) reports_.push_back(r);  // 0x79AE00
     }
+
     contacts_.clear();  // 0x7991B0
 }
 
@@ -539,6 +568,7 @@ void PhysicsBody::makeOverlapReports() {
             start += overlapCounts_[substep];
             substep++;
         }
+
         bool seen = false;
         for (size_t j = 0; j < start; j++)
             if (overlaps_[j].other == overlaps_[i].other && overlaps_[j].state == overlaps_[i].state) {
@@ -546,18 +576,22 @@ void PhysicsBody::makeOverlapReports() {
                 break;
             }
         if (seen) continue;
+
         // 0x798FE0, 0x846EC0: the state and the library bodies' wrappers (0xA78BE0)
         OverlapReport r;
         r.state = overlaps_[i].state;
         r.body = static_cast<PhysicsBody*>(overlaps_[i].body->userData);
         r.other = static_cast<PhysicsBody*>(overlaps_[i].other->userData);
+
         // 0x846D50 / 0x846E80: each side's object (its entity's MTN modifier's, +0x20), destroyed
         auto destroyed = [](const PhysicsBody* b) {
             const obj::GameObject* o = b ? b->entity().ownerObject() : nullptr;
             return o && o->destroyed;
         };
+
         if (!destroyed(r.body) && !destroyed(r.other)) overlapReports_.push_back(r);  // 0x79AEC0
     }
+
     overlaps_.clear();       // 0x799210
     overlapCounts_.clear();  // 0x6B00D0
 }
@@ -590,6 +624,7 @@ bool PhysicsBody::parentJointMotorised() const {
     if (!parentJoint) return false;
     const u32 k = parentJoint->kind();
     if (k == 5 && parentJoint->sphericalMotor()) return true;
+
     return k == 3 && parentJoint->hingeMode() == 1;
 }
 
@@ -612,6 +647,7 @@ u32 PhysicsBody::moveMode() const {
     if (isStatic()) return 3;
     if (keyframed()) return 1;
     if (parentJoint && parentJointMotorised()) return 2;
+
     return 0;
 }
 

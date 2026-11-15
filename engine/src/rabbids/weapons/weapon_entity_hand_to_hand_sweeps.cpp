@@ -39,6 +39,7 @@ void frameOf(core::Vec3 z0, core::Vec3 y0, core::Vec3& x, core::Vec3& y, core::V
         y.x = y.x + 1.0f;
         x = {y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
     }
+
     l = len(x);
     x = l == 0.0f ? core::Vec3{} : mul(x, 1.0f / l);
     y = {z.y * x.z - z.z * x.y, z.z * x.x - z.x * x.z, z.x * x.y - z.y * x.x};
@@ -58,6 +59,7 @@ bool Weapon_Entity_HandToHand::lineOfSight(core::Vec3 from, core::Vec3 to, Entit
     physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
     physics::zd_Ray* ray = phys.zd_RayNew();
     const core::Vec3 delta = sub(to, from);
+
     ray->zd_Set(&from, &delta);
     if (Puppet* p = puppet_ ? puppet_->puppetOfKind(0) : nullptr) params->zd_IgnoreObject(p->object);
     if (owner_ && owner_->puppet())
@@ -65,6 +67,7 @@ bool Weapon_Entity_HandToHand::lineOfSight(core::Vec3 from, core::Vec3 to, Entit
     if (entity.puppet())
         if (Puppet* p = entity.puppet()->puppetOfKind(0)) params->zd_IgnoreObject(p->object);
     params->zd_QueryMaskSet(mask, 0);
+
     // 0x1003CAA0(1): world 0, one hit
     ray->zd_Commit();
     params->zd_Commit();
@@ -74,6 +77,7 @@ bool Weapon_Entity_HandToHand::lineOfSight(core::Vec3 from, core::Vec3 to, Entit
     if (r) phys.zd_ResultRelease(r);
     phys.zd_QueryParamsRelease(params);
     phys.zd_RayRelease(ray);
+
     return clear;
 }
 
@@ -88,8 +92,9 @@ void Weapon_Entity_HandToHand::animalHit(zd_OBJ* animal, const physics::zd_CastH
     const core::Vec3 reversed{-hit.normal.x, -hit.normal.y, -hit.normal.z};
     zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(animal, 0);
     const f32 kAnimalDamage = 100.0f;  // 0x42C80000
-    zd_PafSend(target, 0, reversed, kAnimalDamage, attackPrimary_.physicsImpulse, this, hit.position, weaponType_, 0,
-               0, zd_PafBodyPart{}, nullptr);
+
+    zd_PafSend(target, 0, reversed, kAnimalDamage, attackPrimary_.physicsImpulse, this, hit.position, weaponType_, 0, 0,
+               zd_PafBodyPart{}, nullptr);
 }
 
 bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
@@ -99,19 +104,23 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
         lastValid_ = false;
         return false;
     }
+
     core::Mat4 m;
     puppet_->object->zd_MatrixGetM44(&m);  // its object's vt+0x3C
     lastSweep_.valid = false;
     Puppet* holder = owner_ && owner_->puppet() ? owner_->puppet()->puppetOfKind(0) : nullptr;
+
     // While the holder's puppet's signal list 1001 is live this frame (vt+0x64 with 0x3E9), from
     // the last matrix
     if (lastValid_ && holder && holder->signalNow(0x3E9)) {
         const core::Vec3 z = row(m, 2), t = row(m, 3);
         const core::Vec3 zp = row(lastMatrix_, 2), tp = row(lastMatrix_, 3);
+
         // The bone's turn: Zprev × Z, none when it didn't turn
         const core::Vec3 c{zp.y * z.z - zp.z * z.y, zp.z * z.x - zp.x * z.z, zp.x * z.y - zp.y * z.x};
         if (1e-07f < std::fabs(c.x) || 1e-07f < std::fabs(c.y) || 1e-07f < std::fabs(c.z)) {
             const f32 inv = 1.0f / len(c);
+
             // The swing's tangent at the tip (ĉ × Z): the walls' impulse direction
             const core::Vec3 w{z.z * inv * c.y - z.y * inv * c.z, z.x * inv * c.z - z.z * inv * c.x,
                                z.y * inv * c.x - z.x * inv * c.y};
@@ -120,12 +129,14 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
             core::Vec3 d = sub(tip, tipPrev);
             const f32 dist = len(d);
             core::Vec3 f = sub(mul(add(t, tp), 0.5f), tipPrev);
+
             d = mul(d, 1.0f / dist);
             f = mul(f, 1.0f / len(f));
             core::Vec3 fx, fy, fz;
             frameOf(d, f, fx, fy, fz);
             const core::Vec3 centre = sub(add(tip, mul(fy, capsuleLength_)), mul(fz, dist));
             physics::Interface& phys = *g_physics_Interface;
+
             // 0x10065710: the query's params and the capsule; its setter vt+0xC
             physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
             physics::zd_CapsuleSweep* capsule = phys.zd_CapsuleSweepNew();
@@ -136,6 +147,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                 if (Puppet* p = holder_->puppet()->puppetOfKind(1)) params->zd_IgnoreObject(p->object);
                 if (Puppet* p = holder_->puppet()->puppetOfKind(2)) params->zd_IgnoreObject(p->object);
             }
+
             // 0x100685C0(4, 0): world 0, four hits at most, the default mask
             capsule->zd_Commit();
             params->zd_Commit();
@@ -154,12 +166,15 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                 const u32 material = h->zd_MaterialGet();
                 zd_OBJ* o = h->zd_ObjectGet();
                 Entity* e = zd_HitEntity(o);
+
                 if (!e || !hittableByMelee(*e)) {
                     if (destructible(o)) {
                         animalHit(o, *h);
                         continue;
                     }
+
                     if (!wallAllowed_) continue;
+
                     // The first wall a shot: its environment record (0x10050700), then its body's
                     // impulse (0x100675AC): the hit's body (+8) when it isn't static (its vt+0xC),
                     // m_Effect_PafImpulse (+0x6C4) along (w.x, w.y, 0) normalised, through its
@@ -174,17 +189,21 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                         const f32 k = 1.0f / std::sqrt(w.y * w.y + w.x * w.x);
                         const core::Vec3 j{(k * w.x) * effectPafImpulse_, (k * w.y) * effectPafImpulse_,
                                            (k * 0.0f) * effectPafImpulse_};
+
                         body->zd_ImpulseApply(&j, true, true);
                     }
+
                     found = true;
                     wallAllowed_ = false;
                     continue;
                 }
+
                 if (2 <= entitiesThisShot_) continue;  // two entities a swing
                 bool seen = false;
                 for (const zd_WeaponHit& x : hits)
                     if (x.entity.get() == e) seen = true;  // 0x1025C190
                 if (seen) continue;
+
                 // The line of sight, from the entity (1.5 m up its object, or its eye when that's
                 // nearer the holder's eye on the ground plane, at least 0.1 m above the first) to
                 // the holder's eye (vt+0x5C)
@@ -193,11 +212,13 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                 const core::Vec3 eeye = e->eye(), oeye = owner_->eye();
                 const f32 de = (oeye.y - eeye.y) * (oeye.y - eeye.y) + (oeye.x - eeye.x) * (oeye.x - eeye.x);
                 const f32 dp = (oeye.y - from.y) * (oeye.y - from.y) + (oeye.x - from.x) * (oeye.x - from.x);
+
                 if (de < dp) {
                     const f32 z0 = from.z;
                     from = eeye;
                     if (eeye.z - z0 < 0.1f) from.z = eeye.z + 0.1f;
                 }
+
                 if (!lineOfSight(from, oeye, *e, 0x801)) continue;
                 zd_WeaponHit hit;
                 hit.entity = e->handle();  // 0x1025C750
@@ -211,11 +232,13 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                 entitiesThisShot_++;
                 found = true;
             }
+
             if (r) phys.zd_ResultRelease(r);  // 0x10065940
             phys.zd_QueryParamsRelease(params);
             phys.zd_CapsuleSweepRelease(capsule);
         }
     }
+
     lastMatrix_ = m;
     lastValid_ = true;
     return found;
@@ -226,20 +249,25 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
     bool found = false;
     if (!puppet_ || !puppet_->signalNow(0x3E9) || !zone_) return false;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The zone's box in the weapon's object's frame: its back face's middle, its half extents
     core::Vec3 lp, lo, hi;
     ai.ZDE_LocalPosGet(zone_, &lp);
     ai.ZDE_GetMin(zone_, &lo);
     ai.ZDE_GetMax(zone_, &hi);
     const core::Vec3 mid{(lo.x + hi.x) * 0.5f, (lo.y + hi.y) * 0.5f, (lo.z + hi.z) * 0.5f};
-    const f32 halfDepth = std::fabs(hi.y - mid.y), radius = std::fabs(hi.z - mid.z), halfWidth = std::fabs(hi.x - mid.x);
+    const f32 halfDepth = std::fabs(hi.y - mid.y), radius = std::fabs(hi.z - mid.z),
+              halfWidth = std::fabs(hi.x - mid.x);
     const core::Vec3 local{mid.x + lp.x, (mid.y - halfDepth) + lp.y, mid.z + lp.z};
     core::Mat4 m;
+
     object->zd_MatrixGetM44(&m);
     core::Vec3 x = row(m, 0), y = row(m, 1), z = row(m, 2);
     const core::Vec3 t = row(m, 3);
-    const core::Vec3 start{y.x * local.y + x.x * local.x + z.x * local.z + t.x, y.y * local.y + x.y * local.x + z.y * local.z + t.y,
+    const core::Vec3 start{y.x * local.y + x.x * local.x + z.x * local.z + t.x,
+                           y.y * local.y + x.y * local.x + z.y * local.z + t.y,
                            y.z * local.y + x.z * local.x + z.z * local.z + t.z};
+
     // Turned by 90° about Y (X and Z in double, as cos / sin of π/2 rounded to floats), then
     // pitched by the holder's view pitch clamped to ±0.4 about the new X (its puppet's kind 0's
     // vt+0x104: the first person's +0x6A0, the third person's +0x6EC, another's 0, 0x1005E860)
@@ -247,6 +275,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
     const core::Vec3 x1{x.x * c90 - z.x * s90, x.y * c90 - z.y * s90, x.z * c90 - z.z * s90};
     const core::Vec3 z1{z.x * c90 + x.x * s90, z.y * c90 + x.y * s90, z.z * c90 + x.z * s90};
     f32 pitch = 0.0f;
+
     if (holder_ && holder_->puppet())
         if (const auto* p = dynamic_cast<const HumanPuppet*>(holder_->puppet()->puppetOfKind(0))) pitch = p->pitch();
     if (pitch - -0.4f < 0.0f) pitch = -0.4f;
@@ -258,6 +287,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
     physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
     physics::zd_CapsuleSweep* capsule = phys.zd_CapsuleSweepNew();
     const f32 length = halfDepth * 2.0f;
+
     capsule->zd_Set(&z1, radius, halfWidth, &start, &y2, length);
     lastSweep_ = {true, z1, start, y2, radius, halfWidth, length, 0};
     params->zd_IgnoreObject(puppet_->object);
@@ -265,6 +295,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
         if (Puppet* p = holder_->puppet()->puppetOfKind(1)) params->zd_IgnoreObject(p->object);
         if (Puppet* p = holder_->puppet()->puppetOfKind(2)) params->zd_IgnoreObject(p->object);
     }
+
     capsule->zd_Commit();
     params->zd_Commit();
     physics::zd_Result* r = phys.zd_CastCapsuleSweepWorld(0, phys.zd_WorldGet(0), capsule, 5, params);
@@ -279,8 +310,10 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
         const u8 kind = h->zd_BodyKindGet(), part = h->zd_ShapePartGet();
         const u32 material = h->zd_MaterialGet();
         Entity* e = zd_HitEntity(h->zd_ObjectGet());
+
         if (!e || !e->zd_HittableBy(9)) {
             if (!wallAllowed_) continue;
+
             // The first wall: its environment record (0x1005A450), then its body's impulse
             // (0x100681D3): the hit's body (+8) when it isn't static (its vt+0xC), the sweep's
             // direction (the pitched Y) × m_Effect_PafImpulse (+0x6C4) at the hit's point, as a
@@ -294,15 +327,18 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
                 const core::Vec3 at = h->position;
                 body->zd_ImpulseApplyAt(&j, &at, true, true, true);
             }
+
             found = true;
             wallAllowed_ = false;
             continue;
         }
+
         bool seen = false;
         for (const zd_WeaponHit& x : hits)
             if (x.entity.get() == e) seen = true;
         if (seen) continue;
         if (part == 8 || part == 10) continue;  // (those body parts don't count)
+
         // The line of sight from 1.5 m up the entity to 1.5 m up the holder
         const core::Vec3 ep = e->object->zd_PosGet(), op = owner_->object->zd_PosGet();
         const core::Vec3 from{ep.x, ep.y, ep.z + 1.5f}, to{op.x, op.y, op.z + 1.5f};
@@ -318,6 +354,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
         hits.push_back(hit);
         found = true;
     }
+
     if (r) phys.zd_ResultRelease(r);
     phys.zd_QueryParamsRelease(params);
     phys.zd_CapsuleSweepRelease(capsule);

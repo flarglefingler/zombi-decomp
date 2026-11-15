@@ -13,6 +13,7 @@ namespace {
 // interface's vt+0x18 when it isn't: [I] the engine's model object by its key here, docs/
 // deviations.md T9)
 constexpr u32 kCartridge = 0x5AD069FC;  // W02_Cartridge_DBS.obj
+
 // The shells' bones (W02_DBS.skn) and the turn about the bone's Z its link's offset takes out:
 // +0x36C B_W02_DBS_CartridgeLeft, +0x370 _CartridgeLeFfx, +0x378 _CartridgeRight, +0x37C
 // _CartridgeRightfx
@@ -64,8 +65,10 @@ void Weapon_Puppet::cartridgesEject(bool both) {
             ai.OBJ_ControlRenderSet(o, 1);
             ai.OBJ_ControlApplySet(o, 1);
         }
+
         return true;
     };
+
     if (eject(ejectRight_, kBone[kRightFired])) rightShown_ = true;
     if (both && ejectLeft_ && g_ai_EngineInterface->zd_ObjectGet(ejectLeft_)) {
         leftShown_ = true;
@@ -80,6 +83,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
     auto render = [&](int i, bool on) {
         if (zd_OBJ* o = zd_Cartridge(i)) ai.OBJ_ControlRenderSet(o, on ? 1 : 0);
     };
+
     switch (mode) {
         case 0:
             // One barrel's reload begins: the left shell hidden, the right one as +0x380, the left
@@ -90,6 +94,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
             render(kRightFired, false);
             leftShown_ = true;
             rightShown_ = false;
+
             return;
         case 1:
             // Both barrels': the left and the right shells as +0x374 / +0x380, the fired ones hidden
@@ -99,6 +104,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
             render(kRightFired, false);
             leftShown_ = false;
             rightShown_ = false;
+
             return;
         case 2: {
             // Each shell missing: a copy of the template at its bone's world translation, its sight
@@ -124,6 +130,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
                     const core::Vec3 banking = o->zd_BankingGet();
                     o->zd_SightBankingSet(&sight, &banking);
                 };
+
                 if (i == kLeft || i == kLeftFired) turn();
                 if (o) ai.OBJ_ControlRenderSet(o, fired ? 1 : 0);
                 if (i == kRight || i == kRightFired) turn();
@@ -138,6 +145,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
                 const core::Mat4 offset = mulRows(m, inverseRows(b));
                 ai.TBL_LinkOffsetSet(table_, cartridgeLink_[i], &offset);
             }
+
             return;
         }
         case 3:
@@ -151,6 +159,7 @@ void Weapon_Puppet::cartridges(i32 mode) {
                 if (i == kLeft) leftShown_ = false;
                 if (i == kRight) rightShown_ = false;
             }
+
             return;
         default:
             return;

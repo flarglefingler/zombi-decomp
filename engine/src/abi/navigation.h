@@ -27,6 +27,7 @@ struct zd_PathFilterEntry {
 class zd_PathRequest {
 public:
     virtual ~zd_PathRequest() = default;
+
     // vt+4: whether the exe builds a cost filter from the entries (0xBC4060). The DLL's returns
     // false (0x1000B910), so its entries are never applied (docs/known-bugs.md #44).
     virtual bool zd_CostFilterWanted() const { return false; }
@@ -100,6 +101,7 @@ struct zd_LinkInfo {
 class zd_Path {
 public:
     virtual void zd_Release() = 0;                                // +0 (0xBC5380)
+
     // +8 (0xBC4820): synchronous; 0 a complete path, else none or a partial one (zd_HasPath)
     virtual i32 zd_Compute(const zd_PathRequest* req) = 0;
     virtual f32 zd_LengthGet() const = 0;                         // +0x18 (0xBC4A80)
@@ -108,6 +110,7 @@ public:
     virtual bool zd_PointNext(zd_PathPoint* out) = 0;             // +0x24 (0xBC49F0)
     virtual u32 zd_PointCountGet() const = 0;                     // +0x28 (0xBC4A60)
     virtual bool zd_PointGet(u32 i, zd_PathPoint* out) const = 0; // +0x2C (0xBC4AA0)
+
     // +0x30 (0xBC45B0): a position put on the navmesh of the request's layer
     virtual bool zd_Project(const zd_ProjectionRequest* req, core::Vec3* out) = 0;
 
@@ -122,6 +125,7 @@ public:
     virtual bool zd_LinkRemove(u64 id) = 0;                             // vt+0x18 (0xB9D4C0)
     virtual bool zd_LinkInfoGet(u64 id, zd_LinkInfo* out) = 0;         // vt+0x1C (0xB9C380)
     virtual bool zd_LinkEnable(u64 id, bool on) = 0;                    // vt+0x20 (0xB9AEB0)
+
     // vt+0x28 (0xB9D600) / vt+0x2C (0xB9C580): the high 16 bits of the link's state, the gamecode's
     virtual bool zd_LinkStateSet(u64 id, u16 state) = 0;
     virtual bool zd_LinkStateGet(u64 id, u16* state) = 0;

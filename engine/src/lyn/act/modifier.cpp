@@ -30,6 +30,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aciKey
     if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", aciKey));
     const res::Resource aci(std::move(*bytes));
     aci.expectTag("ACI");
+
     // 0x806590: the 18-byte modifier header, u32 the kit (.ack, loaded by 0x806BA0 into +0x2C), u32
     // a second key (version >= 1, +0x30, 0x8080F0: not read), u32 mu32_DefaultSkl (+0x34)
     res::Reader r(aci.data());
@@ -38,6 +39,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aciKey
     if (aci.version() >= 1) r.skip(4);
     const u32 defaultSkeleton = r.readU32();
     std::shared_ptr<const Kit> kit = kitKey ? Kit::load(library, kitKey) : nullptr;
+
     return std::make_unique<Modifier>(aciKey, objectKey, std::move(kit), defaultSkeleton,
                                       obj::readModifierHeader(aci).flags);
 }
@@ -60,33 +62,39 @@ void Modifier::merge(const Modifier& source, u32 flags, u32 from, u32 to) {
     // corpse its death actions.
     const bool modelTable = !source.tableBuilt_ && source.kit_;
     for (u32 i = from; i <= to && i < kActionSlots; i++) {
-        const Action* sourceAction =
-            modelTable ? source.kit_->action(i) : source.table_.actions[i];
+        const Action* sourceAction = modelTable ? source.kit_->action(i) : source.table_.actions[i];
         if (((flags & 1) == 0 || table_.actions[i] == nullptr) && ((flags & 2) == 0 || sourceAction != nullptr))
             table_.actions[i] = sourceAction;
     }
-    if (source.kit_ && std::find(merged_.begin(), merged_.end(), source.kit_) == merged_.end()) merged_.push_back(source.kit_);
+
+    if (source.kit_ && std::find(merged_.begin(), merged_.end(), source.kit_) == merged_.end())
+        merged_.push_back(source.kit_);
 }
 
 void Modifier::enterWorld() {
     // 0x75B7C0 (the flags' 0x40000 / 0x100000 bits and the signals and magic-box parts aren't
     // mirrored)
     tableFromKit();
+
     // 0x75BC00: the skeleton, when it has an Edge skeleton
     skeleton_ = static_cast<skl::Modifier*>(owner()->modifier(skl::kComponent, defaultSkeleton_));
     if (skeleton_ && !skeleton_->skeleton().edge()) skeleton_ = nullptr;
+
     // The tree's skeleton (+0x8C), which its anims sample their magic box on
     tree_.skeleton = skeleton_ ? skeleton_->skeleton().edge() : nullptr;
     tree_.clear();
+
     // The tree gathers its signals into the component's lists (+0x1074 = +0x10A4), emptied
     // (0x786E90)
     tree_.signals = &signals_;
     currentNode = nullptr;
     signals_.clear();
+
     // With the header's 0x20000, the tree's own action node at its root as the current one
     // (0x6E8C10(2, 0)): the actions ACT_CurSet plays (the player camera's custom camera,
     // GPE_Camera.aci; the pickups', the rats', the cinematics').
     if (flags_ & 0x20000) currentNode = tree_.nodeAdd(Node::kAction, nullptr);
+
     // 0x75B7C0: then, with the runtime applied bit (+0xC & 2: 0x63EBC0 sets it from the header's bit 0,
     // not a header flag of its own), the skeleton, the kit and the node, action 0 plays at once
     // (0x77BE50(0, 0)): the ravens' and rats' idle, the pickups' first action. Without it a crow stands
@@ -114,10 +122,11 @@ void ownerMagicBoxMove(obj::GameObject& owner, const core::Mat4& box, bool trans
     if (translate) {
         const core::Vec3 move{box.m[12], box.m[13], box.m[14]};
         for (int axis = 0; axis < 3; axis++) {
-            matrix.m[12 + axis] += move.x * owner.matrix.m[axis] + move.y * owner.matrix.m[4 + axis] +
-                                   move.z * owner.matrix.m[8 + axis];
+            matrix.m[12 + axis] +=
+                move.x * owner.matrix.m[axis] + move.y * owner.matrix.m[4 + axis] + move.z * owner.matrix.m[8 + axis];
         }
     }
+
     if (rotate) {
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 3; column++) {
@@ -127,6 +136,7 @@ void ownerMagicBoxMove(obj::GameObject& owner, const core::Mat4& box, bool trans
             }
         }
     }
+
     owner.zd_MatrixSetM44(&matrix);
 }
 
@@ -141,22 +151,29 @@ void Modifier::apply(f32) {
     tree_.weights();
     tree_.goForward(dt, 1);
     tree_.generate();
+
     // 0x805E4B: with the header's 0x10000, every crossed signal goes to its data (0x835A10): the sounds
     // play on the owner's sound kit, as the EVE animation tracks' do
     if ((flags_ & kSignalCallbacks) && owner()) SignalSounds::dispatch(signals_, *owner());
+
     // 0x805FD3: with the component's root-motion flags and a nonzero dt, after the signals' part, the
     // root's magic box moves the owner (the ravens' flights, the quest injector's pickup).
     const bool translate = (flags_ & kRootMotionTranslation) != 0;
     const bool rotate = (flags_ & kRootMotionRotation) != 0;
-    if (translate && getenv("ZD_DBGMB")) fprintf(stderr, "MB %p %f %f %f dt %f\n", (void*)owner(), tree_.mb().m[12], tree_.mb().m[13], tree_.mb().m[14], dt);
+    if (translate && getenv("ZD_DBGMB"))
+        fprintf(stderr, "MB %p %f %f %f dt %f\n", (void*)owner(), tree_.mb().m[12], tree_.mb().m[13], tree_.mb().m[14],
+                dt);
     const bool moveOwnerAfterJob = (translate || rotate) && dt != 0.0f && owner();
+
     // 0x6E8F70: the job, when there's a leaf and the skeleton has an Edge skeleton; without one
     // the skeleton keeps what it had
     if (tree_.leaves.empty()) {
         if (moveOwnerAfterJob) ownerMagicBoxMove(*owner(), tree_.mb(), translate, rotate);
         return;
     }
+
     const skl::Skeleton& s = skeleton_->skeleton();
+
     // (emptied first: the job leaves them as they are when it has nothing to evaluate)
     std::vector<edge::Matrix>& locals = jobLocals_;
     std::vector<edge::Matrix>& owners = jobOwners_;
@@ -167,6 +184,7 @@ void Modifier::apply(f32) {
         if (moveOwnerAfterJob) ownerMagicBoxMove(*owner(), tree_.mb(), translate, rotate);
         return;
     }
+
     std::vector<core::Mat4>& l = poseLocals_;
     std::vector<core::Mat4>& o = poseOwners_;
     l.resize(locals.size());

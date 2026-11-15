@@ -34,18 +34,25 @@ std::string menuText(i32 file, i32 rank) {
     s.txtRank = file;
     s.txdRank = rank;
     s.subRank = 0;
+
     return s.text();
 }
 
 // 0x1021E840: a kit's icon (the movie's frame)
 i32 kitIcon(i32 type) {
     switch (type) {
-        case 0x1C3: return 1;
-        case 0x1C4: return 4;
-        case 0x1C5: return 7;
-        case 0x1C7: return 0xD;
-        case 0x1C8: return 0x10;
-        default: return 10;
+        case 0x1C3:
+            return 1;
+        case 0x1C4:
+            return 4;
+        case 0x1C5:
+            return 7;
+        case 0x1C7:
+            return 0xD;
+        case 0x1C8:
+            return 0x10;
+        default:
+            return 10;
     }
 }
 
@@ -53,11 +60,16 @@ i32 kitIcon(i32 type) {
 // 0xF (0x1C8), else "Weapon not localized"
 std::string kitName(i32 type) {
     switch (type) {
-        case 0x1C3: return menuText(7, 0xD);
-        case 0x1C4: return menuText(7, 0xE);
-        case 0x1C7: return menuText(7, 0x10);
-        case 0x1C8: return menuText(7, 0xF);
-        default: return "Weapon not localized";
+        case 0x1C3:
+            return menuText(7, 0xD);
+        case 0x1C4:
+            return menuText(7, 0xE);
+        case 0x1C7:
+            return menuText(7, 0x10);
+        case 0x1C8:
+            return menuText(7, 0xF);
+        default:
+            return "Weapon not localized";
     }
 }
 
@@ -65,40 +77,81 @@ std::string kitName(i32 type) {
 std::string weaponName(i32 type) {
     i32 rank;
     switch (type) {
-        case 1: rank = 0x3B; break;
-        case 2: rank = 0x41; break;
-        case 4: rank = 2; break;
-        case 0xB: rank = 0x45; break;
-        case 0xC: rank = 0x44; break;
-        case 0xD: rank = 0x3A; break;
-        case 0xE: rank = 0x3C; break;
-        case 0xF: rank = 0x42; break;
-        case 0x10: rank = 0x43; break;
-        case 0x11: rank = 0x40; break;
-        case 0x12: rank = 0x3F; break;
-        case 0x13: rank = 0x3D; break;
-        case 0x14: rank = 0x3E; break;
-        default: return "Weapon not localized";
+        case 1:
+            rank = 0x3B;
+            break;
+        case 2:
+            rank = 0x41;
+            break;
+        case 4:
+            rank = 2;
+            break;
+        case 0xB:
+            rank = 0x45;
+            break;
+        case 0xC:
+            rank = 0x44;
+            break;
+        case 0xD:
+            rank = 0x3A;
+            break;
+        case 0xE:
+            rank = 0x3C;
+            break;
+        case 0xF:
+            rank = 0x42;
+            break;
+        case 0x10:
+            rank = 0x43;
+            break;
+        case 0x11:
+            rank = 0x40;
+            break;
+        case 0x12:
+            rank = 0x3F;
+            break;
+        case 0x13:
+            rank = 0x3D;
+            break;
+        case 0x14:
+            rank = 0x3E;
+            break;
+        default:
+            return "Weapon not localized";
     }
+
     return menuText(0, rank);
 }
 
 // 0x1021E8B0: a weapon type's picture (the movie's frame; + 0xD when not held, 0x10220200)
 i32 weaponIcon(i32 type) {
     switch (type) {
-        case 1: return 3;
-        case 2: return 4;
-        case 4: return 8;
-        case 0xB: return 0xC;
-        case 0xC: return 9;
-        case 0xD: return 1;
-        case 0xE: return 2;
-        case 0xF: return 7;
-        case 0x10: return 5;
-        case 0x11: return 6;
-        case 0x12: return 0xD;
-        case 0x13: return 10;
-        default: return 0xB;
+        case 1:
+            return 3;
+        case 2:
+            return 4;
+        case 4:
+            return 8;
+        case 0xB:
+            return 0xC;
+        case 0xC:
+            return 9;
+        case 0xD:
+            return 1;
+        case 0xE:
+            return 2;
+        case 0xF:
+            return 7;
+        case 0x10:
+            return 5;
+        case 0x11:
+            return 6;
+        case 0x12:
+            return 0xD;
+        case 0x13:
+            return 10;
+        default:
+            return 0xB;
     }
 }
 
@@ -112,6 +165,7 @@ bool APPWorkbench::kitAvailable(const Kit& k) const {
     if (size_t(current_) >= weapons_.size()) return false;
     const Weapon& w = weapons_[size_t(current_)];
     const i32 s = stateOf(w, perkOfKit(k.type));
+
     return (s == 1 || s == 4) && inventory_ && inventory_->holds(w.type);
 }
 
@@ -130,14 +184,19 @@ void APPWorkbench::kitsMake() {
     // 0x10196AF0); ([I] without the quest items' application, the DLL reads a null one: 0 here)
     kitZonesRemove();
     PlayerManager* in = controller_;
+
     // 0x1021E5D0's rectangles: x from 0x3F080000 / 0x3F14CCCD / 0x3F21CAC1 / 0x3F2E978D to
     // 0x3F1232F4 / 0x3F1EFFC1 / 0x3F2C0831 / 0x3F38CE70, y 0.65 to 0x3F382A99
     struct Def {
         i32 type;
         u32 x0, x1;
     };
-    static constexpr Def kDefs[4] = {{0x1C3, 0x3F080000, 0x3F1232F4}, {0x1C4, 0x3F14CCCD, 0x3F1EFFC1},
-                                     {0x1C8, 0x3F21CAC1, 0x3F2C0831}, {0x1C7, 0x3F2E978D, 0x3F38CE70}};
+
+    static constexpr Def kDefs[4] = {{0x1C3, 0x3F080000, 0x3F1232F4},
+                                     {0x1C4, 0x3F14CCCD, 0x3F1EFFC1},
+                                     {0x1C8, 0x3F21CAC1, 0x3F2C0831},
+                                     {0x1C7, 0x3F2E978D, 0x3F38CE70}};
+
     for (i32 i = 0; i < 4; i++) {
         Kit k;
         k.index = i + 1;
@@ -158,6 +217,7 @@ void APPWorkbench::kitSend(const Kit& k) const {
     const i32 state = k.index == kitSelected_ + 1 ? 2 : k.available ? 1 : 0;
     const std::string a[5] = {number(k.index), number(k.icon), number(state), number(k.count), kitName(k.type)};
     const char* argv[5] = {a[0].c_str(), a[1].c_str(), a[2].c_str(), a[3].c_str(), a[4].c_str()};
+
     fire->zd_EventCall(kPlayer, "setAvailablePerkInInventoryEvent", 5, argv);  // vt+0xC
 }
 
@@ -174,15 +234,14 @@ void APPWorkbench::statsSend() const {
         if (t.size() > 0x3F) t.resize(0x3F);
         return t;
     };
+
     const i32 icon = (inventory_ && inventory_->holds(w.type) ? 0 : 0xD) + weaponIcon(w.type);
-    const std::string a[16] = {weaponName(w.type),
-                               number(icon),
-                               number(w.states[0]), cut(s.statText(0)), cut(s.perkText(0)),
-                               number(w.states[1]), cut(s.statText(1)), cut(s.perkText(1)),
-                               number(w.states[2]), cut(s.statText(3)), cut(s.perkText(3)),
-                               number(w.states[3]), cut(s.statText(2)), cut(s.perkText(2)),
-                               cut(s.statText(4)), cut(s.statText(5))};
+    const std::string a[16] = {weaponName(w.type),  number(icon),        number(w.states[0]), cut(s.statText(0)),
+                               cut(s.perkText(0)),  number(w.states[1]), cut(s.statText(1)),  cut(s.perkText(1)),
+                               number(w.states[2]), cut(s.statText(3)),  cut(s.perkText(3)),  number(w.states[3]),
+                               cut(s.statText(2)),  cut(s.perkText(2)),  cut(s.statText(4)),  cut(s.statText(5))};
     const char* argv[16];
+
     for (size_t i = 0; i < 16; i++) argv[i] = a[i].c_str();
     fire->zd_EventCall(kPlayer, "setWeaponStatsEvent", 16, argv);
 }
@@ -226,6 +285,7 @@ void APPWorkbench::fit() {
         *s = 3;
         statsRefresh_ = kitsRefresh_ = true;
     }
+
     // (0x10054F80 on the listed weapon: its texts read the bits; on the weapon in hand)
     if (hand) hand->perksPass();
 }
@@ -273,7 +333,9 @@ void APPWorkbench::kitsInput(f32 dt) {
         popupInput();
         return;
     }
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // A touch pressed this frame (+0x33A8's 8: on PC the left mouse button) on an available kit's zone
     // with a count, the current weapon held: that kit picked and selected
     if (in->touchFlags() & 8) {
@@ -286,12 +348,15 @@ void APPWorkbench::kitsInput(f32 dt) {
             }
         }
     }
+
     buttons_[0].element->framePlaySet(1, false);  // (+0x140)
+
     // The close: Q (0x119 in the menus' set: its binding held and changed, with the pad's slot and
     // the game manager's 0x10288D60), Escape just pressed (IO_KeyboardKeyJustPressed(0x1B)), the close
     // button (the manager's 0x102ABEA0(0, 0))
     if (in->menuPressed(0x119) || ai.IO_KeyboardKeyJustPressed(0x1B) != 0) closeAsked_ = true;
     if (manager_ && manager_->buttonReleased(0, 0)) closeAsked_ = true;
+
     // The left stick (action 0x110, with the menus' keys over it: A / D) past 0.8, 20 after the last
     // move (its wait blended to 50 at 3 a second): the selected kit one to the right past x 0.7, to the
     // left below −0.7, 0..3; a change: every kit's line, the sound 0xE (0x101CF150), the statistics'
@@ -302,8 +367,10 @@ void APPWorkbench::kitsInput(f32 dt) {
         const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);  // (SQRTPS)
         if (0.8f < l && 20.0f < kitStick_) {
             i32 k = kitSelected_;
-            if (0.7f < v.x) k++;
-            else if (v.x < -0.7f) k--;
+            if (0.7f < v.x)
+                k++;
+            else if (v.x < -0.7f)
+                k--;
             k = k < 4 ? (k < 0 ? 0 : k) : 3;
             if (k != kitSelected_) {
                 kitSelected_ = k;
@@ -314,11 +381,13 @@ void APPWorkbench::kitsInput(f32 dt) {
             }
         }
     }
+
     // E (0x103 in the menus' set): the selected kit picked when it has a count and is available
     if (in->menuPressed(0x103) && size_t(kitSelected_) < kits_.size()) {
         const Kit& k = kits_[size_t(kitSelected_)];
         if (0 < k.count && k.available) kitPick(size_t(kitSelected_));
     }
+
     (void)dt;
     if (kitsRefresh_) {
         // Each kit's availability again (the current weapon's state 1 or 4, the weapon held), its line
@@ -328,6 +397,7 @@ void APPWorkbench::kitsInput(f32 dt) {
             kitSend(k);
         }
     }
+
     if (statsRefresh_) {
         statsRefresh_ = false;
         fittingRefresh();  // 0x10222420
@@ -349,17 +419,21 @@ void APPWorkbench::popupInput() {
             popupYes();
             return;
         }
+
         if (460.0f / 854.0f < p.x && p.x < 570.0f / 854.0f && row) popupNo();
         return;
     }
+
     popupStick_ = ai.MTH_FloatBlend(popupStick_, 50.0f, ai.TIME_GetDT() * 3.0f);
     core::Vec3 v;
     if (player_->pad != -1 && in->menuStick(&v)) {
         const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
         if (0.8f < l && 20.0f < popupStick_) {
             i32 c = popupChoice_;
-            if (0.7f < v.x) c++;
-            else if (v.x < -0.7f) c--;
+            if (0.7f < v.x)
+                c++;
+            else if (v.x < -0.7f)
+                c--;
             c = c < 2 ? (c < 0 ? 0 : c) : 1;
             if (c != popupChoice_) {
                 popupStick_ = 0;
@@ -368,11 +442,16 @@ void APPWorkbench::popupInput() {
             }
         }
     }
+
     if (in->menuPressed(0x103)) {
-        if (popupChoice_ == 0) popupYes();
-        else popupNo();
+        if (popupChoice_ == 0)
+            popupYes();
+        else
+            popupNo();
+
         return;
     }
+
     if (ai.IO_KeyboardKeyJustPressed(0x1B) != 0) popupNo();
 }
 

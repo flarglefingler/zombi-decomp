@@ -34,6 +34,7 @@ void Door::saveRecord() {
             if (locks_[i].saveUnlocked()) r.unlockedBlockers |= 1u << i;
             if (locks_[i].type() == 9) r.digicodeUnlockNumber = locks_[i].digicodeUnlockNumber();
         }
+
         u->saves().doorWrite(object->zd_SaveKeyGet(), r);
     }
 }
@@ -73,6 +74,7 @@ core::Vec3 projectOn(core::Vec3 v, core::Vec3 n) {
         const f32 inv = 1.0f / len;
         u = {n.x * inv, n.y * inv, n.z * inv};
     }
+
     const f32 d = v.y * u.y + v.x * u.x + v.z * u.z;
     return {u.x * d, u.y * d, u.z * d};
 }
@@ -81,7 +83,8 @@ core::Vec3 projectOn(core::Vec3 v, core::Vec3 n) {
 // with the visual away from the door, the dot of the door-to-visual and door-to-viewer vectors
 // projected on the door's sight; with the visual at the door (within 1e-7), the viewer-to-visual
 // direction against the visual's own sight. Returns that value and which case it was.
-f32 sideDot(const core::Vec3& door, const core::Vec3& doorSight, zd_OBJ* blocker, const core::Vec3& viewer, bool& atDoor) {
+f32 sideDot(const core::Vec3& door, const core::Vec3& doorSight, zd_OBJ* blocker, const core::Vec3& viewer,
+            bool& atDoor) {
     const core::Vec3 bp = blocker->zd_PosGet();
     const core::Vec3 toBlocker{bp.x - door.x, bp.y - door.y, bp.z - door.z};
     atDoor = !(1e-07f < std::fabs(toBlocker.x) || 1e-07f < std::fabs(toBlocker.y) || 1e-07f < std::fabs(toBlocker.z));
@@ -90,10 +93,12 @@ f32 sideDot(const core::Vec3& door, const core::Vec3& doorSight, zd_OBJ* blocker
         const core::Vec3 a = projectOn(toBlocker, doorSight), b = projectOn(toViewer, doorSight);
         return a.x * b.x + a.y * b.y + a.z * b.z;
     }
+
     const core::Vec3 to{bp.x - viewer.x, bp.y - viewer.y, bp.z - viewer.z};
     const f32 inv = 1.0f / std::sqrt(to.y * to.y + to.x * to.x + to.z * to.z);
     const core::Vec3 s = blocker->zd_SightGet();
     const f32 xy = s.y * (to.y * inv) + (to.x * inv) * s.x;
+
     return xy + s.z * (to.z * inv);
 }
 
@@ -120,6 +125,7 @@ Door::Door(const reflx::View& values) : Entity(values, kClassName) {
     rotationAngle_ = t.f("m_RotationAngle");
     translateCurve_ = curveGet(t.key("m_TranslateCurveSpeed"));
     translateDirection_ = t.i("m_TranslateDirection");
+
     translateMove_ = t.f("m_TranslateMove");
     smashDelay_ = t.f("m_SmashDelay");
     smashRotationType_ = t.i("m_SmashRotationType");
@@ -141,6 +147,7 @@ Door::Door(const reflx::View& values) : Entity(values, kClassName) {
     audioCrossableType_ = t.i("m_Audio_CrossableType");
     impactSoundBind_ = t.b("m_IsDoorImpactSoundBind");
     forceFullUpdate_ = t.b("m_ForceFullUpdate");
+
     // The constructor's run-time state
     flags_ = kFlagFieldDoorUnknown;  // +0x690 = 0x8000
     machineBuild();                  // 0x10152FA0
@@ -160,8 +167,9 @@ void Door::machineBuild() {
     m.stateAdd(kInit, kRoot);
     m.transitionAdd(kInit, kClosed, kIsClosed);
     m.transitionAdd(kInit, kOpened, kIsOpened);
-    m.stateAdd(kClosed, kRoot, [this](f32) { closedEnter(); }, [this](f32) { closedExit(); },
-               [this](f32 dt) { closedUpdate(dt); });
+    m.stateAdd(
+        kClosed, kRoot, [this](f32) { closedEnter(); }, [this](f32) { closedExit(); },
+        [this](f32 dt) { closedUpdate(dt); });
     m.transitionAdd(kClosed, kDestroyed, kDestroy, [this] { return gateOk(); });
     m.stateAdd(kClosedIdle, kClosed, {}, {}, [](f32) {});  // 0x1019F8A0: nothing
     m.transitionAdd(kClosedIdle, kOpening, kOpen, [this] { return gateOk(); });
@@ -169,15 +177,18 @@ void Door::machineBuild() {
     m.stateAdd(kWaitLoading, kClosed, {}, [this](f32) { waitLoadingExit(); }, [this](f32) { waitLoadingUpdate(); });
     m.transitionAdd(kWaitLoading, kOpening, kTick, [this] { return gateOk(); });
     m.transitionAdd(kWaitLoading, kClosedIdle, kTick, [this] { return waitDone(); });
+
     m.stateAdd(kMoving, kRoot, [this](f32) { movingEnter(); }, [this](f32) { movingExit(); });
     m.transitionAdd(kMoving, kClosed, kIsClosed);
     m.transitionAdd(kMoving, kOpened, kIsOpened);
-    m.stateAdd(kOpening, kMoving, [this](f32) { openingEnter(); }, [this](f32) { openingExit(); },
-               [this](f32 dt) { openingUpdate(dt); });
+    m.stateAdd(
+        kOpening, kMoving, [this](f32) { openingEnter(); }, [this](f32) { openingExit(); },
+        [this](f32 dt) { openingUpdate(dt); });
     m.transitionAdd(kOpening, kClosing, kClose);
     m.transitionAdd(kOpening, kClosing, kTick, [this] { return streamingClose(); });
-    m.stateAdd(kClosing, kMoving, [this](f32) { closingEnter(); }, [this](f32) { closingExit(); },
-               [this](f32 dt) { closingUpdate(dt); });
+    m.stateAdd(
+        kClosing, kMoving, [this](f32) { closingEnter(); }, [this](f32) { closingExit(); },
+        [this](f32 dt) { closingUpdate(dt); });
     m.transitionAdd(kClosing, kOpening, kOpen);
     m.stateAdd(kOpened, kRoot, [this](f32) { openedEnter(); }, [this](f32) { openedExit(); });
     m.transitionAdd(kOpened, kClosing, kClose);
@@ -196,6 +207,7 @@ void Door::zd_Reset() {
     shakeSoundOnce_ = false;  // +0x61C (0x10157FCC), the shake's probe latch (door_zombies.cpp)
     turned_ = 0;
     direction_ = 1.0f;
+
     // The initial frame (vt+0x2C the sight, vt+0x34 the rotation axis, vt+0x24 X, vt+0x18 the position)
     initSight_ = object->zd_SightGet();
     axis_ = object->zd_BankingGet();
@@ -205,8 +217,10 @@ void Door::zd_Reset() {
     flags_ &= ~0x800u;
     damageTimerOn_ = false;
     updates_ = 0;
+
     // (+0x668, the broken door's template: none)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The padlock (visual ID 10), rendered while a padlock lock is active
     padlock_ = ai.OBJ_MDFGetByID(object, 3, 10);
     if (padlock_) ai.MDF_ControlRenderSet(padlock_, lockActiveOfType(3) ? 1 : 0);
@@ -217,12 +231,14 @@ void Door::zd_Reset() {
     special_ = false;
     specialId_ = -1;
     saveOnState_ = true;
+
     // The navigation link: the object's first rabbids::Crossable_Gen (0x10151390)
     navlink_ = aiOf<Crossable_Gen>(object);
     flags_ = (flags_ & ~kFlagFieldDoorOpen) | kFlagFieldDoorUnknown;
     fieldBind_[0] = fieldBind_[1] = -1;
     field_[0] = field_[1] = nullptr;  // (+0x628..+0x634, the handles released)
     fieldHandle_[0] = fieldHandle_[1] = nullptr;
+
     // The sound navigation: the AI modifier of ID 6, if it's a rabbids::Crossable_Gen
     soundNav_ = nullptr;
     if (zd_MDF* m = ai.OBJ_MDFGetByID(object, 0x45, 6)) {
@@ -231,16 +247,20 @@ void Door::zd_Reset() {
     } else {
         audioCrossableType_ = 1;
     }
+
     damage_ = damagePrev_ = damageExtra_ = 0;
+
     // The two open sights (rotations only): the initial sight turned by ±m_RotationAngle about the axis
     if (openingType_ == 0) {
         openSightPlus_ = rotateCW(initSight_, rotationAngle_ * kDegToRad, axis_);
         openSightMinus_ = rotateCW(initSight_, rotationAngle_ * -kDegToRad, axis_);
     }
+
     positionCopy_ = initPosition_;
     smashTimer_ = smashDelay_;
     hitEnemies_ = false;
     shaking_ = false;
+
     // flags = (~((f & 0xFFFFFC7C) << 8) & 0x1000) | (f & 0xFFFFCC5C) | 0x400
     flags_ = (~((flags_ & 0xFFFFFC7Cu) << 8) & 0x1000u) | (flags_ & 0xFFFFCC5Cu) | 0x400u;
     // CallbackPaf on the object's modifier of rank 0 (0x100106E0): [I] the hits it reports (zombies)
@@ -258,6 +278,7 @@ void Door::zd_Init() {
         cb.rangeSet(2.5f);
         cb.globalPositionSet({});
         cb.zoneSet({-0.6f, 0.0f, -0.3f}, {0.6f, 0.0f, 0.5f});
+
         // The locks' callbacks but the commodes' the same; a bar's or a barricade's with the camera's
         // default mode 0 also its mode −1 (L+0x174) and DOF_Barricade's render parameter (0x203,
         // L+0x25C)
@@ -275,18 +296,20 @@ void Door::zd_Init() {
             }
         }
     }
+
     cb.objectSet(object, modifier);  // +0x298 = +0x20, 0x1015E270
-    cb.zd_Reset();                    // vt+0x10 (0x1015E440)
-    cb.endsAtUseSet(true);            // +0x3D8 (cb+0x160)
-    cb.activationSet([this] { use(); });                                  // cb+0x198: 0x101569C0
-    cb.beginCheckSet([this](zd_Player* p) { return beginCheck(p); });    // cb+0x188: 0x101567B0
+    cb.zd_Reset();  // vt+0x10 (0x1015E440)
+    cb.endsAtUseSet(true);  // +0x3D8 (cb+0x160)
+    cb.activationSet([this] { use(); });  // cb+0x198: 0x101569C0
+    cb.beginCheckSet([this](zd_Player* p) { return beginCheck(p); });  // cb+0x188: 0x101567B0
     savedAllowedAngle_ = cb.allowedAngle();  // vt+0x84
-    if (doorType_ == 2) cb.enable(false);    // a fake door: never enabled
-    callbackEnable();                        // 0x10156D40
+    if (doorType_ == 2) cb.enable(false);  // a fake door: never enabled
+    callbackEnable();  // 0x10156D40
     for (DoorBlocker& l : locks_) {
         l.objectSet(object);  // +0x3D8 (0x1000B810)
-        l.init(modifier);     // vt+0x10 (0x1016E250)
+        l.init(modifier);  // vt+0x10 (0x1016E250)
     }
+
     // 0x101BDFA0 -> 0x10156330: the state, release bits and the digicode's number.
     bool savedCode = false;
     if (object)
@@ -299,6 +322,7 @@ void Door::zd_Init() {
                     if (locks_[i].type() == 9) locks_[i].digicodeUnlockNumberSet(r->digicodeUnlockNumber);
                 }
             }
+
     // 0x101BDFA0: without a saved nonnegative code, draw once for every door, including
     // doors without a keypad. Share that number among its negative type-9 blockers and save it.
     if (!savedCode) {
@@ -310,8 +334,10 @@ void Door::zd_Init() {
                 assigned = true;
             }
         }
+
         if (assigned) saveRecord();
     }
+
     // The barricade rule: with two or more barricade slots (type 4), or an active key card, card
     // lock, digicode, hack or padlock (types 7, 8, 9, 10, 3), every barricade slot is enabled when
     // none of those is active (and then usable more than once). The call to 0x1016CFE0 in the
@@ -325,9 +351,11 @@ void Door::zd_Init() {
             if (l.type() == type && l.active()) return false;
         return true;
     };
+
     const bool none3 = noneActive(3), none7 = noneActive(7), none8 = noneActive(8), none9 = noneActive(9),
                none10 = noneActive(10);
     const bool free = none3 && none7 && none8 && none9 && none10;
+
     if (1 < barricades || !free) {
         for (DoorBlocker& l : locks_) {
             if (l.type() != 4) continue;
@@ -335,6 +363,7 @@ void Door::zd_Init() {
             if (free) l.useOneTimeSet(false);
         }
     }
+
     // The gates: a rabbids::SynchroLoading AI on the door (0x101514D0: flag 0x4000); the streaming
     // objects, each m_DynLoadingObject's object's rabbids::DynLoading (0x10151430: +0x670 / +0x674),
     // any of which makes a streaming door (+0x66C); the special doors 1 and 2 (+0x678)
@@ -346,16 +375,19 @@ void Door::zd_Init() {
         dynLoadingObjects_[i] = aiOf<DynLoading>(o);
         if (dynLoadingObjects_[i]) streaming_ = true;
     }
+
     if (specialDoor_[0] || specialDoor_[1]) {
         special_ = true;
         specialId_ = 0;
     } else {
         special_ = false;
     }
+
     if (streaming_ || (flags_ & kFlagSynchro) || special_) {
         saveOnState_ = false;
         initialState_ = 0;
     }
+
     // The navigation link placed at m_NavlinkOffset through the object, with its initial sight
     if (navlink_ || soundNav_) {
         core::Vec3 off;
@@ -367,11 +399,15 @@ void Door::zd_Init() {
             navDelay_ = 0;
             navigationUpdate(0);
         }
+
         if (soundNav_) soundNav_->placeSet(at, initSight_);
     }
+
     if (motion81_) g_AIFunctionTable->MDF_ControlApplySet(motion81_, 1);
+
     // The MOTION bodies: the kinematic body on, the door zone off
     bodiesSet(true, false);
+
     // The machine started, and the first event: closed (10), or opened (9) at once
     machine_.start();  // 0x10014660
     i32 event = -1;
@@ -379,7 +415,10 @@ void Door::zd_Init() {
         event = kIsClosed;
     } else if (initialState_ == 1 || initialState_ == 2) {
         if (openingType_ == 0) {
-            direction_ = rotationDirection_ == 0 ? -1.0f : rotationDirection_ == 1 ? 1.0f : initialState_ == 2 ? -1.0f : 1.0f;
+            direction_ = rotationDirection_ == 0   ? -1.0f
+                         : rotationDirection_ == 1 ? 1.0f
+                         : initialState_ == 2      ? -1.0f
+                                                   : 1.0f;
             const core::Vec3 sight = direction_ < 0.0f ? openSightMinus_ : openSightPlus_;
             object->zd_SightBankingSet(&sight, &axis_);  // vt+0x30
         } else if (openingType_ == 1) {
@@ -387,14 +426,17 @@ void Door::zd_Init() {
             const core::Vec3 move{d.x * translateMove_, d.y * translateMove_, d.z * translateMove_};
             const core::Vec3 p = object->zd_PosGet();
             const core::Vec3 to{move.x + p.x, p.y + move.y, p.z + move.z};
+
             object->zd_PosSet(&to);  // vt+0x1C
         }
+
         event = kIsOpened;
     }
+
     if (event >= 0) machine_.dispatch(event);  // 0x100144F0
     locksMask_ = locksOnMask();
     minimapFloorsFrame_ = -1;  // +0x6AC
-    minimapFloor_ = -1;        // +0x6B0
+    minimapFloor_ = -1;  // +0x6B0
 }
 
 bool Door::minimapFloorShown() {
@@ -409,9 +451,11 @@ bool Door::minimapFloorShown() {
             minimapFloor_ = -1;
             return false;
         }
+
         minimapFloor_ = i32(index);
         minimapFloorsFrame_ = i32(pm->minimapFloorsFrame());
     }
+
     const std::vector<PlayerManager::zd_MinimapFloor>& floors = pm->minimapFloors();
     if (minimapFloor_ < 0 || size_t(minimapFloor_) >= floors.size()) return false;
     const NavGeometryGhost* ghost = floors[size_t(minimapFloor_)].instance;
@@ -428,32 +472,40 @@ void Door::zd_Start() {
 void Door::zd_Update1(f32 dt) {
     // 0x10152090
     entityUpdate(dt);  // 0x1025B790
+
     // Within 10 m of player 0 (after the 6th update), or always with m_ForceFullUpdate
     const core::Vec3 p = object->zd_PosGet();
     const core::Vec3 q = playerPosition(player0());
     bool near = true;
+
     if (!forceFullUpdate_ && 5 < updates_) {
         const f32 dx = p.x - q.x, dy = p.y - q.y, dz = p.z - q.z;
         near = dy * dy + dx * dx + dz * dz < 100.0f;
     }
+
     updates_++;
     triedToOpen_ = triedToOpen_ < 2 ? 0 : triedToOpen_ - 1;
     const i32 mask = locksOnMask();
     const bool locksChanged = locksMask_ != mask;
     locksMask_ = mask;
+
     // 0x10152090 -> 0x101BFB20: lock changes always write, including streaming doors.
     // +0x680 gates open/closed state changes only (door_states.cpp).
     if (locksChanged) saveRecord();
     if (near) {
         callback_->update(dt);  // cb vt+0x48 (0x1015D790)
+
         // The commode's and the bar's side (0x101529D0), for the barricades' prompt
         bool commodeHere = false, barHere = false;
         for (DoorBlocker& l : locks_) {
             if (commodeHere) break;
             if (!(l.active() && l.on())) continue;
-            if (l.type() == 5) commodeHere = lockSideHere(l);
-            else if (l.type() == 6) barHere = lockSideHere(l);
+            if (l.type() == 5)
+                commodeHere = lockSideHere(l);
+            else if (l.type() == 6)
+                barHere = lockSideHere(l);
         }
+
         // Each lock's update (vt+0x48, 0x1016C0C0) and whether its prompt is offered:
         // active and not used up; a commode's
         // also while on; the others only while the door is closed, a barricade's not with a commode
@@ -468,29 +520,37 @@ void Door::zd_Update1(f32 dt) {
                 offered = offered && (flags_ & kFlagClosed) != 0;
                 if (l.type() == 4) offered = offered && !barHere && !commodeHere;
             }
+
             l.offeredSet(offered);
         }
+
         // The navigation link one-way while a commode holds the door (0x1014C760: its
         // m_NavLink_IsUniDirectional)
         if (navlink_) navlink_->uniDirectionalSet(commodeOn);
     }
+
     machine_.tick(dt);  // 0x10014800
+
     // Unless broken: visual 0 rendered by m_displayVisual, the COB applied unless hidden and unlocked
     if (!(flags_ & kFlagBroken)) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         zd_MDF* cob = ai.OBJ_MDFGet(object, 0x14, 0);
         zd_MDF* visual = ai.OBJ_MDFGet(object, 3, 0);
         const bool apply = displayVisual_ || locked();
+
         if (visual) ai.MDF_ControlRenderSet(visual, displayVisual_ ? 1 : 0);
         if (cob) ai.MDF_ControlApplySet(cob, apply ? 1 : 0);
     }
+
     navigationUpdate(dt);
     fieldDoorUpdate(!impactSoundBind_ || (flags_ & (kFlagOpening | kFlagOpen)) != 0);
+
     // In the players list's doors (DAT_103952F4 +0x1118) once (0x20); the damage bookkeeping
     if (!(flags_ & kFlagListed)) {
         if (PlayerManager* pm = PlayerManager::instance()) pm->doorAdd(this);
         flags_ |= kFlagListed;
     }
+
     const f32 prev = damagePrev_;
     damagePrev_ = damage_;
     flags_ = prev != damage_ ? (flags_ | kFlagDamageChanged) : (flags_ & ~kFlagDamageChanged);
@@ -535,8 +595,10 @@ bool Door::beginCheck(zd_Player* player) {
         callback_->timedTextShow(textLockedOtherSide_, 1.5f);
         callback_->userSet(nullptr);
         sounds_.playItem(10, false, nullptr, 0, false, i64(0xFFFFFFFFu));
+
         return false;
     }
+
     return true;
 }
 
@@ -546,15 +608,18 @@ void Door::use() {
         sounds_.playItem(10, false, nullptr, 0, false, i64(0xFFFFFFFFu));  // Handle_Shake
         return;
     }
+
     zd_Player* opener = callback_->user();  // cb+0xA8
     if (state_ == kClosed) {
         if (machine_.currentIs(kWaitLoading)) return;  // 0x10013B30(8)
+
         // Running into it (behaviour 0x2D, the run) bashes a door that isn't metal open
         if (opener && opener->actor && opener->actor->isRunning(0x2D) && doorType_ != 1) {
             open(opener, true, false, 0);
             smash(true, false);
             return;
         }
+
         const bool lockedNow = locked();
         const u32 before = flags_;
         open(opener, !lockedNow, true, 0);
@@ -562,13 +627,16 @@ void Door::use() {
             flags_ |= kFlagUsed;
             smashTimer_ = smashDelay_;
         }
+
         return;
     }
+
     if (state_ == kOpened) {
         fastClose_ = false;
         machine_.post(kClose);  // 0x100144C0
         return;
     }
+
     // Moving, half way or more: reversed. (Unreachable from the callback: disabled while moving.)
     if (0.5f <= progress_) {
         if ((flags_ & kFlagOpening) && previousState_ == kClosed) {
@@ -597,6 +665,7 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
         const core::Vec3 o = playerPosition(opener);
         const core::Vec3 p = object->zd_PosGet();
         const f32 d = (p.x - o.x) * s.x + (p.y - o.y) * s.y + (p.z - o.z) * s.z;
+
         direction_ = 0.0f > d ? 1.0f : -1.0f;
     } else {
         // No opener: away from a stored position (a zombie's, +0x64C, 0x10050230), which is then
@@ -607,6 +676,7 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
             const core::Vec3 s = object->zd_SightGet();
             const core::Vec3 p = object->zd_PosGet();
             const f32 d = (p.y - storedOpener_.y) * s.y + (p.x - storedOpener_.x) * s.x + (p.z - storedOpener_.z) * s.z;
+
             direction_ = 0.0f <= d ? -1.0f : 1.0f;
             storedOpener_ = zero;
             for (DoorBlocker& l : locks_) {
@@ -619,11 +689,14 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
             const core::Vec3 o = playerPosition(p0);
             const core::Vec3 p = object->zd_PosGet();
             const f32 d = (p.y - o.y) * s.y + (p.x - o.x) * s.x + (p.z - o.z) * s.z;
+
             direction_ = 0.0f <= d ? -1.0f : 1.0f;
         }
+
         machine_.dispatch(kOpen);
         return;
     }
+
     // With an opener: the streaming objects' request (0x10156820), and a SynchroLoading door's
     // opener's puppet (vt+0x94(0), then 0x102713F0(1): [I] not mirrored)
     streamingRequest(opener);
@@ -665,10 +738,11 @@ void Door::streamingRequest(zd_Player* opener) {
     if (!opener || streamingLoading()) return;
     for (DynLoading* d : dynLoadingObjects_) {
         if (!d) continue;
-        const core::Vec3 p = object->zd_PosGet();       // vt+0x18
+        const core::Vec3 p = object->zd_PosGet();  // vt+0x18
         const core::Vec3 s = d->object->zd_SightGet();  // vt+0x2C
-        const core::Vec3 o = playerPosition(opener);     // 0x1019A150
+        const core::Vec3 o = playerPosition(opener);  // 0x1019A150
         const f32 dot = (o.y - p.y) * (s.y - p.y) + (o.x - p.x) * (s.x - p.x) + (o.z - p.z) * (s.z - p.z);
+
         if (0.0001f < dot) {
             if (!d->loaded()) d->execLoad();
             return;
@@ -710,6 +784,7 @@ void Door::unstick() {
         if (!puppet) continue;
         zd_MDF* dyn = ai.OBJ_MDFGet(puppet->object, 0x15, 0);
         if (!dyn || !(ai.DYN_FlagsGet(dyn) & 0x10000000)) continue;
+
         // Beside the door: 0.6 m along its leaf (X) and 0.8 m out on the puppet's side of its sight
         core::Vec3 s = object->zd_SightGet();  // vt+0x2C
         const core::Vec3 pp = puppet->object->zd_PosGet(), dp = object->zd_PosGet();
@@ -719,6 +794,7 @@ void Door::unstick() {
         const core::Vec3 a{x.x * 0.6f, x.y * 0.6f, x.z * 0.6f};  // 0x1031E214
         const core::Vec3 p = object->zd_PosGet();
         const core::Vec3 to{p.x + a.x + s.x, p.y + a.y + s.y, p.z + a.z + s.z};
+
         // The puppet's actor (+0xBC), placed facing the puppet's sight, Z up (0x1035C0E8), with
         // its puppet (0x1025C8C0(to, sight, up, 1, 0, 1, 1))
         if (PlayableActor* actor = puppet->playableActor()) {
@@ -758,6 +834,7 @@ bool Door::lockSideHere(const DoorBlocker& l) const {
     bool atDoor = false;
     const f32 d = sideDot(object->zd_PosGet(), object->zd_SightGet(), b, playerPosition(p0), atDoor);
     if (!atDoor) return !(d < 0.0f || d == 0.0f);
+
     return !(-0.1f < d || d == -0.1f);
 }
 
@@ -774,6 +851,7 @@ bool Door::lockedOtherSide() const {
         const f32 d = sideDot(object->zd_PosGet(), object->zd_SightGet(), b, playerPosition(user), atDoor);
         if (!atDoor ? d <= 0.0f : 0.1f < d) return true;
     }
+
     return false;
 }
 
@@ -799,10 +877,12 @@ void Door::locksOff() {
             if (l.active() && l.on()) l.enableSet(0);
             continue;
         }
+
         l.visualOff();
         l.onSet(false);
         l.enableSet(0);
     }
+
     // 0x10155FC8: the door's record is written here, at once (0x101BFB20), not at the next update's comparison of the
     // locks' mask: a door scanned with the door hacking device, or opened by a script, whose update doesn't come
     // before its state is left must still be saved unlocked
@@ -821,6 +901,7 @@ f32 Door::damageNeeded() const {
             sum = l.overtime() + sum;
         }
     }
+
     return sum;
 }
 
@@ -829,6 +910,7 @@ bool Door::triggersOk() const {
     // (0x102FE8D0) aren't implemented: none holds. No door has any.
     const size_t held = 0;
     if (logicalConnector_ == 0) return held == neededTriggers_;
+
     return logicalConnector_ == 1 && held != 0;
 }
 
@@ -846,11 +928,13 @@ bool Door::gateOk() {
         callback_->promptShow(false);
         return false;
     };
+
     if (streaming_) {
         if (!streamingLoaded()) return refuse();
         Universe* u = Universe::instance();
         if (u && u->loading().committing()) return refuse();
     }
+
     if (special_ && !g_ai_EngineInterface->zd_SpecialDoorReady(specialId_ + 1)) return refuse();
     return true;
 }
@@ -862,6 +946,7 @@ bool Door::hackGateOk() const {
         Universe* u = Universe::instance();
         if (u && u->loading().committing()) return false;
     }
+
     if (special_ && !g_ai_EngineInterface->zd_SpecialDoorReady(specialId_ + 1)) return false;
     return true;
 }
@@ -878,16 +963,19 @@ void Door::navigationUpdate(f32 dt) {
         const bool open = (flags_ & kFlagOpen) != 0;
         i32 type = 1;
         u16 flags = open ? 1 : 2;
+
         if (!open) {
             f32 d = navDelay_ - dt;
             if (d < 0.0f) d = 0.0f;
             navDelay_ = d;
             type = 0x200;
         }
+
         if (damageTimerOn_) flags |= 4;
         navlink_->typeSet(type);
         navlink_->flagsSet(flags);
     }
+
     if (soundNav_) soundNav_->typeSet((flags_ & kFlagClosed) ? audioCrossableType_ : 1);
 }
 
@@ -895,6 +983,7 @@ void Door::fieldDoorUpdate(bool open) {
     // 0x10156F50: on a change of the open state, or while the door's bind isn't found (0x8000)
     const bool was = (flags_ & kFlagFieldDoorOpen) != 0;
     if (was == open && !(flags_ & kFlagFieldDoorUnknown)) return;
+
     if (flags_ & kFlagFieldDoorUnknown) {
         // Every field of the sound manager (the AI manager's +0x40, its list +0x74, no null checks:
         // [I] a session without it searches nothing) whose object is still there: the bind of each
@@ -918,6 +1007,7 @@ void Door::fieldDoorUpdate(bool open) {
             }
         }
     }
+
     // The open level of each layer's bind: 1 open, 0 shut (vt+0x1C), while its field's object is there
     for (u32 layer = 0; layer < 2; layer++)
         if (fieldBind_[layer] != -1 && fieldHandle_[layer])
@@ -933,6 +1023,7 @@ void Door::smashDelayUpdate(f32 dt) {
         smashTimer_ = smashTimer_ - dt;
         return;
     }
+
     flags_ &= ~(kFlagSmash | kFlagUsed);
     promptOpenSide();
     callback_->promptRefresh();
@@ -953,20 +1044,25 @@ void Door::promptClosedSide() {
     if (callback_->allowedAngle() == 360.0f) callback_->allowedAngleSet(savedAllowedAngle_);
 }
 
-f32 Door::openAngle() const {
-    return std::fabs(vecAngle(object->zd_SightGet(), initSight_, axis_)) * kRadToDeg;
-}
+f32 Door::openAngle() const { return std::fabs(vecAngle(object->zd_SightGet(), initSight_, axis_)) * kRadToDeg; }
 
 core::Vec3 Door::translateDirection() const {
     // m_TranslateDirection: 0 +Z, 1 −Z, 2 +Y, 3 −Y, 4 +X, 5 −X of the object's current axes
     switch (translateDirection_) {
-        case 0: return object->zd_BankingGet();
-        case 1: return object->zd_BankingGet() * -1.0f;
-        case 2: return object->zd_SightGet();
-        case 3: return object->zd_SightGet() * -1.0f;
-        case 4: return object->zd_XAxisGet();
-        case 5: return object->zd_XAxisGet() * -1.0f;
-        default: return {};
+        case 0:
+            return object->zd_BankingGet();
+        case 1:
+            return object->zd_BankingGet() * -1.0f;
+        case 2:
+            return object->zd_SightGet();
+        case 3:
+            return object->zd_SightGet() * -1.0f;
+        case 4:
+            return object->zd_XAxisGet();
+        case 5:
+            return object->zd_XAxisGet() * -1.0f;
+        default:
+            return {};
     }
 }
 

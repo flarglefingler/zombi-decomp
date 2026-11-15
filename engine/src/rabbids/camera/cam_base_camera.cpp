@@ -49,9 +49,11 @@ void CAM_BaseCamera::update(f32 dt) {
         else
             target_->object->zd_MatrixGetM44(&m);
     }
+
     view(m, dt);       // vt+0x44
     blendStep(m, dt);  // 0x10190AD0
     viewAfter(m, dt);  // vt+0x48
+
     // Orthonormalised keeping X: Y = Z × X, Z = X × Y, each normalised
     f32* a = m.m;
     const f32 y1 = a[0] * a[10] - a[8] * a[2];
@@ -61,6 +63,7 @@ void CAM_BaseCamera::update(f32 dt) {
     const f32 z2 = a[0] * y1 - y0 * a[1];
     const f32 z0 = a[1] * y2 - a[2] * y1;
     f32 inv = 1.0f / std::sqrt((a[1] * a[1] + a[0] * a[0]) + a[2] * a[2]);
+
     a[0] = inv * a[0];
     a[2] = inv * a[2];
     a[1] = inv * a[1];
@@ -90,6 +93,7 @@ void CAM_BaseCamera::blendStep(core::Mat4& m, f32 dt) {
     } else {
         blend_ = 0.0f;
     }
+
     f32 t = 1.0f - blend_;
     if (blendCurve_) t = g_AIFunctionTable->MTH_FloatCurve(blendCurve_, t);
     const f32 px = m.m[12], py = m.m[13], pz = m.m[14];

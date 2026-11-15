@@ -65,13 +65,16 @@ void ObstacleLow::frame() {
         frameY_ = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
         frameZ_ = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
         frameT_ = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+
         return;
     }
+
     object->zd_MatrixGetM44(&m);
     const core::Vec3 T = object->zd_PosGet();
     core::Vec3 Y{m.at(0, 1), m.at(1, 1), 0.0f};
     const core::Vec3 Z{0, 0, 1};
     const f32 len = std::sqrt((Y.x * Y.x + Y.y * Y.y) + Y.z * Y.z);
+
     Y = Y * (1.0f / len);
     const core::Vec3 X{Y.y * Z.z - Y.z * Z.y, Y.z * Z.x - Y.x * Z.z, Y.x * Z.y - Y.y * Z.x};
     const f32 c = std::cos(angleFromSight_), s = std::sin(angleFromSight_);
@@ -79,18 +82,22 @@ void ObstacleLow::frame() {
     core::Vec3 Yp{Y.x * c - X.x * s, Y.y * c - X.y * s, Y.z * c - X.z * s};
     const core::Vec3 P = player_->actor->object->zd_PosGet();
     const core::Vec3 d{P.x - T.x, P.y - T.y, 0.0f};
+
     if (twoSides_ && (Yp.x * d.x + Yp.y * d.y) + Yp.z * d.z < 0.0f) {
         Xp = Xp * -1.0f;
         Yp = Yp * -1.0f;
     }
+
     f32 halfW = width_ - 0.6f;
     if (halfW < 0.0f) halfW = 0.0f;
     f32 lat = (Xp.x * d.x + Xp.y * d.y) + Xp.z * d.z;
     const f32 sign = lat >= 0.0f ? 1.0f : -1.0f;
     f32 a = std::fabs(lat);
+
     if (halfW - a < 0.0f) a = halfW;
     lat = a * sign;
     const f32 feetZ = player_->actor->object->zd_PosGet().z;
+
     // The eye: the head joint's world position the puppet cached at the end of its last after-apply
     // (PA vt+0x5C -> the puppet's +0x708)
     const HumanPuppet* puppet = player_->actor->puppet();
@@ -114,8 +121,10 @@ bool ObstacleLow::canInteract(zd_Player* player) {
         if (animation_ == kClimbOver && Pp.z - To.z > 0.5f) return false;
         const core::Vec3 d = Pp - To;
         if (width_ + 0.1f < std::fabs((frameX_.y * d.y + frameX_.x * d.x) + frameX_.z * d.z)) return false;
+
         return r;
     }
+
     const core::Vec3 Pa = player->actor->object->zd_PosGet();
     if (g_AIFunctionTable->ZDE_OverlapBvPos(zoneF_, &Pa) == 0) return false;
     return r;
@@ -124,9 +133,10 @@ bool ObstacleLow::canInteract(zd_Player* player) {
 void ObstacleLow::promptShow(bool show) {
     // 0x1016AB40: the text by the animation
     if (!user()) return;
-    const StringStruct* s = animation_ == kJumpOver                                ? &jumpOverText_
+    const StringStruct* s = animation_ == kJumpOver                                   ? &jumpOverText_
                             : animation_ == kClimbOver || animation_ == kClimbOverZde ? &climbOverText_
                                                                                       : nullptr;
+
     if (!s) return;
     const std::string text = s->text();
     if (text.empty()) return;

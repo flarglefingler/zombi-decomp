@@ -64,6 +64,7 @@ void MiniMap_Objective::zd_Start() {
             apply = mm->genericObjective(objectiveEnumId()) != nullptr;
         }
     }
+
     if (useObjectiveFloor_) ScannerPickable::floorSet(objectiveFloor_);  // 0x101E1F90 (+0x110, +0x114 the same)
     if (modifier) g_AIFunctionTable->MDF_ControlApplySet(modifier, apply ? 1 : 0);
 }
@@ -99,6 +100,7 @@ bool MiniMap_Objective::hiddenByLostItems() const {
     MissionManager* mm = MissionManager::instance();
     if (!mm || !mm->activeWithGenericObjective()) return false;
     const s_mission* m = mm->mission(missionEnumId_);
+
     return m && m->hasGenericObjective && objectiveEnumId_ != 0xB;
 }
 

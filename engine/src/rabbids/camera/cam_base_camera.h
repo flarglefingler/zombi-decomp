@@ -29,6 +29,7 @@ public:
     // vt+0x10 (0x10190E80): the object's apply and render ranks 50, no blend, no zoom, the blend's
     // start matrix the identity (0x10048FB0)
     void zd_Reset() override;
+
     // vt+0x1C (0x10190C40)
     void zd_Update(f32 dt) override { update(dt); }
 
@@ -41,12 +42,15 @@ public:
     // vt+0x50 (0x10190910): at the views' frame end (0x102E0C10), the target's vt+8 (the playable
     // actor's camera part's: nothing, 0x101FFEF0)
     virtual void frameEnd() {}
+
     // vt+0x54 (0x10190E60): the object the views take their view from, its own
     virtual zd_OBJ* viewObject() const { return object; }
+
     // vt+0x58 (0x10190A00): m_cameraContext; a change has the views manager (when there's one) lay
     // its views out again (0x102DF440)
     virtual void contextSet(i32 context);
     i32 context() const { return context_; }
+
     // +0x38: what's left of the blend (behaviour 0x43 waits for 0)
     f32 blend() const { return blend_; }
 
@@ -58,6 +62,7 @@ public:
     // +0x34: the focal's factor, 1 from the reset: the player's running zoom (PlayableActor::
     // updateRunningZoom), the sniper's zoom (0x101D7A80)
     f32 zoom = 1;
+
     // m_DisplayTarget (+0x24): the views manager forces 0 for a second camera of context 4, 5 or 6
     // (0x102DFD80)
     i32 displayTarget = 0;
@@ -72,12 +77,15 @@ protected:
         (void)m;
         (void)dt;
     }
+
     virtual void viewAfter(core::Mat4& m, f32 dt) {
         (void)m;
         (void)dt;
     }
+
     // 0x10190AD0: the blend from +0x40 to the view, and the focal
     void blendStep(core::Mat4& m, f32 dt);
+
     // 0x10190A30
     void blendStart(const core::Mat4& from, f32 time, f32 focalTo, zd_MTH_tt_Curve* curve);
 

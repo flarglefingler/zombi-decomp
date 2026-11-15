@@ -26,6 +26,7 @@ std::unique_ptr<zd_Behaviour> stuckGeneric(const BunnyActor& actor, i32 generic,
     } else {
         b = std::make_unique<zd_BehaviourGenericAction>(0);
     }
+
     b->configure(generic, -1, command, false, true, 0.0f);
     return b;
 }
@@ -57,49 +58,54 @@ void zd_BunnyController::stuckUpdate() {
             d = std::sqrt(x * x + y * y + z * z);
         }
     }
+
     // Each step's generic replaces the last: a stay, then behaviour 0, resumable into +0x58
     const auto play = [this](i32 generic, u32 step) {
         commandStay();
         start(stuckGeneric(actor_, generic, command_));
         stuckStep_ = step;
     };
+
     switch (stuckStep_) {
-    case 0: {
-        // 0x100B6080: the fake former survivor ignores detector stimuli. It wakes as soon as
-        // DRC application 0xC's inventory reports any cricket bat (item 6) through 0x101F6E30.
-        // Other stuck zombies instead wait for a fresh 0x3113 stimulus.
-        bool wake = false;
-        if (actor_.fakePlayerZombie()) {
-            const DRCManager* drc = DRCManager::instance();  // 0x102AABF0(0xC)
-            const AppInventory* inventory = drc ? drc->inventory() : nullptr;
-            wake = inventory && inventory->countOf(6) > 0;
-        } else {
-            wake = fresh(0x3113);
+        case 0: {
+            // 0x100B6080: the fake former survivor ignores detector stimuli. It wakes as soon as
+            // DRC application 0xC's inventory reports any cricket bat (item 6) through 0x101F6E30.
+            // Other stuck zombies instead wait for a fresh 0x3113 stimulus.
+            bool wake = false;
+            if (actor_.fakePlayerZombie()) {
+                const DRCManager* drc = DRCManager::instance();  // 0x102AABF0(0xC)
+                const AppInventory* inventory = drc ? drc->inventory() : nullptr;
+                wake = inventory && inventory->countOf(6) > 0;
+            } else {
+                wake = fresh(0x3113);
+            }
+
+            if (wake) play(9, 1);  // waking
+            break;
         }
-        if (wake) play(9, 1);  // waking
-        break;
-    }
-    case 1:
-        // Once the wake has ended: its best target (vt+0x28(1, 1)) taken while it lives, waiting
-        if (!handle_.null() && !handle_.ended()) return;
-        commandStay();
-        targetTake(bestTarget(true, true), true);
-        start(stuckGeneric(actor_, 10, command_));
-        stuckStep_ = 2;
-        break;
-    case 2:
-        // Aggressive within 6 m; with no target, lying still again
-        if (0.0f <= d && d < 6.0f)
-            play(11, 3);
-        else if (d < 0.0f)
-            play(8, 0);
-        break;
-    case 3:
-        // Waiting again outside [0, 8] m
-        if (!(0.0f <= d && d <= 8.0f)) play(10, 2);
-        break;
-    default:
-        break;
+        case 1:
+            // Once the wake has ended: its best target (vt+0x28(1, 1)) taken while it lives, waiting
+            if (!handle_.null() && !handle_.ended()) return;
+            commandStay();
+            targetTake(bestTarget(true, true), true);
+            start(stuckGeneric(actor_, 10, command_));
+            stuckStep_ = 2;
+
+            break;
+        case 2:
+            // Aggressive within 6 m; with no target, lying still again
+            if (0.0f <= d && d < 6.0f)
+                play(11, 3);
+            else if (d < 0.0f)
+                play(8, 0);
+
+            break;
+        case 3:
+            // Waiting again outside [0, 8] m
+            if (!(0.0f <= d && d <= 8.0f)) play(10, 2);
+            break;
+        default:
+            break;
     }
 }
 

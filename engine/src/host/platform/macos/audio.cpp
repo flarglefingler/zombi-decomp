@@ -55,6 +55,7 @@ public:
         if (err != noErr) return fail("AudioUnitInitialize", err);
         err = AudioOutputUnitStart(unit_);
         if (err != noErr) return fail("AudioOutputUnitStart", err);
+
         return true;
     }
 

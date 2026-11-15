@@ -38,6 +38,7 @@ V4 ShapeSphere::support(V4 dir) const {
     // z); else (r, 0, 0)
     const V4 len = sqrt4(dot4(dir, dir));
     if (0.0f < len.x && 0.0f < len.y && 0.0f < len.z) return dir * (V4::splat(radius) / len);
+
     return {radius, 0, 0, 0};
 }
 

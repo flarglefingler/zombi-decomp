@@ -24,6 +24,7 @@ void zd_BehaviourWeaponSwitch::enter(bool) {
         else if (mode_ == 1)
             a->selectPreviousGun();
     }
+
     aimAfter_ = false;
 }
 
@@ -36,6 +37,7 @@ i32 zd_BehaviourWeaponSwitch::update(f32, bool abort) {
     const HumanPuppet* p = a->puppet();
     if (!a->aimWanted() || !p || p->actions().action() != kTakeOut) return abort ? kDone : kRunning;
     aimAfter_ = true;
+
     return kDone;
 }
 
@@ -52,6 +54,7 @@ i32 zd_BehaviourWeaponSwitch::stop(i32 reason) {
     } else if (reason == kAborted) {
         return kFailed;
     }
+
     return reason;
 }
 

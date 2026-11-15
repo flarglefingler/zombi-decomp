@@ -26,13 +26,16 @@ f64 hypotLength(i32 x, i32 y) {
 // ftol(value x 65536) with the multiplication in the registers
 i32 fixedOf(f64 value) {
     const as::x87::Precision p = as::x87::precision();
-    return as::x87::ftol(as::x87::Extended::mul(as::x87::Extended::fromDouble(value), as::x87::Extended::fromDouble(65536.0), p));
+    return as::x87::ftol(
+        as::x87::Extended::mul(as::x87::Extended::fromDouble(value), as::x87::Extended::fromDouble(65536.0), p));
 }
 
 // ftol(percent / 100 x 65536)
 i32 fixedOfPercent(f64 percent) {
     const as::x87::Precision p = as::x87::precision();
-    const as::x87::Extended scale = as::x87::Extended::div(as::x87::Extended::fromDouble(percent), as::x87::Extended::fromDouble(100.0), p);
+    const as::x87::Extended scale =
+        as::x87::Extended::div(as::x87::Extended::fromDouble(percent), as::x87::Extended::fromDouble(100.0), p);
+
     return as::x87::ftol(as::x87::Extended::mul(scale, as::x87::Extended::fromDouble(65536.0), p));
 }
 
@@ -49,6 +52,7 @@ ScaleRotation scaleRotationOf(const Matrix& m) {
         s.xscale = hypotLength(m.a, m.b);
         s.rotation16 = tess::atan16(m.b, m.a);
     }
+
     s.rotation = f64(s.rotation16) * kUnit;
     if (m.c == 0) {
         s.yscale = axisLength(m.d);
@@ -57,6 +61,7 @@ ScaleRotation scaleRotationOf(const Matrix& m) {
         s.yscale = hypotLength(m.c, m.d);
         s.yRotation16 = tess::atan16(negated(m.c), m.d);
     }
+
     return s;
 }
 
@@ -66,10 +71,12 @@ Matrix matrixFromScaleRotation(const Matrix& current, const ScaleRotation& s) {
     const i32 angle = fixedOf(s.rotation);
     const i32 skewed = i32(u32(s.skew16()) + u32(angle));
     Matrix m = current;
+
     m.a = fixedMultiply(xscale, tess::cos16(angle));
     m.b = fixedMultiply(tess::sin16(angle), xscale);
     m.c = negated(fixedMultiply(yscale, tess::sin16(skewed)));
     m.d = fixedMultiply(tess::cos16(skewed), yscale);
+
     return m;
 }
 
@@ -77,10 +84,12 @@ Matrix unitScaleMatrix(const Matrix& current, const ScaleRotation& s) {
     const i32 angle = fixedOf(s.rotation);
     const i32 skewed = i32(u32(s.skew16()) + u32(angle));
     Matrix m = current;
+
     m.a = fixedMultiply(Matrix::kOne, tess::cos16(angle));
     m.b = fixedMultiply(Matrix::kOne, tess::sin16(angle));
     m.c = negated(fixedMultiply(Matrix::kOne, tess::sin16(skewed)));
     m.d = fixedMultiply(Matrix::kOne, tess::cos16(skewed));
+
     return m;
 }
 

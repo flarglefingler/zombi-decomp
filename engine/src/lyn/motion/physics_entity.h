@@ -37,9 +37,11 @@ public:
     PhysicsEntity& operator=(const PhysicsEntity&) = delete;
 
     Modifier* owner = nullptr;  // +4: the MTN modifier (vt+4)
+
     // The ZDE modifier of a zone's entity (vt+8, 0x72DEA0: the owner when it's a ZDE, class 0x13), whose
     // pre-frame is 0x75E4E0; null for an MTN's
     zde::Modifier* zone = nullptr;
+
     // The object of its owner, the MTN modifier's or the zone's (+0x20); null for neither
     obj::GameObject* ownerObject() const;
     mot::Entity& library() { return library_; }
@@ -50,14 +52,19 @@ public:
 
     // vt+0x14 (0x72DFA0): its library entity is in a world
     bool inWorld() const { return library_.world() != nullptr; }
+
     // vt+0x10: the world wrapper while inserted (+0x14), else null
     PhysicsWorld* world() const { return world_; }
+
     // The manager's world of its index (0x645820(+0x10)), which its lists are kept in
     PhysicsWorld& managerWorld() const;
+
     // vt+0x18 (0x72CC50): into its world: the library's (0x877A30), the lists, each body's lists
     void addToWorld();
+
     // vt+0x1C (0x72E3F0): out of it, the lists emptied
     void removeFromWorld();
+
     // 0x72F9A0: the world's entity lists (docs/formats/motion.md 3, The lists)
     void updateLists();
 
@@ -69,14 +76,17 @@ public:
     void prePhysics(f32 dt);
 
     u32 activationFrame = 0;  // +0x158: the manager's physics frame at the activation
+
     // +0x16C: m_skeletonExtractionPeriod (−1: none), +0x170 its timer
     f32 skeletonExtractionPeriod = -1;
     f32 extractionTimer = 0;
+
     // +0x18 .. +0x168: the contact analysis and its sounds (motion/contact_analysis.h)
     ContactAnalysis analysis;
 
     size_t bodyCount() const { return bodies_.size(); }   // vt+0x24 (0x72DC90)
     PhysicsBody& body(size_t i) { return *bodies_[i]; }    // vt+0x28 (0x72DCB0)
+
     // vt+0x3C (0x72DBB0): the box around its bodies enabled in the library (the first one's,
     // widened by each other's, 0x72E010); `minMax` untouched when none is
     void enabledBox(core::Vec3 minMax[2]) const;
@@ -84,10 +94,12 @@ public:
     // The post-frame's passes over the entity: contact analysis (0x72F470) and its sounds (0x72FCF0)
     void analyzeContacts(f32 dt) { analysis.analyze(*this, dt); }
     void contactSounds() { analysis.playSounds(*this); }
+
     // vt+0x4C (0x72EEE0): the analysis on or off: each analysed body's contact reports (vt+0xEC),
     // the lists. vt+0x54 (0x72C580): a body analysed (appended; its contact reports on)
     void setContactAnalyze(bool on);
     void addAnalysedBody(u32 index);
+
     // The extraction (motion/extraction.cpp): vt+0x44 (0x72D030), the periodic one (0x730200, the
     // post-frame's list +0x4C, last to first)
     void extract();
@@ -96,8 +108,10 @@ public:
     // --- physics::zd_Entity ---
     u32 zd_BodyCountGet() const override { return u32(bodies_.size()); }
     physics::zd_Body* zd_BodyGet(u32 i) override;
+
     // vt+0x40 (0x72CD10): its MTN modifier's bodies each on their target (0x7508E0 -> 0x740350)
     void zd_ResetBodiesToTargets() override;
+
     // vt+0x48 (0x72CD40 -> the MTN modifier's 0x7A0DA0): an effector command
     void zd_Command(i32 command, f32 value) override;
     bool zd_ContactAnalyzeGet() const override { return analysis.on; }    // vt+0x50 (0x72DF80)

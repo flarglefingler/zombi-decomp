@@ -28,6 +28,7 @@ public:
     // AI modifier (0x1000B280, id 0xDFFFF): the projector released at once when the object goes
     // (0x1011F6E0 -> 0x1011FDC0)
     void zd_Init() override;
+
     // vt+0x18 (0x1011FF80): its object's particle systems listed (OBJ_MdfCountGetByType 10,
     // OBJ_MDFGet), the start's sound played (m_SfxType 100: item 0x1E, 101: 0x1F, any other but -1:
     // 0) on its object, its projector when it has a texture (projectorMake), then state 4
@@ -35,19 +36,24 @@ public:
     // sound helper initialised on the object's kits (0x10039B30) after the play (known-bugs.md #62:
     // the play finds no kit)
     void zd_Start() override;
+
     // vt+0x1C (AIRoot's 0x10251910): vt+0x48 (0x1011FB40, update()); vt+0x4C and vt+0x50 do nothing
     void zd_Update(f32 dt) override { update(dt); }
 
     // 0x1011FDF0: m_CanBeDestroyed set; with `stop`, every listed system's sub-systems stopped
     // (MDF_Geti 0x32, MDF_Seti 0x3D)
     void canBeDestroyedSet(bool canBeDestroyed, bool stop);
+
     // 0x1011FE80: the sub-systems of every particle system emitting or not (PAR_SubFX_Seti 0x3A),
     // when it changes (+0xEC, 1 at the start)
     void subFxActiveSet(bool on);
+
     // 0x1011FDC0: the projector released at once (Interface vt+0x10(handle, 1))
     void projectorRelease();
+
     // +0x65: retired by the SFX manager's cap (0x1028ECC0): its decay runs
     void retiredSet() { retired_ = true; }
+
     // +0xD4: the projector's direction, which a zone effect sets on its persistent effects before
     // their start (rabbids::Effect_Explosion, 0x1003F3A0)
     void directionSet(core::Vec3 d) { direction_ = d; }
@@ -57,11 +63,13 @@ public:
 private:
     // 0x1011FB40
     void update(f32 dt);
+
     // 0x1011FF80's projector: its description from m_ProjectedTexture and the object (two draws of
     // the generator: the size, then the roll), made through the projectors' manager (g_Interface
     // vt+0xC), its handle kept (+0xE8)
     void projectorMake();
     void projectorLog(i32 now) const;  // (tools: the release recorded)
+
     // (tools: every state change recorded for ZOMBI --headless --gore, rabbids/vfx/gore_log.h)
     void stateSet(State s);
 
@@ -70,6 +78,7 @@ private:
     f32 lifeTime_ = 0;          // +0x34 m_LifeTime
     f32 decayTime_ = 0;         // +0x38 m_DecayTime
     i32 sfxType_ = -1;          // +0x3C m_SfxType
+
     // +0x40 m_ProjectedTexture (rabbids::ProjectedTexture, 0x10120500)
     struct ProjectedTexture {
         bool debug = false;       // +0 m_Debug

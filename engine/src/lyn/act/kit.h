@@ -23,6 +23,7 @@ public:
 
     // The action of that number, null when the slot is empty.
     const Action* action(u32 number) const { return number < kActionSlots ? actions_[number].get() : nullptr; }
+
     // The key of the track list whose animation this is, 0 if none (for the tools).
     u32 trackListKey(const edge::Animation* animation) const;
 

@@ -21,6 +21,7 @@ struct Shape {
         u32 object = ~0u;      // the group object's id (-1: none)
         core::Mat4 offset;     // m_offset: the object's matrix in the bone's (rows X, Y, Z, T)
     };
+
     std::string name;          // char[0x40], skipped by the loader
     std::vector<Entry> entries;
 };

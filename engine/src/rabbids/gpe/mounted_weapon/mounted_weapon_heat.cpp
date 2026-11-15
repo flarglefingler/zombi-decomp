@@ -19,19 +19,23 @@ void MountedWeapon::heatUpdate(f32 dt) {
         sounds_.playItem(2, false, nullptr, 0, false, -1);
         canFire_ = false;
     }
+
     if (heat_ <= coolingThreshold_ && !canFire_) {
         smokeEmissionSet(false);
         canFire_ = true;
     }
+
     if (!canFire_) smokeUpdate();
 
     const bool heating = firing_ && canFire_;
-    heatTime_ = std::clamp(heatTime_ + (heating ? dt : -dt), 0.0f,
-                           ai.MTH_FloatCurveMaxXGet(overheatingCurve_));
+    heatTime_ = std::clamp(heatTime_ + (heating ? dt : -dt), 0.0f, ai.MTH_FloatCurveMaxXGet(overheatingCurve_));
     const f32 amount = std::clamp(evalCurve(overheatingCurve_, heatTime_, 0), 0.0f, 1.0f);
-    if (heating) heat_ += amount * dt;
-    else if (heat_ <= 0) heat_ = 0;
-    else heat_ -= amount * dt;
+    if (heating)
+        heat_ += amount * dt;
+    else if (heat_ <= 0)
+        heat_ = 0;
+    else
+        heat_ -= amount * dt;
 
     const f32 color = evalCurve(canFire_ ? hotColorCurve_ : coldColorCurve_, heat_, 0);
     barrelColor_ = ai.MTH_FloatBlend(barrelColor_, color, dt * 5.0f);
@@ -62,8 +66,10 @@ void MountedWeapon::burningUpdate(f32 value) {
             burning_ = nullptr;
             burningMaterials_.fill(0);
         }
+
         return;
     }
+
     if (burning) {
         for (i64 material : burningMaterials_)
             if (material) ai.MATANIM_SetFloat(material, 0, 0x10006, value);
@@ -104,9 +110,12 @@ void MountedWeapon::smokeUpdate() {
         smoke->zd_ControlApplySet(true);
         smoke->zd_ControlRenderSet(true);
         if (animation_) ai.TBL_LinkCreate(animation_, 0xF1F657E4, smoke);
+
         return;
     }
+
     smokeEmissionSet(true);
+
     // The PC function addresses +0x72C (the template), not +0x79C (the smoke copy).
     if (model) {
         model->zd_PosSet(&position);
@@ -121,6 +130,7 @@ void MountedWeapon::smokeEmissionSet(bool on) {
     const auto& ai = *g_AIFunctionTable;
     zd_MDF* par = ai.OBJ_MDFGet(smoke, 0xA, 0);
     const i64 count = ai.MDF_Geti(par, 0x32, 0);
+
     for (i64 i = 0; i < count; ++i) ai.MDF_Seti(par, 0x3A, i, on);
     if (!on) smokeEnding_ = true;
 }

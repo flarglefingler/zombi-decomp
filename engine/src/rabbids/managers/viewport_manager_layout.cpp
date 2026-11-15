@@ -30,6 +30,7 @@ void ViewportManager::layout() {
         screensCameras(t);
         playersCameras(t);
     }
+
     viewsDefault(t);
     tvRect(t.tv, 1.0f);
     mainRect(t.main, mainScale_);
@@ -39,11 +40,13 @@ void ViewportManager::layout() {
         pipOrigin_[0] = pipOrigin_[1] = f;
         ai.CAM_ViewRectSet(t.pip->index, f, f, pipScale_, pipScale_);
     }
+
     if (t.second) {
         const f32 f = 1.0f - secondScale_;
         secondOrigin_[0] = secondOrigin_[1] = f;
         ai.CAM_ViewRectSet(t.second->index, f, f, secondScale_, secondScale_);
     }
+
     // The sound of the count of views with a camera: the last one stopped (slib::ai vt+0x68), the
     // kit's item count − 1 played (SND_InstanceRqPlay). Mng_Viewport.skm's ID is 0, so its kit
     // (asked for by ID 1) is none and nothing plays
@@ -63,6 +66,7 @@ void ViewportManager::screensCameras(Taken& t) {
         playerSet(v, -1);
         t.tv = &v;
     }
+
     if (CAM_BaseCamera* c = screenCameras_[2]) {
         for (zd_View** taken : {&t.main, &t.pip, &t.second}) {
             zd_View& v = views_[taken == &t.main ? 2 : taken == &t.pip ? 1 : 3];
@@ -88,6 +92,7 @@ void ViewportManager::playersCameras(Taken& t) {
             break;
         }
     }
+
     u32 found = 0;
     for (u32 i = 0; i < 4 && found < 2; i++) {
         zd_Player* p = pm->player(i);
@@ -107,6 +112,7 @@ void ViewportManager::playerCameras(Taken& t, zd_Player& player) {
         second = nullptr;
         first->displayTarget = 0;
     }
+
     cameraPut(t, player, first, first->displayTarget);
     if (second && second->displayTarget != first->displayTarget)
         cameraPut(t, player, second, second->context() == 2 ? 1 : second->displayTarget);
@@ -119,6 +125,7 @@ void ViewportManager::cameraPut(Taken& t, zd_Player& player, CAM_BaseCamera* cam
     zd_View* view = nullptr;
     zd_View* pip = nullptr;
     zd_View* second = nullptr;
+
     if (screen == 0) {
         view = &views_[0];
         t.tv = view;
@@ -137,6 +144,7 @@ void ViewportManager::cameraPut(Taken& t, zd_Player& player, CAM_BaseCamera* cam
     } else {
         return;
     }
+
     const i32 context = camera->context();
     if (context == 2) {
         // A GamePad camera: the main view's mode 1 with the GamePad's screen shown (0x1019A370),
@@ -148,6 +156,7 @@ void ViewportManager::cameraPut(Taken& t, zd_Player& player, CAM_BaseCamera* cam
             displayModeSet(*pip, player.minimapShown && hudGaugesShown() ? 5 : 0);
             pip->rank = 1;
         }
+
         if (second) {
             displayModeSet(*second, player.drcDisplay && hudGaugesShown() ? 1 : 0);
             second->rank = 1;
@@ -165,6 +174,7 @@ void ViewportManager::cameraPut(Taken& t, zd_Player& player, CAM_BaseCamera* cam
         displayModeSet(*view, 2);
         view->rank = 5;
     }
+
     // The camera and the player for the view and the picture in picture (the second view keeps
     // none)
     cameraSet(*view, camera);
@@ -182,7 +192,9 @@ void ViewportManager::viewsDefault(Taken& t) {
         size_t view;
         u32 mode;
     };
-    for (const Default& d : {Default{&t.tv, 0, 1}, Default{&t.main, 2, 0}, Default{&t.pip, 1, 0}, Default{&t.second, 3, 0}}) {
+
+    for (const Default& d :
+         {Default{&t.tv, 0, 1}, Default{&t.main, 2, 0}, Default{&t.pip, 1, 0}, Default{&t.second, 3, 0}}) {
         if (*d.taken) continue;
         zd_View& v = views_[d.view];
         displayModeSet(v, d.mode);
@@ -216,6 +228,7 @@ void ViewportManager::mainRect(zd_View* view, f32 scale) {
         scale = 1.0f;
         o = 0.0f;
     }
+
     g_AIFunctionTable->CAM_ViewRectSet(view->index, o, o, scale, scale);
 }
 

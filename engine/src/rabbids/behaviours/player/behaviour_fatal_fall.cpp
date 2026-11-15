@@ -20,6 +20,7 @@ i32 zd_BehaviourFatalFall::update(f32, bool abort) {
     command.sight.direction(sight);
     command.look.direction(sight);
     actor_->commandSubmit(command);
+
     return abort ? kAborted : kRunning;
 }
 

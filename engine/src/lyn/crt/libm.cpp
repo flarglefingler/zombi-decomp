@@ -32,9 +32,11 @@ f64 log(f64 x) {
         m = m * 2.0;
         e = e - 1;
     }
+
     const f64 s = (m - 1.0) / (m + 1.0);
     const f64 s2 = s * s;
     f64 sum = 1.0 / 23.0;
+
     for (int k = 21; k >= 1; k -= 2) sum = sum * s2 + 1.0 / f64(k);
     const f64 lnm = 2.0 * s * sum;
     return f64(e) * kLn2Hi + (f64(e) * kLn2Lo + lnm);
@@ -47,6 +49,7 @@ f64 exp(f64 t) {
     const f64 k = std::nearbyint(t * kInvLn2);
     const f64 r = (t - k * kLn2Hi) - k * kLn2Lo;
     f64 p = 1.0;
+
     for (int n = 16; n >= 1; n--) p = 1.0 + p * r / f64(n);
     return std::ldexp(p, int(k));
 }
@@ -58,6 +61,7 @@ f64 sinKernel(f64 r) {
     for (int n = 21; n >= 3; n -= 2) p = 1.0 - p * r2 / (f64(n) * f64(n - 1));
     return r * p;
 }
+
 f64 cosKernel(f64 r) {
     const f64 r2 = r * r;
     f64 p = 1.0;
@@ -91,15 +95,18 @@ f32 libm_sse2_powf(f32 x, f32 y) {
         const f32 r = y > 0.0f ? 0.0f : std::numeric_limits<f32>::infinity();
         return odd && std::signbit(x) ? -r : r;
     }
+
     if (std::isinf(y)) {
         const f32 ax = std::fabs(x);
         if (ax == 1.0f) return 1.0f;
         return (ax > 1.0f) == (y > 0.0f) ? std::numeric_limits<f32>::infinity() : 0.0f;
     }
+
     if (std::isinf(x)) {
         const f32 r = y > 0.0f ? std::numeric_limits<f32>::infinity() : 0.0f;
         return x < 0.0f && odd ? -r : r;
     }
+
     if (x < 0.0f && !integer) return std::numeric_limits<f32>::quiet_NaN();
     const f64 r = exp(f64(y) * log(std::fabs(f64(x))));
     return f32(x < 0.0f && odd ? -r : r);
@@ -111,10 +118,14 @@ f32 libm_sse2_sinf(f32 x) {
     int q = 0;
     const f64 r = reduce(f64(x), q);
     switch (q) {
-        case 0: return f32(sinKernel(r));
-        case 1: return f32(cosKernel(r));
-        case 2: return f32(-sinKernel(r));
-        default: return f32(-cosKernel(r));
+        case 0:
+            return f32(sinKernel(r));
+        case 1:
+            return f32(cosKernel(r));
+        case 2:
+            return f32(-sinKernel(r));
+        default:
+            return f32(-cosKernel(r));
     }
 }
 
@@ -123,10 +134,14 @@ f32 libm_sse2_cosf(f32 x) {
     int q = 0;
     const f64 r = reduce(f64(x), q);
     switch (q) {
-        case 0: return f32(cosKernel(r));
-        case 1: return f32(-sinKernel(r));
-        case 2: return f32(-cosKernel(r));
-        default: return f32(sinKernel(r));
+        case 0:
+            return f32(cosKernel(r));
+        case 1:
+            return f32(-sinKernel(r));
+        case 2:
+            return f32(-cosKernel(r));
+        default:
+            return f32(sinKernel(r));
     }
 }
 
@@ -140,6 +155,7 @@ f64 atanUnit(f64 z) {
     const f64 t2 = t * t;
     f64 sum = 1.0 / 31.0;
     for (int k = 29; k >= 1; k -= 2) sum = sum * -t2 + 1.0 / f64(k);
+
     return 4.0 * (t * sum);
 }
 
@@ -154,10 +170,12 @@ f64 libm_sse2_atan2(f64 y, f64 x) {
         if (std::isinf(y)) return std::copysign(x > 0.0 ? 0.5 * (kPio2Hi + kPio2Lo) : 1.5 * (kPio2Hi + kPio2Lo), y);
         return x > 0.0 ? std::copysign(0.0, y) : std::copysign(pi, y);
     }
+
     if (std::isinf(y)) return std::copysign(kPio2Hi + kPio2Lo, y);
     const f64 ax = std::fabs(x), ay = std::fabs(y);
     f64 a = ay <= ax ? atanUnit(ay / ax) : (kPio2Hi - atanUnit(ax / ay)) + kPio2Lo;
     if (x < 0.0) a = (2.0 * kPio2Hi - a) + 2.0 * kPio2Lo;
+
     return std::copysign(a, y);
 }
 

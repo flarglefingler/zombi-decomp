@@ -17,6 +17,7 @@ void APPMacroMap::stateRecord(MacromapState& out) const {
         out.visibleSewer[i] = levels_[i].sewer;         // +0x1CC
         out.visiblePins[i] = levels_[i].pin;            // +0x1E8
     }
+
     out.visibleLinks.assign(size_t(kLinks), 0);
     for (size_t i = 0; i < size_t(kLinks); i++) out.visibleLinks[i] = links_[i].open;  // +0x6B8
     out.visibleNames.assign(size_t(kRegions), 0);
@@ -38,9 +39,11 @@ void APPMacroMap::stateRestore(const MacromapState& in) {
         for (size_t i = 0; i < size_t(kLevels); i++) levels_[i].shelter = flag(in.visibleShelter, i);
     if (!in.visibleSewer.empty())
         for (size_t i = 0; i < size_t(kLevels); i++) levels_[i].sewer = flag(in.visibleSewer, i);
+
     // The links and the names: as many as the array has, ten at most
     for (size_t i = 0; i < in.visibleLinks.size() && i < size_t(kLinks); i++) links_[i].open = in.visibleLinks[i] != 0;
-    for (size_t i = 0; i < in.visibleNames.size() && i < size_t(kRegions); i++) regions_[i].on = in.visibleNames[i] != 0;
+    for (size_t i = 0; i < in.visibleNames.size() && i < size_t(kRegions); i++)
+        regions_[i].on = in.visibleNames[i] != 0;
     if (!in.visiblePins.empty()) {
         // With the pins only: the places (the current one none, no level current; the record's
         // currentLevel isn't read)
@@ -52,6 +55,7 @@ void APPMacroMap::stateRestore(const MacromapState& in) {
         currentPlace_ = kLevels;
         for (Level& l : levels_) l.current = false;
     }
+
     // A place set before (0x102153B0's pending +0x1A4, +0x1A8): current and visited again, its
     // region (0x10215430); a link opened before (+0x1AC, +0x1B0): open again
     if (placePending_ && placeNotice_ < kLevels) {
@@ -60,9 +64,11 @@ void APPMacroMap::stateRestore(const MacromapState& in) {
             levels_[size_t(placeNotice_)].current = true;
             levels_[size_t(placeNotice_)].visited = true;
         }
+
         currentPlace_ = placeNotice_;
         regionOn(placeNotice_);
     }
+
     placePending_ = false;
     placeNotice_ = kLevels;
     if (linkPending_ && u32(linkNotice_) < u32(kLinks)) links_[size_t(linkNotice_)].open = true;

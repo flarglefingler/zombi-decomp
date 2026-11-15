@@ -14,6 +14,7 @@ Entity* zd_EntityOfRef(zd_OBJRef* ref) {
     zd_OBJ* o = ai.SCR_ObjRefResolve(ref);
     if (!o) return nullptr;
     zd_MDF* m = ai.OBJ_MDFGet(o, 0x45, 0);
+
     return m ? dynamic_cast<Entity*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
 }
 
@@ -28,7 +29,9 @@ core::Vec3 normalized(core::Vec3 v) {
 void mergeSpeed(zd_CommandSpeed& to, const zd_CommandSpeed& from) {
     // 0x10259A60's switch (a part of type −1 leaves the other's)
     switch (from.type) {
-        case 0: to.type = 0; break;
+        case 0:
+            to.type = 0;
+            break;
         case 1:
             to.type = 1;
             to.value = from.value;
@@ -37,14 +40,17 @@ void mergeSpeed(zd_CommandSpeed& to, const zd_CommandSpeed& from) {
             to.type = 2;
             to.factor = from.factor;
             break;
-        default: break;
+        default:
+            break;
     }
 }
 
 void mergeOrientation(zd_CommandOrientation& to, const zd_CommandOrientation& from) {
     // 0x10259CA0
     switch (from.type) {
-        case 0: to.type = 0; break;
+        case 0:
+            to.type = 0;
+            break;
         case 1:
             to.type = 1;
             to.dir = from.dir;
@@ -53,10 +59,16 @@ void mergeOrientation(zd_CommandOrientation& to, const zd_CommandOrientation& fr
             to.type = 2;
             to.point = from.point;
             break;
-        case 3: to.entity(zd_EntityOfRef(from.entityRef)); break;  // 0x10259C10, 0x1025A4E0
-        case 4: to.object(g_AIFunctionTable->SCR_ObjRefResolve(from.objectRef)); break;  // 0x1025A530
-        default: break;
+        case 3:
+            to.entity(zd_EntityOfRef(from.entityRef));
+            break;  // 0x10259C10, 0x1025A4E0
+        case 4:
+            to.object(g_AIFunctionTable->SCR_ObjRefResolve(from.objectRef));
+            break;  // 0x1025A530
+        default:
+            break;
     }
+
     to.up = from.up;
     to.exact = from.exact;
 }
@@ -74,7 +86,8 @@ void zd_CommandSpeed::resolve(f32 maxSpeed) {
             value = 0;
             type = 1;
             break;
-        default: break;
+        default:
+            break;
     }
 }
 
@@ -107,6 +120,7 @@ void zd_CommandOrientation::resolve(core::Vec3 origin, core::Vec3 fallback, bool
                 const f32 n = 1.0f / std::sqrt(l2);
                 dir = {n * d.x, n * d.y, n * d.z};
             }
+
             type = 1;
             return;
         }
@@ -121,6 +135,7 @@ void zd_CommandOrientation::resolve(core::Vec3 origin, core::Vec3 fallback, bool
                 const core::Vec3 p = look ? e->eye() : e->object->zd_PosGet();
                 d = {p.x - origin.x, p.y - origin.y, p.z - origin.z};
             }
+
             const f32 l2 = d.y * d.y + d.x * d.x + d.z * d.z;
             if (std::fabs(l2) <= 1e-07f) {
                 dir = fallback;
@@ -128,10 +143,12 @@ void zd_CommandOrientation::resolve(core::Vec3 origin, core::Vec3 fallback, bool
                 const f32 n = 1.0f / std::sqrt(l2);
                 dir = {n * d.x, n * d.y, n * d.z};
             }
+
             type = 1;
             return;
         }
-        default: return;
+        default:
+            return;
     }
 }
 
@@ -156,10 +173,12 @@ core::Vec3 zd_EntityCommand::targetPosition() const {
         if (const Entity* e = targetEntity()) return e->object->zd_PosGet();
     if (targetType == 4)
         if (zd_OBJ* object = g_AIFunctionTable->SCR_ObjRefResolve(objectRef)) return object->zd_PosGet();
+
     return {};
 }
 
-void zd_EntityCommand::resolve(core::Vec3 pos, core::Vec3 sightDefault, core::Vec3 eye, core::Vec3 lookDefault, f32 maxSpeed) {
+void zd_EntityCommand::resolve(core::Vec3 pos, core::Vec3 sightDefault, core::Vec3 eye, core::Vec3 lookDefault,
+                               f32 maxSpeed) {
     // 0x1025A5E0
     resolveTarget(pos, maxSpeed);
     sight.resolve(pos, sightDefault, false);
@@ -170,22 +189,31 @@ void zd_EntityCommand::merge(const zd_EntityCommand& c) {
     // 0x10259C50 -> 0x10259D50 (the speed and the target), 0x10259CA0 twice
     mergeSpeed(speed, c.speed);
     switch (c.targetType) {
-        case 0: targetType = 0; break;
+        case 0:
+            targetType = 0;
+            break;
         case 1:
             targetType = 1;
             targetPos = c.targetPos;
             targetRadius = c.targetRadius;
             targetSpeed = zd_CommandSpeed{};
             mergeSpeed(targetSpeed, c.targetSpeed);
+
             break;
         case 2:
             targetType = 2;
             move = c.move;
             break;
-        case 3: goToEntity(c.targetEntity(), c.entityRadius); break;  // 0x100A09A0, 0x1025A380
-        case 4: goToObject(g_AIFunctionTable->SCR_ObjRefResolve(c.objectRef), c.objectRadius); break;
-        default: break;
+        case 3:
+            goToEntity(c.targetEntity(), c.entityRadius);
+            break;  // 0x100A09A0, 0x1025A380
+        case 4:
+            goToObject(g_AIFunctionTable->SCR_ObjRefResolve(c.objectRef), c.objectRadius);
+            break;
+        default:
+            break;
     }
+
     if (c.f50 != -1) f50 = c.f50;
     if (c.f54 != -1) f54 = c.f54;
     mergeOrientation(sight, c.sight);
@@ -198,7 +226,9 @@ void zd_EntityCommand::resolveTarget(core::Vec3 pos, f32 maxSpeed) {
     // 0x1025A840
     speed.resolve(maxSpeed);
     switch (targetType) {
-        case 1: targetSpeed.resolve(maxSpeed); break;
+        case 1:
+            targetSpeed.resolve(maxSpeed);
+            break;
         case 2:
             // A move: from the actor's position, at the cruise speed
             targetType = 1;
@@ -206,6 +236,7 @@ void zd_EntityCommand::resolveTarget(core::Vec3 pos, f32 maxSpeed) {
             targetPos = {move.x + pos.x, move.y + pos.y, move.z + pos.z};
             targetSpeed.value = speed.value;
             targetSpeed.type = 1;
+
             break;
         case -1:
         case 0:
@@ -215,6 +246,7 @@ void zd_EntityCommand::resolveTarget(core::Vec3 pos, f32 maxSpeed) {
             targetRadius = 0;
             targetSpeed.value = 0;
             targetSpeed.type = 1;
+
             break;
         case 3:
         case 4:
@@ -224,9 +256,12 @@ void zd_EntityCommand::resolveTarget(core::Vec3 pos, f32 maxSpeed) {
             targetType = 1;
             targetSpeed.value = 0;
             targetSpeed.type = 1;
+
             break;
-        default: break;
+        default:
+            break;
     }
+
     if (f50 == -1) f50 = 0;
     if (f54 == -1) f54 = 0;
 }
@@ -240,22 +275,27 @@ SteeringTarget zd_EntityCommandResolve(const zd_EntityCommand& command, const zd
     c.sight.resolve(ctx.position, ctx.sight);
     c.look.resolve(ctx.eye, ctx.look, true);
     SteeringTarget t;  // 0x100909D0's defaults
+
     // The target, unless the puppet is already within its radius
-    const core::Vec3 d{ctx.puppetPos.x - c.targetPos.x, ctx.puppetPos.y - c.targetPos.y, ctx.puppetPos.z - c.targetPos.z};
+    const core::Vec3 d{ctx.puppetPos.x - c.targetPos.x, ctx.puppetPos.y - c.targetPos.y,
+                       ctx.puppetPos.z - c.targetPos.z};
     t.pos = c.targetRadius * c.targetRadius <= (d.y * d.y + d.x * d.x) + d.z * d.z ? c.targetPos : ctx.puppetPos;
     t.speed = c.targetSpeed.value;  // +0x3C
     t.cruiseSpeed = c.speed.value;  // +0x40
     t.blend = c.blend;              // +0x44
     t.f48 = c.fC4;                  // +0x48
-    t.dir =nonNull(c.sight.dir) ? normalized(c.sight.dir) : ctx.sight;
+    t.dir = nonNull(c.sight.dir) ? normalized(c.sight.dir) : ctx.sight;
     t.up = nonNull(c.sight.up) ? normalized(c.sight.up) : ctx.up;
     t.look = nonNull(c.look.dir) ? normalized(c.look.dir) : t.dir;
     t.i4C = ctx.i14C;
     t.sightExact = c.sight.exact;  // +0x50 (the look's exact byte isn't passed on)
+
     // The actor's offset from where the puppet was, taken off (+0x50 0 or 2)
     if (c.f50 == 0 || c.f50 == 2)
-        t.delta = {ctx.position.x - ctx.puppetPos.x, ctx.position.y - ctx.puppetPos.y, ctx.position.z - ctx.puppetPos.z};
+        t.delta = {ctx.position.x - ctx.puppetPos.x, ctx.position.y - ctx.puppetPos.y,
+                   ctx.position.z - ctx.puppetPos.z};
     t.pos = {t.pos.x - t.delta.x, t.pos.y - t.delta.y, t.pos.z - t.delta.z};
+
     return t;
 }
 

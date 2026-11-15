@@ -51,10 +51,12 @@ void PlayableActor::reloadPromptUpdate() {
     const Weapon_Entity* w = weaponInHand();
     const bool show = weaponUsable() && !kickOut_ && w && w->reloadWarning();
     zd_Hud* hud = zd_GameHud();
+
     if (!hud) return;
     const PlayerManager* pm = PlayerManager::instance();
     const i32 icon = zd_Hud::icon(manager_ ? manager_->inputType() : 0, 0x14, 0);
     StringStruct text;
+
     text.owner = pm ? pm->localizationMenuBank() : 0;
     text.txtRank = 7;
     text.txdRank = 0x11;
@@ -78,28 +80,42 @@ void PlayableActor::reloadStart(f32 length, f32 speed) {
     const bool special = w->weaponType() == 0xF;
     i32 a = special ? (current == kAimToNeutre ? kReloadShotgunFromAim : kReloadShotgun)
                     : (current == kAimToNeutre ? kReloadFromAim : kReload);
+
     if (expertReload(i32(level))) {
         switch (a) {
-            case kReload: a = kReloadExpert; break;
-            case kReloadFromAim: a = kReloadFromAimExpert; break;
-            case kReloadShotgun: a = kReloadShotgunExpert; break;
-            case kReloadShotgunFromAim: a = kReloadShotgunFromAimExpert; break;
-            default: break;
+            case kReload:
+                a = kReloadExpert;
+                break;
+            case kReloadFromAim:
+                a = kReloadFromAimExpert;
+                break;
+            case kReloadShotgun:
+                a = kReloadShotgunExpert;
+                break;
+            case kReloadShotgunFromAim:
+                a = kReloadShotgunFromAimExpert;
+                break;
+            default:
+                break;
         }
     }
+
     p->playAction(a, true, false, 0);
     const GameManager* gm = GameManager::instance();
     const zd_WeaponModifiers* m = gm ? gm->weaponModifiers(u32(w->handlingCategory()), i32(level)) : nullptr;
     f32 d = p->actionDuration(a);  // 0x1025BD90
+
     if (m) {
         p->actions().speedSet(a, m->reload);  // 0x1025BF00
         speed = m->reload;
         d = d / speed;
     }
+
     if (w->reloadOneByOne() && !special) {
         p->actions().endCallbackSet(this, &reloadRoundCallback);  // 0x1025BC10
         return;
     }
+
     if (length != 0.0f) d = length;
     weaponReloadStart(d, speed);
 }
@@ -120,6 +136,7 @@ void PlayableActor::reloadRoundEnded(i32 action, i32 reason) {
     const GameManager* gm = GameManager::instance();
     const zd_WeaponModifiers* m = gm ? gm->weaponModifiers(u32(w->handlingCategory()), i32(level)) : nullptr;
     const f32 r = m ? m->reload : 1.0f;
+
     if (!w->machine().currentIs(0xE)) w->reloadStart(p->actionDuration(kReloadRound) / r, r);  // 0x10013B30, 0x100DD410
     const bool expert = expertReload(i32(level));
     if (!w->clipFull() && w->reserve() != 0) {  // 0x100541A0, 0x100533F0
@@ -127,6 +144,7 @@ void PlayableActor::reloadRoundEnded(i32 action, i32 reason) {
             reloadCancel();
             return;
         }
+
         const i32 b = expert ? kReloadRoundExpert : kReloadRound;
         p->playAction(b, true, false, 0);
         p->actions().speedSet(b, r);
@@ -137,6 +155,7 @@ void PlayableActor::reloadRoundEnded(i32 action, i32 reason) {
             reloadCancel();
             return;
         }
+
         const i32 b = expert ? kReloadCancelExpert : kReloadCancel;
         p->playAction(b, true, false, 0);
         p->actions().speedSet(b, r);
@@ -160,15 +179,36 @@ bool PlayableActor::reloadDone() const {
     if (!w) return true;
     const HumanPuppet* p = puppet();
     const i32 a = p ? p->actions().action() : -1;
+
     switch (a) {
-        case kReload: case kReloadFromAim: case kReloadExpert: case kReloadFromAimExpert:
+        case kReload:
+        case kReloadFromAim:
+        case kReloadExpert:
+        case kReloadFromAimExpert:
             if (w->reloadOneByOne()) return false;
             if (p->actions().zd_NotPlaying(a)) return true;
             return aimWanted() && 0.9f < p->actions().nodeRatio(a);  // 0x1025BDC0
-        case 0x23: case 0x48: case 0x49: case 0x4A: case 0x4C: case 0x4D: case 0x4E: case 0x53:
-        case 0x55: case 0x56: case 0x57: case 0x59: case 0x5A: case 0x5B:
+        case 0x23:
+        case 0x48:
+        case 0x49:
+        case 0x4A:
+        case 0x4C:
+        case 0x4D:
+        case 0x4E:
+        case 0x53:
+        case 0x55:
+        case 0x56:
+        case 0x57:
+        case 0x59:
+        case 0x5A:
+        case 0x5B:
             return false;
-        case 0x24: case 0x4B: case 0x4F: case 0x54: case 0x58: case 0x5C:
+        case 0x24:
+        case 0x4B:
+        case 0x4F:
+        case 0x54:
+        case 0x58:
+        case 0x5C:
             return aimWanted() || p->actions().zd_NotPlaying(a);
         default:
             return true;
@@ -184,7 +224,8 @@ void PlayableActor::reloadCancel() {
     Weapon_Entity* w = weaponInHand();
     if (!w) return;
     const u32 level = player_ ? player_->weaponLevel(u32(w->handlingCategory())) : 0;
-    if (HumanPuppet* p = puppet()) p->playAction(expertReload(i32(level)) ? kReloadCancelExpert : kReloadCancel, true, false, 0);
+    if (HumanPuppet* p = puppet())
+        p->playAction(expertReload(i32(level)) ? kReloadCancelExpert : kReloadCancel, true, false, 0);
     if (weaponInUse_) weaponInUse_->readyAgain();
 }
 
@@ -195,6 +236,7 @@ bool PlayableActor::reloadAllowed() const {
     const i32 a = p ? p->actions().action() : -1;
     if ((a == kShoot || a == kShootBlank) && !p->actions().zd_NotPlaying(a)) return false;
     const Weapon_Entity* w = weaponInHand();
+
     return !w || w->ready();
 }
 
@@ -216,9 +258,11 @@ void PlayableActor::reloadRequestUpdate(f32 dt) {
             reloadRequestTimer_ = reloadRequestTimer_ + dt;
             return;
         }
+
         emptyClip_ = false;
         reloadRequested_ = true;
     }
+
     reloadRequestTimer_ = 0.0f;
 }
 

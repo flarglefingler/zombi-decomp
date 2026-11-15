@@ -28,7 +28,8 @@ Modifier* GameObject::modifierById(u32 type, i32 id) const {
 }
 
 size_t GameObject::modifierCount(u32 type) const {
-    return size_t(std::count_if(modifiers_.begin(), modifiers_.end(), [&](const auto& m) { return m->type() == type; }));
+    return size_t(
+        std::count_if(modifiers_.begin(), modifiers_.end(), [&](const auto& m) { return m->type() == type; }));
 }
 
 void GameObject::modifierInsert(size_t at, std::unique_ptr<Modifier> m) {
@@ -48,6 +49,7 @@ void GameObject::apply(f32 dt) {
 
 GameObject* GameObject::duplicate(const core::Mat4* transform) {
     GameObject* o = world_.add(std::make_unique<GameObject>(world_, key_, true));
+
     // 0x633320 copies the model's +0x18 (the pause bits 0x300000 and the 0xC000 bits among them) and
     // sets the copy's control flag 0x4000000 before its initialisation (0x632250), which then leaves
     // those bits as copied instead of setting them from the world's pauses (add() did)
@@ -64,16 +66,19 @@ GameObject* GameObject::duplicate(const core::Mat4* transform) {
     o->dynamicState = dynamicState;
     o->sectoMask = sectoMask;
     o->sectoExceptions = sectoExceptions;
+
     // The initialisation (0x632250) starts it in sector 0 (+0x3C zeroed, +0x4C = 1: 0x6323DD,
     // 0x632400) until the flush places it; a table's shape objects made before then (its outfit,
     // tbl::Modifier::objectCopy) take that
     o->sectors = k3d::SectorList{};
     o->control = control;
+
     // The copy's initialisation (0x632560 -> 0x632250) ends its control flags' set-up with
     // 0x632D10: its rendered bit (0x40) from its own render bit (0x20), whatever the model's said
     o->zd_RenderedUpdate();
     for (const auto& m : modifiers_) o->modifierAdd(m->copy());
     for (const auto& m : o->modifiers_) m->enterWorld();
+
     // OBJ_Duplicate (0x6CE3F0): the copy (0x633320, which leaves +0x18's 0x100 and 0x200 clear:
     // no table link), then the initialisation of the objects made since (0x632560 -> 0x632250),
     // which queues every change flag but 0x80 for the flush (+0x6C) before its modifiers' init
@@ -81,6 +86,7 @@ GameObject* GameObject::duplicate(const core::Mat4* transform) {
     // objects, whose lights and visuals read their owner's, 0x63DB30)
     world_.changed(*o, kInitChanges);
     for (const auto& m : o->modifiers_) m->init();
+
     return o;
 }
 
@@ -89,15 +95,16 @@ zd_OBJ* GameObject::zd_Duplicate(bool) { return duplicate(); }
 void GameObject::zd_MatrixSetM44(const core::Mat4* m) {
     // 0x710F00 -> 0x62F880(1, 1) -> 0x62EC80: retain an explicit world move in father space.
     zd_HierarchyMatrixSet(*m);
-    if (father && (hierarchyFlags & 0x10000) == 0)
-        hierarchyLocal = mth::mul(matrix, mth::invertAffine(father->matrix));
+    if (father && (hierarchyFlags & 0x10000) == 0) hierarchyLocal = mth::mul(matrix, mth::invertAffine(father->matrix));
 }
 
 void GameObject::zd_HierarchyMatrixSet(const core::Mat4& world) {
     core::nanTraceCheck("GameObject matrix", world.m, 16);
     matrix = world;
+
     // 0x62F880 -> 0x62F3F0(0): pending flag 2, the object queued for the flush (0x60CEB0).
     if (inWorld_) world_.changed(*this, 2);
+
     // 0x62F880's last argument (vt+0x40 0x710F00, zd_OBJ_SetPosition and 0x62FA40 pass 1) ->
     // 0x62F250(1): each child's block out of date (+0x18 | 0x8000000) and its matrix change
     // queued (0x62F3F0(0)), down the hierarchy. The flush's reads bring it up to date from its
@@ -114,8 +121,9 @@ void GameObject::zd_HierarchyMatrixSet(const core::Mat4& world) {
 
 void GameObject::zd_FatherSet(GameObject* f) {
     // 0x62F1D0
-    if (father) father->children.erase(std::remove(father->children.begin(), father->children.end(), this),
-                                       father->children.end());
+    if (father)
+        father->children.erase(std::remove(father->children.begin(), father->children.end(), this),
+                               father->children.end());
     father = f;
     if (f) f->children.push_back(this);
 }
@@ -141,16 +149,20 @@ void GameObject::zd_XAxisBankingSet(const core::Vec3* xAxis, const core::Vec3* b
         const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
         return l > 0.0f ? v * (1.0f / l) : v;
     };
+
     auto cross = [](core::Vec3 a, core::Vec3 b) {  // 0x498B10
         return core::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
     };
+
     const core::Vec3 x = normalize(*xAxis);
     core::Vec3 z = normalize(*banking);
     core::Vec3 y = cross(z, x);
+
     if (std::fabs(y.x) <= 1e-7f && std::fabs(y.y) <= 1e-7f && std::fabs(y.z) <= 1e-7f) {  // 0x498CB0
         z.y = z.y + 1.0f;
         y = cross(z, x);
     }
+
     y = normalize(y);  // 0x498C00
     z = cross(x, y);
     const core::Vec3 axes[3] = {x, y, z};
@@ -163,16 +175,20 @@ void GameObject::zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* b
         const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
         return l > 0.0f ? v * (1.0f / l) : v;
     };
+
     auto cross = [](core::Vec3 a, core::Vec3 b) {  // 0x498B10
         return core::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
     };
+
     const core::Vec3 y = normalize(*sight);
     core::Vec3 z = normalize(*banking);
     core::Vec3 x = cross(y, z);
+
     if (std::fabs(x.x) <= 1e-7f && std::fabs(x.y) <= 1e-7f && std::fabs(x.z) <= 1e-7f) {  // 0x498CB0
         z.y = z.y + 1.0f;
         x = cross(y, z);
     }
+
     x = normalize(x);  // 0x498C00
     z = cross(x, y);
     const core::Vec3 axes[3] = {x, y, z};
@@ -185,16 +201,20 @@ void GameObject::zd_BankingSightSet(const core::Vec3* banking, const core::Vec3*
         const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
         return l > 0.0f ? v * (1.0f / l) : v;
     };
+
     auto cross = [](core::Vec3 a, core::Vec3 b) {  // 0x498B10
         return core::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
     };
+
     core::Vec3 y = normalize(*sight);
     const core::Vec3 z = normalize(*banking);
     core::Vec3 x = cross(y, z);
+
     if (std::fabs(x.x) <= 1e-7f && std::fabs(x.y) <= 1e-7f && std::fabs(x.z) <= 1e-7f) {  // 0x498CB0
         y.x = y.x + 1.0f;
         x = cross(y, z);
     }
+
     x = normalize(x);  // 0x498C00
     y = cross(z, x);
     const core::Vec3 axes[3] = {x, y, z};
@@ -212,10 +232,12 @@ void GameObject::zd_RotationSet(const core::Vec3 (&axes)[3]) {
         m.at(1, c) = a.y;
         m.at(2, c) = a.z;
     }
+
     if (scaled) {
         const core::Mat4 rotation = m;
         mth::mul3x3(m, scale, rotation);
     }
+
     zd_MatrixSetM44(&m);
 }
 
@@ -247,6 +269,7 @@ void GameObject::zd_ScaleSet(core::Vec3 s) {
         scale.m[5] = s.y;
         scale.m[10] = s.z;
     }
+
     zd_RotationSet(axes);
     if (inWorld_) world_.changed(*this, 0x10);
 }
@@ -260,6 +283,7 @@ void GameObject::zd_ControlRenderSet(bool render) {
 void GameObject::zd_RenderedUpdate() {
     // 0x632D10
     bool rendered = (control & kControlRender) != 0;
+
     // +0x60 follows containing GRP modifiers, not transform fathers.
     for (const Modifier* g = group; g && rendered; g = g->owner()->group)
         rendered = g->rendered() && (g->owner()->control & kControlRendered);
@@ -269,9 +293,11 @@ void GameObject::zd_RenderedUpdate() {
         const Modifier* skeleton = o->zd_tableLink ? o->zd_tableLink->skeleton : nullptr;  // the owner's +0x58[1]
         if ((skeleton && !skeleton->rendered()) || !(o->control & kControlRendered)) rendered = false;
     }
+
     const u32 before = control;
     control = rendered ? (control | kControlRendered) : (control & ~kControlRendered);
     if ((before & kControlRendered) == (control & kControlRendered)) return;
+
     // 0x630B40: 0x63DB30(1), then vt+0xA0 on each modifier with its render flag (+0xC & 8)
     stateChange(1);
     for (const auto& m : modifiers_)
@@ -290,6 +316,7 @@ void GameObject::zd_AppliedUpdate() {
     bool applies = (control & kControlApply) != 0;
     for (const Modifier* g = group; g && applies; g = g->owner()->group)
         applies = g->applied() && (g->owner()->control & kControlApplied);
+
     // 0x632BA0: shape copies also follow their table owner's effective apply bit and,
     // when that owner is itself linked, its skeleton's apply flag.
     for (const GameObject* o = this; o && (o->flags & kFlagTableShape) && applies;) {
@@ -298,6 +325,7 @@ void GameObject::zd_AppliedUpdate() {
         const Modifier* skeleton = o->zd_tableLink ? o->zd_tableLink->skeleton : nullptr;
         if ((skeleton && !skeleton->applied()) || !(o->control & kControlApplied)) applies = false;
     }
+
     const u32 before = control;
     control = applies ? (control | kControlApplied) : (control & ~kControlApplied);
     if ((before & kControlApplied) == (control & kControlApplied)) return;
@@ -316,11 +344,13 @@ void GameObject::stateChange(u32 changes) {
         // containing GRP (+0x60) or a table's owner that doesn't show them (below).
         // [I] The show-all bit is taken as clear; the world's (+0x54) hide flag isn't mirrored.
         bool lights = (control & kControlRender) != 0, visuals = lights;
+
         // 0x63DB30: the containing GRP's owner supplies the lights/visuals gates.
         if (group && group->owner()) {
             if (!group->rendered() || !(group->owner()->flags & kFlagLights)) lights = false;
             if (!group->rendered() || !(group->owner()->flags & kFlagVisuals)) visuals = false;
         }
+
         // A table's shape object (+0x18 & 0x200): its owner's (+0x58[0]) lights and visuals bits,
         // and its link's skeleton modifier (+0x58[1]) rendered (+0xC & 8)
         if ((flags & kFlagTableShape) && zd_tableLink && zd_tableLink->owner) {
@@ -328,9 +358,11 @@ void GameObject::stateChange(u32 changes) {
             if (!(zd_tableLink->owner->flags & kFlagVisuals)) visuals = false;
             if (zd_tableLink->skeleton && !zd_tableLink->skeleton->rendered()) lights = visuals = false;
         }
+
         flags = lights ? (flags | kFlagLights) : (flags & ~kFlagLights);
         flags = visuals ? (flags | kFlagVisuals) : (flags & ~kFlagVisuals);
     }
+
     for (const auto& m : modifiers_) m->stateChange(changes);
     if ((changes & 4) && !zd_level) volumeUpdate();
 }
@@ -361,6 +393,7 @@ void GameObject::volumeUpdate() {
     k3d::ObjectVolume v;
     const Modifier* first = nullptr;
     size_t givers = 0;
+
     for (const auto& m : modifiers_) {
         switch (m->type()) {
             case 3:   // visual (0x7DDE10)
@@ -369,17 +402,24 @@ void GameObject::volumeUpdate() {
             case 10:  // particle system (0x7E9BE0: +0xD0)
             case 18:  // effect (0x818E30: +0xF0)
             case 83:  // lens flare (0x76D370)
-                if (asBefore && (m->type() == 10 || m->type() == 18)) {  // ZD_NO_PARTICLE_VOLUMES=1: no volume, as before 2026-11-13
+                // ZD_NO_PARTICLE_VOLUMES=1: no volume, as before 2026-11-13
+                if (asBefore && (m->type() == 10 || m->type() == 18)) {
                     volume.reset();
                     volumeShared_ = nullptr;
                     return;
                 }
+
                 if (std::optional<k3d::ObjectVolume> c = m->zd_Volume()) {
                     if (!givers++) first = m.get();
                     v.add(*c);
                 }
+
                 break;
-            case 35: case 39: case 53: case 56: case 82:
+            case 35:
+            case 39:
+            case 53:
+            case 56:
+            case 82:
                 // a volume the engine doesn't build (the occluder's, the trail's...)
                 volume.reset();
                 volumeShared_ = nullptr;
@@ -388,9 +428,12 @@ void GameObject::volumeUpdate() {
                 break;  // none (0x567E10)
         }
     }
+
     volumeShared_ = givers == 1 ? first : nullptr;
-    if (v.kind == k3d::ObjectVolume::Kind::None) volume.reset();
-    else volume = v;
+    if (v.kind == k3d::ObjectVolume::Kind::None)
+        volume.reset();
+    else
+        volume = v;
 }
 
 void GameObject::zd_ModifierVolumeChanged(const Modifier& m) {
@@ -403,6 +446,7 @@ void GameObject::zd_ControlSet(u32 set, u32 clear) {
     // 0x6CD790
     control = (control & ~clear) | set;
     zd_AppliedUpdate();
+
     // 0x632D10
     zd_RenderedUpdate();
 }
@@ -421,9 +465,7 @@ zd_OBJRef* GameObject::ref() {
     return reinterpret_cast<zd_OBJRef*>(ref_);
 }
 
-GameObject* GameObject::resolve(zd_OBJRef* ref) {
-    return ref ? reinterpret_cast<ObjectRef*>(ref)->object : nullptr;
-}
+GameObject* GameObject::resolve(zd_OBJRef* ref) { return ref ? reinterpret_cast<ObjectRef*>(ref)->object : nullptr; }
 
 void GameObject::zd_MdfCopy(zd_OBJ* from, i32 type, i32 id, i32 at) {
     // 0x631CF0: a copy of the other object's modifier (0x633930: by class and ID), inserted at `at`
@@ -446,6 +488,7 @@ void GameObject::zd_MdfCopiesRemove() {
             ++i;
             continue;
         }
+
         std::unique_ptr<Modifier> m = std::move(modifiers_[i]);
         modifiers_.erase(modifiers_.begin() + i64(i));
         world_.modifiersChanged();
@@ -465,6 +508,7 @@ void GameObject::zd_Reinit() {
     // transform, 0x62F470, and the father's initialisation) isn't mirrored here
     sectors = k3d::SectorList{};
     world_.changed(*this, kInitChanges);
+
     // vt+0x1C of each modifier, then vt+0xCC (0x6E9680): the first init of a new one, the world's
     // reinit pair for an AI or event modifier initialised before (the start screen's idle movie
     // starts its cinematic over each time, 0x101A7800)

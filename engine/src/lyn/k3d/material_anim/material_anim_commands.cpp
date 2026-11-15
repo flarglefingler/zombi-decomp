@@ -59,6 +59,7 @@ void zd_MatAnimCommands::run() {
     std::vector<Message> messages = std::move(spare_);
     messages.clear();
     messages.swap(pending_);
+
     for (Message& m : messages) {
         switch (m.kind) {
             case Message::Kind::Call:
@@ -78,13 +79,15 @@ void zd_MatAnimCommands::run() {
                 break;
         }
     }
+
     messages.clear();
     spare_ = std::move(messages);
 }
 
 void zd_MatAnimCommands::forget(const void* target) {
-    pending_.erase(std::remove_if(pending_.begin(), pending_.end(), [&](const Message& m) { return m.target == target; }),
-                   pending_.end());
+    pending_.erase(
+        std::remove_if(pending_.begin(), pending_.end(), [&](const Message& m) { return m.target == target; }),
+        pending_.end());
 }
 
 }  // namespace k3d

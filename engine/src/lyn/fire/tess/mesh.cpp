@@ -39,6 +39,7 @@ std::vector<std::vector<f32>> tessellateFills(const std::vector<FillPaths>& reco
         hairlines(lists[i], out[i]);
         triangulate(lists[i], cut ? &mask : nullptr, out[i]);
     }
+
     return out;
 }
 

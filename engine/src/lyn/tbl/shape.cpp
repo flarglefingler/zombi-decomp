@@ -8,6 +8,7 @@ ShapeTable parseShapeTable(const res::Resource& resource) {
     resource.expectTag("SHP_");
     ShapeTable t;
     t.version = resource.version();
+
     // 0x73BB40: u16 m_numShapes (below version 8 a 0xC0DE there is followed by a u16 version and
     // the count), u16 m_flags (bit 0 cleared), then the shapes (0x7A6A80). Only version 9 is
     // shipped (all 126 files); the older entry forms (a u32 type, a u16 id, a rotation and
@@ -30,6 +31,7 @@ ShapeTable parseShapeTable(const res::Resource& resource) {
             for (int i = 0; i < 16; i++) e.offset.m[i] = m[i];
         }
     }
+
     if (r.remaining()) throw core::LoadError(core::format(".shp: %zu bytes left over", r.remaining()));
     return t;
 }

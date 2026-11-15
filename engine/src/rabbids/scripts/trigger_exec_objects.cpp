@@ -34,16 +34,25 @@ i32 gaoControlFlagSet(ai::Model*, const reflx::zd_MethodParams* p) {
     const i32 mode = v->i32Field("m_mode").value_or(0);
     bool apply = false, render = false;
     switch (mode) {
-        case 1: apply = render = true; break;
-        case 2: apply = true; break;
-        case 3: render = true; break;
-        default: break;
+        case 1:
+            apply = render = true;
+            break;
+        case 2:
+            apply = true;
+            break;
+        case 3:
+            render = true;
+            break;
+        default:
+            break;
     }
+
     for (zd_OBJ* o : paramObjects(*v, "m_objects")) {
         if (!o) continue;
         g_AIFunctionTable->OBJ_ControlApplySet(o, apply ? 1 : 0);
         g_AIFunctionTable->OBJ_ControlRenderSet(o, render ? 1 : 0);
     }
+
     return 1;
 }
 
@@ -55,16 +64,19 @@ i32 mdfFlagSet(const reflx::zd_MethodParams* p, bool render) {
     if (!v) return 0;
     zd_OBJ* o = paramObject(*v, "m_object");
     if (!o) return 0;
+
     // (two-byte fields: read at their width)
     const i64 type = i16(v->u32Field("m_mdfType").value_or(0));
     const i64 rank = i16(v->u32Field("m_mdfRank").value_or(0));
     zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, type, rank);
+
     if (!m) return 0;
     const i64 on = v->boolField("m_active").value_or(false) ? 1 : 0;
     if (render)
         g_AIFunctionTable->MDF_ControlRenderSet(m, on);
     else
         g_AIFunctionTable->MDF_ControlApplySet(m, on);
+
     return 1;
 }
 }  // namespace
@@ -79,6 +91,7 @@ i32 objMultipleCustomBitsSet(ai::Model*, const reflx::zd_MethodParams* p) {
     const i64 set = v->i32Field("m_bitTrue").value_or(0), clear = v->i32Field("m_bitFalse").value_or(0);
     for (zd_OBJ* o : paramObjects(*v, "m_objects"))
         if (o) g_AIFunctionTable->OBJ_CustomBitsSet(o, set, clear);
+
     return 1;
 }
 
@@ -98,13 +111,16 @@ i32 teleport(ai::Model*, const reflx::zd_MethodParams* p) {
             core::Vec3 d = at - from;
             const f32 step = g_AIFunctionTable->TIME_GetDT() * maxSpeed;
             const f32 len = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+
             if (step < len) {
                 d = d * (step / len);
                 at = from + d;
             }
         }
+
         target->zd_PosSet(&at);
     }
+
     return 1;
 }
 
@@ -121,6 +137,7 @@ i32 teleportSight(ai::Model*, const reflx::zd_MethodParams* p) {
     target->zd_PosSet(&at);
     const core::Vec3 sight = dest->zd_SightGet(), banking = dest->zd_BankingGet();
     target->zd_SightBankingSet(&sight, &banking);
+
     return 1;
 }
 
@@ -138,21 +155,25 @@ i32 teleporter(ai::Model*, const reflx::zd_MethodParams* p) {
     PlayableActor* actor = player->actor;
     const std::vector<zd_OBJ*> dests = paramObjects(*v, "m_Destinations");
     zd_OBJ* dest = dests.empty() ? nullptr : dests[0];
+
     if (!dest) return 1;  // ([I] the original reads a null destination unchecked)
     const core::Vec3 d0 = dest->zd_PosGet();
     core::Vec3 at{d0.x + 0.0f * 0.01f, d0.y + 0.0f * 0.01f, d0.z + 1.0f * 0.01f};
     const f32 maxSpeed = v->f32Field("m_MaxSpeed").value_or(0.0f);
+
     if (0.0f < maxSpeed) {
         const core::Vec3 from = actor->object->zd_PosGet();
         core::Vec3 d = at - from;
         const f32 step = g_AIFunctionTable->TIME_GetDT() * maxSpeed;
         const f32 len2 = d.x * d.x + d.y * d.y + d.z * d.z;
+
         if (step * step < len2) {
             const f32 len = std::sqrt(len2);
             const core::Vec3 n = len != 0.0f ? d * (1.0f / len) : core::Vec3{};
             at = from + n * step;
         }
     }
+
     core::Mat4 m;
     (v->boolField("m_WithOrientation").value_or(false) ? dest : actor->object)->zd_MatrixGetM44(&m);
     actor->placeAt(at, axis(m, 1), axis(m, 2), true, v->boolField("m_ZeroSpeed").value_or(false), true, true);
@@ -178,6 +199,7 @@ i32 duplicateObj(ai::Model*, const reflx::zd_MethodParams* p) {
         const core::Vec3 x = axis(m, 0), y = axis(m, 1), z = axis(m, 2), w = where->zd_PosGet();
         core::Vec3 at{x.x * off.x + y.x * off.y + z.x * off.z, x.y * off.x + y.y * off.y + z.y * off.z,
                       x.z * off.x + y.z * off.y + z.z * off.z};
+
         at = at + w;
         zd_OBJ* dup = paramObject(*v, "m_dup");
         made = dup ? g_AIFunctionTable->OBJ_DuplicatePosSet(dup, &at) : nullptr;
@@ -187,9 +209,12 @@ i32 duplicateObj(ai::Model*, const reflx::zd_MethodParams* p) {
             const bool on = v->i32Field("m_how").value_or(0) != 0;
             g_AIFunctionTable->OBJ_ControlRenderSet(made, on ? 1 : 0);
             g_AIFunctionTable->OBJ_ControlApplySet(made, on ? 1 : 0);
-            if (v->i32Field("m_hierarchyWithWhere").value_or(0) != 0) g_AIFunctionTable->OBJ_HieSetFather(made, where);  // (an int)
+
+            // (an int)
+            if (v->i32Field("m_hierarchyWithWhere").value_or(0) != 0) g_AIFunctionTable->OBJ_HieSetFather(made, where);
         }
     }
+
     return made ? 1 : 0;
 }
 
@@ -204,11 +229,12 @@ i32 playSnd(ai::Model* instance, const reflx::zd_MethodParams* p) {
         self->sounds().init(source);
         self->soundList() = zd_SoundInstanceList{{-1}, -1};
         zd_OBJ* position = stockObject(stock, 0x2c);
-        self->sounds().play(self->soundList(), i32(stockWord(stock, 0)),
-                            position ? position : source, i32(stockWord(stock, 4)),
-                            false, 0xFFFFFFFF, -1, -1, 0);
+        self->sounds().play(self->soundList(), i32(stockWord(stock, 0)), position ? position : source,
+                            i32(stockWord(stock, 4)), false, 0xFFFFFFFF, -1, -1, 0);
+
         return 0;
     }
+
     // 0x10021870 {m_objSnd, m_objPositionSnd, m_indice, m_sndbnk_id}: the instance's sound helper (+0x70)
     // on m_objSnd (0x10039B30), its list (+0x7C) untracked (0x10039B10), item m_indice of the kit of rank
     // m_sndbnk_id played following m_objPositionSnd (else m_objSnd) (0x10039F00(list, item, owner, rank,
@@ -222,8 +248,9 @@ i32 playSnd(ai::Model* instance, const reflx::zd_MethodParams* p) {
     self->soundList() = zd_SoundInstanceList{{-1}, -1};
     zd_OBJ* owner = paramObject(*v, "m_objPositionSnd");
     if (!owner) owner = snd;
-    self->sounds().play(self->soundList(), v->i32Field("m_indice").value_or(0), owner, v->i32Field("m_sndbnk_id").value_or(0),
-                        false, 0xFFFFFFFF, -1, -1, 0);
+    self->sounds().play(self->soundList(), v->i32Field("m_indice").value_or(0), owner,
+                        v->i32Field("m_sndbnk_id").value_or(0), false, 0xFFFFFFFF, -1, -1, 0);
+
     return 0;
 }
 
@@ -242,10 +269,13 @@ i32 startFade(ai::Model*, const reflx::zd_MethodParams* p) {
     } else {
         return 0;
     }
+
     zd_FlowEvent e{zd_FlowEvent::kNote};
-    std::snprintf(e.text, sizeof(e.text), "fade way %d duration %.2f colour %d sound %d", f.way, f.duration, f.color, f.smx);
+    std::snprintf(e.text, sizeof(e.text), "fade way %d duration %.2f colour %d sound %d", f.way, f.duration, f.color,
+                  f.smx);
     zd_FlowLogAdd(e);
     if (SFXManager* sfx = SFXManager::instance()) sfx->fade(f);
+
     return 1;
 }
 

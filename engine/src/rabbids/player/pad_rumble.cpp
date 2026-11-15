@@ -12,11 +12,13 @@ PadRumbleDescriptor PadRumbleDescriptor::read(const reflx::View& owner, const ch
     const reflx::View v = owner.structField(field);
     Tuning t(v, field);
     PadRumbleDescriptor d;
+
     d.priority = t.i("m_Priority");
     d.mode = t.i("m_Mode");
     d.curve = curveGet(t.key("m_Curve"));
     d.force = t.f("m_Force");
     d.duration = t.f("m_Duration");
+
     return d;
 }
 
@@ -34,6 +36,7 @@ void PadRumble::queue(const PadRumbleDescriptor& descriptor) {
         if (!d.curve) return;
         d.duration = g_AIFunctionTable->MTH_FloatCurveMaxXGet(d.curve);
     }
+
     instance().events_.push_back({d, 0.0f});
 }
 
@@ -57,6 +60,7 @@ void PadRumble::send(const Event& e) {
 void PadRumble::update(f32 dt) {
     // 0x102BE720: (nothing while +0x44 is set: [I] clear) the pick, the time, the expiry
     PadRumble& m = instance();
+
     // 0x102BE600: without a current descriptor the last one queued; with one, the last one queued
     // whose priority is above the current's, or the last one when the current has run its time (never
     // here: the expiry below removes those in the same update); none: nothing sent. Mode 1 is sent
@@ -71,6 +75,7 @@ void PadRumble::update(f32 dt) {
                 chosen = i;
         }
     }
+
     if (chosen != -1) {
         const Event& e = m.events_[size_t(chosen)];
         if (e.descriptor.mode == 1) {
@@ -83,11 +88,14 @@ void PadRumble::update(f32 dt) {
             send(e);
         }
     }
+
     // 0x102BE750: each one's time + dt; a mode-0 one's force (+0x10) its curve at that time (0x10011490)
     for (Event& e : m.events_) {
         e.elapsed = e.elapsed + dt;
-        if (e.descriptor.mode == 0) e.descriptor.force = g_AIFunctionTable->MTH_FloatCurve(e.descriptor.curve, e.elapsed);
+        if (e.descriptor.mode == 0)
+            e.descriptor.force = g_AIFunctionTable->MTH_FloatCurve(e.descriptor.curve, e.elapsed);
     }
+
     // 0x102BE330: from the last, each one whose time has run (+0x14 <= +0x18) removed, the current
     // index lowered by one when it was at or after it: an ended current one leaves the one queued
     // before it as the current one (without sending it), or none

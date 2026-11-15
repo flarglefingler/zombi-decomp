@@ -54,6 +54,7 @@ bool BunnyActor::explosiveTrigger(zd_Paf& paf) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         if (zd_OBJ* o = ai.SCR_ObjRefResolve(paf.f50)) ai.OBJ_DestroyRequest(o);
     }
+
     explode();  // 0x10096150
     paf.type = 0x80000;
     return true;
@@ -64,10 +65,12 @@ void BunnyActor::explode() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* zone = explosiveZone_ ? ai.SCR_ObjRefResolve(explosiveZone_) : nullptr;
     if (!zone || exploded_) return;
+
     // (the puppet's CharacterVFX's stuck projectiles destroyed, 0x102697F0: [I] its list is
     // empty, no weapon sticks here)
     const core::Vec3 p = object->zd_PosGet();  // vt+0x18
     zone->zd_PosSet(&p);                       // vt+0x1C
+
     // Its AI (OBJ_MDFGet 0x45, ai::EngineInterface vt+0x2C), an Effect_Explosion: applied (vt+0x58:
     // the offset (0, 0, 1), an empty record (0x1003B670), deleting its projectile, no owner, weapon
     // type −1, no projectile, 0, 1) and started (vt+0x7C)
@@ -75,6 +78,7 @@ void BunnyActor::explode() {
         fx->apply({0.0f, 0.0f, 1.0f}, zd_WeaponPafRecord{}, true, nullptr, -1, nullptr, 0, true);
         fx->start();
     }
+
     exploded_ = true;  // +0xD27
 }
 

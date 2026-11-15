@@ -33,6 +33,7 @@ void ScannerPickable::markAdd(i32 kind, zd_OBJ* marked, zd_OBJ* target, i32 floo
         m.time = 99.0f;
         flagE6_ = false;
     }
+
     gm->markerAdd(m);
 }
 
@@ -60,24 +61,40 @@ void ScannerPickable::mark(zd_OBJ* marked, i32 contents, zd_OBJ* target, i32 flo
                     const Puppet* puppet = instanceOf<Puppet>(marked);
                     const BunnyActor* actor = puppet ? dynamic_cast<const BunnyActor*>(puppet->entity()) : nullptr;
                     kind = actor && actor->playerZombie() ? 6 : (contents < 1 ? 7 : 5);
+
                     break;
                 }
-                case kLoot: kind = 0xE; break;
-                case kCctvHub: kind = 8; break;
-                case kCctvHubAnalysed: kind = 0xA; break;
+                case kLoot:
+                    kind = 0xE;
+                    break;
+                case kCctvHub:
+                    kind = 8;
+                    break;
+                case kCctvHubAnalysed:
+                    kind = 0xA;
+                    break;
                 case 0x4B:
-                case 0x4D: kind = 0x12; break;
-                case 0x4C: kind = 0x13; break;
-                case 0x4E: kind = 0x18; break;
+                case 0x4D:
+                    kind = 0x12;
+
+                    break;
+                case 0x4C:
+                    kind = 0x13;
+                    break;
+                case 0x4E:
+                    kind = 0x18;
+                    break;
                 default:
                     kind = APPAim::containerType(t) ? 4                         // 0x101DA4B0
                            : APPAim::itemType(t)    ? 0xC                       // 0x101DA530
                            : t == kDestructible     ? 0x19
                                                     : 0xD;
+
                     break;
             }
         }
     }
+
     markAdd(kind, marked, target, floor, targetFloor);  // 0x101DF010
 }
 

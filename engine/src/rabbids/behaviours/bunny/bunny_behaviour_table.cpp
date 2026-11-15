@@ -36,10 +36,12 @@ template <typename T>
 std::unique_ptr<zd_Behaviour> make() {
     return std::make_unique<T>();
 }
+
 template <i32 Id>
 std::unique_ptr<zd_Behaviour> prepare() {
     return std::make_unique<zd_BehaviourPrepareAttack>(Id);
 }
+
 template <i32 Id>
 std::unique_ptr<zd_Behaviour> generic() {
     return std::make_unique<zd_BehaviourGenericAction>(Id);
@@ -49,6 +51,7 @@ std::unique_ptr<zd_Behaviour> generic() {
 const zd_BehaviourTable& zd_BunnyBehaviourTable() {
     static const zd_BehaviourTable t = [] {
         zd_BehaviourTable table(0x60);
+
         // 0x1025D380(id, factory, prio, channels, blocked), in 0x10090620's order
         table.add(0x00, &generic<0x00>, 2, 0xB7, 0xB7);  // the idle, the waits (0x10090ED0)
         table.add(0x14, &generic<0x14>, 2, 0x15, 0x10);  // the detection reactions (0x10090F90)
@@ -71,6 +74,7 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         table.add(0x04, nullptr, 2, 0x03, 0x03);
         table.add(0x05, nullptr, 3, 0x08, 0x08);
         table.add(0x23, &make<zd_BehaviourScriptedMove>, 3, 0x03, 0x02);  // a scripted phase's move
+
         table.add(0x11, &make<zd_BehaviourPathMove>, 2, 0x03, 0x02);      // the path move
         table.add(0x17, &make<zd_BehaviourMoveAndPlay>, 2, 0x13, 0x12);   // a move, then a generic action
         table.add(0x1D, &make<zd_BehaviourChase>, 3, 0x0B, 0x0B);         // the chase
@@ -92,8 +96,10 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         table.add(0x55, &make<zd_BehaviourSpit>, 4, 0x00, 0xB7);  // the spitter's spit (0x100911D0)
         table.add(0x59, &make<zd_BehaviourFinishHimFreeze>, 5, 0x12, 0x12);  // the finishing blow's freeze (0x100910F0)
         table.add(0x5D, nullptr, 4, 0x00, 0xB7);
+
         return table;
     }();
+
     return t;
 }
 

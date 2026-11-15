@@ -23,6 +23,7 @@ i32 zd_Player::seenSlot(i32 item) {
     if (100 < item) s -= 0xF;
     if (0x50 < item) s -= 0x3A;
     if (0 < item) s -= 1;
+
     return s;
 }
 
@@ -35,6 +36,7 @@ void zd_Player::itemSeen(i32 item, bool notice) {
             const bool first = !seenItems[slot].seen;
             seenItems[slot].seen = true;
             seenItems[slot].item = item;
+
             // The first time with the notice, outside multiplayer (GF+0x84 bit 6): the players list's line
             // for the item (0x102DC330), which the dialogue manager plays
             if (first && notice) {
@@ -44,6 +46,7 @@ void zd_Player::itemSeen(i32 item, bool notice) {
                     if (PlayerManager* manager = PlayerManager::instance()) manager->itemDiscoveryPlay(item);
             }
         }
+
         // A weapon (1..0x16): its ammunition seen too, without the notice
         if (u32(item - 1) > 0x15) return;
         const i32 ammo = Inventory::ammunitionTypeOf(item);  // 0x10053670
@@ -78,11 +81,13 @@ void zd_Player::weaponProgressionRestore(const std::vector<zd_WeaponState>& stat
                     seenItems[slot].item = t;
                 }
             }
+
             if (u32(t - 1) < 0x16) {
                 const i32 ammo = Inventory::ammunitionTypeOf(t);  // 0x10053670
                 if (ammo != -1 && ammo != t) itemSeen(ammo, false);  // 0x10199D90
             }
         }
+
         if (0 < w.type && w.type < 0x17)
             for (const auto& perk : w.perks)
                 if (perk.second) perkSet(w.type, u32(perk.first));  // 0x10199E40
@@ -100,6 +105,7 @@ std::vector<zd_Player::zd_WeaponState> zd_Player::weaponProgressionCapture() con
             for (u32 u = 0; u < 6; u++) w.perks.push_back({i32(u), perkIs(e.item, u)});
         out.push_back(std::move(w));
     }
+
     return out;
 }
 

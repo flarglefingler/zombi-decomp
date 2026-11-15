@@ -12,6 +12,7 @@ reflx::Node* field(reflx::Node& value, const char* name) {
     for (auto& child : value.children) {
         if (child.hash == hash) return &child;
     }
+
     return nullptr;
 }
 
@@ -26,6 +27,7 @@ bool migrateLegacyKeyType(reflx::Node& value) {
         value.type = 0x27;
         changed = true;
     }
+
     for (auto& child : value.children) changed = migrateLegacyKeyType(child) || changed;
     return changed;
 }
@@ -48,16 +50,20 @@ void migrateNativeRecord(reflx::Node& value) {
             }
         }
     }
+
     // Older native ProfileInfo accidentally embedded Score instead of the u32
     // registered by 0x101C7450. Its currentScore is the value 0x101BF100 writes.
     if (value.hash == reflx::hashName("rabbids_save::ProfileInfo")) {
         if (auto* score = field(value, "score"); score && score->isStruct() && !score->children.empty()) {
-            if (auto* number = field(score->children.front(), "currentScore")) score->value = number->value;
-            else score->value.assign(4, 0);
+            if (auto* number = field(score->children.front(), "currentScore"))
+                score->value = number->value;
+            else
+                score->value.assign(4, 0);
             score->type = 6;
             score->children.clear();
         }
     }
+
     for (auto& child : value.children) migrateNativeRecord(child);
 }
 
@@ -67,6 +73,7 @@ reflx::Node zd_RecordRead(const std::vector<u8>& stream, const char* className) 
     auto& service = *rabbids::g_reflx_IdentifiableServicesInterface;
     const u32 classHash = reflx::hashName(className);
     reflx::Node source = reflx::decodeNode(stream);
+
     if (source.hash != classHash) throw core::LoadError("save: unexpected record class");
 
     reflx::Node result = service.zd_Construct(classHash);
@@ -79,6 +86,7 @@ reflx::Node zd_RecordRead(const std::vector<u8>& stream, const char* className) 
     } else {
         service.zd_Read(stream, result, 0xFF);
     }
+
     return result;
 }
 

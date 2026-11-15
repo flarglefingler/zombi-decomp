@@ -38,12 +38,14 @@ zd_HudElement* zd_Hud::gamerTagAdd(i32 id, const std::string& name, i32 score, b
         const char* args[4] = {tag.c_str(), name.c_str(), line.c_str(), valid.c_str()};
         g_FIRe_FIRe_Interface->zd_EventCall(firePlayer_, "gamerTagAdderEvent", 4, args);  // vt+0xC
     }
+
     GamerTag entry;
     entry.element = std::make_unique<zd_HudElement>(tag, firePlayer_);  // 0x101252B0
     entry.id = id;
     entry.zombie = zombie;
     zd_HudElement* made = entry.element.get();
     tags_.push_back(std::move(entry));  // 0x10131790
+
     return made;
 }
 
@@ -54,6 +56,7 @@ void zd_Hud::gamerTagRemove(i32 id, bool partsDelete) {
         const char* args[1] = {tag.c_str()};
         g_FIRe_FIRe_Interface->zd_EventCall(firePlayer_, "gamerTagRemoverEvent", 1, args);  // vt+0xC
     }
+
     for (size_t i = 0; i < tags_.size(); i++) {
         GamerTag& entry = tags_[i];
         if (entry.id != id || !entry.element) continue;
@@ -62,10 +65,12 @@ void zd_Hud::gamerTagRemove(i32 id, bool partsDelete) {
             tags_.erase(tags_.begin() + i);  // 0x10131290
             return;
         }
+
         // The zombie, if its reference still resolves, no longer holds the element (+0xEB4)
         if (entry.zombie && g_AIFunctionTable)
             if (zd_OBJ* object = g_AIFunctionTable->SCR_ObjRefResolve(entry.zombie))
                 if (BunnyActor* actor = instanceOf<BunnyActor>(object)) actor->gamerTagForget();  // 0x10049490
+
         return;
     }
 }

@@ -14,7 +14,7 @@ namespace rabbids {
 namespace {
 // DAT_1035A15C: the three pins' angle ranges, also used by the PC draw.
 constexpr f32 ranges[] = {0.4886921942f, 1.0471975803f, 1.5707963705f};
-}
+}  // namespace
 
 AppDoorPicking::AppDoorPicking(const reflx::View& values) : DRCApplication(values) {
     backgroundKey_ = values.keyField("m_background").value_or(0);
@@ -24,13 +24,12 @@ AppDoorPicking::AppDoorPicking(const reflx::View& values) : DRCApplication(value
         std::vector<Sequence> sequences;
         for (size_t s = 0; s < tpl.arraySize("m_sequences"); ++s) {
             const reflx::View v = tpl.element("m_sequences", s);
-            sequences.push_back({v.f32Field("m_resultAmplitude").value_or(0),
-                                 v.f32Field("m_resultMaximumSpeed").value_or(0),
-                                 v.f32Field("m_feedbackStrength").value_or(0),
-                                 v.f32Field("m_fixedGoalValue").value_or(0),
-                                 v.i32Field("m_feedbackType").value_or(0),
-                                 v.boolField("m_isFixedGoal").value_or(false)});
+            sequences.push_back(
+                {v.f32Field("m_resultAmplitude").value_or(0), v.f32Field("m_resultMaximumSpeed").value_or(0),
+                 v.f32Field("m_feedbackStrength").value_or(0), v.f32Field("m_fixedGoalValue").value_or(0),
+                 v.i32Field("m_feedbackType").value_or(0), v.boolField("m_isFixedGoal").value_or(false)});
         }
+
         templates_.push_back(std::move(sequences));
     }
 }
@@ -47,10 +46,12 @@ void AppDoorPicking::display(bool on) {
         const char* args[] = {on ? "1" : "0", "10", "", "10", "", "10", "", "10", ""};
         fire->zd_EventCall(1, "displayLockPickEvent", on ? 9 : 1, args);
     }
+
     if (on) {
         iconSet(1, 30);
         iconSet(3, 1);
     }
+
     iconsShow(on);
 }
 
@@ -58,6 +59,7 @@ bool AppDoorPicking::ready() {
     if (!DRCApplication::ready()) return false;
     if (fieldC0_ < 0 || size_t(fieldC0_) >= templates_.size()) return false;
     const auto& sequences = templates_[size_t(fieldC0_)];
+
     // [I] T277: reject malformed templates rather than overrun the PC's nine-argument stack.
     if (sequences.empty() || sequences.size() > 3) return false;
     success_ = false;
@@ -73,8 +75,10 @@ bool AppDoorPicking::ready() {
             for (const Goal& prior : goals_)
                 if (prior.centre - 0.25f < goal) goal += 0.5f;
         }
+
         goals_.push_back({goal, goal - s.amplitude, goal + s.amplitude});
     }
+
     pin_ = 0;
     holdTime_ = 0;
     display(true);
@@ -86,6 +90,7 @@ bool AppDoorPicking::ready() {
         savedPlayers_ = flow->firePlayers();
         if (!displayReticule_) flow->firePlayersSet(0xA7);
     }
+
     return true;
 }
 
@@ -109,6 +114,7 @@ void AppDoorPicking::activeSet(bool on) {
             manager_->callElementsShow(true, true);
         }
     }
+
     if (zd_OBJ* background = g_ai_EngineInterface->zd_LevelObjectGet(backgroundKey_))
         g_AIFunctionTable->OBJ_ControlRenderSet(background, !on);
     if (on && displayReticule_) {
@@ -117,19 +123,19 @@ void AppDoorPicking::activeSet(bool on) {
             hud->drcPart()->element(5)->visibleSet(true);
         }
     }
+
     if (!on) {
         restoreDisplay();
         display(false);
     }
+
     soundListStop(feedbackSound_);
     feedbackPlaying_ = false;
     flags_ &= ~2u;
     shake_ = 0;
 }
 
-void AppDoorPicking::sound(i32 item) {
-    sounds_.playItem(item, false, object, 0, false, i64(0xFFFFFFFFu));
-}
+void AppDoorPicking::sound(i32 item) { sounds_.playItem(item, false, object, 0, false, i64(0xFFFFFFFFu)); }
 
 void AppDoorPicking::closingPhase(f32) {
     status_ = 2;
@@ -143,11 +149,16 @@ void AppDoorPicking::closingPhase(f32) {
 }
 
 void AppDoorPicking::zd_Update(f32 dt) {
-    if (!on_) { status_ = 0; return; }
+    if (!on_) {
+        status_ = 0;
+        return;
+    }
+
     if (!(flags_ & 2)) {
         if (!ready()) return;
         flags_ |= 2;
     }
+
     displayUpdate();
     inputUpdate(dt);
     if (!done()) pinUpdate(dt);

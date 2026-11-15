@@ -21,6 +21,7 @@ void PlayableActor::weaponsReset() {
     weaponDisabled_ = 0;         // +0xDE8: the reasons the weapon can't be used
     reloadAimLock_ = false;      // +0xDEC
     frontKick_ = nullptr;        // +0xE18 (the boots; 0x100E2BD0 makes them again)
+
     // +0xE1C = -1 (the boots' slot in the inventory, written by 0x100E2BD0 and the constructor)
     kickOut_ = false;            // +0xE20
     emptyClip_ = false;          // +0xDEF
@@ -31,16 +32,26 @@ void PlayableActor::weaponsReset() {
 u8 PlayableActor::serializerMask(u32 kind) {
     // 0x1009FB80 (its low byte is the mask: the other bytes of the dword it returns are the kind's own)
     switch (kind) {
-        case 0: return 0x00;
-        case 1: return 0x01;
-        case 2: return 0x03;
-        case 3: return 0x07;
-        case 4: return 0x0F;
-        case 5: return 0x1F;
-        case 6: return 0x3F;
-        case 7: return 0x7F;
-        case 8: return 0xFE;
-        default: return 0xFF;
+        case 0:
+            return 0x00;
+        case 1:
+            return 0x01;
+        case 2:
+            return 0x03;
+        case 3:
+            return 0x07;
+        case 4:
+            return 0x0F;
+        case 5:
+            return 0x1F;
+        case 6:
+            return 0x3F;
+        case 7:
+            return 0x7F;
+        case 8:
+            return 0xFE;
+        default:
+            return 0xFF;
     }
 }
 
@@ -77,6 +88,7 @@ void PlayableActor::zd_Reset() {
     // +0xC0C: the camera shakes' list emptied
     shakes_.clear();
     landingMaterial_ = -1;  // +0xC5C
+
     // The heartbeat's list stopped with a puppet (0x1025C080), its item forgotten
     if (puppet_) soundListStop(heartbeat_);
     heartbeat_.item = -1;  // +0xD3C
@@ -88,6 +100,7 @@ void PlayableActor::zd_Reset() {
     spitScreenFx_ = nullptr;    // +0xF74
     grabber_ = nullptr;         // +0xE50
     puncher_ = nullptr;         // +0xE54
+
     // +0xE4E (a byte, 1) and +0xE4F: the DLL's constructor sets the word the same; nothing reads +0xE4E
     held_ = false;              // +0xE4F
     grabLevel_ = 0;             // +0xE5C
@@ -113,6 +126,7 @@ void PlayableActor::zd_Reset() {
     overrideMatrix_ = false;                    // +0xECE
     blinkMode_ = cinematicMode_ = jammerMode_ = -1;  // +0xEB0, +0xEB4, +0xEB8
     savedMatrix_ = core::Mat4::identity();      // +0xED0
+
     // The ammunition gauge
     ammoRatio_ = -1.0f;   // +0xE00
     ammoLow_ = false;     // +0xE08
@@ -132,8 +146,10 @@ void PlayableActor::zd_Reset() {
     breath_.item = -1;          // +0xC48
     staminaRumbleQueued_ = false;  // +0xC51
     refillDelay_ = 0;           // +0xC54
+
     // +0xC58 = 1 (the stamina 0x100E09F0 left: written there, read nowhere here)
     aiming_ = false;            // +0xCAD
+
     // +0xDED: a byte cleared (no reader in the DLL's player code)
     if (puppet_) soundListStop(anxiousSounds_);
     anxiousSounds_.item = -1;   // +0xCC0
@@ -150,6 +166,7 @@ void PlayableActor::zd_Reset() {
     ladderLook_ = {};  // +0xC80
     interactionFrame_ = core::Mat4::identity();  // +0xBC8
     interactionFrameFrames_ = 0;                 // +0xC08
+
     // +0xE2C..+0xE38: the versus scoreboard's four counters (0x100E1160), not kept
     currentTemplate_ = nullptr;  // +0xE40
     zd_currentTemplateLife_.reset();

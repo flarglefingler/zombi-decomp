@@ -30,8 +30,10 @@ struct Coverage {
     NumberCensus formats;     // ToString of a number that isn't an int
     NumberCensus parses;      // ToNumber / parseFloat of a decimal string
     std::map<std::string, u64> natives;  // by path from _global: "Math.min", "String.prototype.substr"
+
     // each native's call shapes by path (callSignature): which kinds of `this` and arguments the scripts gave it
     std::map<std::string, std::map<std::string, u64>> signatures;
+
     // other events the scripts' runs raised (the display list's placements that FIRe treats in its own way)
     std::map<std::string, u64> events;
     u64 runtimes = 0;

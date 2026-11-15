@@ -22,30 +22,46 @@ i32 truncated(f32 v) { return i32(v); }
 
 // 0x1021E990: the carousel's names by the table's index (English, in the DLL)
 const char* carouselName(i32 index) {
-    static const char* const kNames[13] = {"LgA1 Pistol",           "P226 Pistol",           "Magnum Pistol",
-                                           "Double-Barrled Shotgun", "Model 870 Shotgun",     "My Tactical Shotgun",
-                                           "Model 4 MK1 Carbine",    "Model 770 Carbine",     "Hunting Crossbow",
-                                           "MP5 SD Sub-Machine Gun", "UMP45 Sub-Machine Gun", "AK-47 Assualt Rifle",
+    static const char* const kNames[13] = {"LgA1 Pistol",           "P226 Pistol",
+                                           "Magnum Pistol",         "Double-Barrled Shotgun",
+                                           "Model 870 Shotgun",     "My Tactical Shotgun",
+                                           "Model 4 MK1 Carbine",   "Model 770 Carbine",
+                                           "Hunting Crossbow",      "MP5 SD Sub-Machine Gun",
+                                           "UMP45 Sub-Machine Gun", "AK-47 Assualt Rifle",
                                            "SA80a2 Assualt Rifle"};
+
     return 0 <= index && index < 13 ? kNames[index] : "";
 }
 
 // 0x1021EBC0: a weapon type's entry of the carousel's table (its icon)
 i32 carouselIndex(i32 type) {
     switch (type) {
-        case 2: return 4;
-        case 4: return 8;
-        case 0xB: return 10;
-        case 0xC: return 9;
-        case 0xD: return 2;
-        case 0xE: return 1;
-        case 0xF: return 3;
-        case 0x10: return 5;
-        case 0x11: return 6;
-        case 0x12: return 7;
-        case 0x13: return 0xB;
-        case 0x14: return 0xC;
-        default: return 0;
+        case 2:
+            return 4;
+        case 4:
+            return 8;
+        case 0xB:
+            return 10;
+        case 0xC:
+            return 9;
+        case 0xD:
+            return 2;
+        case 0xE:
+            return 1;
+        case 0xF:
+            return 3;
+        case 0x10:
+            return 5;
+        case 0x11:
+            return 6;
+        case 0x12:
+            return 7;
+        case 0x13:
+            return 0xB;
+        case 0x14:
+            return 0xC;
+        default:
+            return 0;
     }
 }
 
@@ -77,6 +93,7 @@ i32 APPWorkbench::carouselRight(i32 steps) {
     const i32 v = (i + carousel_ + 1) % n;
     carousel_ = v;
     if (same) asked_ = v;
+
     return i;
 }
 
@@ -91,6 +108,7 @@ void APPWorkbench::carouselLeft(i32 steps) {
         if (--steps < 1) break;
         if (n <= ++k) return;
     }
+
     carousel_ = v;
     if (asked_ == c) asked_ = v;
 }
@@ -101,6 +119,7 @@ std::string APPWorkbench::carouselTitle(i32 i) const {
     // (known-bugs.md #210)
     if (i < 0 || i >= 13) return " - ";
     const Icon& c = icons_[size_t(i)];
+
     return zd_FormatW(0x104, 0x103, "%d - %s", c.number, carouselName(c.index));
 }
 
@@ -116,6 +135,7 @@ void APPWorkbench::carouselIconsSend(const std::array<i32, 7>& weapons, const st
         const i32 w = weapons[u < 7 ? u : 6];
         const i32 type = 0 <= w && size_t(w) < n ? weapons_[size_t(w)].type : -1;
         const std::string& icon = icons_[size_t(carouselIndex(type))].text;
+
         if (u == 7)
             texts[u] = title;
         else if (n < 2)
@@ -123,6 +143,7 @@ void APPWorkbench::carouselIconsSend(const std::array<i32, 7>& weapons, const st
         else
             texts[u] = icon;
     }
+
     const char* argv[8];
     for (size_t i = 0; i < 8; i++) argv[i] = texts[i].c_str();
     fire->zd_EventCall(kPlayer, "CarouselSetIconEvent", 8, argv);
@@ -138,6 +159,7 @@ void APPWorkbench::carouselStart() {
     auto back = [n](i32 v) { return v < 0 ? v + n : v; };
     auto ahead = [n](i32 v) { return i32(u32(v + 1) % u32(n)); };
     const i32 c = carousel_;
+
     if (switching_ == 1 || switching_ == 2) {
         const i32 p1 = back(c - 1), p2 = back(p1 - 1), p3 = back(p2 - 1), p4 = back(p3 - 1);
         const i32 n1 = ahead(c), n2 = ahead(n1);
@@ -151,6 +173,7 @@ void APPWorkbench::carouselStart() {
         carouselIconsSend(neighbours_, title);
         slide_ = 0;
     }
+
     switchSkip_ = true;
     sliding_ = true;
 }
@@ -164,11 +187,13 @@ void APPWorkbench::carouselUpdate() {
         fire->movieElementSetPosXY(kPlayer, carouselEl_, 854.0f * 0.5f, 0.0f);  // vt+0x64
         if (carouselFrame_ != -1) fire->movieElementGotoFrame(kPlayer, carouselEl_, carouselFrame_, false);
     }
+
     carouselFrame_ = -1;
     if (switching_ != 0) {
         carouselSwitch();  // 0x10220D50
         return;
     }
+
     if (slideDone_) slide_ = 0;
     slideDone_ = false;
     if (sliding_) {
@@ -187,6 +212,7 @@ void APPWorkbench::carouselUpdate() {
             slide_ = ai.MTH_FloatBlend(slide_, 0.0f, dt * 20.0f);
             done = slide_ < 0.01f;
         }
+
         if (done) {
             field2DE_ = false;
             sliding_ = false;
@@ -199,9 +225,11 @@ void APPWorkbench::carouselUpdate() {
                 carouselRight(1);
                 movedRight_ = true;
             }
+
             slideDone_ = true;
         }
     }
+
     // The strip's frame (slide × 50 + 51, toward zero) and the title of the weapon it's nearest
     const i32 n = i32(weapons_.size());
     if (n == 0) return;  // (never: the on with no weapon asks the close, and the update stops)
@@ -215,12 +243,14 @@ void APPWorkbench::carouselUpdate() {
     } else {
         titled = carousel_;
     }
+
     iconsSend_ = true;
     if (fire) fire->movieElementGotoFrame(kPlayer, carouselEl_, frame, false);  // vt+0x84
     if (iconsSend_) {
         auto back = [n](i32 v) { return v < 0 ? v + n : v; };
         const i32 p1 = back(carousel_ - 1), p2 = back(p1 - 1), p3 = back(p2 - 1);
         const i32 n1 = i32(u32(carousel_ + 1) % u32(n)), n2 = i32(u32(n1 + 1) % u32(n)), n3 = i32(u32(n2 + 1) % u32(n));
+
         carouselIconsSend({p3, p2, p1, carousel_, n1, n2, n3}, carouselTitle(titled));
         iconsSend_ = false;
     }
@@ -236,6 +266,7 @@ void APPWorkbench::carouselSwitch() {
         switchSkip_ = false;
         return;
     }
+
     const bool two = switching_ == 2 || switching_ == -2;
     slide_ = ai.MTH_FloatBlend(slide_, 1.1f, ai.TIME_GetDT() * (two ? 2.5f : 5.0f));
     slide_ = ai.MTH_FloatMax(slide_, 0.0f);
@@ -245,6 +276,7 @@ void APPWorkbench::carouselSwitch() {
             carouselIconsSend(neighbours_, carouselTitle(neighbours_[size_t(neighbour)]));
             switchSkip_ = true;
         };
+
         switch (switching_) {
             case -2:
                 frame = truncated(101.0f - slide_ * 100.0f);
@@ -252,10 +284,12 @@ void APPWorkbench::carouselSwitch() {
                     title(3);  // (+0x300)
                     titleFar_ = false;
                 }
+
                 if (frame <= 0x1A && titleNext_) {
                     title(4);  // (+0x304)
                     titleNext_ = false;
                 }
+
                 break;
             case -1:
                 frame = truncated(101.0f - slide_ * 50.0f);
@@ -263,6 +297,7 @@ void APPWorkbench::carouselSwitch() {
                     title(3);
                     titleNext_ = false;
                 }
+
                 break;
             case 1:
                 frame = truncated(slide_ * 50.0f + 1.0f);
@@ -270,6 +305,7 @@ void APPWorkbench::carouselSwitch() {
                     title(3);
                     titleNext_ = false;
                 }
+
                 break;
             case 2:
                 frame = truncated(slide_ * 100.0f + 1.0f);
@@ -277,30 +313,46 @@ void APPWorkbench::carouselSwitch() {
                     title(3);
                     titleNext_ = false;  // (as the DLL: the far one's test, the next one's flag)
                 }
+
                 if (0x4C <= frame && titleFar_) {
                     title(2);  // (+0x2FC)
                     titleFar_ = false;
                 }
+
                 break;
-            default: break;
+            default:
+                break;
         }
+
         if (fire) fire->movieElementGotoFrame(kPlayer, carouselEl_, frame, false);
         return;
     }
+
     slide_ = ai.MTH_FloatMin(slide_, 1.0f);
     switch (switching_) {
-        case -2: carouselRight(2); break;
-        case -1: carouselRight(1); break;
-        case 1: carouselLeft(1); break;
-        case 2: carouselLeft(2); break;
-        default: break;
+        case -2:
+            carouselRight(2);
+            break;
+        case -1:
+            carouselRight(1);
+            break;
+        case 1:
+            carouselLeft(1);
+            break;
+        case 2:
+            carouselLeft(2);
+            break;
+        default:
+            break;
     }
+
     switching_ = 0;
     slide_ = 0;
     const i32 n = i32(weapons_.size());
     auto back = [n](i32 v) { return v < 0 ? v + n : v; };
     const i32 p1 = back(carousel_ - 1), p2 = back(p1 - 1), p3 = back(p2 - 1);
     const i32 n1 = i32(u32(carousel_ + 1) % u32(n)), n2 = i32(u32(n1 + 1) % u32(n)), n3 = i32(u32(n2 + 1) % u32(n));
+
     carouselIconsSend({p3, p2, p1, carousel_, n1, n2, n3}, carouselTitle(carousel_));
     carouselFrame_ = 0x33;
 }
@@ -323,11 +375,13 @@ void APPWorkbench::carouselInput(f32 dt) {
         } else {
             return;
         }
+
         notice(0x11);  // 0x101CF150
         carouselStart();
         titleNext_ = true;
         return;
     }
+
     // A tap released on the strip's zone (+0x2D4) and pressed in it (0x101D3560, 0x10196CC0), no
     // slide: by its x on the GamePad's screen (0x10196D20) 0.54..0.62 one on, 0.62..0.7 two,
     // 0.38..0.46 one back, 0.3..0.38 two. (The press's distance, MTH_VecDistance, is read and not used)
@@ -350,12 +404,14 @@ void APPWorkbench::carouselInput(f32 dt) {
             switching_ = 2;
             titleFar_ = true;
         }
+
         if (switching_ != 0) {
             notice(0x11);
             carouselStart();
             titleNext_ = true;
         }
     }
+
     field2DE_ = false;
 }
 

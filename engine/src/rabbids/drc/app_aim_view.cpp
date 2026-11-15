@@ -47,18 +47,21 @@ void APPAim::viewUpdate(f32 dt) {
     const PlayableActor* a = player_->actor;
     const core::Vec2 look = a ? a->controller().look() : core::Vec2{};
     f32 coef = 1.0f;  // (the binoculars', mode 2: the look unscaled)
+
     if (currentType_ == 1)
         coef = zoomAtMin_ ? padCoefZoom2_ : padCoefZoom4_;
     else if (currentType_ == 3)
         coef = padCoefScanner_;
     const f32 dYaw = coef * (look.x * -1.0f);
     const f32 dPitch = coef * look.y;
+
     // The base at the player's position with its offset
     const core::Vec3 pos = a && a->object ? a->object->zd_PosGet() : core::Vec3{};
     viewBase_.m[12] = pos.x + viewOffset_.x;
     viewBase_.m[13] = pos.y + viewOffset_.y;
     viewBase_.m[14] = pos.z + viewOffset_.z;
     core::Mat4 m = viewBase_;
+
     // The yaw, the scanner's unlimited, else within m_MaxHorizontalAngle (+0x138); the pitch within
     // m_MaxVerticalAngle (+0x134). The base turns by this frame's angles before their limits; the
     // limited ones are kept
@@ -76,6 +79,7 @@ void APPAim::viewUpdate(f32 dt) {
     else
         viewPitch_ = (pitch < 0.0f ? -1.0f : 1.0f) * pitchLimit;
     viewTurnPitch(m, pitch);
+
     recoilKick(dt, m);  // 0x101DCDE0
     if (currentType_ == 3) {
         // The scanner's at the actor's puppet's head (vt+0x94(0)'s vt+0xF0; without one the base's
@@ -92,6 +96,7 @@ void APPAim::viewUpdate(f32 dt) {
         const f32 min = std::ldexp(1.0f, -zoomMin_), max = std::ldexp(1.0f, -zoomMax_);
         const f32 fraction = min != max ? (min - zoom_) / (min - max) : 0.0f;
         const f32 offset = modelOffsetMin_ + (modelOffsetMax_ - modelOffsetMin_) * fraction;
+
         s.m[12] = offset * m.m[4] + m.m[12];
         s.m[13] = m.m[13] + m.m[5] * offset;
         s.m[14] = m.m[14] + m.m[6] * offset;
@@ -99,6 +104,7 @@ void APPAim::viewUpdate(f32 dt) {
         g_AIFunctionTable->OBJ_ControlRenderSet(ironSight_, 1);
         g_AIFunctionTable->OBJ_SetViewportVisibility(ironSight_, 1, 0);
     }
+
     view_ = m;                    // +0x1EC
     object->zd_MatrixSetM44(&m);  // (the object's vt+0x40)
 }
@@ -114,9 +120,11 @@ void APPAim::recoilKick(f32 dt, core::Mat4& m) {
         recoilOn_ = false;
         return;
     }
+
     const core::Vec3 y{m.m[4], m.m[5], m.m[6]};
     const core::Vec3 x{m.m[0], m.m[1], m.m[2]};
     f32 v = ai.MTH_FloatCurve(recoilCurve_, t);  // 0x10011490
+
     if (!zoomAtMin_) v = v * 0.5f;               // (+0x55C bit 0 clear: the second zoom)
     const core::Vec3 lifted{0.0f * v + y.x, 0.0f * v + y.y, 1.0f * v + y.z};
     viewTurnPitch(m, signedAngle(y, lifted, x));  // 0x10300540 about X

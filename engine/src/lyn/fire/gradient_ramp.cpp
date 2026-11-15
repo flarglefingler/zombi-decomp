@@ -21,9 +21,12 @@ u32 powerOfTwoAtLeast(u32 v) {
 u32 pack(const u8* t, u32 format) {  // t: R, G, B, A (0xB48650's three layouts)
     const u32 r = t[0], g = t[1], b = t[2], a = t[3];
     switch (format) {
-        case 0: return (r << 24) | (g << 16) | (b << 8) | a;
-        case 1: return (a << 24) | (r << 16) | (g << 8) | b;
-        default: return (a << 24) | (b << 16) | (g << 8) | r;
+        case 0:
+            return (r << 24) | (g << 16) | (b << 8) | a;
+        case 1:
+            return (a << 24) | (r << 16) | (g << 8) | b;
+        default:
+            return (a << 24) | (b << 16) | (g << 8) | r;
     }
 }
 
@@ -35,10 +38,12 @@ u64 gradientKeyHash(const GradientKey& key) {
         h ^= b;
         h *= 0x100000001B3ull;
     };
+
     for (u32 i = 0; i < key.count && i < 16; i++) {
         add(key.ratio[i]);
         for (int c = 0; c < 4; c++) add(key.rgba[i][c]);
     }
+
     add(key.count);
     add(key.mode);
     return h;
@@ -49,6 +54,7 @@ void gradientRampSize(const GradientKey& key, u32& width, u32& height) {
     f32 smallest = 256;   // fVar4: the smallest positive ratio step (DAT_00c69828)
     const u32 count = key.count;
     bool fine = false;
+
     if (count > 1) {
         for (u32 i = 1; i < count; i++) {
             const f32 step = f32(i32(key.ratio[i]) - i32(key.ratio[i - 1]));
@@ -57,11 +63,14 @@ void gradientRampSize(const GradientKey& key, u32& width, u32& height) {
                     const f32 change = f32(std::abs(i32(key.rgba[i][c]) - i32(key.rgba[i - 1][c]))) / step;
                     if (finest < change) finest = change;
                 }
+
                 if (step < smallest) smallest = step;
             }
         }
+
         fine = 1.0f <= finest;
     }
+
     if (fine) {
         // 2048 (0xCFC570) over the smallest step, rounded to the nearest, as a power of two; and at
         // least a power of two over 16 a stop
@@ -76,12 +85,14 @@ void gradientRampSize(const GradientKey& key, u32& width, u32& height) {
         width = 1;
         if (count * 8 > 1) width = powerOfTwoAtLeast(count * 8);
     }
+
     if (key.mode == 0) {
         height = 1;
     } else {
         height = width * 2;
         width = width * 2;
     }
+
     if (width > 0x400) {
         width = 0x400;
         if (key.mode != 0) height = 0x400;
@@ -94,6 +105,7 @@ GradientRamp makeGradientRamp(const GradientKey& key, u32 format) {
     gradientRampSize(key, ramp.width, ramp.height);
     ramp.pixels.assign(size_t(ramp.width) * ramp.height, kInitialTexel);
     const u32 W = ramp.width, H = ramp.height;
+
     // 0xAB51D0's checks: the width at least 2 (0xFFFFFFF4 otherwise), the height at least 1 for a
     // row and 2 for a square, both powers of two up to 0x1000
     const u32 minHeight = (key.mode != 0) + 1;
@@ -118,6 +130,7 @@ GradientRamp makeGradientRamp(const GradientKey& key, u32 format) {
     auto putColor = [&](u32 index, const u8* c) {
         for (int k = 0; k < 4; k++) table[index * 4 + k] = c[k];
     };
+
     u32 filled = 0;
     const u32 lead = u32(toSteps(key.ratio[0]));
     for (u32 i = 0; i < lead; i++) putColor(i, key.rgba[0]);
@@ -131,10 +144,12 @@ GradientRamp makeGradientRamp(const GradientKey& key, u32 format) {
             const u8* p = key.rgba[i - 1];
             const u8* q = key.rgba[i];
             i32 acc[4], rate[4];
+
             for (int c = 0; c < 4; c++) {
                 rate[c] = i32(u32(q[c]) * 0x800000u - u32(p[c]) * 0x800000u) / steps;
                 acc[c] = i32(u32(p[c]) * 0x800000u + 0x400000u);
             }
+
             u8 texel[4];
             for (int c = 0; c < 4; c++) texel[c] = u8(acc[c] >> 23);
             putColor(filled++, texel);
@@ -143,10 +158,12 @@ GradientRamp makeGradientRamp(const GradientKey& key, u32 format) {
                     acc[c] = i32(u32(acc[c]) + u32(rate[c]));
                     texel[c] = u8(acc[c] >> 23);
                 }
+
                 putColor(filled++, texel);
             }
         }
     }
+
     // after the loop `i` is the stop past the last one used: the tail is the colour before it
     const u8* tail = key.rgba[i - 1];
     for (u32 k = filled; k < N; k++) putColor(k, tail);
@@ -155,6 +172,7 @@ GradientRamp makeGradientRamp(const GradientKey& key, u32 format) {
         for (u32 x = 0; x < W; x++) ramp.pixels[x] = pack(&table[x * 4], format);
         return ramp;
     }
+
     if (key.mode > 2) return ramp;
 
     // radial: a quarter of the circle by the length from the centre (0xB04130, in 16.16, doubled
@@ -168,6 +186,7 @@ GradientRamp makeGradientRamp(const GradientKey& key, u32 format) {
     i32 upper = lower - i32(W);
     i32 lowerLeft = lower - 1 + i32(half);
     i32 upperLeft = i32(half) - 1 + upper;
+
     for (u32 row = 1; row <= rows; row++) {
         const i32 y = i32(std::nearbyint(f32(row) * scaleY));
         const i32 yFix = (y - 1) * 0x10000;
@@ -176,6 +195,7 @@ GradientRamp makeGradientRamp(const GradientKey& key, u32 format) {
                 const i32 x = i32(std::nearbyint(scaleX * f32(col + 1)));
                 const i32 distance = tess::hypot16(x * 0x10000 - 0x10000, yFix);
                 const u32 index = u32(distance >> 15);
+
                 if (N - 1 <= index) {
                     // past the end of the ramp: the rest of the row, outward from here, is its last colour
                     const u32 texel = pack(&table[(N - 1) * 4], format);
@@ -185,8 +205,10 @@ GradientRamp makeGradientRamp(const GradientKey& key, u32 format) {
                         ramp.pixels[size_t(upper) + half + k] = texel;
                         ramp.pixels[size_t(upper) + half - k - 1] = texel;
                     }
+
                     break;
                 }
+
                 const u32 texel = pack(&table[index * 4], format);
                 ramp.pixels[size_t(lower) + half + col] = texel;
                 ramp.pixels[size_t(lowerLeft) - col] = texel;
@@ -194,11 +216,13 @@ GradientRamp makeGradientRamp(const GradientKey& key, u32 format) {
                 ramp.pixels[size_t(upperLeft) - col] = texel;
             }
         }
+
         upper -= i32(W);
         upperLeft -= i32(W);
         lower += i32(W);
         lowerLeft += i32(W);
     }
+
     return ramp;
 }
 

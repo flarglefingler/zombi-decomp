@@ -88,6 +88,7 @@ void PlayableActor::hudUpdate(f32 dt) {
                 const zd_Player* gp = player_;  // (+0x328)
                 const i32 level = gp ? i32(gp->weaponLevel(u32(category))) : 0;
                 i32 kind = u32(weaponState_) < u32(level) ? 2 : 0;
+
                 if (kind == 0 && gp && gp->weaponProgress(u32(category)) <= i32(levels->stepAlmost())) kind = 1;
                 levels->levelNotice(1, category, level, kind, kind == 2 ? 1.0f : 0.0f);
                 weaponState_ = gp ? i32(gp->weaponLevel(u32(category))) : 0;
@@ -110,6 +111,7 @@ void PlayableActor::hudUpdate(f32 dt) {
         const f32 max = maxHealth();           // 0x10255240(0)
         const f32 ratio = health / max;
         bool change = !(health == healthShown_);  // ucomiss: unordered is a change
+
         if (!change && !healthBarHeld_) {
             if (gamePad || healthBarLowPercentage_ >= ratio) {
                 change = true;
@@ -122,11 +124,13 @@ void PlayableActor::hudUpdate(f32 dt) {
                     bar->alphaSetIfChanged(t);  // 0x100E2420
             }
         }
+
         if (change) {
             healthShown_ = health;
             healthBarTimer_ = kGaugeTime;
             const bool alive = gamePlayerAlive();
             bar->visibleSet(alive);
+
             // 100 − ratio × 99 in floats, truncated (fistp with the rounding control's chop)
             const f32 f = 100.0f - ratio * 99.0f;
             const i32 frame = i32(f);
@@ -134,9 +138,11 @@ void PlayableActor::hudUpdate(f32 dt) {
                 bar->frameSet(frame);
                 bar->flagsSet((bar->flags() & ~4u) | 8u);
             }
+
             alphaOne(*bar);
             if (!alive) bar->update(0.0f);  // vt+0x10(0): sent at once
         }
+
         healthBarHeld_ = gamePad || healthBarLowPercentage_ >= health;
     }
 
@@ -168,6 +174,7 @@ void PlayableActor::hudUpdate(f32 dt) {
                 gauge->alphaSetIfChanged(t);  // 0x100E2420
             }
         }
+
         if (send) {
             // 1 − battery × 0.010101 (0x1032AEB4, 1/99 in floats), "%f" into (8, 7)
             const f32 used = 1.0f - battery_ * std::bit_cast<f32>(0x3C257EB5u);
@@ -185,6 +192,7 @@ void PlayableActor::hudUpdate(f32 dt) {
         } else {
             ammoUpdate();
         }
+
         ammoGamePad_ = gamePad;
         if (!gamePad && !ammoLow_ && 0.0f < ammoTimer_) {
             const f32 t = ammoTimer_ - dt;
@@ -193,6 +201,7 @@ void PlayableActor::hudUpdate(f32 dt) {
                 event("displayAmmoEvent", {zd_FormatW(8, 7, "0")});
                 return;
             }
+
             if (!(1.0f < t)) ammo->alphaSetIfChanged(t);
         }
     }
@@ -227,11 +236,13 @@ void PlayableActor::ammoUpdate() {
     const f32 ratio = f32(clip) / f32(capacity);
     const bool low = ammoLowPercentage_ >= ratio;
     const bool reloading = weaponInUse_->machine().active(0xE);
+
     if ((low && !ammoLow_) || reloading) {
         event("displayAmmoEvent", {zd_FormatW(8, 7, "1")});
         ammoTimer_ = kGaugeTime;
         alphaOne(*ammo);
     }
+
     ammoLow_ = low;
     if (0.0f < ammoTimer_ && ratio != ammoRatio_) {
         ammoRatio_ = ratio;
@@ -254,30 +265,56 @@ void PlayableActor::ammoDisplay() {
     if (!ammo) return;
     bool shown = false;
     i32 icon = 0;
+
     if (weaponInUse_) {
         const i32 t = weaponInUse_->weaponType();
         const bool fireArm = u32(t - 1) < 0x16u && t != 6 && t != 0x15 && t != 0x16;
         shown = fireArm && !weaponInUse_->clipEndless() && gamePlayerAlive();
         switch (t) {
-            case 1: case 0xD: case 0xE: icon = 3; break;
-            case 2: case 0xF: case 0x10: icon = 4; break;
-            case 3: case 0x11: case 0x12: icon = 1; break;
-            case 4: icon = 2; break;
-            case 0xB: case 0xC: icon = 5; break;
-            case 0x13: case 0x14: icon = 0; break;
-            default: icon = 6; break;
+            case 1:
+            case 0xD:
+            case 0xE:
+                icon = 3;
+                break;
+            case 2:
+            case 0xF:
+            case 0x10:
+                icon = 4;
+                break;
+            case 3:
+            case 0x11:
+            case 0x12:
+                icon = 1;
+                break;
+            case 4:
+                icon = 2;
+                break;
+            case 0xB:
+            case 0xC:
+                icon = 5;
+                break;
+            case 0x13:
+            case 0x14:
+                icon = 0;
+                break;
+            default:
+                icon = 6;
+                break;
         }
     }
+
     event("displayAmmoEvent", {zd_FormatW(8, 7, shown ? "1" : "0"), zd_FormatW(8, 7, "%d", icon)});
     if (!shown) {
         ammoTimer_ = 0.0f;
         return;
     }
+
     alphaOne(*ammo);
     ammoTimer_ = kGaugeTime;
     const i32 clip = weaponInUse_->ammunition();
     const i32 capacity = weaponInUse_->clipCapacityNow();
     const f32 ratio = f32(clip) / f32(capacity);
+
     ammoLow_ = ammoLowPercentage_ >= ratio;
     ammoRatio_ = ratio;
     event("setAmmoEvent", {zd_FormatW(0x10, 0xF, "%f", f64(1.0f - ratio)), zd_FormatW(0x10, 0xF, "%d", clip),

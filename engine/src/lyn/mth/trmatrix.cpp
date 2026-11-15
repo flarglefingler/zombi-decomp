@@ -26,6 +26,7 @@ TrMatrix TrMatrix::fromMat4(const core::Mat4& a) {
         t.r[4 * i + 2] = unit.z;
         t.r[4 * i + 3] = 0;
     }
+
     t.m[12] = t.m[13] = t.m[14] = 0;
     t.m[15] = 1;
     t.r[12] = t.r[13] = t.r[14] = 0;
@@ -33,6 +34,7 @@ TrMatrix TrMatrix::fromMat4(const core::Mat4& a) {
     if (!scaled) std::memcpy(t.m, t.r, sizeof(t.m));
     t.t = {a.at(0, 3), a.at(1, 3), a.at(2, 3)};
     t.flags = scaled ? 1u : 0u;
+
     return t;
 }
 
@@ -43,13 +45,13 @@ core::Mat4 TrMatrix::toMat4() const {
     o.at(0, 3) = t.x;
     o.at(1, 3) = t.y;
     o.at(2, 3) = t.z;
+
     return o;
 }
 
 Vec3 mulVector(const TrMatrix& a, Vec3 v) {
     const f32* m = a.m;
-    return {(m[0] * v.x + m[4] * v.y) + m[8] * v.z,
-            (m[1] * v.x + m[5] * v.y) + m[9] * v.z,
+    return {(m[0] * v.x + m[4] * v.y) + m[8] * v.z, (m[1] * v.x + m[5] * v.y) + m[9] * v.z,
             (m[2] * v.x + m[6] * v.y) + m[10] * v.z};
 }
 
@@ -61,6 +63,7 @@ Vec3 mulPoint(const TrMatrix& a, Vec3 p) {
 TrMatrix invert(const TrMatrix& in) {
     TrMatrix o;
     const f32* r = in.r;
+
     // The rotation, transposed
     o.r[0] = r[0];
     o.r[5] = r[5];
@@ -84,6 +87,7 @@ TrMatrix invert(const TrMatrix& in) {
         f32 c02 = m[9] * m[4] - m[5] * m[8];
         const f32 det = (m[0] * c00 + m[1] * c01) + m[2] * c02;
         f32 o0, o1, o2, o4, o5, o6, o8, o9, o10;
+
         if (det == 0) {
             o0 = 1, o1 = 0, o2 = 0, o4 = 0, o5 = 1, o6 = 0, o8 = 0, o9 = 0, o10 = 1;
         } else {
@@ -98,6 +102,7 @@ TrMatrix invert(const TrMatrix& in) {
             o10 = (m[0] * m[5] - m[1] * m[4]) * inv;
             o1 = (m[2] * m[9] - m[1] * m[10]) * inv;
         }
+
         o.m[0] = o0, o.m[1] = o1, o.m[2] = o2;
         o.m[4] = o4, o.m[5] = o5, o.m[6] = o6;
         o.m[8] = o8, o.m[9] = o9, o.m[10] = o10;
@@ -105,12 +110,14 @@ TrMatrix invert(const TrMatrix& in) {
         o.m[12] = o.m[13] = o.m[14] = 0;
         o.m[15] = 1;
     }
+
     o.t = mulVector(o, {-in.t.x, -in.t.y, -in.t.z});
     return o;
 }
 
 Vec3 scaleOf(const TrMatrix& a) {
     if (!a.scaled()) return {1, 1, 1};
+
     // [I] 0xB637A0 builds the scale matrix from the scaled and unscaled blocks; its diagonal is
     // each scaled axis measured along its unit axis. The exact operation order isn't mirrored
     // (only scaled COBs and DYNs use it; see docs/formats/physics.md).
@@ -120,6 +127,7 @@ Vec3 scaleOf(const TrMatrix& a) {
 
 bool uniformScale(const TrMatrix& a) {
     if (!a.scaled()) return true;
+
     // [I] 0xB649C0 tests the scale matrix's off-diagonal terms and diagonal differences against 1e-7;
     // with scaleOf's diagonal only the differences are tested here.
     const Vec3 s = scaleOf(a);
@@ -140,6 +148,7 @@ Vec3 normalized(Vec3 v) {
         const f32 inv = 1.0f / len;
         return {v.x * inv, v.y * inv, v.z * inv};
     }
+
     return {0, 0, 0};
 }
 
@@ -152,6 +161,7 @@ bool isZero(Vec3 v) {
     std::memcpy(&x, &v.x, 4);
     std::memcpy(&y, &v.y, 4);
     std::memcpy(&z, &v.z, 4);
+
     return ((x | y | z) & 0x7FFFFFFFu) == 0;
 }
 

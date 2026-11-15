@@ -27,6 +27,7 @@ int motionOverlapCheck() {
     mot::Entity entity("shapes");
     mot::Body body(mot::Body::Static);
     mot::Transform at;
+
     body.addShape(std::make_unique<mot::ShapeSphere>(0.5f), at);
     at.t = {3, 0, 0};
     body.addShape(std::make_unique<mot::ShapeBox>(core::Vec3{0.5f, 0.5f, 0.5f}), at);
@@ -40,6 +41,7 @@ int motionOverlapCheck() {
         std::printf("overlap %s: hit %d count %zu %s\n", name, int(result.hit), result.hits.size(), ok ? "ok" : "FAIL");
         if (!ok) ++failures;
     };
+
     mot::QueryFilter filter;
     check("sphere tangent", mot::overlapSphereWorld(world, {1, 0, 0}, 0.5f, 16, filter), true, 1);
     check("sphere outside", mot::overlapSphereWorld(world, {1.01f, 0, 0}, 0.5f, 16, filter), false, 0);
@@ -66,6 +68,7 @@ int motionOverlapCheck() {
         frame.t = at;
         return mot::overlapBoxWorld(world, frame, h, max, filter);
     };
+
     check("box on sphere", boxAt({1.2f, 0, 0}, {0.5f, 0.5f, 0.5f}), false, 0);
     check("box touching sphere", boxAt({1.0f, 0, 0}, {0.5f, 0.5f, 0.5f}), true, 1);
     check("box on box", boxAt({3.9f, 0, 0}, {0.5f, 0.5f, 0.5f}), true, 1);
@@ -80,6 +83,7 @@ int motionOverlapCheck() {
     filter.ignored.push_back(&entity);
     check("box ignored", boxAt({3, 0, 0}, {4, 1, 1}), false, 0);
     filter.ignored.clear();
+
     // Against a given list of bodies (vt+0xB0, 0x8812B0): only that body, whatever else is in the world
     {
         mot::Transform frame;
@@ -98,6 +102,7 @@ int motionOverlapCheck() {
         std::vector<core::Vec3> points = {{-1, -1, 0}, {1, -1, 0}, {1, 1, 0}, {-1, 1, 0}};
         auto data = std::make_shared<mot::MeshData>(points, std::vector<u16>{0, 1, 2, 0, 2, 3});
         auto mesh = std::make_unique<mot::ShapeMesh>(data);
+
         mesh->scale = {2, 2, 1};
         mot::Material tagged;
         tagged.queriesFlags = 0x2;
@@ -116,9 +121,13 @@ int motionOverlapCheck() {
         check("mesh beside", boxAt({20.3f, 0, 0}, {0.25f, 0.25f, 0.25f}), false, 0);
         check("mesh past its edge", boxAt({20.0f, 2.3f, 0}, {0.25f, 0.25f, 0.25f}), false, 0);
         check("mesh at its corner", boxAt({20.0f, 1.9f, 1.9f}, {0.25f, 0.25f, 0.25f}), true, 1);
+
         // The sphere-mesh pair (0x91CF20, the sphere-then-mesh order's wrapper at 0x908DC9): the same
         // plane, the sphere's centre against the nearest point of a triangle (0x8CB7D0)
-        auto sphereAt = [&](core::Vec3 at, f32 radius) { return mot::overlapSphereWorld(world, at, radius, 16, filter); };
+        auto sphereAt = [&](core::Vec3 at, f32 radius) {
+            return mot::overlapSphereWorld(world, at, radius, 16, filter);
+        };
+
         check("mesh sphere crossed", sphereAt({20.2f, 0, 0}, 0.25f), true, 1);
         check("mesh sphere beside", sphereAt({20.3f, 0, 0}, 0.25f), false, 0);
         check("mesh sphere behind", sphereAt({19.8f, 0, 0}, 0.25f), true, 1);
@@ -137,6 +146,7 @@ int motionOverlapCheck() {
         world.removeEntity(meshEntity);
         meshEntity.removeBody(meshBody);
     }
+
     world.removeEntity(entity);
     entity.removeBody(body);
     return failures ? 1 : 0;
@@ -152,6 +162,7 @@ int motionNonFiniteCheck() {
     mot::Entity entity("shapes");
     mot::Body body(mot::Body::Static);
     mot::Transform at;
+
     body.addShape(std::make_unique<mot::ShapeCapsule>(0.5f, 1.0f), at);
     at.t = {-311.32f, 113.96f, 6.0f};
     body.addShape(std::make_unique<mot::ShapeCapsule>(0.5f, 1.0f), at);
@@ -169,6 +180,7 @@ int motionNonFiniteCheck() {
         std::printf("hit %d %s\n", int(result.hit), ok ? "ok" : "FAIL");
         if (!ok) ++failures;
     };
+
     const f32 nan = std::numeric_limits<f32>::quiet_NaN(), inf = std::numeric_limits<f32>::infinity();
     const core::Vec3 half{0.5f, 0.5f, 0.5f};
     query("finite box on the capsule", {0, 0.4f, 0}, half, true);
@@ -181,6 +193,7 @@ int motionNonFiniteCheck() {
     query("finite box on the capsule again", {0, 0.4f, 0}, half, true);
     world.removeEntity(entity);
     entity.removeBody(body);
+
     return failures ? 1 : 0;
 }
 
@@ -211,6 +224,7 @@ mot::Transform randomFrame(Draw& d, f32 reach) {
     t.y = {2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w)};
     t.z = {2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y)};
     t.t = {d.next(-reach, reach), d.next(-reach, reach), d.next(-reach, reach)};
+
     return t;
 }
 
@@ -230,19 +244,25 @@ int motionMprSweep() {
     mot::ShapeBox box({0.6f, 0.4f, 1.1f});
     mot::ShapeCapsule capsule(0.5f, 0.9f);
     mot::ShapeSphere sphere(0.7f);
+
     // Which shape each side of a pair kind is: 0 the box, 1 the capsule, 2 the sphere, 3 a hull (the draw's index)
     struct Kind {
         const char* name;
         int a, b;
     };
-    const Kind kinds[] = {{"box-capsule", 0, 1}, {"box-hull", 0, 3}, {"capsule-hull", 1, 3}, {"sphere-hull", 2, 3},
-                          {"hull-hull", 3, 3}};
+
+    const Kind kinds[] = {
+        {"box-capsule", 0, 1}, {"box-hull", 0, 3}, {"capsule-hull", 1, 3}, {"sphere-hull", 2, 3}, {"hull-hull", 3, 3}};
     auto shapeOf = [&](int which, int i) -> const mot::Shape* {
         switch (which) {
-            case 0: return &box;
-            case 1: return &capsule;
-            case 2: return &sphere;
-            default: return hulls[size_t(i) % hulls.size()].get();
+            case 0:
+                return &box;
+            case 1:
+                return &capsule;
+            case 2:
+                return &sphere;
+            default:
+                return hulls[size_t(i) % hulls.size()].get();
         }
     };
     constexpr int kPairs = 6000;
@@ -250,12 +270,19 @@ int motionMprSweep() {
         int hits = 0;
         for (int i = 0; i < kPairs; i++) {
             const mot::Transform fa = randomFrame(d, 0.0f), fb = randomFrame(d, 3.0f);
-            mot::CollisionPair pair{mot::Frame::from(fa), mot::Frame::from(fb), shapeOf(kind.a, i),
-                                    shapeOf(kind.b, i * 7 + 3), false, false};
+            mot::CollisionPair pair{mot::Frame::from(fa),
+                                    mot::Frame::from(fb),
+                                    shapeOf(kind.a, i),
+                                    shapeOf(kind.b, i * 7 + 3),
+                                    false,
+                                    false};
+
             if (mot::overlapShapes(pair)) ++hits;
         }
+
         std::printf("mpr sweep %s: %d pairs, %d overlaps\n", kind.name, kPairs, hits);
     }
+
     return 0;
 }
 

@@ -20,8 +20,10 @@ public:
     const EditTextDef& def() const { return def_; }
     bool html() const { return html_; }
     void setHtml(bool h);
+
     // The text as the field holds it: HTML for an HTML field, else plain
     const std::string& text() const { return text_; }
+
     // Flash's TextField.htmlText (taken as plain text by a field without HTML) and .text (escaped
     // into the field's default format for an HTML field) [I: FIRe's setters aren't traced]
     void setHtmlText(const std::string& html);
@@ -50,6 +52,7 @@ public:
         std::optional<f32> leading, letterSpacing, leftMargin, rightMargin, indent;
         void merge(const Format& o);
     };
+
     const Format& currentFormat() const { return currentFormat_; }
     const Format& newFormat() const { return newFormat_; }
     void setCurrentFormat(const Format& f);  // merged over the current text
@@ -66,6 +69,7 @@ public:
     // resizes a text field's rectangle rather than scaling its text)
     const Rect& bounds() const { return bounds_; }
     void setBounds(const Rect& r);
+
     // The rectangle after the auto-size has been applied to it (0xB17840 changes the field's own
     // rectangle, +0x198, and _width, _height, _x and _y read and set that one): the layout hands it
     // back, which changes nothing the layout depends on, so the text isn't laid out again

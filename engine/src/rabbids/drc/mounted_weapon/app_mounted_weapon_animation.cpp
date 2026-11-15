@@ -41,6 +41,7 @@ void AppMountedWeapon::bodyBlend() {
     const f32 slope = vertical / horizontal;
     core::Vec3 a, b;
     i32 quadrant;
+
     if (-slope * yaw < pitch) {
         if (pitch <= slope * yaw) {
             quadrant = 2;
@@ -92,6 +93,7 @@ void AppMountedWeapon::bodyBlend() {
             }
         }
     }
+
     for (i32 i = 0; i < 5; ++i) puppet->actionVariableSet(action, i, std::max(0.0f, weights[i]));
 }
 

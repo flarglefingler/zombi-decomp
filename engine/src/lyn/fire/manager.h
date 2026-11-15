@@ -33,6 +33,7 @@ public:
         u32 flags = 0;                   // +0x18
         u32 movie = 0;                   // its movie (+0x30): the manager's movie index
         std::unique_ptr<Player> player;  // +0x28: the movie's running instance
+
         // +0x54 / +0x58: the movie elements (0x10 bytes each, 0x70D110), each an entry of the
         // movie's registry (none for an empty name); a removed one leaves a free slot
         struct Element {
@@ -40,8 +41,10 @@ public:
             std::string name;
             DpsRegistry::Entry* entry = nullptr;
         };
+
         std::vector<Element> elements;
     };
+
     // A movie of the .fir (the manager's +0x1E4 array): the .feu and its flags word (the movie's
     // +8): the file's, then bit 2 (4, it runs and draws; the interface's vt+0x30) and 8 (loaded)
     struct MovieSlot {
@@ -68,6 +71,7 @@ public:
     // 0x62A9A0 -> 0x628990: each player with flag 0x10 whose movie's flags have 4 and 8 runs dt
     // (its flag 1, screen space, takes every update's dt)
     void advance(f32 dt);
+
     // 0x62A6D0 -> 0x628900: the players with flags 0x10, 0x100 and 1 whose movie's flag 4 is set,
     // whose instance is loaded and whose display is −1 or `display`, in order
     std::vector<Player*> drawn(i16 display);
@@ -79,14 +83,17 @@ public:
         f32 x = 0, y = 0;
         bool moved = false, pressed = false, released = false;
     };
+
     void feedPointer(const PointerInput& in);
 
     // 0x628A90: the element of that name, made in a free slot (or at the end) with its entry when
     // there's none (0x628CD0 finds an element by its entry's name); −1 without an instance
     i32 elementCreate(PlayerSlot& p, const std::string& name);
+
     // 0x628C00: the slot freed (the element's destructor's hide, 0x70D150 -> 0xAB4E80, is the
     // interface's: it has the runtime's property setter)
     bool elementRemove(PlayerSlot& p, i32 element);
+
     // The element's display object: null when it isn't valid (no entry, or no object in it,
     // 0xAB41E0)
     DisplayObject* elementObject(PlayerSlot& p, i32 element);
@@ -95,8 +102,10 @@ public:
     // the command [I: that every command reaches it]
     using FsCommandSink = std::function<void(u16 player, const std::vector<std::string>& args)>;
     void setFsCommandSink(FsCommandSink sink) { fsCommandSink_ = std::move(sink); }
+
     // Localizer.getText's texts for every player (fire/player.h)
     void setLocalizeHandler(std::function<std::optional<std::string>(const std::vector<std::string>&)> h);
+
     // getTimer from the engine's clock (a repeatable run: the tools' offline renders and
     // the headless mode) instead of FIRe's wall clock (docs/deviations.md T33)
     void useEngineClock(bool on);

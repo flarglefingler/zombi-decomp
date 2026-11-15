@@ -15,6 +15,7 @@ void TextureProjectorManager::place(TextureProjector& p) const {
         p.sectors = SectorList{};
         return;
     }
+
     const WorldBox box = p.worldBox();
     p.sectors = sectors_->objectSectors(0xFF, {}, &box, false, box.center);
 }
@@ -30,6 +31,7 @@ i32 TextureProjectorManager::zd_Create(const zd_TextureProjectorDesc* desc) {
     p.fill(*desc);
     place(p);
     projectors_[id] = p;
+
     return desc->lifetime == 0.0f ? id : -1;
 }
 

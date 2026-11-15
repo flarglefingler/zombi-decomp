@@ -33,6 +33,7 @@ i32 multiGaoApply(ai::Model*, const reflx::zd_MethodParams*);       // 0x1003183
 i32 multiGaoRender(ai::Model*, const reflx::zd_MethodParams*);      // 0x10031C30
 i32 pivotInBV(ai::Model*, const reflx::zd_MethodParams*);           // 0x10033600
 i32 actorPivotInBV(ai::Model*, const reflx::zd_MethodParams*);      // 0x1002FFC0
+
 // (rabbids/scripts/trigger_test_missions.cpp)
 i32 missionObjectiveIsActive(ai::Model*, const reflx::zd_MethodParams*);     // 0x10031750
 i32 missionObjectiveIsValidated(ai::Model*, const reflx::zd_MethodParams*);  // 0x100317C0
@@ -44,19 +45,24 @@ i32 isJapanVersion(ai::Model*, const reflx::zd_MethodParams*);               // 
 i32 playerRebirth(ai::Model*, const reflx::zd_MethodParams*);                // 0x10033A30
 i32 playerResumeSavedGame(ai::Model*, const reflx::zd_MethodParams*);        // 0x10033AA0
 i32 playerComeFromShortcut(ai::Model*, const reflx::zd_MethodParams*);       // 0x10033880
+
 // (rabbids/scripts/trigger_test_inventory.cpp)
 i32 isLooting(ai::Model*, const reflx::zd_MethodParams*);       // 0x10030DB0
 i32 enterInventory(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030AB0
 i32 playerIsInDeepWater(ai::Model*, const reflx::zd_MethodParams*);  // 0x100339A0
 i32 appsState(ai::Model*, const reflx::zd_MethodParams*);        // 0x10030220
 i32 exitInventory(ai::Model*, const reflx::zd_MethodParams*);   // 0x10030BC0
+
 // (rabbids/scripts/trigger_test_sound.cpp)
 i32 soundSignal(ai::Model*, const reflx::zd_MethodParams*);  // 0x1002EAC0
+
 // (rabbids/scripts/trigger_test_door_picking.cpp)
 i32 enterDoorPicking(ai::Model*, const reflx::zd_MethodParams*);    // 0x10030A00
 i32 lockPickUnlockLevel(ai::Model*, const reflx::zd_MethodParams*);  // 0x100315C0
+
 // (rabbids/scripts/trigger_test_dialog.cpp)
 i32 isDialogFinished(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030CC0
+
 // (rabbids/scripts/trigger_test_actors.cpp)
 i32 isNearEnough(ai::Model*, const reflx::zd_MethodParams*);       // 0x10030E50
 i32 enemiesNumber(ai::Model*, const reflx::zd_MethodParams*);     // 0x100308F0
@@ -67,8 +73,10 @@ i32 checkIsShooting(ai::Model*, const reflx::zd_MethodParams*);        // 0x1003
 i32 checkInputs(ai::Model*, const reflx::zd_MethodParams*);            // 0x10030400
 i32 objIsOnScreen(ai::Model*, const reflx::zd_MethodParams*);     // 0x100324B0
 i32 objectInBlueLightRange(ai::Model*, const reflx::zd_MethodParams*);  // 0x100328E0
+
 // (rabbids/scripts/trigger_test_spawners.cpp)
 i32 zombiSpawnedDead(ai::Model*, const reflx::zd_MethodParams*);  // 0x10034880
+
 // (rabbids/scripts/trigger_test_scanner.cpp)
 i32 enterScanner(ai::Model*, const reflx::zd_MethodParams*);             // 0x10030AD0
 i32 exitScanner(ai::Model*, const reflx::zd_MethodParams*);              // 0x10030BE0
@@ -80,6 +88,7 @@ i32 isAutoInjectorIsFull(ai::Model*, const reflx::zd_MethodParams*);     // 0x10
 i32 objectIsScannerFocused(ai::Model*, const reflx::zd_MethodParams*);   // 0x10032B30
 i32 blueLightEnter(ai::Model*, const reflx::zd_MethodParams*);           // 0x100302D0
 i32 blueLightExit(ai::Model*, const reflx::zd_MethodParams*);            // 0x100302F0
+
 // (rabbids/scripts/trigger_test_drc.cpp)
 i32 drcApplicationActive(ai::Model*, const reflx::zd_MethodParams*);     // 0x10030770
 i32 drcIsPressedByPlayer(ai::Model*, const reflx::zd_MethodParams*);     // 0x100307D0

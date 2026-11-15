@@ -25,7 +25,8 @@ System::KeyedProbe* System::keyedFind(const void* object, u32 bone) {
 size_t System::keyedGraceCount() const { return grace_.size(); }
 
 bool System::keyedGraced(const void* object, u32 bone) const {
-    return std::any_of(grace_.begin(), grace_.end(), [&](const GraceEntry& g) { return g.object == object && g.bone == bone; });
+    return std::any_of(grace_.begin(), grace_.end(),
+                       [&](const GraceEntry& g) { return g.object == object && g.bone == bone; });
 }
 
 bool System::probeFollowsKeyed(InstanceId id) const {
@@ -43,7 +44,8 @@ bool System::graceAdd(const void* object, u32 bone) {
 
 // 0x5CFF50
 void System::graceRemove(const void* object, u32 bone) {
-    const auto it = std::find_if(grace_.begin(), grace_.end(), [&](const GraceEntry& g) { return g.object == object && g.bone == bone; });
+    const auto it = std::find_if(grace_.begin(), grace_.end(),
+                                 [&](const GraceEntry& g) { return g.object == object && g.bone == bone; });
     if (it != grace_.end()) grace_.erase(it);
 }
 
@@ -54,10 +56,14 @@ bool System::keyedMakeRoom() {
     const GraceEntry* least = nullptr;
     f32 time = 1e+07f;
     for (const GraceEntry& g : grace_)
-        if (g.time < time) { least = &g; time = g.time; }
+        if (g.time < time) {
+            least = &g;
+            time = g.time;
+        }
     if (!least) return false;
     const GraceEntry entry = *least;
     keyedFree(entry.object, entry.bone);
+
     return true;
 }
 
@@ -73,6 +79,7 @@ System::KeyedProbe& System::keyedMake(const void* object, u32 bone, zd_OBJRef* r
     k->probe.perceived = k->probe.source;
     probes_.push_back(&k->probe);
     keyed_.push_back(std::move(k));
+
     return *keyed_.back();
 }
 
@@ -83,6 +90,7 @@ bool System::keyedAcquire(const void* object, u32 bone, zd_OBJRef* ref) {
         if (++k->refs == 1) graceRemove(object, bone);  // taken back from the grace list (0x5CFF50)
         return true;
     }
+
     if (!keyedMakeRoom()) return false;
     keyedMake(object, bone, ref, 1);
     return true;
@@ -104,7 +112,8 @@ void System::keyedWarm(const void* object, u32 bone, zd_OBJRef* ref) {
 // 0x5CEE90: the probe freed. The sets that followed it step again, in the order they were on the followers' list, and
 // its grace entry, its place on the list of the probes that step and its query holder go.
 void System::keyedFree(const void* object, u32 bone) {
-    const auto it = std::find_if(keyed_.begin(), keyed_.end(), [&](const auto& k) { return k->object == object && k->bone == bone; });
+    const auto it = std::find_if(keyed_.begin(), keyed_.end(),
+                                 [&](const auto& k) { return k->object == object && k->bone == bone; });
     if (it == keyed_.end()) return;
     for (auto f = followers_.begin(); f != followers_.end();) {
         if ((*f)->keyObject == object && (*f)->keyBone == bone) {
@@ -116,6 +125,7 @@ void System::keyedFree(const void* object, u32 bone) {
             ++f;
         }
     }
+
     graceRemove(object, bone);
     probeStepsOff(&(*it)->probe);
     propagation_.release((*it)->probe);
@@ -133,6 +143,7 @@ void System::keyedRelease(const void* object, u32 bone) {
     } else if (k->refs > 0) {
         return;
     }
+
     keyedFree(object, bone);
 }
 
@@ -148,6 +159,7 @@ void System::probeStepsOff(Propagation::Probe* probe) {
         probeListRemove(probe, leaders_);
         probe->leading = false;
     }
+
     probeListRemove(probe, probes_);
 }
 
@@ -162,6 +174,7 @@ void System::keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* r
     Propagation::Probe& p = sp.propagation;
     const void* oldObject = p.keyObject;
     const u32 oldBone = p.keyBone;
+
     p.keyObject = object;
     p.keyBone = bone;
     if (!oldObject) {
@@ -170,6 +183,7 @@ void System::keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* r
             p.keyBone = 0xFF;
             return;
         }
+
         if (keyedAcquire(object, bone, ref)) {
             followers_.push_back(&p);  // 0x5CF510
             probeStepsOff(&p);         // 0x5CFE20
@@ -177,6 +191,7 @@ void System::keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* r
                 p.perceived = k->probe.perceived + (p.source - k->probe.source);
                 p.cutoff = k->probe.cutoff;  // the cutoff the keyed probe has, at once (0x5D01C0 copies +0x1D0)
             }
+
             return;
         }
     } else {
@@ -185,6 +200,7 @@ void System::keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* r
         probeListRemove(&p, followers_);  // 0x5CFEF0
         probes_.push_back(&p);            // 0x5CF4D0
     }
+
     p.keyObject = nullptr;
     p.keyBone = 0xFF;
 }
@@ -217,6 +233,7 @@ void System::probeRelease(SetPlay& sp) {
         p.keyObject = nullptr;
         p.keyBone = 0xFF;
     }
+
     propagation_.release(p);
     sp.probeListed = false;
     --instanceProbes_;

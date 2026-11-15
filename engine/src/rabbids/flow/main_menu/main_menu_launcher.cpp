@@ -30,6 +30,7 @@ void MainMenu::mapLauncherShow() {
     const u32 count = u32(list.size());
     const u32 selection = u32(selection_);
     u32 start = launcherStart_;
+
     if (start == 0 || start < selection) {
         if (count > 7 && count - 7 > start && start + 6 <= selection) {
             start = selection < count - 1 ? selection - 5 : count - 7;
@@ -40,6 +41,7 @@ void MainMenu::mapLauncherShow() {
     } else {
         launcherStart_ = start = selection - 1;
     }
+
     std::array<std::string, 21> a{};
     a[0] = "1";
     a[1] = std::to_string(i32(selection - start) + 1);
@@ -76,35 +78,39 @@ void MainMenu::mapLauncherUpdate() {
     const i32 count = i32(entries().size());
     const i32 code = zd_MenuInputRead(&selection_, u32(count), &timer_, false, 0xFFFF);
     switch (code) {
-    case kMenuConfirm:
-    case kMenuStart: {
-        zd_MenuSound(2);
-        if (selection_ < 0 || selection_ >= count) return;
-        const Universe::MapLauncherEntry& entry = entries()[size_t(selection_)];
-        // The name holds "M0" or "M1" (every shipped entry does) -> a single-player start; else the
-        // versus flag (GF+0x84 bit 6) would be set. 0x101AFEE0(&{wogKey}, 0, versus, !versus): the state
-        // to load (+0xA8), no map (+0xAC), the flag, and +0xB4 = the developer's list
-        const bool versus = entry.name.find("M0") == std::string::npos && entry.name.find("M1") == std::string::npos;
-        stateToLoad_ = entry.wogKey;
-        mapToLoad_ = 0;
-        if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->flagsSet(zd_GameFlow::kFlagMultiplayer, versus);
-        developerList_ = !versus;
-        machine_.post(6);  // -> 0x1D, a game chosen
-        break;
-    }
-    case kMenuBack:
-        // The top menu again after the transition (event 7, 0.7 s), its frame shown (0x101AFAD0(-1))
-        zd_MenuSound(3);
-        transitionQueue(7, 0.7f, -1);
-        break;
-    case kMenuDown:
-    case kMenuUp:
-    case kMenuStickDown:
-    case kMenuStickUp:
-        zd_MenuSound(0);
-        mapLauncherShow();
-        break;
-    default: break;
+        case kMenuConfirm:
+        case kMenuStart: {
+            zd_MenuSound(2);
+            if (selection_ < 0 || selection_ >= count) return;
+            const Universe::MapLauncherEntry& entry = entries()[size_t(selection_)];
+
+            // The name holds "M0" or "M1" (every shipped entry does) -> a single-player start; else the
+            // versus flag (GF+0x84 bit 6) would be set. 0x101AFEE0(&{wogKey}, 0, versus, !versus): the state
+            // to load (+0xA8), no map (+0xAC), the flag, and +0xB4 = the developer's list
+            const bool versus =
+                entry.name.find("M0") == std::string::npos && entry.name.find("M1") == std::string::npos;
+            stateToLoad_ = entry.wogKey;
+            mapToLoad_ = 0;
+            if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->flagsSet(zd_GameFlow::kFlagMultiplayer, versus);
+            developerList_ = !versus;
+            machine_.post(6);  // -> 0x1D, a game chosen
+
+            break;
+        }
+        case kMenuBack:
+            // The top menu again after the transition (event 7, 0.7 s), its frame shown (0x101AFAD0(-1))
+            zd_MenuSound(3);
+            transitionQueue(7, 0.7f, -1);
+            break;
+        case kMenuDown:
+        case kMenuUp:
+        case kMenuStickDown:
+        case kMenuStickUp:
+            zd_MenuSound(0);
+            mapLauncherShow();
+            break;
+        default:
+            break;
     }
 }
 

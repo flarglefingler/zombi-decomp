@@ -26,6 +26,7 @@ i32 isNearEnough(ai::Model*, const reflx::zd_MethodParams* p) {
     zd_OBJ* second = nullptr;
     f32 distance = 0.0f;
     bool invert = false;
+
     if (const auto stock = methodStock(p); !stock.empty()) {
         first = stockObject(stock, 0x28);
         second = stockObject(stock, 0x2C);
@@ -39,16 +40,19 @@ i32 isNearEnough(ai::Model*, const reflx::zd_MethodParams* p) {
         distance = v->f32Field("m_distance").value_or(0);
         invert = v->i32Field("m_invertTest").value_or(0) != 0;
     }
+
     if (!second) {
         const PlayerManager* pm = PlayerManager::instance();
         const zd_Player* gp = pm ? pm->player(0) : nullptr;
         if (gp && gp->actor && gp->actor->puppet()) second = gp->actor->puppet()->object;
     }
+
     bool near = false;
     if (first && second) {
         const core::Vec3 offset = first->zd_PosGet() - second->zd_PosGet();
         near = core::dot(offset, offset) < distance * distance;
     }
+
     return near != invert;
 }
 
@@ -59,6 +63,7 @@ i32 playerIsInDeepWater(ai::Model*, const reflx::zd_MethodParams*) {
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* gp = pm ? pm->player(0) : nullptr;
     const HumanPuppet* puppet = gp && gp->actor ? gp->actor->puppet() : nullptr;
+
     return puppet && puppet->zd_InDeepWater() ? 1 : 0;
 }
 
@@ -73,13 +78,18 @@ i32 enemiesNumber(ai::Model*, const reflx::zd_MethodParams* p) {
     const i32 number = v->i32Field("m_Number").value_or(0);
     const i32 type = v->i32Field("m_EnemyType").value_or(0);
     const EnemyManager* em = EnemyManager::instance();
+
     if (!em) return 0;
     const i32 count = em->typeCount(type);
     switch (comparison) {
-        case 0: return count == number ? 1 : 0;
-        case 1: return number < count ? 1 : 0;
-        case 2: return count < number ? 1 : 0;
-        default: return 0;
+        case 0:
+            return count == number ? 1 : 0;
+        case 1:
+            return number < count ? 1 : 0;
+        case 2:
+            return count < number ? 1 : 0;
+        default:
+            return 0;
     }
 }
 
@@ -88,6 +98,7 @@ i32 isOnePlayerAlive(ai::Model*, const reflx::zd_MethodParams*) {
     // (m_Invert isn't read)
     PlayerManager* pm = PlayerManager::instance();
     const zd_Player* gp = pm ? pm->slot(0) : nullptr;
+
     return gp && gp->actor && 0.0f < gp->actor->health() ? 1 : 0;
 }
 
@@ -108,10 +119,12 @@ i32 playerHealthRatio(ai::Model*, const reflx::zd_MethodParams* p) {
         id = u32(v->i32Field("m_PlayerId").value_or(0));
         ratio = v->i32Field("m_HealthRatio").value_or(0);
     }
+
     PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->player(id) : nullptr;
     if (!player || !player->actor) return 0;
     const f32 percent = player->actor->healthOf(false) / player->actor->maxHealth() * 100.0f;
+
     return percent <= f32(ratio) ? 1 : 0;
 }
 
@@ -124,6 +137,7 @@ i32 isFlashLightDisplayed(ai::Model*, const reflx::zd_MethodParams* p) {
     const bool invert = v->i32Field("m_invertTest").value_or(v->boolField("m_invertTest").value_or(false) ? 1 : 0) != 0;
     bool displayed = false;
     PlayerManager* pm = PlayerManager::instance();
+
     for (u32 slot = 0; pm && slot < 4; ++slot) {
         const zd_Player* player = pm->player(slot);
         if (player && player->state == 0 && player->actor) {
@@ -131,6 +145,7 @@ i32 isFlashLightDisplayed(ai::Model*, const reflx::zd_MethodParams* p) {
             break;
         }
     }
+
     return invert ? !displayed : displayed;
 }
 
@@ -143,6 +158,7 @@ i32 checkIsShooting(ai::Model*, const reflx::zd_MethodParams*) {
         const zd_Player* player = pm->player(slot);
         if (player && player->state == 0 && player->actor && player->actor->isRunning(kShootBehaviour)) return 1;
     }
+
     return 0;
 }
 
@@ -162,12 +178,14 @@ i32 checkInputs(ai::Model*, const reflx::zd_MethodParams* p) {
         for (size_t i = 0, n = v->arraySize("m_ToTests"); i < n; ++i)
             actions.push_back(v->keyElement("m_ToTests", i).value_or(0));
     }
+
     PlayerManager* pm = PlayerManager::instance();
     if (!pm || !pm->slotActive(0) || !pm->player(0)) return 1;
     for (const u32 id : actions) {
         const bool held = id < action::kCount ? pm->held(id) : pm->menuHeld(id);
         if (!held) return 0;
     }
+
     return 1;
 }
 
@@ -191,10 +209,12 @@ i32 objIsOnScreen(ai::Model*, const reflx::zd_MethodParams* p) {
         upDown = v->f32Field("m_margeUpDown").value_or(0.0f);
         rightLeft = v->f32Field("m_margeRightLeft").value_or(0.0f);
     }
+
     core::Vec3 lo, hi;
     if (g_AIFunctionTable->OBJ_BVView3Dto2DRect(o, 0, &lo, &hi) == 0) return 0;
     if ((lo.x <= rightLeft && hi.x <= rightLeft) || (1.0f - rightLeft <= lo.x && 1.0f - rightLeft <= hi.x)) return 0;
     if ((lo.y <= upDown && hi.y <= upDown) || (1.0f - upDown <= lo.y && 1.0f - upDown <= hi.y)) return 0;
+
     return 1;
 }
 
@@ -214,6 +234,7 @@ i32 objectInBlueLightRange(ai::Model*, const reflx::zd_MethodParams* p) {
     const f32 radius = stockFloat(stock, 0x14);
     const f32 distance = stockFloat(stock, 0x18);
     const DRCManager* drc = DRCManager::instance();
+
     if (!drc || !(drc->events() & 0x1000000u)) return 0;
     core::Vec3 pos;
     g_AIFunctionTable->OBJ_PosGet(o, &pos);
@@ -226,6 +247,7 @@ i32 objectInBlueLightRange(ai::Model*, const reflx::zd_MethodParams* p) {
     if (!first) return 0;
     const core::Vec3 at = first->actor && first->actor->object ? first->actor->object->zd_PosGet() : core::Vec3{};
     const f32 ax = pos.x - at.x, ay = pos.y - at.y, az = pos.z - at.z;
+
     return std::sqrt(ay * ay + ax * ax + az * az) < distance ? 1 : 0;
 }
 

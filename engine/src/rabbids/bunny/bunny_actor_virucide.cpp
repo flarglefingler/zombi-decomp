@@ -31,22 +31,28 @@ void BunnyActor::virucideRoll() {
     PlayerManager* pm = PlayerManager::instance();
     const PlayableActor* first = nullptr;
     i32 found = 0;
+
     for (u32 i = 0; pm && i < 4; i++) {
         const zd_Player* p = pm->player(i);
         if (!p || p->state != 0 || !p->actor) continue;
         if (found == 0) first = p->actor;
         found++;
     }
+
     if (found == 0 || !first || !first->inventory()) return;
     virucideRolled_ = true;  // +0xEE0
+
     // Not for a special zombie (0x10054120)
     if (special()) return;
+
     // The DRC manager's inventory (12) and quest items (20) applications (0x102AABF0): the quest
     // items must hold the auto-injector (0x10210BE0(0x1FB))
     DRCManager* drc = DRCManager::instance();
     AppInventory* inventory = drc ? drc->inventory() : nullptr;
     const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
+
     if (!quest || !quest->has(kAutoInjector)) return;
+
     // The chance: m_StartProbaIfAutoInjectorFull (+0xC8C) while the auto-injector holds a dose (its
     // count, 0x101F6E30), else m_StartProbaIfAutoInjectorEmpty (+0xC90) + m_StartProbaByZombie
     // (+0xC94) × the enemy manager's registrations since the last carrier (+0x278)
@@ -54,6 +60,7 @@ void BunnyActor::virucideRoll() {
     EnemyManager* em = EnemyManager::instance();  // 0x1002FC90: the AI manager's +0x54
     if (!inventory || inventory->countOf(kAutoInjector) == 0)
         chance = f32(i32(em ? em->registrations() : 0)) * startProbaByZombie_ + startProbaEmpty_;
+
     // A carrier when the chance is above the random table's next value; the count starts again
     virucide_ = g_zd_RandomTable.next() < chance;
     if (virucide_ && em) em->registrationsReset();
@@ -69,12 +76,14 @@ void BunnyActor::virucideCallbackReset() {
         serum_->buttonSet(1);
         serum_->genericActionSet(0x100002F);
     }
+
     serum_->lastTestSet([this](zd_Player* p) { return finishHimLastTest(p); });
     serum_->beginCheckSet([this](zd_Player*) {
         // 0x10098B50: a full injector refuses a serum extraction, with the scanner's message.
         const DRCManager* drc = DRCManager::instance();
         const AppInventory* inventory = drc ? drc->inventory() : nullptr;
         const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
+
         if (doctor_ || !quest || !quest->has(kAutoInjector) || !inventory || inventory->countOf(kAutoInjector) <= 0)
             return true;
         ai::Model* scanner = drc->application(0x12);
@@ -84,8 +93,10 @@ void BunnyActor::virucideCallbackReset() {
         message.txtRank = 1;
         message.txdRank = 0x1B;
         serum_->timedTextShow(message, 1.5f);
+
         return false;
     });
+
     serum_->enable(false);
 }
 
@@ -103,6 +114,7 @@ void BunnyActor::virucideCallbackRefresh(bool lootable) {
     serum_->pointHeightSet(0.0f);
     const BaseEnemy_Puppet* puppet = body();
     const auto* carrier = puppet ? dynamic_cast<const BunnyActor*>(puppet->entity()) : nullptr;
+
     // 0x1008DE20 -> 0x100974D0: the body's linked actor carries Virucide. A timed
     // message or a doctor with an eligible loot pose also reaches the enable store.
     serum_->enable(virucide_ && !alive() &&

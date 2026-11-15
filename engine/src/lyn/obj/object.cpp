@@ -6,6 +6,7 @@ const res::Ref* Object::component(u32 role) const {
     for (const res::Ref& r : refs) {
         if (r.role == role && r.resolvedByLoader()) return &r;
     }
+
     return nullptr;
 }
 
@@ -14,6 +15,7 @@ std::vector<const res::Ref*> Object::components(u32 role) const {
     for (const res::Ref& r : refs) {
         if (r.role == role && r.resolvedByLoader()) out.push_back(&r);
     }
+
     return out;
 }
 
@@ -22,6 +24,7 @@ Object parse(const res::Resource& resource) {
     if (resource.version() != 12) {
         throw core::LoadError(core::format("object version %u not supported (only 12)", resource.version()));
     }
+
     res::Reader r(resource.data());
     Object o;
     o.controlFlags = r.readU32();
@@ -54,6 +57,7 @@ Object parse(const res::Resource& resource) {
         o.fatherKey = r.readU32();
         o.hierarchyFlags = r.readU32();
     }
+
     o.componentCount = r.readU32();
     if (r.remaining() != 0) throw core::LoadError(core::format("%zu unparsed bytes in object", r.remaining()));
     o.refs = resource.refs();

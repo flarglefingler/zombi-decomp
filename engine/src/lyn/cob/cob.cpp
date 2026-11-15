@@ -18,6 +18,7 @@ CobFile parseCob(const res::Resource& resource) {
     res::Reader r(resource.data());
     const k3d::ModifierHeader header = k3d::readModifierHeader(r);  // 0x6ECC80
     CobFile c;
+
     c.mdfFlags = header.flags | 2 | 8;
     if (v >= 1 && v <= 0x1A) r.skip(4);
     size_t at = r.pos();
@@ -28,11 +29,14 @@ CobFile parseCob(const res::Resource& resource) {
         at = r.pos();
         c.gml2Key = resource.keyAt(at, r.readU32());
     }
+
     if (v >= 2) {
         c.type = r.readU16();
         if (v <= 0x1A) r.skip(2);
     }
+
     if (v >= 0x1A) c.crossable = r.readU32();
+
     // 4 <= v <= 0x1A: legacy navmesh data (0x7B1D60), read and discarded; no shipped file has it
     if (v >= 4 && v <= 0x1A) throw core::LoadError(core::format("COB version %u with navmesh data not supported", v));
     return c;
@@ -46,11 +50,13 @@ u16 Geometry::materialId(int layer, u32 element, u32 triangle) const {
 const std::vector<std::vector<Geometry::Adjacent>>& Geometry::adjacency() const {
     if (adjacencyBuilt_) return adjacency_;
     adjacencyBuilt_ = true;
+
     // 0x52A5D0: every point's corners (element, triangle) in element and triangle order, then per
     // triangle edge the last other triangle in the first point's list that also has the second point
     struct Corner {
         u32 elem, tri;
     };
+
     std::vector<std::vector<Corner>> corners(points.size());
     for (u32 e = 0; e < elements.size(); e++)
         for (u32 t = 0; t < elements[e].triangles.size(); t++)
@@ -76,6 +82,7 @@ const std::vector<std::vector<Geometry::Adjacent>>& Geometry::adjacency() const 
             }
         }
     }
+
     return adjacency_;
 }
 
@@ -88,6 +95,7 @@ const core::Vec3& Geometry::normalSnapped(u32 element, u32 triangle) const {
         if (!(1e-5f <= std::fabs(n.z))) n.z = 0;
         e.snapped[triangle] = 1;
     }
+
     return n;
 }
 
@@ -108,14 +116,17 @@ Geometry buildGeometry(const k3d::GeometricMesh& mesh) {
                 e.triangles[t][k] = p;
             }
         }
+
         e.normals = src.faceNormals;  // (unsnapped: normalSnapped does what 0x7BA650 does in place)
         e.snapped.assign(e.normals.size(), 0);
         g.firstTriangle.push_back(g.triangleCount);
         g.triangleCount += u32(e.triangles.size());
     }
+
     if (g.triangleCount == 0) throw core::LoadError("collision mesh without triangles");
     g.materials = mesh.triangleMaterials;
     g.octree = mesh.octree;
+
     // The bounding volume (the loader's +0x10): the stored box or sphere, else the points' box
     constexpr f32 inf = std::numeric_limits<f32>::infinity();
     g.boundsMin = {inf, inf, inf};
@@ -124,6 +135,7 @@ Geometry buildGeometry(const k3d::GeometricMesh& mesh) {
         g.boundsMin = {std::min(g.boundsMin.x, p.x), std::min(g.boundsMin.y, p.y), std::min(g.boundsMin.z, p.z)};
         g.boundsMax = {std::max(g.boundsMax.x, p.x), std::max(g.boundsMax.y, p.y), std::max(g.boundsMax.z, p.z)};
     }
+
     if (mesh.tailRead && mesh.gpu.boundsType == 1) {
         g.boundsMin = mesh.gpu.boundsCenter - mesh.gpu.boundsHalf;
         g.boundsMax = mesh.gpu.boundsCenter + mesh.gpu.boundsHalf;
@@ -132,6 +144,7 @@ Geometry buildGeometry(const k3d::GeometricMesh& mesh) {
         g.boundsMin = mesh.gpu.boundsCenter - core::Vec3{r, r, r};
         g.boundsMax = mesh.gpu.boundsCenter + core::Vec3{r, r, r};
     }
+
     return g;
 }
 
@@ -166,6 +179,7 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionO
     World world;
     std::unordered_map<u32, std::shared_ptr<const Geometry>> geometries;
     std::unordered_map<u32, std::shared_ptr<const GameMaterialList>> lists;
+
     auto list = [&](u32 key) -> std::shared_ptr<const GameMaterialList> {
         if (!key) return nullptr;
         if (auto it = lists.find(key); it != lists.end()) return it->second;
@@ -189,15 +203,16 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionO
             inst.coiKey = o.coiKey;
             inst.name = lib.nameOf(o.objectKey);
             inst.cob = parseCob(res::Resource(std::move(*bytes)));
+
             // 0x6B9D60 -> 0x63EBC0: the loader sets runtime bits 2/8,
             // then initialization derives them from the authored bits 1/4.
             // Static COBs use these instances without a live Modifier.
-            inst.cob.mdfFlags = (inst.cob.mdfFlags & ~10u) |
-                                ((inst.cob.mdfFlags & 5u) << 1);
+            inst.cob.mdfFlags = (inst.cob.mdfFlags & ~10u) | ((inst.cob.mdfFlags & 5u) << 1);
             inst.matrix = o.transform;
             inst.oldMatrix = o.transform;
             inst.controlFlags = o.controlFlags;
             inst.sectors = o.sectors;
+
             // 0x602FE0's flags: the run-time applied bit 0x400 (the initialisation's, from the
             // file's 0x4 and the fathers', not the file's 0x400) without 0x20000000
             inst.active = o.applied && !(o.controlFlags & 0x20000000);
@@ -212,10 +227,13 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionO
                     if (visual.type != k3d::VisualType::Mesh) throw core::LoadError("not a mesh");
                     g = std::make_shared<Geometry>(buildGeometry(visual.mesh));
                 } catch (const std::exception& e) {
-                    LOG_WARN("collision mesh %08X (%s): %s", inst.cob.geoKey, lib.nameOf(inst.cob.geoKey).c_str(), e.what());
+                    LOG_WARN("collision mesh %08X (%s): %s", inst.cob.geoKey, lib.nameOf(inst.cob.geoKey).c_str(),
+                             e.what());
                 }
+
                 it = geometries.emplace(inst.cob.geoKey, g).first;
             }
+
             inst.geometry = it->second;
             if (!inst.geometry) continue;
             inst.gml = list(inst.cob.gmlKey);
@@ -227,6 +245,7 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionO
                      lib.nameOf(o.objectKey).c_str(), e.what());
         }
     }
+
     return world;
 }
 

@@ -38,6 +38,7 @@ public:
     bool running() const { return active_; }  // +0xF4
     bool playing() const { return playing_; }  // +0xF5
     void zd_Cancel() { machine_.dispatch(6); }  // 0x10289730
+
     // sharedLib::TriggerExec's cinematic methods write these live bytes
     // (0x1001ED60, 0x1001EE00, 0x1001EAC0, 0x1014E200).
     void zd_LockInputsSet(bool value) { lockInputs_ = value; }
@@ -51,6 +52,7 @@ private:
         std::vector<u32> activate, deactivate;
         std::vector<ai::Trigger> exec;
     };
+
     void machineBuild();          // 0x1014DCE0
     bool startTest() const;       // 0x1014DBF0
     bool trackFinished() const;   // 0x1014E0B0
@@ -58,6 +60,7 @@ private:
     void sessionExit();           // 0x1014DAD0
     void eventEnter();            // 0x1014E230
     void eventExit();             // 0x1014E330
+
     // State 7's and 9's: the start's (m_Start_Fade, +0x5C) or the stop's (m_Stop_Fade, +0x6C) fade
     // through the SFX manager when it has a way, kept as the one running (+0xF8); their exit
     // (0x1014E0E0) checks its clock (0x1028EC70) and forgets it; the transitions out of them wait for
@@ -66,6 +69,7 @@ private:
     void fadeExit();                      // 0x1014E0E0
     bool fadeGuard() const;               // 0x1014E160
     void bypassRun();             // 0x1024E330
+
     // The player manager's current-cinematic slot is used (kind != 0, not the flow's loading
     // cinematic, flow bit 2 clear): the common test of 0x1014DBF0 / 0x1014DA20 / 0x1014DAD0 /
     // 0x1014E230 / 0x1014E330

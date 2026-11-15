@@ -17,8 +17,8 @@ struct FadeParams {
 
     // The fields of a reflected FadeParams, 0 where the file has none
     static FadeParams read(const reflx::View& v) {
-        return {v.i32Field("m_Way").value_or(0), v.f32Field("m_Duration").value_or(0.0f), v.i32Field("m_Color").value_or(0),
-                v.i32Field("m_SMX_ID").value_or(0)};
+        return {v.i32Field("m_Way").value_or(0), v.f32Field("m_Duration").value_or(0.0f),
+                v.i32Field("m_Color").value_or(0), v.i32Field("m_SMX_ID").value_or(0)};
     }
 };
 

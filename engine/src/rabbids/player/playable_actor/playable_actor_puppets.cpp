@@ -51,6 +51,7 @@ zd_OBJ* PlayableActor::puppetFixedPart(i32 kind) {
     const u32 key = kind == 2 ? characters->playerPuppetFixedPartThird()   // +0x88
                               : characters->playerPuppetFixedPartFirst();  // +0x90
     zd_OBJ* fixedPart = key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
+
     if (!fixedPart) return nullptr;
 
     // [I, T292] The DLL hands out the loaded object, whose action kit component has run its
@@ -65,6 +66,7 @@ zd_OBJ* PlayableActor::puppetFixedPart(i32 kind) {
         copy = ai.OBJ_Duplicate(fixedPart);
         reference = copy ? ai.OBJ_ObjRefGet(copy) : nullptr;
     }
+
     return copy;
 }
 
@@ -78,6 +80,7 @@ CAM_BaseCamera* PlayableActor::gamePlayerCamera(i32 screen) const {
     if (const GameManager* gm = GameManager::instance())
         if (zd_Hud* hud = gm->hud())
             if (zd_Crosshair* crosshair = hud->crosshair()) crosshair->positionSet(0.5f, 0.5f);
+
     return nullptr;
 }
 
@@ -95,22 +98,26 @@ HumanPuppet* PlayableActor::puppetOfContext(i32 kind, bool* made) {
         CharactersCyclingManager* cycling = CharactersCyclingManager::instance();
         zd_OBJ* tpl = pm ? pm->puppetTemplate(kind, survivorFamily_, survivorOutfit_) : nullptr;
         zd_OBJ* made_ = tpl && cycling ? cycling->puppetMake(tpl, kind) : nullptr;
+
         if (!made_) return nullptr;
         o = made_;
         if (made) *made = true;
     }
+
     return instanceOf<HumanPuppet>(o);  // 0x10140E70
 }
 
 void PlayableActor::setupPuppets() {
     // 0x100E47B0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The first call (+0x100C): the player manager's chosen DNA (+0x1058) copied into the actor's
     // (+0xFB4, 0x1026DED0), kept for the actor's life, through its death's late puppets
     if (!survivorAppearanceBound_) {
         survivorAppearanceBound_ = true;
         if (PlayerManager* pm = PlayerManager::instance()) survivorLook_ = pm->survivorSpawnData();
     }
+
     CAM_BaseCamera* cam = gamePlayerCamera(4);  // 0x100DF330(4)
     u32 kinds = 2, mask = 0xF;
     if (cam)
@@ -123,6 +130,7 @@ void PlayableActor::setupPuppets() {
     bool created = false, changed = false, softHanded = false, softOn = true;
     bool blood = false;
     i32 bloodChannel = 0;
+
     // The actor's puppet of the kind the views want
     if (!oldMain || want != oldMain->kind()) {
         if (oldMain) oldMain->controlSet(false, false);  // vt+0x84(0, 0)
@@ -130,6 +138,7 @@ void PlayableActor::setupPuppets() {
             puppetSet(p);  // 0x1025C780 (vt+0xC8 with the old one)
             p->kindSet(want);
             p->otherSet(nullptr);  // vt+0x9C(0)
+
             // Its outfit's blood channels (0xE, 0xF, the headshots': Shape_Manager 0x1027AB70 with
             // 0x1E): the one with a value (its 0x1C read too) switched on by the set-up below
             if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object)) {  // vt+0x94(0)'s, 0x100717C0
@@ -139,25 +148,30 @@ void PlayableActor::setupPuppets() {
                     blood = true;
                     shapes->channelFloatGet(a <= 0.0f ? 0xF : 0xE, 0x1C);
                 }
+
                 bloodChannel = 0.0f < a ? 0xE : 0;
                 if (0.0f < b) bloodChannel = 0xF;
             }
+
             // The old puppet's soft collision handed over (0x10012C60, then off, 0x10012C80(0))
             if (oldMain && oldMain->softColGet()) {
                 softOn = softColOn(oldMain);
                 softColSet(oldMain, false);
                 softHanded = true;
             }
+
             changed = true;
             p->object->zd_ControlRenderSet(true);  // vt+0x74(1)
         }
     }
+
     // The other puppet: the kind a view needs besides the actor's
     HumanPuppet* main = puppet();
     if (!main) return;
     HumanPuppet* other = main->other();  // vt+0x98
     const u32 needOther = ~u32(want) & kinds;
     bool setUp = changed;
+
     if (needOther == 0) {
         if (other) {
             other->controlSet(false, false);
@@ -166,6 +180,7 @@ void PlayableActor::setupPuppets() {
                 softOn = softColOn(oldMain);
                 softColSet(oldMain, false);
             }
+
             setUp = true;
         }
     } else if (!other || u32(other->kind()) != needOther) {
@@ -178,12 +193,16 @@ void PlayableActor::setupPuppets() {
                 softOn = softColOn(oldMain);
                 softColSet(oldMain, false);
             }
+
             setUp = true;
         }
     }
+
     if (!setUp || !cam) return;
+
     // The set-up after a change
     main->setActor(this);  // 0x10274B00
+
     // vt+0x84(1, 1) ([I] the versus modes' second argument, the game flags' +0xF4, T18)
     main->controlSet(true, true);
     softColSet(main, softOn);  // vt+0xE0, 0x10012C80
@@ -198,16 +217,19 @@ void PlayableActor::setupPuppets() {
             // the actor's (0x1027B930)
             shapes->spawnDataSet(survivorLook_);
             shapes->zd_PuppetSetup(oldMain ? oldMain->object : nullptr, main->object, main->kind() == 2 ? 2 : 1, false);
+
             // 0x1027B930(+0xFB4): the set-up's picks (a third person's skin set and colour when the
             // DNA had none) back into the actor's DNA, which the next puppet's set-up reads
             survivorLook_ = shapes->spawnDataGet();
         }
+
         backpackShow();  // 0x100E35F0
         if (blood) {
             shapes->channelSet(bloodChannel, true, 0x7F);
             shapes->channelFloatSet(bloodChannel, 0x1C, 0.0f);
             bloodOn_ = false;  // +0xF88 (0x100E47B0): the headshot blood's update reads the channel again
         }
+
         // 0x100E47B0: the current weather state selects channel 1 or 2 on the
         // newly set-up puppet. The manager's 0x102BAB30 updates an existing one.
         shapes->channelSet(1, false, 0x7F);
@@ -215,7 +237,9 @@ void PlayableActor::setupPuppets() {
         if (const WeatherManager* weather = WeatherManager::instance(); weather && weather->state())
             shapes->channelSet(weather->state(), true, 0x7F);
     }
+
     puppetChanged(oldMain);  // vt+0xC8
+
     // The views: the camera's (its first-person views), or, for a third-person camera or puppet,
     // the old puppet's (vt+0x154 & 0xF)
     if ((cam->context() != 0 || main->kind() != 1) && oldMain) mask = oldMain->viewportMask() & 0xF;
@@ -226,8 +250,10 @@ void PlayableActor::setupPuppets() {
         w->viewportSet(mask, 0xF);            // vt+0xA0
         main->weaponSet(weaponInUse_);        // vt+0x188(+0xDE0)
     }
+
     if (main != oldMain && oldMain) main->stateFrom(*oldMain);  // vt+0xA0
     if (main->kind() == 1 && weaponInUse_) main->depthRangeSet(true, false);  // vt+0x14C(1, 0)
+
     // 0x100E1EF0(+0xF89): the weather's state on the weapon puppet the new main puppet holds
     weatherWeaponApply(weatherWeaponOn_);
     (void)ai;
@@ -251,15 +277,18 @@ void PlayableActor::backpackShow() {
     const DRCManager* drc = DRCManager::instance();
     const APPQuestItems* q = drc ? drc->questItems() : nullptr;
     const i32 size = q ? q->backpack() : -1;
+
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object)) {
         shapes->zd_PartsShow(8, size >= 0);
         if (size >= 0) shapes->zd_PartMaterialLevelSet(8, 0, size);
     }
+
     if (size < 0) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* bag = p->backpackObject();
     zd_MDF* visual = bag ? ai.OBJ_MDFGet(bag, 3, 0) : nullptr;
     const i64 anim = visual ? ai.MATANIM_CreateInstanceAnim(visual, 0) : 0;
+
     if (anim) {
         ai.MATANIM_SetInt(anim, -1, 0x10000001, 0);
         ai.MATANIM_SetInt(anim, size, 0x10000001, 1);

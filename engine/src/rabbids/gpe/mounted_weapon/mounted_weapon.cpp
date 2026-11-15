@@ -27,6 +27,7 @@ MountedWeapon::MountedWeapon(const reflx::View& values)
     magazineSize_ = t.i("m_ProjectileInMagazine");
     ammunitionAtStart_ = t.i("m_ProjectileInMagazineAtStart");
     damage_ = t.f("m_DamageNormal");
+
     dispersionCurve_ = curveGet(t.key("m_Curve_Dispersion"));
     damageRangeCurve_ = curveGet(t.key("m_Curve_DamageCoefByRange"));
     overheatingCurve_ = curveGet(t.key("m_Curve_Overheating"));
@@ -45,8 +46,9 @@ MountedWeapon::MountedWeapon(const reflx::View& values)
 }
 
 void MountedWeapon::zd_StateGet(zd_MountedWeaponState* out) const {
-    *out = {ammunition_, heat_, occupied(), canFire_, enter_.enabled(), exit_.enabled(),
-            enter_.point(), enter_.direction(), enter_.range(), enter_.angle(), enter_.allowedAngle(), enter_.type()};
+    *out = {ammunition_,           heat_,          occupied(),         canFire_,       enter_.enabled(),
+            exit_.enabled(),       enter_.point(), enter_.direction(), enter_.range(), enter_.angle(),
+            enter_.allowedAngle(), enter_.type()};
 }
 
 void MountedWeapon::zd_Reset() {
@@ -63,6 +65,7 @@ void MountedWeapon::zd_Reset() {
         bodyMaterials_[0] = g_AIFunctionTable->MATANIM_CreateInstanceAnim(visual, 0);
         bodyMaterials_[1] = g_AIFunctionTable->MATANIM_CreateInstanceAnim(visual, 1);
     }
+
     sounds_.init(object);
 }
 
@@ -116,6 +119,7 @@ void MountedWeapon::activate() {
         app->resultPointerSet(&result_);
         app->weaponSet(this);
     }
+
     g_AIFunctionTable->SKL_GlobalSet(skeleton_, 0x4CA613DD, &initialBarrel_);
     for (i64 material : bodyMaterials_) g_AIFunctionTable->MATANIM_SetInt(material, 1, 0x10000001, 0);
 }

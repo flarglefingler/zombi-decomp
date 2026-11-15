@@ -31,6 +31,7 @@ void zd_BunnyController::teleportEnter() {
         target_ = nullptr;
         if (best && living(g_AIFunctionTable->OBJ_ObjRefGet(best->object))) targetSet(best);
     }
+
     reappearTarget_ = target_;
     slotSet(true, false);
     slotSet(false, false);
@@ -44,6 +45,7 @@ void zd_BunnyController::teleportEnter() {
         made = std::make_unique<zd_BehaviourJammerTeleport>();
         teleport = static_cast<zd_BehaviourJammerTeleport*>(made.get());
     }
+
     teleport->configure(reappearTarget_);  // vt+0x34
     start(std::move(made));  // 0x10253DA0, into +0x58
 }
@@ -79,8 +81,10 @@ void zd_BunnyController::reattackUpdate(f32 dt) {
             if (Puppet* p = actor_.puppet() ? actor_.puppet()->puppetOfKind(0) : nullptr)  // vt+0x94(0)
                 p->playSoundAt(0x3A, p->wetSoundList(), p->object, -1, -1, 0);
         }
+
         machine_.dispatch(0x19);
     }
+
     reappear_ = -1.0f;
     reappearTarget_ = nullptr;
 }

@@ -24,6 +24,7 @@ void zd_GameFlow::debugPauseEnter() {
         global->pausedSet(true);
         global->menus().open();
     }
+
     g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
 }
 
@@ -46,6 +47,7 @@ void zd_GameFlow::debugPauseUpdate() {
         post(0x13);
         return;
     }
+
     if (!g_io_Interface) return;
     for (i32 pad = 0; pad < 7; ++pad)
         if (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&

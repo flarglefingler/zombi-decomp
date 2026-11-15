@@ -18,11 +18,13 @@ void drawPlayer(Player& player, RenderDevice& device);
 struct MaskCoverage {
     u64 count[3] = {};
 };
+
 MaskCoverage& maskCoverage();
 
 // The stage (twips) to the display (0xADF8F0): scaled to fit, centred (showAll), the translation
 // floored to a whole pixel; in quarter pixels, 16.16 (docs/formats/fire.md 8.13)
 Matrix stageMatrix(const Rect& stage, u32 width, u32 height);
+
 // the same as the device's float matrix of twips to pixels
 Affine stageFit(const Rect& stage, u32 width, u32 height);
 

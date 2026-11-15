@@ -24,6 +24,7 @@ Value removeListener(Runtime& rt, Object* self, const Value& x) {
             return Value(true);
         }
     }
+
     return Value(false);
 }
 
@@ -36,6 +37,7 @@ Value broadcast(Runtime& rt, Object* self, Args args) {
     const i32 n = arrayLength(rt, list);
     for (i32 i = 0; i < n; i++)
         if (Object* l = arrayElement(rt, list, i).object()) l->callMethod(rt, name, args.subspan(1));
+
     return Value(n > 0);
 }
 
@@ -49,6 +51,7 @@ void hide(Object* o, std::initializer_list<const char*> names) {
 void installAsBroadcaster(Runtime& rt, Object* global) {
     NativeFunction* b = rt.makeNative(nullptr, nullptr, rt.makeObject());
     global->define("AsBroadcaster", Value(static_cast<Object*>(b)), kDontEnum);
+
     // addListener(x): this.removeListener(x); this._listeners.push(x); true (a listener added again
     // moves to the end)
     NativeFunction* add = rt.makeNative([](Runtime& rt, const Value& thisVal, Args args) -> Value {
@@ -57,16 +60,20 @@ void installAsBroadcaster(Runtime& rt, Object* global) {
         const Value x[1] = {arg(args, 0)};
         self->callMethod(rt, "removeListener", x);
         if (Object* list = self->get(rt, "_listeners").object()) list->callMethod(rt, "push", x);
+
         return Value(true);
     });
+
     NativeFunction* remove = rt.makeNative([](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* self = rt.toObject(thisVal);
         return self ? removeListener(rt, self, arg(args, 0)) : Value(false);
     });
+
     NativeFunction* message = rt.makeNative([](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* self = rt.toObject(thisVal);
         return self ? broadcast(rt, self, args) : Value();
     });
+
     // initialize(o): broadcastMessage, AsBroadcaster's addListener and removeListener as they are
     // now and an empty _listeners set on o, then hidden
     NativeFunction* init = rt.makeNative([message](Runtime& rt, const Value&, Args args) -> Value {
@@ -78,12 +85,15 @@ void installAsBroadcaster(Runtime& rt, Object* global) {
         o->set(rt, "removeListener", from ? from->get(rt, "removeListener") : Value());
         o->set(rt, "_listeners", Value(static_cast<Object*>(rt.makeArray())));
         hide(o, {"broadcastMessage", "addListener", "removeListener", "_listeners"});
+
         return Value();
     });
+
     b->define("broadcastMessage", Value(static_cast<Object*>(message)));
     b->define("addListener", Value(static_cast<Object*>(add)));
     b->define("removeListener", Value(static_cast<Object*>(remove)));
     b->define("initialize", Value(static_cast<Object*>(init)));
+
     // ASSetPropFlags(AsBroadcaster, null, 131)
     for (auto& [name, p] : b->properties().entries()) p.attributes |= kHidden;
 }

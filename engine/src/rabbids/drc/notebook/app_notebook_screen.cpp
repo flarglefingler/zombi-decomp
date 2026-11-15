@@ -45,10 +45,12 @@ size_t wideUnits(const std::string& text, size_t from, size_t* to, size_t units)
         const u8 c = u8(text[at]);
         const size_t len = c < 0x80 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
         const size_t w = len == 4 ? 2 : 1;
+
         if (n + w > units) break;
         n += w;
         at += len;
     }
+
     *to = at;
     return n;
 }
@@ -66,6 +68,7 @@ void APPNotebook::popupText(i32 content) {
     // 0x10219C30: the application object's (+0x1C) text, file 0 (0x10010D10, its copy 0x10009CF0)
     event("AddPopupTextContentEvent", {"0", ""});
     const std::string text = StringStruct::textOf(object, 0, content, 0);
+
     // Sent 254 wide characters at a time (_snwprintf_s(buffer, 0xFF, 0xFE, "%ls", the text + the
     // place))
     for (size_t at = 0; at < text.size();) {
@@ -75,6 +78,7 @@ void APPNotebook::popupText(i32 content) {
         event("AddPopupTextContentEvent", {"1", text.substr(at, to - at)});
         at = to;
     }
+
     popupContent_->placeRead();  // 0x101258C0
 }
 
@@ -85,11 +89,13 @@ void APPNotebook::scrollbarZone() {
         c->zoneRemove(scrollbarZone_);  // 0x10196BE0
         scrollbarZone_ = 0x80;
     }
+
     scrollbar_->placeKnow();  // 0x101253C0
     const f32 x0 = (((scrollbar_->x() + 85.0f) - 16.0f) + 213.0f) / 1280.0f;  // 0x101CF2A0(…, 2)
     const f32 y0 = (((scrollbar_->y() + 99.0f) - 44.5f) + 120.0f) / 720.0f;   // 0x101CF2E0(…, 2)
     const f32 x1 = (scrollbar_->x() + 85.0f + 16.0f + 213.0f) / 1280.0f;
     const f32 y1 = (scrollbar_->y() + 99.0f + 44.5f + 120.0f) / 720.0f;
+
     scrollbarZone_ = c->zoneAdd(x0, y0, x1, y1);  // 0x10196AF0
 }
 
@@ -133,6 +139,7 @@ void APPNotebook::summarySend() const {
     static constexpr i32 kTitles[6] = {0x12, 0x15, 0x16, 0x13, 0x14, 0x17};
     std::string titles[6];
     const PlayerManager* pm = PlayerManager::instance();
+
     for (size_t i = 0; i < 6; i++) {
         if (entries_[i].firstPage == -1) continue;
         StringStruct s;  // 0x1021CAD0: the menu bank's file 7
@@ -142,6 +149,7 @@ void APPNotebook::summarySend() const {
         s.subRank = 0;
         titles[i] = s.text();
     }
+
     event("setSummaryEntriesEvent", {titles[0], titles[1], titles[2], titles[3], titles[4], titles[5]});
 }
 
@@ -154,6 +162,7 @@ void APPNotebook::pointerSend() const {
         x = (p.x - 0.09953161f) / 0.80093676f;
         y = (p.y - 0.10000001f) / 0.8000001f;
     }
+
     event("UpdateNotebookEvent", {fixed2(x * 684.0f - 342.0f), fixed2(y * 384.0f - 192.0f)});
 }
 
@@ -167,6 +176,7 @@ void APPNotebook::activeSet(bool on) {
         if (c) c->zoneRemove(zone);  // 0x10196BE0
         zone = 0x80;
     };
+
     if (!on) {
         for (Entry& e : entries_)
             if (e.firstPage != -1) e.element->framePlaySet(1, false);
@@ -181,8 +191,10 @@ void APPNotebook::activeSet(bool on) {
         scrollFrame_ = 1;
         zoneFree(scrollbarZone_);
         popupShow(false);  // 0x10219DC0(0)
+
         return;
     }
+
     pageCount_ = 0;
     flipLeft_ = flipRight_ = false;
     popup_ = false;
@@ -195,10 +207,12 @@ void APPNotebook::activeSet(bool on) {
     pages_.clear();
     pageAdd("start", nullptr);
     pageAdd("", nullptr);
+
     // Each section from the book's next page: its acquired pages (a letter of Dee by the pad's level,
     // the game player's +0x45C: "dee_<n>" below 4, else "dee_<n>b", each with its illustration
     // "dee_<n>illu"), a blank page to make the count even; −1 without any
-    static constexpr const char* kNames[kLists] = {"dee_%d", "news_%d", "queen_%d", "prophecy_%d", "survivor_%d", "various_%d"};
+    static constexpr const char* kNames[kLists] = {"dee_%d",      "news_%d",     "queen_%d",
+                                                   "prophecy_%d", "survivor_%d", "various_%d"};
     for (size_t l = 0; l < kLists; l++) {
         entries_[l].firstPage = pageCount_;
         i32 count = 0;
@@ -210,6 +224,7 @@ void APPNotebook::activeSet(bool on) {
                 PlayerManager* pm = PlayerManager::instance();
                 const zd_Player* gp = pm ? pm->player(0) : nullptr;  // 0x102DBCF0(0)
                 const i32 level = gp ? gp->drcLevel : 0;  // 0x1019A070
+
                 std::snprintf(name, sizeof name, level < 4 ? "dee_%zu" : "dee_%zub", i);
                 pageAdd(name, &p);
                 std::snprintf(name, sizeof name, "dee_%zuillu", i);
@@ -218,11 +233,14 @@ void APPNotebook::activeSet(bool on) {
                 std::snprintf(name, sizeof name, kNames[l], i32(i));
                 pageAdd(name, &p);
             }
+
             count++;
         }
+
         if (pageCount_ & 1) pageAdd("", nullptr);
         if (count == 0) entries_[l].firstPage = -1;
     }
+
     pageAdd("", nullptr);
     pageAdd("end", nullptr);
     event("resetNotebookEvent", {});
@@ -240,10 +258,12 @@ void APPNotebook::activeSet(bool on) {
         zoneFree(rightZone_);
         rightZone_ = c->zoneAdd(0.5f, 0.229f, 0.927f, 0.966f);
     }
+
     scrollbar_->framePlaySet(1, false);
     scrollFrame_ = 1;
     scrollbarZone();
     for (Entry& e : entries_) e.zone = 0x80;  // (not freed)
+
     // The menus' stick as the update reads it (action 0x110's vector in set 1)
     lastStick_ = {};
     if (c) c->menuStick(&lastStick_);
@@ -255,6 +275,7 @@ void APPNotebook::iconsUpdate() {
     // 0x1021B3D0: the key guide while on
     if (!on_) return;
     i32 a0 = 0, a1 = 0, a2 = 0;
+
     if (page_ != 0) {
         if (1 < page_) {
             if (!popup_ && !scrollDrag_) {
@@ -290,6 +311,7 @@ void APPNotebook::iconsUpdate() {
         if (entries_[size_t(sel)].firstPage != -1) a2 = 0x19;
         a1 = 2u < u32(pageCount_) ? 0xE : 0;
     }
+
     iconSet(0, a0);
     iconSet(1, a1);
     iconSet(2, a2);

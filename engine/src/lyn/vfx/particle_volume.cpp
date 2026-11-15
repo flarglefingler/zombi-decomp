@@ -23,10 +23,12 @@ ParticleBox itemBox(size_t slotCount, const std::vector<VolumeEmitter>& emitters
         box.hi = {1, 1, 1};
         return box;
     }
+
     f32 lo[3] = {kHuge, kHuge, kHuge};
     f32 hi[3] = {-kHuge, -kHuge, -kHuge};
     for (const VolumeEmitter& e : emitters) {
         const f32 x0 = e.lo.x, y0 = e.lo.y, z0 = e.lo.z, x1 = e.hi.x, y1 = e.hi.y, z1 = e.hi.z;
+
         // the eight corners (the exe's array: (x0, y0, z0), (x0, y1, z0), (x1, y1, z0), (x1, y0, z0), then the same
         // four at z1)
         const f32 corners[8][3] = {{x0, y0, z0}, {x0, y1, z0}, {x1, y1, z0}, {x1, y0, z0},
@@ -34,6 +36,7 @@ ParticleBox itemBox(size_t slotCount, const std::vector<VolumeEmitter>& emitters
         f32 elo[3] = {kHuge, kHuge, kHuge};
         f32 ehi[3] = {-kHuge, -kHuge, -kHuge};
         const f32 translation[3] = {e.translation.x, e.translation.y, e.translation.z};
+
         for (const auto& c : corners) {
             for (int j = 0; j < 3; j++) {
                 // x * row0[j] + y * row1[j] + z * row2[j], then the element's translation
@@ -45,11 +48,13 @@ ParticleBox itemBox(size_t slotCount, const std::vector<VolumeEmitter>& emitters
                 if (ehi[j] - p < 0.0f) ehi[j] = p;
             }
         }
+
         for (int j = 0; j < 3; j++) {
             if (elo[j] - lo[j] < 0.0f) lo[j] = elo[j];
             if (hi[j] - ehi[j] < 0.0f) hi[j] = ehi[j];
         }
     }
+
     box.lo = {lo[0], lo[1], lo[2]};
     box.hi = {hi[0], hi[1], hi[2]};
     return box;
@@ -62,6 +67,7 @@ k3d::ObjectVolume boxVolume(const ParticleBox& box) {
     const f32 c[3] = {(box.lo.x + box.hi.x) * 0.5f, (box.lo.y + box.hi.y) * 0.5f, (box.lo.z + box.hi.z) * 0.5f};
     v.center = {c[0], c[1], c[2]};
     v.half = {box.hi.x - c[0], box.hi.y - c[1], box.hi.z - c[2]};
+
     return v;
 }
 
@@ -75,6 +81,7 @@ ParticleVolumeData particleVolumeData(const big::Library& library, u32 parKey) {
     data.modifierFlags = def.modifierFlags;
     data.slots = def.slotCount;
     std::vector<VolumeEmitter> emitters;
+
     for (const ParticleElement& el : def.elements) {
         if (!el.pamKey) continue;  // the sub-system's +0x10 is null: no entry in the item's list (0x7598A0)
         auto pamBytes = library.read(el.pamKey);
@@ -89,9 +96,11 @@ ParticleVolumeData particleVolumeData(const big::Library& library, u32 parKey) {
             e.hi = {pam.boundsMax[0], pam.boundsMax[1], pam.boundsMax[2]};
             emitters.push_back(e);
         } catch (const std::exception& ex) {
-            LOG_WARN("particle volume %08X: emitter %08X (%s): %s", parKey, el.pamKey, library.nameOf(el.pamKey).c_str(), ex.what());
+            LOG_WARN("particle volume %08X: emitter %08X (%s): %s", parKey, el.pamKey,
+                     library.nameOf(el.pamKey).c_str(), ex.what());
         }
     }
+
     data.emitters = emitters.size();
     data.box = itemBox(def.slotCount, emitters);
     return data;

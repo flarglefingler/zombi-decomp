@@ -24,8 +24,10 @@ std::unique_ptr<Joint> Joint::pointToPoint(PhysicsBody& base, PhysicsBody& attac
                                            core::Vec3 anchorAttached) {
     // 0x72B1E0
     mot::Constraint& lib = addLibrary(
-        base, attached, std::make_unique<mot::PointToPoint>(base.library(), &attached.library(), anchorBase, anchorAttached));
+        base, attached,
+        std::make_unique<mot::PointToPoint>(base.library(), &attached.library(), anchorBase, anchorAttached));
     auto joint = std::make_unique<Joint>(lib, base, attached);
+
     if (&base.entity() == &attached.entity()) attached.parentJoint = joint.get();
     return joint;
 }

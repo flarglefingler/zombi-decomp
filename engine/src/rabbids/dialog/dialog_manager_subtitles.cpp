@@ -34,7 +34,9 @@ void DialogManager::subtitleAdd(const char* text, f32 duration) {
         zd_HudSubtitle(true, text, duration);  // 0x1012ED30(1, ...)
         subtitleLog(3, text);
     }
-    const f32 time = subtitlesMaxDuration_ <= duration ? longSubtitlesOvertime_ + duration : subtitlesOvertime_ * duration;
+
+    const f32 time =
+        subtitlesMaxDuration_ <= duration ? longSubtitlesOvertime_ + duration : subtitlesOvertime_ * duration;
     subtitles_.push_front({text, time});  // 0x10299750
 }
 
@@ -46,6 +48,7 @@ void DialogManager::subtitlesExpire() {
             ++it;
             continue;
         }
+
         it = subtitles_.erase(it);
         if (subtitles_.empty() && player0()) {
             zd_HudSubtitle(false, "", 0.0f);
@@ -66,6 +69,7 @@ void DialogManager::cineUpdate(f32 dt) {
         cineEnd();
         return;
     }
+
     cineTimer_ = cineTimer_ - std::min(cineTimer_, dt);
 }
 

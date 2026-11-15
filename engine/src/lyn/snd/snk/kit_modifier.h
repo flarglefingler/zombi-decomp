@@ -22,14 +22,18 @@ public:
         : obj::Modifier(kComponentSoundKit, fileKey, objectKey), kit_(std::move(kit)) {
         appliedSet((kit_.modifierFlags & 1) != 0);
     }
+
     // A copy has the kit, not its player: that is made when it first steps
     KitModifier(const KitModifier& o) : obj::Modifier(o), kit_(o.kit_), merged_(o.merged_) {}
+
     // The unload (vt+0x10, 0x75F140): the player's instances destroyed
     ~KitModifier() override;
+
     // Reads the .skm. Throws core::LoadError.
     static std::unique_ptr<KitModifier> load(const big::Library& library, u32 skmKey, u32 objectKey);
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<KitModifier>(*this); }
     void zd_ApplyChanged(bool applies, bool flag) override;
+
     // vt+0x38 (0x6E0240): the kit player's update
     void apply(f32 dt) override;
 
@@ -38,6 +42,7 @@ public:
     void playerSet(std::unique_ptr<KitPlayer> player) { player_ = std::move(player); }
 
     const SoundKit& kit() const { return kit_; }
+
     // [I] A bank of this kit a merge replaced (snk::Interface::zd_KitBankSet), owned by the sound system;
     // null for the kit's own
     const zd_SNK_Bank* mergedBank(u32 bank) const { return bank < merged_.size() ? merged_[bank] : nullptr; }

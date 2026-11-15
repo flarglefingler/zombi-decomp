@@ -4,7 +4,8 @@ namespace mot {
 
 namespace {
 
-constexpr f32 kInsideTolerance = 9.9999997e-06f;  // 0xCB28A0: the triangle's edges' tolerance, and the parallel test's factor
+// 0xCB28A0: the triangle's edges' tolerance, and the parallel test's factor
+constexpr f32 kInsideTolerance = 9.9999997e-06f;
 constexpr f32 kTinyNormal = 9.9999997e-07f;        // 0xD251B0
 constexpr f32 kFar = 3.4028235e38f;                // 0xCB2290
 
@@ -39,6 +40,7 @@ SegmentEdge closestSegmentEdge(V4 p0, V4 d, V4 q, V4 e) {
     const V4 denom = a * ee - b * b;
     V4 sNum, tNum, sDen, tDen;
     const V4 ad = abs4(denom);
+
     if (ad.x <= eps.x && ad.y <= eps.y && ad.z <= eps.z && ad.w <= eps.w) {
         sNum = V4::splat(0.0f);
         tNum = f;
@@ -58,6 +60,7 @@ SegmentEdge closestSegmentEdge(V4 p0, V4 d, V4 q, V4 e) {
             tDen = ee;
         }
     }
+
     V4 s, t;
     const V4 zero = V4::splat(0.0f), one = V4::splat(1.0f);
     if (allLess3(tNum, zero)) {
@@ -82,12 +85,14 @@ SegmentEdge closestSegmentEdge(V4 p0, V4 d, V4 q, V4 e) {
         s = sNum / sDen;
         t = tNum / tDen;
     }
+
     const V4 ds = d * s, et = e * t;
     SegmentEdge out;
     out.onSegment = p0 + ds;
     out.onEdge = et + q;
     const V4 gap = (r + ds) - et;
     out.dist2 = dot3(gap, gap);
+
     return out;
 }
 
@@ -98,11 +103,13 @@ bool segmentPiercesTriangle(V4 p0, V4 d, const Triangle& tri, f32 eps) {
     const V4 e2 = tri.p[2] - tri.p[0], e1 = tri.p[1] - tri.p[0];
     const V4 pvec = cross4(dir, e2);
     const V4 det = dot4(pvec, e1);
+
     if (det.x == 0.0f && det.y == 0.0f && det.z == 0.0f && det.w == 0.0f) return false;
     const V4 invDet = (V4::splat(1.0f) / det).masked();
     const V4 tvec = p0 - tri.p[0];
     const V4 u = dot4(tvec, pvec) * invDet;
     const V4 lo = V4::splat(-eps), hi = V4::splat(eps) + V4::splat(1.0f);
+
     if (allLess3(u, lo)) return false;
     if (allLess3(hi, u)) return false;
     const V4 qvec = cross4(tvec, e1);
@@ -111,6 +118,7 @@ bool segmentPiercesTriangle(V4 p0, V4 d, const Triangle& tri, f32 eps) {
     if (allLess3(hi, v + u)) return false;
     const V4 len2 = dot4(d, d);
     const V4 t = dot4(e2, qvec) * invDet;
+
     return allLessEqual4(V4::splat(0.0f), t) && allLessEqual4(t * t, len2);
 }
 
@@ -143,9 +151,11 @@ u32 crossing(const CapsuleSegment& seg, f32 radius, const V4 dist[2], const Tria
             onEdge = se.onEdge;
         }
     }
+
     V4 p, q, n;
     f32 separation;
     const V4 r = V4::splat(radius);
+
     if (segmentPiercesTriangle(seg.p0, seg.d, tri, kInsideTolerance)) {
         // The end nearest the plane, projected on it, when nearer than the edges
         p = onSegment;
@@ -158,6 +168,7 @@ u32 crossing(const CapsuleSegment& seg, f32 radius, const V4 dist[2], const Tria
             p = ends[i];
             best = s2;
         }
+
         const V4 v = q - p;
         n = directionOr(v, tri.normal);
         const V4 len = sqrt4(dot4(v, v));
@@ -171,6 +182,7 @@ u32 crossing(const CapsuleSegment& seg, f32 radius, const V4 dist[2], const Tria
         if (!allLessEqual4(sep, V4::splat(0.0f))) return 0;
         separation = sep.x;
     }
+
     emit(out[0], n, separation, q, p - r * n, mesh, key);
     return 1;
 }
@@ -182,6 +194,7 @@ u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dis
     const V4 negEps = -V4::splat(kInsideTolerance);
     bool inside[2];
     u32 insideCount = 0, outsideCount = 0;
+
     for (int i = 0; i < 2; i++) {
         bool in = true;
         for (int k = 0; k < 3 && in; k++) {
@@ -189,12 +202,14 @@ u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dis
             const V4 t = dot4(ends[i] - tri.p[k], m);
             in = allLessEqual4(negEps, t);
         }
+
         inside[i] = in;
         if (in)
             insideCount++;
         else
             outsideCount++;
     }
+
     u32 count = 0;
     const V4 r = V4::splat(radius);
     if (insideCount != 0) {
@@ -206,6 +221,7 @@ u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dis
         const V4 cosLimit = L / sqrt4(L2 + r * r);
         const V4 sum = dist[1] + dist[0];
         const V4 side = selectLess(sum, V4::splat(0.0f), -tri.normal, tri.normal);
+
         for (int i = 0; i < 2; i++) {
             if (max <= count) return count;
             if (!inside[i]) continue;
@@ -217,6 +233,7 @@ u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dis
             const V4 cosT = -dot4(u, side);
             const V4 Lc = L * cosT;
             V4 reach;
+
             if (allLessEqual4(cosT, V4::splat(0.0f)))
                 reach = r;
             else if (allLessEqual4(cosT, cosLimit))
@@ -230,7 +247,9 @@ u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dis
             count++;
         }
     }
+
     if (outsideCount == 0 || max <= count) return count;
+
     // The nearest edge (one end outside) or the two nearest (both)
     SegmentEdge se[3];
     for (int k = 0; k < 3; k++) se[k] = closestSegmentEdge(seg.p0, seg.d, tri.p[k], tri.edge[k]);
@@ -248,6 +267,7 @@ u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dis
         pick[0] = 1;
         pick[1] = d2 < d0 ? 2 : 0;
     }
+
     for (u32 j = 0; j < outsideCount; j++) {
         if (max <= count) return count;
         const SegmentEdge& e = se[pick[j]];
@@ -255,10 +275,12 @@ u32 sameSide(const CapsuleSegment& seg, f32 halfLength, f32 radius, const V4 dis
         const V4 n = directionOr(p - q, tri.normal);
         const V4 gap = q - p;
         const V4 sep = sqrt4(dot4(gap, gap)) - r;
+
         if (!allLessEqual4(sep, V4::splat(0.0f))) continue;
         emit(out[count], n, sep.x, q, p - r * n, mesh, key);
         count++;
     }
+
     return count;
 }
 
@@ -278,6 +300,7 @@ u32 collideTriangleCapsule(const CapsuleSegment& seg, f32 halfLength, f32 radius
     const V4 dist[2] = {dot4(tri.normal, seg.p0 - a), dot4(tri.normal, seg.p1 - a)};
     const V4 prod = dist[1] * dist[0];
     if (allLessEqual4(V4::splat(0.0f), prod)) return sameSide(seg, halfLength, radius, dist, tri, mesh, out, max, key);
+
     return crossing(seg, radius, dist, tri, mesh, out, key);
 }
 

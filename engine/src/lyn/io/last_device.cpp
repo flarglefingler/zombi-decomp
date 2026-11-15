@@ -16,8 +16,7 @@ constexpr u8 kTriggerThreshold = 30;
 bool keyboardActivity(const Input& before, const Input& now) {
     for (size_t k = 0; k < now.vk.size(); k++)
         if (now.vk[k] && !before.vk[k]) return true;
-    return (now.mouseButtons & ~before.mouseButtons) != 0 || now.wheel != 0 || now.mouseX != 0 ||
-           now.mouseY != 0;
+    return (now.mouseButtons & ~before.mouseButtons) != 0 || now.wheel != 0 || now.mouseX != 0 || now.mouseY != 0;
 }
 
 bool stickMoved(i16 nowX, i16 nowY, i16 beforeX, i16 beforeY, i32 stick) {
@@ -27,6 +26,7 @@ bool stickMoved(i16 nowX, i16 nowY, i16 beforeX, i16 beforeY, i32 stick) {
     // keeps a resting stick's drift from taking the device
     const i32 dead = stick == 0 ? 7849 : 8689;
     const bool out = std::abs(i32(nowX)) >= dead || std::abs(i32(nowY)) >= dead;
+
     return out && (nowX != beforeX || nowY != beforeY);
 }
 
@@ -42,6 +42,7 @@ bool padActivity(const Input& before, const Input& now) {
         if (stickMoved(p.thumbLX, p.thumbLY, q.thumbLX, q.thumbLY, 0)) return true;
         if (stickMoved(p.thumbRX, p.thumbRY, q.thumbRX, q.thumbRY, 1)) return true;
     }
+
     return false;
 }
 
@@ -49,9 +50,12 @@ bool padActivity(const Input& before, const Input& now) {
 
 void zd_LastDeviceUpdate(const Input& before, const Input& now) {
     if (!now.windowActive) return;
+
     // Both in one frame: the pad (a mouse's tiny moves are noise next to a stick or a button)
-    if (padActivity(before, now)) g_last = LastDevice::Pad;
-    else if (keyboardActivity(before, now)) g_last = LastDevice::Keyboard;
+    if (padActivity(before, now))
+        g_last = LastDevice::Pad;
+    else if (keyboardActivity(before, now))
+        g_last = LastDevice::Keyboard;
 }
 
 LastDevice zd_LastDevice() { return g_last; }

@@ -28,6 +28,7 @@ std::optional<std::string> Localizer::localize(const std::vector<std::string>& a
     FIRe::Localizer* localizer = model_ ? model_->zd_FireLocalizerGet() : nullptr;
     if (!localizer || args.empty()) return std::nullopt;
     const char* text = localizer->zd_Localize(args.front().c_str());
+
     return text ? std::optional<std::string>(text) : std::nullopt;
 }
 

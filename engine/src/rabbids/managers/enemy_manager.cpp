@@ -34,6 +34,7 @@ bool EnemyManager::inZone(core::Vec3 position) const {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (const Zone& z : zones_)
         if (z.ref && ai.SCR_ObjRefResolve(z.ref) && z.zde && ai.ZDE_OverlapBvPos(z.zde, &position) != 0) return true;
+
     return false;
 }
 
@@ -92,6 +93,7 @@ Entity* EnemyManager::nearest(core::Vec3 position, f32* distance, bool) const {
             best = a;
         }
     }
+
     *distance = best ? std::sqrt(bestD2) : 3.402822e+38f;
     return best;
 }
@@ -110,18 +112,23 @@ void EnemyManager::cadaversSort() {
     PlayerManager* pm = PlayerManager::instance();
     const auto before = [&](const Enemy& a, const Enemy& b) {
         // 0x10291710
-        const auto* x = a.modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(a.modifier)) : nullptr;
-        const auto* y = b.modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(b.modifier)) : nullptr;
+        const auto* x =
+            a.modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(a.modifier)) : nullptr;
+        const auto* y =
+            b.modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(b.modifier)) : nullptr;
+
         if (!x || !y) return true;
         f32 dx = 0.0f, dy = 0.0f;
         if (pm) {
             pm->nearestPlayer(x->object->zd_PosGet(), &dx);  // 0x102DB110 (FLT_MAX without one)
             pm->nearestPlayer(y->object->zd_PosGet(), &dy);
         }
+
         if (x->cheap()) dx = dx * 1.1f;
         if (y->cheap()) dy = dy * 1.1f;
         return dx < dy;
     };
+
     for (size_t i = 1; i < cadavers_.size(); i++) {
         Enemy v = cadavers_[i];
         if (before(v, cadavers_[0])) {
@@ -129,11 +136,13 @@ void EnemyManager::cadaversSort() {
             cadavers_[0] = v;
             continue;
         }
+
         size_t k = i;
         while (before(v, cadavers_[k - 1])) {
             cadavers_[k] = cadavers_[k - 1];
             k--;
         }
+
         cadavers_[k] = v;
     }
 }
@@ -150,13 +159,16 @@ void EnemyManager::cadaversUpdate() {
             it = dead_.erase(it);
             continue;
         }
+
         if (a->deathOver()) {  // vt+0x18C
             cadavers_.push_back(*it);
             it = dead_.erase(it);
             continue;
         }
+
         ++it;
     }
+
     cadaversSort();
     u32 kept = 0, full = 0;
     for (auto it = cadavers_.begin(); it != cadavers_.end();) {
@@ -165,16 +177,19 @@ void EnemyManager::cadaversUpdate() {
             it = cadavers_.erase(it);
             continue;
         }
+
         if (maxCadavers_ <= kept) {
             a->corpseSet(false);     // vt+0x1A0(0)
             a->releasedSet(true);    // 0x10254CB0
             it = cadavers_.erase(it);
             continue;
         }
+
         kept++;
         const bool cheap = a->cheapAllowed() && maxNonCheapCadavers_ <= full;  // 0x10254F20
         a->corpseSet(cheap);  // vt+0x1A0
         if (!cheap) full++;
+
         // 0x10293864: only versus play retires a cadaver by m_AutoDeathTimer.
         const zd_GameFlow* flow = zd_GameFlow::instance();
         if (flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer) && a->autoDeathOver()) {
@@ -183,8 +198,10 @@ void EnemyManager::cadaversUpdate() {
             it = cadavers_.erase(it);
             continue;
         }
+
         ++it;
     }
+
     cadaversFull_ = full;
 }
 
@@ -211,10 +228,12 @@ void EnemyManager::update(f32 dt) {
     PlayerManager* pm = PlayerManager::instance();
     zd_Player* p0 = pm ? pm->slot(0) : nullptr;
     const bool players = p0 && p0->state == 0 && p0->actor;  // 0x102DB610
+
     if (players) {
         pp = p0->actor->object->zd_PosGet();
         p0->actor->underWaterCurtainSet(inZone(pp));  // +0x310 (0x10291840)
     }
+
     maxState_ = 0;
     f32 nearest = 100.0f;
     i32 threats = 0;
@@ -227,8 +246,10 @@ void EnemyManager::update(f32 dt) {
             it = alive_.erase(it);
             continue;
         }
+
         e.position = o->zd_PosGet();
         Actor* m = e.modifier ? dynamic_cast<Actor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier)) : nullptr;
+
         // Under a water curtain (+0x310, 0x10291840 at the entry's position): tested while alive
         // (+0x1B4 > 0), or dead while the main puppet (vt+0x94(0)) isn't of category 2 (0x102720B0);
         // else not
@@ -236,14 +257,17 @@ void EnemyManager::update(f32 dt) {
             Puppet* main = m->puppet() ? m->puppet()->puppetOfKind(0) : nullptr;
             m->underWaterCurtainSet((m->alive() || (main && !main->category(2))) && inZone(e.position));
         }
+
         // Alive, or (vt+0x180: a BunnyActor's 0x10098320) a jammer whose death isn't handled yet
         const auto* bunny = dynamic_cast<const BunnyActor*>(m);
         if (m && (m->alive() || (bunny && bunny->jammerAlive()))) {
             auto* det = dynamic_cast<ActorDetector*>(m);
             e.state = (!det || det->hasTarget(true) || det->perceived() == 0x2000) ? 1 : 0;
+
             // 0x10097A00: attacking (2) while the controller holds the player's grabber slot
             if (auto* b = dynamic_cast<BunnyActor*>(m); b && b->attacking()) e.state = 2;
         }
+
         // (+0x12C, the followed zombie's actor, compared by its address: [I] here also by its
         // reference, so a freed one's address reused isn't it, T178)
         const bool followed = tracked_ && m && m->object == tracked_ && trackedLive();
@@ -254,6 +278,7 @@ void EnemyManager::update(f32 dt) {
             it = alive_.erase(it);
             continue;
         }
+
         // (+0xE2C m_removeFromMusicSystem: the tuning's, 0 for the subway's spawners)
         const f32 x = e.position.x - pp.x, y = e.position.y - pp.y, z = e.position.z - pp.z;
         const f32 d = std::sqrt(y * y + x * x + z * z);
@@ -270,10 +295,13 @@ void EnemyManager::update(f32 dt) {
             threats++;
             if (d < nearest && std::fabs(e.position.z - pp.z) <= 2.0f) nearest = d;
         }
+
         ++it;
     }
+
     threats_ = threats;
     calm_ = maxState_ == 0 ? calm_ + dt : 0.0f;
+
     // Global 1 (0x97): the nearest threat, eased back to 100 after 3 s without one
     if (nearest < 100.0f) {
         g_slib_ai->zd_InstanceParamSet(0, 0x97, nearest);
@@ -288,9 +316,11 @@ void EnemyManager::update(f32 dt) {
             g_slib_ai->zd_InstanceParamSet(0, 0x97, eased_);
         }
     }
+
     g_slib_ai->zd_InstanceParamSet(0, 0x98, f32(alive_.size()));  // global 2: the alive registered
     g_slib_ai->zd_InstanceParamSet(0, 0x99, f32(threats));        // global 3: the threats
     g_slib_ai->zd_SwitchSet(nullptr, 7, threats != 0 ? 1 : 0);    // MC_State: 1 Stress, 0 Normal
+
     // Weapon_Level (switch 9): the handling level (0x1019ABE0, the game player's kills in the weapon's
     // category) of the weapon player 0's actor holds (+0xDE0, category +0x5A4), else 0
     u32 weaponLevel = 0;
@@ -345,6 +375,7 @@ void EnemyManager::registerEnemy(zd_OBJ* object, i32 type, bool playerZombie) {
     if (!object || type == -1) return;
     alive_.push_back({object, g_AIFunctionTable->OBJ_MDFGet(object, 0x45, 0), object->zd_PosGet(), 1,
                       g_AIFunctionTable->OBJ_ObjRefGet(object)});  // 0x10293DE0
+
     // 0x10292CE0: an enemy that starts after the rain has changed inherits
     // the manager's active channels.
     if (zd_MDF* mdf = alive_.back().modifier)
@@ -385,6 +416,7 @@ std::vector<Actor*> EnemyManager::actorsWithin(core::Vec3 position, f32 radius) 
         const core::Vec3 p = a->object->zd_PosGet();
         if ((position.x - p.x) * (position.x - p.x) + (position.y - p.y) * (position.y - p.y) < r2) out.push_back(a);
     }
+
     return out;
 }
 
@@ -410,11 +442,14 @@ void EnemyManager::unregisterEnemy(zd_OBJ* object) {
             ++it;
             continue;
         }
+
         // 0x10090330: the object's actor; its type's count unless a player's zombie (none here)
-        const auto* a = it->modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(it->modifier)) : nullptr;
+        const auto* a =
+            it->modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(it->modifier)) : nullptr;
         if (a && a->type() >= 0 && a->type() < 32) typeCounts_[a->type()]--;
         it = alive_.erase(it);
     }
+
     for (std::vector<Enemy>* list : {&dead_, &cadavers_})
         list->erase(std::remove_if(list->begin(), list->end(), [&](const Enemy& e) { return e.object == object; }),
                     list->end());

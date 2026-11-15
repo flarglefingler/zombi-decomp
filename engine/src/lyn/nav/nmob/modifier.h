@@ -4,8 +4,12 @@
 #include "nav/nmob/delayed_placement.h"
 #include "obj/modifier.h"
 
-namespace big { class Library; }
-namespace navigation { class EditorImplementation; }
+namespace big {
+class Library;
+}
+namespace navigation {
+class EditorImplementation;
+}
 
 namespace nav {
 

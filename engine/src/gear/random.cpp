@@ -29,6 +29,7 @@ CrtRand& crtRand() {
         for (int i = 0; i < 0x24C2; i++) s.next();  // 0x520DF0's table of rand() words
         return s;
     }();
+
     return state;
 }
 

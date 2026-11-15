@@ -17,6 +17,7 @@ u32 crc32(const u8* data, size_t n) {
         c ^= data[i];
         for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
     }
+
     return ~c;
 }
 
@@ -27,6 +28,7 @@ i32 scaled(f32 f) {
     double whole = 0;
     const double frac = std::modf(double(scale * f), &whole);
     f32 r = f32(whole);
+
     if (1.0f - scale * 0.0001f < std::fabs(f32(frac))) r = f32((0.0 < f32(frac) ? 1 : 0) * 2 - 1) + r;
     return i32(r);
 }
@@ -52,6 +54,7 @@ u32 navLinkHash(const NavLinkKey& key) {
         p[i][1] = scaled(key.point[i].y);
         p[i][2] = scaled(key.point[i].z);
     }
+
     // 0x406530: qsort(…, 4, 12, 0x406220); four elements go through the CRT's short sort: the
     // greatest moved to the end, repeatedly
     for (int hi = 3; hi > 0; hi--) {
@@ -61,6 +64,7 @@ u32 navLinkHash(const NavLinkKey& key) {
         if (max != hi)
             for (int k = 0; k < 3; k++) std::swap(p[max][k], p[hi][k]);
     }
+
     // 0x406440: the points, the type (8 bytes), the kind, the one-way flag, the layer, then the
     // meshes' two words each
     std::vector<u8> bytes;
@@ -77,6 +81,7 @@ u32 navLinkHash(const NavLinkKey& key) {
     put(bytes, w18[1]);
     put(bytes, w24[0]);
     put(bytes, w24[1]);
+
     return crc32(bytes.data(), bytes.size());
 }
 

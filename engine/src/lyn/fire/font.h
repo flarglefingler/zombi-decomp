@@ -20,13 +20,16 @@ namespace fire {
 struct Glyph {
     u16 code = 0;
     u8 page = 0;
+
     // The glyph's rectangle in its page as the page reads flipped (the pages are stored bottom-up,
     // and the shader samples at 1 - v): (u0, v0) its top-left, (u1, v1) the opposite corner; a
     // glyph the packer turned 90 degrees has u1 < u0.
     f32 u0 = 0, v0 = 0, u1 = 0, v1 = 0;
+
     // Its pixels' place from the pen at the line's top, and their size, at the size the pages
     // were drawn at (Font::atlasEm20) (the record as the glyph quads read it, 0xC3E180)
     i16 x = 0, y = 0, w = 0, h = 0;
+
     // DefineFont3's layout (1/20 of the 1024 em)
     i16 advance = 0;
 
@@ -40,6 +43,7 @@ public:
     static std::unique_ptr<Font> fromResource(const res::Resource& resource);
 
     const std::string& name() const { return name_; }
+
     // The em the atlas pages were drawn at, x 20: the header's u16 at 1 [I: 960, 48 pixels, in all
     // five fonts; the glyph quads scale by the text's size in twips over it, 0xC3E180, through the
     // font's vt+8, whose .ffd class isn't located]. FetteMitD's E then spans 555 / 1024 x 48 =
@@ -49,6 +53,7 @@ public:
     u8 language() const { return language_; }  // DefineFont3's language code (0 none, 1 Latin, 2 Japanese, ...)
     const std::vector<u32>& pages() const { return pages_; }  // the atlas pages' .tex keys
     const Glyph* glyph(u32 code) const;
+
     // DefineFont3's layout, in 1/20 of the 1024 em
     u16 ascent() const { return ascent_; }
     u16 descent() const { return descent_; }

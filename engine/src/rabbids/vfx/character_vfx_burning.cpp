@@ -10,6 +10,7 @@ bool CharacterVFX::quiet() const {
     // fading (+0x356), and the burning body's (+0x214) and arms' (+0x21C, +0x220) copies gone
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     auto gone = [&](zd_OBJRef* ref) { return !ref || !ai.SCR_ObjRefResolve(ref); };
+
     return !burning_ && !decaying_ && !burnFade_ && gone(burnBodyFx_) && gone(burnArmFx_[0]) && gone(burnArmFx_[1]);
 }
 
@@ -37,6 +38,7 @@ void CharacterVFX::burnStop() {
     burnFade_ = true;
     puppet_->channelSet(0x10, true, 0x7F);
     puppet_->channelFloatSet(0x10, 0x10006, 0);
+
     // +0x1E0/+0x1E4 also cache normal visual / ashes material ids; the decay
     // consumer uses the existing channel B rather than reading these ids.
     decayTemplate_ = ashesDecay_; // +0x1EC, consumed by 0x10265D90
@@ -48,9 +50,9 @@ void CharacterVFX::burnArms() {
     constexpr u32 bones[] = {0x89B93A80u, 0x7257A1AAu};
     for (int i = 0; i < 2; ++i) {
         if (burning_ && !boneCut(bones[i])) {
-            if (!burnArmFx_[i] && puppet_)
-                burnArmFx_[i] = puppet_->effectSpawn(burnArm_, bones[i], nullptr, false);
-        } else if (burnArmFx_[i]) Puppet::effectDestroy(burnArmFx_[i]);
+            if (!burnArmFx_[i] && puppet_) burnArmFx_[i] = puppet_->effectSpawn(burnArm_, bones[i], nullptr, false);
+        } else if (burnArmFx_[i])
+            Puppet::effectDestroy(burnArmFx_[i]);
     }
 }
 

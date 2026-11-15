@@ -22,12 +22,13 @@ DisplayObject* targetOf(Runtime& rt, const Value& thisVal) {
 
 void installColorClass(Runtime& rt, Object* global) {
     Object* proto = rt.makeObject();
-    NativeFunction* ctor = rt.makeNative(nullptr,
-                                         [](Runtime& rt, const Value& thisVal, Args args) -> Value {
-                                             if (Object* o = thisVal.object()) o->define("target", arg(args, 0), kDontEnum);
-                                             return thisVal;
-                                         },
-                                         proto);
+    NativeFunction* ctor = rt.makeNative(
+        nullptr,
+        [](Runtime& rt, const Value& thisVal, Args args) -> Value {
+            if (Object* o = thisVal.object()) o->define("target", arg(args, 0), kDontEnum);
+            return thisVal;
+        },
+        proto);
     global->define("Color", Value(static_cast<Object*>(ctor)), kDontEnum);
     rt.defineMethod(proto, "setRGB", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         DisplayObject* d = targetOf(rt, thisVal);
@@ -40,14 +41,17 @@ void installColorClass(Runtime& rt, Object* global) {
         c.add[2] = i32(rgb & 255);
         d->setColorTransform(c);
         d->markScripted();
+
         return Value();
     });
+
     rt.defineMethod(proto, "getRGB", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         DisplayObject* d = targetOf(rt, thisVal);
         if (!d) return Value();
         const ColorTransform& c = d->colorTransform();
         return Value(f64(u32(c.add[0] & 255) << 16 | u32(c.add[1] & 255) << 8 | u32(c.add[2] & 255)));
     });
+
     // {ra, rb, ga, gb, ba, bb, aa, ab}: the multipliers in percent, the additions
     rt.defineMethod(proto, "setTransform", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         DisplayObject* d = targetOf(rt, thisVal);
@@ -56,15 +60,18 @@ void installColorClass(Runtime& rt, Object* global) {
         ColorTransform c = d->colorTransform();
         const char* mults[4] = {"ra", "ga", "ba", "aa"};
         const char* adds[4] = {"rb", "gb", "bb", "ab"};
+
         for (int i = 0; i < 4; i++) {
             const Value m = t->get(rt, mults[i]), a = t->get(rt, adds[i]);
             if (!m.isUndefined()) c.mult[i] = i32(rt.toNumber(m) * 256.0 / 100.0);
             if (!a.isUndefined()) c.add[i] = i32(rt.toNumber(a));
         }
+
         d->setColorTransform(c);
         d->markScripted();
         return Value();
     });
+
     rt.defineMethod(proto, "getTransform", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         DisplayObject* d = targetOf(rt, thisVal);
         if (!d) return Value();
@@ -72,10 +79,12 @@ void installColorClass(Runtime& rt, Object* global) {
         Object* o = rt.makeObject();
         const char* mults[4] = {"ra", "ga", "ba", "aa"};
         const char* adds[4] = {"rb", "gb", "bb", "ab"};
+
         for (int i = 0; i < 4; i++) {
             o->define(mults[i], Value(f64(c.mult[i]) * 100.0 / 256.0));
             o->define(adds[i], Value(f64(c.add[i])));
         }
+
         return Value(o);
     });
 }

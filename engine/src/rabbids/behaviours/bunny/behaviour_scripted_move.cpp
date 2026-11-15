@@ -27,6 +27,7 @@ void zd_BehaviourScriptedMove::enter(bool resumed) {
     BaseEnemy_Puppet* p = puppet();
     if (p) {
         p->categorySet(stance_);  // vt+0x120
+
         // Crawling with no leg missing (0x10266E60): a leg cut off (0x102663C0), drawn with the
         // generator: the right one when its value is even, else the left
         if (p->category(4) && !p->effects().legCut()) {
@@ -34,6 +35,7 @@ void zd_BehaviourScriptedMove::enter(bool resumed) {
             p->effects().cut(v % 2 != 1 ? 0x863D09FCu : 0x060DF401u);
         }
     }
+
     zd_BehaviourMoveAndPlay::enter(resumed);  // 0x100AA610
     const zd_ScriptPhase* ph = phaseOf(owner_, phaseIndex_);  // (0x10093B80: a copy)
     if (owner_ && ph && !ph->cutAnimOnHit) owner_->behavioursMutable().maskSet(owner_->behaviours().mask() & ~4u);
@@ -45,6 +47,7 @@ void zd_BehaviourScriptedMove::enter(bool resumed) {
         keepGeneric_ = true;
         if (auto* b = dynamic_cast<BunnyActor*>(owner_)) b->deadStanceSet();
     }
+
     if (ragdoll_ && p) {
         // The puppet in category 2, its +0x284, its ragdoll started (0x10276080(0x35, 0.1))
         p->categorySet(2);

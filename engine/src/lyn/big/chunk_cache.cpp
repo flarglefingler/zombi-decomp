@@ -24,6 +24,7 @@ public:
     Workers() {
         for (unsigned i = 0; i < kWorkerCount; i++) threads_.emplace_back([this] { run(); });
     }
+
     // (the cache, and with it the workers, is never destroyed)
 
     void submit(std::function<void()> job) {
@@ -31,6 +32,7 @@ public:
             std::lock_guard<std::mutex> lock(mutex_);
             jobs_.push_back(std::move(job));
         }
+
         wake_.notify_one();
     }
 
@@ -45,6 +47,7 @@ private:
                 job = std::move(jobs_.front());
                 jobs_.pop_front();
             }
+
             job();
         }
     }
@@ -64,18 +67,20 @@ ChunkCache& ChunkCache::shared() {
     return *cache;
 }
 
-std::pair<std::shared_future<ChunkCache::Data>, std::shared_ptr<std::promise<ChunkCache::Data>>> ChunkCache::lookup(
-    const ChunkKey& key) {
+std::pair<std::shared_future<ChunkCache::Data>, std::shared_ptr<std::promise<ChunkCache::Data>>>
+ChunkCache::lookup(const ChunkKey& key) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (auto it = entries_.find(key); it != entries_.end()) {
         if (it->second.ready) recent_.splice(recent_.begin(), recent_, it->second.recent);
         hits_++;
         return {it->second.future, nullptr};
     }
+
     misses_++;
     auto promise = std::make_shared<std::promise<Data>>();
     Entry& entry = entries_[key];
     entry.future = promise->get_future().share();
+
     return {entry.future, promise};
 }
 
@@ -89,9 +94,11 @@ void ChunkCache::decodeInto(const ChunkKey& key, const Decode& decode,
             std::lock_guard<std::mutex> lock(mutex_);
             entries_.erase(key);  // (a failed chunk isn't remembered: the next read tries it again)
         }
+
         promise->set_exception(std::current_exception());
         return;
     }
+
     decodedBytes_ += data->size();
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -110,6 +117,7 @@ void ChunkCache::decodeInto(const ChunkKey& key, const Decode& decode,
             }
         }
     }
+
     promise->set_value(data);
 }
 
@@ -128,8 +136,10 @@ std::shared_future<ChunkCache::Data> ChunkCache::request(const ChunkKey& key, De
             if (!workers_) workers_ = std::make_unique<Workers>();
             workers = workers_.get();
         }
+
         workers->submit([this, key, decode = std::move(decode), promise] { decodeInto(key, decode, promise); });
     }
+
     return future;
 }
 
@@ -140,6 +150,7 @@ void ChunkCache::forget(u64 archive) {
             ++it;
             continue;
         }
+
         const auto entry = entries_.find(*it);
         heldBytes_ -= entry->second.bytes;
         entries_.erase(entry);
@@ -154,6 +165,7 @@ ChunkCache::Stats ChunkCache::stats() const {
     s.decodedBytes = decodedBytes_;
     std::lock_guard<std::mutex> lock(mutex_);
     s.heldBytes = heldBytes_;
+
     return s;
 }
 

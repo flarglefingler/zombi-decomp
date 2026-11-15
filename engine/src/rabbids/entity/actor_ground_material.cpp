@@ -14,6 +14,7 @@ namespace rabbids {
 namespace {
 constexpr u32 kSurfaceDamageType = 0x4000;  // 0x10254FF0's paf type, behaviour 0xD (0x10254890)
 constexpr i32 kHumanType = 0x15;            // m_type 0x15: the player's actor (a human)
+
 // DYN_ReportGetI: the wall reports (type mask 1), the newest, and its fields 201 (the layer-0
 // material id) and 206 (the COB's modifier)
 constexpr i64 kWallReports = 1, kReportMaterial = 201, kReportCob = 206;
@@ -27,6 +28,7 @@ void Actor::groundMaterialUpdate(f32 dt) {
     if (!puppet_) return;
     const core::Vec3 up{0.0f, 0.0f, 1.0f};              // DAT_1035C0E8
     const core::Vec3 down{-0.0f, -0.0f, -1.0f};         // the same, negated
+
     // The ray's start is the puppet's object's position (vt+0x18), the puppet's object ignored
     // (0x10272B50); the record is the list's, else the default one (0x102A8EB0)
     auto sample = [&](const core::Vec3& dir, zd_OBJ*& hitObject) -> const GMatManager::Damage* {
@@ -35,6 +37,7 @@ void Actor::groundMaterialUpdate(f32 dt) {
         const i32 material = gmat->materialRay(puppet_->object->zd_PosGet(), dir, puppet_->object, &hitObject);
         return gmat->damageRecord(material);
     };
+
     // The damage to this kind of actor: a human's (m_type 0x15), else a freak's
     auto damageOf = [&](const GMatManager::Damage& d) { return type() == kHumanType ? d.humans : d.freaks; };
 
@@ -52,6 +55,7 @@ void Actor::groundMaterialUpdate(f32 dt) {
             gmatUp_ = -1;
         }
     }
+
     if (0.0f < gmatDownTimer_) {
         gmatDownTimer_ = gmatDownTimer_ - dt;
     } else {
@@ -66,6 +70,7 @@ void Actor::groundMaterialUpdate(f32 dt) {
             gmatDown_ = -1;
         }
     }
+
     if (0.0f < gmatContactTimer_) {
         gmatContactTimer_ = gmatContactTimer_ - dt;
     } else {
@@ -74,11 +79,13 @@ void Actor::groundMaterialUpdate(f32 dt) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         zd_OBJ* hitObject = nullptr;
         i32 material = 0;
+
         if (puppet_->dyn()) {
             material = i32(ai.DYN_ReportGetI(puppet_->dyn(), 0, kWallReports, kReportMaterial));
             if (zd_MDF* cob = reinterpret_cast<zd_MDF*>(ai.DYN_ReportGetI(puppet_->dyn(), 0, kWallReports, kReportCob)))
                 hitObject = ai.MDF_OwnerGet(cob);
         }
+
         if (const GMatManager::Damage* d = gmat ? gmat->damageRecordListed(material) : nullptr) {
             gmatDamage_ = damageOf(*d);
             gmatContactTimer_ = d->timer;

@@ -16,12 +16,14 @@ u64 readU64(res::Reader& r) {
     const u64 lo = r.readU32();
     return lo | (u64(r.readU32()) << 32);
 }
+
 bool readBool(res::Reader& r) { return r.readU32() != 0; }
 Vec4 readVec3(res::Reader& r) {
     Vec4 v;
     v.x = r.readF32();
     v.y = r.readF32();
     v.z = r.readF32();
+
     return v;
 }
 
@@ -30,6 +32,7 @@ u32 readTriRef(res::Reader& r, u64 ownId, u16 ownIndex, NavMeshManager& manager)
     const u16 tri = r.readU16();
     const u64 mesh = readU64(r);
     if (tri == 0xFFFF || mesh == ~u64(0)) return kNoTriangle;
+
     // [I] a reference to another mesh is resolved by the manager's index of that id (none in the
     // shipped data, which has no cross-mesh neighbours: docs/formats/nav.md 2.1)
     const u16 index = mesh == ownId ? ownIndex : manager.indexFor(mesh);
@@ -53,6 +56,7 @@ void skipPilotNavLink(res::Reader& r) {
         skipSide(r);
         skipSide(r);
     }
+
     r.skip(4 + 4 + 8 + 1);
 }
 
@@ -63,12 +67,14 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
     NavMesh& m = *mesh;
     m.version_ = r.readU32();  // +0x20C
     if (m.version_ < 0x82)
-        throw core::LoadError("Attempting to load navmesh version that is no longer supported, navmesh needs rebuilding.");
+        throw core::LoadError(
+            "Attempting to load navmesh version that is no longer supported, navmesh needs rebuilding.");
     m.id_ = readU64(r);  // +0xB8
     if (manager.mesh(m.id_))
-        throw core::LoadError(core::format("Try to load a NavMesh with an already registered MeshID. You have to destroy "
-                                           "the NavMesh 0x%016llX before loading a new one with the same MeshID",
-                                           (unsigned long long)m.id_));
+        throw core::LoadError(
+            core::format("Try to load a NavMesh with an already registered MeshID. You have to destroy "
+                         "the NavMesh 0x%016llX before loading a new one with the same MeshID",
+                         (unsigned long long)m.id_));
     if (r.readU32() != 1) throw core::LoadError("Attempting to load navmesh saved with a different areatype size.");
     const u16 index = manager.indexFor(m.id_);  // +0xB0 = vt+0x30(id)
     m.index_ = index;
@@ -77,6 +83,7 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
         r.skip(4 + 4 + 12 + 4);
         r.skip(4 + 4);
     }
+
     // the multistate (0x427D90) [none]
     const u16 msId = r.readU16(), msStage = r.readU16();
     if (msId && msStage != 0xFFFF)
@@ -85,13 +92,16 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
         r.skip(2);
         for (u32 k = r.readU32(); k; k--) r.skip(24);
     }
+
     // the geometry (+0x10, 0x43C320): vertices (0x450BE0: x, y, z, then w 0; the valence's 7 bits)
     m.vertices_.resize(r.readU32());
     for (Vertex& v : m.vertices_) {
         v.pos = readVec3(r);
         v.valence = r.readU32() & 0x7F;
     }
+
     for (u32 n = r.readU32(); n; n--) r.skip(4);  // [empty]
+
     // the triangles (+0x14, 0x4342D0)
     m.triangles_.resize(r.readU32());
     for (Triangle& t : m.triangles_) {
@@ -103,12 +113,14 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
         t.areaType = r.readU8();
         t.mask = r.readU8();
     }
+
     for (u32 n = r.readU32(); n; n--) skipPilotNavLink(r);  // GlobalNavLinksManager (0x41BF60) [none]
     for (u32 n = r.readU32(); n; n--) r.skip(2);           // +0x1E0 [empty]
     for (u32 n = r.readU32(); n; n--) {                      // 0x448680 [empty]
         r.skip(2);
         for (u32 k = r.readU32(); k; k--) r.skip(4);
     }
+
     m.actorId_ = i32(r.readU32());  // +0x114
     m.kind_ = i32(r.readU32());     // +0x11C
     for (f32& f : m.matrix_) f = r.readF32();  // +0x120, column by column (0x427A20)
@@ -116,10 +128,13 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
     if (m.version_ < 0x84) throw core::LoadError(".nav: a Pilot navmesh below 0x84 (0x430F90) isn't read");
     for (u32 n = r.readU32(); n; n--) r.skip(2);  // +0xF0 (0x430F30) [empty]
     for (u32 n = r.readU32(); n; n--) {             // edge records (+0x54, 0x404780) [none]
-        if (m.version_ >= 0x85) r.skip(10 + 1 + 4 + 4);
-        else r.skip(4 + 4 + 12 + 12 + 10 + 1);
+        if (m.version_ >= 0x85)
+            r.skip(10 + 1 + 4 + 4);
+        else
+            r.skip(4 + 4 + 12 + 12 + 10 + 1);
         r.skip(10 + 10 + 4 + 4 + 8 + 4);
     }
+
     m.agentRadius_ = r.readF32();  // +0x1E8
     m.agentHeight_ = r.readF32();
     m.cellSize_ = r.readF32();
@@ -136,6 +151,7 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
             m.max_ = {std::max(m.max_.x, v.pos.x), std::max(m.max_.y, v.pos.y), std::max(m.max_.z, v.pos.z), 0};
         }
     }
+
     return mesh;
 }
 
@@ -151,6 +167,7 @@ Vec4 NavMesh::normal(u16 tri) const {
     const Vec4& p1 = vertices_[t.v[1]].pos;
     const Vec4 a = vertices_[t.v[0]].pos - p1;
     const Vec4 b = vertices_[t.v[2]].pos - p1;
+
     return normalizeNewton(cross(b, a));
 }
 

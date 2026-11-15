@@ -15,6 +15,7 @@ bool BunnyActor::spitRange(f32 d) {
     } else if (spitLongRange_ <= d) {              // +0x514
         spitE4_ = false;
     }
+
     return !spitE4_ && d < spitTooFar_ && !crossing(true);  // +0x50C, 0x10255390(1)
 }
 
@@ -23,6 +24,7 @@ bool BunnyActor::canSpit(Entity* target) {
 #pragma clang fp contract(off)
     if (!(spitIn_ <= spitClock_)) return false;  // +0xCE0, +0xCDC
     if (!target || crossing(true)) return false;
+
     // The puppet (vt+0x94(0)) crawling, eating, lying or on a ladder (0x102720B0)
     if (puppet_ && (puppet_->category(4) || puppet_->category(7) || puppet_->category(2) || puppet_->category(3)))
         return false;
@@ -30,11 +32,14 @@ bool BunnyActor::canSpit(Entity* target) {
     const core::Vec3 oe = eye();
     const core::Vec3 d{te.x - oe.x, te.y - oe.y, te.z - oe.z};
     const core::Vec3 s = object->zd_SightGet();  // vt+0x2C
+
     if (!(0.0f < s.y * d.y + s.x * d.x + s.z * d.z)) return false;
+
     // The ray from the own eye to the target's (0x1003C1C0: the default mask 0x52801)
     physics::Interface& phys = *g_physics_Interface;
     physics::zd_QueryParams* q = phys.zd_QueryParamsNew();
     physics::zd_Ray* r = phys.zd_RayNew();
+
     r->zd_Set(&oe, &d);  // vt+8
     if (puppet_) q->zd_IgnoreObject(puppet_->object);  // vt+0xC
     if (Puppet* tp = target->puppet(); tp && tp->object) q->zd_IgnoreObject(tp->object);
@@ -46,6 +51,7 @@ bool BunnyActor::canSpit(Entity* target) {
     if (res) phys.zd_ResultRelease(res);
     phys.zd_QueryParamsRelease(q);  // 0x1003C1F0
     phys.zd_RayRelease(r);
+
     return clear;
 }
 

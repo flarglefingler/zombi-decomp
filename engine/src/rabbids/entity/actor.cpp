@@ -30,6 +30,7 @@ Actor::Actor(const reflx::View& values, const char* className)
     burnDurationAfterDeath_ = values.f32Field("m_BurnDurationAfterDeath").value_or(0.0f);
     burnDamageTimer_ = values.f32Field("m_BurnDamageTimer").value_or(0.0f);
     burnDuration_ = values.f32Field("m_BurnDuration").value_or(0.0f);
+
     burnDamageAmount_ = values.f32Field("m_BurnDamageAmount").value_or(0.0f);
     headshotMultiplier_ = values.f32Field("m_Damage_HeadshotMultiplier").value_or(0.0f);
     legFallProbability_ = values.f32Field("m_DamageHitLegFallProbability").value_or(0.0f);
@@ -90,9 +91,7 @@ void Actor::deathCallbackAdd(ai::Model* owner, DeathCallback callback) {
 
 void Actor::deathCallbackRemove(ai::Model* owner, DeathCallback callback) {
     // 0x10255A60 removes the matching delegate.
-    std::erase_if(deathCallbacks_, [&](const DeathDelegate& d) {
-        return d.owner == owner && d.callback == callback;
-    });
+    std::erase_if(deathCallbacks_, [&](const DeathDelegate& d) { return d.owner == owner && d.callback == callback; });
 }
 
 void Actor::deathCallbacksRun() {
@@ -118,8 +117,10 @@ void Actor::healthSet(f32 value, bool head, bool notify) {
         } else if (zd_CheatBuddha() && value - 1.0f < 0.0f) {
             value = 1.0f;
         }
+
         if (notify) static_cast<PlayableActor*>(p)->rumbleHit();
     }
+
     // +0x1B8 with `head` and m_UseHeadHealth, else +0x1B4; never below 0
     f32& h = head && useHeadHealth_ ? headHealth_ : health_;
     h = value < 0.0f ? 0.0f : value;
@@ -149,10 +150,12 @@ i32 zd_Behaviour::priority() const {
     const zd_BehaviourSlot* s = slotOf(*this);
     return s ? s->priority : 0;
 }
+
 u32 zd_Behaviour::channels() const {
     const zd_BehaviourSlot* s = slotOf(*this);
     return s ? s->channels : 0;
 }
+
 u32 zd_Behaviour::blocked() const {
     const zd_BehaviourSlot* s = slotOf(*this);
     return s ? s->blocked : 0;
@@ -170,6 +173,7 @@ void Actor::startDirect(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> b) 
         h.release();  // (the behaviour deleted)
         return;
     }
+
     b->actorSet(this);  // vt+0x30
     behaviours_.schedule(h, std::move(b), false);
 }
@@ -182,6 +186,7 @@ void Actor::startResumable(zd_BehaviourHandle& h, i32 id) {
         h.release();
         return;
     }
+
     b->actorSet(this);
     behaviours_.schedule(h, std::move(b), true);
 }
@@ -193,6 +198,7 @@ void Actor::startResumable(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> 
         h.release();
         return;
     }
+
     b->actorSet(this);
     behaviours_.schedule(h, std::move(b), true);
 }
@@ -203,8 +209,10 @@ bool Actor::reached(core::Vec3 pos, core::Vec3 up, f32 tolerance) const {
         const core::Vec3 d{pos.x - p.x, pos.y - p.y, pos.z - p.z};
         const f32 k = up.x * d.x + up.y * d.y + up.z * d.z;
         const f32 a = d.x - up.x * k, b = d.y - up.y * k, c = d.z - up.z * k;
+
         return !(tolerance * tolerance < std::fabs(b * b + a * a + c * c));
     };
+
     if (!near(object->zd_PosGet())) return false;
     if (puppet_ && !near(puppet_->position())) return false;
     return true;
@@ -221,9 +229,11 @@ bool Actor::reachedOnPath(core::Vec3 prev, core::Vec3 cur, core::Vec3 next, core
         const f32 ia = 1.0f / std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
         const f32 ib = 1.0f / std::sqrt(b.y * b.y + b.x * b.x + b.z * b.z);
         const core::Vec3 p = object->zd_PosGet();
+
         r = 0.0f <= (p.y - cur.y) * (ib * b.y + ia * a.y) + (p.x - cur.x) * (ib * b.x + ia * a.x) +
                         (p.z - cur.z) * (ib * b.z + ia * a.z);
     }
+
     return r;
 }
 
@@ -238,6 +248,7 @@ bool Actor::facing(core::Vec3 dir, f32 angle) const {
         const core::Vec3 ps = puppet_->sight();
         if (1.0f - c < std::fabs(1.0f - (ps.y * dir.y + dir.x * ps.x + ps.z * dir.z))) return false;
     }
+
     return true;
 }
 

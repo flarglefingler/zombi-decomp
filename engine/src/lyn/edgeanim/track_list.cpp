@@ -12,6 +12,7 @@ TrackList TrackList::load(const res::Resource& resource) {
     TrackList t;
     t.flags_ = r.readU32();
     t.frameDelay_ = r.readF32();
+
     if (t.flags_ & 2) {
         // The signals (0x797730): u16 dummy_default (0xC0DE: a u32 version follows), u32 the list
         // count, then per list (0x7977E0) u32 m_id, u32 len and len signals (0x835A80): f32 m_time,
@@ -37,12 +38,14 @@ TrackList TrackList::load(const res::Resource& resource) {
             }
         }
     }
+
     const u32 size = r.readU32();
     const u8* blob = r.take(size);
     if (size) {
         t.animation_ = edge::Animation::parse(std::vector<u8>(blob, blob + size));
         t.hasAnimation_ = true;
     }
+
     r.skip(4);  // isEdgeAnimOrig
     if (version >= 0x20) t.speed_ = r.readF32();
     if (r.remaining()) throw core::LoadError(core::format("track list: %zu bytes left over", r.remaining()));

@@ -49,8 +49,10 @@ public:
                     if (len == 0 && !extend(15, len)) return -1;
                     if (!literals(len + 3)) return -1;
                     state = State::AfterLiterals;
+
                     continue;
                 }
+
                 state = State::Match;
             }
 
@@ -92,6 +94,7 @@ public:
                     if (dist == 0) {
                         return ip_ == ipEnd_ ? long(op_ - out_) : -1;  // end of stream
                     }
+
                     dist += 0x4000;
                     len += 2;
                     low = b0;
@@ -102,6 +105,7 @@ public:
                     len = 2;
                     low = t;
                 }
+
                 if (!copyMatch(dist, len)) return -1;
             }
 
@@ -134,6 +138,7 @@ private:
                 len = base + add + b;
                 return true;
             }
+
             add += 255;
         }
     }
@@ -170,6 +175,7 @@ private:
             u8* op = op_;
             u32 t = *ip++;
             u32 low;
+
             if (t < 16) {  // a literal run of t + 3 (t == 0: extended, left to the checked decoder)
                 if (t == 0) return;
                 const size_t len = size_t(t) + 3;
@@ -185,6 +191,7 @@ private:
                     goto trailing;
                 }
             }
+
             for (;;) {  // t >= 16, or a 2-byte match after a match
                 size_t dist, len;
                 if (t >= 64) {
@@ -214,6 +221,7 @@ private:
                     len = 2;
                     low = t;
                 }
+
                 if (!fastMatch(op, dist, len)) return;
             trailing:
                 const u32 count = low & 3;
@@ -224,6 +232,7 @@ private:
                 t = *ip++;
                 if (size_t(ipEnd_ - ip) <= kFastIn || size_t(opEnd_ - op) <= kFastOut) return;
             }
+
             ip_ = ip;
             op_ = op;
         }
@@ -244,6 +253,7 @@ private:
         } else {
             for (size_t i = 0; i < len; i++) op[i] = src[i];
         }
+
         op += len;
         return true;
     }
@@ -255,6 +265,7 @@ private:
         } else {
             std::memcpy(op_, ip_, n);
         }
+
         op_ += n;
         ip_ += n;
         return true;
@@ -266,6 +277,7 @@ private:
         if (dist == 0 || dist > size_t(op_ - out_) || size_t(opEnd_ - op_) < len) return false;
         const u8* src = op_ - dist;
         const size_t room = size_t(opEnd_ - op_);
+
         if (dist >= 16 && room >= len + 16) {
             u8* dst = op_;
             u8* const end = op_ + len;
@@ -287,6 +299,7 @@ private:
         } else {
             for (size_t i = 0; i < len; i++) op_[i] = src[i];
         }
+
         op_ += len;
         return true;
     }

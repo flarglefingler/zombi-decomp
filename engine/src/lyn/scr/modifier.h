@@ -7,8 +7,12 @@
 #include "scr/program.h"
 #include "scr/runtime.h"
 
-namespace big { class Library; }
-namespace wor { class Objects; }
+namespace big {
+class Library;
+}
+namespace wor {
+class Objects;
+}
 
 namespace scr {
 
@@ -24,6 +28,7 @@ public:
 
     const Program& program() const { return program_; }
     const Runtime* runtime() const { return runtime_.get(); }
+
     // Its live variables (+0x104), null before init
     std::vector<u8>* globals() { return runtime_ ? &runtime_->globalsMutable() : nullptr; }
     bool started() const { return started_; }

@@ -7,8 +7,7 @@ namespace str {
 GlyphSource parseFontData(const res::Resource& resource) {
     resource.expectTag("FOD_");
     res::Reader r(resource.data());
-    if (r.readU16() != 0xC0DE || r.readU16() != 1)
-        throw core::LoadError("FOD: unsupported marker or version");
+    if (r.readU16() != 0xC0DE || r.readU16() != 1) throw core::LoadError("FOD: unsupported marker or version");
     GlyphSource result;
     result.scaleX = r.readF32();
     result.scaleY = r.readF32();
@@ -18,6 +17,7 @@ GlyphSource parseFontData(const res::Resource& resource) {
         if (code > 255) throw core::LoadError("FOD: glyph outside the PC's 256 slots");
         for (f32& uv : result.uv[code]) uv = r.readF32();
     }
+
     return result;
 }
 
@@ -30,6 +30,7 @@ std::vector<std::optional<GlyphSource>> materialSources(const big::Library& libr
         const res::Resource mta(std::move(*mtaBytes));
         const k3d::Material layerList = k3d::parseMaterial(mta);
         if (layerList.layers.empty() || !layerList.layers[0].isClass("SimpleSprite")) continue;
+
         // 0x518C40 selects the first layer (K3D_material_SimpleSprite, read by 0x4D7FA0) and calls its
         // texture getter, then reads that texture's +0x64 font pointer and +0x44/+0x46 dimensions.
         const u32 textureKey = layerList.layers[0].textureSlots[0];
@@ -37,6 +38,7 @@ std::vector<std::optional<GlyphSource>> materialSources(const big::Library& libr
         auto texBytes = library.read(textureKey);
         if (!texBytes) continue;
         const res::Resource tex(std::move(*texBytes));
+
         // 0x54E730 reads these u16 image dimensions from the TEX header for
         // both versions 16 and 19 shipped by FONTS.mat's four source pages.
         res::Reader textureReader(tex.data());
@@ -53,9 +55,11 @@ std::vector<std::optional<GlyphSource>> materialSources(const big::Library& libr
             source.textureKey = textureKey;
             layerList.layers[0].diffuseMultiplier(source.colorMul);
             sources[i] = std::move(source);
+
             break;
         }
     }
+
     return sources;
 }
 

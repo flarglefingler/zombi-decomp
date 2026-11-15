@@ -36,10 +36,12 @@ i32 enterDoorPicking(ai::Model*, const reflx::zd_MethodParams* p) {
     const DRCManager* drc = DRCManager::instance();
     bool entered = drc && (drc->events() & DRCManager::kDoorPickingEntered);
     const auto stock = methodStock(p);
+
     if (stock.empty()) return entered ? 1 : 0;
     zd_OBJ* door = stockObject(stock, kStockDoor);
     const AppDoorPicking* app = doorPicking();
     if (door && app && app->lockTarget() != door) entered = false;
+
     return entered ? 1 : 0;
 }
 
@@ -52,6 +54,7 @@ i32 lockPickUnlockLevel(ai::Model*, const reflx::zd_MethodParams* p) {
     i32 level = 0;
     bool doorNamed = false;
     zd_OBJ* door = nullptr;
+
     if (const auto stock = methodStock(p); !stock.empty()) {
         level = i32(stockWord(stock, kStockLevel));
         door = stockObject(stock, kStockDoor);
@@ -63,10 +66,12 @@ i32 lockPickUnlockLevel(ai::Model*, const reflx::zd_MethodParams* p) {
         doorNamed = v->keyField("m_door").value_or(0) != 0;
         door = paramObject(*v, "m_door");
     }
+
     const AppDoorPicking* app = doorPicking();
     if (!app) return 0;
     const bool sameLevel = app->unlockLevel() == level;
     if (!doorNamed || !door || !sameLevel) return sameLevel ? 1 : 0;
+
     return app->lockTarget() == door ? 1 : 0;
 }
 

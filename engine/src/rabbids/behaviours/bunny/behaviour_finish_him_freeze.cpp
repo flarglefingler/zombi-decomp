@@ -10,6 +10,7 @@ namespace {
 void speedSet(Actor* a, i32 action, f32 speed) {
     if (Puppet* p = a ? a->puppet() : nullptr) p->actions().speedSet(action, speed);
 }
+
 i32 currentAction(Actor* a) {
     const Puppet* p = a ? a->puppet() : nullptr;
     return p ? p->actions().action() : -1;  // +0xE8
@@ -33,6 +34,7 @@ i32 zd_BehaviourFinishHimFreeze::update(f32 dt, bool abort) {
     speedSet(owner_, action, (0.01f - speed_) * r + speed_);
     const i32 result = abort ? kAborted : kRunning;
     time_ = time_ + dt;
+
     return result;
 }
 

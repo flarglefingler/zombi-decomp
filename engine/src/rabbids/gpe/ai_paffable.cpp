@@ -12,8 +12,7 @@
 
 namespace rabbids {
 
-AI_Paffable::AI_Paffable(const reflx::View& values, const char* className)
-    : Entity(values, className) {
+AI_Paffable::AI_Paffable(const reflx::View& values, const char* className) : Entity(values, className) {
     const reflx::View base = values.base(kClassName);
     const Tuning t(base, className);
     playerOnly_ = t.b("m_paffableOnlyByPJ");
@@ -45,6 +44,7 @@ void AI_Paffable::zd_Reset() {
             break;
         }
     }
+
     banking_ = initialBanking_ = object->zd_BankingGet();
     sight_ = initialSight_ = object->zd_SightGet();
     initialPosition_ = object->zd_PosGet();
@@ -56,9 +56,7 @@ void AI_Paffable::zd_Init() {
     for (auto& trigger : extraTriggers_) trigger.bind(modifier);
 }
 
-void AI_Paffable::onPaf(ai::Model* instance, const zd_Paf& paf) {
-    static_cast<AI_Paffable*>(instance)->receive(paf);
-}
+void AI_Paffable::onPaf(ai::Model* instance, const zd_Paf& paf) { static_cast<AI_Paffable*>(instance)->receive(paf); }
 
 void AI_Paffable::receive(const zd_Paf& paf) {
     // 0x10134580
@@ -68,16 +66,19 @@ void AI_Paffable::receive(const zd_Paf& paf) {
         const i32 type = sender->type();
         if (type != 0x15 && type != 0x1B && type != 0x1C && type != 0x1D) return;
     }
+
     if (execTimer_ <= 0.0f) {
         execTimer_ = execFrequency_;
         trigger_.run();
         for (const auto& trigger : extraTriggers_) trigger.run();
     }
+
     constexpr f32 epsilon = 0.0001f;
     if (impact_ && (std::abs(paf.dir.x) > epsilon || std::abs(paf.dir.y) > epsilon || std::abs(paf.dir.z) > epsilon)) {
         const core::Vec3 direction = core::normalize(paf.dir);
         const core::Vec3 x = object->zd_XAxisGet();
         auto perturb = [] { return g_zd_RandomTable.next() * 0.2f - 0.1f; };
+
         banking_ = banking_ + direction * 0.1f;
         offset_ = offset_ + direction * perturb();
         sight_ = sight_ + x * perturb();
@@ -85,6 +86,7 @@ void AI_Paffable::receive(const zd_Paf& paf) {
         offset_.z += g_zd_RandomTable.next() * 0.1f;
         impactTime_ = 1.0f;
     }
+
     paffed_ = paffedThisFrame_ = true;
     onHit(paf);
 }
@@ -96,6 +98,7 @@ void AI_Paffable::zd_Update1(f32 dt) {
         paffed_ = paffedThisFrame_;
         paffedThisFrame_ = false;
     }
+
     if (execTimer_ >= 0.0f) execTimer_ -= dt;
     if (!impact_ || impactTime_ <= 0.0f || kinematic_) return;
 
@@ -117,9 +120,10 @@ void AI_Paffable::zd_Update1(f32 dt) {
 
 void AI_Paffable::methodsRegister() {
     static reflx::zd_Method methods[] = {
-        {"Test_PaffableOnPaf", 0, 0, [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
-            return static_cast<AI_Paffable*>(m)->paffed_;  // 0x10134190 -> 0x10134900
-        }},
+        {"Test_PaffableOnPaf", 0, 0,
+         [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
+             return static_cast<AI_Paffable*>(m)->paffed_;  // 0x10134190 -> 0x10134900
+         }},
     };
     rabbids::methodsRegister(kClassName, methods);
 }

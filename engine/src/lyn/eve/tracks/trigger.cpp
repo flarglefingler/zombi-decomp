@@ -12,6 +12,7 @@ namespace eve {
 
 void TriggerTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
     (void)fraction;
+
     // Type 22's 0x83B340 calls 0x700CD0 with the cue's reflected
     // ai::Trigger stock. Type 21's 0x841960 uses the optional trigger
     // in its metadata, after 0x463890 delivers the OLI dialogue cue.
@@ -23,6 +24,7 @@ void TriggerTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fra
     const EventTrackRef& ref = file.timeline.tracks[track];
     const auto data = file.trackList.data();
     size_t pos = 0, size = 0;
+
     if (ref.type == 22 && cue < ref.cues.size()) {
         pos = ref.cues[cue].payload + 4;  // 0x83B2C0: version, then CHUK
         size = ref.cues[cue].payloadSize - 4;
@@ -30,6 +32,7 @@ void TriggerTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fra
         pos = ref.metadata + 8;  // 0x8415D0: version, flags, CHUK
         size = ref.metadataSize - 8;
     }
+
     if (size >= 16 && pos <= data.size() && size <= data.size() - pos &&
         std::memcmp(data.data() + pos, "KUHC", 4) == 0) {
         const ai::ClassRegistrator& classes = event.owner()->world().classes();
@@ -40,17 +43,18 @@ void TriggerTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fra
             const size_t cuePos = ref.cues[cue].payload;
             const u32 stored = core::readU32(data.data() + cuePos);
             const u32 lineKey = file.trackList.keyAt(cuePos, stored);
+
             // 0x841960: metadata flags +0x3C bit 2 replaces the cue's
             // duration with 10000 seconds (0x461C4000). The doctor's
             // dialogue uses this to let a voice finish beyond its cue.
             const u32 flags = core::readU32(data.data() + ref.metadata + 4);
             const f32 duration = flags & 2 ? 10000.0f : event.transport().state(track).cueDuration;
-            result = classes.eventDialogueRun(data.data() + pos, size, event.owner(), lineKey,
-                                              duration);
+            result = classes.eventDialogueRun(data.data() + pos, size, event.owner(), lineKey, duration);
             if (core::debugTraces().eve)
-                LOG_INFO("EVE %08X dialogue track %zu line %08X duration %.3f",
-                         event.fileKey(), track, lineKey, duration);
+                LOG_INFO("EVE %08X dialogue track %zu line %08X duration %.3f", event.fileKey(), track, lineKey,
+                         duration);
         }
+
         if (core::debugTraces().eve)
             LOG_INFO("EVE %08X track %zu cue %zu: %s -> %d", event.fileKey(), track, cue,
                      ref.type == 22 ? "trigger" : "dialogue", result);

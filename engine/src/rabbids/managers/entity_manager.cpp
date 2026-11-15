@@ -51,8 +51,10 @@ void EntityManager::request(Entity* entity, bool duplicate, u32 count, ai::Model
         auto it = requests_.begin();
         while (it != requests_.end() && u32(r->priority) <= u32((*it)->priority)) ++it;
         requests_.insert(it, r);
+
         return;
     }
+
     requests_.push_back(r);
 }
 
@@ -65,11 +67,13 @@ bool EntityManager::cancel(ai::Model* owner, Callback fn) {
             ++it;
             continue;
         }
+
         for (Entity* e : r->ready) destroyAdd(e);
         delete r;
         it = requests_.erase(it);
         found = true;
     }
+
     return found;
 }
 
@@ -81,6 +85,7 @@ void EntityManager::entityRemove(Entity* entity) {
         requests_.erase(it);
         break;
     }
+
     // (0x102A7A80, 0x102A7910) the map's entry, then the destroy list's
     map_.erase(entity);
     std::erase(destroy_, entity);
@@ -103,6 +108,7 @@ Entity* EntityManager::make(Request& r) {
             r.count--;  // another request has it: this one won't make it
             return nullptr;
         }
+
         e = r.entity;
     } else {
         // the entity's object copied (OBJ_Duplicate), its first AI's instance (OBJ_MDFGet 0x45, 0;
@@ -110,12 +116,14 @@ Entity* EntityManager::make(Request& r) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         zd_OBJ* o = ai.OBJ_Duplicate(r.entity->object);
         zd_MDF* m = o ? ai.OBJ_MDFGet(o, 0x45, 0) : nullptr;
+
         e = m ? dynamic_cast<Entity*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
         if (!e) {
             r.count--;
             return nullptr;
         }
     }
+
     r.created++;
     map_[e] = &r;
     return e;
@@ -137,17 +145,20 @@ u32 EntityManager::callbacksRun(Request& r) {
         r.done++;
         map_.erase(e);
     }
+
     return u32(ready.size());
 }
 
 void EntityManager::update(f32) {
     // 0x102A7180
     lock_ = false;
+
     // 0x102A71F0: a budget of 5 per update; making an entity costs 2, each callback 1. A request
     // with nothing ready makes its next entity (then visits it again at once: its callback runs in
     // the same update when the budget allows); one with ready entities runs their callbacks, and
     // goes once its count is done.
     i32 budget = 5;
+
     auto it = requests_.begin();
     while (it != requests_.end()) {
         if (budget < 1) break;
@@ -169,8 +180,10 @@ void EntityManager::update(f32) {
                 next = requests_.erase(it);
             }
         }
+
         it = next;
     }
+
     // 0x102A71A0: the destroy list's objects destroyed (OBJ_DestroyRequest)
     for (Entity* e : destroy_) g_AIFunctionTable->OBJ_DestroyRequest(e->object);
     destroy_.clear();

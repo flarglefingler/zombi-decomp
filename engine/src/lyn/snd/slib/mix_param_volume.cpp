@@ -15,6 +15,7 @@ void follow(ParamVolumeState& state, const SceneMix::zd_ParamVolume& config, con
     } else if (source <= 0x30) {
         state.source = sources.global ? sources.global[source - 0x11] : 0.0f;   // 0xD9C79C + source x 4
     }
+
     state.smoothed = (state.source - state.smoothed) * config.smooth + state.smoothed;
 }
 
@@ -26,6 +27,7 @@ void evaluate(ParamVolumeState& state, const SceneMix::zd_ParamVolume& config, c
         state.y = curve.evaluate(x);
         return;
     }
+
     const f32 bound = x < lo ? lo : hi;
     switch (config.mode) {
         case 0:  // wraps around
@@ -36,6 +38,7 @@ void evaluate(ParamVolumeState& state, const SceneMix::zd_ParamVolume& config, c
                 do x -= hi - lo;
                 while (hi < x);
             }
+
             state.smoothed = x;
             state.y = curve.evaluate(x);
             return;
@@ -69,6 +72,7 @@ ParamVolumeState startParamVolume(const k3d::Curve* curve) {
     state.source = start;
     state.smoothed = start;
     state.y = curve ? curve->evaluate(start) : 0.0f;
+
     return state;
 }
 
@@ -80,7 +84,8 @@ Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::zd_ParamVolume
             follow(state, config, sources, dt);
             evaluate(state, config, *curve);
             return apply(state, config);
-        case 1: return apply(state, config);
+        case 1:
+            return apply(state, config);
         case 2: {
             const f32 speed = state.smoothed;
             state.y = dt * speed + state.y;
@@ -88,9 +93,11 @@ Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::zd_ParamVolume
                 state.state = 1;
                 state.y = config.target;
             }
+
             return apply(state, config);
         }
-        default: return 0;
+        default:
+            return 0;
     }
 }
 

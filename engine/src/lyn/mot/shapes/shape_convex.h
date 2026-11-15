@@ -35,10 +35,12 @@ public:
 
     // vt+0x24 0x8F66B0: the vertex furthest along `direction` (0x8F6720)
     Vec3 supportPoint(Vec3 direction) const;
+
     // vt+0x20 0x8F66F0: the same with its w lane cleared (what MPR walks)
     V4 support(V4 dir) const override { return V4::from(supportPoint(dir.xyz())); }
     bool castRay(const QueryRecord& q, ShapeHits& hits) const override;  // 0x8F6AE0 (mot/queries/ray_hull.cpp)
     bool anyRayHit(const QueryRecord& q) const override;                 // 0x8F6960
+
     // +0xB0: the polytope the convex routines take
     const Polytope& polytope() const { return polytope_.view(); }
 

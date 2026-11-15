@@ -18,15 +18,18 @@ class CAM_BaseCamera;
 class zd_BehaviourDeath final : public zd_Behaviour {
 public:
     i32 id() const override { return 2; }
+
     // 0x10262980: the health to 0 (vt+0xE0(0, 0, 1)), +8 = 0, +0xC = −1, +0x50 = 0, the actor's
     // death start (vt+0x1A8), +0x54 = 0; the puppet (vt+0xA4): its soft collision (vt+0xE0) off
     // (0x10012C80(0)); a jammer's BoohDeath (0x10001E) and phase 1 (her BunnyActor, 0x10049490's
     // +0x478). [I] Not mirrored: the game's statistics (0x102DB5C0, 0x1010AB30) or, with vt+0x180,
     // item 0x2B, and the game flow's part with bit 6 (0x1010A9B0)
     void enter(bool resumed) override;
+
     // 0x10262D80: death callbacks, soft-collision reset, the jammer's BoohDeath /
     // scan-or-search / BOUH phases and her completed death; signal 6006 sets category 2.
     i32 update(f32 dt, bool abort) override;
+
     // 0x10262D00: the puppet's own sound list stopped (0x10274FF0 on +0x1B4); (vt+0x1B4, nothing;
     // vt+0x1C0 unless behaviour 3 is running: [I] not mirrored, the decay isn't)
     void exit(bool aborted) override;

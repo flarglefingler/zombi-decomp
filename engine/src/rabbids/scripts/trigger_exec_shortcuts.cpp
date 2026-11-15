@@ -24,6 +24,7 @@ i32 shortcutLoadingLocking(ai::Model*, const reflx::zd_MethodParams* p) {
     } else {
         return 0;
     }
+
     if (GameManager* gm = GameManager::instance()) gm->shortcutLock(id);
     return 1;
 }

@@ -59,6 +59,7 @@ bool zombieMarkerValid(BunnyActor& z) {
             if (BaseEnemy_Puppet* body = z.body()) gm->markerRemove(body->object, nullptr);
         return false;
     }
+
     return true;
 }
 
@@ -69,6 +70,7 @@ bool ScannerPickable::worldMarkerDraw() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     DRCManager* drc = DRCManager::instance();
     APPAim* scanner = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr;
+
     if (scanner) hasScanner_ = true;
     if (!hasScanner_ || !scanner) return false;
 
@@ -84,12 +86,14 @@ bool ScannerPickable::worldMarkerDraw() {
         ai.CAM_View3Dto2D(0, &at, &screen);
         if (screen.z <= 0.0f) return false;
         markerDraw(screen, 0xFF, kGreen);
+
         return true;
     }
 
     // Detected or analysed, and still a candidate
     if (state_ != kDetected && state_ != kAnalysed) return false;
     if (retired_) return false;
+
     // The game player 0 (0x102DBCF0(0)); without it nothing shows
     PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->slot(0) : nullptr;
@@ -108,6 +112,7 @@ bool ScannerPickable::worldMarkerDraw() {
                 retired_ = true;
                 return false;
             }
+
             at = body->headPosition();
             at.z = at.z + 0.3f;
             colour = kBlue;
@@ -119,16 +124,23 @@ bool ScannerPickable::worldMarkerDraw() {
                 colour = kOrange;
             } else {
                 switch (type_) {
-                    case 0xC: case 0xD: case 0xB: case 0x4B: case 0x4D: case 0x4E:
+                    case 0xC:
+                    case 0xD:
+                    case 0xB:
+                    case 0x4B:
+                    case 0x4D:
+                    case 0x4E:
                         return false;  // no glyph: the hubs, the loot containers, the messages
-                    case 0x4C: case 0x21:
+                    case 0x4C:
+                    case 0x21:
                         colour = kGreen;
                         break;
                     case 0x50:
                         colour = kBlue;
                         break;
                     default:
-                        colour = APPAim::itemType(type_) || APPAim::containerType(type_) ? kLight : kBlack;  // 0x101DA530 / 0x101DA4B0
+                        // 0x101DA530 / 0x101DA4B0
+                        colour = APPAim::itemType(type_) || APPAim::containerType(type_) ? kLight : kBlack;
                         break;
                 }
             }
@@ -137,17 +149,21 @@ bool ScannerPickable::worldMarkerDraw() {
         // A raven (+0xDC: its own scan point, 0x10181990) or the other destructible (+0xE4): 0.2 m
         // up, blue for type 0x50 else the light green
         colour = type_ == 0x50 ? kBlue : kLight;
+
         if (destructible_)
             if (GPE_Raven* raven = instanceOf<GPE_Raven>(object)) at = raven->scanPoint();
         at.z = at.z + 0.2f;
     }
+
     if (!player) return false;
+
     // The distance from the player's position (0x1019A150: its actor's object) within the scanner's
     // range; the alpha 1 at 5 m inside it, 0 at the edge
     const core::Vec3 p = player->actor ? player->actor->object->zd_PosGet() : core::Vec3{};
     const f32 dx = (p.x - at.x) * (p.x - at.x);
     const f32 dist = std::sqrt(((p.y - at.y) * (p.y - at.y) + dx) + (p.z - at.z) * (p.z - at.z));
     const f32 range = scanner->distanceDetection();
+
     if (range <= dist) return false;
     core::Vec3 screen{};
     ai.CAM_View3Dto2D(0, &at, &screen);
@@ -157,6 +173,7 @@ bool ScannerPickable::worldMarkerDraw() {
     if (a < 0.0f) clamped = 0.0f;
     if (1.0f - a < 0.0f) clamped = 1.0f;
     markerDraw(screen, int(std::lrint(clamped * 255.0f)), colour);
+
     return true;
 }
 

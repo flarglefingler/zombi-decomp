@@ -21,6 +21,7 @@ CcdConstraint::CcdConstraint(Body& body, Body& hit, Vec3 point, Vec3 n, f32 sepa
         pointA = p;
         pointB = away;
     }
+
     // Into the bodies' frames (0x918B62): each row of the rotation dotted with the point less the
     // translation, (y + x) + z
     auto local = [](const Body& b, V4 world) {
@@ -28,6 +29,7 @@ CcdConstraint::CcdConstraint(Body& body, Body& hit, Vec3 point, Vec3 n, f32 sepa
         const M34 r{V4::from(t.x), V4::from(t.y), V4::from(t.z)};
         return rowDots(r, world - V4::from(t.t));
     };
+
     pointA = local(*bodyA, pointA);
     pointB = local(*bodyB, pointB);
 }
@@ -44,6 +46,7 @@ MassFrame massFrame(const RigidBody& b) {
     const Transform& t = b.transform();
     const V4 c = V4::from(b.localCenterOfMass());
     const V4 x = V4::from(t.x), y = V4::from(t.y), z = V4::from(t.z);
+
     return {{x, y, z}, ((y * c.yyyy() + x * c.xxxx()) + z * c.zzzz()) + V4::from(t.t)};
 }
 
@@ -68,6 +71,7 @@ void CcdConstraint::setupRows(JointRowContext& c) {
     V4 pointVelB{0, 0, 0, 0};
     V4 pointB_world;
     V4 rB;
+
     if (bMoves) {
         const auto& b = static_cast<const RigidBody&>(*bodyB);
         const MassFrame fb = massFrame(b);
@@ -78,6 +82,7 @@ void CcdConstraint::setupRows(JointRowContext& c) {
         const Frame fb = Frame::from(bodyB->transform());
         pointB_world = fb.t + mulRows(fb.rotation(), pointB);
     }
+
     const V4 u = pointVelB - (cross4(wA, rA) + vA);
     const V4 delta = pointB_world - (fa.com + rA);
     const V4 half = V4::splat(0.5f) * delta;
@@ -90,6 +95,7 @@ void CcdConstraint::setupRows(JointRowContext& c) {
     const V4 rest = selectLess(vn - zero, zero, vn * zero, zero);
     const V4 bias = selectLess(abs4(baum) - abs4(rest), zero, rest, baum);
     const u32 slot = s.nextSlot++;
+
     s.lambda.resize(s.nextSlot);
     if (bMoves) {
         NormalRow2& r = c.rows.ccd2.emplace_back();

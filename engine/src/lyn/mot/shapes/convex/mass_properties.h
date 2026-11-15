@@ -22,6 +22,7 @@ struct HullMass {
     Vec3 centre;
     Matrix3 inertia;
 };
+
 HullMass hullMass(const Vec3* points, const HullTriangle* triangles, u32 triangleCount, Vec3 average);
 
 }  // namespace mot

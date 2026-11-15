@@ -25,6 +25,7 @@ public:
     // each material layer's colour alpha (MATANIM_GetFloat 0x10006) taken as its full value, the
     // lens flares' set to 0
     void zd_Start() override;
+
     // vt+0x1C (AIRoot's 0x10251910): vt+0x48 (0x1024B810, update()); vt+0x4C and vt+0x50 do nothing
     void zd_Update(f32 dt) override { update(dt); }
 
@@ -38,6 +39,7 @@ private:
         u32 object = 0;
         f32 initValue = 0;
     };
+
     // +0x50 m_Struct_Matanim: {+0 m_Matanim_Object, +0xC m_Matanim_Layers} (0x18 bytes); a layer
     // {+0 m_Layer: the visual's .mat entry, +4 m_InitAlphaValue}, the start replacing the value with
     // the layer's colour alpha
@@ -45,6 +47,7 @@ private:
         i32 layer = 0;
         f32 initAlpha = 0;
     };
+
     struct Matanim {
         u32 object = 0;
         std::vector<Layer> layers;

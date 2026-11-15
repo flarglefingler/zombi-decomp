@@ -24,6 +24,7 @@ std::optional<core::Vec3> localizerPlace(const std::vector<LocalizerObject>& fou
     core::Vec3 sum;
     f32 totalWeight = 0;
     f32 nearest = kFarthest;
+
     for (const LocalizerObject& object : found) {
         const f32 d = distance(object.position, micro);
         nearest = std::min(nearest, d);
@@ -38,6 +39,7 @@ std::optional<core::Vec3> localizerPlace(const std::vector<LocalizerObject>& fou
         sum.z = sum.z + object.position.z * weight;
         totalWeight = totalWeight + weight;
     }
+
     if (found.empty()) return std::nullopt;
 
     const f32 scale = 1.0f / totalWeight;
@@ -53,6 +55,7 @@ std::optional<core::Vec3> localizerPlace(const std::vector<LocalizerObject>& fou
     } else {
         direction = {};
     }
+
     const f32 reach = kMinDistance - nearest < 0.0f ? nearest : kMinDistance;
     return core::Vec3{micro.x + direction.x * reach, micro.y + direction.y * reach, micro.z + direction.z * reach};
 }

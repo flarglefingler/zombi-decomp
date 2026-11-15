@@ -36,10 +36,12 @@ AStarNode* AStarNodeHashMap::alloc() {
             free_.push_back(pool_.back().get());
         }
     }
+
     AStarNode* n = free_.back();
     free_.pop_back();
     *n = AStarNode{};  // 0x4371E1: the fields reset (its flags' low three bits, the ids, the costs)
     inUse_++;
+
     return n;
 }
 
@@ -52,10 +54,12 @@ AStarNode* AStarNodeHashMap::find(bool isLink, u32 tri, u64 link) const {
         if (!nodeIsLink && n->tri == tri) return n;
         if (nodeIsLink && n->link == link) return n;
         if (++walked > inUse_) {
-            LOG_WARN("Infinite loop detected in AStarNodeHashMap::FindNode, nodeType:%d BucketIndex:%u", int(isLink), key);
+            LOG_WARN("Infinite loop detected in AStarNodeHashMap::FindNode, nodeType:%d BucketIndex:%u", int(isLink),
+                     key);
             return nullptr;
         }
     }
+
     return nullptr;
 }
 

@@ -25,6 +25,7 @@ std::u16string wide(const std::string& utf8) {
         const u8 c = u8(utf8[i]);
         u32 cp = c;
         size_t extra = 0;
+
         if (c >= 0xF0) {
             cp = c & 0x07;
             extra = 3;
@@ -35,6 +36,7 @@ std::u16string wide(const std::string& utf8) {
             cp = c & 0x1F;
             extra = 1;
         }
+
         for (size_t k = 1; k <= extra && i + k < utf8.size(); ++k) cp = (cp << 6) | (u8(utf8[i + k]) & 0x3F);
         i += extra + 1;
         if (cp >= 0x10000) {
@@ -45,6 +47,7 @@ std::u16string wide(const std::string& utf8) {
             out.push_back(char16_t(cp));
         }
     }
+
     return out;
 }
 }  // namespace
@@ -59,6 +62,7 @@ i32 displayText(ai::Model*, const reflx::zd_MethodParams* p) {
     i32 viewport = 0;
     u32 timeBits = 0;
     std::u16string text;
+
     if (const auto stock = methodStock(p); !stock.empty()) {
         viewport = i32(stockWord(stock, kStockViewport));
         timeBits = stockWord(stock, kStockTime);
@@ -69,9 +73,11 @@ i32 displayText(ai::Model*, const reflx::zd_MethodParams* p) {
         text = wide(v->stringField("m_StringToDisplay").value_or(std::string{}));
         timeBits = std::bit_cast<u32>(v->f32Field("m_timedisplay").value_or(0.0f));
     }
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const core::Vec3 middle{0.5f, 0.5f, 0.0f};
     const i64 number = ai.STR_DisplayViewport_W(text.c_str(), &middle, i64(timeBits), i64(viewport));
+
     ai.STR_InsText_W(number, 0, u"/jxcyc//S2.0/");
     return 1;
 }

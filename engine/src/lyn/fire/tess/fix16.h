@@ -16,7 +16,9 @@ inline i32 hi16(u32 v) { return i32(i16(v >> 16)); }
 // 0xADC920: a x b in 16.16
 inline i32 fixMul(u32 a, u32 b) {
     const u32 low = ((a & 0xFFFF) * (b & 0xFFFF) + 0x8000u) >> 16;
-    const u32 sum = low + (b & 0xFFFF) * u32(hi16(a)) + (a & 0xFFFF) * u32(hi16(b)) + u32(hi16(a)) * u32(hi16(b)) * 0x10000u;
+    const u32 sum =
+        low + (b & 0xFFFF) * u32(hi16(a)) + (a & 0xFFFF) * u32(hi16(b)) + u32(hi16(a)) * u32(hi16(b)) * 0x10000u;
+
     return i32(sum);
 }
 
@@ -36,6 +38,7 @@ inline void fixLerp(const i32* p1, const i32* p0, u32 t, i32* out) {
         const u32 diff = u32(p1[k]) - u32(p0[k]);
         const u32 dl = diff & 0xFFFF;
         const i32 dh = hi16(diff);
+
         out[k] = i32(u32(th * dh) * 0x10000u + tl * u32(dh) + u32(p0[k]) + ((tl * dl + 0x8000u) >> 16) + dl * u32(th));
     }
 }

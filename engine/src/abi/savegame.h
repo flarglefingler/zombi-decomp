@@ -13,8 +13,10 @@ public:
     virtual bool zd_Write(const char* name, const u8* payload, u32 size, u32 version) = 0;
     virtual bool zd_Read(const char* name, std::vector<u8>& payload, u32 version) = 0;
     virtual bool zd_Exists(const char* name) const = 0;
+
     // Synchronous host helpers used by direct-start probes; gamecode queues operations below.
     virtual bool zd_Erase(const char* name) = 0;
+
     // 0xD112B8: asynchronous operations, polled by the DLL job at 0x101C0240.
     virtual bool zd_BeginWork() = 0;                                  // vt+0x14, 0xB98360
     virtual bool zd_CommitWork() = 0;                                 // vt+0x18, 0xB983F0

@@ -18,11 +18,13 @@ struct WorldGroup {
         bool group = false;  // role & 3 == 3
         u32 slot = 0;        // role >> 2
     };
+
     std::vector<Entry> entries;
     struct Placement {       // section 1: position offsets (only MAP_kit uses them)
         u32 key = 0;
         f32 offset[3] = {};
     };
+
     std::vector<Placement> placements;
 };
 
@@ -56,6 +58,7 @@ struct KitGroup {
     u32 worldKey = 0;
     u32 objectKey = 0;
 };
+
 const std::vector<KitGroup>& kitGroups(const big::Library& lib);
 
 // The objects a level state's load leaves in the loader's table (0xB88970, where loa::Interface

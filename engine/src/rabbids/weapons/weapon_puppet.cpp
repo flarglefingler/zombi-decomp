@@ -37,12 +37,14 @@ void Weapon_Puppet::zd_Init() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     recordedItem_ = recordedInstance_ = -1;
     table_ = ai.OBJ_MDFGet(object, kTable, 0);
+
     // (0x1005F1C0's own: action 0 on the node, ACT_NodeActionSet with the flags +0x104, 0 here)
     actions_.init(object, nullptr, 0);
     sounds_.init(object);
     dyn_ = ai.OBJ_MDFGet(object, kDyn, 0);
     visual_ = ai.OBJ_MDFGet(object, kVisual, 0);    // +0x354
     skeleton_ = ai.OBJ_MDFGet(object, kSkeleton, 0);  // +0x1FC
+
     // (The slave puppet: [I] not mirrored. The second visual's swap needs the game flags' bit 6,
     // [I] 0.) Its actor a weapon of type 0xF, and a copy: the shells made
     const auto* w = dynamic_cast<const Weapon_Entity*>(entity());
@@ -56,6 +58,7 @@ void Weapon_Puppet::otherSet(Weapon_Puppet* other) {
         other_ = nullptr;
         return;
     }
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     otherObject_ = other->object;
     ai.OBJ_ApplyRankSet(otherObject_, ai.OBJ_ApplyRankGet(object) + 1);
@@ -88,9 +91,11 @@ void Weapon_Puppet::muzzleFlash(u32 muzzleBone, i32 weaponType) {
         pos.y += sight.y * 0.15f;
         pos.z += sight.z * 0.15f;
     }
+
     if (zd_OBJ* fx = ai.OBJ_DuplicatePosSet(tpl, &pos)) {
         const core::Vec3 banking = object->zd_BankingGet();
         fx->zd_SightBankingSet(&sight, &banking);
+
         // PAR_ResetOldMatrix (AI table 1207): a fresh PAR instance starts with this matrix.
         ai.OBJ_ControlApplySet(fx, 1);
         ai.OBJ_ControlRenderSet(fx, 1);
@@ -111,6 +116,7 @@ void Weapon_Puppet::casingEject(u32 ejectBone, i32 weaponType) {
     core::Vec3 sight = object->zd_SightGet();
     const core::Vec3 banking = object->zd_BankingGet();
     const f32 angle = weaponType == 0x10 ? -1.04719758f : weaponType == 2 ? -0.52359879f : 0.0f;
+
     if (angle != 0.0f) {
         const f32 c = std::cos(angle), s = std::sin(angle), d = core::dot(banking, sight);
         const core::Vec3 cross = core::cross(banking, sight);
@@ -118,6 +124,7 @@ void Weapon_Puppet::casingEject(u32 ejectBone, i32 weaponType) {
                  sight.y * c + cross.y * s + banking.y * d * (1.0f - c),
                  sight.z * c + cross.z * s + banking.z * d * (1.0f - c)};
     }
+
     fx->zd_SightBankingSet(&sight, &banking);
     ai.OBJ_ControlRenderSet(fx, 1);
     ai.OBJ_ControlApplySet(fx, 1);
@@ -129,6 +136,7 @@ void Weapon_Puppet::casingStop() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* fx = ejectedCasing_ ? ai.SCR_ObjRefResolve(ejectedCasing_) : nullptr;
     zd_MDF* par = fx ? ai.OBJ_MDFGet(fx, 10, 0) : nullptr;
+
     if (!par) return;
     const i64 n = ai.MDF_Geti(par, 0x32, 0);
     for (i64 i = 0; i < n; i++) ai.MDF_Seti(par, 0x3D, ai.MDF_Geti(par, 0x33, i), 0);

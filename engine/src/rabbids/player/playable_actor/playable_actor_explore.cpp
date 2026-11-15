@@ -30,11 +30,14 @@ void turnCommand(zd_EntityCommand& c, const core::Mat4& m, core::Vec3 look, f32 
     const core::Vec3 x{r[4] * sy + r[0] * cy, r[5] * sy + r[1] * cy, r[6] * sy + r[2] * cy};
     const core::Vec3 y{r[4] * cy - r[0] * sy, r[5] * cy - r[1] * sy, r[6] * cy - r[2] * sy};
     const core::Vec3 z{r[8], r[9], r[10]};
+
     c.sight.direction(y);
     c.sight.exact = true;  // +0x80
     l = rotateCW(l, pitch * -1.0f, {1, 0, 0});
-    const core::Vec3 w{y.x * l.y + x.x * l.x + z.x * l.z, y.y * l.y + x.y * l.x + z.y * l.z, y.z * l.y + x.z * l.x + z.z * l.z};
+    const core::Vec3 w{y.x * l.y + x.x * l.x + z.x * l.z, y.y * l.y + x.y * l.x + z.y * l.z,
+                       y.z * l.y + x.z * l.x + z.z * l.z};
     const f32 n = 1.0f / std::sqrt((w.y * w.y + w.x * w.x) + w.z * w.z);
+
     c.look.direction({w.x * n, w.y * n, w.z * n});
     c.look.exact = true;  // +0xB4
 }
@@ -83,6 +86,7 @@ core::Vec3 PlayableActor::eye() const {
     // object's position without one
     if (!puppet_) return object->zd_PosGet();
     const core::Mat4& h = puppet()->headFrameCached();
+
     return {h.m[12], h.m[13], h.m[14]};
 }
 
@@ -95,6 +99,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     const bool canRun = true;
     const MoveTweakData& tw = tweak_;
     const bool canMove = true;   // FUN_100F38C0
+
     // FUN_100EC380: the Fly cheat's combination (0x100DD180: action 1, LB and RB, with m_CheatMode_Fly) blocks
     // the run and the U-turn while it is held and, every frame, tells the first-person puppet (vt+0xDC, 0x10072530)
     // whether the steering runs unbound: 3D, without the DYN. Its selector over the Cheat menu's list of objects
@@ -107,6 +112,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     const bool runAllowed = canRun && !blocked;
     rawStick_ = {};
     core::Vec3 v = in.stick;
+
     // 0x100E3290 (m_MoveTweaks' CalibrationCurve, profile 0: none in PC_Actor.reflx, so 1)
     const f32 calibration = calibrationFactor(tweak_.calibration, v);
     v = {v.x * calibration, v.y * calibration, v.z * calibration};
@@ -117,6 +123,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
         if (std::fabs(v.x) < 0.2f) v.x = 0;
         if (std::fabs(v.y) < 0.2f) v.y = 0;
     }
+
     // The stick's angle from the X axis, folded into 0..90°, through the axis conversion curve
     // (it pulls the stick toward the nearest axis), unfolded
     const f32 len0 = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
@@ -124,10 +131,12 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     const f32 angle = vecAngle(ref, v, kZ) * 57.295776f;
     const f32 absAngle = std::fabs(angle);
     f32 a = absAngle;
+
     if (90.0f < absAngle) a = 180.0f - absAngle;
     a = evalCurve(tw.axeConvertionFromPadAngle, a, 0.0f);
     if (90.0f < absAngle) a = 180.0f - a;
     v = rotateCW(ref, (0.0f <= angle ? 1.0f : -1.0f) * a * -0.017453292f, kZ);
+
     // Each axis blends toward the input at BlendOnJoyForMove per second (a zero blend snaps)
     const f32 blend = std::fmin(1.0f, tw.blendOnJoyForMove * dt);
     blendX_ = blendX_ == 0.0f ? v.x : (v.x - blendX_) * blend + blendX_;
@@ -139,12 +148,14 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     const f32 maxSpeed = puppet.maxSpeed();
     uturn_ = false;
     const f32 fromForward = vecAngle(v, kY, kZ);  // positive when the stick is right of forward
+
     // Running: a full stick, pushed forward, with the run action held
     run_ = false;
     if (0.8f <= mag && tw.runYmaxValue < blendY_) {
         shotReleaseLatch(true);  // 0x100EF10B: the result is not used
         run_ = in.run;
     }
+
     // 0x100EEBC0: the U-turn action (V, action 32) just pressed (held and changed), not in deep
     // water (0x10273F60 on the puppet of kind 0, vt+0x94(0)) and unblocked (FUN_100EC380); the
     // run-strafe branch below asks for it too
@@ -165,24 +176,30 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
                 uturn_ = true;
             }
         }
+
         mag = 1.0f;
     }
+
     f32 k = evalCurve(tw.speedCoefFromPad, mag, mag) * maxSpeed;
     const core::Vec3 local = rotateCW(kY, (fromForward < 0.0f ? -1.0f : 1.0f) * strafe, kZ) * mag;
     f32 mods = 1.0f;
+
     for (f32 m : speedModifiers_) mods *= m;
     mods *= k;
+
     // The body's velocity (vt+0x70) and whether it's on the ground (vt+0xCC)
     core::Vec3 vel = puppet.steeringVelocity();
     vel.z = 0;
     const f32 hSpeed = std::sqrt(vel.x * vel.x + vel.y * vel.y);
     const bool inAir = !puppet.onGround();
     core::Vec3 dir;
+
     if (1e-7f < std::fabs(local.x) || 1e-7f < std::fabs(local.y) || 1e-7f < std::fabs(local.z)) {
         const core::Vec3 x = puppet.right(), y = puppet.sight();
         const core::Vec3 w = x * local.x + y * local.y;
         dir = w * (1.0f / std::sqrt(w.x * w.x + w.y * w.y + w.z * w.z));
     }
+
     // The time since the body started moving this way, up to 1 s
     if (inAir || std::fabs(hSpeed) <= 1e-7f || core::dot(vel, dir) < 0.0f) {
         timerSinceMoved_ = 0;
@@ -190,6 +207,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
         timerSinceMoved_ += dt;
         if (1.0f - timerSinceMoved_ < 0.0f) timerSinceMoved_ = 1.0f;
     }
+
     // The angle between the sight (horizontal) and the direction
     core::Vec3 sight = puppet.sight();
     sight.z = 0;
@@ -202,6 +220,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     } else {
         strafeAngle = std::acos(0.0f);
     }
+
     f32 f = evalCurve(tw.speedFactorFromStrafeAngle, strafeAngle, 1.0f) * mods;
     const f32 depth = puppet.waterDepth();
     if (depth <= 0.0f) {
@@ -212,6 +231,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     } else {
         f *= evalCurve(tw.speedFactorInWater, depth, 1.0f);
     }
+
     // The steering's acceleration scale slews at 4/s toward 0.3 in the air
     f32 target = 1.0f;
     if (inAir) {
@@ -219,6 +239,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     } else if (f < 0.01f) {
         target = tw.frictionCoefStoppingOnGround != 0.0f ? tw.frictionCoefStoppingOnGround : 1.0f;
     }
+
     const f32 current = puppet.accelScale();
     const f32 diff = target - current;
     if (1e-7f < std::fabs(diff)) {
@@ -226,6 +247,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
         if (dt * 4.0f - step < 0.0f) step = dt * 4.0f;
         puppet.accelScaleSet(step * (diff < 0.0f ? -1.0f : 1.0f) + current);
     }
+
     moveVelocity_ = dir * f;
 }
 
@@ -239,14 +261,17 @@ bool PlayableActor::shotReleaseLatch(bool start) {
         shotLatchSeen_ = live;
         if (!live) return false;
     }
+
     shotLatchNow_ = !live;
     if (!live && !shotLatchReleased_ && start) {
         // The release (0x100D8570 -> 0x10253DA0) into a handle let go at once (0x10024360)
         zd_BehaviourHandle h;
         startResumable(h, 0x21);
         shotLatchReleased_ = true;
+
         return true;
     }
+
     return false;
 }
 
@@ -260,9 +285,11 @@ f32 PlayableActor::calibrationFactor(zd_MTH_tt_Curve* curve, const core::Vec3& s
         const core::Vec3 direction{inverse * stick.x, inverse * stick.y, inverse * 0.0f};
         const f32 angle = vecAngle(direction, {1, 0, 0}, kZ);
         f32 degrees = angle * 57.295776f;
+
         if (angle < 0.0f) degrees = degrees + 360.0f;
         if (curve) return g_AIFunctionTable->MTH_FloatCurve(curve, degrees);
     }
+
     return 1.0f;
 }
 

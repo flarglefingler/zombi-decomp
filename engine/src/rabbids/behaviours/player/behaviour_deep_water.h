@@ -17,12 +17,15 @@ class Puppet;
 class zd_BehaviourDeepWater final : public zd_Behaviour {
 public:
     i32 id() const override { return 0x58; }
+
     // 0x100F8AF0: the actor's puppet of kind 0 (vt+0xA8(0)) kept (+0x14) and in deep water
     // (0x102722B0); the weapon lowered at 1.5 times (0x100E5A40(1.5)); the bag's reference (+0xC)
     // let go, its link (+0x10) none, the state (+8) 0
     void enter(bool resumed) override;
+
     // 0x10105900: 0 running, 1 done, 3 aborted
     i32 update(f32 dt, bool abort) override;
+
     // 0x100FA660: with the puppet, the bag (while its reference holds) hidden, unlinked (0x102722D0)
     // and let go, the puppet out of deep water (0x102722C0); the weapon raised (0x100E5870(1))
     void exit(bool aborted) override;

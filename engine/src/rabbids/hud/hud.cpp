@@ -43,6 +43,7 @@ void zd_Hud::partsDelete() {
     for (auto& e : elements_) e.reset();
     for (auto& c : crosshairs_) c.reset();
     drcPart_.reset();
+
     // The survivors' tags: each one removed with its event (the entries stay while they are walked),
     // then the references let go and the list emptied
     for (size_t i = 0; i < tags_.size(); i++) gamerTagRemove(tags_[i].id, true);
@@ -67,13 +68,21 @@ void zd_Hud::init() {
     crosshairs_[3] = std::make_unique<zd_ViseurDouble>("viseur3", "viseur3Sub", firePlayer_);
     crosshairs_[4] = std::make_unique<zd_Crosshair>(firePlayer_);
     crosshairs_[5] = std::make_unique<zd_Viseur>("viseur2", firePlayer_);
+
     // +0xD8, the GamePad's part (0x10128A30 with FIRe's player), only with +0xDD
     if (drcHud_) drcPart_ = std::make_unique<zd_HudDrc>(firePlayer_);
     hitScreen_ = std::make_unique<zd_HudHitScreen>("hitScreen", 2, firePlayer_);
-    const char* const kElements[10] = {"dps_healthBar",         "dps_rebirth_message",        "dps_logloot_container",
-                                       "dps_logInfoMessage_container", "dps_gamertag_message", "dps_XP_Bar",
-                                       "dps_levelNr_player",     "dps_speedUpIcon",            "dps_battery_power_indicator",
+    const char* const kElements[10] = {"dps_healthBar",
+                                       "dps_rebirth_message",
+                                       "dps_logloot_container",
+                                       "dps_logInfoMessage_container",
+                                       "dps_gamertag_message",
+                                       "dps_XP_Bar",
+                                       "dps_levelNr_player",
+                                       "dps_speedUpIcon",
+                                       "dps_battery_power_indicator",
                                        "dps_ammo_indicator"};
+
     for (size_t i = 0; i < 10; i++) elements_[i] = std::make_unique<zd_HudElement>(kElements[i], firePlayer_);
     initDone_ = true;
 }
@@ -90,16 +99,22 @@ void zd_Hud::start() {
             g_FIRe_FIRe_Interface->zd_PlayerDisplaySet(5, 2);
         }
     }
+
     if (!initDone_) return;  // [I] (the DLL has no check: init always ran before)
     hitScreen_->elementCreate();
     for (auto& e : elements_) e->elementCreate();
+
     // The two logs' containers shown unless they are already (vt+0x90)
     for (size_t i : {size_t(2), size_t(3)}) {
         zd_HudElement& e = *elements_[i];
-        const bool visible = g_FIRe_FIRe_Interface && g_FIRe_FIRe_Interface->isMovieElementVisible(e.player(), e.element());
+        const bool visible =
+            g_FIRe_FIRe_Interface && g_FIRe_FIRe_Interface->isMovieElementVisible(e.player(), e.element());
+
         if (!visible || (e.flags() & 2) || !(e.flags() & 1)) e.flagsSet(e.flags() | 3);
     }
+
     for (auto& c : crosshairs_) c->elementCreate();
+
     // The GamePad's part's start (+0xD8, 0x1012C310)
     if (drcPart_) drcPart_->start();
 }
@@ -107,20 +122,24 @@ void zd_Hud::start() {
 void zd_Hud::update(f32 dt) {
     // 0x10130020
     if (!initDone_) return;  // [I] (as above)
+
     // 0x10130C20: the queue's timer (+0xE0) and the queued item's show when it runs out (the queue,
     // +0xE4 / +0xE8, stays empty here)
     if (0.0f < queueTimer_) {
         queueTimer_ -= dt;
         if (queueTimer_ <= 0.0f) queueTimer_ = 0;
     }
+
     for (u32 i = 0; i < 6; i++) {
         if (i != crosshair_) crosshairs_[i]->visibleSet(false);  // vt+0x14(0)
         crosshairs_[i]->update(dt);                              // vt+0x20
     }
+
     // The loot log's lines (+0xA0: vt+0x10 each); (the info log's, +0xB0: none here)
     for (LootLine& l : lootLines_) l.element->update(dt);
     hitScreen_->update();  // 0x1012C6D0
     for (auto& e : elements_) e->update(dt);  // vt+0x10
+
     // The rebirth message (+0x1C, Exec_DisplayRebirthMessage's): 1 sends it every frame
     // (0x1012FD00(1)) and counts its time (+0x24, 0 on its first frame) until past its duration
     // (+0x28), then 0; 0 sends its frame 45 (dps_rebirth_message's OFF) and goes back to −1, where
@@ -135,18 +154,22 @@ void zd_Hud::update(f32 dt) {
             m.flagsSet(m.flags() | 0xC);
             m.frameSet(0x2D);
         }
+
         rebirthShown_ = false;
         rebirthState_ = -1;
         rebirthTime_ = -1;
     }
+
     if (dirty_) activeTextSend(activeTextEmpty() ? 0 : 1, true);
     FireManager* fm = FireManager::instance();
     if (fm && fm->commandGet("ClearCross") != 0 && activeTextEmpty()) {
         slots_ = {};
         activeTextSend(0, true);
     }
+
     // The loot log's slide and fade (+0xC4 >= 0); (the info log's, +0xC8: not here)
     lootUpdate(dt);
+
     // The GamePad's part's elements (+0xD8, the campaign's: 0x10130975)
     if (drcPart_) drcPart_->update(dt);
 }
@@ -156,11 +179,13 @@ void zd_Hud::rebirthLogSend() {
     PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->player(0) : nullptr;  // 0x102DBCF0(0), slot +0x10C8
     if (!player || player->state != 0 || !player->actor) return;  // 0x102DB610(.., 4)
+
     // The slot's DNA copy (+0x3D0, 0x101BE800's from the save's player state)
     const reflx::View dna = player->dna();
     const i32 s = i32(player->playTime);  // cvttsd2si of +0x448
     const std::string time = zd_FormatW(0x10, 0xF, "%02d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
     StringStruct text;
+
     text.owner = pm->localizationMenuBank();  // +0x1000
     text.txtRank = 7;
     text.subRank = 0;
@@ -168,6 +193,7 @@ void zd_Hud::rebirthLogSend() {
         text.txdRank = id;
         return text.text();  // 0x10010D10 (L"" without a text)
     };
+
     event(firePlayer_, "SetRebirthLogEvent",
           {pm->survivorName(dna), label(0x26), PlayerManager::survivorAge(dna), label(0x27), pm->survivorJob(dna),
            label(0x28), time});
@@ -178,6 +204,7 @@ void zd_Hud::rebirthLogSend() {
             m.flagsSet(m.flags() | 0xC);
             m.frameSet(2);
         }
+
         rebirthShown_ = true;
     }
 }
@@ -235,19 +262,32 @@ void zd_Hud::activeTextSet(bool show, const std::string& text, i32 icon) {
             s = want;
         }
     };
+
     switch (icon) {
-        case 5: slot(slots_[0]); return;  // +0x74
-        case 4: slot(slots_[1]); return;  // +0x78
-        case 1: slot(slots_[2]); return;  // +0x7C
-        case 2: slot(slots_[3]); return;  // +0x80
-        default: break;
+        case 5:
+            slot(slots_[0]);
+            return;  // +0x74
+        case 4:
+            slot(slots_[1]);
+            return;  // +0x78
+        case 1:
+            slot(slots_[2]);
+            return;  // +0x7C
+        case 2:
+            slot(slots_[3]);
+            return;  // +0x80
+        default:
+            break;
     }
+
     if (!activeTextEmpty()) dirty_ = true;
     if (kFlag6 && kFlag12) icon = original;
     slots_ = {};
+
     // [I] The extra text, text list 7's line 0x19 for icon 0x1C (the player manager's +0x1000
     // texts, 0x10010D10), isn't fetched: no prompt here has that icon
-    event(firePlayer_, "displayActiveText2Event", {number(show ? 1 : 0), text, number(icon < 1 ? 10 : icon), number(isDrc() ? 1 : 0), std::string()});
+    event(firePlayer_, "displayActiveText2Event",
+          {number(show ? 1 : 0), text, number(icon < 1 ? 10 : icon), number(isDrc() ? 1 : 0), std::string()});
 }
 
 void zd_Hud::activeTextSend(i32 visible, bool keep) {
@@ -255,7 +295,8 @@ void zd_Hud::activeTextSend(i32 visible, bool keep) {
     if (!keep) visible = 2;
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (!fire || !fire->zd_PlayerMovieLoaded(firePlayer_) || !fire->zd_MovieRunGet(firePlayer_)) return;
-    event(firePlayer_, "displayActiveTextEvent", {number(visible), number(isDrc() ? 1 : 0), slots_[0], slots_[1], slots_[2], slots_[3]});
+    event(firePlayer_, "displayActiveTextEvent",
+          {number(visible), number(isDrc() ? 1 : 0), slots_[0], slots_[1], slots_[2], slots_[3]});
     dirty_ = false;
 }
 
@@ -270,61 +311,102 @@ i32 zd_Hud::icon(i32 type, i32 action, i32 press) {
     const PlayerManager* pm = PlayerManager::instance();
     if (!pm) return 0;
     const i32 g = pm->padGroup(type, action);
+
     if (type == 4) {
         switch (g) {
-            case 0: return 5;
-            case 1: return 4;
-            case 2: return 1;
-            case 3: return 2;
-            case 0xB: return 0xC;
-            case 0xC: return 0xD;
-            case 0xD: return press == 1 ? 0x1B : 6;
+            case 0:
+                return 5;
+            case 1:
+                return 4;
+            case 2:
+                return 1;
+            case 3:
+                return 2;
+            case 0xB:
+                return 0xC;
+            case 0xC:
+                return 0xD;
+            case 0xD:
+                return press == 1 ? 0x1B : 6;
             case 0xE:
-            case 0x18: return press == 1 ? 0x1C : 3;
-            case 0x15: return 9;
-            default: return 0;
+            case 0x18:
+                return press == 1 ? 0x1C : 3;
+            case 0x15:
+                return 9;
+            default:
+                return 0;
         }
     }
+
     if (type == 1) {
         switch (g) {
-            case 0: return 5;
-            case 1: return 4;
-            case 2: return 1;
-            case 3: return 2;
-            case 0xD: return 0xC;
-            case 0xE: return 0xD;
-            case 0xF: return press == 1 ? 0x1B : 6;
-            case 0x10: return press == 1 ? 0x1C : 3;
-            case 0x16: return press == 1 ? 7 : 3;
-            default: return 0;
+            case 0:
+                return 5;
+            case 1:
+                return 4;
+            case 2:
+                return 1;
+            case 3:
+                return 2;
+            case 0xD:
+                return 0xC;
+            case 0xE:
+                return 0xD;
+            case 0xF:
+                return press == 1 ? 0x1B : 6;
+            case 0x10:
+                return press == 1 ? 0x1C : 3;
+            case 0x16:
+                return press == 1 ? 7 : 3;
+            default:
+                return 0;
         }
     }
+
     if (type == 2 || type == 3) {
         switch (g) {
-            case 0: return 5;
-            case 1: return 4;
-            case 2: return 1;
-            case 3: return 2;
-            case 0xB: return press == 1 ? 0x1B : 6;
+            case 0:
+                return 5;
+            case 1:
+                return 4;
+            case 2:
+                return 1;
+            case 3:
+                return 2;
+            case 0xB:
+                return press == 1 ? 0x1B : 6;
             case 0xC:
-            case 0x16: return press == 1 ? 0x1C : 3;
-            case 0xD: return 0xC;
-            case 0xE: return 0xD;
-            default: return 0;
+            case 0x16:
+                return press == 1 ? 0x1C : 3;
+            case 0xD:
+                return 0xC;
+            case 0xE:
+                return 0xD;
+            default:
+                return 0;
         }
     }
+
     if (type == 5) {
         switch (g) {
-            case 0: return 5;
+            case 0:
+                return 5;
             case 1:
-            case 0x15: return 0x18;
-            case 2: return 0x16;
-            case 3: return 0x17;
-            case 4: return 0x1A;
-            case 5: return 0x19;
-            default: return 0;
+            case 0x15:
+                return 0x18;
+            case 2:
+                return 0x16;
+            case 3:
+                return 0x17;
+            case 4:
+                return 0x1A;
+            case 5:
+                return 0x19;
+            default:
+                return 0;
         }
     }
+
     return 0;
 }
 

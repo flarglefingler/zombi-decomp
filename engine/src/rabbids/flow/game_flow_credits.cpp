@@ -23,6 +23,7 @@ void zd_GameFlow::creditsEnter() {
     const SaveManager& saves = Universe::instance()->saves();
     const i32 language = saves.running().languageText;
     const char* japanese = language == 0x1A || language == 7 ? "1" : "0";
+
     creditsEnding_ = false;
     creditsFinished_ = 0;
     creditsTime_ = 0;
@@ -51,15 +52,17 @@ void zd_GameFlow::creditsUpdate(f32 dt) {
         creditsFinished_ = 0;
         creditsTime_ = 500;
     }
+
     bool done = creditsEnding_ && creditsTime_ <= 0;
     if (creditsEnding_ && creditsTime_ > 0) creditsTime_ -= clock_;
     bool confirm = zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
     if (g_io_Interface)
         for (i32 pad = 0; pad < 4; ++pad)
             confirm = confirm || (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&
-                                   g_io_Interface->zd_PadJustPressed(pad, 1));
+                                  g_io_Interface->zd_PadJustPressed(pad, 1));
     if (done || confirm) {
-        if (!(flags_ & 0x8000)) quitToMenu();
+        if (!(flags_ & 0x8000))
+            quitToMenu();
         else {
             flags_ &= ~0x8000u;
             Universe::instance()->saves().snapshot();
@@ -67,6 +70,7 @@ void zd_GameFlow::creditsUpdate(f32 dt) {
             if (DialogManager* dialog = DialogManager::instance()) dialog->cineEnd();  // 0x10298CC0
         }
     }
+
     mainMenu_.overlayUpdate(dt);  // 0x101B0190
 }
 }  // namespace rabbids

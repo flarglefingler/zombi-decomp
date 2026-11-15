@@ -34,6 +34,7 @@ std::array<std::array<f32, 2>, 32> samplePattern() {
         state ^= state << 5;
         return f32(state & 0xFFFFFFu) * (2.0f / 16777216.0f) - 1.0f;
     };
+
     // 0x51B3BD..0x51B3C7 has a radius check, but its two comparisons amount to accepting
     // every finite point; it does not restrict these candidates to a disk.
     for (int i = 0; i < 160; i++) points.push_back({random(), random()});
@@ -47,20 +48,24 @@ std::array<std::array<f32, 2>, 32> samplePattern() {
                 if (d2 < closest) closest = d2, a = i, b = j;
             }
         }
+
         points[a][0] = (points[a][0] + points[b][0]) * 0.5f;
         points[a][1] = (points[a][1] + points[b][1]) * 0.5f;
         points.erase(points.begin() + b);
     }
+
     f32 mean[2] = {};
     for (const auto& p : points) mean[0] += p[0], mean[1] += p[1];
     mean[0] /= 32.0f, mean[1] /= 32.0f;
     std::array<std::array<f32, 2>, 32> out{};
     for (int i = 0; i < 32; i++) out[i] = {points[i][0] - mean[0], points[i][1] - mean[1]};
+
     // 0x51B320 calls qsort once on Y, then on X in each 16-point half. 0x51A6B0 draws the
     // 16-tap technique once with each half.
     std::sort(out.begin(), out.end(), [](const auto& a, const auto& b) { return a[1] < b[1]; });
     std::sort(out.begin(), out.begin() + 16, [](const auto& a, const auto& b) { return a[0] < b[0]; });
     std::sort(out.begin() + 16, out.end(), [](const auto& a, const auto& b) { return a[0] < b[0]; });
+
     return out;
 }
 
@@ -69,12 +74,13 @@ std::array<std::array<f32, 2>, 32> samplePattern() {
 void Renderer::Impl::encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camera& cam, const FrameUniforms& fu, u32 w,
                                             u32 h) {
     if (!aoPositionPass || !aoComputePass || !aoComputeAddPass || !aoBlurPass) return;
+
     // 0x51A6B0 rounds each quarter-size dimension up to a multiple of 16. The final
     // AOResult target has the full view dimensions.
     const u32 qw = std::max(16u, (u32(std::lround(f32(w) * 0.25f)) + 15u) & ~15u);
     const u32 qh = std::max(16u, (u32(std::lround(f32(h) * 0.25f)) + 15u) & ~15u);
-    if (!aoPosRT || aoPosRT.width != qw || aoPosRT.height != qh ||
-        !aoResultRT || aoResultRT.width != w || aoResultRT.height != h) {
+    if (!aoPosRT || aoPosRT.width != qw || aoPosRT.height != qh || !aoResultRT || aoResultRT.width != w ||
+        aoResultRT.height != h) {
         // These targets are lazy: only the diagnostic computes the AO.
         aoPosRT = makeTarget(MTLPixelFormatRGBA16Float, qw, qh);
         aoRT = makeTarget(MTLPixelFormatR8Unorm, qw, qh);
@@ -91,6 +97,7 @@ void Renderer::Impl::encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camer
     const core::Mat4 view = cam.view();
     for (int row = 0; row < 3; row++)
         for (int col = 0; col < 3; col++) ao.viewRows[row][col] = view.at(row, col) * (row == 2 ? -1.0f : 1.0f);
+
     // Constants from the PC exe's AO constant block at 0xC6F080..0xC6F0B0.
     ao.offsetFactor[0] = 0.36f;
     ao.offsetFactor[1] = 0.36f * f32(w) / f32(h);
@@ -104,7 +111,8 @@ void Renderer::Impl::encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camer
     ao.blur[3] = 1.5f / f32(qh);
     static const auto offsets = samplePattern();
     auto setOffsets = [&](int first) {  // c4..c19: the half the draw takes (memcpy from 0xD94E48 / 0xD94F48)
-        for (int i = 0; i < 16; i++) ao.sampleOffset[i][0] = offsets[first + i][0], ao.sampleOffset[i][1] = offsets[first + i][1];
+        for (int i = 0; i < 16; i++)
+            ao.sampleOffset[i][0] = offsets[first + i][0], ao.sampleOffset[i][1] = offsets[first + i][1];
     };
 
     auto drawTo = [&](id<MTLTexture> target, id<MTLRenderPipelineState> pipeline, const char* label,

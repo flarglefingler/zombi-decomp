@@ -27,11 +27,11 @@ void AppMountedWeapon::hudUpdate(f32 dt) {
         crosshair->positionSet(0.5f, 0.5f);
         i32 frame = crosshairMin_;
         if (movementMaximum_ > 0) {
-            const i32 target = i32(f32(crosshairMax_ - crosshairMin_) * (movement_ / movementMaximum_)) +
-                crosshairMin_;
+            const i32 target = i32(f32(crosshairMax_ - crosshairMin_) * (movement_ / movementMaximum_)) + crosshairMin_;
             crosshairFrame_ = i32((f32(target) - f32(crosshairFrame_)) * dt * 4.0f + f32(crosshairFrame_));
             frame = std::max(frame, crosshairFrame_);
         }
+
         crosshair->frameSet(frame);
     }
 
@@ -47,6 +47,7 @@ void AppMountedWeapon::hudUpdate(f32 dt) {
         const i32 icon = zd_Hud::icon(controller_ ? controller_->inputType() : 0, 20, 0);
         hud->activeTextSet(prompt, text.text(), icon);
     }
+
     const bool changed = lastCanFire_ != weapon_->canFire_;
     if (changed) lastCanFire_ = weapon_->canFire_;
     if (hudDirty_ || changed) {

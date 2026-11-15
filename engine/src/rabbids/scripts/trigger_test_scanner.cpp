@@ -35,6 +35,7 @@ i32 scanObject(ai::Model*, const reflx::zd_MethodParams* p) {
     const i32 type = v->i32Field("m_ScanType").value_or(0);
     zd_OBJ* o = paramObject(*v, "m_ObjectToScan");
     i32 state = 0;
+
     if (const ScannerPickable* s = o ? instanceOf<ScannerPickable>(o) : nullptr) state = s->state();  // 0x1001B0F0
     return state == type ? 1 : 0;
 }
@@ -46,6 +47,7 @@ i32 objectIsScannerAnalyzed(ai::Model*, const reflx::zd_MethodParams* p) {
     if (!v) return 0;
     zd_OBJ* o = paramObject(*v, "m_ObjectToScan");
     const ScannerPickable* s = o ? instanceOf<ScannerPickable>(o) : nullptr;
+
     return s && s->analysed() ? 1 : 0;
 }
 
@@ -56,6 +58,7 @@ i32 blueLightMsgLDIsAnalyzed(ai::Model*, const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     zd_OBJ* o = !stock.empty() ? stockObject(stock, 0x28) : v ? paramObject(*v, "m_Object") : nullptr;
     const ScannerPickable* pickable = o ? instanceOf<ScannerPickable>(o) : nullptr;
+
     return pickable && pickable->analysed();
 }
 
@@ -68,6 +71,7 @@ i32 objectIsScannerFocused(ai::Model*, const reflx::zd_MethodParams* p) {
     } else if (const reflx::View* v = methodParams(p)) {
         o = paramObject(*v, "m_ObjectToScan");
     }
+
     const ScannerPickable* s = o ? instanceOf<ScannerPickable>(o) : nullptr;
     return s && s->focused() ? 1 : 0;
 }
@@ -92,6 +96,7 @@ i32 objectIsScannerMarked(ai::Model*, const reflx::zd_MethodParams* p) {
     if (!v) return 0;
     zd_OBJ* o = paramObject(*v, "m_ObjectToScan");
     const ScannerPickable* s = o ? instanceOf<ScannerPickable>(o) : nullptr;
+
     return s && s->scanDone() ? 1 : 0;
 }
 
@@ -102,6 +107,7 @@ i32 isAutoInjectorIsFull(ai::Model*, const reflx::zd_MethodParams*) {
     const DRCManager* drc = DRCManager::instance();
     const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
     const AppInventory* inventory = drc ? drc->inventory() : nullptr;
+
     return quest && quest->has(0x1FB) && inventory && inventory->countOf(0x1FB) == 1 ? 1 : 0;
 }
 

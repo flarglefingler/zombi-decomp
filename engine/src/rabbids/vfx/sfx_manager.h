@@ -31,6 +31,7 @@ public:
 
     // vt+0x0C (0x1028ED80): the attach, the AI manager's +0x4C
     void zd_Init() override;
+
     // vt+0x48 (0x1028E7F0), which the AI manager's init runs (0x10284DB0, at the boot and every world
     // reinit): the impacts' count 0, the list emptied, the sound helper on its object (+0x8D8) and the
     // fades' list (+0x924) untracked, the fade's clock (+0x94C) 0; a load that isn't a continue, a rebirth
@@ -48,8 +49,10 @@ public:
     // timed fade to the colour plays item 0 of its kit of rank 0 (+0x938), and a fade from it stops
     // that one when it still plays, else plays item 1.
     void fade(const FadeParams& p);
+
     // 0x1028EC70: a fade's clock (+0x94C) still running is stopped (0)
     void fadeCheck();
+
     // rabbids::ActivatorEvent's fade guard (0x1014E160): no fade's clock running (+0x94C not above
     // 0), or its duration (+0x940) passed (TIME_Elapsed)
     bool fadeOver() const;
@@ -80,15 +83,19 @@ private:
         std::array<u32, 44> byMat{};  // m_SfxByMat
         u32 byDefault = 0;            // m_SfxDefault (+0x160)
     };
+
     static WeaponSFX tableRead(const reflx::View& table);
+
     // 0x1028E610: the material's template (0..43), else the table's default, else the generic
     // table's (+0x198); none (0) for a material out of range. A template counts when its reference
     // is loaded (+8 > 0, +4 its object): [I] its key resolves to the kit's model. Its key.
     u32 lookup(const WeaponSFX& table, i32 material) const;
+
     // 0x1028E430: the template copied at the position (OBJ_DuplicatePosSet), its axes from the
     // normal as banking and the template's sight (OBJ_BankingSet), rendered and applied, its
     // reference counted by the cap
     zd_OBJ* spawn(zd_OBJ* model, core::Vec3 position, core::Vec3 normal);
+
     // 0x1028ECC0: the count (+0x8B8) one more, the reference appended to the list (+0x8BC); once the
     // count reaches m_DecalImpact_MaximumDisplay the oldest is retired (its effect's +0x65) and
     // dropped from the list. The count is never decremented (known-bugs.md #55).
@@ -105,6 +112,7 @@ private:
         i32 type = 0;   // m_SFXType
         u32 object = 0; // m_SFXObject
     };
+
     std::vector<Template> templates_;  // +0x8A8 m_SFXTemplates
     i32 count_ = 0;                  // +0x8B8
     std::vector<zd_OBJRef*> list_;   // +0x8BC

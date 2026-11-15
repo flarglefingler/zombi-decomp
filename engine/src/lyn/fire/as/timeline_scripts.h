@@ -31,6 +31,7 @@ public:
 
     // A frame: each clip's enterFrame and step, newest first, then the actions they queued
     void runFrame();
+
     // A clip made by a script (attachMovie, createEmptyMovieClip, duplicateMovieClip): its first
     // frame, then its class's constructor at once (Flash runs a script-made clip's constructor
     // immediately, a timeline-made one's from the queue)

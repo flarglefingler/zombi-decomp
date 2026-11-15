@@ -42,14 +42,17 @@ i32 zd_BehaviourPunch::update(f32, bool abort) {
             hitWindow();      // vt+0x3C (0x100A0500)
             inWindow = true;
         }
+
         if (Entity* t = zd_EntityOfRef(target_)) {  // 0x100A09E0
             zd_EntityCommand c;                     // 0x1000CBA0
             if (!inWindow) c.sight.entity(t);       // 0x1025A4E0
             c.look.entity(t);
             owner_->commandSubmit(c);               // 0x1025B880
         }
+
         r = 0;
     }
+
     if (p && r == 0) {
         if (sharedLib::SoftCol* s = p->softColGet()) {
             touching_ = touching_ || ((s->bitsMet() >> 1) & 1) != 0;  // the player's zone (i_CBits 2)
@@ -57,6 +60,7 @@ i32 zd_BehaviourPunch::update(f32, bool abort) {
                 if (auto* bp = dynamic_cast<BaseEnemy_Puppet*>(p)) bp->steeringMutable().rootMotionOffSet();  // +0x21C
         }
     }
+
     return r;
 }
 
@@ -69,6 +73,7 @@ void zd_BehaviourPunch::hitWindow() {
     auto* pa = dynamic_cast<PlayableActor*>(t);
     auto* bunny = dynamic_cast<BunnyActor*>(owner_);
     bool connects = connected_;
+
     if (bunny && bunny->jammer() && pa) {
         // A jammer tests the dodge again at the hit with the punch's settings, its line of sight, and
         // turns a lethal punch into the grab's kill (+0xD2D) instead of sending it
@@ -77,6 +82,7 @@ void zd_BehaviourPunch::hitWindow() {
         const core::Vec3 tp = pa->object->zd_PosGet();
         const f32 dx = zp.x - tp.x, dy = zp.y - tp.y, dz = zp.z - tp.z;
         const bool near = dx * dx + dy * dy + dz * dz < av.distance * av.distance;
+
         // 0x100A0A20: within m_AvoidHeightMin_Punch and the angle: its cosine is taken of
         // m_AvoidAngleMin_Punch in degrees, as radians (docs/known-bugs.md #60)
         auto inAngle = [&] {
@@ -89,18 +95,36 @@ void zd_BehaviourPunch::hitWindow() {
                 y = k * y;
                 z = k * 0.0f;
             }
+
             return std::cos(av.angle) <= y * s.y + x * s.x + s.z * z;
         };
+
         switch (av.type) {
-            case 1: connects = near; break;
-            case 2: connects = inAngle(); break;
-            case 3: connects = near && inAngle(); break;
-            case 4: connects = !pa->avoidTake(); break;
-            case 5: connects = !pa->avoidTake() && inAngle(); break;
-            case 6: connects = !pa->avoidTake() && near; break;
-            case 7: connects = !pa->avoidTake() && inAngle() && near; break;
-            default: break;
+            case 1:
+                connects = near;
+                break;
+            case 2:
+                connects = inAngle();
+                break;
+            case 3:
+                connects = near && inAngle();
+                break;
+            case 4:
+                connects = !pa->avoidTake();
+                break;
+            case 5:
+                connects = !pa->avoidTake() && inAngle();
+                break;
+            case 6:
+                connects = !pa->avoidTake() && near;
+                break;
+            case 7:
+                connects = !pa->avoidTake() && inAngle() && near;
+                break;
+            default:
+                break;
         }
+
         connects = connects && bunny->lineOfSight(*pa, 3.1415927f);  // 0x10258600(π)
         if (connects && pa->health() <= damage_) {
             bunny->lethalPunchSet(true);  // +0xD2D
@@ -108,7 +132,9 @@ void zd_BehaviourPunch::hitWindow() {
             return;
         }
     }
+
     if (!connects) return;
+
     // 0x10010780 to the modifier of rank 0 of the target's puppet's kind 0 (+0xBC vt+0x94(0): the
     // puppet itself, a player's third person's while it's swapped in): type 0x1008001, the zombie's
     // sight, the damage, no impulse, the zombie as sender, at its position, weapon −1, a default
@@ -117,6 +143,7 @@ void zd_BehaviourPunch::hitWindow() {
     const Puppet* first = tp ? tp->puppetOfKind(0) : nullptr;
     zd_MDF* target = first ? g_AIFunctionTable->OBJ_MdfByRankGet(first->object, 0) : nullptr;
     const core::Vec3 pos = owner_->object->zd_PosGet();
+
     zd_PafSend(target, 0x1008001, owner_->object->zd_SightGet(), damage_, 0.0f, owner_, pos, -1, 0, 0, zd_PafBodyPart{},
                nullptr);
     hit_ = true;

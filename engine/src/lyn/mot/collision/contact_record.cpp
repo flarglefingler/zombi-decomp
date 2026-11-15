@@ -11,6 +11,7 @@ namespace {
 int compareFullKey(const void* a, const void* b) {
     return int(static_cast<const Contact*>(a)->key - static_cast<const Contact*>(b)->key);
 }
+
 int comparePatch(const void* a, const void* b) {
     return int(u32(static_cast<const Contact*>(a)->key & 0xFFFF) - u32(static_cast<const Contact*>(b)->key & 0xFFFF));
 }
@@ -31,6 +32,7 @@ Manifold* ContactRecord::add(u16 shapeA, u16 shapeB, u32 key) {
     s.manifold = std::make_unique<Manifold>();
     s.manifold->record = this;
     manifolds.push_back(std::move(s));
+
     return manifolds.back().manifold.get();
 }
 
@@ -40,6 +42,7 @@ void ContactRecord::remove(u16 shapeA, u16 shapeB, u32 key) {
         if (s.shapeA != shapeA || s.shapeB != shapeB || s.key != key) continue;
         manifolds[i] = std::move(manifolds.back());
         manifolds.pop_back();
+
         return;
     }
 }
@@ -52,8 +55,10 @@ void ContactRecord::removeShapePair(u16 shapeA, u16 shapeB) {
             manifolds[i] = std::move(manifolds.back());
             manifolds.pop_back();
             found = true;
+
             break;
         }
+
         if (!found) return;
     }
 }
@@ -74,6 +79,7 @@ void ContactRecord::updateMeshManifolds(Contact* c, u32 n, u16 shapeA, u16 shape
         while (e < n && keyOf(e) == k) e++;
         return e;
     };
+
     // The shape pair's manifolds, in order, each looked for among the runs from where the last one
     // was found; one not found (the runs exhausted) is freed, the last slot taking its place and
     // going unexamined
@@ -87,16 +93,19 @@ void ContactRecord::updateMeshManifolds(Contact* c, u32 n, u16 shapeA, u16 shape
                 remove(shapeA, shapeB, key);
                 break;
             }
+
             if (keyOf(pos) == key) break;
             pos = runEnd(pos);
         }
     }
+
     // One manifold per run
     const u8 respond = shapesRespond(shapeA, shapeB) ? Manifold::Active : 0;
     for (u32 start = 0; start < n;) {
         const u32 end = runEnd(start);
         const u32 key = keyOf(start);
         Manifold* m = find(shapeA, shapeB, key);
+
         if (!m) m = add(shapeA, shapeB, key);
         m->flags = u8((m->flags & ~Manifold::Active) | respond);
         u32 len = end - start;

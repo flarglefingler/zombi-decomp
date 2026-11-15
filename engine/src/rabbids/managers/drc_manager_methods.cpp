@@ -18,14 +18,18 @@ void DRCManager::tutorialsUpdate() {
             case 3:
                 if (currentType == kAim) s = 2;
                 break;
-            case 4: s = 1; break;
+            case 4:
+                s = 1;
+                break;
             case 5:
                 // 0x102AAF90: the slot's tutorial (10 + slot, enum 6E000E50), shown on the TV with no
                 // time (−1)
                 if (TutorialManager* t = TutorialManager::instance()) t->display(true, 10 + i32(slot), -1.0f);
                 s = 6;
+
                 break;
-            default: break;
+            default:
+                break;
         }
     }
 }
@@ -39,6 +43,7 @@ i32 displayDrcTutorial(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     if (!m || !v) return 0;
     const i32 type = v->i32Field("m_Type").value_or(0);
+
     // ([I] a type past the five slots: the DLL writes past the array; ignored)
     if (type >= 0 && type < 5) m->tutorialSet(type, v->boolField("m_visible").value_or(false));
     return 1;
@@ -52,6 +57,7 @@ i32 displayInteractMessageWithDrc(ai::Model* instance, const reflx::zd_MethodPar
     auto* m = dynamic_cast<DRCManager*>(instance);
     const reflx::View* v = methodParams(p);
     if (!m || !v) return 0;
+
     return 1;
 }
 

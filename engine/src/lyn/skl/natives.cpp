@@ -51,6 +51,7 @@ void SKL_GlobalTranslationGet(zd_MDF* m, i64 joint, core::Vec3* out) {
         *out = s->owner()->zd_PosGet();
         return;
     }
+
     const core::Mat4 g = s->owner()->matrix * s->bone(u32(joint));
     *out = {g.at(0, 3), g.at(1, 3), g.at(2, 3)};
 }
@@ -98,6 +99,7 @@ void SKL_GlobalHorizonGet(zd_MDF* m, i64 joint, core::Vec3* out) {
         *out = {};
         return;
     }
+
     const core::Mat4 g = s->owner()->matrix * s->bone(u32(joint));
     *out = {g.at(0, 0), g.at(1, 0), g.at(2, 0)};
 }
@@ -109,6 +111,7 @@ void SKL_GlobalSightGet(zd_MDF* m, i64 joint, core::Vec3* out) {
         *out = {};
         return;
     }
+
     const core::Mat4 g = s->owner()->matrix * s->bone(u32(joint));
     *out = {g.at(0, 1), g.at(1, 1), g.at(2, 1)};
 }
@@ -153,6 +156,7 @@ void SKL_LocalRotationSet(zd_MDF* m, i64 joint, const core::Mat4* matrix) {
         for (int component = 0; component < 3; ++component)
             local.m[axis * 4 + component] = matrix->m[axis * 4 + component];
     }
+
     s->localSet(u32(joint), local);
     s->zd_PosedSet();
 }

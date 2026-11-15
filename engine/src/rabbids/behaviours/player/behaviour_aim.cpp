@@ -28,6 +28,7 @@ void zd_BehaviourAim::enter(bool resumed) {
     HumanPuppet* p = pa->puppet();
     hud_ = false;
     pa->aimSet(true);
+
     if (Weapon_Entity* w = pa->weaponInHand()) w->aimingSet(true);
     const i32 current = p ? p->actions().action() : -1;
     i32 a = kNeutreToAim;
@@ -41,26 +42,32 @@ void zd_BehaviourAim::enter(bool resumed) {
             const u32 level = pa->player() ? pa->player()->weaponLevel(u32(w->handlingCategory())) : 0;
             if (pa->expertReload(i32(level))) a = 0x5E;
         }
+
         p->playAction(a, true, false, 0);
     } else {
         if ((current == 0x2C || current == 0x35) && p->hasAction(kRushToAim, true)) a = kRushToAim;
         p->playAction(a, true, false, 0);
         mode_ = 2;
     }
+
     blend_ = 0.0f;
-    if (const zd_WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand()); m && p) p->actions().speedSet(a, m->aimOut);
+    if (const zd_WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand()); m && p)
+        p->actions().speedSet(a, m->aimOut);
 }
 
 i32 zd_BehaviourAim::update(f32 dt, bool abort) {
     // 0x100FA8F0
     PlayableActor* pa = actor_;
     if (!pa || !pa->aiming()) return kDone;
+
     // Aborted: unless the weapon in hand's shot runs (vt+0x1F4 = 0x10255F20: its vt+0x138)
     if (abort) {
         Weapon_Entity* w = pa->weaponInHand();
         if (!(w && w->shotRunning())) return kAborted;
     }
+
     HumanPuppet* p = pa->puppet();
+
     // While the aim's zoom curve (the running zoom's slot, +0xBB4) hasn't reached its last x, none
     // of this: the gait 2 (0x100E0780(2)) when the puppet's isn't; the first-person puppet's
     // category 5; the weapon in use (+0xDE0) armed for the re-fire (+0x4B8, +0x4B9) with a round:
@@ -71,29 +78,32 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
             if (p->gait() != 2) pa->setGait(2);
             if (Puppet* first = p->puppetOfKind(1); first && !first->category(5)) first->categorySet(5);
         }
+
         if (const Weapon_Entity* w = pa->weaponInUse(); w && w->autoRefireReady() && !w->clipEmpty()) {
             zd_BehaviourHandle h;
             pa->startDirect(h, std::make_unique<zd_BehaviourRefire>());
         }
     }
+
     // 0x100FA8F0: after the aim zoom has completed, the held action 5 opens application 7
     // for a weapon with m_DRC_HaveAimApplication. Behaviour 0x22 (reload) blocks the switch.
     if (Weapon_Entity* w = pa->weaponInHand(); w && w->drcHaveAimApplication()) {
         DRCManager* drc = DRCManager::instance();
         const PlayerManager* in = pa->manager();
-        if (drc && drc->applicationAt(DRCManager::kSniper) &&
-            drc->current() != DRCManager::kSniper && in && in->held(action::Scope) &&
-            !pa->isRunning(0x22) && !(pa->zoomCurve() && pa->zoomDone() < 1.0f)) {
+        if (drc && drc->applicationAt(DRCManager::kSniper) && drc->current() != DRCManager::kSniper && in &&
+            in->held(action::Scope) && !pa->isRunning(0x22) && !(pa->zoomCurve() && pa->zoomDone() < 1.0f)) {
             w->scopeSet(true);  // 0x100552C0
             drc->sniperOpen();
             hud_ = false;
         }
     }
+
     // Mode 0: the take-out's action blended into 51 over a third of a second (vt+0x13C on 51)
     if (mode_ == 0 && p) {
         f32 b = dt * 3.0f + blend_;
         if (1.0f - b < 0.0f) b = 1.0f;
         blend_ = b;
+
         // 0x100FA8F0: the active puppet's action 51 blends its take-out
         // and aim branches through tree variables 0 and 1 (vt+0x13C, 0x10273630).
         if (Puppet* active = p->puppetOfKind(0)) {
@@ -101,6 +111,7 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
             active->actionVariableSet(kTakeOutToAim, 1, blend_);
         }
     }
+
     return kRunning;
 }
 
@@ -113,6 +124,7 @@ i32 zd_BehaviourAim::stop(i32 reason) {
     if (pa) {
         if (Weapon_Entity* w = pa->weaponInHand()) {
             w->aimingSet(false);
+
             // 0x100F8C10: close application 7 and restore the two opening angles on aim exit.
             if (w->drcHaveAimApplication()) {
                 if (DRCManager* drc = DRCManager::instance(); drc && drc->current() == DRCManager::kSniper) {
@@ -121,6 +133,7 @@ i32 zd_BehaviourAim::stop(i32 reason) {
                 }
             }
         }
+
         mode_ = 2;
         exit(reason == kAborted);
         if (pa->aiming()) pa->aimSet(false);
@@ -129,9 +142,11 @@ i32 zd_BehaviourAim::stop(i32 reason) {
             if (Puppet* first = p->puppetOfKind(0); first && first->category(5)) first->categorySet(0);
             if (p->gait() == 2) pa->setGait(0);
             p->playAction(kAimToNeutre, true, false, 0);
-            if (const zd_WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand())) p->actions().speedSet(kAimToNeutre, m->aimIn);
+            if (const zd_WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand()))
+                p->actions().speedSet(kAimToNeutre, m->aimIn);
         }
     }
+
     return reason == kAborted ? kFailed : reason;
 }
 

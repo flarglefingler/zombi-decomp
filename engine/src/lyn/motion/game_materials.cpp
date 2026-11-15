@@ -36,6 +36,7 @@ std::shared_ptr<const GameMaterials> loadGameMaterials(const big::Library& libra
         LOG_WARN("motion: game materials %08X (%s): %s", gmlKey, library.nameOf(gmlKey).c_str(), e.what());
         out.reset();
     }
+
     cache[gmlKey] = out;
     return out;
 }

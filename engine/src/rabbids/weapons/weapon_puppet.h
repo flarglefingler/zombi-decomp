@@ -26,6 +26,7 @@ public:
 
     // vt+0x10 (0x10276570, the Puppet's)
     void zd_Reset() override { puppetReset(); }
+
     // vt+0x14 (0x1005F1C0): the Puppet's init (0x10275DC0), the first visual (+0x354, class 3),
     // action 0 set on the node at once (ACT_NodeActionSet with the flags +0x104), the skeleton
     // (+0x1FC); a copy's whose actor (+0xBC) is a weapon (class 0x43C9E1AA) of type 0xF: its shells
@@ -36,11 +37,13 @@ public:
     // (m_SlavePuppetTemplate: none for the bat and the boots) and the AI modifier's callbacks on
     // events 1, 2, 0xE, 0xF (0x10010E20, 0x1005C470) aren't mirrored.
     void zd_Init() override;
+
     // vt+0x1C (0x10251910): vt+0x48 (nothing), vt+0x4C (0x10271390: the kit merge when asked, the
     // ground timer vt+0x160, the movement step vt+0x6C, the animation step vt+0x78 = the request
     // vt+0x134), vt+0x50 (nothing). [I] The movement step (0x102751C0: the object moved toward the
     // target) isn't run: the table link of the puppet that holds it places the object.
     void zd_Update(f32 dt) override;
+
     // vt+0xFC: [I] not traced; the object's sight
     core::Vec3 look() override { return sight(); }
 
@@ -56,22 +59,28 @@ public:
         if (kind == 0 || kind == kind_) return this;
         return other_ ? other_->puppetOfKind(kind) : nullptr;
     }
+
     // vt+0x98 (0x1005E8E0): the other puppet (+0x35C), the weapon's for its holder's other kind
     Weapon_Puppet* other() const { return other_; }
+
     // vt+0x9C (0x1005EB80): the other puppet: its object kept (+0x358), applied right after this
     // one's (OBJ_ApplyRankSet), its rabbids::Weapon_Puppet (0x1004EB30) the other (+0x35C); none:
     // both cleared
     void otherSet(Weapon_Puppet* other);
+
     // vt+0x150 (0x1005ECC0): Puppet::viewportSet's, and the other puppet the others (value ^ 0xF)
     void viewportSet(u32 value, u32 mask) override;
+
     // vt+0xA0 (0x1005EE50): the recorded sound's items (Puppet's), then `old`'s action taken over
     // (0x10272E80)
     void stateFrom(Puppet& old) override {
         Puppet::stateFrom(old);
         actionTakeOver(old);
     }
+
     // +0x330 m_Weapon_AttachType: −1, or the attach that replaces the weapon's (0x10053460)
     i32 attachType() const { return attachType_; }
+
     // +0x32C m_HaveLastShootAnimation: a clip's last round plays 6 LastShoot (the weapon's shooting
     // enter, 0x10055620; the Browning's puppet: 1)
     bool haveLastShootAnimation() const { return haveLastShootAnimation_; }
@@ -109,21 +118,27 @@ public:
     void cartridges(i32 mode);
     void idleEffectsCreate();     // 0x1005D080: m_VFX_Idle's offset objects
     void idleEffectsShow(bool on);  // 0x1005EF30
+
     // 0x1005D9A0: the four shells are there
     bool cartridgesMade() const;
+
     // 0x1005D370: the right shell (+0x378) rendered with `right`, the left one (+0x36C) with `left`
     void cartridgesShow(bool right, bool left);
+
     // 0x1005D3E0: +0x380 set, and +0x374 unless `rightOnly`
     void cartridgesShownSet(bool rightOnly) {
         rightShown_ = true;
         if (!rightOnly) leftShown_ = true;
     }
+
     // 0x1005D4C0: with VFX_Ejection_Right_Shotgun (+0x340), a copy at the right fired shell's bone,
     // and with `both` and VFX_Ejection_Left_Shotgun (+0x348) one at the left's: the empty shells
     // thrown out (none in the shotgun's data)
     void cartridgesEject(bool both);
+
     // 0x1005E5E0: each shell rendered or not (its object's vt+0x74)
     void cartridgesRender(bool render);
+
     // Tools: the shells' objects (+0x36C, +0x370, +0x378, +0x37C; null none) and +0x374, +0x380
     zd_OBJ* zd_Cartridge(int i) const;
     bool zd_LeftShown() const { return leftShown_; }
@@ -135,6 +150,7 @@ private:
         core::Vec3 offset{};
         zd_OBJRef* instance = nullptr;
     };
+
     std::vector<zd_IdleEffect> idleEffects_;  // +0x320, Weapon_ObjectLink array (0x28 each)
     zd_OBJ* otherObject_ = nullptr;  // +0x358
     Weapon_Puppet* other_ = nullptr;  // +0x35C
@@ -147,6 +163,7 @@ private:
     zd_MDF* visual_ = nullptr;     // +0x354: the first visual (class 3)
     u32 ejectRight_ = 0;           // +0x340 VFX_Ejection_Right_Shotgun (an object's key)
     u32 ejectLeft_ = 0;            // +0x348 VFX_Ejection_Left_Shotgun
+
     // The shells (references, null none): +0x36C left, +0x370 left fired, +0x378 right, +0x37C
     // right fired; their table links' serials (+0x384, +0x388, +0x38C, +0x390, −1 none)
     zd_OBJRef* cartridge_[4] = {};

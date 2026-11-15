@@ -45,10 +45,12 @@ zd_BehaviourUTurn::LookStick zd_BehaviourUTurn::lookStick() const {
     LookStick s;
     core::Vec3 v;
     PlayerManager* pm = actor_->manager();
+
     if (pm && pm->zd_LookStick(&v)) {
         s.read = true;
         s.x = v.x;
     }
+
     return s;
 }
 
@@ -67,6 +69,7 @@ i32 zd_BehaviourUTurn::update(f32 dt, bool) {
         if (stick.read && std::fabs(stick.x) < kStickDeadZone) {
             if (HumanPuppet* p = a.puppet()) p->steeringRatesSet(0.0f, 0.0f);
         }
+
         return kDone;
     }
 
@@ -91,6 +94,7 @@ i32 zd_BehaviourUTurn::update(f32 dt, bool) {
             const f32 over = angle_ - direction_ * kPi;
             step = remaining - over;
         }
+
         angle_ = kPi;
     }
 
@@ -100,6 +104,7 @@ i32 zd_BehaviourUTurn::update(f32 dt, bool) {
     const core::Vec3 x{m.m[0], m.m[1], m.m[2]};
     const core::Vec3 turnedY{sight.x * cosine - x.x * sine, sight.y * cosine - x.y * sine,
                              sight.z * cosine - x.z * sine};
+
     a.uturnStepSet(step);  // +0xC4C
     c.sight.direction(turnedY);  // 0x1025A4C0
     c.sight.exact = true;        // +0x80
@@ -118,6 +123,7 @@ i32 zd_BehaviourUTurn::update(f32 dt, bool) {
             c.speed.value1(std::sqrt(((v.y * v.y) + (v.x * v.x)) + v.z * v.z));  // 0x1025A590
         }
     }
+
     a.commandSubmit(c);  // 0x1025B880
     return kRunning;
 }

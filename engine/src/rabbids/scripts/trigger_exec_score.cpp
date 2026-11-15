@@ -23,6 +23,7 @@ i32 addSurvivorScorePoints(ai::Model*, const reflx::zd_MethodParams* p) {
     } else {
         return 0;
     }
+
     if (ScoreManager* score = ScoreManager::instance()) score->awardPoints(0, points);
     return 1;
 }

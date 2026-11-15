@@ -33,6 +33,7 @@ i32 drcApplicationActive(ai::Model*, const reflx::zd_MethodParams* p) {
     } else {
         return 0;
     }
+
     const DRCManager* drc = DRCManager::instance();
     return drc && drc->current() == type ? 1 : 0;
 }
@@ -52,12 +53,14 @@ i32 drcIsPressedByPlayer(ai::Model*, const reflx::zd_MethodParams* p) {
     } else {
         return 0;
     }
+
     PlayerManager* pm = PlayerManager::instance();
     if (player >= 4 || !pm || !pm->slotActive(player)) return 0;
     const zd_Player* gp = pm->player(player);
     if (!gp || !gp->controller) return 0;
     io::Interface* io = g_io_Interface;
     if (!io) return 0;
+
     return io->zd_PadJustReleased(io->zd_XboxPadIndex(), 1) ? 1 : 0;
 }
 

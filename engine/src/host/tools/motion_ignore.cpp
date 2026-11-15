@@ -31,6 +31,7 @@ Prop makeProp(const char* name, core::Vec3 half, core::Vec3 at, bool ignore, u64
     auto library = std::make_unique<mot::RigidBody>();
     const u32 entry = library->addShape(std::make_unique<mot::ShapeBox>(half), mot::Transform{});
     mot::Transform t;
+
     t.t = at;
     library->setTransform(t);
     p.body = &p.entity->addBody(std::move(library));
@@ -38,6 +39,7 @@ Prop makeProp(const char* name, core::Vec3 half, core::Vec3 at, bool ignore, u64
     p.body->shapes().back()->setQueryFlags(queryFlags);
     p.body->setIgnoreOverlapOnUnkeyframe(ignore);
     p.entity->addToWorld();
+
     return p;
 }
 
@@ -73,20 +75,24 @@ int motionIgnoreCheck() {
         expect("released over the zombie: the pair is recorded", world.disabledPairs().size() == 1);
         expect("... and kept apart in the library", world.pairDisabled(*door.body, *zombie.body));
         expect("... in either order", world.pairDisabled(*zombie.body, *door.body));
+
         // While it overlaps, no contact between them: the door isn't pushed
         world.step(dt);
         world.step(dt);
         const core::Vec3 doorV = door.body->linearVelocity();
         expect("overlapping, the door isn't pushed (v = 0)", std::fabs(doorV.x) < 1e-6f && std::fabs(doorV.y) < 1e-6f);
+
         // The post-frame's re-test lets the pair go once the zombie's box has cleared the door's
         int cleared = -1;
         for (int f = 0; f < 120 && cleared < 0; f++) {
             world.step(dt);
             if (world.disabledPairs().empty()) cleared = f;
         }
+
         expect("the pair is let go once apart", cleared > 0 && !world.pairDisabled(*door.body, *zombie.body));
         std::printf("  (let go after %d more frames, the zombie at x = %.3f)\n", cleared,
                     double(zombie.body->library().transform().t.x));
+
         // Apart, they collide again: the zombie sent back at the door pushes it
         zombie.body->setLinearVelocity({-3, 0, 0}, true);
         for (int f = 0; f < 60; f++) world.step(dt);
@@ -116,6 +122,7 @@ int motionIgnoreCheck() {
         expect("collision on over the zombie: the pair is recorded", world.disabledPairs().size() == 1);
         door.body->zd_CollisionSet(true);
         expect("... once", world.disabledPairs().size() == 1);
+
         // The zombie's entity destroyed: its pairs go from the list (the exe keeps the pointers)
         zombie.entity.reset();
         expect("a destroyed entity's pairs are dropped", world.disabledPairs().empty());

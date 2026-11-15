@@ -36,6 +36,7 @@ void APPMacroMap::popupNo() {
         popupEl_->flagsSet(popupEl_->flags() | 0xC);
         popupEl_->frameSet(8);
     }
+
     popup_ = false;
     popupClosed_ = true;  // (+0x8AC, +0x8AD: one word, 0x100)
     if (manager_) manager_->soundPlay(0x1C);  // 0x102ABF90
@@ -47,6 +48,7 @@ void APPMacroMap::popupClose() {
         popupEl_->flagsSet(popupEl_->flags() | 0xC);
         popupEl_->frameSet(8);
     }
+
     popup_ = false;
     popupClosed_ = true;
     if (manager_) manager_->soundPlay(0x1C);
@@ -85,15 +87,18 @@ void APPMacroMap::input(f32 dt) {
     const f32 now = ai.TIME_Get();
     pressed_ = false;
     const u32 touch = in->touchFlags();
+
     // Held while the popup isn't shown and no zone press: a drag
     if ((touch & kTouchHeld) && popupEl_ && !(popupEl_->flags() & 1) && !zonePressed_) dragging_ = true;
     const core::Vec3 at = in->touchScreen();  // 0x10196D20
+
     // Outside the travel a touch at the screen's bottom centre (the carousel's call) isn't the map's
     bool bottom = false;
     if (!travel_ && 0.9f < at.y && 0.4f < at.x) bottom = at.x < 0.6f;
     if ((touch & kTouchPressed) && bottom) bottomPress_ = true;
     if (bottomPress_ && (touch & kTouchReleased)) bottomPress_ = false;
     bool used = false;
+
     if (travel_ && 0.1f < now - lastTap_ && in->zonePressed(zone_)) {
         zonePressed_ = true;
         if (!popup_) {
@@ -128,6 +133,7 @@ void APPMacroMap::input(f32 dt) {
             used = true;
         }
     }
+
     if ((!travel_ || !popup_) && !bottomPress_ && !used) {
         if (touch & kTouchPressed) {
             // The press: its place (the last move's, × 854 and × 480), its time, the scroll's start
@@ -140,6 +146,7 @@ void APPMacroMap::input(f32 dt) {
             zonePressed_ = false;
             moving_ = false;
         }
+
         dragging_ = false;
         if (!(touch & kTouchHeld) || (manager_ && manager_->askedIs(type_)) || zonePressed_) {
             if (!travel_) {
@@ -162,18 +169,22 @@ void APPMacroMap::input(f32 dt) {
                     samples_[size_t(i)] = samples_[size_t(i + 1)];
                     sampleTimes_[size_t(i)] = sampleTimes_[size_t(i + 1)];
                 }
+
                 sampleCount_ = 29;
             }
+
             samples_[size_t(sampleCount_)] = {dragX_, dragY_, 0};
             sampleTimes_[size_t(sampleCount_)] = now;
             sampleCount_++;
         }
     }
+
     if ((touch & kTouchReleased) && (!travel_ || !popup_)) {
         // The release: the velocity of the last half second's samples, the inertia past 10 (100 at most)
         i32 n = 0;
         const f32 t = ai.TIME_Get();
         f32 sx = 0, sy = 0;
+
         if (0 < sampleCount_) {
             f32 earliest = t;
             for (i32 i = 0; i < sampleCount_ - 1; i++) {
@@ -185,9 +196,11 @@ void APPMacroMap::input(f32 dt) {
                     if (when < earliest) earliest = when;
                 }
             }
+
             const f32 inv = 1.0f / (t - earliest);
             core::Vec3 v{(1.0f / f32(n)) * sx * inv, (1.0f / f32(n)) * sy * inv, 0.0f};
             const f32 len = ai.MTH_VecNorm(&v);
+
             if (10.0f < ai.MTH_FloatAbs(len)) {
                 if (100.0f < len) {
                     // (Its × 100 overwritten below by the normalised velocity × 6: known-bugs.md #183)
@@ -195,12 +208,15 @@ void APPMacroMap::input(f32 dt) {
                     v = {k * v.x, k * v.y, k * v.z};
                     velocity_ = {v.x * 100.0f, v.y * 100.0f, v.z * 100.0f};
                 }
+
                 velocity_ = {v.x * 6.0f, v.y * 6.0f, v.z * 6.0f};
                 inertia_ = true;
             }
         }
+
         sampleCount_ = 0;
     }
+
     if (dragging_ && !bottom && !bottomPress_) {
         // A drag past 10 pixels moves the scroll from its start
         core::Vec3 a{dragX_, dragY_, 0}, b = pressAt_;
@@ -210,12 +226,14 @@ void APPMacroMap::input(f32 dt) {
             scrollKeep(dt);
         }
     }
+
     // Travelling, a press at the back button (the bottom left, x below 85.4 and y past 393.6): done
     // (+0xD0's 1) and the travel closed (0x102ACCF0)
     if (pressed_ && travel_ && !bottom && 393.6f < pressAt_.y && pressAt_.x < 85.4f) {
         flags_ |= 1;
         if (manager_) manager_->macroMapTravelClose();
     }
+
     if (!on_) return;
     selectTimer_ = ai.MTH_FloatBlend(selectTimer_, 50.0f, ai.TIME_GetDT() * 3.0f);
     if (!popup_) {
@@ -228,14 +246,22 @@ void APPMacroMap::input(f32 dt) {
                 stickDir_ = -1;
             } else if (20.0f < selectTimer_) {
                 i32& d = stickDir_;
-                if (0.7f < s.x && 0.7f < s.y && d != 1) d = 1;
-                else if (s.x < -0.7f && 0.7f < s.y && d != 7) d = 7;
-                else if (0.7f < s.x && s.y < -0.7f && d != 3) d = 3;
-                else if (s.x < -0.7f && s.y < -0.7f && d != 5) d = 5;
-                else if (0.7f < s.x && d != 2) d = 2;
-                else if (s.x < -0.7f && d != 6) d = 6;
-                else if (0.7f < s.y && d != 0) d = 0;
-                else if (s.y < -0.7f && d != 4) d = 4;
+                if (0.7f < s.x && 0.7f < s.y && d != 1)
+                    d = 1;
+                else if (s.x < -0.7f && 0.7f < s.y && d != 7)
+                    d = 7;
+                else if (0.7f < s.x && s.y < -0.7f && d != 3)
+                    d = 3;
+                else if (s.x < -0.7f && s.y < -0.7f && d != 5)
+                    d = 5;
+                else if (0.7f < s.x && d != 2)
+                    d = 2;
+                else if (s.x < -0.7f && d != 6)
+                    d = 6;
+                else if (0.7f < s.y && d != 0)
+                    d = 0;
+                else if (s.y < -0.7f && d != 4)
+                    d = 4;
                 if (d != -1 && 0 <= selection_ && selection_ < kLevels) {
                     for (i8 l : macro_map::kNavigation[size_t(selection_)][size_t(d)]) {
                         if (l == -1 || !levels_[size_t(l)].sewer) continue;
@@ -244,10 +270,12 @@ void APPMacroMap::input(f32 dt) {
                             selectTimer_ = 0;
                             moving_ = true;
                         }
+
                         break;
                     }
                 }
             }
+
             if (!moving_) {
                 stickDir_ = -1;
             } else {
@@ -258,6 +286,7 @@ void APPMacroMap::input(f32 dt) {
                     const f32 dy = ty - scrollY_, dx = tx - scrollX_;
                     const f32 dist = std::sqrt(dy * dy + dx * dx);
                     f32 speed = dist < 80.0f ? dist * 6.25f : 500.0f;
+
                     speed = speed * dt;
                     if (speed + 1.0f < dist) {
                         scrollX_ = dx * speed * (1.0f / dist) + scrollX_;
@@ -270,22 +299,27 @@ void APPMacroMap::input(f32 dt) {
                 }
             }
         }
+
         // E (0x103) on a discovered shortcut but the current place's: the popup for it
         const GameManager* gm = GameManager::instance();
         if (!gm || !gm->shortcutDiscovered(levelToMapId_[size_t(selection_)])) return;
         if (!inputsAllowed() || !in->menuPressed(0x103)) return;
         if (currentPlace_ == selection_) return;
         popupOpen(selection_, now);
+
         return;
     }
+
     // The popup: the stick picks yes or no (x past 0.7, the timer past 20; the notice 0xE)
     popupTimer_ = ai.MTH_FloatBlend(popupTimer_, 50.0f, ai.TIME_GetDT() * 3.0f);
     core::Vec3 s{};
     if (inputsAllowed() && in->menuStick(&s) && 0.8f < std::sqrt(s.y * s.y + s.x * s.x + s.z * s.z) &&
         20.0f < popupTimer_) {
         i32 c = popupChoice_;
-        if (0.7f < s.x) c = popupChoice_ + 1;
-        else if (s.x < -0.7f) c = popupChoice_ - 1;
+        if (0.7f < s.x)
+            c = popupChoice_ + 1;
+        else if (s.x < -0.7f)
+            c = popupChoice_ - 1;
         c = c < 0 ? 0 : (c > 1 ? 1 : c);
         if (c != popupChoice_) {
             popupTimer_ = 0;
@@ -293,6 +327,7 @@ void APPMacroMap::input(f32 dt) {
             notice(0xE);  // 0x101CF150
         }
     }
+
     // E: yes travels, no closes it; Escape closes it
     if (inputsAllowed() && in->menuPressed(0x103)) {
         if (popupChoice_ == 0) {
@@ -300,10 +335,12 @@ void APPMacroMap::input(f32 dt) {
             popupClose();
             return;
         }
+
         lastTap_ = now;
         popupNo();
         return;
     }
+
     if (ai.IO_KeyboardKeyJustPressed(0x1B) != 0) {
         lastTap_ = now;
         popupNo();

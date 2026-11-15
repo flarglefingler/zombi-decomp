@@ -37,6 +37,7 @@ void RadarJammer::zd_Update1(f32 dt) {
         if (!player || player->state != 0 || !player->actor || player->actor->health() <= 0.0f) continue;
         const core::Vec3 at = player->actor->object->zd_PosGet();
         const f32 dx = source.x - at.x, dy = source.y - at.y;
+
         // 0x1017D184: the PC uses the jammer's Z itself (known bug #91).
         if (dx * dx + dy * dy + source.z * source.z <= radius_ * radius_) drc->jam(object, 3);
     }

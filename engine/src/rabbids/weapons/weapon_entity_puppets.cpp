@@ -19,6 +19,7 @@ zd_OBJ* Weapon_Entity::puppetOfContext(int kind) {
     if (!o) return nullptr;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.OBJ_IsDuplicated(o) == 0) o = ai.OBJ_Duplicate(o);
+
     return o;
 }
 
@@ -30,6 +31,7 @@ void Weapon_Entity::puppetsSetup() {
     Puppet* oldMain = puppet_;
     const int kind = hp->kind();
     bool created = false;
+
     if (!puppet_ || kind != puppet_->kind()) {
         if (puppet_) puppet_->controlSet(false, false);  // vt+0x84(0, 0)
         if (zd_OBJ* o = puppetOfContext(kind))
@@ -40,13 +42,16 @@ void Weapon_Entity::puppetsSetup() {
                 created = true;
             }
     }
+
     auto* main = dynamic_cast<Weapon_Puppet*>(puppet_);
     if (!main) return;
+
     // The holder's other puppet (vt+0x98), its kind the weapon's other one's
     const auto* hh = dynamic_cast<const HumanPuppet*>(hp);
     const HumanPuppet* holderOther = hh ? hh->other() : nullptr;
     Weapon_Puppet* other = main->other();
     bool changed = created;
+
     if (!holderOther) {
         if (other) {
             other->controlSet(false, false);
@@ -65,6 +70,7 @@ void Weapon_Entity::puppetsSetup() {
                 }
         }
     }
+
     if (!changed) return;
     main->setActor(this);                             // 0x10274B00
     main->controlSet(true, true);                     // vt+0x84(1, 1)

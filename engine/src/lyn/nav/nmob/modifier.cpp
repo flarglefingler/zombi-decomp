@@ -42,6 +42,7 @@ std::unique_ptr<zd_NmobModifier> zd_NmobModifier::load(const big::Library& libra
     const res::Resource resource(std::move(*bytes));
     auto result = std::make_unique<zd_NmobModifier>(key, object, parseNmob(resource));
     result->appliedSet((obj::readModifierHeader(resource).flags & 1) != 0);
+
     return result;
 }
 
@@ -52,10 +53,12 @@ std::unique_ptr<obj::Modifier> zd_NmobModifier::copy() const {
     Nmob file = file_;
     file.id = u16(core::crtRand().next() & 0x7FFF);
     auto result = std::make_unique<zd_NmobModifier>(fileKey(), objectKey(), file);
+
     // The common modifier copy (0x63EB50) carries flags and the modifier id too.
     result->appliedSet(applied());
     result->renderedSet(rendered());
     result->setId(id());
+
     return result;
 }
 
@@ -77,6 +80,7 @@ void zd_NmobModifier::init() {
         frame_ = owner()->matrix;
         editor_->actorPlace(file_.id, this, frame_);
     }
+
     hasMeshes_ = editor_ && editor_->actorHasMeshes(file_.id);  // 0xB9F440
 }
 
@@ -87,6 +91,7 @@ void zd_NmobModifier::place() {
         frame_ = owner()->matrix;
         editor_->actorPlace(file_.id, this, frame_);
     }
+
     // 0x76CC10 refreshes the spatial entries only after its error/time tests.
     // Pilot's 0x40C950 -> 0x40CAC0 removes/reinserts actor-owned meshes;
     // our candidate scan reads their live transformed bounds instead (T31).
@@ -100,8 +105,10 @@ void zd_NmobModifier::stateChange(u32 flags) {
 
 void zd_NmobModifier::zd_ApplyChanged(bool on, bool) {
     // 0x76BEA0: deactivate delayed updates; keep the registered actor/frame.
-    if (on && !active_) init();
-    else if (!on) active_ = false;
+    if (on && !active_)
+        init();
+    else if (!on)
+        active_ = false;
 }
 
 }  // namespace nav

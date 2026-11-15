@@ -31,6 +31,7 @@ bool sweepConvex(Vec3 dir, f32 length, const A& a, f32 rA, const Material* m, co
     AdvanceOut out;
     if (!conservativeAdvance(a, rA, V4{}, b, rB, vB, hits != nullptr, 32, out)) return false;
     if (hits) emitSweepHit(out, length, m, ~0u, *hits);
+
     return true;
 }
 

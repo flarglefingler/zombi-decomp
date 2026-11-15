@@ -24,6 +24,7 @@ Archive::Archive(std::filesystem::path path) : id_(nextArchiveId++), path_(std::
     const std::shared_ptr<const OpenFile> file = OpenFiles::shared().get(path_);
     const OpenFile& f = *file;
     std::vector<u8> header = f.read(0, 0x70);
+
     if (std::memcmp(header.data(), "ABE\0", 4) != 0) throw core::LoadError(path_.string() + ": bad magic");
 
     u64 filesOff = core::readU64(&header[0x28]);
@@ -36,6 +37,7 @@ Archive::Archive(std::filesystem::path path) : id_(nextArchiveId++), path_(std::
         const u8* row = &table[size_t(i) * 24];
         const u8* name = &table[size_t(fileCount) * 24 + size_t(i) * 0x60];
         Entry& e = entries_[i];
+
         e.offset = core::readU64(row);
         e.size = core::readU64(row + 8);
         e.key = core::readU32(row + 16);
@@ -51,11 +53,13 @@ Archive::Archive(std::filesystem::path path) : id_(nextArchiveId++), path_(std::
     const u32 chunkCount = core::readU32(&header[0x54]);
     u64 blockOff = chunksOff;
     u32 taken = 0;
+
     for (u32 b = 0; b < blocks; b++) {
         std::vector<u8> blockHeader = f.read(blockOff, 16);
         const u32 rows = core::readU32(blockHeader.data());
         std::vector<u8> chunkTable = f.read(blockOff + 16, size_t(rows) * 32);
         const u32 use = std::min(rows, chunkCount - std::min(chunkCount, taken));
+
         for (u32 i = 0; i < use; i++) {
             const u8* row = &chunkTable[size_t(i) * 32];
             Chunk c;
@@ -66,9 +70,11 @@ Archive::Archive(std::filesystem::path path) : id_(nextArchiveId++), path_(std::
             if (c.size == kUnusedChunkRow) continue;
             chunks_.push_back(c);
         }
+
         taken += use;
         blockOff = core::readU64(blockHeader.data() + 8);
     }
+
     std::sort(chunks_.begin(), chunks_.end(),
               [](const Chunk& a, const Chunk& b) { return a.unpackedOffset < b.unpackedOffset; });
 }
@@ -82,10 +88,12 @@ std::function<std::shared_ptr<const std::vector<u8>>()> Archive::chunkDecoder(co
         std::vector<u8> packed = OpenFiles::shared().get(path)->read(chunk.fileOffset, chunk.packedSize);
         auto data = std::make_shared<std::vector<u8>>(chunk.size);
         long n = lzo1xDecompress(packed.data(), packed.size(), data->data(), data->size());
+
         if (n != long(chunk.size)) {
             throw core::LoadError(core::format("%s: bad LZO chunk at 0x%llx", path.filename().c_str(),
                                                (unsigned long long)chunk.fileOffset));
         }
+
         return std::shared_ptr<const std::vector<u8>>(std::move(data));
     };
 }
@@ -104,6 +112,7 @@ std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {
     u64 pos = entry.offset + offset;
     const u64 end = pos + size;
     if (size == 0) return out;
+
     // The chunks that cover [pos, end)
     std::vector<const Chunk*> covering;
     u64 covered = pos;
@@ -115,23 +124,29 @@ std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {
         covered = std::min(end, cEnd);
         if (covered == end) break;
     }
+
     if (covered != end) {
-        throw core::LoadError(core::format("%s: %s not mapped by the chunk table", path_.filename().c_str(),
-                                           entry.name.c_str()));
+        throw core::LoadError(
+            core::format("%s: %s not mapped by the chunk table", path_.filename().c_str(), entry.name.c_str()));
     }
+
     // A file over several chunks has them decoded side by side on the cache's workers
     std::vector<std::shared_future<ChunkCache::Data>> pending;
     if (covering.size() > 1) {
-        for (const Chunk* c : covering) pending.push_back(ChunkCache::shared().request({id_, c->unpackedOffset}, chunkDecoder(*c)));
+        for (const Chunk* c : covering)
+            pending.push_back(ChunkCache::shared().request({id_, c->unpackedOffset}, chunkDecoder(*c)));
     }
+
     for (size_t i = 0; i < covering.size(); i++) {
         const Chunk& c = *covering[i];
         const ChunkCache::Data data = pending.empty() ? chunkData(c) : pending[i].get();
         u64 take = std::min(end, c.unpackedOffset + c.size) - pos;
         const u8* src = data->data() + (pos - c.unpackedOffset);
+
         out.insert(out.end(), src, src + take);
         pos += take;
     }
+
     return out;
 }
 
@@ -140,6 +155,7 @@ Library::Library(const std::filesystem::path& dataDir) {
     for (const auto& de : std::filesystem::directory_iterator(dataDir)) {
         if (de.path().extension() == ".bfz") paths.push_back(de.path());
     }
+
     std::sort(paths.begin(), paths.end());
     for (const auto& p : paths) {
         try {
@@ -148,10 +164,12 @@ Library::Library(const std::filesystem::path& dataDir) {
             LOG_WARN("skipping archive: %s", e.what());
         }
     }
+
     for (const auto& a : archives_) {
         for (const Entry& e : a->entries()) {
             // The first archive wins; copies are identical, and the rest are kept as fallbacks.
-            if (!index_.emplace(e.key, Location{a.get(), &e}).second) otherCopies_.emplace(e.key, Location{a.get(), &e});
+            if (!index_.emplace(e.key, Location{a.get(), &e}).second)
+                otherCopies_.emplace(e.key, Location{a.get(), &e});
         }
     }
 }
@@ -172,9 +190,9 @@ std::optional<std::vector<u8>> Library::read(u32 key) const {
         for (auto it = begin; it != end; ++it) {
             try {
                 return it->second.archive->read(*it->second.entry);
-            } catch (const core::LoadError&) {
-            }
+            } catch (const core::LoadError&) {}
         }
+
         throw;
     }
 }
@@ -190,10 +208,12 @@ u32 Library::keyByName(std::string_view name) const {
         for (char& c : out) c = char(std::tolower(u8(c)));
         return out;
     };
+
     std::call_once(namesOnce_, [&] {
         for (const auto& archive : archives_)
             for (const Entry& e : archive->entries()) keysByName_.try_emplace(lower(e.name), e.key);
     });
+
     auto it = keysByName_.find(lower(name));
     return it == keysByName_.end() ? 0 : it->second;
 }

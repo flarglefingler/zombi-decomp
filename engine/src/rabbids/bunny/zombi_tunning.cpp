@@ -18,6 +18,7 @@ zd_ZombiTunning zd_ZombiTunning::read(const reflx::View& v) {
     t.animation = v.i32Field("Animation").value_or(-1);
     t.ragdoll = v.boolField("m_Ragdoll").value_or(false);
     t.scriptedPhase = v.i32Field("m_ScriptedPhase").value_or(0);
+
     for (size_t i = 0, n = v.arraySize("m_SciptedPhasesList"); i < n; i++) {
         const reflx::View phase = v.element("m_SciptedPhasesList", i);
         ScriptedPhase p;
@@ -30,6 +31,7 @@ zd_ZombiTunning zd_ZombiTunning::read(const reflx::View& v) {
         p.ragdoll = phase.boolField("m_Ragdoll").value_or(false);
         t.scriptedPhases.push_back(std::move(p));
     }
+
     t.scriptedPhaseMode = v.i32Field("m_ScriptedPhaseMode").value_or(0);
     t.omniscient = v.i32Field("Omniscient").value_or(0);
     t.perceptionCapacity = v.u32Field("m_PerceptionCapacity").value_or(0);
@@ -49,6 +51,7 @@ zd_ZombiTunning zd_ZombiTunning::read(const reflx::View& v) {
     t.stuckZombie = v.i32Field("m_StuckZombie").value_or(0) != 0;
     t.stuckType = v.i32Field("m_StuckZombie_Type").value_or(0);
     t.screamer = v.i32Field("m_Screamer").value_or(0) != 0;
+
     for (size_t i = 0, n = v.arraySize("m_ScreamerListToSpawn"); i < n; i++)
         if (auto k = v.keyElement("m_ScreamerListToSpawn", i)) t.screamerList.push_back(*k);
     t.screamerMax = v.u32Field("m_Screamer_MaxNbZombie").value_or(6);
@@ -69,6 +72,7 @@ zd_ZombiTunning zd_ZombiTunning::read(const reflx::View& v) {
         const reflx::View e = v.element("m_Items", i);
         t.items.push_back({e.i32Field("m_Type").value_or(0), e.i32Field("m_Quantity").value_or(0)});
     }
+
     t.virucidePolicy = v.i32Field("m_VirucidePolicy").value_or(0);
     t.removeFromMusicSystem = v.boolField("m_removeFromMusicSystem").value_or(false);
     t.offset = v.vec3Field("m_Offset").value_or(core::Vec3{});

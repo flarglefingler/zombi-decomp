@@ -15,9 +15,11 @@ SpritePack* zd_SpritePackManager::take(u32 viewportMask) {
             if (i + 1 != g->packs.size()) g->packs[i] = std::move(g->packs.back());
             g->packs.pop_back();
             p->viewportMaskSet(viewportMask);  // +0x1C, +0x88
+
             return p;
         }
     }
+
     auto* p = new SpritePack();
     p->viewportMaskSet(viewportMask);
     return p;
@@ -38,6 +40,7 @@ void zd_SpritePackManager::submit(const SpriteRecord* sprites, u32 n, u32 materi
         group = groups_.back().get();
         group->materialKey = materialKey;
     }
+
     u32 used = 0;
     const f32 r = SpritePack::kRadius;
     for (size_t i = 0; i < group->packs.size(); i++) {
@@ -46,12 +49,14 @@ void zd_SpritePackManager::submit(const SpriteRecord* sprites, u32 n, u32 materi
             const SpriteRecord& s = sprites[used];
             const core::Vec3 c = pack.center();
             const f32 dy = c.y - s.position[1], dx = c.x - s.position[0], dz = c.z - s.position[2];
+
             if (!pack.full(clock_) && dy * dy + dx * dx + dz * dz < r * r) {
                 const u32 k = std::min(pack.room(), n - used);
                 pack.add(sprites + used, k, clock_);
                 used += k;
             }
         }
+
         if (n <= used) return;
     }
     while (used < n) {

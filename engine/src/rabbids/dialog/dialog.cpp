@@ -25,6 +25,7 @@ void Dialog::zd_Reset() {
     TeXTs::DialogSDK* sdk = g_TeXTs_DialogSDK_Interface;
     u32 file = 0;  // (local_c: the last TXT modifier's)
     i32 rank = 0;
+
     for (i64 i = 0, n = ai.OBJ_MdfCountGet(object); i < n; i++) {
         zd_MDF* m = ai.OBJ_MdfByRankGet(object, i);
         if (!m || ai.MDF_GetType(m) != 8) continue;
@@ -36,6 +37,7 @@ void Dialog::zd_Reset() {
         e.rank = rank++;
         entries_.push_back(e);  // 0x1017AC50
     }
+
     for (Entry& e : entries_) sdk->zd_FileGet(e.txt, i32(file), &e.cursor);  // vt+0x20
 }
 
@@ -47,6 +49,7 @@ void Dialog::zd_Update(f32 dt) {
         play(randomSpeechTxtRank_, true, randomSpeechTxdRank_, -1, 0);
         return;
     }
+
     timer_ = timer_ - dt;
 }
 
@@ -74,12 +77,14 @@ i32 dialogPlay(ai::Model* instance, const reflx::zd_MethodParams* p) {
         if (DialogManager::flowHoldsDialogues()) return 0;
         if (m && m->voicePlaying()) return 0;
     }
+
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
     if (m) m->speakerSet(paramObject(*v, "m_Speaker"));
     d->play(v->i32Field("m_Rank").value_or(0), v->boolField("m_UseRandom").value_or(false),
             v->i32Field("m_TxdRank").value_or(0), v->i32Field("m_TxdSubRank").value_or(-1),
             v->i32Field("m_priority").value_or(0));
+
     return 0;
 }
 

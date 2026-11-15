@@ -14,6 +14,7 @@ Nmob parseNmob(const res::Resource& resource) {
     n.minimumDelayToApply = r.readF32();
     n.affectedLayerMask = r.readU32();
     if (r.remaining() != 0) throw core::LoadError(core::format(".nmo: %zu bytes left", r.remaining()));
+
     return n;
 }
 

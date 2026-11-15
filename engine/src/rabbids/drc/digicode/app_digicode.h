@@ -23,7 +23,11 @@ public:
     void activeSet(bool on) override;    // 0x1022D860
     bool ready() override;               // 0x1022D480
     void openingPhase(f32 dt) override { shownStart(dt); } // 0x101E3410
-    void shownPhase(f32 dt) override { (void)dt; status_ = 1; } // 0x1022D370
+    void shownPhase(f32 dt) override {
+        (void)dt;
+        status_ = 1;
+    } // 0x1022D370
+
     void closingPhase(f32 dt) override { (void)dt; }          // 0x1022D390
     void codeSet(i32 code) { code_ = code; }                 // 0x1022F190
     i32 zd_Digits() const { return entered_; }
@@ -34,6 +38,7 @@ private:
         u32 zone = 0x80;
         std::unique_ptr<zd_HudElement> element;
     };
+
     void zonesRemove();                  // 0x1022EEC0
     void buttonsReset();                 // 0x1022D5B0
     void numbersClear();

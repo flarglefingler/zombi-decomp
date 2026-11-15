@@ -33,6 +33,7 @@ Modifier::~Modifier() {
     // vt+0x14 (0x751E80), then the entity destroyed (0x750E90) with its bodies (and so the
     // library joints); the constraints after
     removeFromWorld();
+
     // The other modifiers' constraints attached to its bodies (+0x70) let go of it (vt+0x14 0x751E80:
     // their joint wrappers released), and its pending effectors leave the world's list (the reset
     // 0x751FD0 destroys each: 0x7A0F20 -> 0x7A1050 -> 0x7315F0). [I] Its evolving bodies leave the
@@ -45,6 +46,7 @@ Modifier::~Modifier() {
         w.cancelEffectors(*this);
         for (auto& b : bodies_) PhysicsWorld::listRemove(w.evolutions, b.get());
     }
+
     bodies_.clear();
     entity_.reset();
     constraints_.clear();
@@ -60,14 +62,17 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 mtnKey
         if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", mtnKey));
         it = files.emplace(mtnKey, std::make_shared<const File>(parseFile(res::Resource(std::move(*bytes))))).first;
     }
+
     return std::make_unique<Modifier>(mtnKey, objectKey, it->second, &library);
 }
 
-std::unique_ptr<Modifier> Modifier::level(const big::Library& library, u32 mtnKey, u32 objectKey, const core::Mat4& world) {
+std::unique_ptr<Modifier> Modifier::level(const big::Library& library, u32 mtnKey, u32 objectKey,
+                                          const core::Mat4& world) {
     std::unique_ptr<Modifier> m = load(library, mtnKey, objectKey);
     m->levelMatrix_ = world;
     m->enterWorld();
     m->init();
+
     return m;
 }
 
@@ -82,6 +87,7 @@ void Modifier::enterWorld() {
     constraints_.clear();
     for (const Constraint& c : file_->constraints) constraints_.push_back(std::make_unique<MtnConstraint>(c, *this));
     for (auto& c : constraints_) c->link();
+
     // The effectors (0x7A0D70 each, at the load in the exe)
     effectors_.clear();
     for (const Effector& e : file_->effectors) effectors_.push_back(std::make_unique<MtnEffector>(*this, e));
@@ -95,6 +101,7 @@ void Modifier::createPhysics() {
         bodies_.push_back(std::make_unique<MotionBody>(*this, file_->bodies[i], i));
         bodies_.back()->create(*entity_);
     }
+
     // The analysis (entity vt+0x4C) before its bodies (0x752420: the list cleared, vt+0x58, then each
     // added, vt+0x54, which turns its contact reports on); its thresholds (0x72F040 .. 0x72F180)
     ContactAnalysis& a = entity_->analysis;
@@ -107,6 +114,7 @@ void Modifier::createPhysics() {
     a.persistence = file_->contactAnalyzePersistenceDuration;
     a.sounds = file_->soundsOnContacts != 0;
     a.impactStopsOthers = file_->soundImpactStopsOtherSounds != 0;
+
     // 0x752500: the impact's and the slide's sounds (the resource loaded by its key and type into
     // +0x64 / +0x68)
     for (int i = 0; i < 2; i++) contactSounds_[i] = {file_->sounds[i].key, file_->sounds[i].fileType};
@@ -137,6 +145,7 @@ void Modifier::command(i32 id, f32 value) {
                 break;
             }
     }
+
     if (e) e->trigger(value);  // 0x7A1FC0
 }
 
@@ -169,8 +178,7 @@ void Modifier::zd_ApplyChanged(bool applies, bool flag) {
     // object apply path (0x630A10). Sector changes require the object applied;
     // object changes are suppressed by object flag 0x10000.
     const obj::GameObject* o = owner();
-    if (o && ((flag && !(o->control & obj::GameObject::kControlApplied)) ||
-              (!flag && (o->flags & 0x10000)))) return;
+    if (o && ((flag && !(o->control & obj::GameObject::kControlApplied)) || (!flag && (o->flags & 0x10000)))) return;
     for (auto& body : bodies_) {
         PhysicsBody* b = body->wrapper();
         if (!b) continue;
@@ -180,6 +188,7 @@ void Modifier::zd_ApplyChanged(bool applies, bool flag) {
             b->setAngularVelocity({}, true);
         }
     }
+
     if (applies && entity_ && Physics::instance()) entity_->activationFrame = Physics::instance()->frame();
 }
 
@@ -190,6 +199,7 @@ void Modifier::addToWorld() {
     for (auto& b : bodies_)
         if (b->wrapper()) b->wrapper()->setInserted(true);  // 0x752160(1)
     for (auto& c : constraints_) c->createJoint();  // 0x7C3590
+
     // Then the constraints attached to its bodies (+0x70): another object's, made before it entered
     for (size_t i = 0; i < attached_.size(); i++) attached_[i]->createJoint();
 }
@@ -224,6 +234,7 @@ MtnConstraint* Modifier::constraintOfAttached(const MotionBody& body) const {
     for (const auto& c : constraints_)
         if (c->target && c->attachedIndex < c->target->bodyCount() && &c->target->body(c->attachedIndex) == &body)
             return c.get();
+
     return nullptr;
 }
 
@@ -247,6 +258,7 @@ core::Mat4 Modifier::objectRotationMatrix() const {
         if (std::fabs(l - 1.0f) <= 1e-6f || l == 0.0f) continue;
         for (int c = 0; c < 3; c++) m.m[4 * r + c] = m.m[4 * r + c] / l;
     }
+
     return m;
 }
 
@@ -254,10 +266,12 @@ core::Vec3 Modifier::objectScale() const {
     const core::Mat4 m = objectMatrix();
     core::Vec3 s{1, 1, 1};
     f32* c[3] = {&s.x, &s.y, &s.z};
+
     for (int r = 0; r < 3; r++) {
         const f32 l = rowLength(m, r);
         if (std::fabs(l - 1.0f) > 1e-6f && l != 0.0f) *c[r] = l;
     }
+
     return s;
 }
 

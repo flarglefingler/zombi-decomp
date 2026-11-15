@@ -17,8 +17,10 @@ namespace rabbids {
 namespace {
 
 constexpr i64 kSpine2 = 0x1630ABF4;  // the bone the IK turns (0x10079530, 0x10078E90)
+
 // The shoulders the deep water's blend sets (0x10079530: SKL_OwnerGet / Set, sign-extended)
 constexpr i64 kLeftShoulder = 0x2D4660A8, kRightShoulder = i64(i32(0xF60647E5u));
+
 // The component classes the puppet's init asks its object for (OBJ_MDFGet)
 constexpr i64 kSkeleton = 6, kDyn = 0x15;
 
@@ -52,22 +54,27 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     deepWaterPosition_ = curveGet(t.key("m_IK_DeepWater_VerticalPositionCurve"));
     recoilDefaultsRead(puppet);
     armsFieldsRead(puppet);
+
     // The animation's stamina weights (0x1007A8A0)
     restCurve_ = curveGet(t.key("m_Animation_StaminaBlendFilter_Resting"));
     runCurve_ = curveGet(t.key("m_Animation_StaminaBlendFilter_Running"));
+
     // The footsteps (0x10075D60)
     stepDelayCurve_ = curveGet(t.key("m_Footsteps_DelayToPlayFSFromSpeed"));
     foleyDelay_ = t.f("m_Footsteps_FolleyDelay");
     scuffFrequency_ = u8(t.u("m_SpinningTopFootsteps_ScuffFrequency"));
     spinDelayCurve_ = curveGet(t.key("m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed"));
+
     // The camera bone: m_HeadFrame_JointIndex, a bone name hash (CamProp1), which the DLL pushes
     // sign-extended
     headJoint_ = i64(i32(t.u("m_HeadFrame_JointIndex")));
+
     // The crouch's curves (X, Y, Z)
     auto curves3 = [&](const char* name, zd_MTH_tt_Curve** out) {
         for (size_t i = 0; i < 3 && i < puppet.arraySize(name); i++)
             if (auto key = puppet.keyElement(name, i)) out[i] = curveGet(*key);
     };
+
     curves3("m_IK_CrouchingUp_CameraCurve", upCamera_);
     curves3("m_IK_CrouchingDown_CameraCurve", downCamera_);
     curves3("m_IK_CrouchingUp_HipsCurve", upHips_);
@@ -81,7 +88,8 @@ HumanPuppetFPS::~HumanPuppetFPS() {
 
 void HumanPuppetFPS::zd_Start() {
     // 0x1007B520: the listener (+0x300) on event 0x2000 (LyNUserManagerInterface vt+0xC)
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
+    if (g_LyNUserManagerInterface)
+        g_LyNUserManagerInterface->zd_UserAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
 }
 
 void HumanPuppetFPS::objectPassEnd() {
@@ -100,36 +108,45 @@ void HumanPuppetFPS::zd_Init() {
     // kit (+0xE4), the generic-action map (vt+0x144) and the action tree; its water fields
     actions_.init(object, &genericActionsGet);
     waterReset();
+
     // 0x10072C50's own part (HumanPuppet): the control flag 0x40000, the templates' copies
     humanInit();
+
     // 0x1007B560: the object's skeleton and DYN
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     skeleton_ = ai.OBJ_MDFGet(object, kSkeleton, 0);
     dyn_ = ai.OBJ_MDFGet(object, kDyn, 0);
     table_ = ai.OBJ_MDFGet(object, 7, 0);  // the base's init (0x10275DC0): +0x200
+
     // 0x1007B5B6 -> the steering's init (0x102827D0), which takes the DYN and hands it to the
     // puppet's vt+0xB8 (0x10072500): DYN_CrossableSet(dyn, 0x40000002, 0), so the player crosses
     // the COBs and materials marked "player only crossable" (2 and 0x40000000; the Safe House's
     // MC_Home_crossablepart over the shop's counter)
     if (dyn_) ai.DYN_CrossableSet(dyn_, 0x40000002, 0);
+
     // (its ten draws of the random table; [I] its DYN's gravity and sphere 0 off, DYN_GravitySet and
     // DYN_ZDMFlagsSet, aren't mirrored for the player: the steering's push sets both every frame)
     steering_.bind(this, dyn_);
     steering_.initVariations();
+
     // 0x1007B5E8: the soft collision (0x100130E0 with its reflected bits 2 and curve): the zone of
     // ID 11 the zombies' zones push against
     softCol_.init(object);
+
     // Callback_Action_AfterApply on the action kit, run right after its apply (0x1000B2E0 with
     // id 0x2FFFF)
     g_ai_EngineInterface->zd_CallbackAdd(actions_.kit(), ai::kCallbackAfterApply, modifier, &callbackActionAfterApply);
+
     // The base's init (0x10275DC0): the sound helper on the object's sound kits
     sounds_.init(object);
+
     // 0x1007B780: the feet, head and torso spheres' centres (kept with their indices and radii,
     // +0x7E8.., which the crouch slides), and ten iterations
     ai.DYN_ZDMLocalPosSet(dyn_, feet_.index, &feet_.centre);
     ai.DYN_ZDMLocalPosSet(dyn_, head_.index, &head_.centre);
     ai.DYN_ZDMLocalPosSet(dyn_, torso_.index, &torso_.centre);
     ai.DYN_MaxRecSet(dyn_, 10);
+
     // 0x1007B560's end: the footsteps from the left, the first one's foley skipped, the scuff
     // counter at its frequency
     stepTime_ = 0;
@@ -180,10 +197,12 @@ void HumanPuppetFPS::depthRangeSet(bool on, bool shapes) {
         for (i64 r = 0; r < n; r++)
             if (zd_MDF* m = ai.OBJ_MdfByRankGet(o, r); m && ai.MDF_GetType(m) == 3) ai.VIS_DrawMaskSet(m, set, clear);
     };
+
     if (!table_) {
         Puppet::depthRangeSet(on, shapes);
         return;
     }
+
     const i64 count = ai.TBL_NumShapeObjsGet(table_);
     if (count <= 0) return;
     std::vector<zd_OBJ*> objs(size_t(count), nullptr);
@@ -220,9 +239,11 @@ core::Vec3 HumanPuppetFPS::look() {
         const core::Mat4 m = matrix();
         const core::Vec3 x = column(m, 0);
         const core::Vec3 u = rotateCW(column(m, 2), pitch_ * -1.0f, x);
+
         lookDirty_ = false;
         look_ = {u.y * x.z - u.z * x.y, u.z * x.x - u.x * x.z, u.x * x.y - u.y * x.x};
     }
+
     return look_;
 }
 
@@ -243,6 +264,7 @@ void HumanPuppetFPS::updateLook(f32 dt) {
     object->zd_MatrixSetM44(&m);  // vt+0x40
     const f32 oldPitch = pitch_;
     yawSpeed_ = steering_.yawRate();  // +0x268 = the steering's +0x204
+
     // The view's pitch: the target's look, clamped. (With a game flag's bit 12, [DAT_10379E8C +
     // 0x10CC] + 0x84, it follows a curve toward a script's pitch instead; and the view mode +0x6C4
     // == 1 keeps the look's own: [I] neither for the player.)
@@ -263,10 +285,13 @@ void HumanPuppetFPS::updateLook(f32 dt) {
         const core::Vec3 v = target_.look;
         const f32 d = v.x * n.x + v.y * n.y + v.z * n.z;
         const core::Vec3 h{v.x - d * n.x, v.y - d * n.y, v.z - d * n.z};
+
         freeLookYaw_ = vecAngle(h, sight, up);  // 0x10300540
     }
+
     lookDirty_ = true;  // +0x6A4
     pitchSpeed_ = (pitch_ - oldPitch) / dt;  // +0x26C
+
     // 0x1007AEC0's end: sound global 11 (id 0xA1) is the speed (vt+0xAC, +0x264, last frame's
     // measure), or −|the yaw rate| (vt+0xD0, +0x268) while it's at most 1e-7: the footstep MODEL
     // sets' volume and pitch (docs/player.md, Footsteps)
@@ -278,6 +303,7 @@ void HumanPuppetFPS::updateLook(f32 dt) {
 void HumanPuppetFPS::zd_Update(f32 dt) {
     // vt+0x48 (0x10071BE0 -> 0x10272E20): the delegate, when it has a function (the commode's follow)
     delegateRun();
+
     // The object's DYN (component 2) applied just before, with the speed the steering set last
     // frame. With collision it may put back the old transform's rotation (a contact's matrix is
     // the old transform moved, docs/formats/physics.md 2.4): the old transform is last frame's
@@ -286,6 +312,7 @@ void HumanPuppetFPS::zd_Update(f32 dt) {
     // (0x10272690): the ground timer
     if (kitMergeRequested_) kitMerge();
     groundTimerUpdate(dt);
+
     // vt+0x6C (0x1007AEC0): the turn and the pitch; then vt+0x78 (0x1007A8A0) the animation's
     // action and its weights, for the action kit (component 9), which applies next, then its
     // callback.
@@ -374,19 +401,24 @@ void HumanPuppetFPS::afterApply(f32 dt) {
         const f32 m = maxSpeed();
         push = {p.x * m, p.y * m, p.z * m};
     }
+
     steering_.update(dt, push, 0.0f);
+
     // 0x1027FAF0: the root motion (unless +0x21C), then the DYN's values and speed, which it
     // applies next frame; 0x10280C20 clears the per-frame states
     steering_.afterAnim(dt);
     steering_.frameEnd();
+
     // +0x264, the speed the next frame's animation weights use: the steering's measured speed
     // (+0x500, 0x10074BF2)
     speed_ = steering_.measuredSpeed();
     footsteps(dt);  // 0x10075D60
     ik(dt);
+
     // CamProp1's world matrix cached at +0x6D8 (SKL_GlobalGet with m_HeadFrame_JointIndex), which
     // the torch reads at the end of the object pass
     if (skeleton_) g_AIFunctionTable->SKL_GlobalGet(skeleton_, headJoint_, &headCache_);
+
     // 0x10276F90: the repulsive zone of its MOTION 0 (Puppet_HM_First_Repulsive_zone.mtn) switched
     // on with m_bAuthorizeForcefield (the player's: 1) unless fully ragdolled (+0x282, which the
     // player's puppet never updates: clear), so it pushes while the puppet is applied
@@ -397,6 +429,7 @@ void HumanPuppetFPS::ik(f32 dt) {
     // 0x10079530, the first-person IK, on the pose the animation gave (the action kit's apply,
     // just before). Everything is in owner (object) space.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The view mode's blend (+0x6CC) toward 1 over +0x6C8 s
     if (viewBlend_ < 1.0f) {
         if (std::fabs(viewModeTime_) <= 1e-07f) {
@@ -407,6 +440,7 @@ void HumanPuppetFPS::ik(f32 dt) {
             viewBlend_ = b;
         }
     }
+
     handIk();  // 0x10077BB0, after the view blend (0x100795AC)
 
     // FUN_10077E10: the crouch, then the landing, move the hips (SKL_OwnerTranslationSet), which
@@ -428,6 +462,7 @@ void HumanPuppetFPS::ik(f32 dt) {
                         coef = true;
                     }
                 }
+
                 if (!coef) landCoef_ = 0.0f;
             }
         } else {
@@ -435,6 +470,7 @@ void HumanPuppetFPS::ik(f32 dt) {
             landCoef_ = 0.0f <= vz ? 0.0f : -vz;
         }
     }
+
     if (0.0f <= landT_) hips.z += evalCurve(landingHips_, landT_, 0.0f) * landCoef_;
     if (!inAir) airTime_ = 0;
     constexpr i64 kHips = i64(i32(0xDED10611u));
@@ -451,20 +487,24 @@ void HumanPuppetFPS::ik(f32 dt) {
 
     // FUN_10078E90: while running, the upper body rolls into turns, about Spine2's forward axis
     f32 target = 0;
-    if (gait_ == 1) target = (yawSpeed_ < 0.0f ? -1.0f : 1.0f) * evalCurve(runRollCurve_, std::fabs(yawSpeed_), 0.0f) * -1.0f;
+    if (gait_ == 1)
+        target = (yawSpeed_ < 0.0f ? -1.0f : 1.0f) * evalCurve(runRollCurve_, std::fabs(yawSpeed_), 0.0f) * -1.0f;
     const f32 maxY = runRollCurve_ ? ai.MTH_FloatCurveMaxYGet(runRollCurve_) : 0.0f;
     roll_ = moveToward(roll_, target, (maxY * dt) / runRollDelay_);
     if (roll_ != 0.0f) {
         const f32 c = std::cos(roll_), s = std::sin(roll_);
         const core::Vec3 sx = column(spine, 0), sz = column(spine, 2);
         core::Mat4 rolled = spine;
+
         setColumn(rolled, 0, sx * c - sz * s);
         setColumn(rolled, 2, sz * c + sx * s);
         cam = rolled * spine.inverse() * cam;  // CamProp1 rides on Spine2
         spine = rolled;
     }
+
     // 0x10078E90's strafe: Spine2 tilts into the strafe (human_puppet_fps_arms.cpp)
     strafeTilt(dt, spine);
+
     // 0x10076760: the arms' offsets (the strafe's and the turns' lag, the crouch's and the landing's
     // camera curves; human_puppet_fps_arms.cpp, human_puppet_fps_crouch.cpp) and the free look's
     // angles × the view mode's blend (1 − it in the modes other than 1). When the strafe is on, the
@@ -480,7 +520,9 @@ void HumanPuppetFPS::ik(f32 dt) {
         const bool force = armsOffset(dt, arms);
         const f32 b = viewMode_ == 1 ? viewBlend_ : 1.0f - viewBlend_;
         const f32 yaw = freeLookYawIk_ * b, pitch = freeLookPitchIk_ * b;
-        const bool offset = std::fabs(arms.x) > 0.001f || std::fabs(arms.y) > 0.001f || std::fabs(arms.z) > 0.001f;  // MTH_VecNullToler
+
+        // MTH_VecNullToler
+        const bool offset = std::fabs(arms.x) > 0.001f || std::fabs(arms.y) > 0.001f || std::fabs(arms.z) > 0.001f;
         if (force || offset || 1e-07f < std::fabs(yaw) || 1e-07f < std::fabs(pitch)) {
             core::Vec3 o;
             ai.OBJ_VecGlobalToLocal(object, &arms, &o);
@@ -490,12 +532,14 @@ void HumanPuppetFPS::ik(f32 dt) {
             if (viewMode_ == 1) {
                 const core::Vec3 t{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
                 const f32 c = std::cos(yaw), s = std::sin(yaw);
+
                 // F: each axis turned about the object's Z (M · Rz in the DLL's rows)
                 core::Mat4 f = cam;
                 for (int axis = 0; axis < 3; axis++) {
                     const core::Vec3 a = column(cam, axis);
                     setColumn(f, axis, {a.x * c - a.y * s, a.x * s + a.y * c, a.z});
                 }
+
                 // L: X and Y turned about its own Z
                 core::Mat4 l = cam;
                 const core::Vec3 x = column(cam, 0), y = column(cam, 1);
@@ -504,6 +548,7 @@ void HumanPuppetFPS::ik(f32 dt) {
                 core::Mat4 m = matrixSlerp(f, l, 0.5f);
                 const f32 pc = std::cos(pitch), ps = std::sin(pitch);
                 const core::Vec3 my = column(m, 1), mz = column(m, 2);
+
                 setColumn(m, 1, my * pc + mz * ps);
                 setColumn(m, 2, mz * pc - my * ps);
                 m.at(0, 3) = t.x;
@@ -511,6 +556,7 @@ void HumanPuppetFPS::ik(f32 dt) {
                 m.at(2, 3) = t.z;
                 cam = m;
             }
+
             // (Spine2 set first, as the DLL does: CamProp1 under it keeps its own owner matrix)
             spine.at(0, 3) = spine.at(0, 3) + o.x;
             spine.at(1, 3) = spine.at(1, 3) + o.y;
@@ -522,6 +568,7 @@ void HumanPuppetFPS::ik(f32 dt) {
             ai.SKL_OwnerSet(skeleton_, headJoint_, &cam);
         }
     }
+
     // (0x1007967D..: the shoulders' owner matrices as the offsets left them, for the deep water's
     // blend below)
     core::Mat4 shouldersBefore[2];
@@ -538,6 +585,7 @@ void HumanPuppetFPS::ik(f32 dt) {
     // reaches it only through this set (docs/deviations.md T20).
     f32 p = (viewMode_ == 0 ? viewBlend_ : 1.0f - viewBlend_) * pitch_;
     pitch_ = p;
+
     // The recoil's kick (human_puppet_fps_recoil.cpp) on top of the view's pitch, which keeps none
     // of it; then CamProp1 turned about owner X by the pitch (0x103000A0 with DAT_1035C0D0) and
     // about owner Z by the kick's yaw (DAT_1035C0E8: [I] the yaw is 0 for every weapon mirrored,
@@ -552,6 +600,7 @@ void HumanPuppetFPS::ik(f32 dt) {
         const core::Vec3 a = column(cam, axis);
         setColumn(cam, axis, {a.x, a.y * c - a.z * s, a.y * s + a.z * c});
     }
+
     if (yaw != 0.0f) {
         const f32 yc = std::cos(yaw), ys = std::sin(yaw);
         for (int axis = 0; axis < 3; axis++) {
@@ -559,6 +608,7 @@ void HumanPuppetFPS::ik(f32 dt) {
             setColumn(cam, axis, {a.x * yc - a.y * ys, a.x * ys + a.y * yc, a.z});
         }
     }
+
     spine = cam * spineInCam;
     spine.at(1, 3) -= p * 0.2f;
     spine.at(2, 3) -= (1.0f - c) * 0.2f;
@@ -583,6 +633,7 @@ void HumanPuppetFPS::ik(f32 dt) {
             const core::Vec3 t{(a.m[12] - b.m[12]) * f + b.m[12], (a.m[13] - b.m[13]) * f + b.m[13],
                                (a.m[14] - b.m[14]) * f + b.m[14]};
             core::Mat4 m = matrixSlerp(b, a, tr);
+
             m.m[12] = t.x;
             m.m[13] = t.y;
             m.m[14] = t.z;

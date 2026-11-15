@@ -8,28 +8,44 @@ namespace {
 
 MTLPixelFormat metalFormat(k3d::PixelFormat f) {
     switch (f) {
-        case k3d::PixelFormat::A8R8G8B8: return MTLPixelFormatBGRA8Unorm;
-        case k3d::PixelFormat::DXT1: return MTLPixelFormatBC1_RGBA;
-        case k3d::PixelFormat::DXT3: return MTLPixelFormatBC2_RGBA;
-        case k3d::PixelFormat::DXT5: return MTLPixelFormatBC3_RGBA;
-        case k3d::PixelFormat::BC4: return MTLPixelFormatBC4_RUnorm;
-        case k3d::PixelFormat::BC5: return MTLPixelFormatBC5_RGUnorm;
-        case k3d::PixelFormat::L8: return MTLPixelFormatR8Unorm;
-        case k3d::PixelFormat::A8L8: return MTLPixelFormatRG8Unorm;
+        case k3d::PixelFormat::A8R8G8B8:
+            return MTLPixelFormatBGRA8Unorm;
+        case k3d::PixelFormat::DXT1:
+            return MTLPixelFormatBC1_RGBA;
+        case k3d::PixelFormat::DXT3:
+            return MTLPixelFormatBC2_RGBA;
+        case k3d::PixelFormat::DXT5:
+            return MTLPixelFormatBC3_RGBA;
+        case k3d::PixelFormat::BC4:
+            return MTLPixelFormatBC4_RUnorm;
+        case k3d::PixelFormat::BC5:
+            return MTLPixelFormatBC5_RGUnorm;
+        case k3d::PixelFormat::L8:
+            return MTLPixelFormatR8Unorm;
+        case k3d::PixelFormat::A8L8:
+            return MTLPixelFormatRG8Unorm;
     }
+
     return MTLPixelFormatInvalid;
 }
 
 // The sRGB variant for textures the engine samples with D3DSAMP_SRGBTEXTURE (0x5A9630).
 MTLPixelFormat srgbFormat(MTLPixelFormat f) {
     switch (f) {
-        case MTLPixelFormatBGRA8Unorm: return MTLPixelFormatBGRA8Unorm_sRGB;
-        case MTLPixelFormatBC1_RGBA: return MTLPixelFormatBC1_RGBA_sRGB;
-        case MTLPixelFormatBC2_RGBA: return MTLPixelFormatBC2_RGBA_sRGB;
-        case MTLPixelFormatBC3_RGBA: return MTLPixelFormatBC3_RGBA_sRGB;
-        case MTLPixelFormatR8Unorm: return MTLPixelFormatR8Unorm_sRGB;
-        case MTLPixelFormatRG8Unorm: return MTLPixelFormatRG8Unorm_sRGB;
-        default: return f;  // BC4 / BC5 have no sRGB form
+        case MTLPixelFormatBGRA8Unorm:
+            return MTLPixelFormatBGRA8Unorm_sRGB;
+        case MTLPixelFormatBC1_RGBA:
+            return MTLPixelFormatBC1_RGBA_sRGB;
+        case MTLPixelFormatBC2_RGBA:
+            return MTLPixelFormatBC2_RGBA_sRGB;
+        case MTLPixelFormatBC3_RGBA:
+            return MTLPixelFormatBC3_RGBA_sRGB;
+        case MTLPixelFormatR8Unorm:
+            return MTLPixelFormatR8Unorm_sRGB;
+        case MTLPixelFormatRG8Unorm:
+            return MTLPixelFormatRG8Unorm_sRGB;
+        default:
+            return f;  // BC4 / BC5 have no sRGB form
     }
 }
 
@@ -39,12 +55,14 @@ id<MTLTexture> Renderer::Impl::uploadTexture(const k3d::TextureData& t, bool srg
     const auto& base = t.levels[0];
     if (k3d::isBlockCompressed(t.format) && (base.width % 4 || base.height % 4)) return nil;
     const MTLPixelFormat format = srgb ? srgbFormat(metalFormat(t.format)) : metalFormat(t.format);
-    MTLTextureDescriptor* d = t.faces == 6
-        ? [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:format size:base.width mipmapped:NO]
-        : [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format
-                                                              width:base.width
-                                                             height:base.height
-                                                          mipmapped:NO];
+    MTLTextureDescriptor* d = t.faces == 6 ? [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:format
+                                                                                                   size:base.width
+                                                                                              mipmapped:NO]
+                                           : [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format
+                                                                                                width:base.width
+                                                                                               height:base.height
+                                                                                            mipmapped:NO];
+
     d.mipmapLevelCount = t.mips;
     d.usage = MTLTextureUsageShaderRead;
     if (t.format == k3d::PixelFormat::L8 || t.format == k3d::PixelFormat::BC4) {
@@ -54,12 +72,14 @@ id<MTLTexture> Renderer::Impl::uploadTexture(const k3d::TextureData& t, bool srg
         d.swizzle = MTLTextureSwizzleChannelsMake(MTLTextureSwizzleRed, MTLTextureSwizzleRed, MTLTextureSwizzleRed,
                                                   MTLTextureSwizzleGreen);
     }
+
     id<MTLTexture> tex = [device newTextureWithDescriptor:d];
     for (size_t i = 0; i < t.levels.size(); i++) {
         const auto& l = t.levels[i];
         NSUInteger rowBytes = k3d::isBlockCompressed(t.format)
                                   ? NSUInteger(std::max(1u, (l.width + 3) / 4)) * k3d::blockBytes(t.format)
                                   : NSUInteger(l.width) * k3d::bytesPerPixel(t.format);
+
         [tex replaceRegion:MTLRegionMake2D(0, 0, l.width, l.height)
                mipmapLevel:i % t.mips
                      slice:i / t.mips
@@ -67,6 +87,7 @@ id<MTLTexture> Renderer::Impl::uploadTexture(const k3d::TextureData& t, bool srg
                bytesPerRow:rowBytes
              bytesPerImage:0];
     }
+
     return tex;
 }
 
@@ -74,6 +95,7 @@ id<MTLTexture> Renderer::Impl::texture(u32 texKey, k3d::Assets& assets) {
     auto it = textures.find(texKey);
     if (it == textures.end()) {
         id<MTLTexture> tex = nil;
+
         // D3DSAMP_SRGBTEXTURE comes from the GPU texture's flags & ((device+0x256C & 0x80 | 0x40) << 22)
         // (0x5A9630). 0x54E170 gives .tex flag 0x2 (lightmaps and RNM maps only) GPU flag 0x10000000
         // and .tex flag 0x100000 (colour maps) 0x20000000. Device flag 0x80 (the gamma-correct
@@ -84,8 +106,12 @@ id<MTLTexture> Renderer::Impl::texture(u32 texKey, k3d::Assets& assets) {
                 VideoTexture video;
                 video.player = std::make_unique<bink::Player>(assets.library(), t->desc.videoKey);
                 if (const bink::Frame* frame = video.player->frame()) {
-                    MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
-                                                                                                  width:frame->width height:frame->height mipmapped:NO];
+                    MTLTextureDescriptor* d =
+                        [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                                           width:frame->width
+                                                                          height:frame->height
+                                                                       mipmapped:NO];
+
                     d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
                     video.rgb = [device newTextureWithDescriptor:d];
                     uploadVideoPlanes(video, frame);
@@ -95,14 +121,17 @@ id<MTLTexture> Renderer::Impl::texture(u32 texKey, k3d::Assets& assets) {
                 }
             } else if (!t->data.levels.empty()) {
                 const bool srgb = (t->desc.flags & 0x2) || (srgbAllGammaTextures && (t->desc.flags & 0x100000));
+
                 // The pixels go to the GPU and the CPU's copy is let go: nothing reads them again but another
                 // upload of this texture (rawTexture), which reads the file again (Assets::texturePixels)
                 if (auto full = assets.texturePixels(texKey)) tex = uploadTexture(full->data, srgb);
                 assets.releaseTexturePixels(texKey);
             }
         }
+
         it = textures.emplace(texKey, tex).first;
     }
+
     return it->second;
 }
 
@@ -119,16 +148,23 @@ id<MTLSamplerState> Renderer::Impl::textureSampler(u32 texKey, k3d::Assets& asse
     if (u == 1 && v == 1) return nil;
     const u32 key = u32(u) << 8 | v;
     auto it = addressSamplers.find(key);
+
     if (it == addressSamplers.end()) {
         auto mode = [](u8 m) {
             switch (m) {
-                case 0: return MTLSamplerAddressModeClampToEdge;
-                case 2: return MTLSamplerAddressModeMirrorRepeat;
-                case 3: return MTLSamplerAddressModeMirrorClampToEdge;
-                case 4: return MTLSamplerAddressModeClampToBorderColor;
-                default: return MTLSamplerAddressModeRepeat;
+                case 0:
+                    return MTLSamplerAddressModeClampToEdge;
+                case 2:
+                    return MTLSamplerAddressModeMirrorRepeat;
+                case 3:
+                    return MTLSamplerAddressModeMirrorClampToEdge;
+                case 4:
+                    return MTLSamplerAddressModeClampToBorderColor;
+                default:
+                    return MTLSamplerAddressModeRepeat;
             }
         };
+
         MTLSamplerDescriptor* sd = [MTLSamplerDescriptor new];
         sd.minFilter = MTLSamplerMinMagFilterLinear;
         sd.magFilter = MTLSamplerMinMagFilterLinear;
@@ -139,6 +175,7 @@ id<MTLSamplerState> Renderer::Impl::textureSampler(u32 texKey, k3d::Assets& asse
         sd.maxAnisotropy = 8;
         it = addressSamplers.emplace(key, [device newSamplerStateWithDescriptor:sd]).first;
     }
+
     return it->second;
 }
 
@@ -169,6 +206,7 @@ std::vector<int> Renderer::Impl::drawnLayers(u32 mtaKey, k3d::Assets& assets) {
         out.push_back(-1);
         return out;
     }
+
     for (size_t i = 0; i < m->layers.size(); i++) {
         const k3d::MaterialLayer& l = m->layers[i];
         if (l.inactive) continue;
@@ -178,6 +216,7 @@ std::vector<int> Renderer::Impl::drawnLayers(u32 mtaKey, k3d::Assets& assets) {
         out.push_back(int(i));
         if (firstLayerOnly) break;
     }
+
     return out;
 }
 
@@ -194,6 +233,7 @@ std::vector<const GpuMaterial*> Renderer::Impl::refractionLayers(u32 mtaKey, k3d
         const GpuMaterial* g = gpuMaterial(mtaKey, int(i), assets);
         if (g->refraction) out.push_back(g);
     }
+
     return out;
 }
 
@@ -208,6 +248,7 @@ std::vector<const GpuMaterial*> Renderer::Impl::ldrBloomLayers(u32 mtaKey, k3d::
         if (l.inactive || !l.isClass("LDRBloom")) continue;
         out.push_back(gpuMaterial(mtaKey, int(i), assets));
     }
+
     return out;
 }
 
@@ -222,6 +263,7 @@ std::vector<int> Renderer::Impl::postProcessMaskLayers(u32 mtaKey, k3d::Assets& 
         const k3d::MaterialLayer& l = m->layers[i];
         if (!l.inactive && l.isClass("PostProcessMask") && l.postProcessMask.enabled) out.push_back(int(i));
     }
+
     return out;
 }
 
@@ -233,6 +275,7 @@ std::vector<int> Renderer::Impl::castShadowOnlyLayers(u32 mtaKey, k3d::Assets& a
     if (!m) return out;
     for (size_t i = 0; i < m->layers.size(); i++)
         if (!m->layers[i].inactive && m->layers[i].isClass("CastShadowOnly")) out.push_back(int(i));
+
     return out;
 }
 
@@ -249,26 +292,31 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
             gm.alphaThreshold = b->alphaThreshold;
             if (b->blendMode >= 1 && b->blendMode <= 4) gm.blendMode = b->blendMode;
             namespace F = k3d::BasicRabbidsFlags;
-            gm.forwardFlags = b->classFlags & (F::kSmog | F::kFog | F::kDiffuseLighting | F::kSpecularLighting | F::kBoxEnv);
+            gm.forwardFlags =
+                b->classFlags & (F::kSmog | F::kFog | F::kDiffuseLighting | F::kSpecularLighting | F::kBoxEnv);
             b->diffuseMultiplier(gm.diffuseMultiplier);
             gm.rimParams[0] = b->rimPower();
             gm.rimParams[1] = b->rimMul();
             gm.rimParams[2] = b->rim[2];
             gm.rimParams[3] = b->specCubeIntensity();
             gm.features[2] = (b->classFlags & k3d::BasicRabbidsFlags::kRim) ? 1 : 0;
+
             // key builder 0x4FFDC0: USE_INSTANCECOLOR2 wins over USE_INSTANCECOLOR
             if (b->classFlags & k3d::BasicRabbidsFlags::kInstanceColor2) {
                 gm.features2[0] = 4;
             } else if (b->classFlags & k3d::BasicRabbidsFlags::kInstanceColor) {
                 gm.features2[0] = 2;
             }
+
             if (u32 key = b->normalMapKey()) {  // the G-buffer drops it with ZD_PC_NORMALS (drawItem)
                 if (auto t = assets.texture(key)) {
                     gm.normalMap = texture(key, assets);
+
                     // USE_NORMALMAP_BC5 when the map is BC5 (key builder 0x4FFDC0)
                     if (gm.normalMap) gm.features[3] = t->data.format == k3d::PixelFormat::BC5 ? 2 : 1;
                 }
             }
+
             if (u32 key = b->rgbaoKey()) {
                 gm.rgbao = texture(key, assets);
                 if (gm.rgbao) {
@@ -276,31 +324,38 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
                     gm.features[1] = (b->classFlags & k3d::BasicRabbidsFlags::kUv2Details) ? 1 : 0;
                 }
             }
+
             if (u32 texKey = b->uv1ParamsKey()) gm.uv1Params = texture(texKey, assets);
         }
+
         if (layer.isClass("BasicOpaque")) {
             gm.basicOpaque = true;
             gm.basicXyzMapping = layer.basicOpaque.xyzMapping != 0;
             gm.basicUv = layer.basicOpaque.uv[0];
             std::copy(std::begin(layer.basicOpaque.color), std::end(layer.basicOpaque.color), gm.diffuseMultiplier);
-            std::copy(std::begin(layer.basicOpaque.lightParams), std::end(layer.basicOpaque.lightParams), gm.basicLightParams);
+            std::copy(std::begin(layer.basicOpaque.lightParams), std::end(layer.basicOpaque.lightParams),
+                      gm.basicLightParams);
             std::copy(std::begin(gm.basicLightParams), std::end(gm.basicLightParams), gm.rimParams);
         } else if (layer.isClass("VertexLitTransparency")) {
             gm.vertexTransparency = true;
             gm.vertexNoLighting = layer.vertexTransparency.noLighting != 0;
             gm.alpha = k3d::AlphaMode::Blend;
             gm.blendMode = 1;  // shipped bus windows and trail: alpha blend (0x4F6930 / 0x4AB7F0)
-            std::copy(std::begin(layer.vertexTransparency.color), std::end(layer.vertexTransparency.color), gm.diffuseMultiplier);
-            std::copy(std::begin(layer.vertexTransparency.selfIllum), std::end(layer.vertexTransparency.selfIllum), gm.vertexSelfIllum);
+            std::copy(std::begin(layer.vertexTransparency.color), std::end(layer.vertexTransparency.color),
+                      gm.diffuseMultiplier);
+            std::copy(std::begin(layer.vertexTransparency.selfIllum), std::end(layer.vertexTransparency.selfIllum),
+                      gm.vertexSelfIllum);
         } else if (layer.isClass("SelfIllum")) {
             gm.selfIllum = true;
             gm.alpha = k3d::AlphaMode::Blend;  // tech_RenderSelfIllum draws directly into the scene target
-            std::copy(std::begin(layer.selfIllum.diffuseColor), std::end(layer.selfIllum.diffuseColor), gm.selfIllumColor);
+            std::copy(std::begin(layer.selfIllum.diffuseColor), std::end(layer.selfIllum.diffuseColor),
+                      gm.selfIllumColor);
             for (int c = 0; c < 4; c++) {
                 gm.diffuseMultiplier[c] = gm.selfIllumColor[c];
-                gm.selfIllumMaskColor[c] = layer.selfIllum.maskColor[c] * layer.selfIllum.maskIntensity
-                                           * layer.selfIllum.colorMultiplier;
+                gm.selfIllumMaskColor[c] =
+                    layer.selfIllum.maskColor[c] * layer.selfIllum.maskIntensity * layer.selfIllum.colorMultiplier;
             }
+
             gm.diffuseMultiplier[3] *= layer.selfIllum.intensity;  // 0x4F5821: +0x58 scales alpha only
             gm.selfIllumThreshold = layer.selfIllum.opacityThreshold;
             gm.selfIllumOpacityMask = layer.selfIllum.opacityMask && !layer.selfIllum.field5C && layer.slotKey(0) &&
@@ -308,6 +363,7 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
             gm.selfIllumMask = layer.slotKey(1) != 0;  // 0x4F57DE: +0x88, not +0x7C
             if (gm.selfIllumMask && layer.slotKey(1)) gm.selfIllumMaskTexture = texture(layer.slotKey(1), assets);
         }
+
         if (layer.isClass("SmogRabbids")) {
             gm.smog = true;
             gm.smogMode = layer.smog.mode;
@@ -315,6 +371,7 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
             gm.smogNoise[1] = layer.smog.noiseSpeed;
             gm.smogNoise[2] = layer.smog.noiseIntensity;
         }
+
         if (layer.isClass("CrackDirt") && layer.classVersion >= 7) {
             setupDecal(gm, layer, assets);
         } else if (layer.isClass("SkyMat")) {
@@ -335,6 +392,7 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
                 gm.diffuseSampler = textureSampler(layer.textureSlots[0], assets);
             }
         }
+
         // The layer's spot shadow mask (the class's +0x34, read by 0x4D3DE0): an alpha-tested
         // layer's diffuse (0x4FF6A0, 0x500D50), which the shadow pass tests with USE_MASK
         if (layer.isClass("BasicRabbids") || layer.isClass("SplashRabbids")) {
@@ -349,6 +407,7 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
             gm.alphaThreshold = 0.5f;
         }
     }
+
     return &materials.emplace(cacheKey, gm).first->second;
 }
 
@@ -364,12 +423,14 @@ void Renderer::Impl::curveTable(const k3d::Curve* c, f32 value, f32 out[3][4]) {
             y[i] = s.y * (c->maxY - c->minY) + c->minY;
         }
     }
+
     for (int k = 0; k < 4; k++) {
         const f32 dx = x[k + 1] - x[k];
         const f32 slope = std::fabs(dx) > 1e-7f ? (y[k + 1] - y[k]) / dx : 0.0f;
         out[0][k] = slope;
         out[1][k] = y[k] - x[k] * slope;
     }
+
     out[2][0] = x[1], out[2][1] = x[2], out[2][2] = x[3], out[2][3] = 0;
 }
 
@@ -379,6 +440,7 @@ void Renderer::Impl::setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
     auto sm = std::make_shared<SfxMaterial>();
     SfxMaterial& m = *sm;
     const k3d::SplashParams& p = m.p = l.splash;
+
     m.frozen = l.inactive;
     const u32 flags = p.flags, blend = p.blendMode;
     namespace F = k3d::SplashFlags;
@@ -396,6 +458,7 @@ void Renderer::Impl::setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
             m.diffuseSampler = textureSampler(key, assets);
         }
     }
+
     m.normal = m.encoded = m.refract1 = m.refract2 = white;
     if (u32 key = l.slotKey(1); key && (m.lit || blend == 0)) {
         if (auto t = assets.texture(key)) {
@@ -406,12 +469,14 @@ void Renderer::Impl::setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
             }
         }
     }
+
     if (u32 key = l.slotKey(2)) {
         if (id<MTLTexture> t = texture(key, assets)) {
             m.encoded = t;
             f |= Sfx::kEncoded;
         }
     }
+
     if (m.refraction) {
         if (id<MTLTexture> t = texture(l.textureSlots[3], assets)) m.refract1 = t;
         f |= Sfx::kRefraction1;
@@ -419,6 +484,7 @@ void Renderer::Impl::setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
             if (id<MTLTexture> t = texture(l.textureSlots[4], assets)) m.refract2 = t;
             f |= Sfx::kRefraction2;
         }
+
         if (blend == 3) f |= Sfx::kRefractionAddAlpha;
         if (p.refractionMask) f |= Sfx::kRefractionMask;
     }
@@ -429,10 +495,13 @@ void Renderer::Impl::setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
         if (flags & F::kAnimatedBlend) f |= Sfx::kAnimatedBlend;
         if (p.animLines != 1.0f) f |= Sfx::kAnimatedLines;
     }
+
     if (flags & F::kParticleTime) f |= Sfx::kParticleTime;
+
     // USE_UV_TRANSFORM: the draw's UV block has a mapper with modifiers (or planar), 0x5A5190
     if (p.uv[0].transforms() || (m.refraction && (p.uv[1].transforms() || (l.textureSlots[4] && p.uv[2].transforms()))))
         f |= Sfx::kUvTransform;
+
     // USE_PLANAR1 / USE_PLANAR2 (0x5A49D0 from 0x5A57C0's per-mapper flags): mapper 0, and
     // mapper 1 (the refraction layers; mapper 2 has no define and follows mapper 1's). The
     // identity and world gizmos are projected (UvMapper::planarProjected; the world one per
@@ -457,6 +526,7 @@ void Renderer::Impl::setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
         if (flags & F::kInstanceColor) f |= Sfx::kInstanceColor;
         if (flags & F::kDepthTransparency) f |= Sfx::kDepthTransparency;
     }
+
     if (m.onlyRefract)  // tech_OnlyRefract strips the lighting, bump and encoded defines
         f &= ~(Sfx::kDiffuseLighting | Sfx::kSpecularLighting | Sfx::kBump | Sfx::kEncoded | Sfx::kBoxEnv);
 
@@ -470,6 +540,7 @@ void Renderer::Impl::setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
         m.noiseIntensity[k] = p.noiseIntensity[k];
         m.noiseScale[k] = p.noiseScale[k] * 0.15915494f;  // 1 / 2 pi
     }
+
     m.noiseIntensity[3] = (flags & F::kNoisePositive) ? 0.0f : -100000.0f;
     m.noiseScale[3] = (flags & F::kNoiseVertexRed) ? 1.0f : 0.0f;
     m.fades[0] = 1.0f / p.nearFade;
@@ -479,6 +550,7 @@ void Renderer::Impl::setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
     if (flags & F::kParticleTime) {
         for (int k = 0; k < 4; k++) curveTable(m.curves[k].get(), p.curves[k].value, &m.curveTables[3 * k]);
     }
+
     // PS_MatConst
     m.params[0][0] = p.specIntensity * (blend != 0 ? 4.0f : 1.0f);
     m.params[0][1] = p.specPower * (blend == 0 ? 0.01f : 1.0f);
@@ -511,6 +583,7 @@ void Renderer::Impl::updateSfx(SfxMaterial& m, f32 dt) {
             if (wrap > 0)
                 while (m.clock > wrap) m.clock -= wrap;
         }
+
         for (int k = 0; k < 4; k++) {
             if (m.curves[k]) {
                 m.curvesNow[k] = m.curves[k]->evaluate(m.clock);
@@ -519,6 +592,7 @@ void Renderer::Impl::updateSfx(SfxMaterial& m, f32 dt) {
             }
         }
     }
+
     for (int i = 0; i < 3; i++) k3d::uvMatrix(p.uv[i], uvClock, m.uvMat[i]);
 }
 
@@ -533,6 +607,7 @@ void Renderer::Impl::setupRefraction(GpuMaterial& gm, const k3d::MaterialLayer& 
     const k3d::MaterialLayer::Refraction& f = l.refraction;
     auto bumpTex = l.slotKey(0) ? assets.texture(l.textureSlots[0]) : nullptr;
     id<MTLTexture> bump = bumpTex ? texture(l.textureSlots[0], assets) : nil;
+
     if (!bump) return;
     auto r = std::make_shared<RefractionMaterial>();
     r->bump = bump;
@@ -540,22 +615,27 @@ void Renderer::Impl::setupRefraction(GpuMaterial& gm, const k3d::MaterialLayer& 
     const bool sameMap = l.slotKey(1) && l.textureSlots[1] == l.textureSlots[0] && f.uv[0].modifiers.empty() &&
                          f.uv[1].modifiers.empty();
     const k3d::PixelFormat fmt = bumpTex->data.format;
-    const bool alphaMask = (f.alphaMask || sameMap) && (fmt == k3d::PixelFormat::A8R8G8B8 || fmt == k3d::PixelFormat::DXT5);
+    const bool alphaMask =
+        (f.alphaMask || sameMap) && (fmt == k3d::PixelFormat::A8R8G8B8 || fmt == k3d::PixelFormat::DXT5);
+
     if (alphaMask) {
         r->features |= Refr::kAlphaMask;
     } else if (u32 key = l.slotKey(1)) {
         if (id<MTLTexture> t = texture(key, assets)) r->mask = t;
     }
+
     if (f.uv[0].transforms() || f.uv[1].transforms()) r->features |= Refr::kUvTransform;
     if (f.animFlags & 1) {
         r->features |= Refr::kAnimatedTexture;
         if (f.animFlags & 2) r->features |= Refr::kAnimatedBlend;
     }
+
     r->intensity = f.intensity;
     r->columns = f.animColumns;
     r->speed = f.animSpeed;
     r->uv[0] = f.uv[0];
     r->uv[1] = f.uv[1];
+
     // refraction_3DPass.metal takes the mesh UVs: the PC cache has no variant with USE_PLANAR1/2,
     // and no shipped Refraction mapper is planar with a gizmo the engine projects (refract.mta's
     // has gizmo 2), so uvMatrix must not return a planar mapper's position rows here.
@@ -572,6 +652,7 @@ void Renderer::Impl::setupSky(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
     auto set = [&](int reg, f32 x, f32 y, f32 z, f32 w) {
         gm.skyConst[reg][0] = x, gm.skyConst[reg][1] = y, gm.skyConst[reg][2] = z, gm.skyConst[reg][3] = w;
     };
+
     auto setColor = [&](int reg, const f32 c[4]) { set(reg, c[0], c[1], c[2], c[3]); };
     setColor(0, s.colorUp);
     setColor(1, s.colorDown);
@@ -590,13 +671,15 @@ void Renderer::Impl::setupSky(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
             if (gm.skyLayers[i]) gm.skyFlags |= 1u << i;
         }
     }
+
     if (s.sunHaloEnable && s.sunIntensity > 0.001f) gm.skyFlags |= 0x10;
     if (s.sunHaloEnable && s.haloIntensity > 0.001f) gm.skyFlags |= 0x20;
     const bool back = std::fabs(s.colorBack[0] - 1) > 0.01f || std::fabs(s.colorBack[1] - 1) > 0.01f ||
                       std::fabs(s.colorBack[2] - 1) > 0.01f;
     if (back && s.backEnable) gm.skyFlags |= 0x40;
     if (std::getenv("ZD_LOG_SKY"))
-        LOG_INFO("sky material: flags %X, layer 0 texture %08X (%s)", gm.skyFlags, s.textures[0], gm.skyLayers[0] ? "loaded" : "none");
+        LOG_INFO("sky material: flags %X, layer 0 texture %08X (%s)", gm.skyFlags, s.textures[0],
+                 gm.skyLayers[0] ? "loaded" : "none");
 }
 
 // CrackDirt: the textures, key flags and constants its draw setup (0x4EFF50) picks.
@@ -614,16 +697,19 @@ void Renderer::Impl::setupDecal(GpuMaterial& gm, const k3d::MaterialLayer& l, k3
         gm.features2[1] |= 1;
         gm.features2[3] = t->data.format == k3d::PixelFormat::DXT1 ? 1 : 0;
     }
+
     if (slotTexture(2)) {  // USE_SPECULAR
         gm.uv1Params = texture(l.textureSlots[2], assets);
         gm.decalTargets |= 2;
         gm.features2[1] |= 2;
     }
+
     if (auto t = slotTexture(3)) {  // USE_BUMP (+ USE_NORMALMAP_BC5)
         gm.normalMap = texture(l.textureSlots[3], assets);
         gm.decalTargets |= 4;
         gm.features[3] = t->data.format == k3d::PixelFormat::BC5 ? 2 : 1;
     }
+
     l.diffuseMultiplier(gm.decalDiffuse);
     if ((gm.decalTargets & 2) && !(gm.decalTargets & 1)) gm.decalDiffuse[0] = gm.decalDiffuse[1] = 1;
     gm.decalSpecular[0] = -1;
@@ -664,6 +750,7 @@ void Renderer::Impl::warmKitVisual(u32 viiKey, k3d::Assets& assets) {
         uploadMesh(vi->visualKey, *mesh);
         sweepKeepMesh(vi->visualKey);
     }
+
     const u32 listKey = vi->materialListKey ? vi->materialListKey : mesh->materialListKey;
     auto list = listKey ? assets.materialList(listKey) : nullptr;
     if (!list) return;
@@ -677,11 +764,13 @@ void Renderer::Impl::warmKitVisual(u32 viiKey, k3d::Assets& assets) {
 void Renderer::Impl::warmMaterial(u32 mtaKey, k3d::Assets& assets, bool kit) {
     const auto material = assets.material(mtaKey);
     for (int layer : drawnLayers(mtaKey, assets)) {
-        if (kit && material && size_t(layer) < material->layers.size() && material->layers[layer].isClass("SplashRabbids"))
+        if (kit && material && size_t(layer) < material->layers.size() &&
+            material->layers[layer].isClass("SplashRabbids"))
             continue;
         gpuMaterial(mtaKey, layer, assets);
         sweepKeepMaterial(mtaKey, layer);
     }
+
     refractionLayers(mtaKey, assets);
     ldrBloomLayers(mtaKey, assets);
     for (int layer : postProcessMaskLayers(mtaKey, assets)) gpuMaterial(mtaKey, layer, assets);
@@ -697,8 +786,10 @@ id<MTLTexture> Renderer::Impl::rawTexture(u32 texKey, k3d::Assets& assets) {
             if (auto full = assets.texturePixels(texKey)) tex = uploadTexture(full->data, false);
             assets.releaseTexturePixels(texKey);
         }
+
         it = rawTextures.emplace(texKey, tex).first;
     }
+
     return it->second;
 }
 
@@ -715,6 +806,7 @@ const GpuMesh& Renderer::Impl::uploadMesh(u32 key, const k3d::Assets::Mesh& mesh
                                         options:MTLResourceStorageModeShared];
         gm.parts = rm.parts;
     }
+
     return gm;
 }
 

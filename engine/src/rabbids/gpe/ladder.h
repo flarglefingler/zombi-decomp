@@ -25,6 +25,7 @@ public:
     // vt+0x10 (0x10175410): the frames, the callbacks' points, directions, heights and states
     void zd_Reset() override;
     void zd_Init() override;  // 0x10175250: saved unfold state
+
     // vt+0x1C -> vt+0x48 (0x10174E60): callbacks, then type 3's two sliding parts.
     void zd_Update(f32 dt) override;
 
@@ -34,6 +35,7 @@ public:
     f32 barOffset() const { return barOffset_; }      // +0x5B0
     i32 barCount() const { return barCount_; }        // +0x5B4
     i32 type() const { return type_; }                // +0x5B8
+
     // +0x681: read by the behaviour's start, never set (dead code there)
     bool startOnRung() const { return false; }
 

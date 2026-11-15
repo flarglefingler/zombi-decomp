@@ -6,7 +6,8 @@
 
 namespace render {
 
-void Renderer::Impl::drawParticles(id<MTLRenderCommandEncoder> enc, const ParticleDraw& p, id<MTLBuffer> vertices, FrameStats& stats) {
+void Renderer::Impl::drawParticles(id<MTLRenderCommandEncoder> enc, const ParticleDraw& p, id<MTLBuffer> vertices,
+                                   FrameStats& stats) {
     EncoderState& state = EncoderState::of(enc);
     state.cullMode(MTLCullModeNone);
     state.vertexBuffer(vertices, 0, 0);
@@ -28,6 +29,7 @@ bool Renderer::Impl::particleItemSeen(const vfx::ParticleSystem& system, const k
     // object's), tested as every box volume is (the sector's volume plane by plane, the oriented box's reach, the far
     // distance: 0xB70D30)
     if (!viewSees(kItemViewports)) return false;
+
     return sectorView.acceptsOrientedVolume(sectors, system.matrix, system.volume.center, system.volume.half);
 }
 
@@ -39,6 +41,7 @@ id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx:
     const core::Vec3 forward = cam.forward(), right = cam.right();
     const core::Vec3 up = core::cross(right, forward);
     if (particleWorld) particleWorld->build(cam.position, right, up, forward, vertices, batches);
+
     // The run-time objects' systems after the scene's (the effects the gamecode duplicated)
     std::vector<const vfx::ParticleSystem*> runtime;
     for (const vfx::ParticleItem& item : runtimeParticles) runtime.push_back(item.system);
@@ -49,11 +52,13 @@ id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx:
         maxQuads = std::max(maxQuads, b.vertexCount / 4);
         const EmitterGpu* g = emitterGpuFind(b.emitter);
         if (!g) continue;
+
         // The system's item, in its object's sectors (0x4DCC80), collected by the view's traversal (0x47D820)
         if (!particleItemSeen(*b.system, g->sectors)) continue;
         for (const GpuMaterial* m : g->layers) draws.push_back({&b, m, g});
         for (const GpuMaterial* m : g->refractionLayers) refractionDraws.push_back({&b, m, g});
     }
+
     if (maxQuads > quadIndexCapacity) {
         quadIndexCapacity = std::max(maxQuads, 1024u);
         std::vector<u32> idx(size_t(quadIndexCapacity) * 6);
@@ -61,8 +66,12 @@ id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx:
             const u32 base[6] = {0, 1, 2, 0, 2, 3};
             for (int k = 0; k < 6; k++) idx[q * 6 + k] = q * 4 + base[k];
         }
-        quadIndices = [device newBufferWithBytes:idx.data() length:idx.size() * sizeof(u32) options:MTLResourceStorageModeShared];
+
+        quadIndices = [device newBufferWithBytes:idx.data()
+                                          length:idx.size() * sizeof(u32)
+                                         options:MTLResourceStorageModeShared];
     }
+
     return frameBuffers.take(device, shFrameStamp, vertices.data(), vertices.size() * sizeof(vfx::ParticleVertex));
 }
 
@@ -79,15 +88,19 @@ void Renderer::Impl::setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, k3
         auto list = mesh->materialListKey ? assets.materialList(mesh->materialListKey) : nullptr;
         const core::Vec3 center = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
         const f32 radius = core::length(mesh->render.boundsMax - mesh->render.boundsMin) * 0.5f;
+
         for (size_t p = 0; p < gm.parts.size(); p++) {
             // 0x4EAAA0: past the list's end its last entry (0xFFFF, the default material: [I] not drawn)
             const u32 id = gm.parts[p].materialId;
-            const u32 mta = (list && !list->empty() && id != 0xFFFF) ? (*list)[std::min<size_t>(id, list->size() - 1)] : 0;
+            const u32 mta =
+                (list && !list->empty() && id != 0xFFFF) ? (*list)[std::min<size_t>(id, list->size() - 1)] : 0;
+
             for (int layer : drawnLayers(mta, assets)) {
                 const GpuMaterial* mat = gpuMaterial(mta, layer, assets);
                 if (mat->decal || mat->sky) continue;
                 items.push_back(DrawItem{&gm, &gm.parts[p], mat, white, du, center, radius, 0, mta, layer});
             }
+
             for (const GpuMaterial* mat : refractionLayers(mta, assets))
                 items.push_back(DrawItem{&gm, &gm.parts[p], mat, white, du, center, radius, 0, mta, 0});
         }
@@ -95,8 +108,9 @@ void Renderer::Impl::setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, k3
 }
 
 // This frame's mesh particles as draws, sorted into the passes like scene draws.
-void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::vector<DrawItem>& maskOut, std::vector<DrawItem>& blendOut,
-                                        std::vector<DrawItem>& sfxOpaqueOut, std::vector<DrawItem>* refractionOut) {
+void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::vector<DrawItem>& maskOut,
+                                        std::vector<DrawItem>& blendOut, std::vector<DrawItem>& sfxOpaqueOut,
+                                        std::vector<DrawItem>* refractionOut) {
     if ((!particleWorld && runtimeParticles.empty()) || debug.noParticles) return;
     std::vector<vfx::MeshParticle> list;
     if (particleWorld) particleWorld->buildMeshes(list);
@@ -104,6 +118,7 @@ void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::v
     for (const vfx::ParticleItem& item : runtimeParticles) runtime.push_back(item.system);
     vfx::meshesBuild(runtime, list);
     std::unordered_map<const vfx::ParticleSystem*, bool> itemSeen;
+
     for (const vfx::MeshParticle& m : list) {
         const EmitterGpu* gpu = emitterGpuFind(m.emitter);
         if (!gpu || m.mesh >= gpu->meshItems.size()) continue;
@@ -120,23 +135,33 @@ void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::v
             d.system = m.system;  // its emitter's mesh item, a child of the system's
             d.emitterIndex = u32(m.emitter - m.system->emitters.data());
             d.meshItem = m.mesh + 1;
+
             // The mesh items are children of the system's item, which the lists add with it (0x4A93C0): they are
             // collected when the system's item is, whatever their particles' own bounds
             auto seen = itemSeen.find(m.system);
-            if (seen == itemSeen.end()) seen = itemSeen.emplace(m.system, particleItemSeen(*m.system, gpu->sectors)).first;
+            if (seen == itemSeen.end())
+                seen = itemSeen.emplace(m.system, particleItemSeen(*m.system, gpu->sectors)).first;
             if (!seen->second) continue;
             if (d.material->refraction) {
                 if (refractionOut) refractionOut->push_back(d);
                 continue;
             }
+
             if (d.material->sfx) {
                 (d.material->sfx->p.blendMode == 0 ? sfxOpaqueOut : blendOut).push_back(d);
                 continue;
             }
+
             switch (d.material->alpha) {
-                case k3d::AlphaMode::Opaque: opaqueOut.push_back(d); break;
-                case k3d::AlphaMode::Mask: maskOut.push_back(d); break;
-                case k3d::AlphaMode::Blend: blendOut.push_back(d); break;  // forward lights: encodeForward
+                case k3d::AlphaMode::Opaque:
+                    opaqueOut.push_back(d);
+                    break;
+                case k3d::AlphaMode::Mask:
+                    maskOut.push_back(d);
+                    break;
+                case k3d::AlphaMode::Blend:
+                    blendOut.push_back(d);
+                    break;  // forward lights: encodeForward
             }
         }
     }

@@ -13,6 +13,7 @@ class PathCostFilter {
 public:
     void setGoal(u32 tri) { goal_ = tri; }               // vt+4 (0x413C80)
     bool isGoal(u32 tri) const { return tri == goal_; }  // vt+8 (0x413C90)
+
     // vt+0xC / vt+0x14 (0x413CD0): |b − a| (the triangles they're in aren't read)
     f32 cost(const Vec4& a, const Vec4& b) const { return length(b - a); }
     f32 estimate(const Vec4& from, const Vec4& goal) const { return length(goal - from); }

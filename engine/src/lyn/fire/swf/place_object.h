@@ -21,14 +21,17 @@ struct PlaceObject {
     std::optional<u16> ratio;
     std::optional<std::string> name;
     std::optional<u16> clipDepth;
+
     // PlaceObject3
     std::string className;
     std::optional<u8> blendMode;  // 0/1 normal, 2 layer, 3 multiply, ...
     bool cacheAsBitmap = false;
     struct Filter {
-        u8 id = 0;  // 0 drop shadow, 1 blur, 2 glow, 3 bevel, 4 gradient glow, 5 convolution, 6 colour matrix, 7 gradient bevel
+        // 0 drop shadow, 1 blur, 2 glow, 3 bevel, 4 gradient glow, 5 convolution, 6 colour matrix, 7 gradient bevel
+        u8 id = 0;
         std::span<const u8> data;
     };
+
     std::vector<Filter> filters;
     std::span<const u8> clipActions;  // CLIPACTIONS, raw (stage 3)
 };

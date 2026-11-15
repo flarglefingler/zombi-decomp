@@ -33,10 +33,12 @@ bool BroadPhase::test(const Body& body1, const Body& body2, u32 step) {
     const Proxy& b = body2.proxy;
     const bool aStatic = !a.movable(), bStatic = !b.movable();
     const bool aAsleep = asleep(a), bAsleep = asleep(b);
+
     // "Active": a static body moved this step, a moving one awake
     const bool aActive = aStatic ? a.movedStep == step : !aAsleep;
     const bool bActive = bStatic ? b.movedStep == step : !bAsleep;
     const bool phantom = (a.flags & Proxy::Phantom) || (b.flags & Proxy::Phantom);
+
     if (!phantom) {
         const bool noDetection = (a.flags & Proxy::NoDetection) || (b.flags & Proxy::NoDetection);
         const bool bothFixed = ((b.flags & Proxy::Keyframed) || bStatic) && ((a.flags & Proxy::Keyframed) || aStatic);
@@ -44,6 +46,7 @@ bool BroadPhase::test(const Body& body1, const Body& body2, u32 step) {
             (bAsleep && aAsleep))
             return false;
     }
+
     return collisionFilter(masks(a), masks(b), a.entity == b.entity, b.flags & Proxy::LocalOnly);
 }
 
@@ -52,11 +55,13 @@ PairEntry BroadPhase::entry(Body& p, Body& q) {
     const bool pMoves = p.proxy.movable(), qMoves = q.proxy.movable();
     Body* first = &p;
     Body* second = &q;
+
     if (pMoves != qMoves) {
         if (!pMoves) std::swap(first, second);
     } else if (q.proxy.serial < p.proxy.serial) {
         std::swap(first, second);
     }
+
     return {first, second, first->proxy.serial, second->proxy.serial};
 }
 
@@ -78,6 +83,7 @@ void BroadPhase::remove(Body& body) {
         added_[i] = added_.back();
         added_.pop_back();
     }
+
     gone_.insert(std::lower_bound(gone_.begin(), gone_.end(), body.proxy.serial), body.proxy.serial);
 }
 
@@ -96,7 +102,9 @@ void BroadPhase::update() {
             current_.push_back(entry(p, q));
         }
     }
-    std::sort(current_.begin(), current_.end(), [](const PairEntry& x, const PairEntry& y) { return sortKey(x) < sortKey(y); });
+
+    std::sort(current_.begin(), current_.end(),
+              [](const PairEntry& x, const PairEntry& y) { return sortKey(x) < sortKey(y); });
     if (!excluded_.empty()) {
         current_.erase(std::remove_if(current_.begin(), current_.end(),
                                       [&](const PairEntry& e) {
@@ -105,6 +113,7 @@ void BroadPhase::update() {
                                       }),
                        current_.end());
     }
+
     // 0x912970: the merge of the old list and the new one, both taken as sorted
     added_.clear();
     removed_.clear();
@@ -114,6 +123,7 @@ void BroadPhase::update() {
             for (; i < old_.size(); i++) removed_.push_back(old_[i]);
             break;
         }
+
         const PairEntry& o = old_[i];
         const PairEntry& n = current_[j];
         if (o.serialA == n.serialA && o.serialB == n.serialB) {
@@ -127,7 +137,9 @@ void BroadPhase::update() {
             i++;
         }
     }
+
     for (; j < current_.size(); j++) added_.push_back(current_[j]);
+
     // 0x915660: the lost pairs of the bodies removed since the last update are not lost ones (the
     // world drops their records itself, World::removeEntity), each serial's in turn, last to first,
     // the list's last entry taking the place
@@ -138,6 +150,7 @@ void BroadPhase::update() {
             removed_.pop_back();
         }
     }
+
     gone_.clear();
 }
 

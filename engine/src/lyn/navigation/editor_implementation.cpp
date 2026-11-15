@@ -14,6 +14,7 @@ bool EditorImplementation::loadBlob(res::Reader& r, std::vector<u64>* ids) {
         if (id == ~u64(0)) return false;
         ids->push_back(id);
     }
+
     return true;
 }
 
@@ -44,7 +45,8 @@ void EditorImplementation::release(const std::vector<u64>& ids) {
     }
 }
 
-bool EditorImplementation::navLinkAdd(const zd_LinkDescriptor& desc) { return navigation_.linkMake(desc); }  // vt+0x60 -> 0xB9A5F0
+// vt+0x60 -> 0xB9A5F0
+bool EditorImplementation::navLinkAdd(const zd_LinkDescriptor& desc) { return navigation_.linkMake(desc); }
 
 bool EditorImplementation::actorHasMeshes(u16 id) const {
     // 0xB9F440 -> NavMeshManager vt+0x78: any registered mesh with this actor id.
@@ -57,9 +59,7 @@ bool EditorImplementation::actorAdd(u16 id, const void* owner, const core::Mat4&
     return navigation_.actors().add(id, owner, frame);
 }
 
-void EditorImplementation::actorRemove(u16 id, const void* owner) {
-    navigation_.actors().remove(id, owner);
-}
+void EditorImplementation::actorRemove(u16 id, const void* owner) { navigation_.actors().remove(id, owner); }
 
 void EditorImplementation::actorPlace(u16 id, const void* owner, const core::Mat4& frame) {
     navigation_.actors().place(id, owner, frame);

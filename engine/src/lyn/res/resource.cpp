@@ -14,13 +14,16 @@ Resource::Resource(std::vector<u8> file) : bytes_(std::move(file)) {
     u32 size1 = core::readU32(h);
     u32 size1b = core::readU32(h + 4);
     u32 size2 = core::readU32(h + 8);
+
     tag_.assign(reinterpret_cast<const char*>(h + 0x14), strnlen(reinterpret_cast<const char*>(h + 0x14), 4));
     version_ = core::readU32(h + 0x18);
+
     // Bytes after the two sections are allowed: the game reads a resource by its header's sizes
     // (1,661 shipped files carry spare bytes: .oli mostly, three curves, two sound sets, two .mat)
     if (size1 != size1b || kHeaderSize + u64(size1) + size2 > bytes_.size() || size2 % 12 != 0) {
         throw core::LoadError(core::format("%s: inconsistent resource sizes", tag_.c_str()));
     }
+
     dataOffset_ = kHeaderSize;
     dataSize_ = size1;
     const u8* refs = h + kHeaderSize + size1;
@@ -38,6 +41,7 @@ u32 Resource::keyAt(size_t dataOffset, u32 stored) const {
     for (const Ref& r : refs_) {
         if (!r.resolvedByLoader() && r.role == dataOffset) return r.key;
     }
+
     return stored;
 }
 

@@ -32,6 +32,7 @@ core::Mat4 hipsOffset() {
         m.m[r * 4 + 2] = rows[r].z;
         m.m[r * 4 + 3] = 0;
     }
+
     return m;
 }
 }  // namespace
@@ -53,8 +54,10 @@ void CharacterVFX::jammerLookSet(bool on, bool sound) {
                     if (magneticLink_ == -1) magneticLink_ = ai.TBL_LinkCreate(table_, kHips, o);
                 }
         if (sound) puppet_->playSound(0x11D, jammerHum_, -1, -1, 0);  // 0x10274DE0
+
         return;
     }
+
     // 0x10268530: the channels off, the magnetic copy unlinked and destroyed; with `sound` the hum
     // stopped (0x10274FF0)
     puppet_->channelSet(0x15, false, 0x7F);
@@ -64,6 +67,7 @@ void CharacterVFX::jammerLookSet(bool on, bool sound) {
         magneticLink_ = -1;
         ai.OBJ_DestroyRequest(ai.SCR_ObjRefResolve(magneticRef_));
     }
+
     if (sound) soundListStop(jammerHum_);
 }
 
@@ -77,6 +81,7 @@ void CharacterVFX::ghostMake(core::Vec3 dir) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* model = templateObject(ghostTpl_);
     zd_OBJ* ghost = model ? ai.OBJ_Duplicate(model) : nullptr;
+
     if (!ghost) return;
     core::Vec3 pos = puppet_->object->zd_PosGet();
     const core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
@@ -90,6 +95,7 @@ void CharacterVFX::ghostMake(core::Vec3 dir) {
     zd_OBJ* trail = ai.OBJ_Duplicate(trailModel);
     zd_OBJ* flashModel = templateObject(teleportSfxTpl_);
     zd_OBJ* flash = flashModel ? ai.OBJ_Duplicate(flashModel) : nullptr;
+
     if (!trail || !flash) return;  // [I] (the DLL goes on with them)
     if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(trail)) fx->canBeDestroyedSet(false, false);
     core::Mat4 m;
@@ -116,8 +122,10 @@ void CharacterVFX::ghostDestroy() {
             ai.OBJ_ControlApplySet(g, 0);
             ai.OBJ_DestroyRequest(g);
         }
+
         ghostRef_ = nullptr;
     }
+
     if (ghostSfxRef_) {
         Puppet::effectDestroy(ghostSfxRef_);
         ghostSfxRef_ = nullptr;

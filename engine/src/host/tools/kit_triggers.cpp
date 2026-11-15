@@ -20,9 +20,11 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
         u32 slots[snd::SoundKit::TriggerCount] = {};
         std::vector<std::string> examples;
     };
+
     std::map<std::pair<u32, u32>, Row> rows;
     u32 kitCount = 0, withTriggers = 0, stocks = 0, unreadable = 0;
     const char* slotName[snd::SoundKit::TriggerCount] = {"play test", "play exec", "stop test", "stop exec"};
+
     for (const auto& archive : library.archives()) {
         for (const big::Entry& entry : archive->entries()) {
             if (entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".skm") continue;
@@ -36,6 +38,7 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
                 unreadable++;
                 continue;
             }
+
             bool any = false;
             for (int slot = 0; slot < snd::SoundKit::TriggerCount; slot++) {
                 const snd::SoundKit::TriggerStock& stock = kit.triggers[slot];
@@ -44,10 +47,12 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
                 const reflx::zd_Resource resource{stock.bytes.data(), stock.bytes.size(), stock.refs.data(),
                                                   stock.refs.size()};
                 const auto trigger = classes.triggerStock(resource);
+
                 if (!trigger) {
                     unreadable++;
                     continue;
                 }
+
                 stocks++;
                 u32 classHash = 0, methodHash = 0;
                 trigger->zd_Describe(classHash, methodHash);
@@ -57,24 +62,27 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
                 if (row.kits.insert(entry.key).second && row.examples.size() < 3)
                     row.examples.push_back(entry.name + " (" + slotName[slot] + ")");
             }
+
             withTriggers += any;
         }
     }
+
     std::printf("%u sound kits, %u with serialized triggers, %u triggers (%u unreadable)\n", kitCount, withTriggers,
                 stocks, unreadable);
     int missing = 0;
     for (const auto& [key, row] : rows) {
         const reflx::zd_Method* method = classes.method(key.first, key.second);
         const std::string* className = classes.className(key.first);
-        std::printf("%s class %08X %s method %08X %s: %u triggers in %zu kits ", method ? "registered  " : "UNREGISTERED",
-                    key.first, className ? className->c_str() : "?", key.second,
-                    method && method->name ? method->name : "?", row.stocks, row.kits.size());
-        std::printf("(play test %u, play exec %u, stop test %u, stop exec %u)", row.slots[0], row.slots[1], row.slots[2],
-                    row.slots[3]);
+        std::printf("%s class %08X %s method %08X %s: %u triggers in %zu kits ",
+                    method ? "registered  " : "UNREGISTERED", key.first, className ? className->c_str() : "?",
+                    key.second, method && method->name ? method->name : "?", row.stocks, row.kits.size());
+        std::printf("(play test %u, play exec %u, stop test %u, stop exec %u)", row.slots[0], row.slots[1],
+                    row.slots[2], row.slots[3]);
         for (const std::string& example : row.examples) std::printf(" [%s]", example.c_str());
         std::printf("\n");
         missing += method == nullptr;
     }
+
     std::printf("%zu distinct methods, %d unregistered\n", rows.size(), missing);
     return missing ? 1 : 0;
 }

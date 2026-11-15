@@ -18,17 +18,21 @@ class Entity;
 class zd_BehaviourScream final : public zd_Behaviour {
 public:
     i32 id() const override { return 0x5A; }  // 0x100AD000
+
     // vt+0x34 (0x100AD970): the target (its object's reference, +8)
     void configure(zd_OBJRef* target) { target_ = target; }
+
     // 0x100AD010: no sub-behaviour; resumed, the target dropped; else the menace played (the
     // table's 0x3E, 0x10092E90; 0x10091DB0(0x20003A, 0, 0, −1), started at once 0x10253F60), phase
     // 0, the burst (0x100987C0 -> CharacterVFX 0x10269CC0)
     void enter(bool resumed) override;
+
     // 0x100AD230: 3 aborted; 2 without the target or its entity (0x10090330); phase 0: the
     // menace over, the cry (phase 1), or 2 when it failed; phase 1: running, the first puppet's
     // list 1001 (+0x144); over, 1 (2 when it failed) and the signal its success; the scream once
     // on the signal; every frame a command facing and looking at the target (0x1025B880)
     i32 update(f32 dt, bool abort) override;
+
     // 0x100AD130: aborted, the burst cut (0x100987E0 -> 0x10269D20); a sub-behaviour still running
     // killed (0x10097990 with 0), released
     void exit(bool aborted) override;

@@ -44,8 +44,10 @@ public:
     // 0x100A77E0: the puppet's speed category and the steering's run (+0x20E), its action dropped
     // (vt+0x128(−1, 1)); the outcome 0; the path asked for (0x100A6E50)
     void enter(bool resumed) override;
+
     // 0x100A7970
     i32 update(f32 dt, bool abort) override;
+
     // 0x100A78A0: the crossing lock off, the puppet's +0x1F0 0, the path released, the action
     // stopped, a climbing puppet back to category 2
     void exit(bool aborted) override;
@@ -66,6 +68,7 @@ protected:
     void turnUpdate(f32 dt);                        // 0x100A8A60
     void command();                                 // 0x100A8BA0
     void follow(f32 dt, bool playing, f32* blend);  // 0x100A9B60
+
     // The links (behaviour_path_move_links.cpp)
     bool claim();                    // 0x100A8720
     void release();                  // 0x100A7D10

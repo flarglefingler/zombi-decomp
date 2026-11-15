@@ -1,0 +1,47 @@
+# The project's clang-format style (docs/conventions.md, section 7). Chosen to match the code as it stood, so that
+# formatting the whole tree changed 4% of the lines and not the style: 4 spaces, attached braces,
+# `if (x) return;` on one line, columns of about 120, trailing comments kept where they are.
+#
+#   tools/format.sh            format the files you changed
+#   tools/format.sh --check    list the files that are not formatted (what CI and regress run)
+#
+# Never reordered, never rewrapped: `#include` lines (SortIncludes) and comments (ReflowComments): a comment holds
+# addresses and [V]/[I] markers that must stay on one line. Generated files carry `// clang-format off`.
+# The Metal shaders under engine/shaders are not formatted (clang-format does not know the language).
+BasedOnStyle: LLVM
+
+# Layout
+IndentWidth: 4
+ColumnLimit: 120
+UseTab: Never
+IndentCaseLabels: true
+AccessModifierOffset: -4
+NamespaceIndentation: None
+BreakBeforeBraces: Attach
+PointerAlignment: Left
+BreakTemplateDeclarations: Yes
+
+# One-line forms the code already uses and keeps: `if (x) return;`, `for (...) stmt;`, `T f() { return x_; }`.
+# A `case` label's statements go on their own lines (`case K: a; break;` held two statements on a line).
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: All
+AllowShortLambdasOnASingleLine: All
+AllowShortBlocksOnASingleLine: Empty
+
+# Comments: two spaces before a trailing comment, alignment of neighbouring trailing comments left as written
+SpacesBeforeTrailingComments: 2
+AlignTrailingComments:
+  Kind: Leave
+ReflowComments: Never
+
+# String literals are never split
+BreakStringLiterals: false
+
+# Includes stay in the order and the blocks they are in
+SortIncludes: Never
+IncludeBlocks: Preserve
+
+# Blank lines are the writer's paragraphs: up to two are kept (tools/cleanup_paragraph.py inserts them)
+MaxEmptyLinesToKeep: 2

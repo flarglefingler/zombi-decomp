@@ -117,6 +117,7 @@ struct Light {
     core::Vec3 boxNear, boxFar;         // pt_BoxDir->t_Near / t_Far (also env box lights)
     EnvData env;                        // types 6-8
     f32 sunMaxShadowDist = 0, sunCascadeFactor = 0, sunThresholdFarCulling = 0;  // pt_Sun +0x4, +0x8, +0xC
+
     // The rest of pt_Sun (0x507600): +0 the cascades (at most 4), +1 how many of them are redrawn
     // every frame (0x49DA40), +2 the shadow past the last cascade x 255, +3 (1: no cascades); the
     // volume (+0x10, +0x1C) whose half-diagonal sets the cascades' depth range; per cascade the
@@ -131,6 +132,7 @@ struct Light {
     u32 influenceVersion = 0;
     core::Vec3 boxHalfSize;             // m_boxHalfSize
     std::optional<ProbeCloud> probeCloud;
+
     // +0x39 of the point cloud's influence (version 10 on): the precomputed-light group of what it
     // lights, which a hit gives the render instance's SH block (0x4D0570: its +0x40), whose factor
     // scales the SH (0x529FF0, 0x5AF630)

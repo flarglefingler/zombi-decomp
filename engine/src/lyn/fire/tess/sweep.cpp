@@ -26,14 +26,19 @@ struct Sweeper {
 
     // 0xB3FBD0: the edges that end at or before `row` leave the list
     void removeEnded(i32 row);
+
     // 0xB3FC40, 0xB3FD00: one pass of insertion where an edge is left of the one before it
     void sortPass(bool sameStartOnly);
+
     // 0xB3FAD0: the edges starting at `row` join the list, each at its place by x
     void addStarting(i32 row);
+
     // 0xB3F8B0: the active edges paired by the fill rule over [y0, y1)
     void flush(i32 y0, i32 y1);
+
     // 0xB3F680: a pair's trapezoid over [y0, y1), joined to the region it continues or a new one
     void addPair(i32 y0, i32 y1, EdgeNode* left, EdgeNode* right);
+
     // 0xB3F9E0: the regions the flush didn't continue are done, the ones it did stay open
     void closeOpen();
 };
@@ -51,12 +56,14 @@ void Sweeper::removeEnded(i32 row) {
             } else {
                 e->prev->next = next;
             }
+
             if (e->next) e->next->prev = e->prev;
             e->next = nullptr;
             e->prev = nullptr;
             e->next = freeList;
             freeList = e;
         }
+
         e = next;
     }
 }
@@ -67,10 +74,13 @@ void Sweeper::sortPass(bool sameStartOnly) {
     ActiveEdge* before = head;
     if (!before) return;
     for (ActiveEdge* e = before->next; e; e = e->next) {
-        const bool misplaced = sameStartOnly ? (before->xInt == e->xInt && before->xPrev == e->xPrev && e->x < before->x)
-                                             : e->x < before->x;
+        const bool misplaced = sameStartOnly
+                                   ? (before->xInt == e->xInt && before->xPrev == e->xPrev && e->x < before->x)
+                                   : e->x < before->x;
+
         if (misplaced) {
             coverage().resorts++;
+
             // take it out of the list
             if (!e->prev) {
                 if (head == e) {
@@ -80,13 +90,16 @@ void Sweeper::sortPass(bool sameStartOnly) {
             } else {
                 e->prev->next = e->next;
             }
+
             if (e->next) e->next->prev = e->prev;
             e->prev = nullptr;
             e->next = nullptr;
+
             // and put it after the nearest edge to the left that isn't to its right
             bool placed = false;
             for (ActiveEdge* p = before->prev; p; p = p->prev) {
-                const bool stop = sameStartOnly ? (p->xInt != e->xInt || p->xPrev != e->xPrev || p->x <= e->x) : p->x <= e->x;
+                const bool stop =
+                    sameStartOnly ? (p->xInt != e->xInt || p->xPrev != e->xPrev || p->x <= e->x) : p->x <= e->x;
                 if (stop) {
                     ActiveEdge* after = p->next;
                     if (after) after->prev = e;
@@ -94,17 +107,21 @@ void Sweeper::sortPass(bool sameStartOnly) {
                     e->prev = p;
                     p->next = e;
                     placed = true;
+
                     break;
                 }
             }
+
             if (!placed) {
                 if (head) head->prev = e;
                 e->next = head;
                 e->prev = nullptr;
                 head = e;
             }
+
             e = before;
         }
+
         before = e;
     }
 }
@@ -121,6 +138,7 @@ void Sweeper::addStarting(i32 row) {
             arena.actives.emplace_back();
             e = &arena.actives.back();
         }
+
         e->start(*node, row);
         e->node = node;
         e->xInt = i32(i16(u32(e->xPrev) >> 16));
@@ -147,6 +165,7 @@ void Sweeper::addStarting(i32 row) {
                     n = n->next;
                 }
             }
+
             if (atHead) {
                 if (head) head->prev = e;
                 e->next = head;
@@ -160,6 +179,7 @@ void Sweeper::addStarting(i32 row) {
                 at->next = e;
             }
         }
+
         node = node->rec->bucketNext;
         at = e;
     }
@@ -173,6 +193,7 @@ void Sweeper::closeOpen() {
         while (last->next) last = last->next;
         last->next = open;
     }
+
     open = building;
     building = nullptr;
 }
@@ -184,6 +205,7 @@ void Sweeper::addPair(i32 y0, i32 y1, EdgeNode* left, EdgeNode* right) {
         Band* latest = r->bands;
         bool sameLeft = latest->left == left;
         bool nearLeft = false;
+
         if (!sameLeft && latest->left->x1 == left->x0 && latest->left->y1 == left->y0) nearLeft = true;
         bool sameRight = latest->right == right;
         bool nearRight = false;
@@ -202,13 +224,16 @@ void Sweeper::addPair(i32 y0, i32 y1, EdgeNode* left, EdgeNode* right) {
                 latest->yEnd = y1;
                 coverage().bandsExtended++;
             }
+
             *link = r->next;
             r->next = building;
             building = r;
             return;
         }
+
         link = &r->next;
     }
+
     coverage().regionsNew++;
     out.regions.emplace_back();
     Region* r = &out.regions.back();
@@ -229,10 +254,12 @@ void Sweeper::flush(i32 y0, i32 y1) {
         closeOpen();
         return;
     }
+
     struct Pair {
         EdgeNode* left;
         EdgeNode* right;
     };
+
     std::vector<Pair> pairs;  // oldest first; the exe takes them newest first
     const u8 level = head->node->level;
     coverage().flushes++;
@@ -258,6 +285,7 @@ void Sweeper::flush(i32 y0, i32 y1) {
             }
         }
     }
+
     for (size_t i = pairs.size(); i-- > 0;) addPair(y0, y1, pairs[i].left, pairs[i].right);
     closeOpen();
 }
@@ -268,15 +296,18 @@ bool sweep(Arena& arena, EdgeNode* edges, i32 tolerance, RegionList& out) {
     Sweeper sw(arena, out);
     i32 ymin = 0x7FFFFFFF;
     i32 ymax = 0;
+
     for (EdgeNode* n = edges; n; n = n->order) {
         if (!n->rec) {
             arena.recs.emplace_back();
             n->rec = &arena.recs.back();
             n->rec->init(n, tolerance);
         }
+
         if (n->y0 < ymin) ymin = n->y0;
         if (ymax < n->y1) ymax = n->y1;
     }
+
     sw.base = ymin;
     sw.rows.assign(size_t(ymax - ymin) + 1, nullptr);
     for (EdgeNode* n = edges; n; n = n->order) {
@@ -288,6 +319,7 @@ bool sweep(Arena& arena, EdgeNode* edges, i32 tolerance, RegionList& out) {
     i32 lastFlush = ymin;
     i32 row = ymin;
     i32 nextRowRaw = (ymin + 1) << 16;
+
     for (; row < ymax; row++, nextRowRaw += 0x10000) {
         bool doFlush = sw.rowAt(row) != nullptr;
         if (doFlush) coverage().startFlushes++;
@@ -300,6 +332,7 @@ bool sweep(Arena& arena, EdgeNode* edges, i32 tolerance, RegionList& out) {
                 if (doFlush) coverage().orderFlushes++;
             }
         }
+
         if (doFlush && row > ymin) {
             sw.sortPass(true);
             sw.flush(lastFlush << 16, row << 16);
@@ -307,9 +340,11 @@ bool sweep(Arena& arena, EdgeNode* edges, i32 tolerance, RegionList& out) {
         } else if (doFlush) {
             lastFlush = row;
         }
+
         sw.removeEnded(row);
         sw.sortPass(false);
         sw.addStarting(row);
+
         // every active edge to the next row
         for (ActiveEdge* e = sw.head; e; e = e->next) {
             if (e->type == 1) {
@@ -320,6 +355,7 @@ bool sweep(Arena& arena, EdgeNode* edges, i32 tolerance, RegionList& out) {
             }
         }
     }
+
     if (row > ymin) sw.flush(lastFlush << 16, row << 16);
 
     // the regions that ended, then the ones still open
@@ -332,8 +368,10 @@ bool sweep(Arena& arena, EdgeNode* edges, i32 tolerance, RegionList& out) {
             reversed = b;
             b = next;
         }
+
         r->bands = reversed;
     }
+
     out.head = sw.done;
     return out.head != nullptr;
 }

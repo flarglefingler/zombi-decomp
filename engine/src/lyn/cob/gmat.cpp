@@ -11,9 +11,11 @@ GameMaterialList parseGameMaterialList(const res::Resource& resource) {
     if (resource.tag() != "GML_" && resource.tag() != "GMS_") {
         throw core::LoadError(core::format("expected a game material list, got %s", resource.tag().c_str()));
     }
+
     const u32 v = resource.version();
     res::Reader r(resource.data());
     GameMaterialList list;
+
     list.materials.resize(r.readU32());  // m_gameMaterialsCount
     if (v < 2) r.skip(4);
     for (GameMaterial& m : list.materials) {
@@ -37,6 +39,7 @@ GameMaterialList parseGameMaterialList(const res::Resource& resource) {
             m.restitution = r.readF32();
             m.queriesFlags = r.readU32();
         }
+
         m.name = r.readFixedString(0x40);
         r.skip(4 + 4);  // m_editorFlags, m_color
         if (v == 0) {
@@ -44,6 +47,7 @@ GameMaterialList parseGameMaterialList(const res::Resource& resource) {
             m.bounce = 0;
         }
     }
+
     return list;
 }
 
@@ -52,6 +56,7 @@ const GameMaterial& findMaterial(const GameMaterialList* list, u32 id) {
     const std::vector<GameMaterial>& m = list->materials;
     ptrdiff_t lo = 0, hi = ptrdiff_t(m.size()) - 1;  // entry indices (the exe walks pointers)
     size_t n = m.size();
+
     for (int guard = 0; guard < 64; guard++) {
         for (;;) {
             if (hi < lo) return defaultMaterial();
@@ -68,8 +73,10 @@ const GameMaterial& findMaterial(const GameMaterialList* list, u32 id) {
                 n = half;
             }
         }
+
         if (n != 0) break;
     }
+
     if (lo < 0 || lo >= ptrdiff_t(m.size())) return defaultMaterial();
     return m[size_t(lo)].id == id ? m[size_t(lo)] : defaultMaterial();
 }

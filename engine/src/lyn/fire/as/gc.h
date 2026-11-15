@@ -20,6 +20,7 @@ class Tracer;
 class GcCell {
 public:
     virtual ~GcCell() = default;
+
     // Marks what this cell references
     virtual void trace(Tracer& tracer) = 0;
 
@@ -37,6 +38,7 @@ public:
             work_.push_back(cell);
         }
     }
+
     void mark(const Value& v);
 
 private:

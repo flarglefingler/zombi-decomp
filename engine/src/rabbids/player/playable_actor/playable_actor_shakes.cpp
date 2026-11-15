@@ -30,6 +30,7 @@ void PlayableActor::grabNearlyShake(core::Vec3 zombiePosition) {
     const core::Vec3 sight = object->zd_SightGet();
     const f32 front = sight.y * inverse * dy + sight.x * inverse * dx + sight.z * inverse * dz;
     i32 action;
+
     if (-0.7f < front) {
         if (front < 0.7f) {
             const core::Vec3 right = object->zd_XAxisGet();
@@ -41,6 +42,7 @@ void PlayableActor::grabNearlyShake(core::Vec3 zombiePosition) {
     } else {
         action = 2;
     }
+
     shakeAdd(action, 1, -2.0f, false);
 }
 #pragma clang fp contract(on)
@@ -50,6 +52,7 @@ void PlayableActor::shakeUpdate() {
     std::erase_if(shakes_, [](const Shake& s) {
         return s.duration != -1.0f && g_AIFunctionTable->TIME_Elapsed(s.start, s.duration);
     });
+
     if (camera_) camera_->shakeAction(shakes_.empty() ? 0 : shakes_.front().action);
 }
 

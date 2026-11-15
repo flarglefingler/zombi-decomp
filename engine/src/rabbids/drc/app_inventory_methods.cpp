@@ -25,6 +25,7 @@ i32 isItemInInventory(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const bool inverse = v->boolField("inverse").value_or(false);
     const i32 n = a->countOf(item);
     bool r = above == -1 ? 0 < n : above < n;
+
     if (inverse) r = !r;
     return r ? 1 : 0;
 }
@@ -44,6 +45,7 @@ i32 hasWeaponInHand(ai::Model* instance, const reflx::zd_MethodParams* p) {
     if (!a || !v) return 0;
     const i32 weapon = v->i32Field("m_Weapon").value_or(0);
     const i32 e = a->equipped();
+
     return e != -1 && e < AppInventory::kSlots && a->slot(e).type == weapon ? 1 : 0;
 }
 
@@ -56,6 +58,7 @@ i32 hasObjectInHolsters(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const i32 object = v->i32Field("m_Object").value_or(0);
     for (i32 i = 0; i < a->holsterCount(); i++)
         if (a->holster(i).type == object) return 1;
+
     return 0;
 }
 
@@ -70,14 +73,13 @@ i32 inventorySetNaked(ai::Model* instance, const reflx::zd_MethodParams* p) {
         if (!view) return 0;
         app->setNaked(view->boolField("isNaked").value_or(false), paramObject(*view, "loot"));
     }
+
     return 1;
 }
 
 reflx::zd_Method g_methods[] = {
-    {"Exec_InventorySetNaked", 0, 0, &inventorySetNaked},
-    {"Test_IsItemInInventory", 0, 0, &isItemInInventory},
-    {"Test_LetterOfDee_JustPicked", 0, 0, &letterOfDeeJustPicked},
-    {"Test_HasWeaponInHand", 0, 0, &hasWeaponInHand},
+    {"Exec_InventorySetNaked", 0, 0, &inventorySetNaked},          {"Test_IsItemInInventory", 0, 0, &isItemInInventory},
+    {"Test_LetterOfDee_JustPicked", 0, 0, &letterOfDeeJustPicked}, {"Test_HasWeaponInHand", 0, 0, &hasWeaponInHand},
     {"Test_HasObjectInHolsters", 0, 0, &hasObjectInHolsters},
 };
 

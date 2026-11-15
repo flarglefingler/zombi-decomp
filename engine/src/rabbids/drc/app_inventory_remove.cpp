@@ -14,6 +14,7 @@ void AppInventory::itemRemove(i32 type) {
         if (APPQuestItems* q = drc ? drc->questItems() : nullptr) q->remove(type);
         return;
     }
+
     // Else its slot from the equipped one forward (0x101F6B20(type, 1)) emptied: the count 0 and,
     // with it, the slot {−1, 0, 0} (the slots and the holsters after them, 0x1C each from +0x144)
     const i32 i = findSlot(type, true);
@@ -29,11 +30,15 @@ bool AppInventory::take(i32 type, i32 n) {
     if (questItem(type)) {
         const DRCManager* drc = DRCManager::instance();
         if (APPQuestItems* q = drc ? drc->questItems() : nullptr) {
-            if (type == 0x1FB) q->countTake(0x1FB, n);  // 0x102AAF70 -> 0x10210A60
-            else q->remove(type);                       // 0x10210F00
+            if (type == 0x1FB)
+                q->countTake(0x1FB, n);  // 0x102AAF70 -> 0x10210A60
+            else
+                q->remove(type);                       // 0x10210F00
         }
+
         return true;
     }
+
     if (type == -1) return false;
     bool done = false;
     auto from = [&](Slot& s) {
@@ -48,6 +53,7 @@ bool AppInventory::take(i32 type, i32 n) {
             done = true;
         }
     };
+
     for (i32 i = 0; i < nbSlot_ && !done; i++) from(slots_[size_t(i)]);
     for (i32 i = 0; i < nbHolster_ && !done; i++) from(holsters_[size_t(i)]);
     return done;

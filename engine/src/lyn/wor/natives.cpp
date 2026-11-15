@@ -28,6 +28,7 @@ void WOR_PauseApply(i64 level, i64, i64 now, i64 flag) {
         g_world->pauseDeferredSet(i32(level) + 1);  // +0x7608
         return;
     }
+
     g_world->pauseDeferredSet(0);
     g_world->pauseApply(i32(level));  // 0x601720
 }
@@ -40,6 +41,7 @@ void WOR_UnPauseApply(i64 level, i64, i64 now, i64 flag) {
         g_world->unpauseDeferredSet(i32(level) + 1);  // +0x760C
         return;
     }
+
     g_world->unpauseDeferredSet(0);
     g_world->unpauseApply(i32(level));  // 0x6021F0
 }
@@ -73,7 +75,8 @@ zd_MDF* WOR_MDFGetByID(i64 type, i64 id) {
 i64 WOR_CountGet() { return g_world ? i64(g_world->worldCount()) : 0; }
 
 zd_MDF* WOR_MDFGetByIndex(i64 world, i64 type, i64 index) {
-    obj::Modifier* m = g_world && world >= 0 ? g_world->worldModifierAt(size_t(world), u32(u16(type)), i32(index)) : nullptr;
+    obj::Modifier* m =
+        g_world && world >= 0 ? g_world->worldModifierAt(size_t(world), u32(u16(type)), i32(index)) : nullptr;
     return m ? m->handle() : nullptr;
 }
 
@@ -89,6 +92,7 @@ void zd_ScrRegister(scr::Registry& r) {
         if (!env) return scr::NativeResult::stop("SCR world modifier has no host");
         const i32 index = i32(e.popWord());
         const u32 type = e.popWord() & 0xFFFFu;
+
         // 0x755780 checks bit 0x40 on its selected SCR world modifier, then 0x6A2980 indexes
         // that modifier's own world by type and ordinal
         const u32 script = e.takeModifier();
@@ -96,21 +100,26 @@ void zd_ScrRegister(scr::Registry& r) {
         if (!source || source != env->scriptModifier())
             return scr::NativeResult::stop("SCR world modifier source is unresolved");
         e.pushWord(env->handle(env->world().worldModifierByIndex(source->objectKey(), type, index)));
+
         return scr::NativeResult{};
     });
+
     r.add(0x3AABFFFF, [](scr::Evaluator& e) {  // 0x755890 -> 0x6CC350: WOR_MDFGetByID(type, id)
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR WOR_MDFGetByID has no world host");
         const i32 id = i32(e.popWord());
         const u32 type = e.popWord() & 0xFFFFu;
+
         // the last matching world's own modifier
         e.pushWord(env->handle(env->world().worldModifierById(type, id)));
         return scr::NativeResult{};
     });
+
     r.add(0x2777FFFF, [](scr::Evaluator& e) {  // 0x6B30C0 -> 0x6B3160: WOR_PauseIsActive(level)
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR world pause has no host");
         const i32 level = i32(e.popWord());
+
         // only levels 0 and 1 read the world's pause bits
         e.pushWord((level == 0 || level == 1) && env->world().paused(level) ? 1u : 0u);
         return scr::NativeResult{};

@@ -50,6 +50,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
     if (!in) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     Weapon_Entity* w = a.weaponInUse();           // +0xDE0
+
     // --- The GamePad aim application's keys (0x100F1AAB..0x100F1F0F) ---
     // With the DRC manager (the AI manager's +0x5C), the weapon in use's m_DRC_HaveAimApplication
     // (+0x286) and the sniper the current application (0x102ABD10(7)): its actions in the
@@ -66,7 +67,9 @@ void zd_PlayerController::weaponControl(f32 dt) {
         drcReload = in->menuHeld(0x10C);
         drcPress = in->menuHeld(0x10D) && in->menuChanged(0x10D);
     }
+
     Weapon_Entity* h2h = w ? w->handToHand() : nullptr;  // vt+0x120
+
     // The player's selection's first template answers to action 22 (its button 3: vt+0x98 / +0x9C)
     bool interaction = false;
     if (const AIManager* am = AIManager::instance(); am && am->interactiveObjects()) {
@@ -76,6 +79,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
             interaction = t->primaryAction() == kInteractionButton || t->secondaryAction() == kInteractionButton;
         }
     }
+
     HumanPuppet* p = a.puppet();
 
     // --- The swing's press (action 6 with action 7 held, or the scope's 0x10B), only while the
@@ -83,26 +87,34 @@ void zd_PlayerController::weaponControl(f32 dt) {
     bool attacking = false;  // local_7
     bool fire = false;       // local_14: a press waiting
     const bool aimHeld = in->held(action::Aim);
+
     if (aimHeld || drcFire) {
         attacking = drcFire || in->held(action::Fire);
         if (attacking) attackTime_ = attackTime_ + dt;  // +0x58
         bool pressed = false;
+
         // A continuous attack fires while held; the others on the attack's change (its press:
         // action 6's, or 0x10B's with the scope's shot)
         const bool continuous = w && w->attack(0).shootIsContinue && !w->clipEmpty();
         if (continuous) {
-            if (attacking) pressed = true;
-            else attackPress_ = -1.0f;
+            if (attacking)
+                pressed = true;
+            else
+                attackPress_ = -1.0f;
         } else {
-            if (attacking && (in->changed(action::Fire) || (drcFire && in->menuChanged(0x10B)))) pressed = true;
+            if (attacking && (in->changed(action::Fire) || (drcFire && in->menuChanged(0x10B))))
+                pressed = true;
             else if (swing_.null() && 0.0f <= attackPress_ && ai.TIME_Elapsed(attackPress_, kBuffer) != 0)
                 attackPress_ = -1.0f;
         }
+
         if (pressed) {
             attackPress_ = ai.TIME_Get();  // +0x8C
             attackTime_ = 0.0f;
         }
+
         fire = 0.0f <= attackPress_ && ai.TIME_Elapsed(attackPress_, kBuffer) == 0;
+
         // With an interaction on action 22 and a hand-to-hand weapon: a quick press only
         // (m_Shoot_MaxInputTimeWhenInteraction)
         if (interaction && h2h) {
@@ -116,6 +128,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
             }
         }
     }
+
     if (!attacking) attackTime_ = -1.0f;
 
     // --- The swing or the shot ---
@@ -131,6 +144,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
             if (shot && shot->id() == (h2h ? 0x3F : 0x20) && shot->chainable()) chain = true;
         }
     }
+
     if (fire && !(p && p->zd_InDeepWater())) {
         fire = false;
         if (h2h) {
@@ -141,13 +155,15 @@ void zd_PlayerController::weaponControl(f32 dt) {
             // (0x100F2496..0x100F2510) a continuous weapon in use (0x100F3890) whose release,
             // behaviour 0x21, runs (0x1025D940, 0x100A3790 → 0x1025D6F0: its record's state 2): it's
             // killed, not to be resumed (0x10097990(1) → 0x1025DC70), and the press shoots
-            if (zd_BehaviourRecord* r = a.behaviours().first(0x21); r && (r->flags & 7u) == zd_BehaviourRecord::kRunning) {
+            if (zd_BehaviourRecord* r = a.behaviours().first(0x21);
+                r && (r->flags & 7u) == zd_BehaviourRecord::kRunning) {
                 zd_BehaviourHandle h;  // (0x10093A10's copy)
                 h.assign(r);
                 h.kill(true);
                 fire = true;
             }
         }
+
         // (The game flags' bit 6, RTS, with a one-by-one reload's wait: [I] the flags are 0)
         if (chain || fire) {
             const bool shooting = a.isRunning(0x20);
@@ -164,8 +180,10 @@ void zd_PlayerController::weaponControl(f32 dt) {
                         const f32 g = fp->recoilGaugeAtShot();
                         w->automaticPrecisionSet(g == 0.0f ? fp->recoilGaugeNow() * 0.5f : g);
                     }
+
                     w->pressHits(0, hits);
                 }
+
                 // 0x100E5C30(0): the weapon in hand's action for the attack (vt+0x118), 40 for −1,
                 // 41 with an empty clip
                 i32 action = -1;
@@ -174,6 +192,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
                     if (action == -1) action = 0x28;
                     if (inHand->clipEmpty()) action = 0x29;
                 }
+
                 const bool b2 = p && p->puppetOfKind(2) != nullptr;
                 if (h2h) {
                     auto b = std::make_unique<zd_BehaviourMeleeAttack>();  // 0x100EB890
@@ -199,11 +218,13 @@ void zd_PlayerController::weaponControl(f32 dt) {
                         a.startDirect(h, std::make_unique<zd_BehaviourRefire>());
                     }
                 }
+
                 if (!h2h) a.shotReleaseLatchClear();  // 0x100F27DE (the melee branch jumps past it)
                 attackPress_ = -1.0f;
                 pushPress_ = -1.0f;
             }
         }
+
         pushTime_ = kPushLockOut;  // +0x5C
     }
 
@@ -239,6 +260,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
         pushTime_ = pushTime_ + dt;
         if (-1.0f <= pushTime_) pushTime_ = -1.0f;
     }
+
     if (-1.0f <= pushTime_) {
         bool skip = false;
         if (in->held(action::Aim)) skip = true;  // aiming: no push
@@ -253,6 +275,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
             } else if (push_.null() && 0.0f <= pushPress_ && ai.TIME_Elapsed(pushPress_, kBuffer) != 0) {
                 pushPress_ = -1.0f;
             }
+
             fire = 0.0f <= pushPress_ && ai.TIME_Elapsed(pushPress_, kBuffer) == 0;
             if (interaction) {
                 if (!pushing) {
@@ -265,6 +288,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
                 }
             }
         }
+
         if (skip || !pushing) pushTime_ = -1.0f;
     }
 
@@ -277,6 +301,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
             Weapon_Entity* boots = a.frontKick();  // +0xE18
             if (boots) {
                 boots->armedBy(&a);  // vt+0x14C
+
                 // Its aim matrix the view's (PA vt+0x200, 0x100E4EC0); its object joins the actor's
                 core::Mat4 view = core::Mat4::identity();
                 if (a.camera()) a.camera()->object->zd_MatrixGetM44(&view);
@@ -285,6 +310,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
                 ai.OBJ_HieSetFather(boots->object, a.object);
                 // (vt+0x114: the hand-to-hand weapons' 0x1000E5E0, nothing)
             }
+
             auto b = std::make_unique<zd_BehaviourPush>();  // 0x100EB6F0
             b->init(hits);                                  // 0x10105F80
             a.startResumable(push_, std::move(b));          // 0x10253DA0
@@ -303,6 +329,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
         // aim in mode 1 (93 / 94 ReloadToAim)
         const Weapon_Entity* held = a.weaponInHand();
         const bool b = a.isRunning(0x22) && in->changed(action::Aim) && held && held->reloadOneByOne();
+
         // and only once the camera's blend is over (its +0x38, 0x100F3307; no camera: [I] none to wait for)
         const CAM_PlayableActorCamera* camera = a.camera();
         if (a.canDo(0x32, b) && !a.isRunning(0x32) && (!camera || camera->blend() == 0.0f)) {
@@ -328,8 +355,9 @@ void zd_PlayerController::weaponControl(f32 dt) {
         const HumanPuppet* pp = a.puppet();
         DRCManager* drc = DRCManager::instance();
         const AppInventory* inv = drc ? drc->inventory() : nullptr;
-        if (!(pp && pp->zd_InDeepWater()) && !(inv && inv->naked()) && zd_BehaviourScanner::keyHeld(a) &&
-            drc && drc->jammed()) {
+
+        if (!(pp && pp->zd_InDeepWater()) && !(inv && inv->naked()) && zd_BehaviourScanner::keyHeld(a) && drc &&
+            drc->jammed()) {
             // 0x100F344C..0x100F3470: the key held with the pad jammed, a running 0x47 is killed
             // (0x100EB8F0 finds its record, 0x10097990 with 1 clears its resumable flag)
             if (zd_BehaviourRecord* running = a.behaviours().first(0x47)) {
@@ -338,6 +366,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
                 h.kill(true);
             }
         }
+
         if (!(pp && pp->zd_InDeepWater()) && !(inv && inv->naked()) && zd_BehaviourScanner::keyHeld(a) &&
             !(drc && drc->jammed())) {
             if (APPAim* s = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr) {
@@ -349,6 +378,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
             }
         }
     }
+
     reloadControl(drcReload);
 }
 
@@ -359,6 +389,7 @@ void zd_PlayerController::cycleControl(bool drcPress) {
     if (!in) return;
     PlayableActor::SpoolableAction& next = a.spoolableAction(1);      // +0xB84 / +0xB88
     PlayableActor::SpoolableAction& previous = a.spoolableAction(2);  // +0xB8C / +0xB90
+
     // The presses, unless the scope (action 5) is held: action 23 (the wheel up, the d-pad's up)
     // held and changed (its binding's vt+0x1C and vt+0x20) arms the next weapon's timer with its
     // delay; else action 30 (the wheel down, the d-pad's down) the previous one's. ([I] The pad's
@@ -369,6 +400,7 @@ void zd_PlayerController::cycleControl(bool drcPress) {
         else if (in->held(action::PreviousWeapon) && in->changed(action::PreviousWeapon))
             previous.timer = previous.delay;
     }
+
     // The cycle, unless the inventory's application (the DRC manager's 12) has its +0xA4 (a GamePad
     // screen's flag: [I] clear, no screen here), out of a crouch area (vt+0x134) and with the puppet
     // (+0xBC's vt+0x94(0)) not in deep water (0x10273F60): with a timer running or the scope's
@@ -410,6 +442,7 @@ void zd_PlayerController::reloadControl(bool drcReload) {
     PlayableActor& a = actor_;
     const PlayerManager* in = a.manager();
     if (!in) return;
+
     HumanPuppet* p = a.puppet();
     u32 set = 0, clear = 0;
     if (p && p->zd_InDeepWater())
@@ -425,6 +458,7 @@ void zd_PlayerController::reloadControl(bool drcReload) {
     const bool rHeld = in->held(action::Reload);
     Inventory* inventory = a.inventory();  // +0xDB0
     const bool request = drcReload || (inventory && inventory->reloadPick());  // local_17, 0x100F1D8B
+
     if (!request && !rHeld && !a.reloadRequested()) return;
     bool force = !a.isRunning(0x20) && !a.isRunning(0x22);
     if (in->held(action::Run)) force = force && rHeld && in->pressed(action::Reload);

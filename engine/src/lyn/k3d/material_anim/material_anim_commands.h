@@ -29,14 +29,17 @@ public:
         m.command = std::move(command);
         pending_.push_back(std::move(m));
     }
+
     // The sets the scripts and the AI make every frame (4 SetFloat, 7 SetInt, and SetFloat4), as messages of their own
     // that hold the instance and the values (a std::function would allocate for each); `instance` is the target.
     void postSetFloat(std::shared_ptr<MatAnimInstance> instance, u32 level, u32 param, f32 value);
     void postSetFloat4(std::shared_ptr<MatAnimInstance> instance, u32 level, u32 param, const f32 value[4]);
     void postSetInt(std::shared_ptr<MatAnimInstance> instance, u32 level, u32 param, i32 value);
+
     // A message to a function with three words, for the generators' (the shape sprite generator's rate and switch)
     using WordsFunction = void (*)(void* context, u32 a, u32 b, u32 c);
     void postWords(const void* target, WordsFunction function, void* context, u32 a, u32 b, u32 c);
+
     // 0xB60CF0: every message, in the order they were posted
     void run();
     void forget(const void* target);
@@ -55,6 +58,7 @@ private:
         WordsFunction function = nullptr;  // Words: function(context, level, param, integer as words)
         void* context = nullptr;
     };
+
     std::vector<Message> pending_;
     std::vector<Message> spare_;  // run()'s list, emptied: its storage is the next frame's pending_
 };

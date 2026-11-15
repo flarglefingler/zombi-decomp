@@ -65,6 +65,7 @@ void NodeMix::weightTotals() {
         if (children[i]->totalPlayTime() < 0.0f) w = 0;
         timedWeight_ = timedWeight_ + w;
     }
+
     flags &= ~kWeightsDirty;
 }
 
@@ -88,6 +89,7 @@ f32 NodeMix::totalPlayTime() {
             flags &= ~kTotalDirty;
             return cachedTotal;
         }
+
         if (mode == 0) {
             cachedTotal = 0;
             for (size_t i = 0; i < children.size() && i < weights.size(); i++) {
@@ -99,6 +101,7 @@ f32 NodeMix::totalPlayTime() {
             cachedTotal = -1.0f;
         }
     }
+
     flags &= ~kTotalDirty;
     return cachedTotal;
 }
@@ -133,6 +136,7 @@ f32 NodeMix::goForward(f32 dt, u32 goFlags) {
         warnMode(mode);
         return 0.0f;
     }
+
     // Other modes: every weighted child by dt
     f32 left = 0.0f;
     for (size_t i = 0; i < children.size() && i < weights.size(); i++)
@@ -142,6 +146,7 @@ f32 NodeMix::goForward(f32 dt, u32 goFlags) {
         }
     magicBoxCombine();
     ratio = -1.0f;
+
     return left;
 }
 
@@ -157,6 +162,7 @@ f32 NodeMix::goForwardInStep(f32 dt, u32 goFlags) {
         const f32 l = c->goForwardRatio(dRatio, goFlags);
         left = 0.0f <= left - l ? left : l;
     }
+
     magicBoxCombine();
     ratio = wrap(ratio + dRatio);
     return totalPlayTime() * left;
@@ -174,6 +180,7 @@ f32 NodeMix::goForwardRatio(f32 dRatio, u32 goFlags) {
         }
     magicBoxCombine();
     ratio = wrap(ratio + dRatio);
+
     return left;
 }
 
@@ -192,6 +199,7 @@ u16 NodeMix::generateEdgeTree() {
     std::vector<u32> live;
     for (u32 i = 0; i < weights.size(); i++)
         if (0.0f < weights[i]) live.push_back(i);
+
     return generate(0, u32(live.size()), live, 1.0f);
 }
 
@@ -213,6 +221,7 @@ u16 NodeMix::generate(u32 first, u32 count, const std::vector<u32>& live, f32 sh
     if (r == 0) return 0;
     tree->branches[b].left = l;
     tree->branches[b].right = r;
+
     return u16(b | edge::kBranch);
 }
 

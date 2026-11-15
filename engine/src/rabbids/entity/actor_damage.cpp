@@ -42,7 +42,8 @@ void Actor::activated() {
 void Actor::deactivated() {
     // vt+0xBC (0x10255420): its record taken out (0x10010840)
     if (!puppet_) return;
-    if (zd_MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerRemove(m, this, &callbackPaf);
+    if (zd_MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0))
+        zd_PafListenerRemove(m, this, &callbackPaf);
 }
 
 void Actor::puppetChanged(Puppet* old) {
@@ -70,6 +71,7 @@ void Actor::pafQueue(const zd_Paf& in) {
         p.dir = {p.dir.x * p.damage, p.dir.y * p.damage, p.dir.z * p.damage};
         p.pos = {p.pos.x * p.damage, p.pos.y * p.damage, p.pos.z * p.damage};
     }
+
     // The last of the queue with the same type takes it in
     zd_Paf* same = nullptr;
     for (zd_Paf& q : pafs_)
@@ -80,8 +82,10 @@ void Actor::pafQueue(const zd_Paf& in) {
         same->damage = same->damage + p.damage;
         same->impulse = same->impulse + p.impulse;
         if (!p.parts.empty()) same->parts.push_back(p.parts.front());
+
         return;
     }
+
     pafs_.push_back(std::move(p));
 }
 
@@ -94,6 +98,7 @@ void Actor::pafsDispatch() {
     std::sort(pafs_.begin(), pafs_.end(), [](const zd_Paf& a, const zd_Paf& b) { return a.damage < b.damage; });
     const std::vector<zd_Paf> queue = std::move(pafs_);
     pafs_.clear();
+
     for (zd_Paf p : queue) {
         pafFrame_ = true;
         if (pafMax_ - p.damage < 0.0f) pafMax_ = p.damage;
@@ -111,12 +116,15 @@ void Actor::pafsDispatch() {
             const core::Vec3 s = object->zd_SightGet();
             p.dir = {-s.x, -s.y, -s.z};
         }
+
         if (0.0f < p.damage) {
             const f32 k = 1.0f / p.damage;
             p.pos = {p.pos.x * k, p.pos.y * k, p.pos.z * k};
         }
+
         pafReceive(p);  // vt+0x160
     }
+
     // 0x10253210: +0x308 records a nonempty batch; vt+0x168 receives +0x30C's maximum.
     if (pafFrame_) zd_PafBatchEnd(pafMax_);
 }
@@ -129,6 +137,7 @@ void Actor::actorUpdate(f32 dt) {
         if (burn_.ended()) burn_.release();
         groundMaterialUpdate(dt);  // 0x10255B50 ([I] the electrified handle +0x318 remains unmirrored)
         pafsDispatch();
+
         // The death: dead (vt+0x114) with a behaviour 2 whose channels the mask has, not running
         // yet and allowed (0x1025DA60 forced): the time dead (+0x2F4) 0, started directly
         // (0x1019AF50), then vt+0x1C4 (nothing for the player); once it runs, the time dead
@@ -144,6 +153,7 @@ void Actor::actorUpdate(f32 dt) {
                 }
             } else {
                 if (deathCounting()) timeDead_ = dt + timeDead_;
+
                 // 0x102538DC..10253942: only after death, no revival, released and
                 // allowed by the behaviour table. Behaviour 3 is resumable.
                 // vt+0x178 is false for Actor and BunnyActor (0x1000B910).
@@ -155,7 +165,9 @@ void Actor::actorUpdate(f32 dt) {
             }
         }
     }
+
     fallUpdate(dt);
+
     // (0x10255AC0, the effects' timers: not mirrored.) The combo's timers
     if (0.0f < comboTime_) {
         comboTime_ = comboTime_ - dt;
@@ -165,6 +177,7 @@ void Actor::actorUpdate(f32 dt) {
             comboLevel_ = 0;
         }
     }
+
     if (0.0f < noAnimTime_) {
         f32 t = noAnimTime_ - dt;
         if (t < 0.0f) t = 0.0f;
@@ -182,6 +195,7 @@ std::unique_ptr<T> hitMake(const zd_BehaviourTable& table, i32 id) {
         b.release();
         return std::unique_ptr<T>(t);
     }
+
     return std::make_unique<T>();
 }
 }  // namespace
@@ -190,6 +204,7 @@ void Actor::pafDispatch(const zd_Paf& paf) {
     // 0x10255510
     const u32 t = paf.type;
     std::unique_ptr<zd_Behaviour> b;
+
     if (t & 0x1000) {
         // An explosion: behaviour 0xF, the table's (when its factory is set) or the same class
         // made in its place (0x98 bytes, 0x1025FD60 under vtable 0x103244AC), with the paf
@@ -217,14 +232,18 @@ void Actor::pafDispatch(const zd_Paf& paf) {
                     const i32 category = g->weaponCategory(paf.weaponType);
                     if (category != -1) gp->weaponXpAdd(u32(category), 1);
                 }
+
                 gp->kills++;
                 if (AchievementManager* manager = AchievementManager::instance()) {
                     manager->killsCheck(gp->kills);  // 0x102B13D0
-                    if (paf.weaponType == 4) manager->award(5);
-                    else if (paf.weaponType == 0x52) manager->award(4);
+                    if (paf.weaponType == 4)
+                        manager->award(5);
+                    else if (paf.weaponType == 0x52)
+                        manager->award(4);
                 }
             }
         }
+
         deathCallbacksRun();  // 0x10095F80 -> vt+0x1B0, even without a death behaviour
         if (EntityManager* m = EntityManager::instance()) m->destroyAdd(this);
     } else if (t & 0x100) {
@@ -242,10 +261,12 @@ void Actor::pafDispatch(const zd_Paf& paf) {
     } else if (t & 0x10000) {
         b = hitBehaviour(paf);
     }
+
     if (b) {
         zd_BehaviourHandle h;
         startDirect(h, std::move(b));  // 0x10253F60
     }
+
     if (t & 0x200) burnStart(paf, false); // 0x10255510, vt+0x118
 }
 
@@ -262,15 +283,18 @@ std::unique_ptr<zd_Behaviour> Actor::hitBehaviour(const zd_Paf& paf) {
             b->initDown(paf);
             return b;
         }
+
         auto b = hitMake<zd_BehaviourHitReaction>(*table_, 7);
         b->initHit(paf, true);
         return b;
     }
+
     if (!p->ragdollAllowed()) {
         auto b = hitMake<zd_BehaviourHitReactionDown>(*table_, 8);
         b->initDown(paf);
         return b;
     }
+
     auto b = hitMake<zd_BehaviourHitReactionRagdoll>(*table_, 9);
     b->initRagdoll(paf, true);
     return b;
@@ -297,6 +321,7 @@ i32 Actor::explosionLimbs(f32 damage) const {
     if (!(0.0001f < t)) return 0;
     f32 n = damage / t;
     n = 0.0f < n ? n + 0.5f : n - 0.5f;
+
     return i32(n);  // (cvttss2si, then the float's fistp under truncation)
 }
 
@@ -316,6 +341,7 @@ i32 Actor::comboGrade(f32 damage, bool fatal, bool& down, bool& animate) {
     animate = animate && (down || noAnimTime_ == 0.0f);
     const i32 cur = comboLevel_;
     i32 r = level;
+
     if (cur < level) {
         comboCount_ = 1;
         comboLevel_ = level;
@@ -341,6 +367,7 @@ i32 Actor::comboGrade(f32 damage, bool fatal, bool& down, bool& animate) {
             comboCount_ = 0;
         }
     }
+
     // The timers by the level now held
     switch (comboLevel_) {
         case 1:
@@ -354,6 +381,7 @@ i32 Actor::comboGrade(f32 damage, bool fatal, bool& down, bool& animate) {
             noAnimTime_ = 0.0f;
             break;
     }
+
     return r;
 }
 

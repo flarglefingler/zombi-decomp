@@ -32,8 +32,10 @@ EdgeNode* buildEdges(Arena& arena, u32 scale, const FillPaths& fill);
 class SegmentSink {
 public:
     SegmentSink(Arena& arena, u8 level) : arena_(arena), level_(level) {}
+
     // 0xADD5D0
     void add(const Segment& s);
+
     // the list the segments made, oldest first (0xB51E90)
     EdgeNode* finish();
 

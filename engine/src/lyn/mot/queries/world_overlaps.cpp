@@ -23,8 +23,8 @@ namespace {
 // [I, T201] Contact-report flag 8 and the pairs' tests of the mesh with a capsule or a hull (no
 // query has either shape) are not implemented. The explosion caller uses flags 0; its result
 // consumes bodies, not contact points.
-QueryResult overlapShape(const std::vector<Body*>& candidates, const Shape& shape, const Transform& frame,
-                         u32 maxHits, const QueryFilter& filter) {
+QueryResult overlapShape(const std::vector<Body*>& candidates, const Shape& shape, const Transform& frame, u32 maxHits,
+                         const QueryFilter& filter) {
     QueryRecord q;
     q.flags = filter.flags;
     q.any = filter.any;
@@ -33,6 +33,7 @@ QueryResult overlapShape(const std::vector<Body*>& candidates, const Shape& shap
     q.materialAll = filter.materialAll;
     const Aabb box = shape.aabb(frame);
     QueryResult result;
+
     // [I] The broadphase tree's discovery order remains T52. Use the existing
     // proxy order, as casts do; a full overlap list can therefore select different bodies.
     for (Body* body : candidates) {
@@ -43,8 +44,13 @@ QueryResult overlapShape(const std::vector<Body*>& candidates, const Shape& shap
         for (u32 i = 0; i < entries.size(); ++i) {
             const ShapeEntry& entry = entries[i];
             if (!entry.shape || !entryPasses(q, entry)) continue;
-            CollisionPair pair{Frame::from(frame), Frame::from(entry.transformIn(body->transform())),
-                               &shape, entry.shape.get(), false, false};
+            CollisionPair pair{Frame::from(frame),
+                               Frame::from(entry.transformIn(body->transform())),
+                               &shape,
+                               entry.shape.get(),
+                               false,
+                               false};
+
             // The pair's vt+8 (0x8DEAF0): sphere/box vtable 0xCB313C, sphere/capsule 0xCB3150, box/mesh
             // 0xCB327C, sphere/mesh 0xCB30D8; the query's material masks go to the mesh's. The zones' mesh
             // tests (vt+4) remain T60; no AABB substitute is used.
@@ -60,14 +66,14 @@ QueryResult overlapShape(const std::vector<Body*>& candidates, const Shape& shap
             if (result.hits.size() == maxHits) return result;
         }
     }
+
     return result;
 }
 
 }  // namespace
 
 // 0x880EA0 / 0x880650 -> 0x8D66F0 -> 0x8D5640 -> 0x8DEAF0, the sphere at `centre`
-QueryResult overlapSphereWorld(const World& world, Vec3 centre, f32 radius, u32 maxHits,
-                               const QueryFilter& filter) {
+QueryResult overlapSphereWorld(const World& world, Vec3 centre, f32 radius, u32 maxHits, const QueryFilter& filter) {
     ShapeSphere sphere(radius);
     Transform frame;
     frame.t = centre;

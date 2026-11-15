@@ -35,6 +35,7 @@ void zd_SkipButtonShow(bool on) {
         const char* argv[3] = {on ? "1" : "0", on ? "4" : "10", text.c_str()};
         g_FIRe_FIRe_Interface->zd_EventCall(9, "DisplaySkipButtonEvent", 3, argv);
     }
+
     zd_FlowEvent e{zd_FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "loading: the skip button %s", on ? "shown" : "hidden");
     zd_FlowLogAdd(e);
@@ -45,8 +46,10 @@ bool zd_PadsJustPressed(u32 mask) {
     // test (+0xA4) with the mask
     if (!g_io_Interface) return false;
     for (i32 pad = 0; pad < 4; pad++)
-        if (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) && g_io_Interface->zd_PadJustPressed(pad, mask))
+        if (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&
+            g_io_Interface->zd_PadJustPressed(pad, mask))
             return true;
+
     return false;
 }
 
@@ -72,6 +75,7 @@ void zd_GameFlow::levelChange(u32 state, i32 mapId, i32 mode, bool postIt) {
         post(9);
     else
         dispatch(9);
+
     // 0x10298CC0: the dialogues ended, their subtitles, voice and cinematic line
     if (DialogManager* dialogs = DialogManager::instance()) dialogs->cineEnd();
 }
@@ -86,6 +90,7 @@ bool zd_GameFlow::loadingCineGuard() const {
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* p = pm ? pm->player(0) : nullptr;
     if (!p) return true;
+
     return p->actor && p->actor->alive();
 }
 
@@ -96,6 +101,7 @@ void zd_GameFlow::loadingCineAction() {
     const GameManager* gm = GameManager::instance();
     const std::vector<u32>& list = gm->ellipseList();
     const size_t index = list.size() > 1 ? size_t(i32(g_zd_Random.step()) % i32(list.size() - 1)) : 0;
+
     cine_ = {};
     cine_.object = list[index] ? g_ai_EngineInterface->zd_LevelObjectGet(list[index]) : nullptr;
     cine_.instance = cine_.object ? instanceOf<ActivatorEvent>(cine_.object) : nullptr;
@@ -112,6 +118,7 @@ bool zd_GameFlow::frontEndCineGuard() const {
     if (mainMenu_.developerList()) return false;
     if (mainMenu_.newGame()) return true;
     const Universe* u = Universe::instance();
+
     return !(u && u->saves().newCharacter());
 }
 
@@ -134,6 +141,7 @@ void zd_GameFlow::loadingCineEnter() {
         views->flags |= 1;
         views->layout();
     }
+
     firePlayersSet(0x240);
 }
 
@@ -144,6 +152,7 @@ void zd_GameFlow::loadingCineExit() {
         views->flags &= ~1u;
         views->layout();
     }
+
     if (skipShown_) {
         skipShown_ = false;
         zd_SkipButtonShow(false);
@@ -159,9 +168,11 @@ void zd_GameFlow::loadingCineUpdate() {
             skipShown_ = true;
             zd_SkipButtonShow(true);
         }
+
         if (skipPressed()) {
             skipShown_ = false;
             zd_SkipButtonShow(false);
+
             // [I] The PC's player-manager skip path (0x10289910 -> 0x10289730)
             // dispatches event 6 to the activator; the flow's own
             // 0x1019D710 only posts 0x19. Our loading cinematic is not in
@@ -170,6 +181,7 @@ void zd_GameFlow::loadingCineUpdate() {
             done = true;
         }
     }
+
     if ((cine_.instance && cine_.instance->over()) || done) post(0x19);
 }
 

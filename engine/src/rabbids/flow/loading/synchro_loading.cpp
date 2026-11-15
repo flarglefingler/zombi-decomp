@@ -10,8 +10,7 @@
 namespace rabbids {
 
 SynchroLoading::SynchroLoading(const reflx::View& values)
-    : trigger_(values.structField("m_TriggerTest")),
-      targetMapId_(zd_EnumValue(values, "m_TargetMapId")),
+    : trigger_(values.structField("m_TriggerTest")), targetMapId_(zd_EnumValue(values, "m_TargetMapId")),
       targetMap_(values.structField("m_TargetMapByMission")),
       noEllipseCine_(values.boolField("m_NoEllipseCine").value_or(false)) {}
 
@@ -34,18 +33,22 @@ void SynchroLoading::zd_Update(f32 dt) {
             timer_ = timer_ + dt;
             return;
         }
+
         if (picked_ == 0) {
             load();
             return;
         }
+
         Universe* u = Universe::instance();
         const LoadingManager* lm = u ? &u->loading() : nullptr;
         if (lm && !lm->isWantedLoad(picked_) && !lm->isLoaded(picked_)) {  // 0x101B2500, 0x101B24D0
             picked_ = 0;
             g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
         }
+
         return;
     }
+
     if (picked_ == 0 && trigger_.hasMethod() && trigger_.run() != 0) {
         timer_ = 0.0f;
         if (MissionManager* mm = MissionManager::instance()) mm->recapReset(0);  // 0x102E8FC0(0)
@@ -60,6 +63,7 @@ void SynchroLoading::load() {
         g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
         return;
     }
+
     Universe* u = Universe::instance();
     if (!u) return;
     if (!u->gameFlow().lifeEnded()) u->saves().snapshot();  // GF+0x14, 0x101C0020

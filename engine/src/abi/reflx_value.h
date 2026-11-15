@@ -24,6 +24,7 @@ struct Node {
 
     bool isStruct() const { return type == 0x20 && !(flags & 0x10); }
     bool isArray() const { return (flags & 0x10) != 0; }
+
     // A base class: a struct that isn't a field (the class's own node nests its bases first).
     bool isBaseClass() const { return isStruct() && !(flags & 0x04); }
 };

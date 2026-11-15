@@ -35,6 +35,7 @@ Extended scale10At(i32 n, f64 v, Precision p) {
         base = Extended::mul(base, base, p);
         if (k == 0) break;
     }
+
     return value;
 }
 
@@ -48,6 +49,7 @@ std::string intToString(i32 v) {
         s.insert(s.begin(), char('0' + m % 10));
         m /= 10;
     }
+
     return neg ? "-" + s : s;
 }
 
@@ -55,9 +57,13 @@ bool isDigit(char c) { return c >= '0' && c <= '9'; }
 
 int digitValue(char c, u32 radix) {
     int d = -1;
-    if (c >= '0' && c <= '9') d = c - '0';
-    else if (c >= 'a' && c <= 'z') d = c - 'a' + 10;
-    else if (c >= 'A' && c <= 'Z') d = c - 'A' + 10;
+    if (c >= '0' && c <= '9')
+        d = c - '0';
+    else if (c >= 'a' && c <= 'z')
+        d = c - 'a' + 10;
+    else if (c >= 'A' && c <= 'Z')
+        d = c - 'A' + 10;
+
     return d >= 0 && u32(d) < radix ? d : -1;
 }
 
@@ -77,6 +83,7 @@ bool parseIntRadix(const char* p, u32 radix, i32& out) {
         if (d < 0) return false;
         v = v * radix + u32(d);
     }
+
     out = i32(neg ? 0u - v : v);
     return true;
 }
@@ -90,6 +97,7 @@ u32 guessRadix(const std::string& s) {
             if (s[j] < '0' || s[j] > '7') return 10;
         return 8;
     }
+
     return 10;
 }
 
@@ -115,6 +123,7 @@ static bool parseDecimalNow(const char* p, bool strict, f64& out) {
         exponent++;
         anyDigit = true;
     }
+
     if (*q == '.') {
         q++;
         while (isDigit(*q)) {
@@ -122,18 +131,22 @@ static bool parseDecimalNow(const char* p, bool strict, f64& out) {
             anyDigit = true;
         }
     }
+
     if (*q == 'e' || *q == 'E') {
         q++;
         bool expNegative = false;
-        if (*q == '+') q++;
+        if (*q == '+')
+            q++;
         else if (*q == '-') {
             expNegative = true;
             q++;
         }
+
         u32 e = 0;
         while (isDigit(*q)) e = e * 10 + u32(*q++ - '0');
         exponent += expNegative ? i32(0u - e) : i32(e);
     }
+
     if ((*q != '\0' && strict) || !anyDigit) return false;
 
     f64 sum = 0.0;
@@ -142,10 +155,12 @@ static bool parseDecimalNow(const char* p, bool strict, f64& out) {
             if (*p == '.') continue;
             break;
         }
+
         const int d = *p - '0';
         if (d != 0) sum = Extended::add(scale10(exponent, f64(d)), Extended::fromDouble(sum), prec).toDouble();
         exponent--;
     }
+
     out = negative ? -sum : sum;
     return true;
 }
@@ -162,12 +177,14 @@ bool parseDecimal(const char* text, bool strict, f64& out) {
             parseDecimalNow(text, strict, other);
             if (std::memcmp(&other, &out, 8) != 0) c.differFromDouble[i]++;
         }
+
         {
             const x87::PrecisionScope scope(Precision::Extended);
             parseDecimalNow(text, strict, other);
             if (std::memcmp(&other, &out, 8) != 0) c.differFromExtended[i]++;
         }
     }
+
     return true;
 }
 
@@ -189,10 +206,12 @@ std::string formatNumber(f64 n) {
     char buf[300] = {};
     int ebx = 0;  // the write position
     f64 magnitude = n;
+
     if (n < 0) {
         buf[ebx++] = '-';
         magnitude = -n;
     }
+
     const int numberStart = ebx;
 
     // the decimal exponent: floor(log2) x log10(2), rounded half away from zero
@@ -211,6 +230,7 @@ std::string formatNumber(f64 n) {
         edi--;
         r = scale10(-edi, magnitude);
     }
+
     if (x87::ftol(r) >= 10) {
         edi++;
         r = scale10(-edi, magnitude);
@@ -244,6 +264,7 @@ std::string formatNumber(f64 n) {
             const i32 d = x87::ftol(r);
             r = Extended::mul(Extended::sub(r, Extended::fromInt(d), prec), ten(), prec);
         }
+
         dotAt = ebx;
         buf[ebx++] = '.';
         for (int i = 0; i < 14; i++) buf[ebx++] = digit();
@@ -259,6 +280,7 @@ std::string formatNumber(f64 n) {
             r = Extended::mul(Extended::sub(r, Extended::fromInt(d), prec), ten(), prec);
             if (d != 0) buf[ebx++] = char(d + '0');
         }
+
         i32 integerDigits = 0;
         if (edi > 0) {
             integerDigits = edi;
@@ -267,11 +289,14 @@ std::string formatNumber(f64 n) {
                 edi--;
             } while (edi > 0);
         }
+
         buf[ebx++] = '.';
         if (integerDigits < 14) {
             for (int i = 14 - integerDigits; i > 0; i--) {
-                if (r.isZero()) buf[ebx++] = '0';
-                else buf[ebx++] = digit();
+                if (r.isZero())
+                    buf[ebx++] = '0';
+                else
+                    buf[ebx++] = digit();
             }
         }
     }
@@ -292,6 +317,7 @@ std::string formatNumber(f64 n) {
         ebx--;
         while (buf[ebx - 1] == '0') ebx--;
     }
+
     if (buf[ebx - 1] == '.') ebx--;
 
     if (edi != 0) {
@@ -307,21 +333,25 @@ std::string formatNumber(f64 n) {
                 do last--;
                 while (buf[last] == '0' && last > first);
             }
+
             if (first == last) {
                 edi += ebx - first - 1;
                 ebx = last + 1;
             }
         }
+
         buf[ebx++] = 'e';
         if (edi > 0) buf[ebx++] = '+';
         for (char c : intToString(edi)) buf[ebx++] = c;
     }
+
     buf[ebx] = '\0';
 
     // a leading "0" not followed by the point goes
     if (buf[esi] == '0' && buf[dotAt] != '.') {
         for (int i = esi; buf[i]; i++) buf[i] = buf[i + 1];
     }
+
     return buf;
 }
 }  // namespace
@@ -336,11 +366,13 @@ std::string numberToString(f64 n) {
             const x87::PrecisionScope scope(Precision::Double);
             if (formatNumber(n) != text) c.differFromDouble[i]++;
         }
+
         {
             const x87::PrecisionScope scope(Precision::Extended);
             if (formatNumber(n) != text) c.differFromExtended[i]++;
         }
     }
+
     return text;
 }
 
@@ -352,6 +384,7 @@ f64 stringToNumber(const std::string& s) {
         i32 v = 0;
         return parseIntRadix(radix == 16 ? s.c_str() + 2 : s.c_str(), radix, v) ? f64(v) : NAN;
     }
+
     f64 out = 0;
     return parseDecimal(s.c_str(), true, out) ? out : NAN;
 }
@@ -374,6 +407,7 @@ f64 parseIntString(const std::string& str, i32 radixArg, bool radixGiven) {
     const char* p = str.c_str();
     const bool hex = p[0] == '0' && (p[1] == 'x' || p[1] == 'X');
     i32 radix;
+
     if (radixGiven) {
         radix = radixArg;
         if (hex) p += 2;
@@ -383,6 +417,7 @@ f64 parseIntString(const std::string& str, i32 radixArg, bool radixGiven) {
     } else {
         radix = guessRadix(str) == 8 ? 8 : 10;
     }
+
     if (radix < 2 || radix > 36) return NAN;
     while (isSpace(*p)) p++;
     bool negative = false;
@@ -390,6 +425,7 @@ f64 parseIntString(const std::string& str, i32 radixArg, bool radixGiven) {
     const Precision prec = x87::precision();
     bool any = false;
     f64 result = 0;
+
     for (; *p; p++) {
         const int d = digitValue(*p, u32(radix));
         if (d < 0) break;
@@ -397,6 +433,7 @@ f64 parseIntString(const std::string& str, i32 radixArg, bool radixGiven) {
         result = Extended::add(scaled, Extended::fromInt(d), prec).toDouble();
         any = true;
     }
+
     if (!any) return NAN;
     return negative ? -result : result;
 }

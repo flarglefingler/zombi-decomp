@@ -38,6 +38,7 @@ i32 addLinearImpulse(ai::Model*, const reflx::zd_MethodParams* p) {
     bool useObjectPivot = false;
     core::Vec3 offset, impulsion;
     i32 shape = 0;
+
     if (const auto stock = methodStock(p); !stock.empty()) {
         object = stockObject(stock, kStockObject);
         useObjectPivot = stockWord(stock, kStockPivot) != 0;
@@ -54,11 +55,13 @@ i32 addLinearImpulse(ai::Model*, const reflx::zd_MethodParams* p) {
         offset = v->vec3Field("m_offset").value_or(core::Vec3{});
         impulsion = v->vec3Field("m_impulsion").value_or(core::Vec3{});
     }
+
     if (!object || !g_physics_Interface) return 0;
 
     zd_MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotionModifier, 0);
     if (!motion) return 0;
     physics::zd_Entity* entity = g_physics_Interface->zd_EntityGet(motion);
+
     // [I] The DLL indexes the entity's bodies without a check; a missing entity or shape is skipped here
     if (!entity || shape < 0 || u32(shape) >= entity->zd_BodyCountGet()) return 0;
     physics::zd_Body* body = entity->zd_BodyGet(u32(shape));
@@ -70,12 +73,14 @@ i32 addLinearImpulse(ai::Model*, const reflx::zd_MethodParams* p) {
     } else {
         body->zd_WorldCenterOfMassGet(&point);
     }
+
     point = point + offset;
 
     core::Mat4 frame;
     object->zd_MatrixGetM44(&frame);
     const core::Vec3 impulse = vecInFrame(frame, impulsion);  // 0x100247F0
     body->zd_ImpulseApplyAt(&impulse, &point, true, true, true);
+
     return 1;
 }
 

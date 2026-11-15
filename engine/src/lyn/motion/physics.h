@@ -46,6 +46,7 @@ public:
     // the frame counter (+0x14) and the physics time (+0x18). (The asynchronous queries, iface
     // vt+0xFC(1), run after it: the caller's.)
     void update(f32 frameDt);
+
     // 0x645620: the frame's dt (TIME's, DAT_00D93A64) unless +0x1C (1/15) is positive and below it
     f32 stepDt(f32 frameDt) const;
 
@@ -59,6 +60,7 @@ public:
     // none (the tools without them)
     physics::Interface* queries = nullptr;
     snd::SlibAi* sound = nullptr;
+
     // DAT_00D32700: the RagdollMaxCount option (0x5FEA10: 5 by default; `RagdollMaxCount:N`, a bare
     // `RagdollMaxCount` 0), which physics::Interface vt+0x10C answers (0x645530)
     u32 ragdollMaxCount = 5;

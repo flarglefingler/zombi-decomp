@@ -61,6 +61,7 @@ void HumanPuppetThird::fxItemStart(i32 i) {
         zd_OBJRef* ref = effectSpawn(s.obj, s.bone, nullptr, s.autokill);
         if (!s.autokill) item.spawned.push_back(ref);
     }
+
     item.running = true;
 }
 

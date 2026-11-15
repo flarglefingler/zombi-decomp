@@ -32,6 +32,7 @@ bool edgeRay(Vec3 edge, Vec3 start, Vec3 dir, f32& s, f32& dist) {
     if (-1e-5f > s || s > 1.00001f) return false;
     const Vec3 p{edge.x * s + start.x, edge.y * s + start.y, edge.z * s + start.z};
     dist = ((p.x - o.x) * dir.x + (p.y - o.y) * dir.y) + (p.z - o.z) * dir.z;
+
     return true;
 }
 
@@ -39,17 +40,19 @@ bool edgeRay(Vec3 edge, Vec3 start, Vec3 dir, f32& s, f32& dist) {
 // origin, the walk direction is whichever of dirA / dirB lies more in the plane, pushed into it
 // along the other; returns the edge it leaves through (info 0 AB, 1 AC, 2 BC) with pA / pB set to
 // that edge's ends and t the position along it. The edge the walk came in through isn't tested.
-bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3& pB, Vec3& pC, u16 enter0,
-          u16 enter1, f32& t, u32& info, u8 iter) {
+bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3& pB, Vec3& pC, u16 enter0, u16 enter1,
+          f32& t, u32& info, u8 iter) {
     info = 0;
     const Vec3 a = pA, b = pB, c = pC;
     const Vec3 ab = b - a, ac = c - a;
     Vec3 n = mth::cross(ab, ac);
     const Vec3 e = mth::normalized(ab);
+
     n = mth::normalized(n);
     const f32 kB = mth::dot(n, dirB);
     const f32 kA = mth::dot(n, dirA);
     Vec3 inPlane, across;
+
     if (std::fabs(kA) <= std::fabs(kB)) {
         inPlane = dirA;
         across = dirB;
@@ -57,15 +60,18 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
         inPlane = dirB;
         across = dirA;
     }
+
     const Vec3 f = mth::cross(n, e);
     mth::TrMatrix frame;  // rows e, f, n at the current point (0x490CB0, 0x4B5EF0)
     const Vec3 rows[3] = {e, f, n};
+
     for (int i = 0; i < 3; i++) {
         frame.r[4 * i] = rows[i].x;
         frame.r[4 * i + 1] = rows[i].y;
         frame.r[4 * i + 2] = rows[i].z;
         frame.r[4 * i + 3] = 0;
     }
+
     for (int i = 0; i < 16; i++) frame.m[i] = frame.r[i];
     frame.t = cur;
     frame.flags = 0;
@@ -77,17 +83,21 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
     const Vec3 d1 = mth::mulVector(toFrame, across);
     const f32 k = mth::dot(n, across);
     Vec3 dir;
+
     if (0.001 <= f64(std::fabs(k))) {  // compared in double
         const Vec3 diff = la - d0;
         const f32 s = diff.z / d1.z;
         const Vec3 pushed{d1.x * s + d0.x, d1.y * s + d0.y, d1.z * s + d0.z};
+
         dir = mth::normalized(pushed);
     } else {
         dir = mth::normalized(d1);
     }
+
     const Vec3 lab = lb - la, lac = lc - la, lbc = lc - lb;
     f32 tAB = kNone, tAC = kNone, tBC = kNone;
     f32 sAB = 0, sAC = 0, sBC = 0;
+
     if (!((enter0 == ia && enter1 == ib) || (enter0 == ib && enter1 == ia))) edgeRay(lab, la, dir, sAB, tAB);
     if (!((enter0 == ia && enter1 == ic) || (enter0 == ic && enter1 == ia))) edgeRay(lac, la, dir, sAC, tAC);
     if (!((enter0 == ic && enter1 == ib) || (enter0 == ib && enter1 == ic))) edgeRay(lbc, lb, dir, sBC, tBC);
@@ -96,6 +106,7 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
         t = 0;
         return false;
     };
+
     if (tAB == kNone && tAC == kNone && tBC == kNone) return fail();
     bool flip = false;
     if (tAB < 0 && tAC < 0 && tBC < 0) {
@@ -104,6 +115,7 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
         if (tBC != kNone) tBC = tBC * -1.0f;
         flip = true;
     }
+
     const bool inverse = flip && iter == 0;
     if (0 <= tAB) {
         bool next = false;
@@ -113,6 +125,7 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
             return true;
         }
     }
+
     if (0 <= tAC) {
         bool next = false;
         if (0 < tAB && !(inverse ? tAC < tAB : tAB < tAC)) next = true;
@@ -123,6 +136,7 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
             return true;
         }
     }
+
     if (tBC < 0) return fail();
     if (0 < tAB && !(inverse ? tBC < tAB : tAB < tBC)) return fail();
     if (0 < tAC && !(inverse ? tBC < tAC : tAC < tBC)) return fail();
@@ -130,6 +144,7 @@ bool step(Vec3 cur, Vec3 dirA, Vec3 dirB, u16 ia, u16 ib, u16 ic, Vec3& pA, Vec3
     pA = pB;
     pB = pC;
     t = sBC;
+
     return true;
 }
 
@@ -143,6 +158,7 @@ u32 crossEdge(u32& element, u32& triangle, u32 edge, const mth::TrMatrix& matrix
     const auto& tri = g.elements[element].triangles[triangle];
     const Vec3 nCur = faceNormal(g, element, triangle);
     u32 a, b;
+
     if (edge == 0) {
         a = tri[0];
         b = tri[1];
@@ -155,6 +171,7 @@ u32 crossEdge(u32& element, u32& triangle, u32 edge, const mth::TrMatrix& matrix
     } else {
         return 0;
     }
+
     const Geometry::Adjacent& adj = g.adjacency()[element][triangle];
     bool stop = false;
     for (int k = 0; k < 3; k++) {
@@ -164,6 +181,7 @@ u32 crossEdge(u32& element, u32& triangle, u32 edge, const mth::TrMatrix& matrix
         const auto& other = g.elements[nElem].triangles[nTri];
         const bool hasA = other[0] == a || other[1] == a || other[2] == a;
         const bool hasB = other[0] == b || other[1] == b || other[2] == b;
+
         if (!(hasA && hasB)) continue;
         if (p.elementValue && nElem != element) {
             element = 0xFFFFFFFF;
@@ -173,6 +191,7 @@ u32 crossEdge(u32& element, u32& triangle, u32 edge, const mth::TrMatrix& matrix
             if (!p.elementFlag) return 0;
             stop = true;
         }
+
         const Vec3 nNext = faceNormal(g, nElem, nTri);
         const f32 crease = (nCur.x * nNext.x + nCur.y * nNext.y) + nCur.z * nNext.z;
         if (crease < p.creaseCos) {
@@ -181,6 +200,7 @@ u32 crossEdge(u32& element, u32& triangle, u32 edge, const mth::TrMatrix& matrix
             if (!p.creaseFlag) return 0;
             stop = true;
         }
+
         const f32 z = upness(mth::mulVector(matrix, nNext));
         const bool floor = p.floorCos < z || z < p.ceilingCos;
         if (p.floorValue && floor) {
@@ -189,23 +209,28 @@ u32 crossEdge(u32& element, u32& triangle, u32 edge, const mth::TrMatrix& matrix
             if (!p.floorFlag) return 0;
             stop = true;
         }
+
         if (p.wallValue && !floor) {
             prevElement = nElem;
             prevTriangle = nTri;
             if (!p.wallFlag) return 0;
             stop = true;
         }
+
         if (!stop) {
             element = nElem;
             triangle = nTri;
             next = &other;
         }
+
         return 1;
     }
+
     element = 0xFFFFFFFF;
     triangle = 0xFFFFFFFF;
     prevElement = 0xFFFFFFFF;
     prevTriangle = 0xFFFFFFFF;
+
     return 0;
 }
 
@@ -218,10 +243,12 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
     const std::array<u16, 3>* lastTri = nullptr;
     bool done = false;
     u32 ret = 1;
+
     if (p.floorValue || p.wallValue) {
         const Vec3 n = mth::mulVector(matrix, faceNormal(g, element, triangle));
         const f32 z = upness(n);
         const bool floor = p.floorCos < z || z < p.ceilingCos;
+
         if ((floor && p.floorValue) || (!floor && p.wallValue)) {
             out.point = cur;
             out.element = element;
@@ -231,6 +258,7 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
             done = true;
         }
     }
+
     if (done) return 1;
 
     const Vec3 origin = cur;
@@ -239,6 +267,7 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
     u32 prevElement = 0xFFFFFFFF, prevTriangle = 0xFFFFFFFF;
     auto tooFar = [&] { return 0 < p.maxDistance && p.maxDistance * p.maxDistance < mth::lengthSq(cur - origin); };
     auto tooHigh = [&] { return 0 < p.maxHeight && p.maxHeight < std::fabs(cur.z - origin.z); };
+
     for (;;) {
         if (tooFar()) {
             ret = p.maxDistanceFlag;
@@ -246,11 +275,13 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
             if (!p.maxDistanceFlag) break;
             done = true;
         }
+
         if (tooHigh()) {
             ret = p.maxHeightFlag;
             curTri = nullptr;
             break;
         }
+
         if (done) break;
         const auto& tri = *curTri;
         Vec3 a = mth::mulPoint(matrix, g.points[tri[0]]);
@@ -259,6 +290,7 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
         Vec3 pA = a, pB = b, pC = c;
         f32 t = 0;
         u32 info = 0;
+
         if (!step(cur, dirA, dirB, tri[0], tri[1], tri[2], pA, pB, pC, enter0, enter1, t, info, iter)) {
             curTri = nullptr;
         } else {
@@ -277,6 +309,7 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
             } else {
                 enter0 = enter1 = 0xFFFF;
             }
+
             const Vec3 along = pB - pA;
             cur = Vec3{along.x * t, along.y * t, along.z * t};
             cur = {cur.x + pA.x, cur.y + pA.y, cur.z + pA.z};
@@ -287,19 +320,23 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
                 if (!p.maxDistanceFlag) break;
                 done = true;
             }
+
             if (tooHigh()) {
                 ret = p.maxHeightFlag;
                 curTri = nullptr;
                 if (!p.maxHeightFlag) break;
                 done = true;
             }
+
             ret = crossEdge(element, triangle, info & 0xFF, matrix, g, prevElement, prevTriangle, curTri, p);
             if (ret != 0 && done) curTri = nullptr;
         }
+
         iter++;
         if (iter == p.maxIterations - 1) curTri = nullptr;
         if (!curTri || p.maxIterations <= iter) break;
     }
+
     // The end (LAB_006B948E)
     if (!curTri && lastTri) {
         const auto& tri = *lastTri;
@@ -314,9 +351,11 @@ u32 reaperStartOnDynCol(const mth::TrMatrix& matrix, Vec3 start, Vec3 dirA, Vec3
             out.element = prevElement;
             out.triangle = prevTriangle;
         }
+
         out.point = cur;
         return ret;
     }
+
     out.point = cur;
     out.normal = out.nextNormal = {};
     out.element = out.triangle = 0xFFFFFFFF;

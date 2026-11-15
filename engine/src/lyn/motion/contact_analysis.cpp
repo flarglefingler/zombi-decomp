@@ -30,21 +30,27 @@ void ContactAnalysis::analyze(PhysicsEntity& entity, f32 dt) {
         if (bodies[i] >= entity.bodyCount()) continue;  // vt+0x24
         PhysicsBody& b = entity.body(bodies[i]);         // vt+0x28
         if (!b.enabled()) continue;                      // vt+0xE0
+
         // The first listed body with a report gives this frame's contact (0x72EFA0)
         if (!contact && b.contactCount() != 0) {
             contact = true;
             found = b.contact(0);
         }
+
         const core::Vec3 v = b.linearVelocity();  // vt+0x24
         current = {current.x + v.x, current.y + v.y, current.z + v.z};
     }
+
     // The average over every listed body (the disabled ones count)
     if (n != 0) {
         const f32 count = f32(n);
         current = {current.x / count, current.y / count, current.z / count};
     }
+
     bool impact = false;
-    if (contact) impact = norm3({current.x - previous.x, current.y - previous.y, current.z - previous.z}) > impactThreshold;
+    if (contact)
+        impact = norm3({current.x - previous.x, current.y - previous.y, current.z - previous.z}) > impactThreshold;
+
     // Moving: above the threshold less the hysteresis to stay, plus it to start
     const f32 limit = moving ? movementThreshold - hysteresis : movementThreshold + hysteresis;
     moving = norm3(current) > limit;
@@ -60,6 +66,7 @@ void ContactAnalysis::analyze(PhysicsEntity& entity, f32 dt) {
         persistenceTimer = persistence;
         held = found;  // 0x72F1F0(+0xDC)
     }
+
     u32 s;
     if (!contact)
         s = (state & 3) == 0 ? 1 : 2;
@@ -79,13 +86,18 @@ void ContactAnalysis::playSounds(PhysicsEntity& entity) {
     if (!m) return;
     Physics* physics = Physics::instance();
     snd::SlibAi* slib = physics ? physics->sound : nullptr;
-    auto active = [&](int i) { return slib && slib->system() && slib->system()->playing(snd::System::InstanceId(sound[i])); };  // 0x72DFC0
+    auto active = [&](int i) {
+        return slib && slib->system() && slib->system()->playing(snd::System::InstanceId(sound[i]));
+    };  // 0x72DFC0
+
     const bool inContact = (state & 0xC) != 0;
     const bool isMoving = (state & 0xC0) != 0;
     const bool contactMoving = inContact && isMoving;
     const bool stopSlide = ((state & 4) == 0 && (state & 0x40) == 0) && !contactMoving;
+
     // Nothing in the first 20 physics frames after the activation
     const bool settled = physics && !(physics->frame() < entity.activationFrame + 20);
+
     // 0x72ED60 (motion/sound_play.h), following the modifier's object
     auto play = [&](int slot, u32 surface) { return soundPlay(m->contactSound(slot), surface, m->owner(), *m); };
     if ((state & 0x104) != 0 && !active(0) && settled) {
@@ -93,6 +105,7 @@ void ContactAnalysis::playSounds(PhysicsEntity& entity) {
         const f32 jump = norm3({current.x - previous.x, current.y - previous.y, current.z - previous.z});
         if (slib) slib->zd_InstanceParamSet(sound[0], 0x7D, jump);  // vt+0x88
     }
+
     const bool canSlide = !impactStopsOthers || !active(0);
     if (contactMoving && canSlide && !active(1) && settled) sound[1] = play(1, found.surface(1.0f, 1));
     if (active(1) && slib) slib->zd_InstanceParamSet(sound[1], 0x7D, norm3(current));

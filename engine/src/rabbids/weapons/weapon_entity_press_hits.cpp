@@ -47,6 +47,7 @@ zd_PafBodyPart bodyPart(u8 kind, u8 part, u32 material, core::Vec3 normal, i32 c
     p.normal = normal;
     p.count = count;
     p.position = offset;
+
     return p;
 }
 
@@ -57,6 +58,7 @@ Entity* zd_HitEntity(zd_OBJ* o) {
     if (!o) return nullptr;
     if (Entity* e = instanceOf<Entity>(o)) return e;
     if (Puppet* p = instanceOf<Puppet>(o)) return p->entity();
+
     return nullptr;
 }
 
@@ -68,7 +70,8 @@ void Weapon_Entity::dispersion(core::Vec3 point, core::Vec3& dir, core::Vec3 up)
     // `dir` by a draw × 2π
 #pragma clang fp contract(off)
     (void)point;
-    const f32 k = precisionAutomatic_ ? g_AIFunctionTable->MTH_FloatCurve(precisionAutomatic_, automaticPrecisionX_) : 1.0f;
+    const f32 k =
+        precisionAutomatic_ ? g_AIFunctionTable->MTH_FloatCurve(precisionAutomatic_, automaticPrecisionX_) : 1.0f;
     openingAngle_ = (moving_ ? openingAngleMove_ : openingAngleIdle_) * k;
     const core::Vec3 first = dir;
     const f32 a = openingAngle_ * 0.017453292f;
@@ -89,12 +92,14 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
     hits.clear();
     press_ = zd_Press{};
     press_.weapon = this;
+
     // The aim ray: from the aim matrix's origin (+0x544) along its view (+0x524) × +0x4AC, one hit;
     // its point (+0x61C), or 100 m along the view
     const core::Vec3 o = row(aim_, 3), f = row(aim_, 1), r = row(aim_, 0), u = row(aim_, 2);
     physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
     physics::zd_Ray* ray = phys.zd_RayNew();
     const core::Vec3 aimDelta{f.x * distanceMax_, f.y * distanceMax_, f.z * distanceMax_};
+
     ray->zd_Set(&o, &aimDelta);
     params->zd_QueryMaskSet(kMask, 0);
     if (holderObject_) params->zd_IgnoreObject(holderObject_);
@@ -119,8 +124,10 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
     physics::zd_Result* result = nullptr;
     const GMatManager* gmat = GMatManager::instance();
     bool entityHit = false;  // the statistics' (local_5)
+
     for (u32 projectile = 0; projectile < projectileCountByShot_; projectile++) {
         core::Vec3 d = dir;
+
         // A pellet with its own offset (m_Dispersion_Offset; the shotguns'): its x and y each drawn
         // within ± m_Dispersion_HitPoint_Offset, along the aim's X and Z × m_Dispersion_Factor
         // (m_Dispersion_Factor_WithPerk, +0x2B0, for types 0x10, 2, 0xF with the precision perk:
@@ -142,8 +149,10 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
             const f32 inv = 1.0f / std::sqrt(vy * vy + vx * vx + vz * vz);
             const core::Vec3 w{(vx * inv + o.x) - o.x, (vy * inv + o.y) - o.y, (vz * inv + o.z) - o.z};
             const f32 inv2 = 1.0f / std::sqrt(w.x * w.x + w.y * w.y + w.z * w.z);
+
             d = {w.x * inv2, w.y * inv2, w.z * inv2};
         }
+
         // The bullet's ray: O → O + d × +0x4AC, round(+0x6B8) × 3 hits at most
         const core::Vec3 delta{d.x * distanceMax_, d.y * distanceMax_, d.z * distanceMax_};
         bulletRay->zd_Set(&o, &delta);
@@ -157,11 +166,12 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
         phys.zd_QueriesRun(0);
         i32 count = result ? result->zd_CountGet() : 0;
         press_.rayHits = count;
+
         if (count < 1) {
             // A miss: a record {0xFF, 100 m along d, up, order 1} for the first hit entry without an
             // entity, or a new one
-            const zd_HitEnvironment miss{0xFF, {o.x + d.x * kMissLength, o.y + d.y * kMissLength, o.z + d.z * kMissLength},
-                                         kUp, 1};
+            const zd_HitEnvironment miss{
+                0xFF, {o.x + d.x * kMissLength, o.y + d.y * kMissLength, o.z + d.z * kMissLength}, kUp, 1};
             bool done = false;
             for (zd_WeaponHit& h : hits)
                 if (!h.entity.get()) {  // 0x1025C190
@@ -174,8 +184,10 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
                 h.environment.push_back(miss);
                 hits.push_back(h);
             }
+
             continue;
         }
+
         // The hits nearest first, each object once; its order (`nth`) the objects met before it
         std::vector<zd_OBJ*> objects;
         f32 cost = 0.0f;
@@ -183,9 +195,11 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
             const physics::zd_CastHit* hit = result->zd_HitGet(k);
             const core::Vec3 pos = hit->position;
             zd_OBJ* obj = hit->zd_ObjectGet();
+
             if (std::find(objects.begin(), objects.end(), obj) != objects.end()) continue;
             const i32 nth = i32(objects.size());
             objects.push_back(obj);
+
             // Its penetrating coefficient (a negative one counts 1): the count of hits left loses its
             // rounded magnitude, and the cost reaching the power ends the ray after this hit
             f32 c = gmat ? gmat->penetratingCoef(hit->zd_GameMaterialGet()) : 100.0f;
@@ -200,8 +214,10 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
                 zd_WeaponHit h;
                 h.environment.push_back({0xFF, pos, normal, nth});
                 hits.push_back(h);
+
                 continue;
             }
+
             // Its body (the MOTION component of the hit's kind, physics::Interface vt+0x2C, the
             // part's body, vt+0x84): the offset from it. (With the game flags' bits 6 and 12, the
             // network's, a null offset: [I] the flags are 0.) [I] The DLL doesn't test the body for
@@ -209,15 +225,18 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
             const u8 kind = hit->zd_BodyKindGet(), part = hit->zd_ShapePartGet();
             const u32 material = hit->zd_MaterialGet();
             core::Vec3 bp = pos;
+
             if (zd_MDF* motion = ai.OBJ_MDFGet(obj, 0x44, kind))
                 if (physics::zd_Entity* e = phys.zd_EntityGet(motion))
                     if (physics::zd_Body* b = e->zd_BodyGet(part)) b->zd_PositionGet(&bp);
             const core::Vec3 offset{pos.x - bp.x, pos.y - bp.y, pos.z - bp.z};
+
             // A plain zombie (a rabbids::BunnyActor, class 0xDDE20F06, without its specials' fields
             // +0xD26, +0x478, +0x4F8, +0xCD8, +0xCEC, +0xD24, tested inline at 0x100581F0) hit on
             // part 6 (the head): the critical (0x10053AA0) into +0x1F0
             if (const auto* z = dynamic_cast<const BunnyActor*>(entity); z && !z->special() && part == 6)
                 critical(pos, &criticalBonus_);
+
             // The entity's hit entry: the one listed, or a new one (0x1025C750)
             zd_WeaponHit* entry = nullptr;
             for (zd_WeaponHit& h : hits)
@@ -231,12 +250,15 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
                 entry = &hits.back();
                 if (entity) entry->entity = entity->handle();
             }
+
             if (!entity) {
                 // No entity: an environment record {the surface's sound id, the point, the normal, nth}
                 entry->environment.push_back({u8(material), pos, normal, nth});
                 continue;
             }
+
             entityHit = true;
+
             // A body-part record (0x10050600) {kind, part, sound id, normal, nth, 1, the offset}, or an
             // empty one {0, 0, −1, normal, nth, 0, none} when the object has no MOTION component of
             // that kind (a new entry; a listed one tests for a skeleton instead, class 6 index 0)
@@ -245,6 +267,7 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
                                        : bodyPart(0, 0, 0xFFFFFFFFu, normal, nth, false, core::Vec3{}));
         }
     }
+
     // (The statistics: the game manager's +0x60 +0x204 for a press that reached an entity, else
     // +0x208: [I] not mirrored)
     (void)entityHit;

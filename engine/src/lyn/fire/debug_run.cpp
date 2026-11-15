@@ -20,6 +20,7 @@ std::vector<std::string> split(const std::string& s, char sep) {
         start = end + 1;
     }
 }
+
 std::string trim(const std::string& s) {
     const size_t a = s.find_first_not_of(' '), b = s.find_last_not_of(' ');
     return a == std::string::npos ? "" : s.substr(a, b - a + 1);
@@ -32,7 +33,9 @@ bool runDebugSteps(Player& player, const std::string& steps) {
         const std::string step = trim(raw);
         if (step.empty()) continue;
         const size_t space = step.find(' ');
-        const std::string verb = step.substr(0, space), rest = space == std::string::npos ? "" : trim(step.substr(space + 1));
+        const std::string verb = step.substr(0, space),
+                          rest = space == std::string::npos ? "" : trim(step.substr(space + 1));
+
         if (verb == "frames") {
             const u32 target = player.framesRun() + u32(std::max(0, std::atoi(rest.c_str())));
             while (player.framesRun() < target) player.advance(dt);
@@ -43,6 +46,7 @@ bool runDebugSteps(Player& player, const std::string& steps) {
             const size_t gap = rest.find(' ');
             const std::string name = rest.substr(0, gap);
             std::vector<std::string> parts;
+
             if (gap != std::string::npos) parts = split(rest.substr(gap + 1), ',');
             for (std::string& part : parts)
                 if (part == "''") part.clear();  // '' stands for an empty argument, as in zd_fire --event
@@ -54,12 +58,14 @@ bool runDebugSteps(Player& player, const std::string& steps) {
             const size_t gap = rest.find(' ');
             const std::string path = rest.substr(0, gap);
             std::vector<std::string> parts;
+
             if (gap != std::string::npos) parts = split(trim(rest.substr(gap + 1)), ',');
             for (std::string& part : parts)
                 if (part == "''") part.clear();
             std::string answer;
             const bool ok = player.callMethod(path, parts, answer);
-            LOG_INFO("fire: frame %u, call %s = %s", player.framesRun(), path.c_str(), ok ? answer.c_str() : "(no such instance)");
+            LOG_INFO("fire: frame %u, call %s = %s", player.framesRun(), path.c_str(),
+                     ok ? answer.c_str() : "(no such instance)");
         } else if (verb == "set") {
             applyElementSettings(player.root(), rest);
         } else {
@@ -67,6 +73,7 @@ bool runDebugSteps(Player& player, const std::string& steps) {
             return false;
         }
     }
+
     return true;
 }
 

@@ -17,16 +17,18 @@ bool isBlockCompressed(PixelFormat f) {
     }
 }
 
-u32 blockBytes(PixelFormat f) {
-    return (f == PixelFormat::DXT1 || f == PixelFormat::BC4) ? 8 : 16;
-}
+u32 blockBytes(PixelFormat f) { return (f == PixelFormat::DXT1 || f == PixelFormat::BC4) ? 8 : 16; }
 
 u32 bytesPerPixel(PixelFormat f) {
     switch (f) {
-        case PixelFormat::A8R8G8B8: return 4;
-        case PixelFormat::A8L8: return 2;
-        case PixelFormat::L8: return 1;
-        default: return 0;
+        case PixelFormat::A8R8G8B8:
+            return 4;
+        case PixelFormat::A8L8:
+            return 2;
+        case PixelFormat::L8:
+            return 1;
+        default:
+            return 0;
     }
 }
 
@@ -37,7 +39,14 @@ size_t levelSize(PixelFormat f, u32 w, u32 h) {
 
 static bool knownFormat(u8 code) {
     switch (code) {
-        case 0: case 9: case 10: case 11: case 18: case 19: case 31: case 32:
+        case 0:
+        case 9:
+        case 10:
+        case 11:
+        case 18:
+        case 19:
+        case 31:
+        case 32:
             return true;
         default:
             return false;
@@ -59,6 +68,7 @@ TextureDesc parseTex(const res::Resource& resource) {
     d.height = r.readU16();
     d.format = r.readU8();
     r.skip(1 + 1 + 1);  // u8, skipped byte, skipped byte (version > 12)
+
     d.addressU = r.readU8();  // +0x4E
     d.addressV = r.readU8();  // +0x4F
     r.skip(4 + 4 + 2);  // optional key (callback 0x54EFF0), u32, u16
@@ -74,10 +84,12 @@ TextureDesc parseTex(const res::Resource& resource) {
         d.videoKey = r.readU32();
         r.skip(32);  // the type-1 animation's two float4s
     }
+
     if (d.flags & 0x1000000) r.skip(8);
     for (f32& v : d.colorScale) v = r.readF32();
     for (f32& v : d.colorOffset) v = r.readF32();
     d.tdtKey = r.readU32();
+
     return d;
 }
 
@@ -93,6 +105,7 @@ TextureData parseTdt(const res::Resource& resource) {
     u8 kind = r.readU8();
     u32 w = r.readU16();
     u32 h = r.readU16();
+
     if (!knownFormat(format)) throw core::LoadError(core::format("texture format %u not supported", format));
     if (kind != 1 && kind != 6) throw core::LoadError(core::format("texture kind %u not supported", kind));
 
@@ -107,11 +120,13 @@ TextureData parseTdt(const res::Resource& resource) {
                 w = r.readU16();
                 h = r.readU16();
             }
+
             size_t size = levelSize(t.format, w, h);
             const u8* p = r.take(size);
             t.levels.push_back({w, h, std::vector<u8>(p, p + size)});
         }
     }
+
     if (r.remaining() != 0) throw core::LoadError("unparsed bytes after texture levels");
     return t;
 }

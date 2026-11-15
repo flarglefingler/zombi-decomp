@@ -22,6 +22,7 @@ const std::vector<u32>* VisualModifier::materialList() const {
     Assets* a = assets();
     const u32 key = vi_->materialListKey ? vi_->materialListKey : visualMaterialKey_;
     auto list = a && key ? a->materialList(key) : nullptr;
+
     return list.get();  // (the cache keeps it)
 }
 
@@ -32,19 +33,20 @@ MatAnimInstance* VisualModifier::matAnimFind(u32 sub) const {
     return nullptr;
 }
 
-MatAnimInstance* VisualModifier::matAnimCreate(u32 sub) {
-    return matAnimCreateSpec(sub, 0);
-}
+MatAnimInstance* VisualModifier::matAnimCreate(u32 sub) { return matAnimCreateSpec(sub, 0); }
 
 MatAnimInstance* VisualModifier::matAnimCreateSpec(u32 sub, u32 materialKey) {
     // 0x4D0B30 / 0x4D0C90: the specified material substitutes the .mat entry's .mta.
     const std::vector<u32>* mat = materialList();
     if (!mat || mat->empty()) return nullptr;
+
     // An element of the geometry (vt+0x24 of +0x98) whose entry, clamped to the .mat's last, is `sub`
     const u32 last = u32(mat->size() - 1);
     const bool used = std::any_of(elementMaterials_.begin(), elementMaterials_.end(),
                                   [&](u16 id) { return std::min<u32>(id, last) == sub; });
+
     if (!used) return nullptr;
+
     // The one registered already (0x4EB170, once the container +0xD4 exists)
     if (MatAnimInstance* inst = matAnimFind(sub)) return inst;
     commands_ = &owner()->world().matAnimCommands();
@@ -52,6 +54,7 @@ MatAnimInstance* VisualModifier::matAnimCreateSpec(u32 sub, u32 materialKey) {
     if (!inst) return nullptr;
     inst->renderInstanceSet(this);  // +0x10
     made_.push_back(inst);
+
     // The render list's command 1 (0x200C01, 0x4D1180): the pair appended to the container (0x4EAFC0)
     // and the render instance's flag 0x80000000 (+0x10), which makes its parts look for one (0x4EAAA0)
     commands_->post(this, [this, inst, sub] { matAnims_.emplace_back(inst, sub); });

@@ -47,16 +47,20 @@ public:
     // vt+0x148: a random pick among its variations), a new request (+0xF4), speed 1, the set flags
     // (+0x104); the previous action's end callback gets reason 2.
     void play(i32 action, bool b1, bool b2, i32 flags);
+
     // Puppet::StopAction (0x10273800): when it's the current action, its end callback (reason 1)
     // and no action.
     void stop(i32 action);
+
     // 0x1025BC10's part: the end callback of the action asked for.
     void endCallbackSet(void* context, EndCallback fn);
+
     // 0x1025BCA0: the end callback forgotten, not called.
     void endCallbackClear() {
         endContext_ = nullptr;
         endFn_ = nullptr;
     }
+
     // vt+0x130 (0x10072300 -> 0x10273580): no action, its end callback forgotten (not called).
     void cancel() {
         action_ = kitAction_ = -1;
@@ -64,23 +68,30 @@ public:
         b2_ = false;
         timer_ = -1.0f;
     }
+
     // 0x102735D0: the play speed (+0xFC) when `action` is the wanted one.
     void speedSet(i32 action, f32 speed) {
         if (action_ == action) speed_ = speed;
     }
+
     // 0x102735F0: the play speed (+0xFC) when `generic` is the generic action asked for (+0x21C)
     void genericSpeedSet(i32 generic, f32 speed) {
         if (generic_ == generic) speed_ = speed;
     }
+
     f32 speed() const { return speed_; }  // +0xFC
+
     // 0x10273610: a ratio for the node to take at the next request (+0x100)
     void ratioSet(f32 ratio) { ratio_ = ratio; }
+
     // 0x10272E80's part, after the play: the old node's ratio (ACT_NodeRatioGet on its kit and node;
     // 0 while its request is pending, +0xF4), its end callback (+0x208, +0x210..+0x214) and its
     // generic action asked for (+0x21C)
     void takeOver(const PuppetActions& old);
+
     // (0x10273850's part) the generic action asked for forgotten (+0x21C = -1)
     void genericForget() { generic_ = -1; }
+
     // vt+0x148 (0x10076290 -> 0x10272CB0): the kit action `action` resolves to (a random pick among
     // its variations, which steps the gamecode's random numbers)
     i32 resolve(i32 action) const { return pick(action); }
@@ -90,11 +101,13 @@ public:
     // the map's pick kept at +0xF0) and no variation pick for the PlayAction that follows (+0x108
     // = 0); the action, −1 for none. False without a map (nothing is played).
     bool genericBegin(u32 generic, i32 category, const std::vector<i32>& parents, i32* action);
+
     // Its end: the generic action asked for (+0x21C) and the variation pick back on.
     void genericEnd(i32 generic) {
         generic_ = generic;
         variationPick_ = true;
     }
+
     // 0x102734D0: `generic` isn't the generic action asked for any more (+0x21C), or the wanted
     // action isn't playing (zd_NotPlaying).
     bool genericDone(i32 generic) const { return generic_ != generic || zd_NotPlaying(action_); }
@@ -103,6 +116,7 @@ public:
     // kit action asked for (+0xEC; vt+0x148, which steps the gamecode's random numbers when the
     // action has variations to pick from).
     bool pending(i32 action) const { return requested_ && pick(action) == kitAction_; }
+
     // 0x10273260: the node's ratio (ACT_NodeRatioGet); with an action other than −1, 0 unless the
     // node plays what it resolves to (vt+0x148).
     f32 nodeRatio(i32 action) const;
@@ -111,6 +125,7 @@ public:
     // while it plays an action it hasn't finished; else +0x118 kept with +0xF6, zeroed without;
     // returned through the object's axes (OBJ_VecLocalToGlobal).
     core::Vec3 mbMove(zd_OBJ* object);
+
     // +0x124: the magic box's end in the world's axes, as the last action set left it (the zombie's
     // anti-penetration reads it as the direction the body is going)
     core::Vec3 mbFinal() const { return mbFinal_; }
@@ -120,6 +135,7 @@ public:
     // (ACT_NodeActionSpeedSet), a pending ratio (ACT_NodeRatioSet); the end callback when the
     // node's action finished or the wanted one isn't in the kit.
     void request(f32 dt, zd_OBJ* object);
+
     // 0x1007A8A0's end (HumanPuppetFPS vt+0x78): the current action's weights as variables 0, 1,
     // 2... of its item 0's tree, each at least 0.01 (docs/formats/animation.md 5.3).
     void variablesSet(const PuppetAnimationInputs& in);
@@ -128,6 +144,7 @@ public:
     // plays (item 0 when the node plays another action), 0 when there's no such action, it has no
     // item, or the node finished it (unless +0xF6).
     u32 customFlags() const;
+
     // The first-person puppet's idle variation (+0x830 / +0x82C; its vt+0x148, 0x10076290, and
     // 0x1007A8A0 read them): while the action asked for is `base`, the armed variation stands in for it.
     // The setting bit 0x1000 that turns this off ([DAT_10379E8C+0x10CC]+0x84, T15 (4)) is taken as off
@@ -136,8 +153,10 @@ public:
         variationBase_ = base;
         variationArmed_ = armed;
     }
+
     i32 variationBase() const { return variationBase_; }    // +0x830
     i32 variationArmed() const { return variationArmed_; }  // +0x82C
+
     // 0x10273350 (zd_: its name isn't known): false while `action` is the wanted one (+0xE8) and
     // its kit action (+0xEC) is valid, unless the node plays the kit action and finished it with no
     // new request; true otherwise (another action, none, no kit, an invalid kit action).
@@ -150,6 +169,7 @@ public:
     i32 flags() const { return flags_; }          // +0x104: ACT_NodeActionSet's flags
     i32 generic() const { return generic_; }      // +0x21C
     f32 timer() const { return timer_; }          // +0xF8
+
     // The action's random stop timer: a list-1003 signal beginning sets it (0x10271420 stores
     // the signal's length times the shared random table's next entry), and the request counts it
     // down to a stop of the action (0x10273880)

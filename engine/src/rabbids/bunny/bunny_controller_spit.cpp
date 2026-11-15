@@ -13,16 +13,19 @@ namespace rabbids {
 bool zd_BunnyController::engageSpit(Entity* target, f32 d, bool crawling, bool hitOk) {
     // 0x100B38FC: a spitter not crawling, in range (0x10098FF0)
     if (crawling || !actor_.spitter() || !actor_.spitRange(d)) return false;
+
     // Facing and looking at the target (0x1000CBA0, 0x1025A4E0 twice), submitted (0x1025B880)
     zd_EntityCommand c;
     c.sight.entity(target);
     c.look.entity(target);
     actor_.commandSubmit(c);
+
     // A living player and the spit ready (0x10098DB0): state 0x1D (event 0x1F)
     if (hitOk && actor_.canSpit(target)) {
         machine_.dispatch(0x1F);
         return true;
     }
+
     // From m_Spitter_LongRangeSpitRadius on, the chase goes on; under it, it stays and stares:
     // behaviour 0 with the aggressive wait (0x100AFA10 -> 0x10263860(0x2000003, −1, the command,
     // 1, 0, 0)), resumable (0x10253DA0) into +0x58
@@ -40,6 +43,7 @@ bool zd_BunnyController::engageSpit(Entity* target, f32 d, bool crawling, bool h
     } else {
         b = std::make_unique<zd_BehaviourGenericAction>(0);
     }
+
     b->configure(0x2000003, -1, s, true, false, 0.0f);
     start(std::move(b));
     return true;
@@ -54,12 +58,14 @@ void zd_BunnyController::spitEnter() {
         const auto* a = dynamic_cast<const Actor*>(t->zd_ActorGet());  // vt+0xAC
         if (a && a->health() <= 0.0f) t = nullptr;
     }
+
     std::unique_ptr<zd_Behaviour> made = actor_.behaviourTable().create(0x55);
     auto* spit = dynamic_cast<zd_BehaviourSpit*>(made.get());
     if (!spit) {
         made = std::make_unique<zd_BehaviourSpit>();
         spit = static_cast<zd_BehaviourSpit*>(made.get());
     }
+
     spit->configure(t);
     start(std::move(made));  // 0x10253DA0, 0x100942F0 into +0x58
     actor_.spitRearm();

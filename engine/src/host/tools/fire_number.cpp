@@ -19,9 +19,12 @@ using fire::as::x87::Precision;
 
 Precision precisionOf(int pc) {
     switch (pc) {
-        case 24: return Precision::Single;
-        case 53: return Precision::Double;
-        default: return Precision::Extended;
+        case 24:
+            return Precision::Single;
+        case 53:
+            return Precision::Double;
+        default:
+            return Precision::Extended;
     }
 }
 
@@ -45,6 +48,7 @@ std::string hexBytes(const u8* p, int n) {
         std::snprintf(b, sizeof b, "%02x", p[i]);
         s += b;
     }
+
     return s;
 }
 
@@ -63,6 +67,7 @@ int fireNumberCheck(const char* file) {
         std::fprintf(stderr, "can't read %s\n", file);
         return 2;
     }
+
     std::string line, request;
     int cases = 0, failures = 0, counts[5] = {};
     while (std::getline(in, line)) {
@@ -70,14 +75,17 @@ int fireNumberCheck(const char* file) {
             request = line;
             continue;
         }
+
         std::istringstream rq(request);
         std::string kind;
         int pc = 0;
+
         rq >> kind >> pc;
         fire::as::x87::PrecisionScope scope(precisionOf(pc));
         bool ok = false;
         std::string got;
         const std::string want = line.substr(4);
+
         if (kind == "fmt") {
             std::string bits;
             rq >> bits;
@@ -92,6 +100,7 @@ int fireNumberCheck(const char* file) {
             const std::string t = unhex(text);
             const bool parsed = fire::as::parseDecimal(t.c_str(), strict != 0, value);
             char b[64];
+
             std::snprintf(b, sizeof b, "%d %016llx", parsed ? 1 : 0, (unsigned long long)(parsed ? bitsOf(value) : 0));
             got = b;
             ok = got == want;
@@ -102,10 +111,15 @@ int fireNumberCheck(const char* file) {
             const Extended x = Extended::fromDouble(doubleOf(a)), y = Extended::fromDouble(doubleOf(b));
             const Precision p = precisionOf(pc);
             Extended r;
-            if (name == "add") r = Extended::add(x, y, p);
-            else if (name == "sub") r = Extended::sub(x, y, p);
-            else if (name == "mul") r = Extended::mul(x, y, p);
-            else r = Extended::div(x, y, p);
+
+            if (name == "add")
+                r = Extended::add(x, y, p);
+            else if (name == "sub")
+                r = Extended::sub(x, y, p);
+            else if (name == "mul")
+                r = Extended::mul(x, y, p);
+            else
+                r = Extended::div(x, y, p);
             u8 ext[10];
             r.toBytes(ext);
             char buf[32];
@@ -116,6 +130,7 @@ int fireNumberCheck(const char* file) {
         } else if (kind == "scale") {
             int n = 0;
             std::string bits;
+
             rq >> n >> bits;
             u8 ext[10];
             fire::as::scale10(n, doubleOf(bits)).toBytes(ext);
@@ -133,14 +148,18 @@ int fireNumberCheck(const char* file) {
         } else {
             continue;
         }
+
         cases++;
         if (!ok) {
             failures++;
-            if (failures <= 25) std::printf("FAIL %s: got '%s', exe '%s'\n", request.c_str(), got.c_str(), want.c_str());
+            if (failures <= 25)
+                std::printf("FAIL %s: got '%s', exe '%s'\n", request.c_str(), got.c_str(), want.c_str());
         }
     }
-    std::printf("%d cases against the exe's code (%d formats, %d parses, %d operations, %d scalings, %d truncations), %d differ\n",
-                cases, counts[0], counts[1], counts[2], counts[3], counts[4], failures);
+
+    std::printf(
+        "%d cases against the exe's code (%d formats, %d parses, %d operations, %d scalings, %d truncations), %d differ\n",
+        cases, counts[0], counts[1], counts[2], counts[3], counts[4], failures);
     return failures ? 1 : 0;
 }
 

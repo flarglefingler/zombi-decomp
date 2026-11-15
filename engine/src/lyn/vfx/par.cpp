@@ -19,6 +19,7 @@ ParticleSystemDef parseParticleSystem(const res::Resource& resource) {
     def.modifierFlags = modifierFlags;
     const u32 count = r.readU32();
     if (count > 128) throw core::LoadError(core::format("%u sub-systems", count));
+
     def.slotCount = count;
     for (u32 i = 0; i < count; i++) {
         if (r.readU32() == 0) continue;  // subExist
@@ -35,6 +36,7 @@ ParticleSystemDef parseParticleSystem(const res::Resource& resource) {
             r.readU32();
             e.local = core::Mat4::fromRowAxes(rows, t);
         }
+
         if (e.version > 3) e.freqFactor = r.readF32();
         if (e.version > 5) {
             e.freqFactorInit = r.readF32();
@@ -44,18 +46,22 @@ ParticleSystemDef parseParticleSystem(const res::Resource& resource) {
             e.randomSeedFactor = r.readF32();
             e.autoStopLoopFactor = r.readF32();
         }
+
         r.readU32();  // m_ref (unused)
         e.pamKey = r.readU32();
         def.elements.push_back(e);
     }
+
     if (resVersion >= 52) {
         def.zList = r.readU8();
         def.drawMask = r.readU32();
     }
+
     if (resVersion >= 53) {
         def.globalColor = r.readU32();
         def.globalSize = r.readF32();
     }
+
     def.trailingBytes = r.remaining();
     return def;
 }

@@ -24,6 +24,7 @@ public:
     explicit Value(u32 n) : type_(Type::Number), n_(n) {}
     explicit Value(std::string s) : type_(Type::String), s_(std::move(s)) {}
     explicit Value(const char* s) : type_(Type::String), s_(s) {}
+
     // nullptr gives null
     explicit Value(Object* o) : type_(o ? Type::Object : Type::Null), o_(o) {}
 

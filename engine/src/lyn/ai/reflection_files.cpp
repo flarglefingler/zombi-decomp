@@ -16,6 +16,7 @@ struct ReflectionFiles::File {
         view.refs = refs.data();
         view.refCount = refs.size();
     }
+
     res::Resource resource;
     std::vector<reflx::zd_Reference> refs;
     reflx::zd_Resource view;

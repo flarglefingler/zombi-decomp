@@ -29,10 +29,13 @@ void GameManager::zd_Init() {
     // 0x10289E20
     if (!hud_) hud_ = std::make_unique<zd_Hud>(0, 4);
     if (AIManager* m = AIManager::instance()) m->gameSet(this);
+
     // 0x1028A130: m_IngameMenuSoundBank resolves to the kit-bearing object;
     // its sound helper at +0x470 is reinitialised on every world reset.
     zd_OBJ* bank = ingameMenuSoundBank_ && g_ai_EngineInterface
-        ? g_ai_EngineInterface->zd_ObjectGet(ingameMenuSoundBank_) : nullptr;
+                       ? g_ai_EngineInterface->zd_ObjectGet(ingameMenuSoundBank_)
+                       : nullptr;
+
     ingameMenuSounds_.init(bank);
 }
 
@@ -40,6 +43,7 @@ void GameManager::worldInit() {
     // 0x10289080
     // The cinematics' background list emptied (0x10289E70) and the current one (+0x518) dropped
     if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicReset();
+
     // 0x101B3320: the save manager's shortcuts (+0xD50) restored (0x101BE6B0 -> 0x101B3430), then the
     // two discovered
     if (const Universe* u = Universe::instance()) shortcutsRestore(u->saves().shortcuts());
@@ -57,18 +61,22 @@ bool GameManager::zd_HudGaugesShown() const {
     const PlayerManager* pm = PlayerManager::instance();
     return !pm || !pm->cinematicHidesHUD();  // 0x10288C10
 }
+
 bool GameManager::zd_CrosshairShown() const {
     const PlayerManager* pm = PlayerManager::instance();
     return !pm || !pm->cinematicHidesCrosshair();  // 0x10288BC0
 }
+
 bool GameManager::zd_StickRead() const {
     const PlayerManager* pm = PlayerManager::instance();
     return !pm || !pm->cinematicLocksInputs();  // 0x10288D60
 }
+
 bool GameManager::zd_Allows2A() const {
     const PlayerManager* pm = PlayerManager::instance();
     return !pm || !pm->cinematicHidesPlayers();  // 0x10288CB0
 }
+
 bool GameManager::zd_Allows2C() const {
     const PlayerManager* pm = PlayerManager::instance();
     return !pm || !pm->cinematicHidesNPCs();  // 0x10288C60
@@ -82,7 +90,8 @@ zd_Hud* zd_GameHud() {
 void zd_PromptToHud(const InteractiveTemplate& t, bool show, const std::string& text) {
     zd_Hud* hud = zd_GameHud();
     i32 icon = -1;
-    if (hud && t.user() && t.user()->controller) icon = zd_Hud::icon(t.user()->controller->inputType(), t.primaryAction(), 0);
+    if (hud && t.user() && t.user()->controller)
+        icon = zd_Hud::icon(t.user()->controller->inputType(), t.primaryAction(), 0);
     if (hud) hud->activeTextSet(show, text, icon);
 }
 

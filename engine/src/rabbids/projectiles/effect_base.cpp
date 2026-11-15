@@ -19,6 +19,7 @@ Effect_Base::Effect_Base(const reflx::View& values, const char* className) {
         Tuning e(values.element("m_EffectsType", i), "rabbids::Effect_Type");
         effectTypes_.push_back({u32(e.i("m_EffectType_Type")), e.key("m_EffectType_SFX"), e.f("m_EffectType_Damage")});
     }
+
     for (size_t i = 0, n = values.arraySize("m_ListStimulus_Effect"); i < n; i++) {
         Tuning s(values.element("m_ListStimulus_Effect", i), "rabbids::InterestPoint_Stimuli");
         Stimulus st;
@@ -55,6 +56,7 @@ void Effect_Base::applyBase(core::Vec3 offset, const zd_WeaponPafRecord& record,
             ai.OBJ_ControlApplySet(projectile, 0);
             ai.OBJ_ControlRenderSet(projectile, 0);
         }
+
         if (orientationFromProjectile_) {
             core::Mat4 m;
             projectile->zd_MatrixGetM44(&m);  // vt+0x3C
@@ -63,6 +65,7 @@ void Effect_Base::applyBase(core::Vec3 offset, const zd_WeaponPafRecord& record,
             object->zd_PosSet(&p0);           // (vt+0x18, vt+0x1C)
         }
     }
+
     owner_ = owner;
     autoDelete_ = autoDelete && a10;
     a80_ = a9;
@@ -70,6 +73,7 @@ void Effect_Base::applyBase(core::Vec3 offset, const zd_WeaponPafRecord& record,
     if (projectile) projectile_ = ai.OBJ_ObjRefGet(projectile);
     ai.OBJ_ControlApplySet(object, 1);
     ai.OBJ_ControlRenderSet(object, 1);
+
     // m_ListStimulus_Effect: each emitted at its position (0x10295490: not following, no emitter)
     if (InterestManager* im = InterestManager::instance())
         for (const Stimulus& s : stimuli_)
@@ -87,7 +91,8 @@ void Effect_Base::effectsApply(u32* type, f32* damage) const {
             *type |= effect.type;
             *damage += effect.damage;
         }
-    } else if (effectTypeWithBase_ == 2) *damage = 0.0f;
+    } else if (effectTypeWithBase_ == 2)
+        *damage = 0.0f;
 }
 
 void Effect_Base::effectsMake() {
@@ -105,7 +110,8 @@ void Effect_Base::effectsMake() {
         ai.OBJ_ControlRenderSet(result, 1);
         return result;
     };
-    if (effectTypeWithBase_ == 0 && base) sfxCopy_ = copy(base);
+    if (effectTypeWithBase_ == 0 && base)
+        sfxCopy_ = copy(base);
     else if (effectTypeWithBase_ == 2) {
         for (const auto& effect : effectTypes_) {
             zd_OBJ* model = effect.sfx ? g_ai_EngineInterface->zd_ObjectGet(effect.sfx) : nullptr;

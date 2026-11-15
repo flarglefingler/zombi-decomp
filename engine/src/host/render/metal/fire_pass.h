@@ -46,7 +46,8 @@ public:
     void displaySize(u32& width, u32& height) const override;
     void beginDisplay() override;
     void endDisplay() override;
-    void drawTriangles(const fire::DrawState& state, fire::VertexFormat format, const void* vertices, u32 count) override;
+    void drawTriangles(const fire::DrawState& state, fire::VertexFormat format, const void* vertices,
+                       u32 count) override;
     void beginSubmitMask() override;
     void nextNestedMask() override;
     void endSubmitMask() override;
@@ -65,6 +66,7 @@ private:
         u8 reference;
         bool clearStencil;  // before it (0x5A0460 flag 0x20)
     };
+
     static u32 pipelineKey(fire::VertexFormat format, const fire::DrawState& s, bool mask);
     bool pipelineMade(fire::VertexFormat format, const fire::DrawState& s, bool mask) const;
     id<MTLRenderPipelineState> pipeline(fire::VertexFormat format, const fire::DrawState& s, bool mask);
@@ -87,9 +89,11 @@ private:
     // the frame's pass and the display being recorded, encoded at EndDisplay
     id<MTLCommandBuffer> cb_ = nil;
     u64 frame_ = 0;
+
     // The render pass open for the frame's displays (finish() ends it) and the target it draws into
     id<MTLRenderCommandEncoder> encoder_ = nil;
     id<MTLTexture> encoderTarget_ = nil;
+
     // The view's rectangle in the target's pixels (0x48CDA0: each edge round(size x r + 0.5)), left,
     // top, width, height
     u32 rect_[4] = {0, 0, 0, 0};

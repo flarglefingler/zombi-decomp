@@ -13,10 +13,14 @@ thread_local Precision gPrecision = kAmbientPrecision;
 
 int mantissaBits(Precision p) {
     switch (p) {
-        case Precision::Single: return 24;
-        case Precision::Double: return 53;
-        case Precision::Extended: return 64;
+        case Precision::Single:
+            return 24;
+        case Precision::Double:
+            return 53;
+        case Precision::Extended:
+            return 64;
     }
+
     return 64;
 }
 
@@ -60,6 +64,7 @@ Extended Extended::fromDouble(f64 d) {
     const bool neg = bits >> 63;
     const i32 e = i32((bits >> 52) & 0x7FF);
     u64 frac = bits & 0xFFFFFFFFFFFFFull;
+
     if (e == 0x7FF) return frac ? nan() : infinity(neg);
     if (e == 0 && frac == 0) return zero(neg);
     Extended r;
@@ -73,6 +78,7 @@ Extended Extended::fromDouble(f64 d) {
         r.mant_ = (frac | (1ull << 52)) << 11;
         r.exp_ = e - 1023;
     }
+
     return r;
 }
 
@@ -82,10 +88,12 @@ Extended Extended::fromInt(i64 v) {
     const u64 mag = neg ? 0 - u64(v) : u64(v);
     const int lead = 63 - __builtin_clzll(mag);
     Extended r;
+
     r.kind_ = Kind::Finite;
     r.neg_ = neg;
     r.mant_ = mag << (63 - lead);
     r.exp_ = lead;
+
     return r;
 }
 
@@ -93,18 +101,26 @@ f64 Extended::toDouble() const {
     u64 bits = 0;
     const u64 sign = neg_ ? 1ull << 63 : 0;
     switch (kind_) {
-        case Kind::Zero: bits = sign; break;
-        case Kind::Infinity: bits = sign | 0x7FF0000000000000ull; break;
-        case Kind::NaN: bits = 0xFFF8000000000000ull; break;
+        case Kind::Zero:
+            bits = sign;
+            break;
+        case Kind::Infinity:
+            bits = sign | 0x7FF0000000000000ull;
+            break;
+        case Kind::NaN:
+            bits = 0xFFF8000000000000ull;
+            break;
         case Kind::Finite: {
             if (exp_ > 1023) {
                 bits = sign | 0x7FF0000000000000ull;
                 break;
             }
+
             // the unit of the last place: 2^(exp - 52), or the denormals' 2^-1074
             i32 lsbExp = exp_ - 52 < -1074 ? -1074 : exp_ - 52;
             const int drop = lsbExp - exp_ + 63;
             u64 kept = 0;
+
             if (drop <= 64) {
                 const u128 m = mant_;
                 kept = u64(m >> drop);
@@ -112,10 +128,12 @@ f64 Extended::toDouble() const {
                 const u128 half = u128(1) << (drop - 1);
                 if (rem > half || (rem == half && (kept & 1))) kept++;
             }
+
             if (kept == (1ull << 53)) {  // rounded up into the next binade
                 kept >>= 1;
                 lsbExp++;
             }
+
             if (kept == 0) {
                 bits = sign;
             } else if (lsbExp + 52 > 1023) {
@@ -125,9 +143,11 @@ f64 Extended::toDouble() const {
             } else {
                 bits = sign | kept;  // denormal
             }
+
             break;
         }
     }
+
     f64 d;
     std::memcpy(&d, &bits, 8);
     return d;
@@ -137,7 +157,8 @@ void Extended::toBytes(u8 out[10]) const {
     u64 mant = 0;
     u16 se = neg_ ? 0x8000 : 0;
     switch (kind_) {
-        case Kind::Zero: break;
+        case Kind::Zero:
+            break;
         case Kind::Infinity:
             mant = 0x8000000000000000ull;
             se |= 0x7FFF;
@@ -151,6 +172,7 @@ void Extended::toBytes(u8 out[10]) const {
             se |= u16(exp_ + 16383);
             break;
     }
+
     std::memcpy(out, &mant, 8);
     std::memcpy(out + 8, &se, 2);
 }
@@ -170,6 +192,7 @@ Extended Extended::fromBytes(const u8 in[10]) {
     const int lead = __builtin_clzll(mant);  // a denormal or unnormal is normalised
     r.mant_ = mant << lead;
     r.exp_ = (e == 0 ? 1 : e) - 16383 - lead;
+
     return r;
 }
 
@@ -186,25 +209,30 @@ Extended Extended::finite(bool neg, i32 e, u128 m, bool sticky, Precision p) {
     int top = leadingBit(m);
     const int drop = top + 1 - bits;
     u64 kept;
+
     if (drop <= 0) {
         kept = u64(m << -drop);
     } else {
         u128 k = m >> drop;
         const u128 rem = m & ((u128(1) << drop) - 1);
         const u128 half = u128(1) << (drop - 1);
+
         if (rem > half || (rem == half && (sticky || (k & 1)))) k++;
         if (k >> bits) {  // carried into a new top bit
             k >>= 1;
             top++;
         }
+
         kept = u64(k);
     }
+
     Extended r;
     r.kind_ = Kind::Finite;
     r.neg_ = neg;
     r.mant_ = kept << (64 - bits);
     r.exp_ = e + top;
     if (r.exp_ > 16383) return infinity(neg);
+
     return r;
 }
 
@@ -214,9 +242,11 @@ Extended Extended::add(const Extended& a, const Extended& b, Precision p) {
         if (a.kind_ == Kind::Infinity && b.kind_ == Kind::Infinity && a.neg_ != b.neg_) return nan();
         return a.kind_ == Kind::Infinity ? a : b;
     }
+
     if (a.kind_ == Kind::Zero && b.kind_ == Kind::Zero) return zero(a.neg_ && b.neg_);
     if (a.kind_ == Kind::Zero) return finite(b.neg_, b.exp_ - 63, b.mant_, false, p);
     if (b.kind_ == Kind::Zero) return finite(a.neg_, a.exp_ - 63, a.mant_, false, p);
+
     // the larger magnitude first
     const Extended* big = &a;
     const Extended* small = &b;
@@ -225,6 +255,7 @@ Extended Extended::add(const Extended& a, const Extended& b, Precision p) {
     const u128 bigM = u128(big->mant_) << 63;
     u128 smallM = u128(small->mant_) << 63;
     bool sticky = false;
+
     if (diff >= 127) {
         smallM = 0;
         sticky = true;
@@ -232,11 +263,13 @@ Extended Extended::add(const Extended& a, const Extended& b, Precision p) {
         sticky = (smallM & ((u128(1) << diff) - 1)) != 0;
         smallM >>= diff;
     }
+
     const i32 e = big->exp_ - 126;
     if (big->neg_ == small->neg_) return finite(big->neg_, e, bigM + smallM, sticky, p);
     u128 r = bigM - smallM;
     if (sticky) r -= 1;
     if (r == 0 && !sticky) return zero(false);
+
     return finite(big->neg_, e, r, sticky, p);
 }
 
@@ -249,6 +282,7 @@ Extended Extended::mul(const Extended& a, const Extended& b, Precision p) {
         if (a.kind_ == Kind::Zero || b.kind_ == Kind::Zero) return nan();
         return infinity(neg);
     }
+
     if (a.kind_ == Kind::Zero || b.kind_ == Kind::Zero) return zero(neg);
     return finite(neg, a.exp_ + b.exp_ - 126, u128(a.mant_) * b.mant_, false, p);
 }
@@ -260,11 +294,13 @@ Extended Extended::div(const Extended& a, const Extended& b, Precision p) {
     if (b.kind_ == Kind::Infinity) return zero(neg);
     if (b.kind_ == Kind::Zero) return a.kind_ == Kind::Zero ? nan() : infinity(neg);
     if (a.kind_ == Kind::Zero) return zero(neg);
+
     // 96 quotient bits by two steps of long division, the rest of the division the sticky bit
     const u128 num = u128(a.mant_) << 64;
     u128 q = num / b.mant_;
     const u128 r1 = num % b.mant_;
     const u128 next = r1 << 32;
+
     q = (q << 32) + next / b.mant_;
     const bool sticky = next % b.mant_ != 0;
     return finite(neg, a.exp_ - b.exp_ - 96, q, sticky, p);
@@ -284,6 +320,7 @@ int Extended::compare(const Extended& a, const Extended& b) {
     } else if (a.mant_ != b.mant_) {
         mag = a.mant_ < b.mant_ ? -1 : 1;
     }
+
     return sa < 0 ? -mag : mag;
 }
 

@@ -37,16 +37,19 @@ void zd_Hud::lootAdd(const std::string& text, i32 kind, i32 type, i32 count) {
     // 0x1012D4C0
     const i32 levelUp = kind == kLevelUp ? 1 : kind == kReplacing ? count : 0;
     std::string name = text;
+
     // 0x1012D4C0 -> 0x102B1310: items 532..534, before resolving the name.
     if (type != -1) {
         if (u32(type - 532) < 3)
             if (AchievementManager* manager = AchievementManager::instance()) manager->itemCheck(type);
         name = GameManager::itemName(type);
     }
+
     if (!lootShown_) {
         event(firePlayer_, "DisplayLogLootEvent", {zd_FormatW(8, 7, "%d", 1)});
         lootShown_ = true;
     }
+
     if (kind == kReplacing) {
         // The first line of kind 10 removed from the movie and the list (0x1012C920 shifts the
         // others over it: its element isn't deleted)
@@ -55,13 +58,16 @@ void zd_Hud::lootAdd(const std::string& text, i32 kind, i32 type, i32 count) {
             event(firePlayer_, "RemoveLogLootEvent", {lineName(it->id)});
             (void)it->element.release();
             lootLines_.erase(it);
+
             break;
         }
     }
+
     for (LootLine& l : lootLines_) {
         l.ratio = 0.0f;
         l.row++;
     }
+
     // 0x1012D210: AddLogLootEvent(the line's name, the kind, the text, the count, the level up), the
     // line's element (0x101252B0) made and shown
     const i32 id = lootNextId_;
@@ -101,18 +107,21 @@ void zd_Hud::lootUpdate(f32 dt) {
                 e.frameSet(i32(f));
                 e.flagsSet((e.flags() & ~4u) | 8u);
             }
+
             // (y steps by 5 from a whole row, so it's never 34: the "2" is never sent,
             // docs/known-bugs.md)
             if (y == kSecondY && lootFirst_) {
                 event(firePlayer_, "DisplayLogLootEvent", {zd_FormatW(8, 7, "%d", 2)});
                 lootFirst_ = false;
             }
+
             i++;
         } else {
             event(firePlayer_, "RemoveLogLootEvent", {lineName(l.id)});
             lootLines_.erase(lootLines_.begin() + std::ptrdiff_t(i));  // its element deleted
         }
     }
+
     lootTimer_ = dt + lootTimer_;
     if (kFadeAfter <= lootTimer_) {
         if (0.0f < lootAlpha_) {
@@ -121,6 +130,7 @@ void zd_Hud::lootUpdate(f32 dt) {
             if (a <= 0.0f) a = 0.0f;
             if (zd_HudElement* c = elements_[2].get()) c->alphaSetIfChanged(a);
         }
+
         if (lootAlpha_ <= 0.0f) lootLogClear();
     }
 }
@@ -133,6 +143,7 @@ void zd_Hud::lootLogClear() {
         event(firePlayer_, "RemoveLogLootEvent", {lineName(lootLines_.back().id)});
         lootLines_.pop_back();
     }
+
     lootNextId_ = 0;
     lootTimer_ = -1.0f;
     lootShown_ = false;

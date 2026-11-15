@@ -33,6 +33,7 @@ u32 toUint32(f64 n);
 std::u16string toUtf16(const std::string& s);
 std::string toUtf8(const std::u16string& s);
 std::string toUtf8(char16_t c);
+
 // True when every byte is ASCII (then UTF-16 indices are byte indices)
 bool isAscii(const std::string& s);
 

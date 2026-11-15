@@ -35,6 +35,7 @@ public:
     // objectives (0x101E0630) / off them (0x101E11E0)
     void applyOn();
     void applyOff();
+
     // 0x101F0720: the floor (the scanner pickable's, 0x101E1F90, then +0x114, +0x110 set)
     void floorSet(i32 floor) {
         ScannerPickable::floorSet(floor);
@@ -49,6 +50,7 @@ public:
     bool tvDisplayOn() const { return tvDisplayOn_; }         // mb_TV_Display_ON (+0x108)
     f32 tvDisplayZOffset() const { return tvDisplayZOffset_; }  // m_TV_Display_Z_Offset (+0x10C)
     bool useObjectiveFloor() const { return useObjectiveFloor_; }  // +0x110
+
     // The test the minimap's icons (0x101E9F10), its floors' counts (0x101E9990) and the scanner's
     // candidates (0x101D8B20) make before showing the objective: the save manager has lost-items records
     // (0x101BCE00: its +0xBF8 count) and a mission with m_HasGenericObjective_GetBackLostMissionItems is

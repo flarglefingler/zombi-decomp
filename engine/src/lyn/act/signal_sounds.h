@@ -3,7 +3,9 @@
 #include "act/cur_signals.h"
 #include "gear/types.h"
 
-namespace obj { class GameObject; }
+namespace obj {
+class GameObject;
+}
 
 // The action kit component's own consumer of its crossed sound signals, for a header with the flag
 // 0x10000 (the ravens', the rats', the pickups'): its apply (0x805DE0) walks every crossed signal of

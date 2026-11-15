@@ -5,14 +5,9 @@
 namespace fire {
 
 TextField::TextField(const Movie& movie, u16 id, const EditTextDef& def)
-    : DisplayObject(Kind::TextField, movie, id),
-      def_(def),
-      text_(def.initialText),
-      html_(def.has(EditTextDef::kHtml)),
-      autoSize_(def.has(EditTextDef::kAutoSize) ? kLeft : kNone),
-      wordWrap_(def.has(EditTextDef::kWordWrap)),
-      multiline_(def.has(EditTextDef::kMultiline)),
-      bounds_(def.bounds) {}
+    : DisplayObject(Kind::TextField, movie, id), def_(def), text_(def.initialText), html_(def.has(EditTextDef::kHtml)),
+      autoSize_(def.has(EditTextDef::kAutoSize) ? kLeft : kNone), wordWrap_(def.has(EditTextDef::kWordWrap)),
+      multiline_(def.has(EditTextDef::kMultiline)), bounds_(def.bounds) {}
 
 void TextField::setBounds(const Rect& r) {
     bounds_ = r;
@@ -52,13 +47,19 @@ void TextField::setText(const std::string& plain) {
         // the plain text as HTML: its markup characters escaped, in the field's default format
         std::string s;
         for (char c : plain) {
-            if (c == '<') s += "&lt;";
-            else if (c == '>') s += "&gt;";
-            else if (c == '&') s += "&amp;";
-            else s += c;
+            if (c == '<')
+                s += "&lt;";
+            else if (c == '>')
+                s += "&gt;";
+            else if (c == '&')
+                s += "&amp;";
+            else
+                s += c;
         }
+
         text_ = s;
     }
+
     currentFormat_ = Format{};
     revision_++;
 }

@@ -28,12 +28,23 @@ void Door::scriptLock(i32 mode) {
         l.enableSet(1);  // +0x30
         if (!l.on()) l.useEnd(true);  // 0x1016E110(1)
     };
+
     switch (mode) {
-    case 0: lock(2); lock(3); break;
-    case 1: lock(4); lock(5); break;
-    case 2: lock(0); break;
-    default: break;
+        case 0:
+            lock(2);
+            lock(3);
+            break;
+        case 1:
+            lock(4);
+            lock(5);
+            break;
+        case 2:
+            lock(0);
+            break;
+        default:
+            break;
     }
+
     scannerClear();
 }
 
@@ -44,6 +55,7 @@ bool Door::scriptRealLock(u32 id) {
     l.enableSet(1);
     if (!l.on()) l.useEnd(true);
     scannerClear();
+
     return true;
 }
 
@@ -59,6 +71,7 @@ bool Door::triedToOpen() const {
     if (triedToOpen_ != 0) return true;
     for (const DoorBlocker& l : locks_)
         if (l.tries() != 0) return true;
+
     return false;
 }
 
@@ -72,8 +85,10 @@ void Door::barricadesSet(bool on) {
     // 0x1016DF50
     for (DoorBlocker& l : locks_) {
         if (l.type() != 4) continue;
-        if (on) l.barricadeShow();  // 0x1016CE60
-        else l.visualOff();         // (0x1016D5A0's body, inline)
+        if (on)
+            l.barricadeShow();  // 0x1016CE60
+        else
+            l.visualOff();         // (0x1016D5A0's body, inline)
         l.onSet(on);
     }
 }

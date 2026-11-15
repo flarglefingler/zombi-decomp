@@ -48,7 +48,8 @@ void zd_HudElement::visibleSet(bool visible) {
     // 0x10098A80
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     const bool shown = fire && fire->isMovieElementVisible(player_, element_);  // vt+0x90
-    if (shown != visible || (flags_ & 2) || bool(flags_ & 1) != visible) flags_ = (flags_ & ~1u) | (visible ? 1u : 0u) | 2u;
+    if (shown != visible || (flags_ & 2) || bool(flags_ & 1) != visible)
+        flags_ = (flags_ & ~1u) | (visible ? 1u : 0u) | 2u;
 }
 
 void zd_HudElement::placeRead() {
@@ -79,6 +80,7 @@ void zd_HudElement::positionGetRatio(f32* x, f32* y, i32 layout, bool ratio) {
         w = 854.0f;
         h = 480.0f;
     }
+
     *x = x_ / w;
     *y = y_ / h;
 }
@@ -109,6 +111,7 @@ void zd_HudElement::positionSetRatio(f32 x, f32 y, i32 layout, bool ratio) {
     } else {
         y = y * 720.0f;
     }
+
     positionSet(w * x, y);
     changed_ = true;  // +0x34
 }
@@ -121,22 +124,27 @@ void zd_HudElement::update(f32) {
         fire->movieElementSetVisible(player_, element_, (flags_ & 1) != 0);  // vt+0x74
         flags_ &= ~2u;
     }
+
     if (flags_ & 0x80) {
         fire->movieElementSetAlpha(player_, element_, alpha_);  // vt+0x78
         flags_ &= ~0x80u;
     }
+
     if (flags_ & 0x40) {
         fire->movieElementSetPosXY(player_, element_, x_, y_);  // vt+0x64
         flags_ &= ~0x40u;
     }
+
     if (flags_ & 0x20) {
         fire->movieElementSetScale(player_, element_, scaleX_, scaleY_);  // vt+0x68
         flags_ &= ~0x20u;
     }
+
     if (0.0f <= rotation_) fire->movieElementSetRotation(player_, element_, rotation_);  // vt+0x70
     if ((flags_ & 8) && (flags_ & 1)) {
         if (fire->movieElementGotoFrame(player_, element_, frame_, (flags_ >> 2) & 1)) flags_ &= ~8u;  // vt+0x84
     }
+
     if (flags_ & 0x10) {
         if (fire->movieElementSetSize(player_, element_, width_, height_)) flags_ &= ~0x10u;  // vt+0x6C
     }
@@ -144,7 +152,8 @@ void zd_HudElement::update(f32) {
 
 void zd_HudElement::elementCreate() {
     // 0x10125980
-    if (element_ == -1 && g_FIRe_FIRe_Interface) element_ = g_FIRe_FIRe_Interface->zd_MovieElementCreate(player_, dpsId_.c_str());
+    if (element_ == -1 && g_FIRe_FIRe_Interface)
+        element_ = g_FIRe_FIRe_Interface->zd_MovieElementCreate(player_, dpsId_.c_str());
 }
 
 }  // namespace rabbids

@@ -31,6 +31,7 @@ struct SpriteRecord {
     f32 birth = 0;            // +0x44 f4_Direction1Time.w: written by the pack (0x4EBA80)
     f32 direction2[3] = {};   // +0x48 f4_Direction2
 };
+
 static_assert(sizeof(SpriteRecord) == 0x54);
 
 class SpritePack {
@@ -44,21 +45,28 @@ public:
     // as its time base (+0x40), empty, its box zeroed, the box's margin (+0x134) the material's
     // +0xCC, the radius 25
     void init(u32 materialKey, const MaterialLayer::GpuSprite& material, f64 clock);
+
     // 0x4EBD50: the manager's clock against the pack's base
     f32 age(f64 clock) const { return f32(clock - base_); }
+
     // 0x4EBE20: the oldest sprites dropped while `age` is beyond their birth by more than the
     // lifetime; how many are left
     u32 retire(f32 age);
+
     // 0x4EBDB0: whether it takes no more sprites: older than 256 s, or full once retired
     bool full(f64 clock);
+
     // 0x4EBD80: whether it holds none once retired (the manager reuses it)
     bool empty(f64 clock) { return retire(age(clock)) == 0; }
+
     // 0x548A90, the visual's draw, starts with retire(age(clock)): the renderer calls this for each
     // pack it draws (render/metal/gpu_sprites.mm), so a pack out of view keeps its expired sprites
     // (and takes fewer new ones) until it's drawn or full() tests it
     void zd_DrawRetire(f64 clock) { retire(age(clock)); }
+
     // How many are within their lifetime at the clock, without dropping any (the tools' probes)
     u32 zd_LiveCount(f64 clock) const;
+
     // 0x4EB7E0: `n` sprites (no more than the room left), their box grown, each written at its
     // ring slot with its life inverted and the pack's time as its birth (0x4EBA80)
     void add(const SpriteRecord* sprites, u32 n, f64 clock);
@@ -69,9 +77,11 @@ public:
     void viewportMaskSet(u32 mask) { viewportMask_ = mask; }
     core::Vec3 center() const { return center_; }
     void centerSet(core::Vec3 c) { center_ = c; }
+
     // The box (+0x110, +0x11C) the item's volume and sectors follow (0x4EBE80), only grown
     core::Vec3 boxMin() const { return min_; }
     core::Vec3 boxMax() const { return max_; }
+
     // The ring: `count` sprites from `head`, wrapping at kCapacity, oldest first
     u32 head() const { return head_; }
     u32 count() const { return count_; }

@@ -11,6 +11,7 @@ public:
     void init(const zd_Paf& paf) { paf_ = paf; } // 0x10262470
     void enter(bool resumed) override;
     i32 update(f32 dt, bool abort) override;
+
     // The DLL's exit (0x1019F8A0) is empty, including on abort.
 private:
     zd_Paf paf_; // +8
@@ -21,7 +22,11 @@ private:
 class zd_BehaviourBurnDeath final : public zd_BehaviourHit {
 public:
     i32 id() const override { return 0xB; }
-    void initBurn(const zd_Paf& paf) { paf_ = paf; kill_ = true; }
+    void initBurn(const zd_Paf& paf) {
+        paf_ = paf;
+        kill_ = true;
+    }
+
     void enter(bool resumed) override;
     void exit(bool aborted) override;
 };

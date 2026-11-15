@@ -23,6 +23,7 @@ void write(std::vector<u8>& bytes, const Node& node) {
         put(body, count);
         if (node.children.empty()) body.insert(body.end(), node.value.begin(), node.value.end());
     }
+
     for (const Node& child : node.children) write(body, child);
     put(bytes, node.hash);
     put(bytes, u32(node.type) | (u32(node.flags) << 8) | (u32(node.attributes) << 16));
@@ -49,8 +50,10 @@ Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
         node.offset = cursor;
         node.value.assign(bytes.begin() + cursor, bytes.begin() + cursor + size);
         cursor += size;
+
         return node;
     }
+
     if (bytes.size() - cursor < 4) throw core::LoadError("reflection: missing child count");
     const u32 children = core::readU32(bytes.data() + cursor);
     cursor += 4;
@@ -63,6 +66,7 @@ Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
         std::copy_n(bytes.begin() + cursor, 13, node.arrayHeader.begin());
         const u32 count = core::readU32(bytes.data() + cursor + 4);
         const u32 dimension = bytes[cursor + 8];
+
         // The vector reader (0xBB2570) reads the dimension byte and then skips one 4-byte size whatever the
         // byte says, without comparing it with the count; the fixed arrays' reader (0xBB2200) skips one
         // size per dimension. The writers (0xBB31B0, 0xBB3070) give a vector one dimension of its count. A
@@ -74,16 +78,19 @@ Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
         if (children == 0) {
             if (count && (end - cursor) % count) throw core::LoadError("reflection: invalid array stride");
             node.elementSize = count ? (end - cursor) / count : 0;
+
             // Empty struct arrays have no packed elements.
-            if (count > length && node.elementSize == 0)
-                throw core::LoadError("reflection: invalid array count");
+            if (count > length && node.elementSize == 0) throw core::LoadError("reflection: invalid array count");
             for (u32 i = 0; i < count; ++i) node.elements.push_back(i * node.elementSize);
             node.value.assign(bytes.begin() + cursor, bytes.begin() + end);
             cursor = end;
+
             return node;
         }
+
         if (children != count) throw core::LoadError("reflection: invalid struct array count");
     }
+
     for (u32 i = 0; i < children; ++i) node.children.push_back(read(bytes.first(end), cursor, depth + 1));
     if (cursor != end) throw core::LoadError("reflection: container payload size mismatch");
     return node;

@@ -17,6 +17,7 @@ id<MTLTexture> Renderer::Impl::makeShadowMaps(u32 slices) {
     d.arrayLength = std::max(slices, 1u);
     d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     d.storageMode = MTLStorageModePrivate;
+
     return [device newTextureWithDescriptor:d];
 }
 
@@ -38,8 +39,10 @@ void Renderer::Impl::updateSpinningLights(f32 time) {
         for (int i = 0; i < 3; i++)
             for (int j = 0; j < 3; j++)
                 for (int k = 0; k < 3; k++) r[i * 3 + j] += a[i * 3 + k] * b[k * 3 + j];
+
         return r;
     };
+
     for (SpinningLight& sp : spinningLights) {
         const i64 loops = i64(std::floor(time / sp.spin.period));
         if (loops == sp.loops) continue;
@@ -51,6 +54,7 @@ void Renderer::Impl::updateSpinningLights(f32 time) {
         const M3 ry = {cy, 0, -sy, 0, 1, 0, sy, 0, cy};  // X' = X c - Z s, Z' = Z c + X s
         const M3 rz = {cz, sz, 0, -sz, cz, 0, 0, 0, 1};  // X' = X c + Y s, Y' = Y c - X s
         M3 step = mul(rz, mul(ry, rx)), total = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+
         for (i64 n = std::max<i64>(loops, 0); n; n >>= 1, step = mul(step, step))
             if (n & 1) total = mul(step, total);
         core::Vec3 axes[3];
@@ -70,8 +74,10 @@ void Renderer::Impl::updateSpinningLights(f32 time) {
                 ShaftJob& shaft = shaftJobs[size_t(job.shaft)];
                 const f32 length = sp.farRadius * 1.05f, width = std::tan(sp.bigAlpha * 1.05f) * length;
                 const core::Vec3 scaled[3] = {axes[0] * width, axes[1] * length, axes[2] * width};
+
                 for (int r = 0; r < 3; r++)
-                    shaft.world[r * 4] = scaled[r].x, shaft.world[r * 4 + 1] = scaled[r].y, shaft.world[r * 4 + 2] = scaled[r].z;
+                    shaft.world[r * 4] = scaled[r].x, shaft.world[r * 4 + 1] = scaled[r].y,
+                                    shaft.world[r * 4 + 2] = scaled[r].z;
                 copyMatrix(job.viewProj, shaft.lightProj);
             }
         }
@@ -98,18 +104,21 @@ void Renderer::Impl::updateShadowLevels(core::Vec3 camera) {
         const f32 f = s.lodDist > 0 ? (2.0f * s.lodDist - d) / s.lodDist : -1.0f;
         f32 fade = 1;
         int level = s.maxLevel;
+
         if (!(f >= 0)) {
             fade = 0, level = -1;
         } else if (f < 1) {
             fade = f;
             if (level > 0) level--;
         }
+
         const u32 resolution = level < 0 ? 0 : std::min(256u << std::min(level, 2), kShadowSize);
         if (resolution != s.resolution) {
             s.resolution = resolution;
             s.redraw = resolution != 0;
             shadowsDirty |= s.redraw;
         }
+
         s.fade = fade;
         GpuLight& g = lights[s.light];
         g.color[3] = fade;
@@ -138,9 +147,13 @@ void Renderer::Impl::updateShadowCasters() {
     for (ShadowJob& s : shadowJobs) {
         if (!s.resolution || !shadowLightCollected(s)) continue;
         k3d::SectorView view;
-        if (sectors) sectorSystem->traverse(k3d::SectorCamera::fromViewProj(s.viewProj, s.position, s.zNear, s.zFar), view);
-        u64 h = 0xcbf29ce484222325ull;  // FNV-1a over the kept casters' positions in their lists, and their LOD levels shown
+        if (sectors)
+            sectorSystem->traverse(k3d::SectorCamera::fromViewProj(s.viewProj, s.position, s.zNear, s.zFar), view);
+
+        // FNV-1a over the kept casters' positions in their lists, and their LOD levels shown
+        u64 h = 0xcbf29ce484222325ull;
         auto add = [&](u64 v) { h = (h ^ v) * 0x100000001b3ull; };
+
         // A kept caster that a level object's placement moved since this map last looked (a door, an animated
         // prop) is drawn somewhere else: the map redraws; one that is not kept changes nothing in it
         bool moved = false;
@@ -149,6 +162,7 @@ void Renderer::Impl::updateShadowCasters() {
             add(i * 2 + (lodShown(d) ? 1 : 0));
             moved |= d.placedAt > s.placementSeen;
         };
+
         for (size_t i = 0; i < shadowSolid.size(); i++) keep(shadowSolid[i], i);
         add(~0ull);
         for (size_t i = 0; i < shadowMasked.size(); i++) keep(shadowMasked[i], i);
@@ -159,6 +173,7 @@ void Renderer::Impl::updateShadowCasters() {
             s.casterSignature = h;
             if (s.resolution) s.redraw = true, shadowsDirty = true;
         }
+
         s.sectors = std::move(view);
     }
 }
@@ -172,16 +187,19 @@ u64 hashBytes(u64 h, const void* data, size_t length) {
         h = (h ^ word) * 0xBF58476D1CE4E5B9ull;
         h ^= h >> 31;
     };
+
     for (; length >= 8; bytes += 8, length -= 8) {
         u64 word;
         std::memcpy(&word, bytes, 8);
         mix(word);
     }
+
     if (length) {
         u64 word = 0;
         std::memcpy(&word, bytes, length);
         mix(word);
     }
+
     return h;
 }
 
@@ -208,6 +226,7 @@ u64 Renderer::Impl::shadowItemHash(const DrawItem& d) const {
     h = hashValue(h, d.paletteBytes);
     h = hashBytes(h, &d.uniforms, sizeof(d.uniforms));
     if (d.palette) h = hashBytes(h, d.palette.contents, std::min<size_t>(d.paletteBytes, d.palette.length));
+
     return h;
 }
 
@@ -219,6 +238,7 @@ u64 Renderer::Impl::shadowSfxHash(const SfxCaster& c) const {
     const DrawItem& d = c.item;
     const SfxMaterial& m = *d.material->sfx;
     SfxUniforms u = sfxUniforms(m, d.uniforms, ForwardLights{}, false);
+
     std::fill(std::begin(u.modelViewProj), std::end(u.modelViewProj), 0.0f);
     std::fill(std::begin(u.sh), std::end(u.sh), 0.0f);
     std::fill(std::begin(u.lmScale), std::end(u.lmScale), 0.0f);
@@ -232,6 +252,7 @@ u64 Renderer::Impl::shadowSfxHash(const SfxCaster& c) const {
     h = hashValue(h, (__bridge const void*)m.diffuse);
     h = hashBytes(h, &u, sizeof(u));
     if (c.mode == 0 && (u.features[0] & (Sfx::kNoiseX | Sfx::kNoiseY | Sfx::kNoiseZ))) h = hashValue(h, globalTime);
+
     return h;
 }
 
@@ -257,6 +278,7 @@ void Renderer::Impl::updateShadowRedraws() {
     for (size_t slice = 0; slice < shadowJobs.size(); slice++) {
         ShadowJob& s = shadowJobs[slice];
         if (!s.resolution || !shadowLightCollected(s)) continue;  // (drawn by renderShadowMaps only when it is)
+
         // Its camera and bias, the texture it is drawn into, and which run-time casters it keeps (the draw's own
         // test, sectorVisible against the map's sectors) with theirs
         u64 h = 0x6A09E667F3BCC909ull;
@@ -291,6 +313,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
         s.redraw = false;
         s.drawnSignature = s.signature;
         s.drawn = true;
+
         // The casters: the items whose sectors this map's traversal reached (updateShadowCasters)
         const k3d::SectorView& casters = s.sectors;
         if (debug.logSectors && sectorSystem && !sectorSystem->empty() && library) {  // ZD_LOG_SECTORS
@@ -300,6 +323,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
                 all++;
                 kept += casterKept(d, casters);
             };
+
             for (const DrawItem& d : shadowSolid) count(d);
             for (const DrawItem& d : shadowMasked) count(d);
             for (const SfxCaster& c : shadowSfx) count(c.item);
@@ -307,6 +331,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
                      s.light < lightObjects.size() ? library->nameOf(lightObjects[s.light]).c_str() : "?",
                      sectorSystem->describe(s.sectors).c_str(), kept, all);
         }
+
         MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
         pass.depthAttachment.texture = shadowMaps;
         pass.depthAttachment.slice = i;
@@ -326,6 +351,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
         u.light[0] = s.position.x, u.light[1] = s.position.y, u.light[2] = s.position.z;
         u.light[3] = 15.0f * bias;
         [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
+
         // The casters (see the draw list build): depth batches and the flagged materials'
         // solid layers, then the alpha-tested ones, then the SplashRabbids ones with their own
         // shader or a mask
@@ -335,6 +361,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
         state.fragmentSampler(sampler, 0);
         for (const DrawItem& d : shadowMasked)
             if (lodShown(d) && casterKept(d, casters)) drawItem(enc, d, stats, true);
+
         // The run-time objects' visuals that cast (visual_items.mm; the first-person body's lower
         // body while it shows), skinned with this frame's palettes
         // (ZD_LOG_ITEMS: whether this map keeps each of them: one of their sectors reached from
@@ -343,9 +370,10 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
             if (debug.logItems.empty() || !logItem(d.objectKey)) return;
             LOG_INFO("shadow map of %s (%u texels): item %s part %td (%s) %s",
                      library && s.light < lightObjects.size() ? library->nameOf(lightObjects[s.light]).c_str() : "?",
-                     s.resolution, library ? library->nameOf(d.objectKey).c_str() : "?", d.part - d.mesh->parts.data(), how,
-                     kept ? "drawn" : "culled");
+                     s.resolution, library ? library->nameOf(d.objectKey).c_str() : "?", d.part - d.mesh->parts.data(),
+                     how, kept ? "drawn" : "culled");
         };
+
         for (const DrawItem& d : itemShadowSolid) {
             const bool kept = sectorVisible(d, casters);
             logCaster(d, kept, d.spotShadow == 1 ? "depth batch" : "solid");
@@ -353,6 +381,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
             state.pipeline(d.palette ? shadowSkinned : shadow);
             drawVisualItem(enc, d, stats, false, s.resolution, s.resolution);
         }
+
         for (const DrawItem& d : itemShadowMasked) {
             const bool kept = sectorVisible(d, casters);
             logCaster(d, kept, "masked");
@@ -360,6 +389,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
             state.pipeline(d.palette ? shadowMaskSkinned : shadowMask);
             drawVisualItem(enc, d, stats, true, s.resolution, s.resolution);
         }
+
         if (!shadowSfx.empty()) {
             state.pipeline(shadowSfxPass);
             SfxShadowUniforms su{};
@@ -380,8 +410,10 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
                 drawIndexedCached(enc, d, stats);
             }
         }
+
         [enc endEncoding];
     }
+
     shadowsDirty = false;
 }
 

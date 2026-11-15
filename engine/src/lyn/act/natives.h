@@ -12,21 +12,26 @@ namespace act {
 
 void ACT_CurMBMoveGet(zd_MDF* kit, core::Vec3* out);                                     // 48
 void ACT_CurMBRotGet(zd_MDF* kit, core::Vec3* out);                                      // 49
+
 // 39, 0x7F75F0 -> 0x77BCB0: the current action node's father is a blend node (type 6)
 i64 ACT_CurIsBlending(zd_MDF* kit);
 i64 ACT_CurFinished(zd_MDF* kit);
 i64 ACT_CurGet(zd_MDF* kit);
+
 // 159, 0x7FB660: the item's track list's m_speed (0 for an item with a tree, 0x836830) times its
 // f32_FreqMul
 f32 ACT_ItemSpeedGet(zd_MDF* kit, i64 action, i64 item);
+
 // 2386, 0x830570: the node's magic-box move over its last goForward (its +0x50's T row, +0x80)
 void ACT_NodeMBMoveGet(zd_MDF* kit, i64 tree, i64 node, core::Vec3* out);
 void ACT_MBFinalPosGet(zd_MDF* kit, i64 action, i64 item, core::Vec3* out);                 // 96
+
 // 2698, 0x7F67A0: the bone's own transform (its channels in the item's track list, by hash) at
 // `time` past the item's start; 1 for an item that plays a track list, 0 otherwise (out untouched)
 i64 ACT_ActionItemBonePosGet(zd_MDF* kit, i64 action, i64 item, f32 time, i64 bone, core::Mat4* out);
 i64 ACT_NodeActionGet(zd_MDF* kit, i64 tree, i64 node);                                    // 123
 void ACT_NodeActionSet(zd_MDF* kit, i64 tree, i64 node, i64 action, i64 flags);            // 126
+
 // 53, 0x7F8080: the current action node (+0x10B4) plays the action (0x77BE50); [I] its network
 // replica's part (the object's class-0x2D modifier, 0x61DAC0) isn't mirrored: single player
 void ACT_CurSet(zd_MDF* kit, i64 action, i64 flags);

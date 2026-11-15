@@ -44,6 +44,7 @@ AIFunctionTable build() {
     t.ACT_NodeActionSet = act::ACT_NodeActionSet;
     t.ACT_NodeActionSpeedSet = act::ACT_NodeActionSpeedSet;
     t.ACT_NodeAdd = act::ACT_NodeAdd;
+
     t.ACT_NodeRatioGet = act::ACT_NodeRatioGet;
     t.ACT_NodeRatioSet = act::ACT_NodeRatioSet;
     t.ACT_TreeClear = act::ACT_TreeClear;
@@ -57,6 +58,7 @@ AIFunctionTable build() {
     t.CAM_ViewBankingGet = cam::CAM_ViewBankingGet;
     t.CAM_ViewHorizonGet = cam::CAM_ViewHorizonGet;
     t.CAM_ViewSightGet = cam::CAM_ViewSightGet;
+
     t.CAM_ViewRectSet = cam::CAM_ViewRectSet;
     t.K3D_RatioSet = k3d::K3D_RatioSet;
     t.K3D_ClearUncoveredScreenSet = k3d::K3D_ClearUncoveredScreenSet;
@@ -82,6 +84,7 @@ AIFunctionTable build() {
     t.DYN_ReportGetI = dyn::DYN_ReportGetI;
     t.DYN_ReportGetV = dyn::DYN_ReportGetV;
     t.DYN_SpeedGet = dyn::DYN_SpeedGet;
+
     t.DYN_SpeedSet = dyn::DYN_SpeedSet;
     t.DYN_TractionGet = dyn::DYN_TractionGet;
     t.DYN_TractionSet = dyn::DYN_TractionSet;
@@ -95,6 +98,7 @@ AIFunctionTable build() {
     t.MDF_GetType = obj::MDF_GetType;
     t.OBJ_MdfByRankGet = obj::OBJ_MdfByRankGet;
     t.OBJ_MdfCountGet = obj::OBJ_MdfCountGet;
+
     t.LST_ObjectGet = wor::LST_ObjectGet;
     t.LST_ObjectNbGet = wor::LST_ObjectNbGet;
     t.TBL_NumShapeObjsGet = tbl::TBL_NumShapeObjsGet;
@@ -108,6 +112,7 @@ AIFunctionTable build() {
     t.STR_InsText_W = str::STR_InsText_W;
     t.STR_MaterialSet = str::STR_MaterialSet;
     t.MAT_SubCountGet = k3d::MAT_SubCountGet;
+
     t.MATANIM_CreateInstanceAnim = k3d::MATANIM_CreateInstanceAnim;
     t.MATANIM_CreateInstanceAnimSpec = k3d::MATANIM_CreateInstanceAnimSpec;
     t.MATANIM_GetFloat = k3d::MATANIM_GetFloat;
@@ -133,6 +138,7 @@ AIFunctionTable build() {
     t.DYN_ZDMSizeSet = dyn::DYN_ZDMSizeSet;
     t.IO_KeyboardKeyPressed = io::IO_KeyboardKeyPressed;
     t.IO_MouseButtonPressed = io::IO_MouseButtonPressed;
+
     t.IO_MouseMove = io::IO_MouseMove;
     t.MDF_Getf = obj::MDF_Getf;
     t.MDF_OwnerGet = obj::MDF_OwnerGet;
@@ -146,6 +152,7 @@ AIFunctionTable build() {
     t.MTH_FloatCurveMinXGet = mth::MTH_FloatCurveMinXGet;
     t.MTH_M44FromRotation = mth::MTH_M44FromRotation;
     t.MTH_VecBlendRotate = mth::MTH_VecBlendRotate;
+
     t.MTH_FloatAbs = mth::MTH_FloatAbs;
     t.MTH_FloatNullEpsilon = mth::MTH_FloatNullEpsilon;
     t.MTH_FloatBlend = mth::MTH_FloatBlend;
@@ -159,6 +166,7 @@ AIFunctionTable build() {
     t.TBL_SetShape = tbl::TBL_SetShape;
     t.TBL_ObjGetById = tbl::TBL_ObjGetById;
     t.TBL_DuplicateShapeObj = tbl::TBL_DuplicateShapeObj;
+
     t.TBL_NumShapesGet = tbl::TBL_NumShapesGet;
     t.OBJ_ApplyRankGet = obj::OBJ_ApplyRankGet;
     t.OBJ_ApplyRankSet = obj::OBJ_ApplyRankSet;
@@ -184,6 +192,7 @@ AIFunctionTable build() {
     t.OBJ_VecLocalToGlobal = obj::OBJ_VecLocalToGlobal;
     t.SND_InstanceIsPlaying = snd::SND_InstanceIsPlaying;
     t.SND_InstanceStop = snd::SND_InstanceStop;
+
     t.SND_InstanceRqPlay = snd::SND_InstanceRqPlay;
     t.SND_Play = snd::SND_Play;
     t.SND_Stop = snd::SND_Stop;
@@ -209,6 +218,7 @@ AIFunctionTable build() {
     t.SKL_GlobalHorizonGet = skl::SKL_GlobalHorizonGet;
     t.SKL_GlobalSightGet = skl::SKL_GlobalSightGet;
     t.SKL_RankByChannelGet = skl::SKL_RankByChannelGet;
+
     t.ACT_ActionCustomBitGet = act::ACT_ActionCustomBitGet;
     t.ACT_ActionExists = act::ACT_ActionExists;
     t.ACT_CurActionNodeSet = act::ACT_CurActionNodeSet;
@@ -234,6 +244,7 @@ AIFunctionTable build() {
     t.ACT_CurSignalSoundChannelGet = act::ACT_CurSignalSoundChannelGet;
     t.ACT_CurSignalSoundBankGet = act::ACT_CurSignalSoundBankGet;
     t.SND_InstanceParamSet = snd::SND_InstanceParamSet;
+
     // The doors (docs/gpe/doors.md, stage 1)
     t.DYN_FlagsGet = dyn::DYN_FlagsGet;
     t.MDF_ControlRenderSet = obj::MDF_ControlRenderSet;
@@ -255,10 +266,12 @@ AIFunctionTable build() {
     t.OBJ_RenderRankSet = obj::OBJ_RenderRankSet;
     t.OBJ_SightInitGet = obj::OBJ_SightInitGet;
     t.OBJ_SightGet = obj::OBJ_SightGet;
+
     // The zombies' perception (docs/gameplay/zombies.md 5)
     t.OBJ_IsDying = obj::OBJ_IsDying;
     t.OBJ_PosGet = obj::OBJ_PosGet;
     t.MTH_VecNorm = mth::MTH_VecNorm;
+
     // The minimap (docs/gameplay/minimap.md)
     t.MTH_VecNullEpsilon = mth::MTH_VecNullEpsilon;
     t.MTH_IntMax = mth::MTH_IntMax;
@@ -269,6 +282,7 @@ AIFunctionTable build() {
     t.SCR_AddFilter = scr::SCR_AddFilter;
     t.ZDE_OverlapSnPBvBvGetAllObj = zde::ZDE_OverlapSnPBvBvGetAllObj;
     t.ZDE_OverlapSnPBvPosGetAllObj = zde::ZDE_OverlapSnPBvPosGetAllObj;
+
     // The zombies' locomotion and steering (docs/gameplay/zombies.md 6.4, 6.5, 7.4)
     t.ACT_CurIsBlending = act::ACT_CurIsBlending;
     t.ACT_ItemSpeedGet = act::ACT_ItemSpeedGet;
@@ -286,6 +300,7 @@ AIFunctionTable build() {
     t.ZDE_OverlapSnPBvBvGetAllMdf = zde::ZDE_OverlapSnPBvBvGetAllMdf;
     t.ZDE_SizeGet = zde::ZDE_SizeGet;
     t.ZDE_SizeSet = zde::ZDE_SizeSet;
+
     // Melee (docs/gameplay/melee.md, stage 1)
     t.ACT_KitMerge = act::ACT_KitMerge;
     t.ACT_ActionDurationGet = act::ACT_ActionDurationGet;
@@ -300,6 +315,7 @@ AIFunctionTable build() {
     t.OBJ_Rejoin = obj::OBJ_Rejoin;
     t.OBJ_RejoinAndOrient = obj::OBJ_RejoinAndOrient;
     t.TIME_Elapsed = time_::TIME_Elapsed;
+
     t.TBL_LinkOffsetSet = tbl::TBL_LinkOffsetSet;
     t.ZDE_LocalPosGet = zde::ZDE_LocalPosGet;
     t.ZDE_GetMin = zde::ZDE_GetMin;
@@ -313,6 +329,7 @@ AIFunctionTable build() {
     t.WOR_MDFGetByIndex = wor::WOR_MDFGetByIndex;
     t.ViD_SectoUpdateApply = wor::ViD_SectoUpdateApply;
     t.OBJ_IsLoaded = wor::OBJ_IsLoaded;
+
     return t;
 }
 

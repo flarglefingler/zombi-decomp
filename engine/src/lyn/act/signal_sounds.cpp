@@ -19,6 +19,7 @@ void SignalSounds::dispatch(const CurSignals& signals, obj::GameObject& owner) {
     signals.each([&](zd_CurSignal& current) {
         const anim::Signal& signal = *current.signal;
         if (signal.type != kSoundSignal) return;
+
         // 0x835A10: the crossing flags masked by the signal's own
         const u32 crossing = current.flags & signal.flags;
         if (crossing & kStartCrossing) {

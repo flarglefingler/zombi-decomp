@@ -17,6 +17,7 @@ struct Rand17 {
         state = (state * 0xF25 + 0x7385) & 0x1FFFF;
         return (state >> 8) ^ state;
     }
+
     // As the table fill scales it, into [0, 1] (0x4E1160 scales by 1 / 131072 instead).
     f32 next() { return f32(i32(step())) / 131071.0f; }
 };
@@ -44,10 +45,12 @@ struct RandomTable {
 struct Rand16x4 {
     static constexpr u32 kScaleBits = 0x37800080u;  // DAT_00D91CA0's first lane, 1 / 65535
     u32 state[4] = {0x2A, 0x77, 0x841, 0xFFFF};
+
     // One step of every lane, the new lanes in `state`
     void step() {
         for (u32& s : state) s = ((s * 0xF1u) + 0x7CDu) & 0xFFFFu;
     }
+
     static f32 scale() { return std::bit_cast<f32>(kScaleBits); }
 };
 

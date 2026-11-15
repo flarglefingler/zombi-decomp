@@ -29,6 +29,7 @@ bool SignalTracks::test(u32 trackMask, u32 id) const {
         if (!(trackMask & (1u << track))) continue;
         if (id != 0 ? tracks_[track].count(id) != 0 : !tracks_[track].empty()) return true;
     }
+
     return false;
 }
 

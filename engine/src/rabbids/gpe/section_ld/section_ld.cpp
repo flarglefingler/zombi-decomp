@@ -38,6 +38,7 @@ Section_LD::LD_Path::LD_Path(const reflx::View& values) {
             random.minMax[k].nbMin = p.i32Field("m_NbMin").value_or(0);
             random.minMax[k].nbMax = p.i32Field("m_NbMax").value_or(0);
         }
+
         for (size_t k = 0, m = e.arraySize("m_ObjectsList"); k < m; k++)
             random.objectsList.push_back(e.keyElement("m_ObjectsList", k).value_or(0));
         randomObjects.push_back(std::move(random));
@@ -65,6 +66,7 @@ i32 Section_LD::datasetId() {
     // original reads the director without a null check; without one, its constructor's -1
     const AIManager* manager = AIManager::instance();
     const AIDirector* director = manager ? manager->director() : nullptr;
+
     return director ? director->datasetId() : -1;
 }
 
@@ -86,6 +88,7 @@ void Section_LD::zd_Start() {
                 }
             }
         }
+
         if (trace())
             std::printf("section-ld %08X start: choice %d dataset %d paths %zu candidates %zu\n", key, choice_, dataset,
                         paths_.size(), candidates.size());

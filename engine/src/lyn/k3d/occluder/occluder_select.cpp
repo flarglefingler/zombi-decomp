@@ -25,6 +25,7 @@ int compareArea(const void* a, const void* b) {
 void gatherOccluders(const OcclusionView& view, const std::vector<Occluder*>& inSector, const VolumePlanes& volume,
                      u32 stamp, std::vector<Occluder*>& list) {
     if (!(-0.9f <= view.direction[2] && view.direction[2] <= 0.9f)) return;
+
     // the volume's planes as a flat array for 0x4A5B70
     core::InlineVec<f32, 64> flat;  // (on the stack: a volume has a few planes)
     for (const auto& p : *volume.planes)
@@ -41,6 +42,7 @@ void gatherOccluders(const OcclusionView& view, const std::vector<Occluder*>& in
             list.push_back(occ);
             continue;
         }
+
         if (key < list[0]->key) {
             if (list[n - 1]->key <= key) {
                 // between: the first place whose key is not above it, found by halving
@@ -53,13 +55,16 @@ void gatherOccluders(const OcclusionView& view, const std::vector<Occluder*>& in
                             hi = mid;
                             mid = lo;
                         }
+
                         lo = mid;
                     } while (mid + 1 < hi);
                 }
+
                 if (n > 24) {  // full: the last one falls off
                     list.pop_back();
                     n--;
                 }
+
                 list.insert(list.begin() + hi, occ);
             } else {
                 if (n > 24) continue;  // after all the others, and no room
@@ -86,9 +91,11 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
                     }
                 }
             }
+
             if (!changed) break;
         }
     }
+
     // an occluder wholly inside the strip of an earlier one is dropped
     for (size_t i = 0; i < n;) {
         Occluder* a = list[i];
@@ -96,30 +103,36 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
             Occluder* b = list[j];
             const f32 aLx = a->leftProj[0];
             const f32 bLx = b->leftProj[0];
+
             if (bLx < aLx - kEps) {
                 j++;
                 continue;
             }
+
             const f32 aRxPlus = a->rightProj[0] + kEps;
             if (aRxPlus < bLx) {
                 j++;
                 continue;
             }
+
             const f32 dz = a->rightProj[2] - a->leftProj[2];
             const f32 inv = 1.0f / (a->rightProj[0] - aLx);
             f32 t = (bLx - aLx) * inv;
             f32 z = (dz * t + a->leftProj[2]) - kEps;
             bool notInside = (b->leftProj[2] <= z && z != b->leftProj[2]);
             f32 dy = 0;
+
             if (!notInside) {
                 dy = a->rightProj[1] - a->leftProj[1];
                 notInside = dy * t + a->leftProj[1] + kEps < b->leftProj[1];
             }
+
             f32 bRx = 0;
             if (!notInside) {
                 bRx = b->rightProj[0];
                 notInside = bRx < aLx - kEps;
             }
+
             if (!notInside) {
                 notInside = aRxPlus < bRx;
                 if (!notInside) {
@@ -128,6 +141,7 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
                     notInside = b->rightProj[2] <= z && z != b->rightProj[2];
                 }
             }
+
             if (!notInside) notInside = dy * t + a->leftProj[1] + kEps < b->rightProj[1];
             if (notInside) {
                 j++;
@@ -136,8 +150,10 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
                 n--;
             }
         }
+
         i++;
     }
+
     // the planes, then the screen areas (0x4A4C80 always answers 1)
     for (size_t i = 0; i < n;) {
         if (!list[i]->buildPlanes(view)) {
@@ -147,6 +163,7 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
             i++;
         }
     }
+
     for (size_t i = 0; i < n;) {
         if (!list[i]->computeArea(view)) {
             list.erase(list.begin() + i);
@@ -155,6 +172,7 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
             i++;
         }
     }
+
     crt::qsort(list.data(), n, sizeof(Occluder*), compareArea);
     const size_t keep = std::min<size_t>(n, kMaxKept);
     const size_t first = std::min<size_t>(keep, kMaxGroups);
@@ -173,18 +191,22 @@ bool groupsHideSphere(const std::vector<PlaneGroup>& groups, core::Vec3 c, f32 r
                 break;
             }
         }
+
         if (!passed) return true;
     }
+
     return false;
 }
 
 bool groupsHideOrientedBox(const std::vector<PlaneGroup>& groups, const core::Mat4& world, core::Vec3 c, core::Vec3 e) {
     if (groups.empty()) return false;
     const f32* m = world.m;
-    const core::Vec3 ctr{((m[0] * c.x + m[12]) + m[4] * c.y) + m[8] * c.z, ((m[1] * c.x + m[13]) + m[5] * c.y) + m[9] * c.z,
+    const core::Vec3 ctr{((m[0] * c.x + m[12]) + m[4] * c.y) + m[8] * c.z,
+                         ((m[1] * c.x + m[13]) + m[5] * c.y) + m[9] * c.z,
                          ((m[2] * c.x + m[14]) + m[6] * c.y) + m[10] * c.z};
     const core::Vec3 a0{m[0] * e.x, m[1] * e.x, m[2] * e.x}, a1{m[4] * e.y, m[5] * e.y, m[6] * e.y},
         a2{m[8] * e.z, m[9] * e.z, m[10] * e.z};
+
     return groupsHideBox(groups, ctr, [&](const std::array<f32, 4>& p) {
         return std::fabs(p[0] * a0.x + p[1] * a0.y + p[2] * a0.z) + std::fabs(p[0] * a1.x + p[1] * a1.y + p[2] * a1.z) +
                std::fabs(p[0] * a2.x + p[1] * a2.y + p[2] * a2.z);
@@ -198,16 +220,19 @@ std::vector<PlaneGroup> enterSector(const OcclusionView& view, const std::vector
         gatherOccluders(view, inSector, volume, stamp, list);
         selectOccluders(view, list);
     }
+
     std::vector<PlaneGroup> groups;
     if (sectorGathers) {
         const size_t n = std::min<size_t>(list.size(), kMaxGroups);
         for (size_t i = 0; i < n; i++) {
             PlaneGroup g;
             for (u8 k = 0; k < list[i]->planeCount; k++)
-                g.planes.push_back({list[i]->plane[k][0], list[i]->plane[k][1], list[i]->plane[k][2], list[i]->plane[k][3]});
+                g.planes.push_back(
+                    {list[i]->plane[k][0], list[i]->plane[k][1], list[i]->plane[k][2], list[i]->plane[k][3]});
             groups.push_back(std::move(g));
         }
     }
+
     return groups;
 }
 

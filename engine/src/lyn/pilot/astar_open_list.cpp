@@ -14,6 +14,7 @@ i32 AStarOpenList::newSlot() {
         free_ = slots_[size_t(i)].next;
         return i;
     }
+
     slots_.push_back({});
     return i32(slots_.size() - 1);
 }
@@ -39,16 +40,20 @@ void AStarOpenList::remove(AStarNode* node) {
         slots_[size_t(prev)].next = free_;
         count_--;
         free_ = prev;
+
         return;
     }
+
     for (i32 cur = slots_[size_t(prev)].next; cur >= 0 && size_t(cur) < slots_.size(); cur = slots_[size_t(cur)].next) {
         if (slots_[size_t(cur)].node == node) {
             slots_[size_t(prev)].next = slots_[size_t(cur)].next;
             slots_[size_t(cur)].next = free_;
             count_--;
             free_ = cur;
+
             return;
         }
+
         prev = cur;
     }
 }
@@ -61,6 +66,7 @@ AStarNode* AStarOpenList::pop() {
     count_--;
     free_ = i;
     n->flags &= u8(~kInOpen);
+
     return n;
 }
 
@@ -76,6 +82,7 @@ void AStarOpenList::insertSorted(AStarNode* node) {
             if (!n || !(n->f < node->f)) break;
             cur = next;
         }
+
         insertAfter(cur, node);
     } else {
         pushFront(node);

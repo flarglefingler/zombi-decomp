@@ -25,6 +25,7 @@ void rotationSet(core::Mat4& m, const core::Vec3 rows[3]) {
         m.m[4 * k + 2] = rows[k].z;
         m.m[4 * k + 3] = 0.0f;
     }
+
     m.m[15] = 1.0f;
 }
 
@@ -40,6 +41,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
             if (mode_ != prevMode_ && mode_ == 1 && flag1EC_) m = mulRows(relThird_, pm);
             lastView_ = m;  // 0x10044650
             lagApply(m, p, dt);
+
             break;
         }
         case 1: {
@@ -49,6 +51,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
             const core::Vec3 look = p.look();
             const core::Vec3 up = p.lookUp();
             core::Vec3 rows[3];
+
             frameRows(look, up, rows);
             rotationSet(m, rows);
             const core::Vec3 sight = vecSlerp(p.object->zd_SightGet(), look, 0.9f, true);  // 0x103006B0
@@ -57,6 +60,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
             const core::Vec3 pos = p.object->zd_PosGet();    // vt+0x18
             const core::Vec3 o = lookToAimOffset_;
             const core::Vec3 x = rows[0];
+
             m.m[12] = z.x * o.z + ((x.x * o.x + pos.x) + sight.x * o.y);
             m.m[13] = z.y * o.z + ((pos.y + x.y * o.x) + sight.y * o.y);
             m.m[14] = z.z * o.z + ((pos.z + x.z * o.x) + sight.z * o.y);
@@ -71,6 +75,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
             const f32 tx = r[8] * o.z + (o.x * r[0] + r[4] * o.y);
             const f32 ty = r[9] * o.z + (r[1] * o.x + r[5] * o.y);
             const f32 tz = r[10] * o.z + (r[2] * o.x + r[6] * o.y);
+
             m.m[12] = tx + m.m[12];
             m.m[13] = m.m[13] + ty;
             m.m[14] = m.m[14] + tz;
@@ -86,6 +91,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
             m.m[14] = t.z;
             lastView_ = m;
             lagApply(m, p, dt);
+
             break;
         }
         case 4: {
@@ -93,6 +99,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
             if (followed_) followed_->zd_MatrixGetM44(&m);
             lastView_ = m;
             lagApply(m, p, dt);
+
             break;
         }
         case 5: {
@@ -104,12 +111,14 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
                 g_AIFunctionTable->SKL_OwnerGet(customSkeleton_, 0x9CC8DB4C, &m);
                 m = mulRows(m, c);
             }
+
             lastView_ = m;
             lagApply(m, p, dt);
             customTime_ = customTime_ + dt;
             break;
         }
-        default: break;
+        default:
+            break;
     }
 }
 

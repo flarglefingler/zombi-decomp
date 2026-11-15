@@ -39,14 +39,17 @@ public:
 
     explicit EnemyManager(const reflx::View& values);
     ~EnemyManager() override;
+
     // vt+0x0C (0x10293B75): the AI manager's +0x54
     void zd_Init() override;
+
     // vt+0x18 (0x10292110), at the first apply after each reset (a world's reinit: an area's commit,
     // a rebirth): the lists, the counts, the followed zombie and the zones made again
     void zd_Start() override;
 
     // [I] Through the AI manager's +0x54; null without one
     static EnemyManager* instance();
+
     // 0x10293ED0: the class's script methods registered (vt+0x28), those mirrored
     // (rabbids/managers/enemy_manager_methods.cpp)
     static void methodsRegister();
@@ -57,17 +60,21 @@ public:
     // registrations' count (+0x278) + 1. (0x10292CE0's part, the object's sorted list +0x188, isn't
     // mirrored.)
     void registerEnemy(zd_OBJ* object, i32 type, bool playerZombie);
+
     // 0x10291AB0 (Exec_RemoveAllPlayerZombies): every former survivor's zombie, alive, dead or a cadaver,
     // queued for destruction (the entity manager's destroy list, 0x102A7010)
     void playerZombiesRemove();
+
     // 0x10292900: remember a weather/material channel and broadcast it to the
     // registered enemies. 0x10292CE0 applies live channels to a new arrival.
     void weatherChannelSet(i32 channel, bool on);
+
     // 0x10292B70 (a zombie's teardown, 0x10097E10): the object's entries out of the alive list (its
     // actor's type's count − 1 unless it's a player's zombie, BunnyActor +0xE7A), the dead and the
     // cadavers. (The original matches each entry's handle's object; the object it's handed is still
     // whole there.)
     void unregisterEnemy(zd_OBJ* object);
+
     // 0x10291D10: the alive list's Actors (their AI modifier's model, hash 0xF3DCCF95) whose object
     // is within `radius` of `position` in 2D (dx² + dy² < radius²), in the list's order
     std::vector<Actor*> actorsWithin(core::Vec3 position, f32 radius) const;
@@ -76,13 +83,16 @@ public:
     // test, [I] C++'s here) whose object is within `range` of `position` horizontally, into `out`
     // (emptied first)
     void actorsWithin(core::Vec3 position, f32 range, std::vector<Entity*>& out) const;
+
     // 0x10291E90(type, out): `out` emptied (room for 4), then the alive entries' AI instances that are
     // rabbids::Entities (hash 0x4C7B0298) of that m_type (+0x54: 9 the zombies)
     void entitiesOfType(i32 type, std::vector<Entity*>& out) const;
+
     // 0x10291550 / 0x10291480: the dead's (+0x174) / the cadavers' (+0x184) AI instances that are
     // rabbids::Actors (hash 0xF3DCCF95) appended to `out`
     void deadActorsAppend(std::vector<Entity*>& out) const;
     void cadaverActorsAppend(std::vector<Entity*>& out) const;
+
     // 0x10291FC0(position, &distance, any): the alive entry's rabbids::Actor nearest to `position`
     // horizontally (with `any`, else only those whose vt+0x10C is false: the zombies' 0x1000B910
     // always is) and its distance; null and FLT_MAX without one
@@ -97,6 +107,7 @@ public:
     // list-7 objects are the LD_ZDE_FlashUnderwater zones of MBukPaBRQ_Topo_LD and Thames_Mission_Gen
     // (the water curtains, docs/gameplay/weather.md 2)
     void zonesRebuild();
+
     // 0x10291840: the position in one of the zones of a live object (ZDE_OverlapBvPos), in order
     bool inZone(core::Vec3 position) const;
     size_t zoneCount() const { return zones_.size(); }
@@ -109,15 +120,19 @@ public:
     i32 threats() const { return threats_; }
     i32 typeCount(i32 type) const { return type >= 0 && type < 32 ? typeCounts_[type] : 0; }  // +0x194
     u32 registrations() const { return registrations_; }  // +0x278
+
     // A zombie took the virucide (0x10097840): the registrations counted again from 0
     void registrationsReset() { registrations_ = 0; }
+
     // The ragdolls: how many run (+0x298) and the cap (+0x29C, physics::Interface vt+0x10C's
     // RagdollMaxCount, read by the reset 0x10292110), which the puppets' 0x10276530 compare
     u32 ragdolls() const { return ragdolls_; }
+
     // +0x174 / +0x184: the dead and the cadavers (the tools)
     const std::vector<Enemy>& dead() const { return dead_; }
     const std::vector<Enemy>& cadavers() const { return cadavers_; }
     u32 ragdollMax() const { return ragdollMax_; }
+
     // A puppet's ragdoll woke (+0x298 + 1) or went idle (− 1; 0x10275F30). [I] A reset while some
     // are awake lets the count wrap, as the original's unsigned field does
     void ragdollAwake(bool awake) { ragdolls_ = awake ? ragdolls_ + 1 : ragdolls_ - 1; }
@@ -130,24 +145,29 @@ private:
     // ms_MaxNonCheapCadaverCount aren't, else full; (the multiplayer's auto-death, 0x10254BE0 with
     // 0x10254C00: the game flags' bit 6, [I] clear)
     void cadaversUpdate();
+
     // The Universe's m_DebugMode_EnemyCount text (0x10292D70's tail): the counts of the lists
     void countsDisplay() const;
+
     // 0x102902C0 (MSVC's std::sort: an insertion sort, 0x1028FD60, up to 32 entries) with
     // 0x10291710: the nearer to a player first (0x102DB110), a cheap one's distance × 1.1; an entry
     // without an actor compares first. [I] Past 32 entries the introsort's partitions aren't
     // mirrored (the insertion sort's order is kept)
     void cadaversSort();
+
     // [I] The followed zombie's object still the one it was (T178)
     bool trackedLive() const;
     struct Zone {
         zd_OBJRef* ref = nullptr;
         zd_MDF* zde = nullptr;
     };
+
     std::vector<Zone> zones_;     // +0x13C
     u32 maxCadavers_ = 8;         // +0x30 ms_MaxCadaverCount
     u32 maxNonCheapCadavers_ = 2; // +0x34 ms_MaxNonCheapCadaverCount
     f32 stressDistance_ = 30;   // +0x38 ms_StressMusicZombieDistance
     zd_OBJ* tracked_ = nullptr; // +0x12C: the threatening zombie followed
+
     // [I] Its object's reference, which stops resolving once it's destroyed: a new zombie made at a
     // freed one's address isn't taken for it (docs/deviations.md T178)
     zd_OBJRef* trackedRef_ = nullptr;

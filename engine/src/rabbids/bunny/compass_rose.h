@@ -20,19 +20,24 @@ public:
     // 0x1026CD30 (from the tree's build, vt+0x114 = 0x100864C0): the puppet (+0xC), its object (+4,
     // a reference), its action kit (+8, the puppet's +0xE4), the speed (+0x10) 0
     void init(Puppet* puppet);
+
     // 0x1026CD60(dt, command, +0x78A (unread), speed category): with a command, the move generic
     // (0x1026CCD0) played when it isn't the puppet's current one (PlayGenericAction(g, 1, 1, 0),
     // unless ACT_CurIsBlending), and its kit action's item speed kept (+0x10, 0 when the kit lacks
     // the action)
     void update(bool command, i32 speedCategory);
+
     // 0x1026CCC0
     f32 speed() const { return speed_; }
+
     // 0x1026CC10: the custom flags a command adds (the body's vt+0x118): 0x16000 (the magic box's
     // direction and speed, and bit 0x10000), none on a ladder
     u32 customFlags() const;
+
     // 0x1026CC30: the root action node's magic-box move (ACT_NodeMBMoveGet) in the world's axes
     // (OBJ_VecLocalToGlobal)
     core::Vec3 mbMove() const;
+
     // 0x1026CCD0(speed category, category, -, in water)
     static i32 genericFor(i32 speedCategory, i32 category, bool water);
 

@@ -43,23 +43,18 @@ Sondra::Sondra(const reflx::View& values) {
     safeDistance_ = values.f32Field("m_minDistanceBetweenPlayerAndExplodeItem").value_or(0);
     for (size_t i = 0; i < values.arraySize("m_InterestPoints"); ++i) {
         const auto point = values.element("m_InterestPoints", i);
-        points_.push_back({
-            ai::Trigger(point.structField("m_Trigger_ToCheck")),
-            point.keyField("m_object").value_or(0),
-            point.f32Field("m_timerBefore").value_or(0),
-            point.boolField("m_needExplosion").value_or(false)
-        });
+        points_.push_back({ai::Trigger(point.structField("m_Trigger_ToCheck")), point.keyField("m_object").value_or(0),
+                           point.f32Field("m_timerBefore").value_or(0),
+                           point.boolField("m_needExplosion").value_or(false)});
     }
+
     for (size_t i = 0; i < values.arraySize("m_InterestPoints_Loop"); ++i) {
         const auto point = values.element("m_InterestPoints_Loop", i);
-        loopPoints_.push_back({point.keyField("m_object").value_or(0),
-                               point.f32Field("m_timerBefore").value_or(0)});
+        loopPoints_.push_back({point.keyField("m_object").value_or(0), point.f32Field("m_timerBefore").value_or(0)});
     }
 }
 
-Sondra::~Sondra() {
-    g_LyNUserManagerInterface->zd_UserRemove(&afterObjects_);
-}
+Sondra::~Sondra() { g_LyNUserManagerInterface->zd_UserRemove(&afterObjects_); }
 
 void Sondra::zd_Init() {
     // 0x10188900: a single current action node on Sondra's own kit.
@@ -84,6 +79,7 @@ void Sondra::zd_Init() {
         node_ = ai.ACT_NodeAdd(kit_, 0, 2, 0);
         ai.ACT_CurActionNodeSet(kit_, node_);
     }
+
     for (auto& point : points_) {
         point.trigger.resetState();
         point.trigger.bind(modifier);
@@ -111,10 +107,12 @@ void Sondra::zd_Start() {
                         ai.MDF_Setv(laserEffect_, 151, 0, &maximum);
                     }
                 }
+
                 attachmentsRender(object->zd_ControlRenderGet());
             }
         }
     }
+
     for (auto& point : points_) point.validated = false;
     auto& engine = *g_ai_EngineInterface;
     if (kit_ && dyn_) engine.zd_CallbackAdd(kit_, ai::kCallbackAfterApply, modifier, afterAnim);
@@ -133,8 +131,8 @@ void Sondra::actionSet(Action action) {
 bool Sondra::actionFinished() const {
     // 0x101867E0: an absent action or an action with no items counts as finished.
     const auto& ai = *g_AIFunctionTable;
-    return !kit_ || action_ < 0 || !ai.ACT_ActionExists(kit_, action_) ||
-           !ai.ACT_ActionItemsNbGet(kit_, action_) || ai.ACT_NodeActionIsFinished(kit_, 0, node_);
+    return !kit_ || action_ < 0 || !ai.ACT_ActionExists(kit_, action_) || !ai.ACT_ActionItemsNbGet(kit_, action_) ||
+           ai.ACT_NodeActionIsFinished(kit_, 0, node_);
 }
 
 void Sondra::pointAdvance(bool validated) {
@@ -145,6 +143,7 @@ void Sondra::pointAdvance(bool validated) {
         current_ = 0;
         while (current_ < points_.size() && points_[current_].validated) ++current_;
     }
+
     elapsed_ = 0;
     triggerPassed_ = false;
 }
@@ -165,6 +164,7 @@ void Sondra::idle(InterestPoint& point, zd_OBJ* target, zd_OBJ* laserHit, f32 dt
             faceStrafe(*target, elapsed_ / (point.delay + 0.001f));
         }
     }
+
     if (!triggerPassed_ || elapsed_ < point.delay) return;
     if (!target) {
         pointAdvance(true);
@@ -174,17 +174,20 @@ void Sondra::idle(InterestPoint& point, zd_OBJ* target, zd_OBJ* laserHit, f32 dt
     auto* spawner = instanceOf<AI_Spawner_Template>(target);
     BunnyActor* zombie = spawner ? spawner->liveZombie() : directZombie(target);
     const bool directExplosive = point.explosive && !spawner && !zombie;
+
     if (spawner && spawner->status() < 0) return;
     if (spawner && (spawner->statusIs(1) || spawner->status() == 2)) {
         pointAdvance(true);
         return;
     }
+
     if (!spawner && !zombie && !point.explosive) {
         travel_ = target->zd_PosGet() - object->zd_PosGet();
         travel_.z = 0;
         elapsed_ = 0;
         state_ = State::GotoStrafe;
         actionSet(GotoStrafe);
+
         return;
     }
 
@@ -193,6 +196,7 @@ void Sondra::idle(InterestPoint& point, zd_OBJ* target, zd_OBJ* laserHit, f32 dt
     auto* puppet = zombie ? zombie->enemyPuppet() : nullptr;
     zd_OBJ* shootable = directExplosive ? target : (puppet ? puppet->object : nullptr);
     bool ready = shootable && shootable == laserHit;
+
     if (ready && point.explosive) {
         const auto* players = PlayerManager::instance();
         const auto* player = players ? players->player(0) : nullptr;
@@ -201,6 +205,7 @@ void Sondra::idle(InterestPoint& point, zd_OBJ* target, zd_OBJ* laserHit, f32 dt
             ready = core::dot(delta, delta) > safeDistance_ * safeDistance_;
         }
     }
+
     if (ready) {
         fired_ = false;
         elapsed_ = 0;
@@ -231,6 +236,7 @@ void Sondra::zd_Update(f32 dt) {
                 aimAt(target->zd_PosGet(), dt);
             }
         }
+
         return;
     }
 
@@ -245,6 +251,7 @@ void Sondra::zd_Update(f32 dt) {
                 if (actionFinished() || action_ == Strafe) actionSet(Idle);
                 return;
             }
+
             idle(point, target, laserHit, dt);
             break;
         case State::Snipe: {
@@ -253,11 +260,13 @@ void Sondra::zd_Update(f32 dt) {
                 shoot(point, target);
                 fired_ = true;
             }
+
             if (finished) {
                 action_ = -1;
                 state_ = State::Idle;
                 pointAdvance(true);
             }
+
             break;
         }
         case State::GotoStrafe:
@@ -285,6 +294,7 @@ void Sondra::move(zd_OBJ* waypoint) {
             state_ = State::Strafe;
             actionSet(Strafe);
         }
+
         if (waypoint) faceStrafe(*waypoint, 1);
     } else if (state_ == State::Strafe) {
         // 0x101874D0: play the exit when the actor crosses the waypoint's plane.
@@ -313,6 +323,7 @@ void Sondra::shoot(const InterestPoint& point, zd_OBJ* target) {
     if (spawner && !zombie) return;
     if (!point.explosive) {
         if (!zombie) return;
+
         // 0x10092E50 -> 0x102626A0: use behaviour 7 with the forced head reaction.
         auto hit = zombie->behaviourTable().create(7);
         if (!dynamic_cast<zd_BehaviourHitReaction*>(hit.get())) hit = std::make_unique<zd_BehaviourHitReaction>();
@@ -321,15 +332,18 @@ void Sondra::shoot(const InterestPoint& point, zd_OBJ* target) {
         zd_BehaviourHandle handle;
         zombie->startDirect(handle, std::move(hit));
         handle.release();
+
         return;
     }
+
     core::Vec3 position = target->zd_PosGet();
     if (zombie && zombie->enemyPuppet()) {
         target = zombie->enemyPuppet()->object;
         position = zombieAimPoint(*zombie, true);
     }
-    zd_PafSend(ai.OBJ_MdfByRankGet(target, 0), 0x101, position - muzzle(), 2000.0f, 10.0f,
-               nullptr, position, 3, 0, 0, {}, nullptr);
+
+    zd_PafSend(ai.OBJ_MdfByRankGet(target, 0), 0x101, position - muzzle(), 2000.0f, 10.0f, nullptr, position, 3, 0, 0,
+               {}, nullptr);
 }
 
 core::Vec3 Sondra::muzzle() const {
@@ -341,8 +355,10 @@ core::Vec3 Sondra::muzzle() const {
             ai.SKL_GlobalTranslationGet(skeleton, kMuzzle, &position);
             return position;
         }
+
         return rifle->zd_PosGet();
     }
+
     return object->zd_PosGet();
 }
 
@@ -350,6 +366,7 @@ void Sondra::afterAnim(ai::Model* model) {
     auto& s = *static_cast<Sondra*>(model);
     const auto& ai = *g_AIFunctionTable;
     const f32 dt = ai.TIME_GetDT();
+
     if (dt <= 0) return;
 
     // 0x10187F90: turn and drive the DYN from the action item's magic box and flags.
@@ -365,6 +382,7 @@ void Sondra::afterAnim(ai::Model* model) {
         if (flags & 0x1000) {
             core::Vec3 turn;
             ai.ACT_CurMBRotGet(s.kit_, &turn);
+
             // OBJ_Rotate_FromTo (0x6D21B0 -> 0x6D1D60): rotate local +Y to
             // the track's full turn vector, then compose with the object frame.
             const core::Vec3 forward{0, 1, 0};
@@ -379,6 +397,7 @@ void Sondra::afterAnim(ai::Model* model) {
                 s.object->zd_MatrixSetM44(&frame);
             }
         }
+
         const core::Vec3 horizontal{movement.x, movement.y, 0};
         core::Vec3 velocity{speed.x, speed.y, 0};
         if (flags & 0x2000) {
@@ -386,43 +405,40 @@ void Sondra::afterAnim(ai::Model* model) {
         } else if (flags & 0x4000) {
             velocity = core::dot(speed, speed) == 0 ? horizontal : core::normalize(speed) * core::length(horizontal);
         }
+
         speed.x = velocity.x;
         speed.y = velocity.y;
         if (flags & 0x8000) speed.z = movement.z;
         const core::Vec3 gravity{0, 0, flags & 0x8000 ? 0.0f : -9.81f};
         ai.DYN_GravitySet(s.dyn_, &gravity);
     }
+
     ai.DYN_SpeedSet(s.dyn_, &speed);
     core::Vec3 friction;
     ai.DYN_FrictionGet(s.dyn_, &friction);
     const bool horizontalDriven = s.action_ < 0 || (flags & 0x6000);
-    const core::Vec3 traction{horizontalDriven ? friction.x * speed.x : 0,
-                              horizontalDriven ? friction.y * speed.y : 0, friction.z * speed.z};
+    const core::Vec3 traction{horizontalDriven ? friction.x * speed.x : 0, horizontalDriven ? friction.y * speed.y : 0,
+                              friction.z * speed.z};
+
     ai.DYN_TractionSet(s.dyn_, &traction);
 }
 
 void Sondra::attachmentsRender(bool render) {
     const auto& ai = *g_AIFunctionTable;
     for (zd_OBJRef* ref : {rifle_, laser_})
-        if (zd_OBJ* child = ref ? ai.SCR_ObjRefResolve(ref) : nullptr)
-            child->zd_ControlRenderSet(render);
+        if (zd_OBJ* child = ref ? ai.SCR_ObjRefResolve(ref) : nullptr) child->zd_ControlRenderSet(render);
 }
 
-void Sondra::renderOn(ai::Model* model) {
-    static_cast<Sondra*>(model)->attachmentsRender(true);
-}
+void Sondra::renderOn(ai::Model* model) { static_cast<Sondra*>(model)->attachmentsRender(true); }
 
-void Sondra::renderOff(ai::Model* model) {
-    static_cast<Sondra*>(model)->attachmentsRender(false);
-}
+void Sondra::renderOff(ai::Model* model) { static_cast<Sondra*>(model)->attachmentsRender(false); }
 
 void Sondra::beforeDestroy(ai::Model* model) {
     auto& s = *static_cast<Sondra*>(model);
     const auto& ai = *g_AIFunctionTable;
     g_LyNUserManagerInterface->zd_UserRemove(&s.afterObjects_);
     for (zd_OBJRef* ref : {s.rifle_, s.laser_})
-        if (zd_OBJ* child = ref ? ai.SCR_ObjRefResolve(ref) : nullptr)
-            ai.OBJ_DestroyRequest(child);
+        if (zd_OBJ* child = ref ? ai.SCR_ObjRefResolve(ref) : nullptr) ai.OBJ_DestroyRequest(child);
     s.rifle_ = s.laser_ = nullptr;
     s.laserEffect_ = nullptr;
 }
@@ -462,6 +478,7 @@ void Sondra::laserUpdate(zd_OBJ& rifle, zd_OBJ& laser) {
     auto& physics = *g_physics_Interface;
     auto* params = physics.zd_QueryParamsNew();
     auto* ray = physics.zd_RayNew();
+
     params->zd_IgnoreObject(object);
     params->zd_IgnoreObject(&rifle);
     params->zd_QueryMaskSet(0x10801, 0);
@@ -476,6 +493,7 @@ void Sondra::laserUpdate(zd_OBJ& rifle, zd_OBJ& laser) {
         end = hit->position;
         if (aiming_) end += direction * 0.2f;
     }
+
     if (result) physics.zd_ResultRelease(result);
     physics.zd_RayRelease(ray);
     physics.zd_QueryParamsRelease(params);

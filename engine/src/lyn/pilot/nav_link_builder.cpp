@@ -20,13 +20,16 @@ bool NavMeshManager::linkAdd(const NavLinkDesc& desc, bool allowNear) {
         // 0x433B90 → 0x44CA90: a segment link's sub-links (edge_link_builder.cpp), each registered
         // as 0x40EA00 does (0x40EB20: its id is the hash it carries over the meshes' indices)
         std::vector<std::unique_ptr<NavLink>> made;
+
         // (ZD_NAV_NO_SEGMENT_LINKS, a diagnostic: the segment links left out, to compare a path or a
         // sound with and without them)
         if (std::getenv("ZD_NAV_NO_SEGMENT_LINKS")) return false;
         if (!EdgeLinkBuilder(*this).build(desc, &made)) return false;
         for (auto& link : made) links_->add(std::move(link));  // 0x41C150 (a refusal isn't reported)
+
         return true;
     }
+
     auto link = std::make_unique<NavLink>();
     for (int i = 0; i < 2; i++) {
         PathEndpoint e = desc.ends[size_t(i)];
@@ -37,10 +40,12 @@ bool NavMeshManager::linkAdd(const NavLinkDesc& desc, bool allowNear) {
                      double(e.pos.x), double(e.pos.y), double(e.pos.z), i == 0 ? "Source" : "Destination");
             return false;
         }
+
         link->side[i].p0 = idx.posLocal;  // 0x403D00
         link->side[i].p1 = {};
         link->side[i].tri = idx.tri;
     }
+
     link->typeLo = desc.typeLo;
     link->typeHi = desc.typeHi;
     link->clientId = desc.clientId;
@@ -48,6 +53,7 @@ bool NavMeshManager::linkAdd(const NavLinkDesc& desc, bool allowNear) {
     link->state = desc.state;
     link->layer = desc.layer;
     link->flags = u8(2 | (desc.oneWay ? 1 : 0));
+
     // 0x40EB20: the Pilot id: the two meshes' indices over the hash of the link's key (0x406370..
     // 0x406530: nav_link_id.cpp)
     NavLinkKey key;
@@ -65,6 +71,7 @@ bool NavMeshManager::linkAdd(const NavLinkDesc& desc, bool allowNear) {
     const u32 meshes = (u32(link->side[0].tri >> 16) << 16) | u32(link->side[1].tri >> 16);
     link->id = (u64(meshes) << 32) | navLinkHash(key);
     links_->add(std::move(link));  // 0x41C150 (a refusal isn't reported: known-bugs.md #69)
+
     return true;
 }
 
@@ -80,6 +87,7 @@ bool NavMeshManager::linkStateSet(u8 layer, u64 clientId, u32 state) {
         LOG_WARN("NavLinks not found.");
         return false;
     }
+
     for (NavLink* l : *v) l->state = state;
     return true;
 }

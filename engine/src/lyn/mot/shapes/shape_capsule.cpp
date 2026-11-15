@@ -34,8 +34,10 @@ Matrix3 ShapeCapsule::unitInertia() const {
     const f32 inv = 1.0f / (L * 3.0f + r * 4.0f);
     const f32 mSphere = ((V * 4.0f) * r) * inv;
     const f32 mCylinder = ((V * 3.0f) * L) * inv;
-    const f32 ixx = (((r * 0.375f) * L + r2 * 0.4f) + L2 * 0.25f) * mSphere + (L2 * 0.083333336f + r2 * 0.25f) * mCylinder;
+    const f32 ixx =
+        (((r * 0.375f) * L + r2 * 0.4f) + L2 * 0.25f) * mSphere + (L2 * 0.083333336f + r2 * 0.25f) * mCylinder;
     const f32 iyy = (mSphere * 0.4f + mCylinder * 0.5f) * r2;
+
     return {{{ixx, 0, 0}, {0, iyy, 0}, {0, 0, ixx}}};
 }
 
@@ -44,6 +46,7 @@ V4 ShapeCapsule::support(V4 dir) const {
     // then the half length added along Y, its sign the direction's Y's (−h when d.y < 0)
     const V4 n = dir * (V4::splat(radius) / sqrt4(dot4(dir, dir)));
     const f32 h = dir.y < 0.0f ? -halfLength : halfLength;
+
     return {n.x, h + n.y, n.z, n.w};
 }
 

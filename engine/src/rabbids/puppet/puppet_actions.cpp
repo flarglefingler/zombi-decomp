@@ -28,15 +28,19 @@ void PuppetActions::init(zd_OBJ* object, GenericMapGet genericMap, i32 firstActi
     // 0x10275DC0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     kit_ = ai.OBJ_MDFGet(object, kActionKit, 0);
+
     // vt+0x144: the generic-action map
     if (genericMap) genericMap_ = genericMap(kit_);
+
     // vt+0x114 (0x10271DE0)
     if (kit_) {
         ai.ACT_TreeClear(kit_);
         node_ = ai.ACT_NodeAdd(kit_, 0, kNodeAction, 0);
+
         // (0x100864C0: the compass rose's init, 0x1026CD30, then the node's first action)
         if (firstAction >= 0) ai.ACT_NodeActionSet(kit_, 0, node_, firstAction, 0);
     }
+
     if (u32(node_) != u32(-1)) ai.ACT_CurActionNodeSet(kit_, node_);
     stop(action_);  // vt+0x12C (0x10072350 -> 0x10273800)
 }
@@ -51,6 +55,7 @@ i32 PuppetActions::pick(i32 action) const {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     i32 next = action + 1;
     i32 count = 1;
+
     if (ai.ACT_ActionExists(kit_, next) != 0) {
         do {
             if ((ai.ACT_ActionCustomBitGet(kit_, next, 0) & 0x80) == 0) break;
@@ -58,6 +63,7 @@ i32 PuppetActions::pick(i32 action) const {
             next++;
         } while (ai.ACT_ActionExists(kit_, next) != 0);
     }
+
     return i32(g_zd_Random.step()) % count + action;
 }
 
@@ -73,7 +79,8 @@ void PuppetActions::end(i32 action, i32 reason) {
 
 void PuppetActions::takeOver(const PuppetActions& old) {
     // 0x10272E80's part
-    ratio_ = old.requested_ ? 0.0f : g_AIFunctionTable->ACT_NodeRatioGet(old.kit_, 0, old.node_);    endContext_ = old.endContext_;
+    ratio_ = old.requested_ ? 0.0f : g_AIFunctionTable->ACT_NodeRatioGet(old.kit_, 0, old.node_);
+    endContext_ = old.endContext_;
     endFn_ = old.endFn_;
     generic_ = old.generic_;
 }
@@ -117,6 +124,7 @@ void PuppetActions::request(f32 dt, zd_OBJ* object) {
         if (t < 0.0f) t = 0.0f;
         timer_ = t;
     }
+
     if (timer_ == 0.0f) stop(action_);  // vt+0x12C
     const i64 current = ai.ACT_NodeActionGet(kit_, 0, node_);
     const i64 next = ai.ACT_NodeActionNextGet(kit_, 0, node_);
@@ -124,11 +132,13 @@ void PuppetActions::request(f32 dt, zd_OBJ* object) {
     const i32 want = kitAction_;
     const bool changed = !(i32(current) == want || (transition != 0 && i32(next) == want));
     const bool exists = want != -1 && ai.ACT_ActionExists(kit_, want) != 0;
+
     // The action set on the node, and where its magic box ends (the object's axes applied)
     auto set = [&] {
         ai.ACT_NodeActionSet(kit_, 0, node_, want, flags_);
         core::Mat4 m;
         object->zd_MatrixGetM44(&m);
+
         // [I] Left as the DLL's stack had it for an item with a tree, for which the native writes
         // nothing: zero here
         core::Vec3 p;
@@ -136,6 +146,7 @@ void PuppetActions::request(f32 dt, zd_OBJ* object) {
         mbFinal_ = {(m.m[4] * p.y + m.m[0] * p.x) + m.m[8] * p.z, (m.m[5] * p.y + m.m[1] * p.x) + m.m[9] * p.z,
                     (m.m[6] * p.y + m.m[2] * p.x) + m.m[10] * p.z};
     };
+
     bool setSpeed = true;
     f32 speed = kFrozenSpeed;
     if (changed) {
@@ -143,11 +154,13 @@ void PuppetActions::request(f32 dt, zd_OBJ* object) {
             set();
             requested_ = false;
         }
+
         if (requested_) {
             // (not in the kit, and asked for again)
             requested_ = false;
             end(action_, 0);
         }
+
         speed = exists ? speed_ : kFrozenSpeed;
     } else if (!requested_) {
         if (-1 < current && ai.ACT_NodeActionIsFinished(kit_, 0, node_) != 0) end(action_, 0);
@@ -165,6 +178,7 @@ void PuppetActions::request(f32 dt, zd_OBJ* object) {
             end(action_, 0);
         }
     }
+
     if (setSpeed) ai.ACT_NodeActionSpeedSet(kit_, 0, node_, speed);
     if (0.0f <= ratio_) {
         ai.ACT_NodeRatioSet(kit_, 0, node_, ratio_);
@@ -178,6 +192,7 @@ bool PuppetActions::genericBegin(u32 generic, i32 category, const std::vector<i3
     kitAction_ = genericMap_->lookup(generic, category, parents, &genericPick_);
     variationPick_ = false;
     *action = kitAction_;
+
     return true;
 }
 
@@ -188,6 +203,7 @@ f32 PuppetActions::nodeRatio(i32 action) const {
         const i64 current = ai.ACT_NodeActionGet(kit_, 0, node_);
         if (i64(pick(action)) != current) return 0.0f;
     }
+
     return ai.ACT_NodeRatioGet(kit_, 0, node_);
 }
 
@@ -200,17 +216,20 @@ core::Vec3 PuppetActions::mbMove(zd_OBJ* object) {
         mbMove_ = {};
     core::Vec3 out;
     ai.OBJ_VecLocalToGlobal(object, &mbMove_, &out);
+
     return out;
 }
 
 u32 PuppetActions::customFlags() const {
     // 0x10271EC0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (kitAction_ == -1 || !kit_ || ai.ACT_ActionExists(kit_, kitAction_) == 0 || ai.ACT_ActionItemsNbGet(kit_, kitAction_) <= 0)
+    if (kitAction_ == -1 || !kit_ || ai.ACT_ActionExists(kit_, kitAction_) == 0 ||
+        ai.ACT_ActionItemsNbGet(kit_, kitAction_) <= 0)
         return 0;
     if (!b2_ && ai.ACT_NodeActionIsFinished(kit_, 0, node_) != 0) return 0;
     i64 item = 0;
     if (ai.ACT_NodeActionGet(kit_, 0, node_) == kitAction_) item = ai.ACT_ItemCurGet(kit_);
+
     return u32(ai.ACT_ActionCustomBitGet(kit_, kitAction_, item));
 }
 
@@ -221,8 +240,9 @@ bool PuppetActions::zd_NotPlaying(i32 action) const {
     const i64 current = ai.ACT_NodeActionGet(kit_, 0, node_);
     const i64 next = ai.ACT_NodeActionNextGet(kit_, 0, node_);
     const i64 transition = ai.ACT_NodeActionIsTransition(kit_, 0, node_);
-    const bool valid = kitAction_ != -1 && ai.ACT_ActionExists(kit_, kitAction_) != 0 &&
-                       ai.ACT_ActionItemsNbGet(kit_, kitAction_) > 0;
+    const bool valid =
+        kitAction_ != -1 && ai.ACT_ActionExists(kit_, kitAction_) != 0 && ai.ACT_ActionItemsNbGet(kit_, kitAction_) > 0;
+
     if (!valid) return true;
     if (transition != 0 && i32(next) == kitAction_) return false;
     if (i32(current) == kitAction_ && ai.ACT_NodeActionIsFinished(kit_, 0, node_) != 0) return !requested_;
@@ -235,6 +255,7 @@ void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.ACT_ActionExists(kit_, kitAction_) == 0) return;
     if (ai.ACT_NodeActionIsTransition(kit_, 0, node_) != 0) return;
+
     // +0x82C is the armed variation's: the weights stay as they were while it is the kit action
     if (-1 < variationArmed_ && variationArmed_ == kitAction_) return;
     std::vector<f32> values;
@@ -249,6 +270,7 @@ void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
             if (1.0f - c < 0.0f) c = 1.0f;
             values.push_back(c);
             values.push_back(1.0f - c);
+
             break;
         }
         case 39:          // Weapon_Wait_WithBreathless
@@ -259,6 +281,7 @@ void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
             if (1.0f - c < 0.0f) c = 1.0f;
             values.push_back(1.0f - c);
             values.push_back(c);
+
             break;
         }
         case 43: {  // IronSight_Move, then as 40..42
@@ -287,10 +310,13 @@ void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
             const f32 p = ratio(in.speed, 0.2f, in.maxSpeed * in.crouchSpeedFactor);
             values.push_back(1.0f - p);
             values.push_back(p);
+
             break;
         }
-        default: break;
+        default:
+            break;
     }
+
     const i64 tree = ai.ACT_TreeGet(kit_, node_, 0);
     for (u32 i = 0; i < values.size(); i++) {
         if (ai.ACT_TreeVarExists(kit_, tree, i) == 0) continue;

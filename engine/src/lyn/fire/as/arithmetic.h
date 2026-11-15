@@ -17,9 +17,11 @@ f64 made(f64 result);
 f64 add(f64 a, f64 b);
 f64 subtract(f64 a, f64 b);
 f64 multiply(f64 a, f64 b);
+
 // 0xB32B90: a zero divisor gives an infinity of the dividend's sign (a zero dividend NaN) whatever
 // the zero's sign
 f64 divide(f64 a, f64 b);
+
 // 0xB32C90: NaN for a zero divisor, else fmod
 f64 modulo(f64 a, f64 b);
 

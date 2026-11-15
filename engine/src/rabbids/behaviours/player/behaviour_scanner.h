@@ -19,10 +19,13 @@ class PlayableActor;
 class zd_BehaviourScanner final : public zd_Behaviour {
 public:
     i32 id() const override { return 0x47; }  // vt+0x20 (0x1000E420)
+
     // vt+0x10 (0x100F8050)
     void enter(bool resumed) override;
+
     // vt+0x14 (0x10102830)
     i32 update(f32 dt, bool abort) override;
+
     // vt+0x1C (0x100F9FB0)
     void exit(bool aborted) override;
 

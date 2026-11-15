@@ -26,17 +26,21 @@ bool faceAxes(const Frame& a, V4 ha, const Frame& b, V4 hb, FaceAxis& out) {
     const V4 t = b.t - a.t;
     const V4 ta = rowDots(a.rotation(), t);
     const V4 tb = rowDots(b.rotation(), t);
+
     // Each box's extent along the other's axes, then the separations
     const V4 extB = hb.zzzz() * c2 + (hb.yyyy() * c1 + hb.xxxx() * c0);
     const V4 extA = ha.zzzz() * d2 + (ha.yyyy() * d1 + ha.xxxx() * d0);
     const V4 sa = (abs4(ta) - ha) - extB;
     const V4 sb = (abs4(tb) - hb) - extA;
     const V4 m = max4(sa, sb);
+
     if (!(m.x <= 0.0f && m.y <= 0.0f && m.z <= 0.0f && m.w <= 0.0f)) return false;
+
     // The best face, biased toward the first: best × 0.98 + h × 0.01 (0xCB37E0, 0xCB37C0) < s
     f32 best = sa.x;
     u8 axis = 0, face;
     V4 n;
+
     if (0.0f < ta.x) {
         face = 0;
         n = a.r0;
@@ -44,37 +48,53 @@ bool faceAxes(const Frame& a, V4 ha, const Frame& b, V4 hb, FaceAxis& out) {
         n = -a.r0;
         face = 1;
     }
+
     auto beats = [&](f32 s, f32 h) { return best * 0.98f + h * 0.01f < s; };
     if (beats(sa.y, ha.y)) {
         best = sa.y;
         axis = 1;
-        if (0.0f < ta.y) n = a.r1, face = 2;
-        else n = -a.r1, face = 3;
+        if (0.0f < ta.y)
+            n = a.r1, face = 2;
+        else
+            n = -a.r1, face = 3;
     }
+
     if (beats(sa.z, ha.z)) {
         best = sa.z;
         axis = 2;
-        if (0.0f < ta.z) n = a.r2, face = 4;
-        else n = -a.r2, face = 5;
+        if (0.0f < ta.z)
+            n = a.r2, face = 4;
+        else
+            n = -a.r2, face = 5;
     }
+
     if (beats(sb.x, hb.x)) {
         best = sb.x;
         axis = 3;
-        if (0.0f < tb.x) n = -b.r0, face = 1;
-        else n = b.r0, face = 0;
+        if (0.0f < tb.x)
+            n = -b.r0, face = 1;
+        else
+            n = b.r0, face = 0;
     }
+
     if (beats(sb.y, hb.y)) {
         best = sb.y;
         axis = 4;
-        if (0.0f < tb.y) n = -b.r1, face = 3;
-        else n = b.r1, face = 2;
+        if (0.0f < tb.y)
+            n = -b.r1, face = 3;
+        else
+            n = b.r1, face = 2;
     }
+
     if (beats(sb.z, hb.z)) {
         best = sb.z;
         axis = 5;
-        if (0.0f < tb.z) n = -b.r2, face = 5;
-        else n = b.r2, face = 4;
+        if (0.0f < tb.z)
+            n = -b.r2, face = 5;
+        else
+            n = b.r2, face = 4;
     }
+
     out = {n, best, face, axis};
     return true;
 }
@@ -91,6 +111,7 @@ void referencePlanes(ClipPlane planes[5], const FaceAxis& ax, const Frame& a, V4
     const u32 iu = k == 0 ? 1 : 0, iv = k == 2 ? 1 : 2;
     const V4 u = rows[iu], v = rows[iv];
     const f32 tu = dot3(f.t, u), tv = dot3(f.t, v);
+
     planes[0] = {(-u).xyz(), hs[iu] - tu};
     planes[1] = {u.xyz(), hs[iu] + tu};
     planes[2] = {(-v).xyz(), hs[iv] - tv};
@@ -109,15 +130,18 @@ u32 incidentQuad(ClipPoint* out, const FaceAxis& ax, const Frame& a, V4 ha, cons
     const V4 m = -rowDots(f.rotation(), ax.normal.masked());
     const V4 am = abs4(m);
     u32 k;
+
     if (am.x < am.y)
         k = (am.y < am.z) ? 2 : 1;
     else
         k = (am.x < am.z) ? 2 : 0;
+
     // The corners (signs of 0xCB2800 .. 0xCB2860; (1, 1, 1) the half extents unscaled) and codes
     struct Corner {
         f32 sx, sy, sz;
         u32 code;
     };
+
     static constexpr Corner kQuads[6][4] = {
         {{1, 1, 1, 0x1000}, {1, -1, 1, 0x4000}, {1, -1, -1, 0x8000}, {1, 1, -1, 0x5000}},        // +x
         {{-1, 1, 1, 0x2001}, {-1, -1, 1, 0x3001}, {-1, -1, -1, 0x7001}, {-1, 1, -1, 0x6001}},    // −x
@@ -128,11 +152,13 @@ u32 incidentQuad(ClipPoint* out, const FaceAxis& ax, const Frame& a, V4 ha, cons
     const f32 comp = k == 0 ? m.x : (k == 1 ? m.y : m.z);
     const u32 quad = 2 * k + (0.0f < comp ? 0 : 1);
     const u32 side = (u32(!onA) * 4 + 2) * 0x40000;
+
     for (u32 i = 0; i < 4; i++) {
         const Corner& c = kQuads[quad][i];
         const V4 p = f.apply({h.x * c.sx, h.y * c.sy, h.z * c.sz, 0});
         out[i] = {p.x, p.y, p.z, ((side | c.code) << 12) | ax.face};
     }
+
     return 4;
 }
 
@@ -144,6 +170,7 @@ u32 collideBoxBox(const CollisionPair& pair, Contact* out, u32 max) {
     const Frame a = masked(pair.frameA), b = masked(pair.frameB);
     const V4 ha = V4::from(boxA.halfExtents), hb = V4::from(boxB.halfExtents);
     FaceAxis ax;
+
     if (!faceAxes(a, ha, b, hb, ax)) return 0;
     ClipPlane planes[5];
     referencePlanes(planes, ax, a, ha, b, hb);
@@ -162,6 +189,7 @@ u32 collideBoxBox(const CollisionPair& pair, Contact* out, u32 max) {
         const V4 pw{p.x, p.y, p.z, 0};
         const V4 back = pw - nw * V4::splat(s);
         Contact& c = out[count++];
+
         if (ax.axis <= 2) {
             c.normal = nw.xyz();
             c.pointA = back.xyz();
@@ -171,10 +199,12 @@ u32 collideBoxBox(const CollisionPair& pair, Contact* out, u32 max) {
             c.pointA = pw.xyz();
             c.pointB = back.xyz();
         }
+
         c.separation = s;
         c.featureId = p.w;
         c.key = 0xFFFF0000u;
     }
+
     return count;
 }
 

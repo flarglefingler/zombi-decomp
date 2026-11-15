@@ -18,6 +18,7 @@ void installFireGlobals(Runtime& rt, Object* global) {
         if (args.empty() || !args[0].isString()) return Value();
         return rt.host().localize(rt, args);
     });
+
     // Timer.getMicroSec(): a microsecond clock, 31 bits (0xB105A0 -> 0xAB8740) [I: getTimer's
     // clock in microseconds]
     Object* timer = rt.makeObject();
@@ -25,6 +26,7 @@ void installFireGlobals(Runtime& rt, Object* global) {
     rt.defineMethod(timer, "getMicroSec", [](Runtime& rt, const Value&, Args) -> Value {
         return Value(f64((u64(rt.host().timer()) * 1000) & 0x7FFFFFFF));
     });
+
     // ASClass.register(path): [I] what it registers (0xB0FF60 -> 0xB10460 per dotted prefix) isn't
     // traced; no movie calls it
     Object* asClass = rt.makeObject();
@@ -33,11 +35,13 @@ void installFireGlobals(Runtime& rt, Object* global) {
         rt.error("ASClass.register isn't implemented");
         return Value();
     });
+
     // 0xB10610 / 0xB10A10: the same native constructor in both namespaces.
     Object* fire = rt.makeObject();
     global->define("fire", Value(fire), kDontEnum);
     Object* utils = rt.makeObject();
     fire->define("utils", Value(utils));
+
     // HUD_MENU's getText wrapper calls fire.utils.Localizer.getText, the
     // namespace exported by FIRe's bootstrap (0xAF9170 / 0xB10030).
     utils->define("Localizer", Value(localizer));

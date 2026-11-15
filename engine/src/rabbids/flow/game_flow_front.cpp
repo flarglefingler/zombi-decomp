@@ -22,6 +22,7 @@ void zd_GameFlow::startScreenEnter() {
     // when the save manager's machine isn't in its state 6 (0x1019F660); the PC's start screen is
     // otherwise the menu's own (state 5, 0x101AEB30)
     mainMenu_.reset(false);
+
     // 0x1019F530 sends player 8 and 7 the same three strings. The third
     // comes from TXT rank 5 / TXD rank 0x9D of the PlayerManager's current
     // menu bank. 0x1037B1C4 is the unused TextGet argument; 0x10006150
@@ -29,9 +30,10 @@ void zd_GameFlow::startScreenEnter() {
     if (g_FIRe_FIRe_Interface) {
         const PlayerManager* pm = PlayerManager::instance();
         const u32 bank = pm ? pm->localizationMenuBank() : 0;
-        const std::string prompt = StringStruct::textOf(bank ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr,
-                                                        5, 0x9D, 0);
+        const std::string prompt =
+            StringStruct::textOf(bank ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr, 5, 0x9D, 0);
         const char* args[3] = {"1", "0", prompt.c_str()};
+
         g_FIRe_FIRe_Interface->zd_EventCall(8, "displayStartScreenEvent", 3, args);
         g_FIRe_FIRe_Interface->zd_EventCall(7, "displayStartScreenEvent", 3, args);
     }
@@ -57,9 +59,11 @@ void zd_GameFlow::startScreenUpdate() {
         core::Vec3 at{0.5f, 0.9f, 0.0f};
         g_AIFunctionTable->STR_DisplayViewport_W(line.c_str(), &at, 0x3727C5AC, 0);
     }
+
     i32 selection = 0;
     f32 timer = 0.0f;
     const i32 code = zd_MenuInputRead(&selection, 0, &timer, false, 0xFFFF);
+
     if (code == kMenuConfirm || code == kMenuStart) post(0x19);
 }
 
@@ -78,6 +82,7 @@ void zd_GameFlow::mainMenuUpdate(f32 dt) {
         u->saves().optionsApply();
         menuVolume_ = -1;
     };
+
     if (!mainMenu_.ready()) {
         if (!active) {
             if (menuVolume_ == -1 && u) {
@@ -101,6 +106,7 @@ void zd_GameFlow::mainMenuUpdate(f32 dt) {
             if (DialogManager* dialogs = DialogManager::instance()) dialogs->cineEnd();  // 0x10298CC0
         }
     }
+
     mainMenu_.overlayUpdate(dt);
 }
 

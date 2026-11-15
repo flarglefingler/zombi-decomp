@@ -36,12 +36,16 @@ public:
     // surface's sound id (hit vt+0xC) returned; 0 when nothing is hit.
     u32 groundRay(const core::Vec3& start, const core::Vec3& dir, zd_OBJ* ignore, zd_OBJ** hitObject,
                   core::Vec3* hitPosition) const;
+
     // 0x102A9020: a game material's m_PenetratingCoef (m_ListPenetratingCoefByGMat, +0x30 + id × 8),
     // 100 for an id past the list's 24
     f32 penetratingCoef(u32 gameMaterial) const;
+
     // 0x102A9000: a game material's m_LookThrough (+0x34 + id × 8), false for an id past the list's 24
     // (the scanner's sight through a hit, 0x101D8B20)
-    bool lookThrough(u32 gameMaterial) const { return gameMaterial < lookThrough_.size() && lookThrough_[gameMaterial]; }
+    bool lookThrough(u32 gameMaterial) const {
+        return gameMaterial < lookThrough_.size() && lookThrough_[gameMaterial];
+    }
 
     // A damage record (m_Materials' element, 0x10 bytes): what a game material does to an actor
     // standing on, under or against it
@@ -51,15 +55,19 @@ public:
         f32 freaks = 0;            // m_Damages_Freaks: to any other
         f32 timer = 0.5f;          // m_Timer_Damages: the seconds to the actor's next sample
     };
+
     // 0x102A8CF0: a ray (the same origin and length as groundRay's, query mask 0x801) through
     // physics::Interface, ignoring `ignore`'s bodies; the first hit's game material id (hit vt+0x10,
     // −1 for none) and its object into *hitObject
     i32 materialRay(const core::Vec3& start, const core::Vec3& dir, zd_OBJ* ignore, zd_OBJ** hitObject) const;
+
     // 0x102A8EB0: the record of a game material id: the list's (the first of that id), else for any
     // id but −1 the manager's default record (+0x114: the id, no damage, 0.5 s); null for −1
     const Damage* damageRecord(i32 gameMaterial);
+
     // 0x102A8F30: the list's record of that id only, null without one (the actor's DYN contact)
     const Damage* damageRecordListed(i32 gameMaterial) const;
+
     // 0x102A8F70: the noise `gameMaterial` makes at `speed` (of `maxSpeed`): its audio stimulus's
     // curve at |speed| / maxSpeed (1 past it), 0 without a record or curve
     f32 audioStimulus(i32 gameMaterial, f32 speed, f32 maxSpeed) const;
@@ -74,6 +82,7 @@ private:
         i32 materialType = 0;                   // m_MatType
         zd_MTH_tt_Curve* distanceBySpeed = nullptr;  // m_DistanceBySpeed
     };
+
     std::vector<AudioStimulus> audioStimuli_;   // +0x108: m_AudioStimulusData
 };
 

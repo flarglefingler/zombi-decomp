@@ -48,21 +48,26 @@ public:
     // m_matchupScannerInventory entry pairs it with (0x101D56A0) and that one's name (0x101DB050);
     // else "UNKNOWN SCANNED ITEM !!!"
     std::string itemName(i32 type, bool matchup) const;
+
     // 0x101DB050: a scanner pickable type's name, its m_scannedEntities entry's rank in the text bank;
     // else, when asked, the item its m_matchupScannerInventory entry pairs it with (0x101D5E80) and
     // that one's name (0x101DACA0 without its matchup); else "UNKNOWN SCANNED ENTITY !!!"
     std::string entityName(i32 type, bool matchup = false) const;
+
     // 0x101D56F0: an inventory item's line icon on the scanner's HUD
     static i32 itemIcon(i32 item);
+
     // 0x101DB0E0: an entry of the menus' text bank (the players list's m_LocalizationMenuBank: file
     // `bank`, entry `rank`, sub-entry 0)
     static std::string text(i32 bank, i32 rank);
 
     // 0x10052220: a shown sniper application hides the weapon's ordinary HUD crosshair.
     bool hidesWeaponCrosshair() const { return currentType_ == 1 && (flags_ & 0x10u) != 0; }
+
     // 0x101D7F00: the view's matrix (+0x1EC, 0x101D6100's), which a shot takes its aim from while the
     // sniper is the GamePad's current application (the actor's 0x100E5BC0)
     const core::Mat4& viewMatrix() const { return view_; }
+
     // The weapon's shot (0x10055620, a Remington, m_WeaponType 0x12 with m_DRC_HaveAimApplication):
     // the kick started while the sniper is shown (+0xD0 bit 4, mode 1): +0x1DA
     void recoilStart() {
@@ -78,11 +83,14 @@ public:
     // (+0x178: none, m_ScannerRangeShort, Medium, High)
     void levelsUpdate();
     bool scannerEnabled() const { return scannerEnabled_; }  // +0x17C m_ScannerEnabled
+
     // +0x140 m_scannerObject: the pad's model in the survivor's hand while scanning (GPE_DRC.obj, the
     // kit's object; behaviour 0x47 links it, 0x10102830), null without one
     zd_OBJ* scannerObject() const;
+
     // 0x101DB2D0: the door hacking device (+0x196) on a code lock (types 0x12, 0x16) or its scan (+0x3D0)
     bool doorHackingDevice(const ScannerPickable* p) const;
+
     // 0x101D8200: the levels asked again (0x101DCFF0), then the door hacking device (+0x196)
     // +0x1D8 m_Display_CCTV_Camera_Arrow: a CCTV camera's analysis marks it pointing at its hub (0x101DFB80)
     bool displayCctvArrow() const { return displayCctvArrow_; }
@@ -90,13 +98,17 @@ public:
         levelsUpdate();
         return doorHackingDevice_;
     }
+
     // 0x101DA430: a blocker's type (a door's lock: 0xE, 0x10, 0x12, 0x14, 0x16, 0x18, 0x1A, 0x35..0x37,
     // 0x52, 0x53)
     static bool blockerType(i32 type);
+
     // 0x101DA4B0: a container's type (the loot callbacks': 5..9, 0x1B..0x1D, 0x21, 0x39, 0x55)
     static bool containerType(i32 type);
+
     // 0x101DA530: an item's type (the pickups')
     static bool itemType(i32 type);
+
     // +0x178 m_scannerDistanceDetection: how far the TV's markers of scanned things show (0x101DF630)
     f32 distanceDetection() const { return distanceDetection_; }
 
@@ -108,35 +120,43 @@ private:
         zd_OBJ* object() const;  // SCR_ObjRefResolve, null once it's gone
         void clear() { *this = {}; }
     };
+
     // 0x101DB490's mode-3 parts (on: the ambient sound, the scanner shown, the focus cleared;
     // off: the sounds stopped, the scanner hidden)
     void scannerActiveSet(bool on);
+
     // 0x101D8640 / 0x101D88C0: the scanner's look on or off (the worlds' modifiers 0xCB / 0xCC of
     // class 0x28, the blue light and its flares, the torch) and the DRC manager's +0x6E0 0x400000 /
     // 0x800000
     void scannerLook(bool on);
+
     // 0x101D8520: the blue light (m_BlueLight_Object) at the pad's model's position 3 cm along its Z
     // (vt+0x34), turned as the scanner's view (this object's matrix with that translation,
     // MTH_M44TranslationGet / Set, OBJ_MatrixSetM44)
     void blueLightPlace();
+
     // The blue light's object (+0x168) and its flares on the pad (+0x290 VFX_BlueLight_Third.obj
     // 5800B3D0, +0x298 VFX_BlueLight_Third_Flare.obj 5800B3D6; the kit's objects), null without them
     zd_OBJ* blueLight() const;
     static zd_OBJ* blueFlare(u32 key);
     static constexpr u32 kBlueFlare = 0x5800B3D0, kBlueFlare2 = 0x5800B3D6;
+
     // 0x101D6CF0's mode-3 part: the candidates and the focus cleared, the zoom m_ScannerFocal; the
     // view's base (viewOpen); the camera in the game player's slot 1; the pickups' scanner highlight
     // on (0x10169C50)
     void scannerOpening();
+
     // --- The view (rabbids/drc/app_aim_view.cpp), the sniper's and the scanner's ---
     // 0x101D6CF0's common part, once an activation: the view's base (the player camera's matrix,
     // levelled), its yaw 0 and its pitch the actor's puppet's, its offset from the player's position
     void viewOpen();
+
     // 0x101D6100, each shown frame: the controller's look by the mode's m_Pad_CoefRotationFromAimView
     // turns the base at the player's position (the yaw within m_MaxHorizontalAngle, the scanner's
     // unlimited; the pitch within m_MaxVerticalAngle); the scanner's at the actor's head, the
     // sniper's iron sight along its sight
     void viewUpdate(f32 dt);
+
     // 0x101DCDE0 (in 0x101D6100, after the turn): the shot's kick, while started (+0x1DA) and within
     // m_AimSniper_RecoilShoot (+0x12C): the curve's value at its time (+0x1DC; halved at the second
     // zoom) lifts the view's sight toward up (DAT_1035C0E8), its Y and Z turned about X by that angle;
@@ -144,63 +164,82 @@ private:
     void recoilKick(f32 dt, core::Mat4& m);
     static void viewTurnYaw(core::Mat4& m, f32 angle);
     static void viewTurnPitch(core::Mat4& m, f32 angle);
+
     // 0x101D74B0's mode-3 part: the HUD's scanner hidden, the pickups' highlight off, the focus
     // released, the scanned non-persistent pickables retired (+0xC3)
     void scannerClosing();
+
     // 0x101DBA40 (rabbids/drc/app_aim_scan.cpp): once a frame, the candidates (the game manager's
     // list within reach), their tests and the focus (0x101D8B20), the scan, its progress, its
     // analysis and result, the HUD and the sounds
     void scanUpdate(f32 dt);
+
     // 0x101D8B20 (rabbids/drc/app_aim_scan_target.cpp): a candidate's test: rendered (or its custom
     // bit 2), in range, on screen, in sight (a ray through the look-through materials); its tag on the
     // HUD; within the validation circle the nearest to the centre focused (0x101DB380)
     bool targetTest(f32 dt, const Target& c, const core::Vec3& camera, const core::Vec3& player, u32* inCircle);
+
     // 0x101DB380: the focus (+0x370 / +0x374) set, the previous one released (0x101E0890)
     void focusSet(const Target& t);
+
     // 0x101DB310(0) / 0x101DB380's release: the info lines cleared (0x101DB180(4)), the focused one
     // released (0x101E0890), the focus and the loot's state cleared
     void focusClear();
+
     // 0x101DAFF0: a pickable's scan time: the door hacking device's m_DoorHacking_Duration, else 1
     // with an m_ScanDuration of 0 or more ([I] the DLL's: 1, not the duration), else
     // m_targetScanDurationDefault
     f32 scanDuration(const ScannerPickable* p) const;
+
     // 0x101D8A10: whether the pickable's type is analysed at this level (0x101DCFF0's flags)
     bool analysable(i32 type);
+
     // 0x101D82E0: nothing left to scan (a minimap objective; known and analysed, or known and not
     // analysable)
     bool scanOver(const ScannerPickable* p);
+
     // 0x101D9960 (rabbids/drc/app_aim_scanner_hud.cpp): the HUD's scanner (the GamePad part's
     // displayScannerEvent, 0x1012A650): shown, the progress, the target's name, lines and icon, and the
     // caller's last argument. (Its fourth, the target's count, isn't read)
     void display(bool shown, i32 progress, const Target* t, i32 last);
+
     // 0x101DB180: the scanner's info lines from `count` back hidden (displayLootEvent(0, i, "", 1, 0))
     void linesClear(i32 count);
+
     // 0x101DA140: the first info line (displayLootEvent(1, 0, text, icon, flag)), the others hidden
     void lineShow(const std::string& text, i32 icon, bool flag);
+
     // 0x101DB200: the texts loaded once (+0x3F0: the menus' bank's file 1, entries 0..46), then the
     // HUD's scannerInitEvent (+0x4AC: 0, 1, 2)
     void textsLoad();
+
     // 0x101D83E0(page, force): the HUD's blue light button page (+0x3C4): unless it is the page already
     // shown (and not `force`), with the game player (+0x98) and the HUD's GamePad part: the texts loaded
     // (0x101DB200), then setScannerLightEvent for the page (0 hidden, 1 and 2 shown at state 2 and 3).
     // Only the activation's (0, 1) is ever asked
     void scannerLightPage(i32 page, bool force);
+
     // 0x101DAB00 -> 0x101D5F30: the HUD's icon of a target (its type and variant)
     i32 iconOf(const Target& t, i32 count);
+
     // 0x101DA670 (rabbids/drc/app_aim_scanner_hud.cpp): a target's name, details, contents' count and
     // line icon (a zombie's and a container's contents: their `index`th entry, −1 the first five)
     void targetInfo(const Target& t, std::string* name, std::string* details, i32* count, i32 index, i32* lineIcon);
+
     // 0x101DA1B0: a known zombie's or container's contents on the info lines
     void contentsShow(const Target& t, i32 count);
+
     // 0x101D5E80: the inventory item a scanner type's matchup names; 0x101DA610: a blocker's
     // m_scannedBlockers entry (its unblocker and help text's rank)
     bool matchupItem(i32 type, i32* item) const;
     bool blockerHelp(i32 type, i32* unblocker, i32* helpRank) const;
+
     // 0x101DAD30: a message's code line (DAT_1037FD68, kept between calls)
     std::string messageCode(const ScannerPickable& p);
     std::string messageCode_;
 
     i32 currentType_ = 0;             // +0xD8: 1 sniper, 2 binocular, 3 scanner
+
     // 0x101D8090 (the activation's, the opening's and each shown frame's; the sniper's, and the
     // scanner's while its time on is 0, +0x3A0): the actor's views without view 0 (vt+0xA0(its
     // puppet's vt+0x154 & ~1, 0xF)); for the sniper, once (+0x1E0), with a third-person puppet and a
@@ -217,6 +256,7 @@ private:
     zd_OBJ* ironSight_ = nullptr;    // the referenced kit object, 0x101D6100 / 0x101D74B0
     f32 zoom_ = 1;                   // +0x27C: the zoom, the camera's +0x34 (0x101D7A80)
     f32 openingZoom_ = 1;            // +0x2B8 (1 from the constructor 0x101D4900): the camera's +0x34 at the opening
+
     // The object's CAM_BaseCamera (DRC_AppSniper_Camera, 0x1001AE70), which the opening puts in its
     // game player's camera slot 1 with context 6 (0x101D6CF0) and the close takes out (0x101D74B0)
     CAM_BaseCamera* camera_ = nullptr;
@@ -230,10 +270,12 @@ private:
         i32 type = -1;  // +0: m_InventoryItemType / m_scannerPickableType
         i32 rank = -1;  // +4: m_oasisRank
     };
+
     struct Matchup {
         i32 scannerPickableType = -1;  // +0
         i32 inventoryItemType = -1;    // +4
     };
+
     std::vector<Entry> entities_;     // +0x198 m_scannedEntities
     std::vector<Entry> items_;        // +0x1A8 m_scannedItems
     std::vector<Matchup> matchups_;   // +0x1C8 m_matchupScannerInventory
@@ -242,6 +284,7 @@ private:
         i32 unblocker = -1;   // m_unblockerType
         i32 helpRank = -1;    // m_helpOasisRank
     };
+
     std::vector<Blocker> blockers_;   // +0x1B8 m_scannedBlockers
 
     // The scanner's reflected fields (0x101DD630)
@@ -292,10 +335,12 @@ private:
     i32 levelClass_ = 0;              // +0x39C
     f32 scanTime_ = 0;                // +0x3A0: the time on
     bool scannerShown_ = false;       // +0x3B9 (0x101D8640 on, 0x101D88C0 off)
+
     // +0x2A0: the minimap's application (the DRC manager's 0x102AABF0(0xB)), cached by the scan's update
     // (LAB_101DCBCC) once there is one; its floor test (0x101EBAA0) gives the tags and icons of the
     // minimap's objectives off the player's floor (0x101D5BD0: 0x16, 0x101D5F30: 0x1B)
     MiniMap* minimap_ = nullptr;
+
     // The view (0x101D6CF0, 0x101D6100)
     f32 padCoefScanner_ = 0;          // +0xE0 m_Pad_CoefRotationFromAimView_Scanner
     f32 padCoefZoom2_ = 0;            // +0xE4 m_Pad_CoefRotationFromAimView_SniperInZoom2
@@ -323,6 +368,7 @@ private:
     u32 lastUpdate_ = 0xFFFFFFFFu;    // +0x558: the AI manager's update count of the last scan
     bool ambientPlaying_ = false;     // +0x55C bit 8
     bool scanPlaying_ = false;        // +0x55C bit 0x10
+
     // +0x4D0: the object's sound helper, with its lists +0x514 (the scan's sounds), +0x528 (the
     // ambient, item 1) and +0x53C (the scan's loop, item 10)
     zd_SoundKitPlayer sounds_;

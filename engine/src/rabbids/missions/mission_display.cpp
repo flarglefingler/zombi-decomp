@@ -29,6 +29,7 @@ std::string missionText(i32 rank) {
     s.txtRank = 2;
     s.txdRank = rank;
     s.subRank = 0;
+
     return s.text();
 }
 
@@ -61,9 +62,12 @@ void MissionManager::entryAdd(i32 kind, i32 phase, i32 missionIndex, i32 objecti
             for (zd_DisplayEntry& k : objectiveEntries_)
                 if (k.phase == 1 && k.missionIndex == missionIndex && k.objectiveIndex == objectiveIndex) k.skip = true;
         objectiveEntries_.push_back(e);
+
         return;
     }
-    if (phase == 0 && !missionEntries_.empty() && missionEntries_[0].phase == 1 && missionEntries_[0].missionIndex == missionIndex)
+
+    if (phase == 0 && !missionEntries_.empty() && missionEntries_[0].phase == 1 &&
+        missionEntries_[0].missionIndex == missionIndex)
         missionEntries_[0].skip = true;
     showMissions_ = missionEntries_.empty() && phase == 1;
     missionEntries_.push_back(e);
@@ -83,10 +87,12 @@ void MissionManager::missionEntryAdd(i32 phase, i32 missionIndex) {
         // 0x102E82C0: the validation's (+0x6C), superseding the first activation of the mission; +0xAC
         // cleared
         e.duration = missionValidationDuration_;
-        if (!missionEntries_.empty() && missionEntries_[0].phase == 1 && missionEntries_[0].missionIndex == missionIndex)
+        if (!missionEntries_.empty() && missionEntries_[0].phase == 1 &&
+            missionEntries_[0].missionIndex == missionIndex)
             missionEntries_[0].skip = true;
         showMissions_ = false;
     }
+
     missionEntries_.push_back(e);
 }
 
@@ -97,6 +103,7 @@ bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool mer
         e.delay = -d < 0.0f ? d : 0.0f;
         return false;
     }
+
     // (the time runs while the game manager's HUD gauges show, 0x10288C10)
     const GameManager* gm = GameManager::instance();
     if (gm && gm->zd_HudGaugesShown()) e.time = e.time + dt;
@@ -111,6 +118,7 @@ bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool mer
     else if (off)
         state = kOffAll;
     const bool line = e.line || state != kOn;
+
     if (e.send) {
         std::string text;
         bool have = false;
@@ -122,13 +130,16 @@ bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool mer
             }
         } else if (e.kind == 1) {
             const s_mission* m = missionAt(u32(e.missionIndex));
-            const s_objective* o = m && u32(e.objectiveIndex) < m->objectives.size() ? &m->objectives[size_t(e.objectiveIndex)] : nullptr;
+            const s_objective* o =
+                m && u32(e.objectiveIndex) < m->objectives.size() ? &m->objectives[size_t(e.objectiveIndex)] : nullptr;
             const std::string ot = o ? missionText(o->oasisRankText) : std::string();
+
             if (!ot.empty() && hud) {
                 hud->recapObjectiveDisplay(ot, state);
                 bannerLog(e, "displayRecapObjectiveEvent", state, ot);
                 if (state == kOn) sound(3);
             }
+
             if (line) {
                 text = m ? missionText(m->oasisRankName) : std::string();
                 have = !text.empty();
@@ -138,12 +149,15 @@ bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool mer
                     state = kOn;
             }
         }
+
         if (have && hud && (!merged || (state != kOff && state != kOffAll))) {
             hud->recapSubDisplay(text, state);
             bannerLog(e, "displayRecapSubEvent", state, text);
         }
     }
+
     e.send = false;
+
     // Its time over: going off (the deactivation's duration), unless it's going off already or
     // superseded, and (but a validation's) unless 0x102E6FF0 holds it (the DRC manager without a
     // backpack: an activation stays up until it's superseded)
@@ -153,6 +167,7 @@ bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool mer
         e.send = true;
         e.duration = e.kind == 0 ? missionDeactivationDuration_ : objectiveDeactivationDuration_;
     }
+
     return e.duration < e.time;
 }
 
@@ -163,7 +178,8 @@ void MissionManager::treeDisplay() {
     // its number and its line of the mission texts ("%d : %s"). Live on PC in retail whenever the
     // field is set (the data and the class defaults leave it 0); ZD_DEBUG_DISPLAYS=missiontree sets it
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const auto line = [&](const char16_t* style, f32 x, f32 y, const char16_t* tag, i32 number, const std::string& text) {
+    const auto line = [&](const char16_t* style, f32 x, f32 y, const char16_t* tag, i32 number,
+                          const std::string& text) {
         const core::Vec3 at{x, y, 0};
         const i64 index = ai.STR_DisplayViewport_W(style, &at, 0, 0);
         ai.STR_InsText_W(index, -1, tag);
@@ -173,11 +189,13 @@ void MissionManager::treeDisplay() {
         for (const char* p = utf8; *p; ++p) wide += char16_t(static_cast<unsigned char>(*p));
         ai.STR_InsText_W(index, -1, wide.c_str());
     };
+
     f32 y = 0.1f;
     {
         const core::Vec3 at{0.03f, y, 0};
         ai.STR_DisplayViewport_W(u"/S1.5//CFFFFFFFF/MISSION MANAGER DEBUG DISPLAY", &at, 0, 0);
     }
+
     y += 0.06f;
     for (size_t i = 0; i < missions_.size(); ++i) {
         const s_mission& m = missions_[i];
@@ -187,18 +205,23 @@ void MissionManager::treeDisplay() {
             line(u"/S0.8/", 0.09f, y, u"/CFF00FF00/MISSION ", i32(i), text);
             continue;
         }
+
         if (!m.active) {
             line(u"/S0.8/", 0.09f, y, u"/CFF777777/MISSION ", i32(i), text);
             continue;
         }
+
         line(u"/S0.8/", 0.09f, y, u"/CFFFFFFFF/MISSION ", i32(i), text);
         for (size_t j = 0; j < m.objectives.size(); ++j) {
             const s_objective& o = m.objectives[j];
             y += 0.06f;
             const std::string otext = missionText(o.oasisRankText);
-            if (o.validated) line(u"/S0.6//CFF00FF00/OBJECTIVE ", 0.15f, y, u"", i32(j), otext);
-            else if (o.active) line(u"/S0.6//CFFFFFFFF/OBJECTIVE ", 0.15f, y, u"", i32(j), otext);
-            else line(u"/S0.6//CFF777777/OBJECTIVE ", 0.15f, y, u"", i32(j), otext);
+            if (o.validated)
+                line(u"/S0.6//CFF00FF00/OBJECTIVE ", 0.15f, y, u"", i32(j), otext);
+            else if (o.active)
+                line(u"/S0.6//CFFFFFFFF/OBJECTIVE ", 0.15f, y, u"", i32(j), otext);
+            else
+                line(u"/S0.6//CFF777777/OBJECTIVE ", 0.15f, y, u"", i32(j), otext);
         }
     }
 }
@@ -210,6 +233,7 @@ void MissionManager::displayUpdate(f32 dt) {
         bannerClock_ = 0;
         return;
     }
+
     bannerClock_ = bannerClock_ + dt;
     if (bannerClock_ <= 1.0f) return;
     zd_Hud* hud = zd_GameHud();  // 0x100241F0
@@ -227,12 +251,14 @@ void MissionManager::displayUpdate(f32 dt) {
         hud->recapDisplay(0, 0);
         sound(2);
     }
+
     // The queue whose turn it is, or the other when it's empty
     if (showMissions_ ? !missions : !objectives) showMissions_ = !showMissions_;
     if (!showMissions_) {
         if (!objectives) return;
         bool merged = missions && missionEntries_[0].missionIndex == objectiveEntries_[0].missionIndex;
-        if (objectiveEntries_.size() > 1) merged = merged || objectiveEntries_[1].missionIndex == objectiveEntries_[0].missionIndex;
+        if (objectiveEntries_.size() > 1)
+            merged = merged || objectiveEntries_[1].missionIndex == objectiveEntries_[0].missionIndex;
         if (entryStep(objectiveEntries_[0], dt, hud, merged)) {
             objectiveEntries_.erase(objectiveEntries_.begin());  // 0x102E9040
             showMissions_ = !showMissions_;
@@ -241,7 +267,8 @@ void MissionManager::displayUpdate(f32 dt) {
         }
     } else if (missions) {
         bool merged = objectives && missionEntries_[0].missionIndex == objectiveEntries_[0].missionIndex;
-        if (missionEntries_.size() > 1) merged = merged || missionEntries_[1].missionIndex == missionEntries_[0].missionIndex;
+        if (missionEntries_.size() > 1)
+            merged = merged || missionEntries_[1].missionIndex == missionEntries_[0].missionIndex;
         if (entryStep(missionEntries_[0], dt, hud, merged)) {
             missionEntries_.erase(missionEntries_.begin());
             showMissions_ = !showMissions_;
@@ -249,6 +276,7 @@ void MissionManager::displayUpdate(f32 dt) {
                 missionEntries_[0].line = !merged;
                 if (missionEntries_[0].phase == 1) showMissions_ = true;
             }
+
             if (!objectiveEntries_.empty()) objectiveEntries_[0].line = !merged;
         }
     }

@@ -23,8 +23,10 @@ public:
 
     // vt+0x10 (0x10250750): waiting again (+0x270, +0x274, +0x278 cleared)
     void zd_Reset() override;
+
     // vt+0x14: nothing (0x101FFEF0). [I] The triggers are bound here (docs/gameplay/flow/scripts.md 2)
     void zd_Init() override;
+
     // vt+0x1C (0x10250520)
     void zd_Update(f32 dt) override;
 

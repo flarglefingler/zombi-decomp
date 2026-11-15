@@ -15,11 +15,13 @@ u32 clipByPlane(ClipPoint* out, const ClipPoint* in, u32 n, const ClipPlane& pla
         if (!(std::fabs(d) - 1e-5f >= 0.0f)) d = 0.0f;  // COMISS: a NaN too
         return d;
     };
+
     for (u32 i = 0; i < n; i++) dist[i] = distance(in[i]);
     auto signOf = [](f32 v) { return u32(std::bit_cast<i32>(v) >> 31); };
     u32 count = 0;
     u32 prevSign = signOf(dist[n - 1]);
     u32 prev = n - 1;
+
     for (u32 k = 0; k < n; k++) {
         const f32 dk = dist[k];
         const u32 sign = signOf(dk);
@@ -29,15 +31,18 @@ u32 clipByPlane(ClipPoint* out, const ClipPoint* in, u32 n, const ClipPlane& pla
             const ClipPoint& a = in[prev];
             const ClipPoint& c = in[k];
             ClipPoint& o = out[count++];
+
             o.x = ((c.x - a.x) * dp) * inv + a.x;
             o.y = ((c.y - a.y) * dp) * inv + a.y;
             o.z = ((c.z - a.z) * dp) * inv + a.z;
             o.w = (a.w & prevSign) | (c.w & sign);
         }
+
         if (std::bit_cast<i32>(dk) > -1) out[count++] = in[k];
         prevSign = sign;
         prev = k;
     }
+
     return count;
 }
 
@@ -56,6 +61,7 @@ u32 clipPolygon(ClipPoint* poly, u32 n, const ClipPlane* planes, u32 planeCount)
         cur = other;
         other = t;
     }
+
     m = clipByPlane(poly, cur, m, planes[planeCount - 1]);
     return m < 3 ? 0 : m;
 }
@@ -65,6 +71,7 @@ u32 filterClipped(f32* sep, ClipPoint* poly, u32 n, const ClipPlane& plane, bool
     const Vec3 nw = plane.n;
     const f32 dw = plane.d;
     u32 kept = 0;
+
     for (u32 i = 0; i < n; i++) {
         const ClipPoint p = poly[i];
         const f32 s = ((p.x * nw.x + -dw) + p.y * nw.y) + p.z * nw.z;
@@ -74,6 +81,7 @@ u32 filterClipped(f32* sep, ClipPoint* poly, u32 n, const ClipPlane& plane, bool
             kept++;
         }
     }
+
     // 0x9102F0 (1e−4 at 0x38D1B717, squared): a point within it of an earlier one replaced by the
     // last
     const f32 eps = std::bit_cast<f32>(0x38D1B717u);
@@ -86,9 +94,11 @@ u32 filterClipped(f32* sep, ClipPoint* poly, u32 n, const ClipPlane& plane, bool
                 sep[j] = sep[kept];
                 continue;
             }
+
             j++;
         }
     }
+
     // 0x90FED0: four kept
     if (reduce && 4 < kept) {
         u32 pick[4];
@@ -99,8 +109,10 @@ u32 filterClipped(f32* sep, ClipPoint* poly, u32 n, const ClipPlane& plane, bool
             poly[i] = p4[i];
             sep[i] = s4[i];
         }
+
         kept = 4;
     }
+
     return kept;
 }
 

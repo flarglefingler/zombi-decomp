@@ -16,6 +16,7 @@ public:
     // 0x1000E600: the action asked for before (or else the generic action) asked for again after
     // the puppet's current action is stopped (0x1025BFC0), then the sound (0x10274E90)
     void enter(bool resumed) override;
+
     // 0x1000E720: unless b2, the action stopped (0x1025BFC0, only when it's still the wanted one),
     // or else the generic action (0x1025BFE0)
     void exit(bool aborted) override;
@@ -23,8 +24,10 @@ public:
 protected:
     // 0x1000EBC0: an action played (0x1025BF60 -> the puppet's vt+0x128), the kit action kept
     void play(i32 action, bool b1, bool b2);
+
     // 0x1000EC20: a generic action played (0x1025BF90 -> the puppet's vt+0x140), the kit action kept
     void playGeneric(i32 generic, bool b1, bool b2);
+
     // The actor's puppet (+4 -> +0xBC; vt+0x94(0): itself for the player's first-person one)
     Puppet* puppet() const;
 

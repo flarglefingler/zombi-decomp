@@ -37,6 +37,7 @@ int AStarWithFanning::run(const PathCostFilter& filter, const PathRequest& req, 
     while (open_.count() != 0 && r == 0) r = step(req, result);
     if (r != 0) return r;
     if (req.partial && !buildPartial(result)) return 4;
+
     return open_.count() != 0 ? 0 : 2;
 }
 
@@ -46,10 +47,12 @@ int AStarWithFanning::init(const PathRequest& req, const NavIndex& start, const 
         LOG_WARN("Error: Requested path with source position on non-navigable surface.");
         return 2;
     }
+
     if ((req.dest.surface & req.start.surface) == 0) {
         LOG_WARN("Error: Requested path with dest position on non-navigable surface.");
         return 2;
     }
+
     const NavMesh* mesh = meshes_.meshOf(start.tri);
     goalTri_ = end.tri;
     goalWorld_ = end.pos;
@@ -58,6 +61,7 @@ int AStarWithFanning::init(const PathRequest& req, const NavIndex& start, const 
     if (mesh && mesh->isMoving()) goalLocal_ = mesh->toLocal(goalWorld_);
     nodes_.reset();  // 0x41A550
     open_.reset();
+
     return pushStart(req, start, result);
 }
 
@@ -82,12 +86,14 @@ int AStarWithFanning::pushStart(const PathRequest& req, const NavIndex& start, P
     const NavMesh* mesh = meshes_.meshOf(node->tri);
     const int r = expandStart(node, *mesh, start.posLocal, req, result);
     if (r == 0) return open_.count() == 0 ? 2 : 0;
+
     return r;
 }
 
 int AStarWithFanning::step(const PathRequest& req, PathResult* result) {
     // 0x4192D0: the head expanded
     AStarNode* node = open_.pop();
+
     // A link node's mesh: its first triangle ancestor's (0x413D80; none, 0xFFFF)
     u16 meshIndex = u16(node->tri >> 16);
     if (node->flags & kLinkNode) {
@@ -98,6 +104,7 @@ int AStarWithFanning::step(const PathRequest& req, PathResult* result) {
                 break;
             }
     }
+
     const NavMesh* mesh = meshes_.meshByIndex(meshIndex);
     if (!mesh) return 3;
     if (node->flags & kLinkNode) return expandLinkNode(node, *mesh);  // 0x4357E0
@@ -113,6 +120,7 @@ bool AStarWithFanning::areaAllows(const Triangle& from, const Triangle& to, cons
     if (!fromRefused && (to.flags & 0x10) && u8((to.areaType ^ patch) & ~patch)) return false;
     const u8 mask = req.start.areaType;
     if ((from.mask & mask) && !(to.mask & mask)) return false;
+
     return true;
 }
 
@@ -123,11 +131,13 @@ bool AStarWithFanning::canEnter(const AStarNode* node, const NavMesh& mesh, cons
         // [I] every loaded mesh is active (NavMesh vt+0)
         if (!meshes_.meshOf(next)) return false;
     }
+
     if (u16(next) == 0xFFFF || (next >> 16) == 0xFFFF) return false;
     if (avoided(req, next)) return false;
     const Triangle* to = meshes_.triangle(next);
     if (!to || (to->flags & 8)) return false;
     if (!areaAllows(tri, *to, req)) return false;
+
     // not back into the parent's triangle
     if (node->parent && !(node->parent->flags & kLinkNode) && next == node->parent->tri) return false;
     return true;
@@ -141,7 +151,9 @@ bool AStarWithFanning::pointIsEdgeVertex(const AStarNode* node, const NavMesh& m
     const NavMesh* other = meshes_.meshByIndex(u16(node->vertex >> 16));
     if (!other) return false;
     const Vec4& p = other->vertex(u16(node->vertex));
-    return nearlyEqual(mesh.vertex(edge[0]), p, 9.99999997e-07f) || nearlyEqual(mesh.vertex(edge[1]), p, 9.99999997e-07f);
+
+    return nearlyEqual(mesh.vertex(edge[0]), p, 9.99999997e-07f) ||
+           nearlyEqual(mesh.vertex(edge[1]), p, 9.99999997e-07f);
 }
 
 AStarNode* AStarWithFanning::nodeFor(AStarNode* existing, u32 tri) {
@@ -151,6 +163,7 @@ AStarNode* AStarWithFanning::nodeFor(AStarNode* existing, u32 tri) {
     nodes_.insert(n, tri);
     n->flags &= u8(~kLinkNode);
     n->tri = tri;
+
     return n;
 }
 
@@ -173,8 +186,10 @@ int AStarWithFanning::keepApex(AStarNode* existing, AStarNode* parent, u32 next,
             const f32 c = filter_->cost(parent->posWorld, existing->posWorld);
             newF = (existing->f - existing->g) + (parent->g + c);
         }
+
         if (!better(newF, parent, existing)) return 0;
     }
+
     AStarNode* n = nodeFor(existing, next);
     if (!n) return 3;
     n->parent = parent;
@@ -183,6 +198,7 @@ int AStarWithFanning::keepApex(AStarNode* existing, AStarNode* parent, u32 next,
     n->depth = u16(parent->depth + 1);
     copyApex(n, parent);
     open_.pushFrontIfAbsent(n);  // 0x436FA0
+
     return 0;
 }
 
@@ -192,6 +208,7 @@ int AStarWithFanning::turnAt(AStarNode* existing, AStarNode* parent, const NavMe
     const f32 c = filter_->cost(parent->pos, point);
     const f32 h = filter_->estimate(point, goalLocal_);
     const f32 f = (c + parent->g) + h;
+
     // the exe tests the parent's f here, not the new one
     if (existing && !better(parent->f, parent, existing)) return 0;
     AStarNode* n = nodeFor(existing, next);
@@ -207,6 +224,7 @@ int AStarWithFanning::turnAt(AStarNode* existing, AStarNode* parent, const NavMe
     n->pointTri = next;
     n->extra[0] = n->extra[1] = 0xFFFFFFFF;
     open_.insertSorted(n);  // 0x436F10
+
     return 0;
 }
 
@@ -223,6 +241,7 @@ int AStarWithFanning::turnAtVertex(AStarNode* existing, AStarNode* parent, const
     const u32 vertex = first ? edge[0] : edge[1];
     const f32 g = parent->g + (first ? c0 : c1);
     const f32 f = (first ? h0 : h1) + g;
+
     if (existing && !better(f, parent, existing)) return 0;
     AStarNode* n = nodeFor(existing, next);
     if (!n) return 3;
@@ -237,6 +256,7 @@ int AStarWithFanning::turnAtVertex(AStarNode* existing, AStarNode* parent, const
     n->pointTri = next;
     n->extra[0] = n->extra[1] = 0xFFFFFFFF;
     open_.insertSorted(n);
+
     return 0;
 }
 
@@ -252,9 +272,11 @@ int AStarWithFanning::expandStart(AStarNode* node, const NavMesh& mesh, const Ve
     i32 exit = -1;
     f32 t = 0, u = 0;
     for (u32 i = 0; i < 3 && exit < 0; i++)
-        if (segmentsCross(mesh.vertex(tri.v[i]), mesh.vertex(tri.v[(i + 1) % 3]), startPos, goalLocal_, &t, &u)) exit = i32(i);
+        if (segmentsCross(mesh.vertex(tri.v[i]), mesh.vertex(tri.v[(i + 1) % 3]), startPos, goalLocal_, &t, &u))
+            exit = i32(i);
     const u32 exitA = exit >= 0 ? tri.v[u32(exit)] : 0xFFFFFFFF;
     const u32 exitB = exit >= 0 ? tri.v[(u32(exit) + 1) % 3] : 0xFFFFFFFF;
+
     for (u32 c = 0; c < 3; c++) {
         u16 nbMesh, nbTri;
         mesh.neighbour(triIndex, c, &nbMesh, &nbTri);
@@ -281,6 +303,7 @@ int AStarWithFanning::expandStart(AStarNode* node, const NavMesh& mesh, const Ve
                 const Vec4 point = (goalLocal_ - node->pos) * u + node->pos;
                 const f32 g = filter_->cost(node->pos, point) + node->g;
                 const f32 h = filter_->estimate(point, goalLocal_);
+
                 n->parent = node;
                 n->depth = u16(node->depth + 1);
                 n->g = g;
@@ -293,8 +316,10 @@ int AStarWithFanning::expandStart(AStarNode* node, const NavMesh& mesh, const Ve
                 n->extra[0] = n->extra[1] = 0xFFFFFFFF;  // 0xD23438
                 open_.insertSorted(n);
             }
+
             continue;
         }
+
         const u32 v0 = tri.v[c], v1 = tri.v[(c + 1) % 3];
         u32 v;
         if (exit < 0) {
@@ -304,9 +329,11 @@ int AStarWithFanning::expandStart(AStarNode* node, const NavMesh& mesh, const Ve
         } else {
             v = (v0 == exitA || v0 == exitB) ? v0 : v1;
         }
+
         const Vec4 point = mesh.vertex(v);
         const f32 g = filter_->cost(node->pos, point) + node->g;
         const f32 h = filter_->estimate(point, goalLocal_);
+
         n->parent = node;
         n->depth = u16(node->depth + 1);
         n->g = g;
@@ -319,6 +346,7 @@ int AStarWithFanning::expandStart(AStarNode* node, const NavMesh& mesh, const Ve
         n->extra[0] = n->extra[1] = 0xFFFFFFFF;
         open_.insertSorted(n);
     }
+
     return expandLinks(node, mesh, req);
 }
 
@@ -329,16 +357,19 @@ int AStarWithFanning::expandTriangle(AStarNode* node, const NavMesh& mesh, const
         result->cost = node->f;
         return buildPath(result, node) ? 1 : 4;
     }
+
     // 0x41A320: the goal in this mesh's frame (a static mesh: the world's)
     const u16 frame = mesh.isMoving() ? mesh.index() : 0xFFFF;
     if (frame != frameMesh_) {
         frameMesh_ = frame;
         goalLocal_ = mesh.toLocal(goalWorld_);
     }
+
     for (u32 edge = 0; edge < 3; edge++) {
         const int r = expandEdge(node, mesh, tri, edge, req);
         if (r != 0) return r;
     }
+
     return expandLinks(node, mesh, req);
 }
 
@@ -356,11 +387,13 @@ int AStarWithFanning::expandEdge(AStarNode* node, const NavMesh& mesh, const Tri
     const Vec4& p1 = mesh.vertex(verts[1]);
     const Triangle* to = meshes_.triangle(next);
     f32 t, u;
+
     if (segmentsCross(node->pos, goalLocal_, p0, p1, &t, &u)) {
         if (to->mask == tri.mask) return keepApex(existing, node, next, false);
         const Vec4 point = (goalLocal_ - node->pos) * t + node->pos;
         return turnAt(existing, node, mesh, next, point);
     }
+
     return turnAtVertex(existing, node, mesh, next, verts, p0, p1);
 }
 
@@ -400,6 +433,7 @@ int AStarWithFanning::expandLinks(AStarNode* node, const NavMesh& mesh, const Pa
         const u64 rt = req.start.navlinkType;
         if (((u32(rt) & link->typeLo) | (u32(rt >> 32) & link->typeHi)) == 0) continue;
         if ((link->state & req.start.navLinkState) != req.start.navLinkState) continue;
+
         // (+0xB4, the links to avoid: always empty)
         const int side = link->side[0].tri == tri ? 0 : (link->side[1].tri == tri ? 1 : -1);
         if (side < 0) continue;  // (its list holds only its own triangles' links)
@@ -407,10 +441,13 @@ int AStarWithFanning::expandLinks(AStarNode* node, const NavMesh& mesh, const Pa
         const NavLink::Side& nearSide = link->side[side];
         const NavLink::Side& farSide = link->side[1 - side];
         const NavMesh* farMesh = meshes_.meshOf(farSide.tri);
+
         if (!farMesh) continue;
         if ((req.start.surface & u32(farMesh->kind())) == 0) continue;
+
         // ([I] every loaded mesh is active, vt+0)
         if (avoided(req, farSide.tri)) continue;
+
         // 0x435BE0: the near end in this mesh, both ends through their own frames. A point link
         // (kind 0) has them as its sides' points; a segment link's near end is the point of the
         // near segment nearest this node's apex, its far end the point of the far segment nearest
@@ -424,12 +461,14 @@ int AStarWithFanning::expandLinks(AStarNode* node, const NavMesh& mesh, const Pa
             P = mesh.isMoving() ? mesh.toLocal(cpNear) : cpNear;
             Q = cpFar;
         }
+
         const f32 c1 = filter_->cost(node->pos, P);
         const f32 g = node->g + c1;
         const f32 lc = filter_->cost(Pw, Q);  // vt+0x10 (0x413CB0 → vt+0xC)
         const f32 h = filter_->estimate(Q, goalWorld_);
         const f32 f = (h + lc) + g;
         AStarNode* n = nodes_.find(true, kNoTriangle, link->id);  // by its Pilot id alone
+
         if (n) {
             if (!better(f, node, n)) continue;
         } else {
@@ -440,6 +479,7 @@ int AStarWithFanning::expandLinks(AStarNode* node, const NavMesh& mesh, const Pa
             n->flags |= kLinkNode;
             n->link = link->id;
         }
+
         n->g = g;  // (without the jump, which f holds)
         n->depth = u16(node->depth + 1);
         n->parent = node;
@@ -447,6 +487,7 @@ int AStarWithFanning::expandLinks(AStarNode* node, const NavMesh& mesh, const Pa
         setApex(n, P, Pw, true, (u32(mesh.index()) << 16) | u32(side), tri, link->id);
         open_.insertSorted(n);  // 0x436F10
     }
+
     return 0;
 }
 
@@ -462,6 +503,7 @@ int AStarWithFanning::expandLinkNode(AStarNode* ln, const NavMesh& mesh) {
     const u32 side = u16(ln->vertex);
     const u32 far = 1 - side;
     const u32 farTri = link->side[far].tri;
+
     if (!meshes_.meshByIndex(u16(farTri >> 16))) return 0;
     AStarNode* t = nodes_.find(false, farTri, ~u64(0));
     if (t) {
@@ -470,26 +512,31 @@ int AStarWithFanning::expandLinkNode(AStarNode* ln, const NavMesh& mesh) {
         t = nodeFor(nullptr, farTri);  // 0x436ED0
         if (!t) return 3;
     }
+
     const NavMesh* farMesh = meshes_.meshOf(farTri);
     const NavMesh* nearMesh = meshes_.meshOf(link->side[side].tri);
     Vec4 A = link->side[far].p0;
     Vec4 B = farMesh->toWorld(link->side[far].p0);
     Vec4 C = nearMesh ? nearMesh->toWorld(link->side[side].p0) : link->side[side].p0;
+
     if (link->kind != 0) {
         // the far segment's point nearest the goal; the near end is the link node's own point
         closestOnSegment(goalWorld_, sidePoint(link->side[far], 0), sidePoint(link->side[far], 1), &B);
         A = farMesh->isMoving() ? farMesh->toLocal(B) : B;
         C = ln->posWorld;
     }
+
     const f32 lc = filter_->cost(C, B);
     const f32 g = ln->g + lc;
     const f32 h = filter_->estimate(B, goalWorld_);
+
     t->parent = ln;
     t->depth = u16(ln->depth + 1);
     t->g = g;
     t->f = h + g;
     setApex(t, A, B, true, (u32(mesh.index()) << 16) | far, farTri, link->id);
     open_.insertSorted(t);
+
     return 0;
 }
 
@@ -501,6 +548,7 @@ bool AStarWithFanning::buildPath(PathResult* result, const AStarNode* node) cons
         if (n > nodes_.inUse()) return false;
         n++;
     }
+
     result->corridor.resize(n);
     u32 i = n;
     for (const AStarNode* p = node; p; p = p->parent) {
@@ -513,6 +561,7 @@ bool AStarWithFanning::buildPath(PathResult* result, const AStarNode* node) cons
             e.tri = p->tri;
         }
     }
+
     return true;
 }
 
@@ -522,6 +571,7 @@ bool AStarWithFanning::buildPartial(PathResult* result) const {
     f32 best = 3.40282347e+38f;
     const AStarNode* bestNode = nullptr;
     Vec4 bestCentre;
+
     for (const AStarNode* head : nodes_.buckets()) {
         for (const AStarNode* n = head; n; n = n->next) {
             if (n->flags & kLinkNode) continue;
@@ -530,6 +580,7 @@ bool AStarWithFanning::buildPartial(PathResult* result) const {
             const Vec4 centre = t ? t->centre : Vec4{};
             const Vec4 d = goalWorld_ - centre;  // [I] a static mesh's frame
             const f32 dd = dot(d, d);
+
             if (best > dd) {
                 best = dd;
                 bestNode = n;
@@ -537,6 +588,7 @@ bool AStarWithFanning::buildPartial(PathResult* result) const {
             }
         }
     }
+
     if (!bestNode) return true;
     result->endPos = bestCentre;
     return buildPath(result, bestNode);

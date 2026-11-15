@@ -24,7 +24,8 @@ void BunnyActor::specialsRead(const reflx::View& values) {
     armoredStats_ = {t.f("m_Armored_Health"), t.f("m_Armored_HeadShot"), t.f("m_Armored_DamageFirstattack_Punch")};
     spitterStats_ = {t.f("m_Spitter_Health"), t.f("m_Spitter_HeadShot"), t.f("m_Spitter_DamageFirstattack_Punch")};
     evolveStats_ = {t.f("m_Evolve_Health"), t.f("m_Evolve_HeadShot"), t.f("m_Evolve_DamageFirstattack_Punch")};
-    superStats_ = {t.f("m_SuperZombie_Health"), t.f("m_SuperZombie_HeadShot"), t.f("m_SuperZombie_DamageFirstattack_Punch")};
+    superStats_ = {t.f("m_SuperZombie_Health"), t.f("m_SuperZombie_HeadShot"),
+                   t.f("m_SuperZombie_DamageFirstattack_Punch")};
     screamerStats_ = {t.f("m_Screamer_Health"), t.f("m_Screamer_HeadShot"), t.f("m_Screamer_DamageFirstattack_Punch")};
     armoredBurnDuration_ = t.f("m_Armored_BurnDuration");
     armoredCanGrab_ = t.b("m_Armored_CanGrab");    // +0x4EC
@@ -35,6 +36,7 @@ void BunnyActor::specialsRead(const reflx::View& values) {
     explosifStopSound_ = t.f("m_Explosif_DistanceToStopSound");            // +0x4E4
     jammerReappear_[0] = t.f("m_JammerTimeBeforeReappearing");
     jammerReappear_[1] = t.f("m_JammerTimeBeforeReappearingMaxRand");
+
     jammerReattack_[0] = t.f("m_JammerTimeBeforeReAttaquing");
     jammerReattack_[1] = t.f("m_JammerTimeBeforeReAttaquingMaxRand");
     jammerFlick_[0] = t.f("m_JammerTimeBetween2Flick");
@@ -65,21 +67,25 @@ void BunnyActor::armouredTake(const zd_ZombiTunning& t) {
     // 1; no spawner has m_Tank, so it's 0 ([I] the draw isn't mirrored: unreachable)
     weakPoint_ = t.tank ? t.weakPoint : 0;
     if (!t.armored) return;
+
     // m_Armored (+0x4F8): the helmet's bit (1) with m_Armored_WithHelmet, then the spine, forearms
     // and legs (0xE); the stats; walking (speed category 1, no rage)
     armour_ = t.armoredWithHelmet ? 1u : 0u;
     if (BaseEnemy_Puppet* p = body()) {
         // The helmet (the Shape_Manager's body part 0x40, 0x100717C0 -> 0x1027B7F0) shown or
         // hidden; its sound parameter (0x100869C0) and the armored map (0x10086A80); walk style A
-        if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object)) shapes->zd_PartsShow(0x40, t.armoredWithHelmet);
+        if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object))
+            shapes->zd_PartsShow(0x40, t.armoredWithHelmet);
         auto* bp = dynamic_cast<BunnyPuppet*>(p);
         if (bp) {
             bp->helmetSet(t.armoredWithHelmet);
             bp->armoredMapSet();
             bp->forcedCategorySet(10);  // +0xACC
         }
+
         p->categorySet(10);  // vt+0x120
     }
+
     armour_ |= 0xE;
     maxHealth_ = armoredStats_.health;         // +0x2C0
     punchDamage_ = armoredStats_.punch;        // +0xBC8
@@ -88,6 +94,7 @@ void BunnyActor::armouredTake(const zd_ZombiTunning& t) {
     rage_ = 0.0f;                              // +0xE40
     burnDuration_ = armoredBurnDuration_;      // +0x238 = m_Armored_BurnDuration
     burnDamageAmount_ = 0.0f;                  // +0x240
+
     // The custom bit the impact manager skips (rabbids::SFXManager 0x1028E1F0: no material impact)
     g_AIFunctionTable->OBJ_CustomBitsSet(object, 0x40000000, 0);
 }
@@ -98,6 +105,7 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
     jammerRadius_ = t.jamRadius;
     jammer_ = t.radarJammer;
     jammerType_ = t.jammerType;
+
     if (jammer_) {
         // The radar jammer: the stats, its combo thresholds ×3 (+0x1D4..+0x1DC), +0xCC4 =
         // m_Jammer_NeedBooh; her body: its map 2 (0x10086BF0), not dismemberable (+0x601, its
@@ -118,7 +126,9 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
             p->categorySet(0x1B);
             p->effects().jammerLookSet(true, true);
         }
+
         jammerPoints_ = t.jammerTeleportPoints;
+
         // +0xCBC, +0xCC0..+0xCC3 and +0xD2D cleared
         jammerDamage_ = 0.0f;
         cc1_ = jammerSearched_ = jammerDeathHandled_ = false;
@@ -131,6 +141,7 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
         jammerReappearIn_ = jammerReappear_[1] * g_zd_RandomTable.next();  // +0xCC8
         jammerReattackIn_ = jammerReattack_[1] * g_zd_RandomTable.next();  // +0xCCC
     }
+
     explosive_ = t.explosif;  // +0xD26
     if (explosive_) {
         // The explosive: the stats, walking, not exploded (+0xD27); its zone object (a copy of
@@ -147,6 +158,7 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
             p->categorySet(0x19);
         }
     }
+
     spitter_ = t.spitter;  // +0xCD8
     if (spitter_) {
         // The spitter (0x10099A4F): the stats, always facing its target (+0x224), walking, the
@@ -171,10 +183,12 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
             p->effects().spitterSmokeStart();
         }
     }
+
     evolvedSet(t.evolved);
     superZombieSet(t.superZombie);
     stuckSet(t.stuckZombie, t.stuckType);  // 0x10099340, the stuck zombie
     screamer_ = t.screamer;  // +0xCEC
+
     if (screamer_) {
         // The screamer: the stats, walking, the scream's clock and its next time (a draw), his
         // copies forgotten (+0xD0C), the spawners he copies (+0xCF8) and his maximum (+0xD20);
@@ -198,6 +212,7 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
             screamerVfxIn_ = screamerVfx_;
         }
     }
+
     // The doctor (+0xD2E) substitutes the eye's prompt, button and animation.
     doctor_ = t.doctor;
     if (doctor_) virucideDoctorSetup();
@@ -229,6 +244,7 @@ void BunnyActor::superZombieSet(bool on) {
         if (auto* bp = dynamic_cast<BunnyPuppet*>(p)) bp->superMapSet();
         p->effects().superLookStart();
     }
+
     healthSet(healthCoefficient() * maxHealth_, false, true);  // 0x100967E0
     linkTypesSet();
 }

@@ -11,6 +11,7 @@ public:
     void enter(bool resumed) override;
     i32 update(f32 dt, bool abort) override;
     void exit(bool aborted) override;
+
 private:
     f32 clock_ = 0; // +8
 };

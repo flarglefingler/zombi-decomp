@@ -21,6 +21,7 @@ void zd_BehaviourMeleeAttack::enter(bool resumed) {
         shotsAtEnter_ = 0;
         return;
     }
+
     shotsAtEnter_ = pa->weaponInUse()->successfulShots();
     pa->invincibilityRaise(pa->meleeInvincibility());
     strain_ = 1.0f - pa->stamina();
@@ -34,11 +35,13 @@ i32 zd_BehaviourMeleeAttack::update(f32 dt, bool abort) {
         HumanPuppet* p = pa->puppet();
         const i32 a = p ? p->actions().action() : -1;  // +0xE8
         Weapon_Entity* w = pa->weaponInUse();
+
         // The speed for the action's ratio and the strain (vt+0x11C), when positive
         if (w) {
             const f32 s = w->actionSpeed(a, p->actions().nodeRatio(a), strain_);
             if (0.0f < s) p->actions().speedSet(a, s);  // 0x102735D0
         }
+
         // The hand-to-hand bash's stamina drain (0x100E0870 case 2)
         pa->updateStamina(2, dt);
         if ((a == 0x28 || a == 0x37 || a == 0x39 || a == 0x3B) && w && shotsAtEnter_ < w->successfulShots()) {
@@ -61,6 +64,7 @@ i32 zd_BehaviourMeleeAttack::update(f32 dt, bool abort) {
             }
         }
     }
+
     if (abort) r = shot_ ? kDone : kFailed;  // (+0x20 == 0) + 1
     return r;
 }

@@ -21,6 +21,7 @@ class TextureProjectorManager final : public K3D_TextureProjectorManager {
 public:
     // The loaded sectors, which the projectors are registered in (null or empty: sector 0)
     void setSectors(const SectorSystem* sectors) { sectors_ = sectors; }
+
     // The render's clock, the projectors' creation time (+0xFC, the render's +0x33C)
     void setClock(f32 seconds) { clock_ = seconds; }
 
@@ -36,6 +37,7 @@ public:
     // The projectors in id order, for the renderer. [I] The view collects them sector by sector
     // (0x4A93C0), in the order its traversal reaches them.
     std::vector<TextureProjector> projectors() const;
+
     // The world's end: every projector gone (the exe has no clear-all: they leak, [I])
     void clear() { projectors_.clear(); }
 

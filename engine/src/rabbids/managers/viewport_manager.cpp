@@ -55,6 +55,7 @@ f32 ViewportManager::focalOf(const zd_View& v) {
     if (v.index != 0) return c.zoom * c.focaleCurrent;
     const PlayerManager* pm = PlayerManager::instance();
     const int fov = pm ? pm->options.fov : 60;  // [I] the options (the player manager's stand in)
+
     return c.zoom * c.focaleCurrent * f32(double(u32(fov))) * 0.017453292f;
 }
 
@@ -66,6 +67,7 @@ void ViewportManager::zd_Update(f32) {
         const f32 f = focalOf(v);
         if (0.0f < f) ai.CAM_ViewFocalSet(v.index, f);
     }
+
     u8 n = 0;
     for (const zd_View& v : views_) n = u8(n + (v.camera != nullptr));
     if (1 < n && volume66_) {
@@ -73,6 +75,7 @@ void ViewportManager::zd_Update(f32) {
         ai.K3D_LodOffsetSet(2 < n ? 2 : 1);
         return;
     }
+
     if (volume66_) {
         ai.MDF_ControlApplySet(volume66_, 0);
         ai.K3D_LodOffsetSet(0);
@@ -87,6 +90,7 @@ void ViewportManager::frameEnd() {
         if (v.camera) {
             if (zd_OBJ* o = v.camera->viewObject()) ai.CAM_ViewMatrixSet(v.index, o);
         }
+
         CAM_BaseCamera* cam = v.camera;
         if (cam) cam->frameEnd();  // vt+0x50
         zd_OBJ* o = v.camera ? v.camera->viewObject() : nullptr;
@@ -94,11 +98,13 @@ void ViewportManager::frameEnd() {
         g_slib_ai->zd_ListenerObjectSet(i, o);         // vt+0x118
         if (i == 0) g_slib_ai->zd_EnvironmentListenerSet(o);  // vt+0x148
         if (!cam) continue;
+
         // The target's puppet (its vt+0xC; view 2: view 0's camera's target's)
         PlayableActor* target = cam->target();
         if (i == 2) target = views_[0].camera ? views_[0].camera->target() : nullptr;
         const HumanPuppet* p = target ? target->puppet() : nullptr;
         if (!p || (p->kind() != 2 && i != 2)) continue;
+
         // Its vt+0xF0: the first-person puppet's cached head frame's position (+0x708)
         const core::Mat4& h = p->headFrameCached();
         const core::Vec3 pos{h.m[12], h.m[13], h.m[14]};
@@ -118,6 +124,7 @@ u32 ViewportManager::cameraKinds(const CAM_BaseCamera* camera) const {
             if (c == 4 || (c != 2 && c != 3)) kinds |= 2;
         }
     }
+
     return kinds;
 }
 
@@ -138,6 +145,7 @@ core::Mat4 currentViewFrame() {
         frame.at(1, c) = columns[c].y;
         frame.at(2, c) = columns[c].z;
     }
+
     return frame;
 }
 }  // namespace
@@ -164,8 +172,10 @@ bool ViewportManager::cinematicCameraStop(CAM_BaseCamera* camera, f32 blendDurat
         PlayerManager* pm = PlayerManager::instance();
         zd_Player* player = pm && views_[0].player >= 0 ? pm->player(u32(views_[0].player)) : nullptr;
         CAM_BaseCamera* returning = player ? player->cameras[0] : nullptr;
+
         if (returning) returning->blendStart(currentViewFrame(), blendDuration, -1, nullptr);
     }
+
     return true;
 }
 
@@ -174,6 +184,7 @@ u32 ViewportManager::cameraViews(const CAM_BaseCamera* camera) const {
     u32 mask = 0;
     for (const zd_View& v : views_)
         if (v.camera == camera) mask |= 1u << (u32(v.index) & 0x1F);
+
     return mask;
 }
 
@@ -194,6 +205,7 @@ void ViewportManager::playerSet(zd_View& v, i32 player) {
         if (p && p->view == &v) p->view = nullptr;
         v.player = player;
     }
+
     p = pm && 0 <= v.player ? pm->player(u32(v.player)) : nullptr;
     if (!p) return;
     if (p->view && p->view->rank < v.rank) playerSet(*p->view, -1);

@@ -27,6 +27,7 @@ bool on() {
         const char* v = std::getenv("ZD_LOOT_TRACE");
         return v && *v && std::strcmp(v, "0") != 0;
     }();
+
     return enabled;
 }
 

@@ -14,6 +14,7 @@ u32 collideMeshHull(const CollisionPair& pair, Contact* out, u32 max) {
     const auto& mesh = static_cast<const ShapeMesh&>(*pair.shapeA);
     const auto& hull = static_cast<const ShapeConvex&>(*pair.shapeB);
     const MeshData& data = *mesh.data;
+
     // 0x923B10: the frames' w lanes masked
     const Frame fa = masked(pair.frameA), fb = masked(pair.frameB);
     const Frame local = compose(fb, inverse(fa));
@@ -22,7 +23,9 @@ u32 collideMeshHull(const CollisionPair& pair, Contact* out, u32 max) {
     const Aabb query{{bounds.min.x * inv.x, bounds.min.y * inv.y, bounds.min.z * inv.z},
                      {bounds.max.x * inv.x, bounds.max.y * inv.y, bounds.max.z * inv.z}};
     std::vector<u16> triangles;
+
     data.query(query, triangles);
+
     // [I] The per-triangle material filter always passes (as in 0x91B920)
     u32 count = 0;
     for (u16 t : triangles) {
@@ -32,6 +35,7 @@ u32 collideMeshHull(const CollisionPair& pair, Contact* out, u32 max) {
             const Vec3 p = data.points()[data.index(first + k)];
             return fa.apply(V4{p.x * mesh.scale.x, p.y * mesh.scale.y, p.z * mesh.scale.z, 0}).xyz();
         };
+
         const u32 n = collideTriangleHull(hull.polytope(), fb, point(0), point(1), point(2), out + count, max - count,
                                           pair.patchFilter, pair.edgeAxes);
         for (u32 i = 0; i < n; i++) {
@@ -40,8 +44,10 @@ u32 collideMeshHull(const CollisionPair& pair, Contact* out, u32 max) {
             c.normal = {-c.normal.x, -c.normal.y, -c.normal.z};
             c.key = u32(t) << 16 | data.patch(t);
         }
+
         count += n;
     }
+
     if (pair.patchFilter) filterPatches(out, count);
     return count;
 }

@@ -27,25 +27,30 @@ struct TreeData {
         u32 type = 0;     // 2..10 (factory 0x6E8C10)
         u32 handle = 0;
         i32 parent = -1;  // the parent's handle, -1 for the root
+
         // anim (type 4, 0x782400)
         u32 trlKey = 0;
         const anim::TrackList* trl = nullptr;
+
         // mix (type 5, 0x77FAC0)
         std::vector<f32> weights;
         i32 lead = -1;       // m_leadHandle
         u32 mixFlags = 0;    // m_MixFlags
         i8 mode = 0;
         std::vector<std::pair<u32, u32>> bindings;  // (weight slot, variable key)
+
         // speed mix (type 8, 0x784160)
         f32 mixSpeed = 0;
         bool hasCtrlVar = false;
         u32 ctrlVar = 0;
     };
+
     struct Variable {
         u32 key = 0;
         u32 type = 1;         // 0 i32, 1 f32, 2 vec3
         u32 value[3] = {};    // the raw words
     };
+
     std::vector<Node> nodes;  // depth first, [0] the root
     std::vector<std::pair<u32, u32>> ids;  // (node id, node handle): ACT_NodeByIdGet
     std::vector<Variable> variables;       // 0x77A010
@@ -78,6 +83,7 @@ struct Item {
         f32 start = 0.0f;
         f32 end = 0.0f;
     };
+
     Range range() const;
 };
 

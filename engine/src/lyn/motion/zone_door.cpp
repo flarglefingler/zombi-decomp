@@ -39,25 +39,30 @@ void PhysicsBody::updateDoorZone(f32 dt) {
         if (object == self) continue;
         const obj::GameObject* linkOwner = object && object->zd_tableLink ? object->zd_tableLink->owner : nullptr;
         if (linkOwner == self) continue;
+
         // The zone's matrix (vt+0x7C: rows X, Y, Z, T), the body's box centre (vt+0x1C, 0x7255A0)
         const core::Mat4 m = matrix();
         const Vec3 x{m.m[0], m.m[1], m.m[2]}, y{m.m[4], m.m[5], m.m[6]}, t{m.m[12], m.m[13], m.m[14]};
         const mot::Aabb box = other.library().proxy.aabb;
         const Vec3 c{(box.min.x + box.max.x) * 0.5f, (box.min.y + box.max.y) * 0.5f, (box.min.z + box.max.z) * 0.5f};
+
         // Its offset from the zone's origin, flat; its distance (0x478EA0, √)
         const Vec3 d{c.x - t.x, c.y - t.y, 0.0f};
         const f32 r = std::sqrt((d.x * d.x + d.y * d.y) + d.z * d.z);
+
         // The zone's yaw rate (vt+0x2C along 0xDB9350, (0, 0, 1)) and the arc its turn sweeps at r
         // this frame: 2r·sin(ω·dt / 2)
         const Vec3 w = angularVelocity();
         const f32 omega = (w.x * 0.0f + w.y * 0.0f) + w.z * 1.0f;
         const f32 twoR = 2.0f * r;
         const f32 arc = twoR * crt::libm_sse2_sinf((omega * dt) * 0.5f);
+
         // The body's side of the zone along its Y and the turn's sign must agree (COMISS: a NaN
         // counts as negative; UCOMISS: unequal when either is)
         const f32 side = dotXYZ(d, y) < 0.0f || std::isnan(dotXYZ(d, y)) ? -1.0f : 1.0f;
         const f32 turn = omega < 0.0f || std::isnan(omega) ? -1.0f : 1.0f;
         if (!(side == turn)) continue;
+
         // Its velocity (vt+0x24): along Y set to the door's sensibility × RotationStrength ×
         // arc / dt, along X to the sensibility × CentrifugalStrength; woken (vt+0x20)
         Vec3 v = other.linearVelocity();

@@ -15,6 +15,7 @@ Tree::~Tree() = default;
 
 Node* Tree::adopt(std::unique_ptr<Node> n) {
     Node* p = n.get();
+
     // (the factory marks a new node changed, 0x77A2C0, before it has a father)
     p->flagsSet(Node::kAllDirty);
     nodes_.emplace(p, std::move(n));
@@ -25,11 +26,21 @@ Node* Tree::nodeMake(u32 type) {
     // 0x6E8C10's allocation by type
     std::unique_ptr<Node> n;
     switch (type) {
-        case Node::kAction: n = std::make_unique<NodeAction>(this); break;
-        case Node::kItem: n = std::make_unique<NodeItem>(this); break;
-        case Node::kAnim: n = std::make_unique<NodeAnim>(this); break;
-        case Node::kMix: n = std::make_unique<NodeMix>(this); break;
-        case Node::kBlend: n = std::make_unique<NodeBlend>(this); break;
+        case Node::kAction:
+            n = std::make_unique<NodeAction>(this);
+            break;
+        case Node::kItem:
+            n = std::make_unique<NodeItem>(this);
+            break;
+        case Node::kAnim:
+            n = std::make_unique<NodeAnim>(this);
+            break;
+        case Node::kMix:
+            n = std::make_unique<NodeMix>(this);
+            break;
+        case Node::kBlend:
+            n = std::make_unique<NodeBlend>(this);
+            break;
         default: {
             static bool warned = false;
             if (!warned) LOG_WARN("ACT: node type %u (layer, speed mix...) isn't implemented", type);
@@ -37,6 +48,7 @@ Node* Tree::nodeMake(u32 type) {
             return nullptr;
         }
     }
+
     return adopt(std::move(n));
 }
 
@@ -48,6 +60,7 @@ Node* Tree::nodeAdd(u32 type, Node* parent) {
         root = n;
     else
         n->fatherSet(parent);
+
     return n;
 }
 
@@ -79,7 +92,8 @@ size_t Tree::nodeCount() const {
 
 Tree* Tree::itemTree(const void* t) {
     for (const auto& [p, n] : nodes_)
-        if (n->type == Node::kItem && &static_cast<NodeItem*>(n.get())->itemTree == t) return &static_cast<NodeItem*>(n.get())->itemTree;
+        if (n->type == Node::kItem && &static_cast<NodeItem*>(n.get())->itemTree == t)
+            return &static_cast<NodeItem*>(n.get())->itemTree;
     return nullptr;
 }
 
@@ -95,6 +109,7 @@ void Tree::clear() {
         while (n->father) n = n->father;
         nodeDelete(n);
     }
+
     removals_.clear();
     nextHandle = 1;
 }
@@ -120,10 +135,12 @@ void Tree::copyFrom(const TreeData& data) {
             m->bindings = d.bindings;
         }
     }
+
     for (size_t i = 0; i < data.nodes.size(); i++) {
         if (!made[i] || data.nodes[i].parent == -1) continue;
         if (Node* parent = nodeByHandle(u32(data.nodes[i].parent))) made[i]->fatherSet(parent);
     }
+
     root = made.empty() ? nullptr : made.front();
     if (root) root->flagsSet(Node::kAllDirty);
     for (const TreeData::Variable& v : data.variables) variables_[v.key] = v;

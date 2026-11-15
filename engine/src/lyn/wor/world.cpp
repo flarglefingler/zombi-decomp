@@ -26,12 +26,14 @@ HdrSettings readHdr(res::Reader& r) {
     if (h.version > 5) {
         for (int i = 0; i < 3; i++) h.scalars[n++] = r.readF32();
     }
+
     h.scalars[n++] = r.readF32();
     readVec4(r, h.blueShiftVector);
     readVec4(r, h.luminanceVector);
     readVec4(r, h.gaussianVector);
     for (int i = 0; i < 7; i++) h.scalars[n++] = r.readF32();
     readVec4(r, h.luminanceControl);
+
     return h;
 }
 
@@ -51,6 +53,7 @@ PostProcessSettings readPost(res::Reader& r) {
         p.bloomWeight = r.readF32();
         p.bloomAlphaWeight = r.readF32();
     }
+
     if (v > 3) {
         p.stars = r.readU32() & 1;
         p.bloomFeedback = r.readU32() & 1;
@@ -58,10 +61,12 @@ PostProcessSettings readPost(res::Reader& r) {
         r.skip(16);                      // +0x64 star length, +0x60 star gain, +0x68, +0x6C
         p.bloomAspect = r.readF32();
     }
+
     if (v > 9) {
         p.autoLuminance = r.readU32();
         r.skip(16);                      // +0xA0..+0xAC
     }
+
     if (v > 10) p.bloomBoosterA = r.readF32();
     if (v > 11) r.skip(v > 0x1F ? 12 : 8);
     if (v > 0x1A) r.skip(24);
@@ -78,19 +83,24 @@ PostProcessSettings readPost(res::Reader& r) {
         p.dofBorder = r.readF32();
         if (v > 0x22) r.readU32();       // +0x110, unused by the DOF
     }
+
     if (v > 2) {
         p.remapEnabled = (r.readU32() & 1) != 0;
         p.effects = (p.effects & ~0x10u) | (p.remapEnabled ? 0x10u : 0u);
         for (u32& c : p.remapCurves) c = r.readU32();
     }
+
     if (v > 5) p.saturation = r.readF32();
     if (v > 0xE) p.remapMaskDefault = r.readF32();  // +0x128
     if (v > 0x19) p.refractionFlags = r.readU32();  // +0x16C
-    if (v > 6) {  // remanence (slot 6): +0x190, +0x194 and +0x1A0 are in the file, +0x198 keeps the constructor's 1 (0x487390)
+
+    // remanence (slot 6): +0x190, +0x194 and +0x1A0 are in the file, +0x198 keeps the constructor's 1 (0x487390)
+    if (v > 6) {
         p.remanenceWeight = r.readF32();
         p.remanenceCap = r.readF32();
         r.skip(4);  // +0x1A0: copied by the group's blend (0x6A9260), read by no effect traced
     }
+
     if (v > 7) p.noise = r.readF32();
     if (v > 0xC) readVec4(r, p.zoomBlur);
     if (v > 0xD) {
@@ -98,12 +108,14 @@ PostProcessSettings readPost(res::Reader& r) {
         p.boxBlurMaskDefault = r.readF32();  // +0x1E8: the box blur's mask default (0x4B9D40)
         r.skip(4);                       // +0x1EC
     }
+
     if (v > 0xF) r.skip(28);
     if (v > 0x11) {
         r.skip(32);
         if (v > 0x12) r.skip(20);        // texture reference, 4 values
         if (v > 0x13) r.skip(20);        // 4 curve references, 1 value
     }
+
     if (v > 0x14) r.skip(32);
     if (v == 0x16) r.readU32();
     if (v > 0x18) r.skip(16);
@@ -112,15 +124,18 @@ PostProcessSettings readPost(res::Reader& r) {
         p.vignetteStrength = r.readF32();
         p.vignetteTexture = r.readU32();
     }
+
     if (v > 0x1C) {
         p.vignetteCenter = r.readF32();
         p.vignetteWidth = r.readF32();
     }
+
     if (v > 0x1D) {                      // fullscreen colour
         p.fullscreenFlags = r.readU32();
         p.fullscreenColor = r.readU32();
         p.fullscreenMaskDefault = r.readF32();
     }
+
     if (v >= 0x1F) {
         p.depthFog = (r.readU32() & 1) != 0;
         p.fogBloomRange = r.readU32();
@@ -133,10 +148,12 @@ PostProcessSettings readPost(res::Reader& r) {
         p.fogDepth[1] = r.readF32();
         if (v > 0x20) p.fogStrength = r.readF32();
     }
+
     if (v > 0x21) {                      // 0x488A00, on the sub-object at +0x2F0
         r.readU32();
         p.chromaticAberration = r.readF32();
     }
+
     return p;
 }
 
@@ -156,6 +173,7 @@ RenderSettings readSettings(res::Reader& r) {
     s.lightFactor = r.readF32();
     s.envIntensity = r.readF32();
     s.rimColor = r.readU32();
+
     // +0xB0..+0xBC (version 0x15 on), above 1 taken as 1 below version 0x17 (0x48A459)
     if (s.version > 0x14)
         for (f32& g : s.precompGroups) {
@@ -192,6 +210,7 @@ RenderSettings readSettings(res::Reader& r) {
         if (v < 4) r.skip(8);
         r.readU32();  // an old texture reference, dropped
     }
+
     if (v < 3) {
         s.fog.color2 = s.fog.color;
         s.fog.smogDensity = s.fog.density;
@@ -199,11 +218,13 @@ RenderSettings readSettings(res::Reader& r) {
         s.fog.color2 = r.readU32();
         s.fog.smogDensity = r.readF32();
     }
+
     if (v > 4) s.fog.smogTexture = r.readU32();
     if (v > 5) {
         s.fog.smogTexScale[0] = r.readF32();
         s.fog.smogTexScale[1] = r.readF32();
     }
+
     if (v > 6) s.fog.smogPower = r.readF32();
 
     s.hdr = readHdr(r);  // 0x47A920
@@ -222,8 +243,10 @@ RenderSettings readSettings(res::Reader& r) {
     // 0x48A040
     v = r.readU32();
     r.readU32();
-    if (v < 2) r.skip(8);
-    else r.readU32();
+    if (v < 2)
+        r.skip(8);
+    else
+        r.readU32();
     if (v > 2) r.skip(8);
 
     s.post = readPost(r);  // 0x4D4180
@@ -233,6 +256,7 @@ RenderSettings readSettings(res::Reader& r) {
         s.fadeIn = r.readF32();
         s.fadeOut = r.readF32();
     }
+
     if (s.version > 0x13) s.groups &= ~0x2000u;  // the HDR group is never overridden
     return s;
 }
@@ -250,6 +274,7 @@ void readSettingsTail(res::Reader& r, RenderSettings& s) {
         if (v >= 7) r.skip(4 * 8 * 4);
         if (v > 7) r.skip(8);
     }
+
     if (s.version > 0xE) r.skip(8);  // 0x48A720
     if (s.version > 0x15) {          // 0x489B10 (0x48A6D1)
         r.readU32();                 // the block's own version
@@ -269,11 +294,13 @@ World parse(u32 key, const res::Resource& resource) {
     for (const res::Ref& ref : resource.refs()) {
         if (ref.resolvedByLoader()) w.objectKeys.push_back(ref.key);
     }
+
     if (resource.version() >= 2) {
         try {
             res::Reader r(resource.data());
             for (int i = 0; i < 4; i++) skipView(r);
             w.settings = readSettings(r);
+
             // zd_WOR_Load (0x6A39BA): the sectors follow when the settings have a version (0x6EA230)
             try {
                 readSettingsTail(r, *w.settings);
@@ -285,6 +312,7 @@ World parse(u32 key, const res::Resource& resource) {
             LOG_WARN("world %08X: render settings not read: %s", key, e.what());
         }
     }
+
     return w;
 }
 
@@ -309,8 +337,10 @@ RenderParams parseRenderParams(const res::Resource& resource) {
             p.boxNear[i] = core::readF32(box + 4 * i);
             p.boxFar[i] = core::readF32(box + 12 + 4 * i);
         }
+
         p.hasBox = true;
     }
+
     return p;
 }
 

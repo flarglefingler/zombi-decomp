@@ -24,6 +24,7 @@ struct HitEntry {
         e.randomRotate = v.boolField("RandomRotateSFX").value_or(false);
         e.holeSizeMin = v.f32Field("HoleSizeMin").value_or(0.0f);
         e.holeSizeMax = v.f32Field("HoleSizeMax").value_or(0.0f);
+
         return e;
     }
 };

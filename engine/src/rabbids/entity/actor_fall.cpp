@@ -18,11 +18,13 @@ void Actor::fallUpdate(f32 dt) {
     core::Vec3 normal{0, 1, 0}, surfaceVelocity{};  // DAT_1035C0DC / zero
     const bool wall = p->wallContact(normal, surfaceVelocity);
     const bool ground = p->groundContact(normal, surfaceVelocity);
+
     auto enabled = [&](i32 id) {
         // 0x102527F0 / 0x10252830: factory present and all channels in the mask.
         const zd_BehaviourSlot* slot = table_->slot(id);
         return slot && slot->factory && (slot->channels & behaviours_.mask()) == slot->channels;
     };
+
     if (p->category(1)) {
         ignoreImpactTimer_ = std::max(0.0f, ignoreImpactTimer_ - dt);
         if ((wall || ground) && ignoreImpactTimer_ == 0) {
@@ -36,6 +38,7 @@ void Actor::fallUpdate(f32 dt) {
                     startDirect(handle, std::move(b));
                 }
             }
+
             ignoreImpactTimer_ = ignoreImpactDuration_;
         }
     } else if ((p->category(0) || p->category(4) || p->category(2)) && !p->waterDepthOver(0.1f)) {
@@ -45,6 +48,7 @@ void Actor::fallUpdate(f32 dt) {
             startDirect(handle, table_->create(0x15));
         }
     }
+
     if (ground || !(speed.z < 0)) fallReference_ = object->zd_PosGet().z;
 }
 

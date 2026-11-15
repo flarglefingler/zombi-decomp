@@ -21,14 +21,17 @@ public:
     // [I] The triggers bound when the horde initialises (ai::Trigger::bind; the original binds
     // them at the load)
     void bind(zd_MDF* owner);
+
     // 0x10171410 (with the horde's spawn objects, its object, the wave's index and whether it may
     // run): nothing counted (+0x160), not finished, not letting the next run, the spawn objects and
     // the horde's object taken (+0x13C, +0x14C), m_Wave_CanBeRun; each enemy reset by the filter
     // (m_Wave_Filter_ValueEnum: 0 its own reset, 1 with the wave's spawn point indices, 2 with the
     // scripted search: section 3.2) and its count added to the total, its counters cleared
     void reset(const std::vector<u32>& points, zd_OBJ* hordeObject, bool canBeRun);
+
     // 0x10171B60: while it may run, each enemy's update (0x10171A10)
     void spawnUpdate(f32 dt);
+
     // 0x10172660: the count (+0x158) the sum of what the enemies spawned, each enemy's dead dropped
     // (0x10172F40), finished while every enemy spawned its total and none is listed; once the count
     // reaches the total, the next may run when at most the threshold are listed

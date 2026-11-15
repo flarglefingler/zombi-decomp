@@ -5,6 +5,7 @@
 
 namespace rabbids {
 class ScannerPickable;
+
 // AI_MineTrap (0x10167CE0, hash 0x2B9BD7AF): a placed mine or an unarmed pickup, using the
 // same AI_Trap machine. docs/gameplay/throwables.md, Mines.
 class AI_MineTrap final : public AI_Trap {
@@ -20,6 +21,7 @@ public:
     u32 pafRecords() const;
     bool pickupEnabled() { return pickupCallback().enabled(); }
     bool playerSafe() const { return playerSafe_; }
+
 protected:
     void refresh() override;
     void idleEnter() override;
@@ -29,6 +31,7 @@ protected:
     void armedUpdate(f32 dt) override;
     void triggeredEnter() override;
     void triggeredUpdate(f32 dt) override;
+
 private:
     static void onPaf(ai::Model*, const zd_Paf&);
     bool moved(zd_OBJ* candidate, bool initial); // 0x10166E10
@@ -50,7 +53,11 @@ private:
     zd_MDF* sound_ = nullptr; // +0x6A0
     zd_MDF* zone_ = nullptr; // +0x6A8
     bool playerSafe_ = false; // +0x6AC
-    struct Initial { core::Vec3 position; zd_OBJRef* object; };
+    struct Initial {
+        core::Vec3 position;
+        zd_OBJRef* object;
+    };
+
     std::vector<Initial> initial_; // +0x6B0
     zd_OBJRef* halo_ = nullptr; // +0x6C0
     ScannerPickable* scanner_ = nullptr; // +0x6C4

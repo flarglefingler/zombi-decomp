@@ -6,7 +6,9 @@
 // 1/60 on the first frame: the caller's job for now), and the game clock (DAT_00D93A58), which
 // TIME_GetDT and TIME_Get read. (The namespace has an underscore because `time` is the C
 // library's function.)
-namespace scr { class Registry; }
+namespace scr {
+class Registry;
+}
 
 namespace time_ {
 
@@ -17,6 +19,7 @@ void frame(f32 dt);
 
 f32 TIME_GetDT();  // 0x6773F0
 f32 TIME_Get();    // 0x677430
+
 // 1613, 0x6771C0: the clock is at least `duration` past `since` (duration <= clock − since)
 i64 TIME_Elapsed(f32 since, f32 duration);
 

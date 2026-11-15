@@ -42,12 +42,14 @@ void GPE_Raven::zd_Init() {
         zd_OBJ* kitOwner = g_ai_EngineInterface->zd_ObjectGet(0x5AD05AD0);
         ai.ACT_KitMerge(action_, ai.OBJ_MDFGet(kitOwner, 0xF, 0), 1, 0x32, 0x37);
     }
+
     if (ai.ACT_CurGet(action_) < 0) ai.ACT_CurSet(action_, 0x32, 0);
     if (pafTarget_) zd_PafListenerRemove(pafTarget_, this, &paf);
     pafTarget_ = ai.OBJ_MdfByRankGet(object, 0);
     zd_PafListenerAdd(pafTarget_, this, &paf);
     pickup_.objectSet(object, modifier);
     pickup_.zd_Reset();
+
     // 0x10161D40 registers the owner's BeforeDestroy_InteractiveTemplate_CB (0x10180E70).
     g_ai_EngineInterface->zd_CallbackRemove(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
     g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
@@ -70,8 +72,7 @@ void GPE_Raven::afterPhysics(ai::Model* model) {
     auto* raven = static_cast<GPE_Raven*>(model);
     if (!raven->sonar_.registered) return;
     raven->scanPoint_ = raven->object->zd_PosGet();
-    if (raven->skeleton_)
-        g_AIFunctionTable->SKL_GlobalTranslationGet(raven->skeleton_, 0x530EC1CB, &raven->scanPoint_);
+    if (raven->skeleton_) g_AIFunctionTable->SKL_GlobalTranslationGet(raven->skeleton_, 0x530EC1CB, &raven->scanPoint_);
     raven->sonar_.position = raven->scanPoint_;
     raven->sonar_.detectable = true;
 }
@@ -91,11 +92,13 @@ void GPE_Raven::beforeDestroy(ai::Model* model) {
 void GPE_Raven::methodsRegister() {
     static reflx::zd_Method methods[] = {
         {"ApplyOn_CB", 0, 0, [](ai::Model*, const reflx::zd_MethodParams*) -> i32 { return 1; }},
-        {"ApplyOff_CB", 0, 0, [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
+        {"ApplyOff_CB", 0, 0,
+         [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
              applyOff(m);
              return 1;
          }},
-        {"BeforeDestroy_CB", 0, 0, [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
+        {"BeforeDestroy_CB", 0, 0,
+         [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
              applyOff(m);
              return 1;
          }},
@@ -104,7 +107,8 @@ void GPE_Raven::methodsRegister() {
              beforeDestroy(m);
              return 0;
          }},
-        {"AfterPhysics_CB", 0, 0, [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
+        {"AfterPhysics_CB", 0, 0,
+         [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
              afterPhysics(m);
              return 0;
          }},
@@ -133,9 +137,11 @@ void GPE_Raven::deathUpdate(f32 dt) {
                 if (dead_) pickup_.update(dt);
                 return;
             }
+
             deathAction_ = 0x35;
             ai.ACT_CurSet(action_, 0x35, 0);
         }
+
         dead_ = true;
     } else if (deathAction_ == 0x33 && finished) {
         deathAction_ = 0x34;
@@ -144,6 +150,7 @@ void GPE_Raven::deathUpdate(f32 dt) {
                (deathAction_ == 0x34 || ((deathAction_ == 0x33 || deathAction_ == 0x32) && !finished))) {
         fallUpdate(dt);
     }
+
     if (dead_) pickup_.update(dt);
 }
 

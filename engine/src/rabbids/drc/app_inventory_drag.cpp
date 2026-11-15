@@ -50,6 +50,7 @@ bool AppInventory::goesOnto(i32 item, i32 onto) {
     if (ammoOnto(item, onto)) return true;
     if (item != onto) return false;
     if (item == 0) return true;
+
     return !isWeapon(item);
 }
 
@@ -58,16 +59,26 @@ bool AppInventory::ammoOnto(i32 ammo, i32 weapon) {
     // 0xF), 103 the rifles (3, 0x54), 104 4, 106 0xB / 0xC, 107 0x13 / 0x14, 108 0xD, 109 0x11 /
     // 0x12, 110 10
     switch (ammo) {
-        case 0x65: return weapon == 1 || weapon == 0xE;
-        case 0x66: return weapon == 2 || weapon == 0x10 || weapon == 0xF;
-        case 0x67: return weapon == 3 || weapon == 0x54;
-        case 0x68: return weapon == 4;
-        case 0x6A: return weapon == 0xB || weapon == 0xC;
-        case 0x6B: return weapon == 0x13 || weapon == 0x14;
-        case 0x6C: return weapon == 0xD;
-        case 0x6D: return weapon == 0x11 || weapon == 0x12;
-        case 0x6E: return weapon == 10;
-        default: return false;
+        case 0x65:
+            return weapon == 1 || weapon == 0xE;
+        case 0x66:
+            return weapon == 2 || weapon == 0x10 || weapon == 0xF;
+        case 0x67:
+            return weapon == 3 || weapon == 0x54;
+        case 0x68:
+            return weapon == 4;
+        case 0x6A:
+            return weapon == 0xB || weapon == 0xC;
+        case 0x6B:
+            return weapon == 0x13 || weapon == 0x14;
+        case 0x6C:
+            return weapon == 0xD;
+        case 0x6D:
+            return weapon == 0x11 || weapon == 0x12;
+        case 0x6E:
+            return weapon == 10;
+        default:
+            return false;
     }
 }
 
@@ -87,21 +98,25 @@ void AppInventory::touchZones() {
     const bool slotsNew = on_ && !slotZonesMade_;
     const bool screenMade = screenZoneMade_;
     const bool lootNew = looting_ && on_ && !lootZonesMade_;
+
     // The scroll moved (+0x880) while on: the made zones made again at the elements' places
     if (scrolling_ && on_) {
         if (slotZonesMade_) {
             for (i32 i = 0; i < nbSlot_; i++) slotScreen_[size_t(i)].element->zoneRemove();  // 0x10125D20
             for (i32 i = 0; i < nbSlot_; i++) slotScreen_[size_t(i)].element->zoneAdd(in);   // 0x10125C30
         }
+
         if (lootZonesMade_) {
             for (i32 i = 0; i < lootCount_; i++) lootScreen_[size_t(i)].element->zoneRemove();
             for (i32 i = 0; i < lootCount_; i++) lootScreen_[size_t(i)].element->zoneAdd(in);
         }
     }
+
     auto remade = [&](u32& zone, f32 x0, f32 y0, f32 x1, f32 y1) {
         if (zone != 0x80) in->zoneRemove(zone);  // 0x10196BE0
         zone = in->zoneAdd(x0, y0, x1, y1);      // 0x10196AF0
     };
+
     if (slotsNew) {
         // On: the slots' zones, the backpack's two (+0x9D4, +0x9D8) and the trash's (+0x924: its place
         // less half its size to its place plus its size, over the 684 x 384 stage)
@@ -112,6 +127,7 @@ void AppInventory::touchZones() {
                (trashX_ + trashW_) * 0.0014619883f, (trashY_ + trashH_) * 0.0026041667f);
         slotZonesMade_ = true;
     }
+
     if (!on_ && slotZonesMade_) {
         // Off: the slots' and the trash's freed (the backpack's two kept)
         for (i32 i = 0; i < nbSlot_; i++) slotScreen_[size_t(i)].element->zoneRemove();
@@ -119,16 +135,20 @@ void AppInventory::touchZones() {
             in->zoneRemove(trashZone_);
             trashZone_ = 0x80;
         }
+
         slotZonesMade_ = false;
     }
+
     if (lootNew) {
         for (i32 i = 0; i < lootCount_; i++) lootScreen_[size_t(i)].element->zoneAdd(in);
         lootZonesMade_ = true;
     }
+
     if (!on_ && lootZonesMade_) {
         for (i32 i = 0; i < lootCount_; i++) lootScreen_[size_t(i)].element->zoneRemove();
         lootZonesMade_ = false;
     }
+
     // The whole window's zone (+0x82C), once: what the drag reads the press and the release from
     if (!screenMade) {
         remade(screenZone_, 0.0f, 0.0f, 1.0f, 1.0f);
@@ -142,12 +162,14 @@ void AppInventory::drag() {
     if (!in || screenZone_ == 0x80) return;
     bool ended = false;  // (local_5: a drop ended this update)
     tapped_ = false;     // +0xA08
+
     // (+0x12C's +0xC set: nothing. [I] What sets it isn't traced; taken as 0)
     const bool asked = manager_ && manager_->askedIs(type_);  // 0x102ABF60(+0xC8)
     if (asked && dragged_ != -1) {
         dragEnd();
         return;
     }
+
     if (!in->zonePressed(screenZone_)) {
         // The release (or the touch let go while dragging, +0x33A8 without 0x10): where it went
         if (in->zoneReleased(screenZone_) || (dragged_ != -1 && !(in->touchFlags() & 0x10))) {
@@ -156,6 +178,7 @@ void AppInventory::drag() {
             intoBag_ = intoHolster_ = false;
             dropAt_ = in->touchScreen();  // +0x100 (0x10196D20)
             target_ = -1;
+
             // (The holsters' zones released first, 30 + i: m_NbHolster 0, none)
             if (!on_) return;
             if (dropAt(asked)) ended = true;
@@ -167,7 +190,9 @@ void AppInventory::drag() {
             pressedLoot_ = -1;
             pressedSlot_ = -1;
         }
+
         touchAt_ = in->touchScreen();  // +0xF4
+
         // (The holsters' zones held, 30 + i: none)
         if (0.3196721f < touchAt_.x && touchAt_.x < 0.88117087f && pressedSlot_ == -1) {
             if ((!looting_ || !lootRight_) && on_) {
@@ -179,6 +204,7 @@ void AppInventory::drag() {
                     }
                 }
             }
+
             if (pressedSlot_ == -1) {
                 // Nothing pressed on the slots: the badge's GamePad tutorial (+0x6D4) active goes to 4
                 if (manager_ && manager_->tutorialActive(4)) manager_->tutorialStateSet(4, 4);
@@ -191,6 +217,7 @@ void AppInventory::drag() {
             }
         }
     }
+
     // (LAB_101fecc6) A drop that ended without a place (+0x838): the dragged item cleared
     if (dropEnded_) {
         draggedItem_ = Slot{};
@@ -200,6 +227,7 @@ void AppInventory::drag() {
         ended = true;
         dropEnded_ = false;
     }
+
     // Touching (+0x33A8's 0x10000): the last move's place (+0x10C, past 0.002); nothing dragged and
     // no move yet (+0x9B0): moved 0.05 from the press, the scroll's; else held a while (+0x3398 above
     // 0), the drag's start (+0x9A4) from the pressed slot (the notice 3, 0xD past the 30 slots) or
@@ -225,11 +253,13 @@ void AppInventory::drag() {
                 }
             }
         }
+
         if (dropEnded_) {
             dropEndTime_ = -1.0f;
             dropEnded_ = false;
         }
     }
+
     if (!on_ && !(manager_ && manager_->askedIs(type_))) return;
     scrollDrag(ended);
 }
@@ -262,14 +292,17 @@ bool AppInventory::dropAt(bool asked) {
             if (!slotScreen_[size_t(i)].element->zoneReleased()) continue;  // 0x101F7650
             target_ = i;
             dropAt_ = in->touchScreen();
+
             // Dragging an entry onto a slot: the inventory's GamePad tutorial (+0x6C8) active goes to
             // the TV (5). (The holsters' zones before the slots', 0x101FDB74 and 0x101FDC37 in the
             // m_NbHolster loop, never run: no holster)
             if (dragged_ != -1 && manager_ && !manager_->tutorialShown(1) && manager_->tutorialActive(1))
                 manager_->tutorialStateSet(1, 5);
         }
+
         if (target_ != -1 && target_ < nbSlot_ && dragged_ != -1 && dragged_ == equipped_) target_ = -1;
     }
+
     if (looting_) {
         const AI_InteractiveObjectCallback* c = lootContainer();
         if (in->zoneReleased(bagZoneBottom_) && c && c->lootType() == 6 && !draggedLoot_)  // 0x101F89A0
@@ -277,6 +310,7 @@ bool AppInventory::dropAt(bool asked) {
         if (in->zoneReleased(bagZoneTop_) && !draggedLoot_ && nbSlot_ <= dragged_ && dragged_ != equipped_)
             intoHolster_ = true;
     }
+
     lootTarget_ = -1;
     if (!intoHolster_ && !intoContainer_ && target_ == -1 && looting_ && lootRight_) {
         for (i32 i = 0; i < lootCount_ && lootTarget_ == -1; i++) {
@@ -284,9 +318,12 @@ bool AppInventory::dropAt(bool asked) {
             lootTarget_ = i;
             dropAt_ = in->touchScreen();
         }
+
         if (in->zoneReleased(bagZoneTop_) && dragged_ < lootCount_) intoBag_ = true;
     }
+
     if (lootTarget_ != -1 && dragged_ != -1 && dragged_ == equipped_) lootTarget_ = -1;
+
     // The trash (+0x924) while shown (+0x920): anything but the equipped slot
     bool trash = false;
     if (target_ == -1 && trashZone_ < 0x80 && in->zoneReleased(trashZone_) && trashShown_)
@@ -299,6 +336,7 @@ bool AppInventory::dropAt(bool asked) {
     } else {
         dropOnSlot(asked);
     }
+
     // (LAB_101fe739)
     dragged_ = -1;
     dragEndTime_ = now();  // +0x9AC
@@ -315,6 +353,7 @@ bool AppInventory::dropElsewhere() {
                 hotkeyClear(dragged_);
                 break;
             }
+
     bool cleared = false;  // (LAB_101fea9d: +0x854 -1)
     if (intoBag_) {
         // Taken when it fits (0x101F8620): added (0x101F3720), its instance (0x10249EC0(type, 1)),
@@ -324,21 +363,25 @@ bool AppInventory::dropElsewhere() {
         if (!fits(draggedItem_.type, draggedItem_.count)) {
             notice(6);
         } else {
-            const i32 placed = add(draggedItem_.type, core::Mat4::identity(), draggedItem_.count, draggedItem_.countMax);
+            const i32 placed =
+                add(draggedItem_.type, core::Mat4::identity(), draggedItem_.count, draggedItem_.countMax);
             if (inventory_) inventory_->itemInstance(draggedItem_.type, true);
             if (c) {
                 c->remove(dragged_);
                 if (placed < draggedItem_.count) c->add(draggedItem_.type, draggedItem_.count - placed);
                 notice(0x2A);
             }
+
             lootSelection_ = dragged_;
             if (lootCount_ / 2 == lootColumnLast_ && lootCount_ % 2 == 1) {
                 lootColumnLast_--;
                 if (0 < lootColumnFirst_) lootColumnFirst_--;
             }
+
             lootSelection_ = dragged_ - 1;
             if (lootSelection_ < 0) lootSelection_ = 0;
         }
+
         intoBag_ = false;
         cleared = true;
     } else if (intoHolster_) {
@@ -352,11 +395,13 @@ bool AppInventory::dropElsewhere() {
                 slots_[size_t(i)].type = 0x1F6;
                 if (player_ && player_->actor) player_->actor->flashLightSetOn(false, false);
             }
+
             entry(dragged_) = Slot{};
             notice(0x2A);
         } else {
             notice(6);
         }
+
         intoHolster_ = false;
         cleared = true;
     } else if (intoContainer_) {
@@ -373,6 +418,7 @@ bool AppInventory::dropElsewhere() {
             Slot& s = slots_[size_t(dragged_)];
             bool placed = false;
             const i32 rest = c->putIn(s.type, s.count, s.countMax, &placed);
+
             if (placed) {
                 s = Slot{};
                 draggedItem_ = Slot{};
@@ -388,13 +434,16 @@ bool AppInventory::dropElsewhere() {
             }
         }
     }
+
     if (cleared) dragged_ = -1;
+
     // (LAB_101feaa7) Not onto a loot entry: the drop ended (+0x838, its time +0x83C)
     if (lootTarget_ == -1 || !looting_) {
         dropEnded_ = true;
         dropEndTime_ = now();
         return false;
     }
+
     // Onto a chest's loot entry from the slots: the put-in (0x101F8A30: not the bat, the pistol or a
     // torch; the weapon in hand's slot, the next melee weapon selected first, 0x100E6B20)
     // ([I] With nothing dragged any more the DLL reads before the slots; not done)
@@ -413,21 +462,26 @@ bool AppInventory::dropElsewhere() {
                 s = Slot{};
                 draggedItem_ = Slot{};
             }
+
             dragged_ = -1;
             notice(0x2B);
             intoContainer_ = false;
         }
     }
+
     // A press and a release less than 0.2 apart within 0.2 s of the press, on and not asked: the
     // loot entry selected (+0x868)
-    if (distance(touchAt_, dropAt_) < 0.2f && now() - pressTime_ < 0.2f && on_ && !(manager_ && manager_->askedIs(type_))) {
+    if (distance(touchAt_, dropAt_) < 0.2f && now() - pressTime_ < 0.2f && on_ &&
+        !(manager_ && manager_->askedIs(type_))) {
         tapped_ = true;
         lootSelection_ = dragged_;
     }
+
     dragEnd();  // 0x101FA930
     if (!tapped_) notice(6);
     dropEnded_ = false;
     dragged_ = -1;
+
     return true;
 }
 
@@ -446,11 +500,13 @@ void AppInventory::dropOnSlot(bool asked) {
                 if (player_ && player_->actor) player_->actor->flashLightSetOn(false, false);
                 draggedItem_.type = 0x1F6;
             }
+
             // Moved from the pressed slot (+0xEC)
             if (-1 < pressedSlot_) {
                 t = draggedItem_;
                 slots_[size_t(pressedSlot_)] = Slot{};
             }
+
             draggedItem_ = Slot{};
         } else {
             // From the loot: a quest item to the quest items' application (0x102AAF70, 0x10210870 with
@@ -462,16 +518,20 @@ void AppInventory::dropOnSlot(bool asked) {
             } else if (manager_) {
                 if (APPQuestItems* q = manager_->questItems()) q->add(draggedItem_.type, draggedItem_.countMax);
             }
+
             loot_[size_t(dragged_)] = Slot{};
             if (inventory_) inventory_->itemInstance(t.type, true);
             if (AI_InteractiveObjectCallback* c = lootContainer()) c->remove(dragged_);
         }
+
         if (dragged_ == equipped_) {
             equipped_ = target_;
             currentSlot_ = target_;
         }
+
         return;
     }
+
     i32 n = 6;  // the notice
     if (draggedLoot_) {
         // From the loot onto a stack of it (or its weapon): what fits (0x101F3EA0), the notice 5
@@ -479,18 +539,22 @@ void AppInventory::dropOnSlot(bool asked) {
             stackOnto(draggedItem_, t);
             n = 5;
         }
+
         notice(n);
         lastDropped_ = dragged_;  // +0x9A8
         return;
     }
+
     bool select = target_ == dragged_;
-    if (!select && target_ == equipped_ && !(100 < slots_[size_t(dragged_)].type && slots_[size_t(dragged_)].type < 0x6F))
+    if (!select && target_ == equipped_ &&
+        !(100 < slots_[size_t(dragged_)].type && slots_[size_t(dragged_)].type < 0x6F))
         select = true;  // onto the weapon in hand: only ammunition (0x101F85D0)
     if (!select && dragged_ != equipped_) {
         if (draggedItem_.type == 0x1F7 && target_ < nbSlot_ && 0x1D < dragged_) {
             if (player_ && player_->actor) player_->actor->flashLightSetOn(false, false);
             draggedItem_.type = 0x1F6;
         }
+
         if (!goesOnto(draggedItem_.type, t.type)) {
             if (dragged_ != equipped_ && target_ != equipped_) {
                 // A swap: the items and the quick slots exchanged (a torch on brought back, off)
@@ -501,10 +565,14 @@ void AppInventory::dropOnSlot(bool asked) {
                     if (player_ && player_->actor) player_->actor->flashLightSetOn(false, false);
                     slots_[size_t(dragged_)].type = 0x1F6;
                 }
+
                 for (i32 i = 0; i < 4; i++) {
-                    if (hotkeys_[i] == target_) hotkeys_[i] = dragged_;
-                    else if (hotkeys_[i] == dragged_) hotkeys_[i] = target_;
+                    if (hotkeys_[i] == target_)
+                        hotkeys_[i] = dragged_;
+                    else if (hotkeys_[i] == dragged_)
+                        hotkeys_[i] = target_;
                 }
+
                 n = 4;
             }
         } else {
@@ -515,10 +583,12 @@ void AppInventory::dropOnSlot(bool asked) {
             stackOnto(slots_[size_t(dragged_)], t);
             n = 5;
         }
+
         notice(n);
         lastDropped_ = dragged_;
         return;
     }
+
     // Onto itself (or not ammunition onto the weapon in hand, or the weapon in hand dragged): a press
     // and a release less than 0.2 apart within 0.2 s of the press, on and not asked (0x101F8A10),
     // select it (+0x878); else the notice 6
@@ -526,6 +596,7 @@ void AppInventory::dropOnSlot(bool asked) {
         tapped_ = true;
         selection_ = dragged_;
     }
+
     if (!tapped_) notice(6);
     lastDropped_ = dragged_;
 }
@@ -555,8 +626,10 @@ void AppInventory::stackOnto(Slot& from, Slot& onto) {
                 if (c) c->remove(dragged_);
             }
         }
+
         return;
     }
+
     // Ammunition onto its weapon's slot (its clip's rounds): as much as there's room for
     if (!isWeapon(ontoType)) return;
     const i32 room = onto.countMax - onto.count;
@@ -580,6 +653,7 @@ void AppInventory::stackOnto(Slot& from, Slot& onto) {
             }
         }
     }
+
     // None of the ammunition left (0x101F6E30): its instance forgotten (0x1024A6C0); the weapon's
     // instance's entity (0x1024A360, its pickup's 0x100D9000 -> 0x10169600 -> 0x100D9140) loaded with
     // the lesser of the two (MTH_IntMin, 0x10051000)
@@ -605,19 +679,24 @@ void AppInventory::dropInTrash() {
             if (countOf(type) < 1 && inventory_) inventory_->forget(slots_[size_t(dragged_)].type);
             slots_[size_t(dragged_)] = Slot{};
             notice(2);
+
             return;
         }
+
         dragEnd();
         notice(6);
         return;
     }
+
     if (!draggedLoot_) {
         if (actor) actor->itemDrop(type, draggedItem_.count, -1);
         if (countOf(type) < 1 && inventory_) inventory_->forget(slots_[size_t(dragged_)].type);
         slots_[size_t(dragged_)] = Slot{};
         notice(2);
+
         return;
     }
+
     if (AI_InteractiveObjectCallback* c = lootContainer()) {  // 0x101F6CA0
         if (actor) actor->itemDrop(type, draggedItem_.count, -1);
         c->remove(dragged_);
@@ -633,10 +712,12 @@ void AppInventory::scrollDrag(bool ended) {
     const bool lootSide = looting_ && lootRight_;
     f32* ratio = nullptr;
     bool lootRatio = false;
+
     if (looting_ && ((!lootRight_ && 0xF <= nbSlot_) || (lootRight_ && 0xF <= lootCount_))) {
         lootRatio = true;
         ratio = &lootScrollRatio_;
     }
+
     if (!lootSide && 0xE < nbSlot_) {
         ratio = &scrollRatio_;
     } else if (!lootRatio) {
@@ -645,6 +726,7 @@ void AppInventory::scrollDrag(bool ended) {
         scrolling_ = true;
         return;
     }
+
     // The span: half the entries (rounded up) a drag size (+0x9E4), less 40; 16 slots + 38.08, 20
     // + 27.2; the loot's + 2.72 x the even part of 30 less its entries
     const i32 n = lootSide ? lootCount_ : nbSlot_;
@@ -655,6 +737,7 @@ void AppInventory::scrollDrag(bool ended) {
     } else if (0xE < n && n < 0x1E) {
         span += f32((30 - n) & ~1) * 2.719998f;
     }
+
     if ((in->touchFlags() & 0x30) || in->zonePressed(screenZone_)) {
         // The thumb pressed (from 273 + the ratio x 384.52 for 95, between y 331 and 368 of the
         // GamePad's 854 x 480): grabbed on its side (+0x9A0 the loot's, +0x9A1 the slots'), its time
@@ -662,6 +745,7 @@ void AppInventory::scrollDrag(bool ended) {
         const f32 left = *ratio * kScrollSpan + 273.0f;
         const core::Vec3 s = in->touchScreenStart();  // 0x10196D90
         const f32 sx = s.x * 854.0f, sy = s.y * 480.0f;
+
         if (in->zonePressed(screenZone_) && 331.0f < sy && sy < 368.0f && left < sx && sx < left + 95.0f) {
             scrollGrabTime_ = now();
             scrollGrab_[0] = lootSide;
@@ -669,6 +753,7 @@ void AppInventory::scrollDrag(bool ended) {
             scrollSpeed_[0] = scrollSpeed_[1] = 0;
             scrolling_ = true;
         }
+
         if (dragged_ != -1 || ended) scrollSpeed_[0] = scrollSpeed_[1] = 0;
         if (scrollGrab_[0] || scrollGrab_[1]) {
             // Grabbed: the ratio the press's base (+0x980) plus the move along x over 384.52, 0..1
@@ -680,15 +765,19 @@ void AppInventory::scrollDrag(bool ended) {
                 *ratio = std::max(std::min(r, 1.0f), 0.0f);  // MTH_FloatMin, MTH_FloatMax
             }
         }
+
         if (in->touchFlags() & 0x20) {
             // Released: the move's speed (+0x9BC the slots', +0x9C0 the loot's from +0x9B8: [I] what
             // reads them isn't traced), not grabbed
             const core::Vec3 s0 = in->touchScreenStart(), l = in->touchScreenLast();
-            if (scrollGrab_[1]) scrollSpeed_[0] = (l.x - s0.x) / (now() - scrollGrabTime_) * -1.0f;
-            else if (scrollGrab_[0]) scrollSpeed_[1] = (l.x - s0.x) / (now() - scrollLootTime_) * -1.0f;
+            if (scrollGrab_[1])
+                scrollSpeed_[0] = (l.x - s0.x) / (now() - scrollGrabTime_) * -1.0f;
+            else if (scrollGrab_[0])
+                scrollSpeed_[1] = (l.x - s0.x) / (now() - scrollLootTime_) * -1.0f;
             scrollGrab_[0] = scrollGrab_[1] = false;
         }
     }
+
     // (LAB_101ff5b9) The scroll bar shown at the ratio's frame (1..100), the entries' offset
     if (scrollbar_) {
         scrollbar_->visibleSet(true);  // (0x10098A80(1) inline)
@@ -698,6 +787,7 @@ void AppInventory::scrollDrag(bool ended) {
             scrollbar_->flagsSet((scrollbar_->flags() & ~4u) | 8u);
         }
     }
+
     scrolling_ = true;
     xOffset_ = (span - kScrollEnd) * *ratio / 684.0f;
 }

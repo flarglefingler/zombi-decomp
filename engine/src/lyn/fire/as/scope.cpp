@@ -7,7 +7,9 @@
 namespace fire::as {
 
 namespace {
-bool removedClip(Object* o) { return o && o->cls() == Object::Class::Stage && !static_cast<StageObject*>(o)->display(); }
+bool removedClip(Object* o) {
+    return o && o->cls() == Object::Class::Stage && !static_cast<StageObject*>(o)->display();
+}
 }  // namespace
 
 Scope* Scope::withTarget(Runtime& rt, Scope* scope, Object* clip) {
@@ -24,6 +26,7 @@ Value Scope::resolve(Runtime& rt, const std::string& name, Object** holder, Obje
             return o->get(rt, name);
         }
     }
+
     if (holder) *holder = nullptr;
     return Value();
 }
@@ -44,6 +47,7 @@ void Scope::defineLocal(Runtime& rt, const std::string& name, const Value& value
         parent_->defineLocal(rt, name, value);
         return;
     }
+
     object_->set(rt, name, value);
 }
 

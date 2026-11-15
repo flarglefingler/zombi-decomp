@@ -38,6 +38,7 @@ class PropertyMap {
 public:
     Property* find(const std::string& name);
     const Property* find(const std::string& name) const;
+
     // The property, made at the end if absent
     Property& insert(const std::string& name);
     bool erase(const std::string& name);
@@ -66,6 +67,7 @@ public:
 
     // An own data property set as it is, attributes and all (the natives' set-up; DefineLocal)
     void define(const std::string& name, Value value, u8 attributes = 0);
+
     // An own virtual property (addProperty)
     void defineVirtual(const std::string& name, Function* getter, Function* setter, u8 attributes = 0);
     Value proto() const;  // `__proto__`
@@ -73,6 +75,7 @@ public:
 
     // Member operations, Flash 8's
     Value get(Runtime& rt, const std::string& name);
+
     // Found (an own property, a stage object's child or display property, or on the prototype
     // chain, a getter run, then __resolve): true with the value and the prototype depth it was
     // found at (for `super`)
@@ -80,6 +83,7 @@ public:
     void set(Runtime& rt, const std::string& name, const Value& value);
     bool has(Runtime& rt, const std::string& name);  // here or on the prototype chain
     bool remove(Runtime& rt, const std::string& name);  // `delete`: false if DontDelete or absent
+
     // The names for-in visits, in its order: the prototypes' first, then the own ones from the
     // most recent, then a clip's named children from the highest depth
     std::vector<std::string> keys(Runtime& rt, bool includeHidden = false);
@@ -110,7 +114,8 @@ private:
 // A primitive boxed by new String / Number / Boolean or for a method call
 class PrimitiveObject : public Object {
 public:
-    PrimitiveObject(Class cls, Value value, Value proto) : Object(std::move(proto)), cls_(cls), value_(std::move(value)) {}
+    PrimitiveObject(Class cls, Value value, Value proto)
+        : Object(std::move(proto)), cls_(cls), value_(std::move(value)) {}
     Class cls() const override { return cls_; }
     const Value& value() const { return value_; }
     void setValue(Value v) { value_ = std::move(v); }

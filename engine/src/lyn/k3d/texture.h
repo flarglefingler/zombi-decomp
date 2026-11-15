@@ -43,6 +43,7 @@ struct TextureDesc {
     u16 width = 0;
     u16 height = 0;
     u8 format = 0;
+
     // The texture's address modes, the bytes at +0x4E (U) and +0x4F (V) that 0x54D430 hands to the sampler
     // state's builder 0x54D970: 0 clamp, 1 wrap, 2 mirror, 3 mirror once, 4 border
     u8 addressU = 1;

@@ -29,14 +29,15 @@ void BunnyPuppet::antiPenetrationInit() {
     // avoidance's)
     penetrationBones_ = {{kNeck, 0.4f},      {0xB675F36C, 0.2f}, {0x75F94D30, 0.2f}, {0x89B93A80, 0.2f},
                          {0x7257A1AA, 0.2f}, {0x060DF401, 0.3f}, {0x863D09FC, 0.3f}};
-    penetrationBonesLow_ = {{kNeck, 0.4f}, {0xB675F36C, 0.2f}, {0x75F94D30, 0.2f}, {0x89B93A80, 0.2f},
-                            {0x7257A1AA, 0.2f}};
+    penetrationBonesLow_ = {
+        {kNeck, 0.4f}, {0xB675F36C, 0.2f}, {0x75F94D30, 0.2f}, {0x89B93A80, 0.2f}, {0x7257A1AA, 0.2f}};
     penetrationShift_ = {};
     physics::Interface& physics = *g_physics_Interface;
     if (penetrationResult_) {
         physics.zd_ResultRelease(penetrationResult_);  // vt+0xB8
         penetrationResult_ = nullptr;
     }
+
     if (!penetrationRay_) penetrationRay_ = physics.zd_RayNew();
     if (!penetrationParams_) penetrationParams_ = physics.zd_QueryParamsNew();
     penetrationParams_->zd_Reset();  // vt+4 ([I] the ray's own vt+4: the stand-in's is set afresh on each cast)
@@ -78,6 +79,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
     f32 best = 0.0f;
     f32 wantedX = 0.0f, wantedY = 0.0f, wantedZ = 0.0f;  // (the original's stack, unread unless a bone scored)
     core::Mat4 matrix;
+
     object->zd_MatrixGetM44(&matrix);  // vt+0x3C
     if (measure) {
         const std::vector<PenetrationBone>& bones = low ? penetrationBonesLow_ : penetrationBones_;
@@ -89,6 +91,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
             const f32 height = p.z - matrix.m[14];
             f32 length = std::sqrt(y * y + x * x);
             f32 scale = (b.radius + length) / length;
+
             x = x * scale;
             y = y * scale;
             const f32 z = scale * 0.0f;
@@ -116,16 +119,19 @@ void BunnyPuppet::antiPenetration(f32 dt) {
             const physics::zd_CastHit* hit = penetrationResult_->zd_HitGet(i);
             if (!hit->zd_BodyKeyframedGet()) continue;  // vt+0x100
             const f32 beyond = hit->distance - std::sqrt(penetrationReach_.y * penetrationReach_.y +
-                                                          penetrationReach_.x * penetrationReach_.x);
+                                                         penetrationReach_.x * penetrationReach_.x);
             target = {penetrationReach_.x * beyond, penetrationReach_.y * beyond, beyond * 0.0f};
+
             break;
         }
     }
+
     const core::Vec3 shift = penetrationShift_;  // (local_20, local_24, local_1c)
     if (penetrationResult_) {
         physics.zd_ResultRelease(penetrationResult_);  // vt+0xB8
         penetrationResult_ = nullptr;
     }
+
     penetrationParams_->zd_Reset();  // vt+4 (and the ray's: the stand-in's is set afresh below)
 
     // The reach: back to nothing, and, when a bone scored, moved 6 m/s toward the wanted offset (its
@@ -137,6 +143,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
         const f32 dy = wantedY - reach.y;
         const f32 dz = wantedZ - reach.z;
         f32 inverse = dy * dy + dx * dx + dz * dz;
+
         if (inverse != 0.0f) inverse = 1.0f / std::sqrt(inverse);
         f32 t = dt * kReachRate * inverse;
         if (1.0f - t < 0.0f) t = 1.0f;
@@ -146,6 +153,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
         penetrationReach_.y = u * dy + reach.y;
         penetrationReach_.x = u * dx + reach.x;
         penetrationReach_.z = u * dz + reach.z;
+
         // The ray from the object's position, at the reach's height, along the reach (z 0)
         const core::Vec3 origin{matrix.m[12], matrix.m[13], penetrationReach_.z};
         const core::Vec3 delta{penetrationReach_.x, penetrationReach_.y, 0.0f};
@@ -168,10 +176,12 @@ void BunnyPuppet::antiPenetration(f32 dt) {
             rate = kShiftRateMin;
             if (kShiftRateMin - m * 2.0f < 0.0f) rate = m * 2.0f;
         }
+
         const f32 dx = target.x - shift.x;
         const f32 dy = target.y - shift.y;
         const f32 dz = target.z - shift.z;
         f32 inverse = dy * dy + dx * dx + dz * dz;
+
         if (inverse != 0.0f) inverse = 1.0f / std::sqrt(inverse);
         f32 t = rate * dt * inverse;
         if (1.0f - t < 0.0f) t = 1.0f;

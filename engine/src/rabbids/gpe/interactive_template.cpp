@@ -37,6 +37,7 @@ InteractiveTemplate::InteractiveTemplate(const reflx::View& values, const char* 
     c.pivotDefaultOffset = values.vec3Field("m_CameraPivotDefaultOffset").value_or(core::Vec3{});
     c.blendInDefault = values.f32Field("m_CameraBlendInTimeDefault").value_or(0.0f);
     c.blendOutDefault = values.f32Field("m_CameraBlendOutTimeDefault").value_or(0.0f);
+
     c.collisionDefault = values.boolField("m_CameraCollisionDefault").value_or(true);
     c.mode = values.i32Field("m_CameraMode").value_or(-1);
     c.pivot = values.keyField("m_CameraPivot").value_or(0);
@@ -61,6 +62,7 @@ InteractiveTemplate::~InteractiveTemplate() {
             if (v.empty()) holders().erase(it);
         }
     }
+
     if (InteractiveObjectsManager* m = manager()) m->unregisterTemplate(this, true);
 }
 
@@ -76,10 +78,12 @@ void InteractiveTemplate::zd_Reset() {
     selected_ = false;  // (u16 +0xAC with +0xAD)
     cooldown_ = false;
     cooldownTime_ = 0;
+
     // The exclusion objects' handles: those that are there (an object reference resolved, [I]
     // through ai::EngineInterface's stand-in: docs/deviations.md T9), null for the others
     exclusions_.clear();
     for (u32 key : exclusionKeys_) exclusions_.push_back(key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr);
+
     // BeforeDestroy_InteractiveTemplate_CB on the AI modifier with id 0xDFFFF (0x1000B280, which finds the
     // class's callback by name: each class's calls vt+0xF4 of the templates it holds, a door's of its
     // callback and every lock's, 0x10152620). Here the templates of a modifier are kept in a list the
@@ -119,6 +123,7 @@ void InteractiveTemplate::zd_Update(f32 dt) {
         if (InteractiveObjectsManager* m = manager()) m->registerTemplate(this);
         registered_ = true;
     }
+
     input(dt);
 }
 
@@ -150,6 +155,7 @@ bool InteractiveTemplate::canInteract(zd_Player* player) {
     PlayableActor& actor = *player->actor;
     if (actor.currentInteraction() == this) return false;
     if (needThirdPerson_ && actor.inCrouchArea()) return false;
+
     return !deep;
 }
 
@@ -188,6 +194,7 @@ void InteractiveTemplate::input(f32 dt) {
             cooldownTime_ = 0;
         }
     }
+
     if (!user_ || cooldown_) return;
     if (!alive(user_)) return;
     const PlayerManager& ctrl = *user_->controller;
@@ -198,7 +205,9 @@ void InteractiveTemplate::input(f32 dt) {
         usedAtOnce(0);
         return;
     }
+
     if (a == -1) return;
+
     // The binding's edge (just pressed or released) while it's held now (FUN_10006980, the binding's
     // vt+0x20 and vt+0x1C), action enabled in the controller's mode 0 (0x1000A7B0), no screen up.
     // (Action 0x16's aim block isn't these classes': not mirrored.)
@@ -211,6 +220,7 @@ void InteractiveTemplate::input(f32 dt) {
                 startUseFor(user_);
                 cooldown_ = true;  // 2 s before this template takes input again
             }
+
             return;
         }
         case 1: {  // a hold of holdTime(); [I] the hold bar (0x10161B70) and the third-person view
@@ -224,6 +234,7 @@ void InteractiveTemplate::input(f32 dt) {
             } else {
                 holdTime_ = 0;
             }
+
             forced_ = false;
             if (!holdArmed_ && (ctrl.pressed(u32(a)) || ctrl.released(u32(a)))) holdArmed_ = true;
             return;
@@ -232,7 +243,8 @@ void InteractiveTemplate::input(f32 dt) {
             if (inUse_) return;
             if (ctrl.released(u32(a))) startUseFor(user_);
             return;
-        default: return;
+        default:
+            return;
     }
 }
 

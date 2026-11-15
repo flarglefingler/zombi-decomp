@@ -8,7 +8,9 @@
 
 namespace fire::as {
 
-ArrayObject::ArrayObject(Value proto) : Object(std::move(proto)) { define("length", Value(0), kDontEnum | kDontDelete); }
+ArrayObject::ArrayObject(Value proto) : Object(std::move(proto)) {
+    define("length", Value(0), kDontEnum | kDontDelete);
+}
 
 i32 arrayIndex(const std::string& name) {
     if (name.empty() || name.size() > 10) return -1;
@@ -18,6 +20,7 @@ i32 arrayIndex(const std::string& name) {
         if (c < '0' || c > '9') return -1;
         v = v * 10 + (c - '0');
     }
+
     return v > 0x7FFFFFFF ? -1 : i32(v);
 }
 
@@ -27,20 +30,24 @@ bool ArrayObject::setLocal(Runtime& rt, const std::string& name, const Value& va
         const Property* old = properties().find("length");
         if (old && old->value.isNumber()) {
             const i32 oldLength = as::toInt32(old->value.number());
+
             // deleted as `delete` does: a DontDelete element stays (Ruffle's set_length, MIT)
             for (i32 i = std::max(newLength, 0); i < oldLength; i++) {
                 const Property* e = properties().find(std::to_string(i));
                 if (e && !(e->attributes & kDontDelete)) properties().erase(std::to_string(i));
             }
         }
+
         return false;  // then stored
     }
+
     const i32 index = arrayIndex(name);
     if (index >= 0) {
         const Property* len = properties().find("length");
         const i32 length = len && len->value.isNumber() ? as::toInt32(len->value.number()) : 0;
         if (index >= length) properties().insert("length").value = Value(f64(index) + 1);
     }
+
     return false;
 }
 
@@ -50,7 +57,9 @@ void setArrayLength(Runtime& rt, Object* o, i32 length) { o->set(rt, "length", V
 
 Value arrayElement(Runtime& rt, Object* o, i32 index) { return o->get(rt, std::to_string(index)); }
 
-void setArrayElement(Runtime& rt, Object* o, i32 index, const Value& value) { o->set(rt, std::to_string(index), value); }
+void setArrayElement(Runtime& rt, Object* o, i32 index, const Value& value) {
+    o->set(rt, std::to_string(index), value);
+}
 
 void deleteArrayElement(Runtime& rt, Object* o, i32 index) { o->remove(rt, std::to_string(index)); }
 

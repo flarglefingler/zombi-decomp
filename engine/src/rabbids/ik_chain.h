@@ -28,12 +28,14 @@ inline void chainSolve(core::Mat4* chain, int n, const core::Mat4& target, int i
             const f32 dx = tx - J[12], dy = ty - J[13], dz = tz - J[14];
             const f32 le = std::sqrt((ey * ey + ex * ex) + ez * ez);
             f32 enx = 0.0f, eny = 0.0f, enz = 0.0f;
+
             if (le != 0.0f) {
                 const f32 k = 1.0f / le;
                 enx = ex * k;
                 eny = ey * k;
                 enz = ez * k;
             }
+
             const f32 lt = std::sqrt((dy * dy + dx * dx) + dz * dz);
             f32 tnx = 0.0f, tny = 0.0f, tnz = 0.0f;
             if (lt != 0.0f) {
@@ -42,14 +44,17 @@ inline void chainSolve(core::Mat4* chain, int n, const core::Mat4& target, int i
                 tnz = dz * k;
                 tnx = dx * k;
             }
+
             const f32 ax = tnz * eny - tny * enz;
             const f32 ay = tnx * enz - tnz * enx;
             const f32 az = tny * enx - tnx * eny;
             const f32 s = std::sqrt((ay * ay + ax * ax) + az * az);
+
             if (!(1e-07f < std::fabs(s))) continue;
             const f32 k = 1.0f / s;
             const core::Mat4 rotation = axisRotation({ax * k, ay * k, az * k}, std::asin(s));
             const f32* R = rotation.m;
+
             // The joint's axes through R; its position (zeroed for the product, R has none) kept
             for (int row = 0; row < 3; row++) {
                 f32* r = J + row * 4;
@@ -58,8 +63,10 @@ inline void chainSolve(core::Mat4* chain, int n, const core::Mat4& target, int i
                 r[1] = (R[5] * y + R[1] * x) + R[9] * z;
                 r[2] = (R[6] * y + R[2] * x) + R[10] * z;
             }
+
             J[3] = J[7] = J[11] = 0.0f;
             J[15] = 1.0f;
+
             // The joints after it: their positions about the joint's and their axes through R
             for (int c = j + 1; c < n; c++) {
                 f32* C = chain[c].m;
@@ -67,6 +74,7 @@ inline void chainSolve(core::Mat4* chain, int n, const core::Mat4& target, int i
                 const f32 qy = ((R[1] * px + R[5] * py) + R[9] * pz) + R[13];
                 const f32 qz = ((R[2] * px + R[6] * py) + R[10] * pz) + R[14];
                 const f32 qx = ((R[4] * py + R[0] * px) + R[8] * pz) + R[12];
+
                 for (int row = 0; row < 3; row++) {
                     f32* r = C + row * 4;
                     const f32 x = r[0], y = r[1], z = r[2];
@@ -74,6 +82,7 @@ inline void chainSolve(core::Mat4* chain, int n, const core::Mat4& target, int i
                     r[1] = (R[5] * y + R[1] * x) + R[9] * z;
                     r[2] = (R[6] * y + R[2] * x) + R[10] * z;
                 }
+
                 C[3] = C[7] = C[11] = 0.0f;
                 C[15] = 1.0f;
                 C[13] = qy + J[13];
@@ -81,6 +90,7 @@ inline void chainSolve(core::Mat4* chain, int n, const core::Mat4& target, int i
                 C[12] = J[12] + qx;
             }
         }
+
         const f32* E = chain[n - 1].m;
         const f32 fz = tz - E[14], fx = tx - E[12], fy = ty - E[13];
         if ((fy * fy + fx * fx) + fz * fz < tolerance * tolerance) iterations = 0;

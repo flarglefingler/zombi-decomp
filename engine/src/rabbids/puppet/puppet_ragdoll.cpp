@@ -41,6 +41,7 @@ void Puppet::ragdollStateUpdate() {
     const u32 n = e->zd_BodyCountGet();                                  // vt+0x24
     u32 count = 0;
     bool idle = true;
+
     if (ai.OBJ_IsApply(object) != 0) {
         for (u32 i = 0; i < n; i++) {
             const physics::zd_Body* b = e->zd_BodyGet(i);  // vt+0x28
@@ -50,10 +51,12 @@ void Puppet::ragdollStateUpdate() {
             idle = idle && (b->zd_IsAsleep() || !b->zd_IsEnabled());  // vt+0xD8, vt+0xE0
         }
     }
+
     ragdollFull_ = count == n;
     ragdollSome_ = count != 0;
     if (ragdollIdle_ == idle) return;
     ragdollIdle_ = idle;
+
     // The AI manager's enemies (DAT_1038D7B4 +0x54) written without a check
     if (EnemyManager* m = EnemyManager::instance()) m->ragdollAwake(!idle);
 }
@@ -109,13 +112,22 @@ core::Vec3 Puppet::ragdollSight(u32 body, f32 up, f32 down, f32 side) const {
     e->zd_BodyGet(body)->zd_MatrixGet(&m);  // vt+0x7C
     switch (stance) {
         case 1:
-        case 2: out = {m.m[4], m.m[5], m.m[6]}; break;  // row Y
-        case 3: out = {m.m[0], m.m[1], m.m[2]}; break;  // row X
+        case 2:
+            out = {m.m[4], m.m[5], m.m[6]};
+            break;  // row Y
+        case 3:
+            out = {m.m[0], m.m[1], m.m[2]};
+            break;  // row X
         case 4:
         case 5:
-        case 6: out = {-m.m[0], -m.m[1], -m.m[2]}; break;  // −row X (the sign bits flipped)
-        default: out = {1.0f, 0.0f, 0.0f}; break;
+        case 6:
+            out = {-m.m[0], -m.m[1], -m.m[2]};
+            break;  // −row X (the sign bits flipped)
+        default:
+            out = {1.0f, 0.0f, 0.0f};
+            break;
     }
+
     const f32 k = 1.0f / std::sqrt(out.x * out.x + out.y * out.y);
     return {k * out.x, k * out.y, k * 0.0f};
 }
@@ -125,6 +137,7 @@ bool Puppet::ragdollAllowed() const {
     if (!authorizeRagdoll_) return false;
     if (ragdollSome_ || ragdollUsed_) return true;
     const EnemyManager* m = EnemyManager::instance();
+
     return m && m->ragdolls() < m->ragdollMax();
 }
 
@@ -137,13 +150,19 @@ void Puppet::ragdollCommand(i32 command, f32 value) {
         case 0x32:
         case 0x34:
         case 0x36:
-        case 0x3D: ragdollLimp_ = false; break;
+        case 0x3D:
+            ragdollLimp_ = false;
+            break;
         case 0x33:
         case 0x35:
         case 0x3C:
-        case 0x3E: ragdollLimp_ = true; break;
-        default: break;
+        case 0x3E:
+            ragdollLimp_ = true;
+            break;
+        default:
+            break;
     }
+
     if (e) e->zd_Command(command, value);  // vt+0x48
     zd_ragdollCommands_.push_back({command, value});
 }
@@ -156,6 +175,7 @@ i32 Puppet::stanceFromBody(u32 body, f32 up, f32 down, f32 side) const {
     if (!e || body >= e->zd_BodyCountGet()) return 0;
     core::Mat4 m;
     e->zd_BodyGet(body)->zd_MatrixGet(&m);  // vt+0x7C
+
     // Each row's z through (m0 + m1) × 0 + m2, as the DLL computes it
     const f32 x = (m.m[1] + m.m[0]) * 0.0f + m.m[2];
     if (up < x) return 1;
@@ -164,6 +184,7 @@ i32 Puppet::stanceFromBody(u32 body, f32 up, f32 down, f32 side) const {
     if (!(y < side)) return 4;
     if (!(-side < y)) return 3;
     const f32 z = m.m[9] * 0.0f + m.m[8] * 0.0f + m.m[10];
+
     return (z < 0.0f) + 5;
 }
 

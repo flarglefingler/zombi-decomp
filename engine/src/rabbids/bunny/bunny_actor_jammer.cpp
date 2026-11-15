@@ -31,6 +31,7 @@ std::vector<zd_OBJ*> BunnyActor::jammerPointObjects() const {
     std::vector<zd_OBJ*> out;
     for (u32 key : jammerPoints_)
         if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(key)) out.push_back(o);
+
     return out;
 }
 
@@ -55,6 +56,7 @@ void BunnyActor::jammerTorchUpdate(PlayableActor& player, f32 d, f32 dt) {
         player.jammerCurveClear();
         return;
     }
+
     // Within her radius (0x100982E0: m_RadarJammer_Radius while her death isn't handled), the DRC manager's
     // jamming with her object and type (0x102AC2E0, called twice)
     if (d < jammerRadius_) {
@@ -63,6 +65,7 @@ void BunnyActor::jammerTorchUpdate(PlayableActor& player, f32 d, f32 dt) {
             drc->jam(object, jammerType_);
         }
     }
+
     if (d <= jammerRadiusNotToFlick_) {
         player.jammerCurveClear();  // 0x10096300
     } else if (!player.jammerCurveRunning()) {  // 0x10097A20

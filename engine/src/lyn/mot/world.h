@@ -31,12 +31,14 @@ public:
     const std::string& name() const { return name_; }
     WorldDesc& desc() { return desc_; }
     const WorldDesc& desc() const { return desc_; }
+
     // 0x877B90: the description's gravity
     void setGravity(Vec3 g) { desc_.gravity = g; }
 
     // 0x877A30 -> 0x890DA0: the entity enters the world, its enabled bodies into the islands
     // (0x88F070) and the broadphase
     void addEntity(Entity& entity);
+
     // 0x891830: its bodies out of the islands (0x88FF10), their records (0x88C800) and proxies
     void removeEntity(Entity& entity);
     const std::vector<Entity*>& entities() const { return entities_; }
@@ -49,11 +51,14 @@ public:
     // The listeners' event 0 (0x890EB0): a body moved or changed its shapes. A sleeping body is
     // woken; a static one is stamped with the step; either drops its contacts (0x8910B0)
     void bodyChanged(Body& body);
+
     // 0x890C60: an enabled body in an island: its island updated and woken (0x88EF80), it awake
     void wakeBody(Body& body);
+
     // 0x8782E0's events 6 / 7 (0x891300, 0x891220): a body of an entity in the world enabled or
     // disabled
     void bodyEnabled(Body& body, bool on);
+
     // Events 8 / 9 (0x8919E0, 0x891AA0): a body made keyframed (to the keyframed island when still)
     // or not (a rigid body's centre of mass and inertia computed, out of the keyframed island)
     void bodyKeyframed(Body& body, bool on);
@@ -62,6 +67,7 @@ public:
     // bodies' too) and, when its bodies are enabled and A isn't keyframed or B moves and isn't, the
     // islands (0x88F1C0)
     Constraint& addConstraint(std::unique_ptr<Constraint> c);
+
     // The constraint listener (0x8914F0): event 2, a joint into the islands; 3, out of its island
     void constraintAdded(Constraint& c);
     void constraintRemoved(Constraint& c);
@@ -79,6 +85,7 @@ public:
     struct SerialLess {
         bool operator()(const Body* a, const Body* b) const;
     };
+
     const std::set<Body*, SerialLess>& ccdBodies() const { return ccdBodies_; }
 
     BroadPhase& broadPhase() { return broadphase_; }

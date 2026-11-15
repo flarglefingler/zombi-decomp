@@ -5,8 +5,8 @@
 
 namespace rabbids {
 
-void zd_BehaviourGenericAction::configure(i32 generic, i32 soundItem, const zd_EntityCommand& command, bool b1,
-                                          bool b2, f32 duration) {
+void zd_BehaviourGenericAction::configure(i32 generic, i32 soundItem, const zd_EntityCommand& command, bool b1, bool b2,
+                                          f32 duration) {
     // 0x10263860
     generic_ = generic;
     soundItem_ = soundItem;
@@ -51,6 +51,7 @@ i32 zd_BehaviourGenericAction::update(f32 dt, bool abort) {
             r = kDone;
         if (r != kRunning) return r;
     }
+
     if (owner_) owner_->commandSubmit(command_);  // 0x1025B880
     if (!untilEnd_ && timer_ == 0.0f) return kDone;
     return kRunning;

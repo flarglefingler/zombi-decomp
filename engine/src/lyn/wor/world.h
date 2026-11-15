@@ -26,6 +26,7 @@ struct HdrSettings {
 // Offsets are the object's; only the fields the renderer uses are kept.
 struct PostProcessSettings {
     u32 version = 0;
+
     // +0x2F8: which post effects run. Bit i switches on the effect object in slot i of the post
     // chain (0x4B8170): 0 bloom + lens flares, 1 AA, 2 DOF, 3 refraction, 4 colour remap +
     // desaturation, 5 noise, 6 remanence, 7 box blur, 8 zoom blur, 11 shake, 12 zoom blur
@@ -33,6 +34,7 @@ struct PostProcessSettings {
     // also has to pass its own test (0x4B99D0). The loader sets bits 2 and 4 from their switches.
     u32 effects = 0;
     f32 luminanceWeights[4] = {};   // +0x30
+
     // Bloom (0x4BAC30). The loader forces +0x4 (bloom on) to 1, so every settings block blooms.
     f32 bloomThreshold[4] = {0.75f, 0.75f, 0.75f, 0.65f};  // +0x40: f4_Threshold (rgb, luminance)
     f32 bloomWeight = 1;            // +0x50: blur weight for rgb (and f4_BloomBooster.x)
@@ -43,6 +45,7 @@ struct PostProcessSettings {
     u32 stars = 0;                  // +0xC: star glare passes (no shipped settings use them)
     u32 bloomFeedback = 0;          // +0x14: on PC this only scales the brightpass by +0x5C
     u32 autoLuminance = 0;          // +0x18: threshold follows the adapted luminance (FAKE_HDR_LUM)
+
     // Bloom depth fog (+0x24, version >= 0x1F; ENABLE_BLOOM_DEPTH_FOG): blends the scene toward
     // a colour ramped by the bloom, by view depth, and scales the bloom merge. Bloom group.
     bool depthFog = false;          // +0x24
@@ -54,22 +57,27 @@ struct PostProcessSettings {
     f32 fogDensity = 1;             // +0xC8: exponent on the depth ramp
     f32 fogDepth[2] = {4, 50};      // +0xCC, +0xD0: depth ramp, metres
     f32 fogStrength = 1;            // +0xD4
+
     // Depth of field (slot 2; switch -> effects bit 2). DOF group.
     f32 dofNear[2] = {0.5f, 2};     // +0xF4, +0xF8: full near blur up to +0xF8, sharp from 2*F8 - F4
     f32 dofFar[2] = {40, 50};       // +0x100, +0x104: far blur from +0x104, full at 2*F104 - F100
     f32 dofBlurSpread = 2;          // +0x108: blur pass tap spread
     f32 dofBorder = 4;              // +0x10C: border pass tap distance, DOF texels
     f32 chromaticAberration = 0;    // +0x2F4: green / blue scaled by 1 - 0.01s / 1 - 0.02s about the centre
-    f32 remapMaskDefault = 0;       // +0x128: what the PostProcessMask texture holds in r where no mask object draws (0x4B8950)
+
+    // +0x128: what the PostProcessMask texture holds in r where no mask object draws (0x4B8950)
+    f32 remapMaskDefault = 0;
     f32 boxBlurMaskDefault = 1;     // +0x1E8: the same, in g, for the box blur
     bool remapEnabled = false;      // the colour remap switch (effects bit 4)
     u32 remapCurves[4] = {};        // +0x138: .crv for red, green, blue, then a master curve
     f32 saturation = 1;             // +0x124: f4_SaturationParams.a (ENABLE_DESAT)
+
     // Refraction (slot 3, group 0x200): bit 1 adds REFRACTION_MASK (0x51F0A0), bit 3 draws the
     // perturbation texture at half size, sampled bilinear (0x51EEB0, 0x51F0E0). Shipped: 0 or 2.
     u32 refractionFlags = 0;        // +0x16C
     f32 zoomBlur[4] = {0.5f, 0.5f, 0, 0};  // +0x1C0..+0x1CC: centre, strength, opacity (0x51E9B0)
     f32 noise = 0;                  // +0x174: f4_NoiseParams = (noise / 4, -noise / 8)
+
     // Remanence (slot 6, group 0x1000, 0x5202E0; constructor defaults 0x487390): +0x190 the alpha weight
     // (PS_RemanenceCopy's alpha scale), +0x194 the cap the blend factor ramps to, in seconds of elapsed time,
     // +0x198 the colour scale (not in the file)
@@ -89,6 +97,7 @@ struct PostProcessSettings {
 // volume's (.rdp). Applied to the view by 0x480C60.
 struct RenderSettings {
     u32 version = 0;
+
     // Which parameter groups this block overrides, and how strongly (0x48A200 header and tail).
     // The view keeps, per group, the highest-priority active source (0x6A6940); groups 0x2
     // colours (ambient, light factor, rim...), 0x4 fog, 0x80 bloom, 0x100 DOF, 0x400 colour
@@ -103,12 +112,14 @@ struct RenderSettings {
     u32 ambient = 0;      // +0xA0 -> ps_GlobalLighting.f4_Ambient (bytes R, G, B)
     u32 colorA4 = 0;      // +0xA4
     f32 lightFactor = 1;  // +0xAC: multiplies lights flagged LightFlags::kScaleByWorldFactor
+
     // +0xB0..+0xBC: the precomputed light's factor per lightmap group (the .vii's +0x10D), 1 by
     // default (0x48A7A0); the visual's update gives its render instance its group's (0x529FF0, the
     // instance's +0xC0), which scales its lightmap's scale and offset or its SH (0x5AF630, 0x522550)
     f32 precompGroups[4] = {1, 1, 1, 1};
     f32 envIntensity = 1; // +0xC0: environment light multiplier (f4_ViewBoxCenter.w, 0x4B1490)
     u32 rimColor = 0xFFFFFFFF;  // +0xC4 -> ps_GlobalLighting.f4_rimColor
+
     // 0x489B10: ambient occlusion (group 0x8). The third word at +0xD0 is saved but the
     // PC view setter only consumes the switch and contrast (0x480C82, 0x480C8F).
     struct AmbientOcclusion {
@@ -116,15 +127,19 @@ struct RenderSettings {
         f32 contrast = 0.55f;        // +0xCC -> view +0x2E6C
         u32 reserved = 0;            // +0xD0
     } ao;
+
     // The camera block (0x489DE0, settings +0xD4..+0xF8; group 0x10, copied whole). Applied to
     // the camera every frame (0x4B5FB0). Defaults: 0x48A7A0.
     struct Camera {
         f32 far = 10000;               // +0xD4: the far clip plane (0x4A0910; only when > 0)
         f32 near = 0.05f;              // +0xD8 (v > 2): the near clip plane, kept in [far x 5e-6, far x 0.999]
         f32 dc = 1;                    // +0xDC (v > 3): camera +0x120 (0x4A0C50)
-        f32 distanceScale = 100;       // +0xE0: the objects' own view distances, in percent (view +0x2F0 = / 100, 0x47C7B0)
+
+        // +0xE0: the objects' own view distances, in percent (view +0x2F0 = / 100, 0x47C7B0)
+        f32 distanceScale = 100;
         f32 objectDistance = 100000;   // +0xE4: nothing beyond this view depth is collected (view +0x358, 0x476EC0)
     } camera;
+
     // Fog and smog (0x47A650, settings +0xFC; group 0x4). Every shipped block is version 7.
     struct Fog {
         u32 flags = 0x20;             // +0xFC: 1 fog, 0x20 smog, 0x40000000 smog debug
@@ -138,6 +153,7 @@ struct RenderSettings {
         u32 smogTexture = 0;          // +0x120
     } fog;
     HdrSettings hdr;
+
     // Edge anti-aliasing (0x489BF0, settings +0x1DC; group 0x40): an edge detect and an
     // FXAA-like smooth, run as the post chain's first pass when enabled.
     struct AntiAliasing {
@@ -149,6 +165,7 @@ struct RenderSettings {
         f32 step = 0.5f;              // +0x1F8
     } aa;
     PostProcessSettings post;
+
     // 0x489B10 again, at settings +0x748 (version 0x16 on; group 0x20000000): the border the view
     // draws over its finished image (0x4B8F70 -> 0x4B9C20), the cinematics' black bars. Only
     // CINE_FX_BackBorder.rdp (ID 0x1A5) has it on: 4 per cent, black.
@@ -167,6 +184,7 @@ struct RenderParams {
     f32 boxNear[3] = {};  // po_New->m_boxNear
     f32 boxFar[3] = {};   // po_New->m_boxFar
     bool hasBox = false;
+
     // Modifier header mu32_Flags bit 0: applied when the level starts (0x63EBC0); otherwise a
     // script switches it on (MDF_ControlApplySet).
     bool applied = true;

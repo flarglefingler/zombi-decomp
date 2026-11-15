@@ -20,11 +20,8 @@
 namespace fire::as {
 
 Runtime::Runtime(Host& host, u8 swfVersion)
-    : host_(host),
-      swfVersion_(swfVersion),
-      queue_(std::make_unique<ActionQueue>()),
-      extendedEvents_(std::make_unique<ExtendedEvents>()),
-      intervals_(std::make_unique<Intervals>()),
+    : host_(host), swfVersion_(swfVersion), queue_(std::make_unique<ActionQueue>()),
+      extendedEvents_(std::make_unique<ExtendedEvents>()), intervals_(std::make_unique<Intervals>()),
       tweens_(std::make_unique<Tweens>()) {
     if (const char* t = std::getenv("ZD_FIRE_TRACE")) traceLevel_ = std::atoi(t);
     installBuiltins(*this);
@@ -49,6 +46,7 @@ NativeFunction* Runtime::makeNative(NativeFn fn, NativeFn ctor, Object* prototyp
         prototype->define("constructor", Value(static_cast<Object*>(f)), kDontEnum);
         f->define("prototype", Value(prototype), kDontEnum | kDontDelete);
     }
+
     return f;
 }
 
@@ -57,22 +55,28 @@ void Runtime::defineMethod(Object* object, const std::string& name, NativeFn fn,
 }
 
 void Runtime::defineAccessor(Object* object, const std::string& name, NativeFn getter, NativeFn setter, u8 attributes) {
-    object->defineVirtual(name, makeNative(std::move(getter)), setter ? makeNative(std::move(setter)) : nullptr, attributes);
+    object->defineVirtual(name, makeNative(std::move(getter)), setter ? makeNative(std::move(setter)) : nullptr,
+                          attributes);
 }
 
 // ToNumber, SWF 7+: undefined and null NaN; an object by its valueOf (a clip NaN)
 f64 Runtime::toNumber(const Value& v) {
     switch (v.type()) {
         case Value::Type::Undefined:
-        case Value::Type::Null: return NAN;
-        case Value::Type::Boolean: return v.boolean() ? 1.0 : 0.0;
-        case Value::Type::Number: return v.number();
-        case Value::Type::String: return stringToNumber(v.string());
+        case Value::Type::Null:
+            return NAN;
+        case Value::Type::Boolean:
+            return v.boolean() ? 1.0 : 0.0;
+        case Value::Type::Number:
+            return v.number();
+        case Value::Type::String:
+            return stringToNumber(v.string());
         case Value::Type::Object: {
             const Value p = toPrimitive(v);
             return p.isObject() ? NAN : toNumber(p);
         }
     }
+
     return NAN;
 }
 
@@ -81,32 +85,44 @@ f64 Runtime::toNumber(const Value& v) {
 // string)
 std::string Runtime::toString(const Value& v) {
     switch (v.type()) {
-        case Value::Type::Undefined: return swfVersion_ >= 7 ? "undefined" : "";
-        case Value::Type::Null: return "null";
-        case Value::Type::Boolean: return v.boolean() ? "true" : "false";
-        case Value::Type::Number: return numberToString(v.number());
-        case Value::Type::String: return v.string();
+        case Value::Type::Undefined:
+            return swfVersion_ >= 7 ? "undefined" : "";
+        case Value::Type::Null:
+            return "null";
+        case Value::Type::Boolean:
+            return v.boolean() ? "true" : "false";
+        case Value::Type::Number:
+            return numberToString(v.number());
+        case Value::Type::String:
+            return v.string();
         case Value::Type::Object: {
             Object* o = v.object();
             if (o->cls() == Object::Class::String) return static_cast<PrimitiveObject*>(o)->value().string();
             if (o->cls() == Object::Class::Stage) {
                 if (DisplayObject* d = static_cast<StageObject*>(o)->display()) return displayPath(*d);
             }
+
             const Value s = o->callMethod(*this, "toString", {});
             if (s.isString()) return s.string();
             return o->isFunction() ? "[type Function]" : "[type Object]";
         }
     }
+
     return "";
 }
 
 bool Runtime::toBoolean(const Value& v) const {
     switch (v.type()) {
-        case Value::Type::Boolean: return v.boolean();
-        case Value::Type::Number: return !std::isnan(v.number()) && v.number() != 0;
-        case Value::Type::String: return !v.string().empty();
-        case Value::Type::Object: return true;
-        default: return false;
+        case Value::Type::Boolean:
+            return v.boolean();
+        case Value::Type::Number:
+            return !std::isnan(v.number()) && v.number() != 0;
+        case Value::Type::String:
+            return !v.string().empty();
+        case Value::Type::Object:
+            return true;
+        default:
+            return false;
     }
 }
 
@@ -121,27 +137,37 @@ Value Runtime::toPrimitive(const Value& v) {
 
 Object* Runtime::toObject(const Value& v) {
     switch (v.type()) {
-        case Value::Type::Object: return v.object();
+        case Value::Type::Object:
+            return v.object();
         case Value::Type::String: {
             // a String's `length` (UTF-16 units) is its own property (the constructor's)
             PrimitiveObject* s = heap_.make<PrimitiveObject>(Object::Class::String, v, Value(classes_.stringProto));
             const f64 len = isAscii(v.string()) ? f64(v.string().size()) : f64(toUtf16(v.string()).size());
             s->define("length", Value(len), kDontEnum | kDontDelete);
+
             return s;
         }
-        case Value::Type::Number: return heap_.make<PrimitiveObject>(Object::Class::Number, v, Value(classes_.numberProto));
-        case Value::Type::Boolean: return heap_.make<PrimitiveObject>(Object::Class::Boolean, v, Value(classes_.booleanProto));
-        default: return nullptr;
+        case Value::Type::Number:
+            return heap_.make<PrimitiveObject>(Object::Class::Number, v, Value(classes_.numberProto));
+        case Value::Type::Boolean:
+            return heap_.make<PrimitiveObject>(Object::Class::Boolean, v, Value(classes_.booleanProto));
+        default:
+            return nullptr;
     }
 }
 
 std::string Runtime::typeOf(const Value& v) {
     switch (v.type()) {
-        case Value::Type::Undefined: return "undefined";
-        case Value::Type::Null: return "null";
-        case Value::Type::Boolean: return "boolean";
-        case Value::Type::Number: return "number";
-        case Value::Type::String: return "string";
+        case Value::Type::Undefined:
+            return "undefined";
+        case Value::Type::Null:
+            return "null";
+        case Value::Type::Boolean:
+            return "boolean";
+        case Value::Type::Number:
+            return "number";
+        case Value::Type::String:
+            return "string";
         case Value::Type::Object: {
             Object* o = v.object();
             if (o->isFunction()) return "function";
@@ -149,6 +175,7 @@ std::string Runtime::typeOf(const Value& v) {
             return "object";
         }
     }
+
     return "undefined";
 }
 
@@ -190,6 +217,7 @@ StageObject* Runtime::objectFor(DisplayObject& display) {
             if (p.isObject()) proto = p;
         }
     }
+
     StageObject* o = heap_.make<StageObject>(proto, &display);
     display.setScriptObject(o);
     return o;
@@ -226,16 +254,19 @@ u32 Runtime::random() {
     randomState_ = s;
     const i32 a = i32((s * 0x8e000u) ^ (s * 0x47u)) - (i32(s * 0x47u) >> 0x15);
     u32 u = ((u32(a) * u32(a) * 0x3d73u + 0xc0ae5u) * u32(a) + 0xd208dd0du & 0x7FFFFFFFu) + u32(a);
+
     return ((u * 0x2000u ^ u) - u32(i32(u) >> 0x15)) & 0x7FFFFFFFu;
 }
 
 size_t Runtime::collect(const std::function<void(Tracer&)>& roots) {
     return heap_.collect([&](Tracer& t) {
         t.mark(global_);
-        for (Object* o : {classes_.objectProto, classes_.functionProto, classes_.arrayProto, classes_.stringProto, classes_.numberProto,
-                          classes_.booleanProto, classes_.movieClipProto, classes_.textFieldProto, classes_.textFormatProto})
+        for (Object* o : {classes_.objectProto, classes_.functionProto, classes_.arrayProto, classes_.stringProto,
+                          classes_.numberProto, classes_.booleanProto, classes_.movieClipProto, classes_.textFieldProto,
+                          classes_.textFormatProto})
             t.mark(o);
-        for (Function* f : {classes_.object, classes_.array, classes_.string, classes_.number, classes_.boolean, classes_.textFormat})
+        for (Function* f :
+             {classes_.object, classes_.array, classes_.string, classes_.number, classes_.boolean, classes_.textFormat})
             t.mark(f);
         for (const Value& r : globalRegisters) t.mark(r);
         for (const auto& [name, v] : registered_) t.mark(v);

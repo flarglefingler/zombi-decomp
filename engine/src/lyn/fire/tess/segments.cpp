@@ -18,6 +18,7 @@ void halve(const Segment& s, Segment& first, Segment& second) {
     const i32 ay = (s.y0 + s.cy) >> 1;
     const i32 mx = (bx + ax) >> 1;
     const i32 my = (by + ay) >> 1;
+
     first = {s.x0, s.y0, ax, ay, mx, my, s.straight};
     second = {mx, my, bx, by, s.x1, s.y1, s.straight};
 }
@@ -28,6 +29,7 @@ void splitAt(const Segment& s, u32 t, Segment& first, Segment& second) {
     const i32 c[2] = {s.cx, s.cy};
     const i32 p1[2] = {s.x1, s.y1};
     i32 m01[2], m12[2], m[2];
+
     fixLerp(c, p0, t, m01);
     fixLerp(p1, c, t, m12);
     fixLerp(m12, m01, t, m);
@@ -44,6 +46,7 @@ bool flatEnough(const Segment& s) {
     if (dx < 0) dx = -dx;
     if (dy < 0) dy = -dy;
     const i32 least = dy <= dx ? dy : dx;
+
     return (dy - (least >> 1)) + dx < 2;
 }
 
@@ -60,6 +63,7 @@ void SegmentSink::add(const Segment& in) {
         direction = -1;
         coverage().swappedEdges++;
     }
+
     if (!s.straight) {
         // the control point kept within the edge's rows, or the curve cut where it turns
         bool split = false;
@@ -76,6 +80,7 @@ void SegmentSink::add(const Segment& in) {
             } else
                 split = true;
         }
+
         if (split) {
             const u32 t = u32(fixDiv(in.y0 - in.cy, in.y1 - 2 * in.cy + in.y0));
             Segment a, b;
@@ -86,11 +91,13 @@ void SegmentSink::add(const Segment& in) {
                 coverage().droppedDepth++;
                 return;
             }
+
             add(a);
             add(b);
             depth_--;
             return;
         }
+
         if (s.y1 - s.y0 > kLongestSegment) {
             Segment a, b;
             halve(in, a, b);
@@ -100,12 +107,14 @@ void SegmentSink::add(const Segment& in) {
                 coverage().droppedDepth++;
                 return;
             }
+
             add(a);
             add(b);
             depth_--;
             return;
         }
     }
+
     if (s.y0 == s.y1) return;
 
     arena_.nodes.emplace_back();
@@ -132,6 +141,7 @@ EdgeNode* SegmentSink::finish() {
         n->rec = nullptr;
         previous = n;
     }
+
     return previous;
 }
 
@@ -162,6 +172,7 @@ EdgeNode* buildEdges(Arena& arena, u32 scale, const FillPaths& fill) {
             py = s.y1;
         }
     }
+
     return sink.finish();
 }
 

@@ -24,7 +24,9 @@ namespace fire {
 
 namespace {
 u64 wallClockUs() {
-    return u64(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+    return u64(
+        std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch())
+            .count());
 }
 }  // namespace
 
@@ -34,6 +36,7 @@ struct Player::Host : as::Host {
     u32 timer() override { return player.timerMs(); }
     MovieClip& root() override { return *player.root_; }
     const Movie& movie() override { return *player.movie_; }
+
     // fscommand2 (0xB1EC10 -> 0xB00FC0): the command is looked up in Flash Lite's table of names
     // (fire/fscommand2.h). `Send` (id 0x30) with arguments goes to the host (0xB07E50 -> 0xC3A270
     // -> the host callback 0x70F460 -> the interface's listeners 0x6E5350, T35) and answers 1; the
@@ -48,12 +51,15 @@ struct Player::Host : as::Host {
             std::vector<std::string> strings;
             for (const as::Value& a : args) strings.push_back(rt.toString(a));
             if (player.fscommand2_) player.fscommand2_(command, strings);
+
             return as::Value(1);
         }
+
         i32 answer = -1;
         if (!fsCommand2Fixed(id, answer)) rt.error("fscommand2 %s isn't implemented", command.c_str());
         return as::Value(answer);
     }
+
     const TextLayout& layout(const TextField& field) override { return player.layout(field); }
     as::Value localize(as::Runtime& rt, as::Args args) override {
         if (core::debugTraces().fireLocalize) {
@@ -61,18 +67,22 @@ struct Player::Host : as::Host {
             for (const as::Value& a : args) std::fprintf(stderr, " |%s", rt.toString(a).c_str());
             std::fprintf(stderr, "\n");
         }
+
         if (!player.localize_) return as::Value();
         std::vector<std::string> strings;
         for (const as::Value& a : args) strings.push_back(rt.toString(a));
         const std::optional<std::string> text = player.localize_(strings);
+
         return text ? as::Value(*text) : as::Value();
     }
+
     bool pointerInto(const DisplayObject& d, i32& x, i32& y) override { return player.pointerInto(d, x, y); }
     void dpsRegister(const std::string& name, DisplayObject& d) override { player.dps_.registerObject(name, d); }
     void dpsUnregister(DisplayObject& d) override {
         player.dps_.forget(d);  // 0xAC34D0: clear the entry's object and its back link
         d.dpsUnlink();
     }
+
     Player& player;
 };
 
@@ -88,6 +98,7 @@ Player::Player(std::shared_ptr<const Movie> movie, const big::Library& library, 
         scripts_ = std::make_unique<as::TimelineScripts>(*runtime_);
         if (setup) setup(*runtime_);
     }
+
     root_ = std::make_unique<MovieClip>(*movie_, 0, movie_->root(), scripts_.get());
     if (scripts_) scripts_->created(*root_);
     root_->firstFrame();
@@ -120,6 +131,7 @@ void Player::advance(f32 dt) {
     if (!nextFrameMs_) nextFrameMs_ = period;
     clockUs_ += u64(std::llround(f64(dt) * 1e6));
     const u32 now = u32(clockUs_ / 1000);
+
     if (now - lastFrameMs_ >= nextFrameMs_ - lastFrameMs_) {
         lastFrameMs_ = now - nextFrameMs_ > period ? now : nextFrameMs_;
         nextFrameMs_ = lastFrameMs_ + period;
@@ -133,6 +145,7 @@ void Player::advance(f32 dt) {
             root_->advance();
         }
     }
+
     // 0xAC0F80: the player's step (0xABFC30 -> 0xAD51B0 -> 0xAF5620) runs first, then the native
     // tweens (0xAC5310), every update whether or not a frame was due. A tween a frame's script just
     // made (the credits' labels and logos: LaunchNextEntry's FireTween) is queued by that step and
@@ -161,6 +174,7 @@ bool Player::pointerEvent(PointerEvent kind, i32 x, i32 y) {
     pointer_.y = y;
     const as::x87::PrecisionScope extended(as::x87::Precision::Extended);
     runtime_->queue().run(*runtime_);
+
     return true;
 }
 
@@ -171,14 +185,17 @@ bool Player::pointerInto(const DisplayObject& d, i32& x, i32& y) const {
     if (!pointer_.valid) return false;
     Matrix chain = Matrix::identity();
     for (const DisplayObject* node = &d; node; node = node->parent()) chain = Matrix::concat(chain, node->matrix());
-    const Matrix stage = stageMatrix(movie_->stage(), displayWidth_, displayHeight_).scaled(0x10000 >> (1 << kSubPixelShift >> 1));
+    const Matrix stage =
+        stageMatrix(movie_->stage(), displayWidth_, displayHeight_).scaled(0x10000 >> (1 << kSubPixelShift >> 1));
     chain = Matrix::concat(chain, stage);
     chain.inverse().apply(pointer_.x, pointer_.y, x, y);
+
     return true;
 }
 
 bool Player::event(const std::string& name, const std::vector<std::string>& args) {
     if (!runtime_) return false;
+
     // 0xAD27A0 refuses an event while the player runs one (its +0xD44 count, up by one around the
     // dispatch, 0xAD27EB / 0xB00AE0): the call is dropped and its status, 0, isn't negative, so the
     // interface answers as accepted
@@ -187,6 +204,7 @@ bool Player::event(const std::string& name, const std::vector<std::string>& args
     const bool sent = runtime_->extendedEvents().dispatch(*runtime_, name, args);
     eventDepth_--;
     collectGarbage();
+
     return sent;
 }
 
@@ -202,10 +220,12 @@ bool Player::callMethod(const std::string& path, const std::vector<std::string>&
         const double n = std::strtod(a.c_str(), &end);
         values.push_back(!a.empty() && end && *end == '\0' ? as::Value(n) : as::Value(a));
     }
+
     const as::Value self = as::objectOf(*runtime_, d);
     const as::Value result = runtime_->call(self.object()->get(*runtime_, name), self, values);
     answer = runtime_->toString(result);
     collectGarbage();
+
     return true;
 }
 
@@ -221,6 +241,7 @@ void Player::collectGarbage() {
         if (d.kind() == DisplayObject::Kind::MovieClip)
             for (const auto& [depth, child] : static_cast<MovieClip&>(d).children()) mark(t, *child);
     };
+
     runtime_->collect([&](as::Tracer& t) { mark(t, *root_); });
     heapAfterCollect_ = runtime_->heap().size();
 }
@@ -228,6 +249,7 @@ void Player::collectGarbage() {
 void Player::draw(RenderDevice& device) {
     displays_++;
     drawPlayer(*this, device);
+
     // the layouts of the fields that are gone
     std::erase_if(layouts_, [this](const auto& e) { return e.second.drawn != displays_; });
 }
@@ -260,6 +282,7 @@ const TextLayout& Player::layout(const TextField& field) {
         c.revision = field.revision();
         field.adoptBounds(c.layout.bounds);
     }
+
     return c.layout;
 }
 
@@ -281,8 +304,10 @@ const Font* Player::font(const std::string& face, u16 fieldFontId) {
         } catch (const std::exception& e) {
             LOG_WARN("fire: font %08X (%s): %s", key, def->name.c_str(), e.what());
         }
+
         it = fonts_.emplace(key, std::move(f)).first;
     }
+
     return it->second.get();
 }
 

@@ -9,6 +9,7 @@ namespace rabbids {
 void SoundAreaForManager::zd_Init() {
     // 0x102A5F50
     zd_MDF* field = g_AIFunctionTable->OBJ_MDFGet(object, 0x17, 0);
+
     // [I] The DLL calls the manager without a test; a session without Mng_Sound.obj skips it
     if (AIManager* m = AIManager::instance(); m && m->sound()) m->sound()->fieldAdd(field, object);
     g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);  // 0x1000B280
@@ -21,6 +22,7 @@ void SoundAreaForManager::beforeDestroy(ai::Model* model) {
         zd_MDF* field = g_AIFunctionTable->OBJ_MDFGet(model->object, 0x17, 0);
         m->sound()->fieldRemove(field);
     }
+
     g_ai_EngineInterface->zd_WorldCallbacksRemove(model->modifier);
 }
 

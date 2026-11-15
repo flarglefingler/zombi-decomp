@@ -29,6 +29,7 @@ namespace motion {
 void MotionBody::create(PhysicsEntity& entity) {
     // A floating zone's effects first (its vt+0x18, 0x73CEB0, which 0x7C8150 runs before 0x750C90)
     if (data_.type == Body::Floating) resolveFloatingEffects();
+
     // vt+0xC by type: the library body (0x878D90 static, 0x8801F0 rigid), its wrapper (0x7237B0)
     std::unique_ptr<mot::Body> body;
     const bool isStatic = data_.type == Body::Static || data_.type == Body::Floating;
@@ -37,6 +38,7 @@ void MotionBody::create(PhysicsEntity& entity) {
     else
         body = std::make_unique<mot::RigidBody>();
     PhysicsBody& w = entity.addBody(std::move(body));
+
     switch (data_.type) {
         case Body::Floating:  // 0x724F70: a phantom (0x878C80), overlaps (0x79BAC0), floating (0x7291A0)
             w.library().proxy.flags |= mot::Proxy::Phantom;
@@ -52,11 +54,14 @@ void MotionBody::create(PhysicsEntity& entity) {
             w.flags |= 0x40 | 0x8000;
             w.setKeyframed(true);
             break;
-        default: break;
+        default:
+            break;
     }
+
     // 0x741160: bound both ways
     wrapper_ = &w;
     w.motionBody = this;
+
     // 0x741160: binding the wrapper also sets its applied bit from the modifier and
     // its object's vt+0x68 (0x710B60). An initially disabled object need not produce
     // a later apply-change notification, so the creation path must set it here.
@@ -75,11 +80,13 @@ void MotionBody::create(PhysicsEntity& entity) {
         w.flags = (data_.flags & 0x2000) ? w.flags | 0x4000 : w.flags & ~0x4000u;
         for (int i = 0; i < 4; i++) w.repulsive.bones[i] = z.adaptToSkeletonBone[i];
     }
+
     // 0x73E4E0: a door zone's strengths (its .mtn's +0xE0, +0xE4 into the wrapper's +0xE4, +0xE8)
     if (data_.type == Body::Door && data_.door) {
         w.door.rotationStrength = data_.door->rotationStrength;
         w.door.centrifugalStrength = data_.door->centrifugalStrength;
     }
+
     // 0x73E630's tail: a floating zone's parameters into its wrapper (the density, the dampings by
     // their setters vt+0x110 .. +0x128, the rest as they are); the shot factor (+0x118) stays the
     // constructor's
@@ -114,6 +121,7 @@ void MotionBody::resolveFloatingEffects() {
         const u32 key = i < data_.floating->visualFx.size() ? data_.floating->visualFx[i] : 0;
         if (key && o) floatingEffects_[i] = o->world().model(key);
     }
+
     floatingSound_ = {};
     if (!data_.floating->soundFx.empty()) {
         const FloatingZone::SoundFx& s = data_.floating->soundFx[0];
@@ -138,10 +146,15 @@ void MotionBody::createShapes() {
         f32 density = 0.0f;
         const bool volumetric =
             s.type == Shape::Sphere || s.type == Shape::Box || s.type == Shape::Capsule || s.type == Shape::Hull;
+
         if (volumetric && !w.isStatic()) density = w.density();
         switch (s.type) {
-            case Shape::Sphere: shape = std::make_unique<mot::ShapeSphere>(s.radius); break;      // 0x735850
-            case Shape::Box: shape = std::make_unique<mot::ShapeBox>(s.halfExtents); break;       // 0x736270
+            case Shape::Sphere:
+                shape = std::make_unique<mot::ShapeSphere>(s.radius);
+                break;      // 0x735850
+            case Shape::Box:
+                shape = std::make_unique<mot::ShapeBox>(s.halfExtents);
+                break;       // 0x736270
             case Shape::Capsule:                                                                   // 0x735E90
                 shape = std::make_unique<mot::ShapeCapsule>(s.halfLength, s.radius);
                 break;
@@ -152,6 +165,7 @@ void MotionBody::createShapes() {
                 m->scale = owner_.objectScale();
                 setTriangleMaterials(*m, *geometry);
                 shape = std::move(m);
+
                 break;
             }
             case Shape::Hull: {  // 0x7A7360 -> 0x7366E0 -> 0x881980 (quickhull within 0.03, 0x3CF5C28F)
@@ -161,19 +175,24 @@ void MotionBody::createShapes() {
                 std::vector<core::Vec3> points;
                 for (const core::Vec3& p : mesh->points()) points.push_back({p.x * sc.x, p.y * sc.y, p.z * sc.z});
                 shape = mot::ShapeConvex::build(points.data(), u32(points.size()), 0.03f);
+
                 // [I] On a quickhull failure 0x881980 adds no library shape and 0x7366E0 goes on
                 // with the null entry; the shape is skipped here (no .mtn hull of the data fails,
                 // docs/deviations.md T49)
                 if (!shape) continue;
+
                 break;
             }
-            default: continue;
+            default:
+                continue;
         }
+
         const u32 entry = w.library().addShape(std::move(shape), local);
         if (density != 0.0f)
             if (mot::RigidBody* r = w.rigid()) r->setShapeDensity(entry, density * 1000.0f);
         w.shapes().push_back(std::make_unique<PhysicsShape>(w, entry, &s));
         PhysicsShape& ps = *w.shapes().back();
+
         // 0x7A7020: the group with its table rules (0x7A85A0), then the rules as loaded (0x7A8660:
         // the table's with m_flags 0x8, 0x7A82A0), the local group and rules, the query flags (the
         // table's with m_flags 0x10), the material (0x7A8750, [I] the .gml's: the library's
@@ -184,6 +203,7 @@ void MotionBody::createShapes() {
         ps.setLocalGroup(s.localGroup);
         ps.setLocalRules(s.localRules);
         ps.setQueryFlags(queryFlags(s));
+
         // 0x7A8750: the .gml's material of its game-material id (null, the default record's
         // handle, for an id the list lacks or without a list)
         if (auto gml = owner_.gameMaterials())
@@ -218,6 +238,7 @@ void MotionBody::setTriangleMaterials(mot::ShapeMesh& mesh, const MeshGeometry& 
             pick[t] = u32(k);
         }
     }
+
     mesh.triangleMaterials = std::move(table);
     const mot::MeshData& data = *mesh.data;
     mesh.triangleMaterial.resize(data.triangles().size());
@@ -245,6 +266,7 @@ void MotionBody::applyProperties() {
         if (!w.isStatic() && data_.density != w.density() && 0.0f < data_.density && w.volume() != 0.0f)
             w.setDensity(data_.density);
     }
+
     w.setFlag4(f & 0x2);                 // 0x742F60 (vt+0xE4)
     w.setContactReports(f & 0x80);       // 0x742F10 (vt+0xEC)
     w.setEffectorOnContact(f & 0x100);   // 0x79B9B0
@@ -254,22 +276,27 @@ void MotionBody::applyProperties() {
         w.setSleepingLinearVelocity(data_.sleepingLinearVelocity);    // 0x743260
         w.setSleepingAngularVelocity(data_.sleepingAngularVelocity);  // 0x7431E0
         w.setSleepingStillDuration(data_.sleepingStillDuration);      // 0x7432E0
+
         // 0x743160, 0x742C20, 0x743090, 0x742BA0: each sensibility when not negative
         if (0.0f <= data_.shootSensibility) w.shootSensibility = data_.shootSensibility;
         if (0.0f <= data_.floatingZonesSensibility) w.floatingSensibility = data_.floatingZonesSensibility;
         if (0.0f <= data_.repulsiveZonesSensibility) w.repulsiveSensibility = data_.repulsiveZonesSensibility;
         if (0.0f <= data_.doorZonesSensibility) w.doorSensibility = data_.doorZonesSensibility;
+
         // 0x742970: the centre of mass, given (flag 0x4) or computed
         if (f & 0x4)
             w.setLocalCenterOfMass(data_.localCenterOfMass);
         else
             w.setAutomaticCenterOfMass();
+
         // 0x742D10: type 1 or 2: keyframed for type 2
         if (data_.type == Body::Dynamic || data_.type == Body::Keyframed) w.setKeyframed(data_.type == Body::Keyframed);
         w.setGravityDisabled(f & 0x20);  // 0x742CA0
     }
+
     w.setEnabled(!disabled);  // 0x742B50 (the flag 0x40)
     if (!w.isStatic()) w.setCanSleep(!(f & 0x8));  // 0x742890
+
     // 0x743360: the object's matrix without its scale (0xB652B0)
     w.setMatrix(owner_.objectRotationMatrix());
     w.setIgnoreOverlapOnUnkeyframe(f & 0x800);  // 0x743110
@@ -288,6 +315,7 @@ core::Mat4 MotionBody::target() const {
         else
             t = mth::mulAffine(skeleton->bone(data_.boneChannel), owner_.objectMatrix());  // 0x637A70
     }
+
     mth::orthonormalize(t);  // 0xB6B760
     return t;
 }
@@ -313,6 +341,7 @@ core::Mat4 MotionBody::parentFrame() const {
     // root
     if (data_.parentBodyIndex == -1) return owner_.objectMatrix();
     const MotionBody* p = parentBody();
+
     return p && p->wrapper_ ? p->wrapper_->physicsMatrix() : core::Mat4::identity();
 }
 
@@ -324,6 +353,7 @@ core::Mat4 MotionBody::animLocal() const {
     const core::Mat4 b = skeleton->bone(data_.boneChannel);
     if (data_.parentBodyIndex == -1) return b;
     const MotionBody* p = parentBody();
+
     return mth::mulRigidInverse(b, skeleton->bone(p ? p->data_.boneChannel : 0));
 }
 
@@ -335,6 +365,7 @@ void MotionBody::prePhysics(f32 dt) {
             if (data_.linkedEntityType == 1) break;
             const core::Mat4 t = target();
             const core::Mat4 c = wrapper_->physicsMatrix();
+
             // Every row's x, y, z within 1e−4 (0xD0E1D0's lane 2): left where it is
             const f32 near = std::bit_cast<f32>(0x38D1B717u);
             bool at = true;
@@ -342,6 +373,7 @@ void MotionBody::prePhysics(f32 dt) {
                 for (int i = 0; i < 3; i++)
                     if (!(std::fabs(c.m[4 * r + i] - t.m[4 * r + i]) <= near)) at = false;
             if (!at) wrapper_->teleport(t);  // 0x729C50
+
             break;
         }
         case 1: {
@@ -354,6 +386,7 @@ void MotionBody::prePhysics(f32 dt) {
             } else {
                 t = target();
             }
+
             // 0x7267B0(T, dt, 100 (0xC6B154), 1000 × π (0xD25100 × 0xCA2E80, MULSS))
             wrapper_->driveTo(t, dt, 100.0f, 1000.0f * 3.1415927f);
             break;
@@ -362,8 +395,11 @@ void MotionBody::prePhysics(f32 dt) {
             // The inverse of the animation's local matrix (inlined; mth::rigidInverse)
             wrapper_->driveParentMotor(mth::rigidInverse(animLocal()));  // 0x7264D0
             break;
-        case 3: wrapper_->teleport(target()); break;
-        default: break;
+        case 3:
+            wrapper_->teleport(target());
+            break;
+        default:
+            break;
     }
 }
 
@@ -378,6 +414,7 @@ void MotionBody::bindInBetween() {
     const int own = s.find(data_.boneChannel);
     const MotionBody* p = parentBody();
     const int stop = s.find(p ? p->data_.boneChannel : 0);
+
     if (own < 0) return;
     for (int k = s.parents()[size_t(own)]; k != stop && k >= 0; k = s.parents()[size_t(k)])
         skeleton->localSet(s.bones()[size_t(k)].hash, s.bones()[size_t(k)].local);
@@ -385,6 +422,7 @@ void MotionBody::bindInBetween() {
 
 void MotionBody::writeBack() {
     bindInBetween();
+
     // 0x741D70: a body with a wrapper whose library body is enabled
     if (!wrapper_ || !wrapper_->library().enabled()) return;
     const u32 mode = wrapper_->moveMode();
@@ -392,15 +430,15 @@ void MotionBody::writeBack() {
     if (mode == 1 && evolutionType != 0) return;
     if (mode == 0 && wrapper_->asleep() && data_.linkedEntityType == 0) return;
     const core::Mat4 w = wrapper_->physicsMatrix();  // 0x73F400
+
     // 0x740540
     if (data_.linkedEntityType == 0) {
         obj::GameObject* o = owner_.owner();
         if (!o) return;
+
         // 0x740540 calls the rotation setter, not the full matrix setter.
         // 0x62FA40 -> 0x4B5EF0 keeps the authored scale (the USB is 0.01).
-        const core::Vec3 axes[3] = {{w.m[0], w.m[1], w.m[2]},
-                                     {w.m[4], w.m[5], w.m[6]},
-                                     {w.m[8], w.m[9], w.m[10]}};
+        const core::Vec3 axes[3] = {{w.m[0], w.m[1], w.m[2]}, {w.m[4], w.m[5], w.m[6]}, {w.m[8], w.m[9], w.m[10]}};
         o->zd_RotationSet(axes);
         const core::Vec3 t{w.m[12], w.m[13], w.m[14]};
         o->zd_PosSet(&t);  // 0x62FBE0(W.T, 1, 1)
@@ -411,11 +449,15 @@ void MotionBody::writeBack() {
         const int bone = s.find(data_.boneChannel);
         if (bone < 0) return;
         const int father = s.parents()[size_t(bone)];
+
         // The father's world matrix (0x637A70: its matrix in the object through the object's), or
         // the object's for the skeleton's root
-        const core::Mat4 p = father < 0 ? owner_.objectMatrix()
-                                        : mth::mulAffine(skeleton->bone(s.bones()[size_t(father)].hash), owner_.objectMatrix());
+        const core::Mat4 p =
+            father < 0 ? owner_.objectMatrix()
+                       : mth::mulAffine(skeleton->bone(s.bones()[size_t(father)].hash), owner_.objectMatrix());
+
         skeleton->localSet(data_.boneChannel, mth::mulRigidInverse(w, p));  // 0x73C930
+
         // [I] A level object's skinned visual follows its skeleton once posed (wor::Objects::
         // renderUpdate, docs/deviations.md T22 (1)): its bodies pose it as the gamecode's natives do
         skeleton->zd_PosedSet();
@@ -460,6 +502,7 @@ void MotionBody::updateEvolution(f32 dt) {
             next = evolutionGoal;
             endEvolution();
         }
+
         setMotorStrength(next);
     }
 }

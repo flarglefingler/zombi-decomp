@@ -58,12 +58,14 @@ void PlayableActor::hitIndicatorsUpdate(f32 dt) {
         const HitIndicator& mark = hitIndicators_[hitIndicatorCopies_.size() - 1];
         const core::Vec3 at = object->zd_PosGet();
         core::Vec3 flat{mark.where.x - at.x, mark.where.y - at.y, 0.0f};
+
         if (ai.MTH_VecNullEpsilon(&flat) == 0) {
             const f32 inverse = 1.0f / std::sqrt(flat.x * flat.x + flat.y * flat.y + flat.z * flat.z);
             flat = {inverse * flat.x, inverse * flat.y, inverse * flat.z};
         } else {
             flat = object->zd_SightGet();  // vt+0x2C
         }
+
         core::Vec3 local;
         ai.OBJ_VecGlobalToLocal(object, &flat, &local);
         const f32 scale = cam ? cam->zoom * cam->focaleCurrent * kScreenScale : 0.0f;  // +0x34 · +0x28 · 0.025
@@ -79,7 +81,9 @@ void PlayableActor::hitIndicatorsUpdate(f32 dt) {
         const core::Vec3 upOffset{up.x * local.y, up.y * local.y, up.z * local.y};
         const core::Vec3 placed{right.x * local.x + base.x + upOffset.x, right.y * local.x + base.y + upOffset.y,
                                 right.z * local.x + base.z + upOffset.z};
+
         copy->zd_PosSet(&placed);  // vt+0x1C
+
         // Its sight against the view's, its up along the offset on the view (vt+0x30)
         const core::Vec3 facing{sight.x * -1.0f, sight.y * -1.0f, sight.z * -1.0f};
         const core::Vec3 along{placed.x - base.x, placed.y - base.y, placed.z - base.z};

@@ -18,8 +18,10 @@ namespace {
 // The puppet's actions (+0x47C): begin, right, left, end; the expert's
 constexpr i32 kBegin = 9, kRight = 0xA, kLeft = 0xB, kEnd = 0xC;
 constexpr i32 kBeginExpert = 0xE, kRightExpert = 0xF, kLeftExpert = 0x10, kEndExpert = 0x11;
+
 // The arms' 76, the begin from the aim (0x100E64C0 plays it after 48 AimToNeutre)
 constexpr i32 kArmsBeginFromAim = 0x4C;
+
 // The begin's time at which the fired shells are thrown out (0x10320594)
 constexpr f32 kEjectTime = 0.58f;
 }  // namespace
@@ -46,7 +48,8 @@ void Weapon_Entity::specialReloadEnter() {
     puppetAction_ = reloadExpert() ? kBeginExpert : kBegin;
     reloadCount_ = clipCapacity_ - ammunition();
     const auto* pa = owner_ ? dynamic_cast<const PlayableActor*>(owner_->zd_PlayableGet()) : nullptr;
-    if (pa && pa->player() && pa->weaponInUse() == this && pa->inventory() && pa->inventory()->ammunitionCount(0x66) == 1)
+    if (pa && pa->player() && pa->weaponInUse() == this && pa->inventory() &&
+        pa->inventory()->ammunitionCount(0x66) == 1)
         reloadCount_ = 1;
     Weapon_Puppet* p = cartridgePuppet();
     if (!p) return;
@@ -90,11 +93,13 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
     const auto inLeft = [&] { return puppetAction_ == kLeft || puppetAction_ == kLeftExpert; };
     Weapon_Puppet* p = cartridgePuppet();
     bool checkEnd = true;  // 0x1005683A, else straight to 0x1005685F
+
     if (inBegin() && !puppetActionPlayed(puppetAction_)) {
         if (0.0f <= reloadEjectTimer_ && kEjectTime <= reloadEjectTimer_) {
             if (p) p->cartridgesEject(reloadBothBarrels_ == 1);
             reloadEjectTimer_ = -1.0f;
         }
+
         reloadEjectTimer_ = reloadEjectTimer_ + dt;
     } else if (inBegin() && puppetActionPlayed(puppetAction_)) {
         const i32 a = expert ? kRightExpert : kRight;
@@ -111,6 +116,7 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
             checkEnd = false;
         }
     }
+
     const bool end = (checkEnd && reloadBothBarrels_ == 1 && inLeft() && puppetActionPlayed(puppetAction_)) ||
                      (reloadBothBarrels_ == 0 && inRight() && puppetActionPlayed(puppetAction_));
     if (end) {
@@ -119,8 +125,10 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
         if (p) p->cartridgesShownSet(false);
         specialReloadPlay(expert ? kEndExpert : kEnd, 0x4B, 0x4F, 0x58, 0x5C);
         reloadFromAim_ = false;
+
         return;
     }
+
     if (reloadTransferNow_ && !reloadBarrelRoundIn_) {
         reloadRoundInsert();
         PadRumble::queue(rumbleReload_);  // 0x10056570 -> 0x102BE6B0, once per shell
@@ -128,8 +136,10 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
         zd_SoundInstanceList l{{0}, 0};  // 0x1000D3F0(0, 0)
         soundPlay(2, l, 0);
         hudStateUpdate();
+
         return;
     }
+
     if ((puppetAction_ == kEnd || puppetAction_ == kEndExpert) && puppetActionPlayed(puppetAction_)) machine_.post(9);
 }
 

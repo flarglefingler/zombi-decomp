@@ -28,6 +28,7 @@ private:
         bool explosive = false;
         bool validated = false;
     };
+
     enum class State { Idle = 1, Snipe, GotoStrafe, Strafe, GotoSnipe };
     enum Action : i32 { Idle, Snipe, GotoStrafe, GotoSnipe, Strafe };
 
@@ -59,6 +60,7 @@ private:
         u32 key;
         f32 delay;
     };
+
     std::vector<InterestPoint> points_;
     std::vector<LoopPoint> loopPoints_;
     size_t loopIndex_ = 0;
@@ -86,11 +88,13 @@ private:
         f32 angle = 0;
         void follow(f32 target, f32 step);
     };
+
     struct AimJoint {
         AimCurve yaw;
         AimCurve pitch;
         f32 speed = 0;
     };
+
     std::array<AimJoint, 3> spineAim_{};
     AimJoint shoulderAim_{};
     AimCurve headAim_{};

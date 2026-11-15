@@ -18,7 +18,9 @@ constexpr u32 kComponent = 21;
 
 class Modifier final : public obj::Modifier {
 public:
-    Modifier(Dyn dyn, u32 fileKey, u32 objectKey) : obj::Modifier(kComponent, fileKey, objectKey), dyn(std::move(dyn)) {}
+    Modifier(Dyn dyn, u32 fileKey, u32 objectKey)
+        : obj::Modifier(kComponent, fileKey, objectKey), dyn(std::move(dyn)) {}
+
     // Loads the .dyn. Throws core::LoadError.
     static std::unique_ptr<Modifier> load(const big::Library& library, u32 dynKey, u32 objectKey);
 

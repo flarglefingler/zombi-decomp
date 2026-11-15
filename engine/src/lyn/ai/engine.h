@@ -5,7 +5,7 @@
 namespace wor {
 class Objects;
 class WorldCallbacks;
-}
+}  // namespace wor
 
 // The engine's ai::EngineInterface (the exe's ai::Engine, abi/ai_engine_interface.h): the AI
 // function table (ai/function_table.h), the AI modifiers' instances and callbacks, and the

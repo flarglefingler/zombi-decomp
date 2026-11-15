@@ -33,8 +33,10 @@ public:
     // 0xAC3610: the name's entry; made when there's none and `create` (else null). [I] Entries
     // are found by the name itself where FIRe compares the name's hash (0xAB7530).
     Entry* entry(const std::string& name, bool create);
+
     // 0xC3A150 -> 0xAC3470: `object` registered under `name`
     void registerObject(const std::string& name, DisplayObject& object);
+
     // The object is gone (its destructor): out of its entry. [I] FIRe's unlink on destruction
     // isn't traced (the object's +0xA0 back link, 0xAD4E00).
     void forget(DisplayObject& object);

@@ -46,14 +46,14 @@ void addLimitRow(JointRowContext& c, const JointBodies& j, V4 axis, V4 angle, V4
 
 // 0x955D40: a hinge's motor about `axis`: the target velocity `target` itself in mode 2, else
 // clamp((target − angle)/h, ±maxVelocity); the bias −v, its bound maxForce·h; type 14 or 15
-void addMotorRow(JointRowContext& c, const JointBodies& j, u32 mode, V4 axis, V4 target, V4 angle,
-                 V4 maxVelocity, V4 maxForce);
+void addMotorRow(JointRowContext& c, const JointBodies& j, u32 mode, V4 axis, V4 target, V4 angle, V4 maxVelocity,
+                 V4 maxForce);
 
 // 0x9557D0: a spherical joint's orientation motor: the rotation from `rel` to `target` as a
 // quaternion, asin of its vector part × −0.8/h (its length at most maxVelocity) turned by A's
 // rotation, the bias; its bound maxForce·h; Ja = I (B's −I); type 12 or 13, which the solver runs
 // through the anchor's routines, whose linear part is I too (docs/known-bugs.md #75)
-void addOrientationMotor(JointRowContext& c, const JointBodies& j, V4 maxVelocity, V4 maxForce,
-                         const Matrix3& target, const Matrix3& rel, const M34& rotationA);
+void addOrientationMotor(JointRowContext& c, const JointBodies& j, V4 maxVelocity, V4 maxForce, const Matrix3& target,
+                         const Matrix3& rel, const M34& rotationA);
 
 }  // namespace mot

@@ -33,6 +33,7 @@ void APPAim::levelsUpdate() {
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* gp = pm ? pm->player(0) : nullptr;  // 0x102DBCF0(0)
     const i32 level = gp ? gp->drcLevel : 0;               // 0x1019A070
+
     analysePickUps_ = 2 < level;
     analyseZombies_ = 2 < level;
     analyseMessages_ = 3 < level;
@@ -56,9 +57,20 @@ void APPAim::levelsUpdate() {
 bool APPAim::containerType(i32 type) {
     // 0x101DA4B0
     switch (type) {
-        case 5: case 6: case 7: case 8: case 9: case 0x1B: case 0x1C: case 0x1D: case 0x21: case 0x39: case 0x55:
+        case 5:
+        case 6:
+        case 7:
+        case 8:
+        case 9:
+        case 0x1B:
+        case 0x1C:
+        case 0x1D:
+        case 0x21:
+        case 0x39:
+        case 0x55:
             return true;
-        default: return false;
+        default:
+            return false;
     }
 }
 
@@ -66,20 +78,59 @@ bool APPAim::itemType(i32 type) {
     // 0x101DA530
     if (type == 0xF || (0x22 <= type && type <= 0x34)) return true;
     switch (type) {
-        case 2: case 3: case 4: case 10: case 0x11: case 0x13: case 0x15: case 0x17: case 0x19: case 0x1F:
-        case 0x20: case 0x38: case 0x3A: case 0x3B: case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40:
-        case 0x41: case 0x42: case 0x43: case 0x44: case 0x45: case 0x46: case 0x47: case 0x48: case 0x4A:
-        case 0x4F: case 0x51: case 0x54: case 0x57:
+        case 2:
+        case 3:
+        case 4:
+        case 10:
+        case 0x11:
+        case 0x13:
+        case 0x15:
+        case 0x17:
+        case 0x19:
+        case 0x1F:
+        case 0x20:
+        case 0x38:
+        case 0x3A:
+        case 0x3B:
+        case 0x3C:
+        case 0x3D:
+        case 0x3E:
+        case 0x3F:
+        case 0x40:
+        case 0x41:
+        case 0x42:
+        case 0x43:
+        case 0x44:
+        case 0x45:
+        case 0x46:
+        case 0x47:
+        case 0x48:
+        case 0x4A:
+        case 0x4F:
+        case 0x51:
+        case 0x54:
+        case 0x57:
             return true;
-        default: return false;
+        default:
+            return false;
     }
 }
 
 bool APPAim::blockerType(i32 type) {
     // 0x101DA430
     switch (type) {
-        case 0xE: case 0x10: case 0x12: case 0x14: case 0x16: case 0x18: case 0x1A:
-        case 0x35: case 0x36: case 0x37: case 0x52: case 0x53:
+        case 0xE:
+        case 0x10:
+        case 0x12:
+        case 0x14:
+        case 0x16:
+        case 0x18:
+        case 0x1A:
+        case 0x35:
+        case 0x36:
+        case 0x37:
+        case 0x52:
+        case 0x53:
             return true;
         default:
             return false;
@@ -95,8 +146,10 @@ bool APPAim::doorHackingDevice(const ScannerPickable* p) const {
 f32 APPAim::scanDuration(const ScannerPickable* p) const {
     // 0x101DAFF0: an m_ScanDuration of 0 or more gives 1 (fld1), not the duration (docs/known-bugs.md
     // #117)
-    if (doorHackingDevice_ && ((p && (p->type() == 0x12 || p->type() == 0x16)) || deviceScan_)) return doorHackingDuration_;
+    if (doorHackingDevice_ && ((p && (p->type() == 0x12 || p->type() == 0x16)) || deviceScan_))
+        return doorHackingDuration_;
     if (p && 0.0f <= p->scanDuration()) return 1.0f;
+
     return scanDurationDefault_;
 }
 
@@ -106,13 +159,23 @@ bool APPAim::analysable(i32 type) {
     if (!scannerEnabled_) return false;
     if (blockerType(type)) return analyseBlockers_;
     switch (type) {
-        case ScannerPickable::kZombie: return analyseZombies_;
-        case ScannerPickable::kLoot: case 0x4D: case 0x4E: return detectMessages_;  // (+0x192)
-        case ScannerPickable::kCctvHub: case ScannerPickable::kCctvHubAnalysed: return analyseCctv_;
-        case 0x4B: return analyseMessages_;
-        case ScannerPickable::kMiniMapObjective: return true;
-        case 0x57: return false;
-        default: return analysePickUps_;
+        case ScannerPickable::kZombie:
+            return analyseZombies_;
+        case ScannerPickable::kLoot:
+        case 0x4D:
+        case 0x4E:
+            return detectMessages_;  // (+0x192)
+        case ScannerPickable::kCctvHub:
+        case ScannerPickable::kCctvHubAnalysed:
+            return analyseCctv_;
+        case 0x4B:
+            return analyseMessages_;
+        case ScannerPickable::kMiniMapObjective:
+            return true;
+        case 0x57:
+            return false;
+        default:
+            return analysePickUps_;
     }
 }
 
@@ -124,6 +187,7 @@ bool APPAim::scanOver(const ScannerPickable* p) {
     levelsUpdate();
     if (doorHackingDevice_ && (t == 0x12 || t == 0x16)) return false;
     if (p->analysed()) return true;
+
     return !analysable(t);
 }
 
@@ -135,6 +199,7 @@ void APPAim::focusSet(const Target& t) {
         t.pickable->focusedSet(true);
         if (scanOver(t.pickable)) focusOver_ = true;
     }
+
     focus_ = t;
 }
 
@@ -159,32 +224,40 @@ void APPAim::scannerActiveSet(bool on) {
             soundListStop(ambient_);
             ambientPlaying_ = false;
         }
+
         if (scanPlaying_) {
             soundListStop(scanLoop_);
             scanPlaying_ = false;
         }
+
         if (scannerShown_) scannerLook(false);  // 0x101D88C0
         return;
     }
+
     // On: the main puppet out of viewport 0 (0x101D8090, the time on not counted yet)
     sightViews();
+
     // The ambient (item 1 into +0x528) and the look (0x101D8640), once (+0x55C's 8)
     if (!ambientPlaying_) {
         sounds_.play(ambient_, 1, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);  // 0x10039F00
         scannerLook(true);
         ambientPlaying_ = true;
     }
+
     if (focus_.pickable) focusClear();  // 0x101DB310(0)
     bestDistance_ = 1e6f;
     bestScreen_ = 99.9f;  // (0x42C7CCCD)
     previousFocus_.clear();
     scanning_.clear();
+
     // The DRC manager's elements (0x102AF880 with this one)
     if (manager_) {
         manager_->elementsShow(this);
         manager_->applicationInputClear();  // 0x102AC460: the pending pull and key requests cleared
     }
+
     scannerShown_ = true;  // +0x3B9 (never cleared: every later close hides the look again)
+
     // (+0x3C0 cleared) 0x101D83E0(0, 1): the HUD's blue light button hidden
     scannerLightPage(0, true);
     lootState_ = 0;
@@ -197,6 +270,7 @@ void APPAim::scannerLook(bool on) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (zd_MDF* m = ai.WOR_MDFGetByID(0x28, 0xCB)) ai.MDF_ControlApplySet(m, on ? 0 : 1);
     if (zd_MDF* m = ai.WOR_MDFGetByID(0x28, 0xCC)) ai.MDF_ControlApplySet(m, on ? 1 : 0);
+
     // The blue light (m_BlueLight_Object, ScannerBlueLight.obj: a blue spot and omni) rendered and placed
     // (0x101D8520), or hidden and its matrix the identity (DAT_1035C090); its flares on the pad
     // (VFX_BlueLight_Third(_Flare).obj, resolved by their keys when not held, ai::EngineInterface vt+0x18)
@@ -210,8 +284,10 @@ void APPAim::scannerLook(bool on) {
             light->zd_MatrixSetM44(&identity);  // (vt+0x40)
         }
     }
+
     for (u32 key : {kBlueFlare, kBlueFlare2})
         if (zd_OBJ* f = blueFlare(key)) ai.OBJ_ControlRenderSet(f, on ? 1 : 0);
+
     // (+0x320 cleared)
     PlayableActor* actor = player_ ? player_->actor : nullptr;
     if (on) {
@@ -221,6 +297,7 @@ void APPAim::scannerLook(bool on) {
     } else if (actor) {
         actor->flashLightSetOn(torchWasOn_, false);  // 0x100E2470(+0x3C1, 0, 0)
     }
+
     if (manager_) manager_->eventSet(on ? 0x400000u : 0x800000u);
 }
 
@@ -254,9 +331,11 @@ void APPAim::scannerOpening() {
     sightViews();  // 0x101D8090
     scanning_.clear();
     if (focus_.pickable) focusClear();  // 0x101DB310(0)
+
     // (The GamePad's touch zone 0x10196AF0: [I] not mirrored)
     openingZoom_ = scannerFocal_;  // +0x2B8 = m_ScannerFocal (+0xEC)
     viewOpen();  // the common part
+
     // The object's CAM_BaseCamera (0x1001AE70) in the game player's camera slot 1 with that zoom, and
     // the views laid out (0x102DF440)
     camera_ = instanceOf<CAM_BaseCamera>(object);
@@ -264,7 +343,9 @@ void APPAim::scannerOpening() {
         player_->cameraSet(1, camera_);
         if (player_->cameras[1]) player_->cameras[1]->zoom = openingZoom_;
     }
+
     if (ViewportManager* views = ViewportManager::instance()) views->layout();
+
     // After vt+0x98 in the original: the candidates emptied; the zombies alive (the enemy manager's
     // m_type 9, 0x10291E90), dead (0x10291550) and cadavers (0x10291480) that carry the virucide (their
     // body puppet's actor, 0x100974D0) lit green: their body's Shape_Manager (0x100717C0) channels
@@ -282,6 +363,7 @@ void APPAim::scannerOpening() {
             Entity* z = zombies[i];
             Puppet* body = z->puppet() ? z->puppet()->puppetOfKind(0) : nullptr;  // +0xBC vt+0x94(0)
             Shape_Manager* shapes = body && body->object ? instanceOf<Shape_Manager>(body->object) : nullptr;
+
             if (!shapes) continue;
             const BunnyActor* carrier = dynamic_cast<const BunnyActor*>(body->entity());  // the body's +0xBC
             if (carrier && carrier->virucide()) {
@@ -292,6 +374,7 @@ void APPAim::scannerOpening() {
             }
         }
     }
+
     if (const GameManager* gm = GameManager::instance())
         for (zd_OBJRef* r : gm->scannables())
             if (zd_OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(r))
@@ -301,8 +384,10 @@ void APPAim::scannerOpening() {
 void APPAim::scannerClosing() {
     // 0x101D74B0's end: the DRC manager's 0x800000 once the scanner was shown (+0x3B9; +0x3B8 its copy)
     if (scannerShown_ && manager_) manager_->eventSet(0x800000u);
+
     // Its mode-3 part
     display(false, 1, nullptr, 1);  // 0x101D9960(0, 1, 0, −1, 1)
+
     // (the HUD part's +0x14 element hidden: [I] its element isn't made here)
     // The zombies alive (m_type 9, 0x10291E90; not the dead nor the cadavers, which keep their green)
     // with their body's Shape_Manager: channels 0x20, 0x1F (Scanner) and 0x21 off
@@ -310,6 +395,7 @@ void APPAim::scannerClosing() {
         std::vector<Entity*> zombies;
         em->entitiesOfType(9, zombies);
         const size_t aliveCount = zombies.size();
+
         // Deviation 12: clear the same corpse channels opening enabled. Visible retail parity
         // remains open (#216); this switch restores the DLL's live-list-only close exactly.
         const char* pcCorpses = std::getenv("ZD_PC_SCANNER_CORPSES");
@@ -325,6 +411,7 @@ void APPAim::scannerClosing() {
                 const i32 list = i < aliveCount ? 0 : i < deadEnd ? 1 : 2;
                 const bool lit = shapes->zd_ChannelOn(0x20) || shapes->zd_ChannelOn(0x21);
                 const bool cleared = list == 0 || !dllCloseOnly;  // the DLL's loop is the live list (0x101D74B0)
+
                 if (lit) zd_ScannerLog(cleared ? 9 : 10, z->object, list);
                 if (!cleared) continue;
                 shapes->channelSet(0x20, false, 0x7F);
@@ -333,6 +420,7 @@ void APPAim::scannerClosing() {
             }
         }
     }
+
     const GameManager* gm = GameManager::instance();
     if (gm)
         for (zd_OBJRef* r : gm->scannables())
@@ -340,6 +428,7 @@ void APPAim::scannerClosing() {
                 if (PickableObject* p = instanceOf<PickableObject>(o)) p->display(p->shown34(), p->shown33(), false);
     scanning_.clear();
     if (focus_.pickable) focusClear();
+
     // The scanned pickables that aren't persistent retired (+0xC3)
     if (gm)
         for (zd_OBJRef* r : gm->scannables())

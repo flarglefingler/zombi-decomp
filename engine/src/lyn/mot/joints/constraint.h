@@ -23,6 +23,7 @@ struct Constraint {
     Constraint& operator=(const Constraint&) = delete;
 
     virtual Type type() const = 0;
+
     // 0x909E40 by type (0x936030, 0x9358C0, 0x9363C0): the rows into the solve
     virtual void setupRows(JointRowContext& c) = 0;
 
@@ -43,6 +44,7 @@ protected:
 // 0x903250(2) / 0x903310(2): the joint into / out of its bodies' joint lists
 void linkConstraint(Constraint& c);
 void unlinkConstraint(Constraint& c);
+
 // The test 0x8E4420, 0x890D00 and 0x890DA0 make before a joint joins the islands: both bodies
 // enabled, and A not keyframed or B moving and not keyframed
 bool joinsIslands(const Constraint& c);

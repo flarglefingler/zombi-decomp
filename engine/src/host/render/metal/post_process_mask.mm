@@ -17,6 +17,7 @@ void Renderer::Impl::setupPostProcessMask(GpuMaterial& gm, const k3d::MaterialLa
     m->texture = white;
     if (!l.slotParams.empty() && l.slotParams[0].enabled && !l.textureSlots.empty() && l.textureSlots[0])
         if (id<MTLTexture> t = texture(l.textureSlots[0], assets)) m->texture = t;
+
     // The layer is in the list only while it is active and enabled (postProcessMaskLayers, visual_items.mm), so the
     // draw is set up with both (0x4F3C20's +0x17C = 1 case reads them)
     m->classData = l.postProcessMask;
@@ -50,6 +51,7 @@ void Renderer::Impl::setupPostProcessMask(GpuMaterial& gm, const k3d::MaterialLa
 bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniforms& fu, const Frustum& frustum,
                                            const ViewSettings& vs, u32 w, u32 h) {
     if (!(vs.effects & 0x8210)) return false;
+
     std::vector<const DrawItem*> items;
     for (const std::vector<DrawItem>* list : {&postProcessMaskItems, &itemPostProcessMask})
         for (const DrawItem& d : *list)
@@ -57,7 +59,8 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
     if (items.empty()) return false;
 
     for (const DrawItem* d : items)
-        postProcessMaskBits = k3d::MaterialLayer::maskViewBits(d->material->postProcessMask->classData, postProcessMaskBits, true);
+        postProcessMaskBits =
+            k3d::MaterialLayer::maskViewBits(d->material->postProcessMask->classData, postProcessMaskBits, true);
     const u32 bits = postProcessMaskBits;  // (| post+0x3D0, which the chain clears after each run)
 
     u32 use = 0, left = 0;
@@ -68,6 +71,7 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
             left = 0x200;
         }
     }
+
     if (vs.effects & 0x10) {
         if (vs.remapMaskDefault >= 0.01f || (bits & 1)) {
             if (bits & 3) use |= 0x10;
@@ -75,6 +79,7 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
             left |= 0x10;
         }
     }
+
     if ((vs.effects & 0x8000) && !(vs.fullscreenFlags & 2)) {
         if (vs.fullscreenMaskDefault < 0.01f && !(bits & 0x10)) {
             left |= 0x8000;
@@ -82,11 +87,13 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
             use |= 0x8000;
         }
     }
+
     if (std::getenv("ZD_LOG_VIEW"))
-        LOG_INFO("post-process mask: %zu items, view bits %02X, defaults remap %.2f box blur %.2f fullscreen %.2f (flags %u), "
-                 "effects read it %04X, left out %04X",
-                 items.size(), bits, vs.remapMaskDefault, vs.boxBlurMaskDefault, vs.fullscreenMaskDefault, vs.fullscreenFlags,
-                 use, left);
+        LOG_INFO(
+            "post-process mask: %zu items, view bits %02X, defaults remap %.2f box blur %.2f fullscreen %.2f (flags %u), "
+            "effects read it %04X, left out %04X",
+            items.size(), bits, vs.remapMaskDefault, vs.boxBlurMaskDefault, vs.fullscreenMaskDefault,
+            vs.fullscreenFlags, use, left);
     if (use == 0) return false;
 
     const u32 mw = u32(depthRT.width), mh = u32(depthRT.height);
@@ -101,11 +108,12 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
         if (255.0f - x < 0.0f) x = 255.0f;
         return f64(std::nearbyint(x)) / 255.0;
     };
+
     MTLRenderPassDescriptor* rp = [MTLRenderPassDescriptor renderPassDescriptor];
     rp.colorAttachments[0].texture = postProcessMaskRT;
     rp.colorAttachments[0].loadAction = MTLLoadActionClear;
-    rp.colorAttachments[0].clearColor =
-        MTLClearColorMake(channel(vs.remapMaskDefault), channel(vs.boxBlurMaskDefault), channel(vs.fullscreenMaskDefault), 0);
+    rp.colorAttachments[0].clearColor = MTLClearColorMake(channel(vs.remapMaskDefault), channel(vs.boxBlurMaskDefault),
+                                                          channel(vs.fullscreenMaskDefault), 0);
     rp.colorAttachments[0].storeAction = MTLStoreActionStore;
     rp.depthAttachment.texture = depthRT;
     rp.depthAttachment.loadAction = MTLLoadActionLoad;
@@ -115,28 +123,33 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
     [enc setDepthStencilState:depthDecal];  // LESSEQUAL, no writes (depth state 1)
     [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
     [enc setFragmentSamplerState:sampler atIndex:0];
+
     for (const DrawItem* d : items) {
         const PostProcessMaskMaterial& m = *d->material->postProcessMask;
         PostProcessMaskUniforms u{};
         std::copy(std::begin(d->uniforms.model), std::end(d->uniforms.model), u.model);
         worldViewProj(d->uniforms.model, u.modelViewProj);
         std::copy(std::begin(m.draw.params), std::end(m.draw.params), u.params);
-        [enc setRenderPipelineState:postProcessMaskDraw[d->palette ? 1 : 0][m.draw.destColorBlend ? 16 : m.draw.writeBits]];
+        [enc setRenderPipelineState:postProcessMaskDraw[d->palette ? 1 : 0]
+                                                       [m.draw.destColorBlend ? 16 : m.draw.writeBits]];
         [enc setVertexBytes:&u length:sizeof(u) atIndex:2];
         [enc setFragmentTexture:m.texture atIndex:0];
         if (d->palette) {
             [enc setVertexBuffer:d->mesh->blend offset:0 atIndex:kSkinBlendSlot];
             [enc setVertexBuffer:d->palette offset:0 atIndex:kSkinPaletteSlot];
         }
+
         if (d->maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(mw), double(mh), 0, double(d->maxZ)}];
         drawIndexed(enc, *d, stats);
         if (d->maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(mw), double(mh), 0, 1}];
     }
+
     [enc endEncoding];
 
     fu.mask[0] = (use & 0x10) ? 1.0f : 0.0f;
     fu.mask[1] = (use & 0x200) ? 1.0f : 0.0f;
     fu.mask[2] = (use & 0x8000) ? 1.0f : 0.0f;
+
     // The fullscreen colour left out: its keys cleared from the pass (0x4B9120, slot 15's +0x28). The remap left out
     // clears slot 9's keys instead of its own (known-bugs.md #6): the remap still runs, unmasked
     fu.mask[3] = (left & 0x8000) ? 1.0f : 0.0f;

@@ -18,29 +18,35 @@ public:
     enum Result : i32 { kRunning = 0, kDone = 1, kFailed = 2, kAborted = 3 };
 
     virtual ~zd_Behaviour() = default;  // vt+0
+
     // (vt+4 serialize, vt+8 scheduled, vt+0xC removed: nothing for the player's behaviours but
     // the arms', whose serialize is mirrored by its factory's defaults)
     virtual void enter(bool resumed) { (void)resumed; }    // vt+0x10
     virtual i32 update(f32 dt, bool abort) = 0;            // vt+0x14
+
     // vt+0x18 (base 0x1000E700): exit(reason == 3), the reason returned
     virtual i32 stop(i32 reason) {
         exit(reason == kAborted);
         return reason;
     }
+
     virtual void exit(bool aborted) { (void)aborted; }     // vt+0x1C
     virtual i32 id() const = 0;                            // vt+0x20
+
     // vt+0x24 / +0x28 / +0x2C: the priority, the channels and the blocked channels. Each class
     // returns constants, its slot's in the table that registers it: read from its actor's table
     // (+0x324) here (the player's without an actor).
     i32 priority() const;
     u32 channels() const;
     u32 blocked() const;
+
     // vt+0x30 (0x10262460): its actor (+4)
     void actorSet(Actor* actor);
     Actor* owner() const { return owner_; }
 
 protected:
     Actor* owner_ = nullptr;          // +4
+
     // The same actor as the player's (its vt+0x12C), what the player's behaviours drive; null for
     // another actor's
     PlayableActor* actor_ = nullptr;

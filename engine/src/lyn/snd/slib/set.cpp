@@ -13,6 +13,7 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
         const size_t at = r.pos();
         return resource.keyAt(at, r.readU32());
     };
+
     Insert in;
     in.type = type;
     in.version = version;
@@ -31,6 +32,7 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
                 in.dopplerVolumeCurve = key();
                 in.dopplerCurve = key();
             }
+
             break;
         case Insert::kFadeIn:   // curve key + duration (In_FastExp.crv, 2 s)
         case Insert::kFadeOut:  // (Out_FastExp.crv)
@@ -47,8 +49,10 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
                     const f32 value = r.readF32();
                     if (i < 8) in.pan.positions[k][i] = value;
                 }
+
                 for (f32& value : in.pan.bounds[k]) value = r.readF32();
             }
+
             for (f32& value : in.pan.distanceBounds) value = r.readF32();
             if (version > 0x1000) {
                 if (version < 0x1004) skipU32(1);
@@ -56,19 +60,23 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
                     const u32 value = r.readU32();
                     if (i < 8) {
                         in.pan.channelFlags[i] = value;
+
                         // 0x5FB740 accumulates these per-channel bits in the insert flag.
                         in.flags |= value & 0xB0000u;
                     }
                 }
+
                 if (version > 0x1001) {
                     if (version == 0x1002) {
                         skipU32(size_t(n) * 12);
                     } else {
                         if (version < 0x1006) skipU32(size_t(n) * 5);
-                        if (version > 0x1004) for (f32& value : in.pan.spread) value = r.readF32();
+                        if (version > 0x1004)
+                            for (f32& value : in.pan.spread) value = r.readF32();
                     }
                 }
             }
+
             break;
         }
         case Insert::kVolume3d: {  // 0x5FBEE0
@@ -77,6 +85,7 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
             for (auto& axis : v.range) {
                 for (f32& d : axis) d = r.readF32();
             }
+
             v.boxSize = r.readF32();
             for (f32& x : v.rolloff) x = r.readF32();
             for (f32& x : v.slope) x = r.readF32();
@@ -91,6 +100,7 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
                     }
                 }
             }
+
             break;
         }
         case 7:
@@ -104,15 +114,18 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
                 if (in.lowFrequencyCut == 0) in.lowFrequencyCut = 20000;
             } else {
                 const u32 filterVersion = r.readU32();  // 0x5FE8D0
-                if (filterVersion != 0) throw core::LoadError(core::format("filter parameters version %u", filterVersion));
+                if (filterVersion != 0)
+                    throw core::LoadError(core::format("filter parameters version %u", filterVersion));
                 for (u32& frequency : in.filterFrequencies) frequency = r.readU32();
                 in.lowFrequencyCut = in.filterFrequencies[1];
             }
+
             in.curveKey = key();
             if (version > 1) {
                 in.insertFlag = r.readU32();
                 in.occlusionFrequency = r.readU32();
             }
+
             if (version > 4) in.highCurveKey = key();
             break;
         case 25:
@@ -127,6 +140,7 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
             in.coneFilterCurve = key();
             for (f32& component : in.coneOrientation) component = r.readF32();  // mt_Orientation
             skipU32(1);  // mask (u16 + u16 before version 2)
+
             break;
         case Insert::kMicAngle:  // 0xC8D990: no data (its curves are the micros', micro_config.h)
             break;
@@ -143,25 +157,33 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
                     in.rate = r.readF32();  // +0x14
                     in.goal = r.readF32();  // +0x18
                 }
+
                 if (version >= 0x1001) {
                     r.skip(4 + 0x200);
                     in.flags &= 0xF9FFFFFFu;
                 }
+
                 // Version 0x1001 converted older per-channel targets into mu_InsertFlag bits (and
                 // a per-channel pitch into a per-channel volume); every shipped user insert is
                 // 0x1005, so that branch isn't reproduced.
                 if (version >= 0x1003) {
                     in.insertFlag = r.readU32();  // mu_InsertFlag
+
                     // Distance (0x33) always clamps; otherwise clamping is the default when no
                     // out-of-range behaviour is set.
-                    if ((in.flags & 0xFF) == 0x33) in.flags = (in.flags & 0xFF8FFFFFu) | Insert::kUserClamp;
-                    else if (!(in.flags & 0xF00000)) in.flags |= Insert::kUserClamp;
+                    if ((in.flags & 0xFF) == 0x33)
+                        in.flags = (in.flags & 0xFF8FFFFFu) | Insert::kUserClamp;
+                    else if (!(in.flags & 0xF00000))
+                        in.flags |= Insert::kUserClamp;
                 }
+
                 if (version > 0x1003) in.smooth = r.readF32();  // mf_SmoothFactor
                 break;
             }
+
             throw core::LoadError(core::format("unknown insert type %u", type));
     }
+
     return in;
 }
 
@@ -171,6 +193,7 @@ const Insert* SoundSet::insert(u16 type) const {
     for (const Insert& i : inserts) {
         if (i.type == type) return &i;
     }
+
     return nullptr;
 }
 
@@ -183,7 +206,8 @@ SoundSet parseSet(const res::Resource& resource) {
     res::Reader r(resource.data());
     SoundSet s;
     s.version = r.readU32();
-    if (s.version < 8 || s.version > 0x16) throw core::LoadError(core::format("set version %u not supported", s.version));
+    if (s.version < 8 || s.version > 0x16)
+        throw core::LoadError(core::format("set version %u not supported", s.version));
     auto fileDesc = [&](u32 slot) -> FileDesc& {
         if (slot >= s.fileDescs.size()) s.fileDescs.resize(slot + 1);
         return s.fileDescs[slot];
@@ -202,30 +226,60 @@ SoundSet parseSet(const res::Resource& resource) {
                 f.deltaDelay = r.readF32();
                 f.volume = r.readF32();
                 f.flags = r.readU32();
+
                 break;
             }
-            case 2: s.volume = Millibel(r.readU32()); break;
-            case 4: s.group = r.readU32(); break;
+            case 2:
+                s.volume = Millibel(r.readU32());
+                break;
+            case 4:
+                s.group = r.readU32();
+                break;
             case 5: {
                 const size_t at = r.pos();
                 s.parentKey = resource.keyAt(at, r.readU32());
                 break;
             }
-            case 6: s.fileCount = r.readU32(); break;
+            case 6:
+                s.fileCount = r.readU32();
+
+                break;
             case 7:
                 s.playMode = r.readU32();
                 if (s.playMode == 8) s.playMode = 0;
                 break;
-            case 8: s.loopBegin = r.readU32(); break;
-            case 9: s.loopEnd = r.readU32(); break;
-            case 10: s.loopCount = i32(r.readU32()); break;
-            case 11: s.modeFlags = r.readU32(); break;
-            case 12: s.volRandomMax = Millibel(r.readU32()); break;
-            case 13: s.volRandomMin = Millibel(r.readU32()); break;
-            case 14: s.priorityScale = r.readF32(); break;
-            case 15: s.priority = r.readU16(); break;
-            case 16: s.playingMax = r.readU16(); break;
-            case 17: s.playingLimitation = r.readU32(); break;
+            case 8:
+                s.loopBegin = r.readU32();
+                break;
+            case 9:
+                s.loopEnd = r.readU32();
+                break;
+            case 10:
+                s.loopCount = i32(r.readU32());
+
+                break;
+            case 11:
+                s.modeFlags = r.readU32();
+                break;
+            case 12:
+                s.volRandomMax = Millibel(r.readU32());
+                break;
+            case 13:
+                s.volRandomMin = Millibel(r.readU32());
+                break;
+            case 14:
+                s.priorityScale = r.readF32();
+                break;
+            case 15:
+                s.priority = r.readU16();
+
+                break;
+            case 16:
+                s.playingMax = r.readU16();
+                break;
+            case 17:
+                s.playingLimitation = r.readU32();
+                break;
             case 18: {
                 const u32 v = r.readU32();
                 const u16 type = u16(v & 0xFFFF), version = u16(v >> 16);
@@ -234,16 +288,20 @@ SoundSet parseSet(const res::Resource& resource) {
                     r.skip(8 * 4 * 4);
                     break;
                 }
+
                 s.inserts.push_back(readInsert(r, resource, type, version));
                 break;
             }
-            case 19: r.skip(4); break;  // u_Tag
+            case 19:
+                r.skip(4);
+                break;  // u_Tag
             case 20: {  // aux send (reverb / echo), 0x5E9E27
                 // u_TagSlotAndVersion: the slot in the low 16 bits (the version above: below 1 the
                 // set's flag 0x40), then the send (0x5F6EA0): version, flags, level, curve
                 const u32 slot = r.readU32() & 0xFFFF;
                 const u32 version = r.readU32();
                 u32 flags = r.readU32();
+
                 if (version == 0) flags = u32(flags & 2 ? 1 : 0) | u32(flags & 0x20 ? 2 : 0);
                 const Millibel level = Millibel(r.readU32());
                 if (version < 2) r.skip(4);
@@ -254,6 +312,7 @@ SoundSet parseSet(const res::Resource& resource) {
                     s.auxSends[slot] = {true, flags & ~4u, level, curve};
                     s.auxSendsOwn |= u16(1u << slot);  // +0x188
                 }
+
                 break;
             }
             case 21: {  // u_TagSlotAndVersion: no send on the slot, the parent's neither (0x5E9EA4: +0x18A)
@@ -261,16 +320,30 @@ SoundSet parseSet(const res::Resource& resource) {
                 if (slot < 16) s.auxSendsRemoved |= u16(1u << slot);
                 break;
             }
-            case 22: s.flags = r.readU16() & 0x3F9C; break;
-            case 24: s.category = r.readU32(); break;
-            case 25: s.xfade = r.readU32(); break;
-            case 26: s.curveKey = r.readU32(); break;
-            case 27: s.microMask = r.readU32(); break;
-            case 28: r.skip(8); break;  // mai_MicroSend[id]
+            case 22:
+                s.flags = r.readU16() & 0x3F9C;
+                break;
+            case 24:
+                s.category = r.readU32();
+                break;
+            case 25:
+                s.xfade = r.readU32();
+
+                break;
+            case 26:
+                s.curveKey = r.readU32();
+                break;
+            case 27:
+                s.microMask = r.readU32();
+                break;
+            case 28:
+                r.skip(8);
+                break;  // mai_MicroSend[id]
             default:
                 throw core::LoadError(core::format("unknown set tag %u at %#zx", tag, r.pos() - 2));
         }
     }
+
     // Files come from the reference table, not the tag stream (0x5E9560): every reference
     // the loader resolves whose role (its SLib type) isn't 3 is the next file slot.
     for (const res::Ref& ref : resource.refs()) {
@@ -278,6 +351,7 @@ SoundSet parseSet(const res::Resource& resource) {
         s.files.push_back(ref.key);
         s.fileTypes.push_back(ref.role);
     }
+
     if (s.fileDescs.size() < s.fileCount) s.fileDescs.resize(s.fileCount);
     return s;
 }
@@ -306,6 +380,7 @@ void inheritSet(SoundSet& c, const SoundSet& p) {
     for (const Insert& in : p.inserts) {
         if (!c.insert(in.type)) c.inserts.push_back(in);
     }
+
     // The aux sends (+0xD4..+0xE0): a slot without the child's own send takes the parent's copy
     // unless tag 21 removed it, which leaves none (0x5E9040: 0x5E1130 / 0x5E1050)
     for (size_t slot = 0; slot < c.auxSends.size(); slot++) {

@@ -11,17 +11,15 @@
 
 namespace k3d {
 
-VisualModifier::VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi, std::shared_ptr<const Skin> skin,
-                               const RenderMesh::Volume& volume)
-    : obj::Modifier(kComponentVisual, fileKey, objectKey),
-      vi_(std::move(vi)),
-      skin_(std::move(skin)),
-      storedVolume_(volume),
-      volume_(volume) {  // the loader's (0x7DCB00 -> 0x4D0760: the visual's)
+VisualModifier::VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi,
+                               std::shared_ptr<const Skin> skin, const RenderMesh::Volume& volume)
+    : obj::Modifier(kComponentVisual, fileKey, objectKey), vi_(std::move(vi)), skin_(std::move(skin)),
+      storedVolume_(volume), volume_(volume) {  // the loader's (0x7DCB00 -> 0x4D0760: the visual's)
     drawMask_ = vi_ ? vi_->drawMask : 0;
     viewportVisibility_ = vi_ ? vi_->viewportVisibility : 0xFFFF;
     instanceColor_ = vi_ ? vi_->instanceColor : 0xFFFFFFFF;
     if (vi_) std::copy(vi_->extra, vi_->extra + 3, extra_.begin());
+
     // 0x63EBC0 at the load: the render flag (+0xC & 8) the header's bit 2, for every object's (a
     // copy takes its model's): CineCAM_mesh's camera mesh (header 0x21) doesn't draw though its
     // object renders once it's a game player's camera (0x1019A7C0)
@@ -40,7 +38,9 @@ std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library
         if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
         return res::Resource(std::move(*bytes));
     };
+
     auto vi = std::make_shared<const VisualInstance>(parseVisualInstance(read(viiKey)));
+
     // The visual's skin (0x4D3200 looks it up on the instance's mesh, 0x4872A0(-1) -> 0x5255E0(2)):
     // a .lod's first level
     // and its bounding volume (+0x10; a .lod's is its first level's, 0x4DBA70)
@@ -48,6 +48,7 @@ std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library
     RenderMesh::Volume volume;
     std::vector<u16> elementMaterials;
     u32 materialKey = 0;
+
     if (vi->visualKey) {
         res::Resource resource = read(vi->visualKey);
         Visual v = parseVisual(resource);
@@ -55,9 +56,11 @@ std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library
             resource = read(v.lod.levels[0]);
             v = parseVisual(resource);
         }
+
         if (v.type == VisualType::Mesh) {
             skin = v.mesh.skin;
             volume = meshVolume(v.mesh);
+
             // The elements' .mat entries (element +4), which MATANIM_CreateInstanceAnim looks among
             // (0x4D0B30: the geometry's +0x68 / +0x6C), and the mesh's .mat (the visual's +0x14: the
             // reference that is a MAT_, as k3d::Assets::mesh finds it). [I] A .lod's: its first level's
@@ -71,6 +74,7 @@ std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library
             }
         }
     }
+
     auto m = std::make_unique<VisualModifier>(viiKey, objectKey, std::move(vi), std::move(skin), volume);
     m->elementMaterials_ = std::move(elementMaterials);
     m->visualMaterialKey_ = materialKey;
@@ -88,6 +92,7 @@ std::unique_ptr<obj::Modifier> VisualModifier::copy() const {
     m->visualMaterialKey_ = visualMaterialKey_;
     m->instanceColor_ = instanceColor_;
     m->extra_ = extra_;
+
     return m;
 }
 
@@ -102,6 +107,7 @@ void VisualModifier::stateChange(u32 changes) {
         if (vi_->visualKey) volume_ = storedVolume_, volumeBone_ = 0;
         if (o->zd_tableLink) boneVolume();
     }
+
     if (changes & 2) matrix_ = o->matrix;  // 0x4C2B90: the object's transform block
     if (changes & 1) {
         // (+0xC & 0x1008) == 8, with 0x1000 set when the instance has no visual or bounding
@@ -132,6 +138,7 @@ std::optional<ObjectVolume> VisualModifier::zd_Volume() const {
         v.kind = ObjectVolume::Kind::Box;
         v.half = volume_.half;
     }
+
     v.center = volume_.center;
     return v;
 }
@@ -158,16 +165,20 @@ void VisualModifier::boneVolume() {
     if (!skeleton) return;
     const int index = skeleton->skeleton().find(bone);  // 0x635660
     if (index < 0 || size_t(index) >= skeleton->skeleton().invBind().size()) return;
+
     // The volume's box (vt+0x30) and the bone's inverse bind pose (skn +0x38 + index x 0x40)
     const core::Vec3 c = volume_.center;
     const core::Vec3 h = volume_.sphere ? core::Vec3{volume_.radius, volume_.radius, volume_.radius} : volume_.half;
     const f32* m = skeleton->skeleton().invBind()[size_t(index)].m;  // rows X, Y, Z, T (as the exe's)
     core::Vec3 lo, hi;
+
     for (int k = 0; k < 8; k++) {
         // the corners (+-x, +-y, +-z) + the centre (0x498AD0), through the matrix (0x48D030)
         const core::Vec3 p{((k & 1) ? -h.x : h.x) + c.x, ((k & 2) ? -h.y : h.y) + c.y, ((k & 4) ? -h.z : h.z) + c.z};
-        const core::Vec3 q{((m[4] * p.y + m[0] * p.x) + m[8] * p.z) + m[12], ((m[1] * p.x + m[5] * p.y) + m[9] * p.z) + m[13],
+        const core::Vec3 q{((m[4] * p.y + m[0] * p.x) + m[8] * p.z) + m[12],
+                           ((m[1] * p.x + m[5] * p.y) + m[9] * p.z) + m[13],
                            ((m[2] * p.x + m[6] * p.y) + m[10] * p.z) + m[14]};
+
         if (k == 0) {
             lo = hi = q;
         } else {
@@ -175,6 +186,7 @@ void VisualModifier::boneVolume() {
             hi = {std::max(hi.x, q.x), std::max(hi.y, q.y), std::max(hi.z, q.z)};
         }
     }
+
     // 0xB6FBC0: the centre (min + max) x 0.5, the half max - centre; the instance's new volume
     // (0x4D0760)
     volume_ = RenderMesh::Volume{};
@@ -218,6 +230,7 @@ bool VisualModifier::zd_BindingBone(i32 rank, core::Mat4& bone, core::Mat4& matr
     const std::vector<core::Mat4>& owners = binding_->skeleton->renderOwners();
     bone = rank >= 0 && size_t(rank) < owners.size() ? owners[size_t(rank)] : core::Mat4::identity();
     matrix = binding_->matrix;
+
     return true;
 }
 
@@ -251,10 +264,13 @@ void VisualModifier::itemInto(VisualItem& it) const {
         it.skinned = true;
         it.skinTransform = binding_->matrix;
         it.skinPosition = binding_->position;
+
         // 0x519D60 / 0x5199A0, when the frame's render instances are made (the Skin modifier's
         // vt+0x34, 0x51A490): from the skeleton's matrices as they are
-        paletteBuild(binding_->map, binding_->skeleton->skeleton().invBind(), binding_->skeleton->renderOwners(), it.palette);
+        paletteBuild(binding_->map, binding_->skeleton->skeleton().invBind(), binding_->skeleton->renderOwners(),
+                     it.palette);
     }
+
     // vi +0xD4's instances, in their order (the renderer takes the first of an entry's, 0x4EAAA0)
     it.matAnims.resize(matAnims_.size());
     size_t at = 0;

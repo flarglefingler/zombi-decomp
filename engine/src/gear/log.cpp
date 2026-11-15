@@ -16,8 +16,10 @@ const DebugTraces& debugTraces() {
         t.bink = std::getenv("ZD_BINK_INFO") != nullptr;
         t.fireLocalize = std::getenv("ZD_FIRE_LOCALIZE_TRACE") != nullptr;
         t.unloaded = std::getenv("ZD_LOG_UNLOADED") != nullptr;
+
         return t;
     }();
+
     return traces;
 }
 
@@ -31,6 +33,7 @@ std::string format(const char* fmt, ...) {
     std::vector<char> buf(n > 0 ? n + 1 : 1);
     std::vsnprintf(buf.data(), buf.size(), fmt, args);
     va_end(args);
+
     return std::string(buf.data());
 }
 

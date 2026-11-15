@@ -12,11 +12,20 @@ void zd_GameFlow::rebirthRuleSet(i32 rule) {
     const Universe* universe = Universe::instance();
     if (universe && universe->saves().survivorMode()) return;
     switch (rule) {
-        case 1: rule_ = 0x75; break;
-        case 2: rule_ = 0xA3; break;
-        case 3: rule_ = 0x2F; break;
-        case 4: rule_ = 0x4F; break;
-        default: break;
+        case 1:
+            rule_ = 0x75;
+            break;
+        case 2:
+            rule_ = 0xA3;
+            break;
+        case 3:
+            rule_ = 0x2F;
+            break;
+        case 4:
+            rule_ = 0x4F;
+            break;
+        default:
+            break;
     }
 }
 

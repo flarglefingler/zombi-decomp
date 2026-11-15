@@ -34,6 +34,7 @@ size_t Heap::sweep() {
             freed++;
         }
     }
+
     cells_ = std::move(live);
     return freed;
 }

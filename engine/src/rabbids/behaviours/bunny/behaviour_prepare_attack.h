@@ -23,13 +23,16 @@ public:
     // the dodge's type, window, prompt start, distance, angle (degrees), height and debug display
     void configure(const Entity* target, i32 generic, i32 variant, i32 avoidType, f32 window, f32 qteStart,
                    f32 distance, f32 angleDeg, f32 height, bool debug);
+
     // 0x100AB0B0: the generic action's length (0x1025BDF0) and the rate that fits it in the window,
     // the puppet's speed category 2, the generic action played (0x1025BF90) at that rate
     // (0x1025BF30); the timer, the prompt's and the decision's flags and the result cleared; a
     // resumed one forgets its target
     void enter(bool resumed) override;
+
     // 0x100AB270
     i32 update(f32 dt, bool abort) override;
+
     // 0x100AB170: the path move's exit (0x100A78A0), the steering's sight scale back to 1, the
     // generic action stopped (0x1025BFE0), the target's dodge window closed (0x100DF170) unless the
     // zombie crawls
@@ -42,9 +45,11 @@ public:
 private:
     // 0x100AAFA0: within the height (+0x318) and the angle (+0x314) of the zombie's sight
     bool inAngle(core::Vec3 zombie, core::Vec3 target) const;
+
     // vt+0x38 at the decision: the punch's nothing (0x10272340); the grab's 0x100AAC50 (avoided: the
     // miss, 0x2000007 for the variant 1 else 0x2000002, and a rage step)
     void decided(PlayableActor* target);
+
     // vt+0x3C once decided and the window over: the punch's 0x100AAD70 (the result); the grab's
     // 0x100AAD00 (connected: 1; avoided: the result once the miss ended, and the cool-down)
     void finish(i32* ret);

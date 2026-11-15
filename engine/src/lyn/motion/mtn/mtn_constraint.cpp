@@ -41,6 +41,7 @@ void MtnConstraint::link() {
         linkTo(&own, info.attachedBodyIndex);  // [I] a level component without its object (the tools)
         return;
     }
+
     obj::GameObject* o = self->world().levelObject(info.ownerKey, false);  // DAT_00DB9258 vt+0x28
     if (!o) o = self;  // [I] T55 (1)
     auto* m = static_cast<Modifier*>(o->modifier(kComponent, info.attachedModifierRank));  // 0x6339A0
@@ -48,6 +49,7 @@ void MtnConstraint::link() {
         linkTo(nullptr, 0);  // 0x7C48C0(0, 0, 1)
         return;
     }
+
     linkTo(m, info.attachedBodyIndex);
 }
 
@@ -58,6 +60,7 @@ void MtnConstraint::linkTo(Modifier* m, u32 index) {
         if (target) target->attachedRemove(this);  // 0x73EEF0
         if (m) m->attachedAdd(this);              // 0x857EC0 on +0x70
     }
+
     target = m;
     attachedIndex = m ? index : ~0u;
     createJoint();  // 0x7C3590
@@ -72,6 +75,7 @@ void MtnConstraint::targetLost() {
 void MtnConstraint::createJoint() {
     PhysicsBody* base = wrapperOf(&own, info.baseBodyIndex);
     PhysicsBody* attached = wrapperOf(target, attachedIndex);
+
     // 0x7C2E20
     if (!base || !attached || joint) return;
     if (!base->entity().inWorld() || !attached->entity().inWorld()) return;
@@ -79,6 +83,7 @@ void MtnConstraint::createJoint() {
     if (base == attached || (base->isStatic() && attached->isStatic())) return;
     mot::Body& b = base->library();
     mot::Body& a = attached->library();
+
     switch (info.type) {
         case Constraint::Hinge: {
             // 0x7C3610 -> 0x72B030: the base's parts as A; ±10000 without limits; the info's motor
@@ -102,6 +107,7 @@ void MtnConstraint::createJoint() {
             joint->hingeMode_ = info.motorMode;
             if (&base->entity() == &attached->entity()) attached->parentJoint = joint.get();
             joint->applyHingeMotor();
+
             break;
         }
         case Constraint::Spherical: {
@@ -126,14 +132,17 @@ void MtnConstraint::createJoint() {
             joint->sphericalMotor_ = info.motorOn != 0;
             if (&base->entity() == &attached->entity()) attached->parentJoint = joint.get();
             joint->applySphericalMotor();
+
             break;
         }
         case Constraint::PointToPoint: {
             joint = Joint::pointToPoint(*base, *attached, info.anchorOnBase, info.anchorOnAttached);  // 0x72B1E0
             break;
         }
-        default: return;
+        default:
+            return;
     }
+
     joint->link = this;
     base->entity().updateLists();  // 0x72F9A0
 }

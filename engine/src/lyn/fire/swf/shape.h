@@ -33,6 +33,7 @@ struct FillStyle {
         kNonSmoothedRepeatingBitmap = 0x42,
         kNonSmoothedClippedBitmap = 0x43,
     };
+
     u8 type = kSolid;
     Rgba color;       // solid
     Matrix matrix;    // gradients: the gradient square's; bitmaps: the bitmap's pixels to the shape
@@ -46,6 +47,7 @@ struct FillStyle {
 struct LineStyle {
     u16 width = 0;  // twips
     Rgba color;
+
     // DefineShape4's LINESTYLE2
     u16 flags = 0;  // caps, joins, scaling, pixel hinting, close
     u16 miterLimit = 0;
@@ -73,6 +75,7 @@ struct Shape {
     std::vector<FillStyle> fills;
     std::vector<LineStyle> lines;
     std::vector<Edge> edges;
+
     // Each StateNewStyles starts a layer, drawn after the ones before: the first fill and line
     // style index (0-based) of each layer, the first layer's {0, 0}
     std::vector<std::pair<u32, u32>> layers;

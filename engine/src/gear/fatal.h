@@ -12,4 +12,4 @@ void installFatalHandler();
 // folder (removed at exit), with one line on stderr. installFatalHandler calls it, so every such entry point has it.
 // To read the real saves from a tool, set ZD_SAVE_DIR to the real folder explicitly.
 void isolateUserFolders();
-}
+}  // namespace core

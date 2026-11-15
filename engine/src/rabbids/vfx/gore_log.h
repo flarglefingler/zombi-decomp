@@ -10,6 +10,7 @@
 namespace rabbids {
 
 void zd_GoreLogAdd(const zd_GoreEvent& event);
+
 // The events since the last call
 std::vector<zd_GoreEvent> zd_GoreLogTake();
 

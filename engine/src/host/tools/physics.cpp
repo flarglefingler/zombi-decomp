@@ -88,6 +88,7 @@ u32 findByName(const big::Library& lib, std::string name, const std::string& ext
         for (char& c : s) c = char(std::tolower(u8(c)));
         return s;
     };
+
     name = lower(name);
     for (const auto& a : lib.archives()) {
         for (const big::Entry& e : a->entries()) {
@@ -95,6 +96,7 @@ u32 findByName(const big::Library& lib, std::string name, const std::string& ext
             if (n == name || n == name + ext) return e.key;
         }
     }
+
     return 0;
 }
 
@@ -109,11 +111,13 @@ std::string flagNames(u32 f) {
     auto add = [&](u32 bit, const char* n) {
         if (f & bit) s += s.empty() ? n : std::string("|") + n;
     };
+
     add(dyn::flag::Resting, "resting");
     add(dyn::flag::OnGround, "ground");
     add(dyn::flag::AlwaysCollide, "0x40");
     add(dyn::flag::StopOnReverse, "0x200");
     add(dyn::flag::IterationsExhausted, "exhausted");
+
     return s.empty() ? "-" : s;
 }
 
@@ -139,6 +143,7 @@ std::string reportText(const dyn::Dyn::Report& r) {
     if (r.flags & dyn::contact::Embedded) contact += " embedded";
     if (r.flags & dyn::contact::Edge) contact += " edge";
     if (r.flags & dyn::contact::NoMove) contact += " no-move";
+
     return core::format("%s zdm %u %s tri %u/%u n %.4f %.4f %.4f at %.5f %.5f %.5f dist %.5f%s",
                         (r.flags & dyn::kGround) ? "ground" : "wall", r.zdm, inst ? inst->name.c_str() : "?", r.element,
                         r.triangle, r.triangleNormal.x, r.triangleNormal.y, r.triangleNormal.z, r.point.x, r.point.y,
@@ -154,6 +159,7 @@ int main(int argc, char** argv) {
                              "[--speed vx,vy[,vz]] [--frames N] [--dt a/b] [--dyn file] [--quiet]\n");
         return 2;
     }
+
     if (argc > 2 && std::string(argv[2]) == "--motion-overlap-check") return tools::motionOverlapCheck();
     if (argc > 2 && std::string(argv[2]) == "--motion-non-finite-check") return tools::motionNonFiniteCheck();
     if (argc > 2 && std::string(argv[2]) == "--motion-mpr-sweep") return tools::motionMprSweep();
@@ -161,15 +167,16 @@ int main(int argc, char** argv) {
     if (argc > 2 && std::string(argv[2]) == "--motion-ignore-check") return tools::motionIgnoreCheck();
     if (argc > 3 && std::string(argv[2]) == "--motion-tribox-check") return tools::motionTriboxCheck(argv[3]);
     if (argc > 3 && std::string(argv[2]) == "--motion-mesh-check") return tools::motionMeshCheck(argv[3]);
-    if (argc > 3 && std::string(argv[2]) == "--geo-ray-check")return tools::geoRayCheck(argv[3]);
+    if (argc > 3 && std::string(argv[2]) == "--geo-ray-check") return tools::geoRayCheck(argv[3]);
     if (argc > 3 && std::string(argv[2]) == "--motion-ccd-check") return tools::motionCcdCheck(argv[3]);
     if (argc > 2 && std::string(argv[2]) == "--motion-ccd-world") return tools::motionCcdWorld();
     if (argc > 2 && std::string(argv[2]) == "--motion-pairs-settle") return tools::motionPairsSettle();
     if (argc > 3 && std::string(argv[2]) == "--reaper-check") return tools::reaperCheck(argv[3]);
     const std::string dataDir = argv[1];
     std::string wog, dynArg = "Puppet_HM_First($38D)_0.dyn", dumpName, motionLevel, outOfRange;
-    bool list = false, quiet = false, run = false, motionCheck = false, motionHulls = false, listMotionLevel = false, motionDrop = false,
-         motionChain = false, motionChainPowered = false, motionCensus = false, cobCensus = false, motionIgnoreCensus = false;
+    bool list = false, quiet = false, run = false, motionCheck = false, motionHulls = false, listMotionLevel = false,
+         motionDrop = false, motionChain = false, motionChainPowered = false, motionCensus = false, cobCensus = false,
+         motionIgnoreCensus = false;
     std::vector<std::string> motionFiles;
     std::vector<u32> censusIds;
     core::Vec3 pos{-83.720f, -5.064f, 57.913f};  // Player_Start_LD (docs/player.md, Spawn)
@@ -178,6 +185,7 @@ int main(int argc, char** argv) {
     int frames = 60;
     f32 dt = 1.0f / 60.0f;
     std::vector<u32> worlds;
+
     for (int i = 2; i < argc; i++) {
         std::string a = argv[i];
         auto value = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
@@ -253,8 +261,10 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "no .mtn %s\n", name.c_str());
             return 1;
         }
+
         tools::motionListFile(lib, key);
     }
+
     if (!motionFiles.empty() && worlds.empty() && wog.empty()) return 0;
     if (!wog.empty()) {
         char* end = nullptr;
@@ -264,26 +274,31 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "no world group %s\n", wog.c_str());
             return 1;
         }
+
         const std::vector<u32> w = wor::worldsToLoad(lib, key);
         worlds.insert(worlds.end(), w.begin(), w.end());
     }
+
     k3d::Assets assets(lib);
     const k3d::Scene scene = k3d::buildScene(assets, worlds);
     const cob::World world = cob::buildWorld(lib, scene.collisionObjects);
     size_t nodes = 0;
+
     for (const cob::Instance& i : world.instances) nodes += i.geometry->octree.nodes.size();
     std::printf("%zu worlds, %zu objects, %zu collision objects (%zu triangles, %zu octree nodes)\n", worlds.size(),
                 scene.objectCount, world.instances.size(), world.triangleCount(), nodes);
     if (list) {
         for (const cob::Instance& i : world.instances) {
             const cob::Geometry& g = *i.geometry;
-            std::printf("  %-52s %08X geo %08X %5u tris %4zu nodes%s%s%s%s cross %#x type %u flags %08X ctl %08X%s box %.2f %.2f %.2f .. %.2f %.2f %.2f\n",
-                        i.name.c_str(), i.objectKey, i.cob.geoKey, g.triangleCount, g.octree.nodes.size(),
-                        g.materials.empty() ? "" : " gmat-ids", i.gml ? " gml" : "", i.gml2 ? " gms" : "",
-                        i.matrix.scaled() ? " scaled" : "", i.cob.crossable, i.cob.type, i.cob.mdfFlags, i.controlFlags,
-                        i.active ? "" : " INACTIVE", i.boxMin.x, i.boxMin.y, i.boxMin.z, i.boxMax.x, i.boxMax.y, i.boxMax.z);
+            std::printf(
+                "  %-52s %08X geo %08X %5u tris %4zu nodes%s%s%s%s cross %#x type %u flags %08X ctl %08X%s box %.2f %.2f %.2f .. %.2f %.2f %.2f\n",
+                i.name.c_str(), i.objectKey, i.cob.geoKey, g.triangleCount, g.octree.nodes.size(),
+                g.materials.empty() ? "" : " gmat-ids", i.gml ? " gml" : "", i.gml2 ? " gms" : "",
+                i.matrix.scaled() ? " scaled" : "", i.cob.crossable, i.cob.type, i.cob.mdfFlags, i.controlFlags,
+                i.active ? "" : " INACTIVE", i.boxMin.x, i.boxMin.y, i.boxMin.z, i.boxMax.x, i.boxMax.y, i.boxMax.z);
         }
     }
+
     if (listMotionLevel) tools::motionListLevel(lib, scene.motionObjects, motionLevel);
     if (!censusIds.empty()) tools::gmatCensus(lib, world, scene.motionObjects, censusIds);
     if (motionChain) {
@@ -292,18 +307,22 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "no Fixed_Part_skeleton.mtn\n");
             return 1;
         }
+
         tools::motionChain(lib, scene.motionObjects, ragdoll, pos, frames, dt, motionChainPowered);
         return 0;
     }
+
     if (motionDrop) {
         const u32 ragdoll = findByName(lib, "Fixed_Part_skeleton", ".mtn");
         if (!ragdoll) {
             std::fprintf(stderr, "no Fixed_Part_skeleton.mtn\n");
             return 1;
         }
+
         tools::motionDrop(lib, scene.motionObjects, ragdoll, pos, frames, dt);
         return 0;
     }
+
     if (!dumpName.empty()) {  // --dump text: the world triangles of the COBs whose object name contains it
         for (const cob::Instance& i : world.instances) {
             if (i.name.find(dumpName) == std::string::npos) continue;
@@ -314,14 +333,18 @@ int main(int argc, char** argv) {
                     const auto& tri = g.elements[e].triangles[t];
                     core::Vec3 p[3];
                     for (int k = 0; k < 3; k++) p[k] = mth::mulPoint(i.matrix, g.points[tri[k]]);
-                    const core::Vec3 n = g.elements[e].normals.empty() ? core::Vec3{} : mth::mulVector(i.matrix, g.elements[e].normals[t]);
-                    std::printf("  %u/%u n %6.3f %6.3f %6.3f  %.3f %.3f %.3f | %.3f %.3f %.3f | %.3f %.3f %.3f  gmat %u/%u\n", e, t, n.x,
-                                n.y, n.z, p[0].x, p[0].y, p[0].z, p[1].x, p[1].y, p[1].z, p[2].x, p[2].y, p[2].z,
-                                g.materialId(0, e, t), g.materialId(1, e, t));
+                    const core::Vec3 n = g.elements[e].normals.empty()
+                                             ? core::Vec3{}
+                                             : mth::mulVector(i.matrix, g.elements[e].normals[t]);
+                    std::printf(
+                        "  %u/%u n %6.3f %6.3f %6.3f  %.3f %.3f %.3f | %.3f %.3f %.3f | %.3f %.3f %.3f  gmat %u/%u\n",
+                        e, t, n.x, n.y, n.z, p[0].x, p[0].y, p[0].z, p[1].x, p[1].y, p[1].z, p[2].x, p[2].y, p[2].z,
+                        g.materialId(0, e, t), g.materialId(1, e, t));
                 }
             }
         }
     }
+
     if (!run) return 0;
 
     // The player's DYN
@@ -335,10 +358,12 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "no .dyn %s\n", dynArg.c_str());
             return 1;
         }
+
         d = dyn::Dyn::load(res::Resource(std::move(*bytes)));
-        std::printf("DYN %s: %zu shapes, RecCount %u, WallCos %.4f, MaxStep %.2f\n", lib.nameOf(key).c_str(), d.zdmCount(),
-                    d.maxRec(), d.wallCosAngle(), d.maxStep());
+        std::printf("DYN %s: %zu shapes, RecCount %u, WallCos %.4f, MaxStep %.2f\n", lib.nameOf(key).c_str(),
+                    d.zdmCount(), d.maxRec(), d.wallCosAngle(), d.maxStep());
     }
+
     d.maxRecSet(10);                  // 0x1007B780
     d.crossableSet(crossMask, 0);     // 0x10072500 sets 0x40000002 for the player (NPCs: 0x80000001)
     ToolObjects toolObjects(outOfRange);
@@ -346,10 +371,12 @@ int main(int argc, char** argv) {
     const f32 minSpeed = 0.1f, minTraction = 0.1f;
     const core::Vec3 gravity{0, 0, -9.81f};
     core::Mat4 owner;  // facing +Y like Player_Start_LD (the heading doesn't change a sphere's collision)
+
     owner.at(0, 3) = pos.x;
     owner.at(1, 3) = pos.y;
     owner.at(2, 3) = pos.z;
-    std::printf("start %.4f %.4f %.4f, wanted %.3f %.3f %.3f, dt %.6f\n", pos.x, pos.y, pos.z, wanted.x, wanted.y, wanted.z, dt);
+    std::printf("start %.4f %.4f %.4f, wanted %.3f %.3f %.3f, dt %.6f\n", pos.x, pos.y, pos.z, wanted.x, wanted.y,
+                wanted.z, dt);
     for (int f = 0; f < frames; f++) {
         // rabbids::Steering's DYN step (0x1027FB50)
         d.frictionSet(friction);
@@ -365,6 +392,7 @@ int main(int argc, char** argv) {
             if (d.hasGroundReport() && v.z < 0) v.z = 0;
             d.frictionModelMinSpeedSet(2.0f * dt * std::fabs(gravity.z));
         }
+
         d.flagsSet(dyn::flag::StopOnReverse, 0);
         d.speedSet({wanted.x, wanted.y, v.z + wanted.z});
         d.gravitySet(gravity);
@@ -382,5 +410,6 @@ int main(int argc, char** argv) {
                     d.hasWallReport() ? "  W" : "");
         for (const dyn::Dyn::Report* r : d.keptReports()) std::printf("       %s\n", reportText(*r).c_str());
     }
+
     return 0;
 }

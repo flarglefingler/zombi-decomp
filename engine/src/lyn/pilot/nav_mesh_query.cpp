@@ -22,6 +22,7 @@ void boxBounds(const BoxQuery& q, Vec4* lo, Vec4* hi) {
         mn[i] = lane(q.centre, i) - ext;
         mx[i] = lane(q.centre, i) + ext;
     }
+
     *lo = {mn[0], mn[1], mn[2], 0};
     *hi = {mx[0], mx[1], mx[2], 0};
 }
@@ -35,6 +36,7 @@ bool NavMesh::meetsBox(const BoxQuery& q) const {
     Vec4 lo, hi;
     boxBounds(q, &lo, &hi);
     const auto [mlo, mhi] = worldBounds();
+
     return !(hi.x < mlo.x || lo.x > mhi.x || hi.y < mlo.y || lo.y > mhi.y || hi.z < mlo.z || lo.z > mhi.z);
 }
 
@@ -52,15 +54,18 @@ void NavMesh::queryBox(const BoxQuery& q, std::vector<u32>* hits) const {
         const Vec4& b = vertices_[t.v[1]].pos;
         const Vec4& c = vertices_[t.v[2]].pos;
         Vec4 va = a, vb = b, vc = c;
+
         if (isMoving()) {  // [I] the exe moves the box into the mesh's frame instead
             va = toWorld(a);
             vb = toWorld(b);
             vc = toWorld(c);
         }
+
         // the triangle's bounds against the box's, then the box test
         const f32 minX = std::min({va.x, vb.x, vc.x}), maxX = std::max({va.x, vb.x, vc.x});
         const f32 minY = std::min({va.y, vb.y, vc.y}), maxY = std::max({va.y, vb.y, vc.y});
         const f32 minZ = std::min({va.z, vb.z, vc.z}), maxZ = std::max({va.z, vb.z, vc.z});
+
         if (maxX < lo.x || minX > hi.x || maxY < lo.y || minY > hi.y || maxZ < lo.z || minZ > hi.z) continue;
         if (boxMeetsTriangle(q, va, vb, vc)) hits->push_back((u32(index_) << 16) | i);
     }

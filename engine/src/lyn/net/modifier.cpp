@@ -33,8 +33,10 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 fileKe
             if (l.rank >= count) throw core::LoadError("NET: link outside node list");
             n.links.push_back(l);
         }
+
         nodes.push_back(std::move(n));
     }
+
     if (r.remaining() != 16) throw core::LoadError("NET: unexpected footer size");
     return std::make_unique<Modifier>(fileKey, objectKey, std::move(nodes));
 }
@@ -49,12 +51,14 @@ zd_OBJ* Modifier::nodeObject(size_t rank) const {
 std::vector<i32> Modifier::shortestPath(size_t start, size_t end) const {
     if (start >= nodes_.size() || end >= nodes_.size()) return {};
     if (start == end) return {i32(start)};
+
     // All 39 shipped ladder NETs have two nodes. Their route is unique when the
     // directed link exists. The three larger NETs need 0x7E5B90's full A* before
     // they can be used; do not substitute a different route chooser (T72).
     if (nodes_.size() != 2 || !nodeObject(start) || !nodeObject(end)) return {};
     for (const Link& link : nodes_[start].links)
         if (link.rank == end) return {i32(start), i32(end)};
+
     return {};
 }
 

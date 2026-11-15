@@ -42,15 +42,19 @@ void PlayableActor::breathe() {
         } else if (breath_.item == kRunBreath) {
             if (soundListPlaying(breath_)) item = kRunBreath;
         }
+
         wallBumped_ = false;
     }
+
     if (item == -1) {
         // Full stamina and not running, or the breath ended: the list stopped (0x1025C080 -> the
         // puppet's 0x10274FF0 -> 0x1003A440: what plays stopped when it holds an item, the item
         // forgotten)
         if (puppet_) soundListStop(breath_);
+
         return;
     }
+
     // vt+0x98 (0x1025C000 -> the puppet's 0x10274DE0): not restarted while the list holds that item
     // and it plays, so a breath starts again when the last one ended; a change of item stops the
     // other. Then instance parameter 5 is the stamina on the list's instances (0x10039E00).
@@ -67,10 +71,12 @@ void PlayableActor::runCollision() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const Puppet* first = puppet()->puppetOfKind(0);
     zd_MDF* dyn = first ? first->dyn() : nullptr;
+
     if (ai.DYN_HasWallReport(dyn) == 0) {
         wallBumped_ = false;
         return;
     }
+
     if (wallBumped_) return;
     core::Vec3 normal, point;
     ai.DYN_ReportGetV(dyn, 0, kWallReport, kReportNormal, &normal);
@@ -94,6 +100,7 @@ void PlayableActor::zd_EnemyAttackFeedback(const Entity& enemy) {
     const core::Vec3 e = enemy.object->zd_PosGet();  // its object's vt+0x18
     const core::Vec3 a = object->zd_PosGet();
     const f32 dx = a.x - e.x, dy = a.y - e.y, dz = a.z - e.z;
+
     if (dy * dy + dx * dx + dz * dz < enemyAttackFeedbackDistance_ * enemyAttackFeedbackDistance_) anxious_ = true;
 }
 

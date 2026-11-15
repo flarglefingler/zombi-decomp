@@ -13,8 +13,10 @@ namespace rabbids {
 class zd_BehaviourMeleeAttack final : public zd_BehaviourShoot {
 public:
     i32 id() const override { return 0x3F; }
+
     // 0x100F8B60
     void enter(bool resumed) override;
+
     // 0x10105B70
     i32 update(f32 dt, bool abort) override;
 

@@ -40,8 +40,10 @@ bool confirmPressed() {
     if (g_io_Interface) {
         for (i32 pad = 0; pad < 4; pad++)
             if (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&
-                g_io_Interface->zd_PadJustPressed(pad, 1)) return true;
+                g_io_Interface->zd_PadJustPressed(pad, 1))
+                return true;
     }
+
     return zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
 }
 
@@ -64,6 +66,7 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
     SaveManager* saves = universe ? &universe->saves() : nullptr;
     const PlayerManager* players = PlayerManager::instance();
     const PlayableActor* actor = players ? players->actor() : nullptr;
+
     if (!saves || !actor) return;
     for (const ai::Trigger& trigger : deathTriggers_)
         if (trigger.hasMethod()) trigger.run();  // 0x101A03E0, before the inventory snapshot
@@ -74,6 +77,7 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
         core::Vec3 position = actor->object->zd_PosGet();
         if (GameManager* game = GameManager::instance()) game->prohibitedZoneMove(position);
         inventoryHotkeysReset();  // after 0x10288EA0, before bits 3/4
+
         // The GamePad's macro map (0x102AAE70; bit 1's 0x102AABF0(0x18), the same application)
         DRCManager* drc = DRCManager::instance();
         APPMacroMap* map = drc ? drc->macroMap() : nullptr;
@@ -84,15 +88,19 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
             saves->lastZombieClear();  // 0x101A03E0 -> 0x101BDE40, before the snapshot
             if (map) map->zombiePlaceSet(true);  // 0x10215980(1): none
         }
+
         if ((rule_ & 2) && map) map->shelterSet(0);  // 0x10215A10(0): the Safe House
+
         // The quest items' application (0x102AAF70): the mission items lost at the death's position,
         // kept as a bag with rule bit 5 (0x10210D20)
         if (drc)
             if (APPQuestItems* q = drc->questItems()) q->missionItemsLost(position, ((rule_ >> 5) & 1) != 0);
+
         // The resources dealt again, the CCTV log 4 s later for 2 s, after the rebirth's map
         // (0x102C3140(4, 2, 1) on the AI manager's +0x9C, unchecked in the DLL)
         if (RessourcesManager* m = RessourcesManager::instance()) m->death(4.0f, 2.0f, true);
     }
+
     // The snapshot is after the old survivor's zombie record and before the new player's state.
     saves->snapshot();  // 0x101C0020
     if (rule_ & 1) {
@@ -100,10 +108,12 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
         const LoadingManager& loading = universe->loading();
         const u32 state = rebirthMapId_ ? rebirthStates_.key() : loading.rebirthWogByMission().key();
         const i32 map = rebirthMapId_ ? rebirthMapId_ : loading.rebirthMapId();
+
         saves->resumeSet(state, map);  // 0x101BFC20
     } else {
         saves->gameOver();  // 0x101BFB60(1)
     }
+
     if (rule_ & 4) saves->requestProfileSave();  // 0x101BE7D0
     lifeEnded_ = true;
 }
@@ -118,10 +128,12 @@ void zd_GameFlow::deathEnter() {
     deathTime_ = 0.0f;
     flags_ = (flags_ & ~0x6000u) | (loadFlagD8_ ? 0u : 0x2000u);
     if (rule_ & 0x40) note("death: GamePad jamming on");
+
     // (the kind and the infection from the player's actor: vt+0x158, vt+0x154 on its +0x358)
     const PlayerManager* players = PlayerManager::instance();
     const PlayableActor* actor = players ? players->actor() : nullptr;
     const u32 by = actor ? actor->killedBy() : 0;
+
     deathInfected_ = (by & 0x1210000) != 0;
     if (const Universe* u = Universe::instance()) deathBestBefore_ = u->saves().deathBestScore();
     if (rule_ & 0x40) {
@@ -129,11 +141,13 @@ void zd_GameFlow::deathEnter() {
             const char* jamming[] = {"1"};
             g_FIRe_FIRe_Interface->zd_EventCall(7, "displayJammingEvent", 1, jamming);
         }
+
         // 0x102ABFE0(10): the DRC manager's sound helper (+0x468) plays its kit's item 10, tracked
         if (DRCManager* drc = DRCManager::instance())
             drc->sounds().playItem(10, true, nullptr, 0, false, i64(0xFFFFFFFFu));
         deathScreen(false);  // 0x1019EB40 calls 0x101A3D30 before the profile replacement.
     }
+
     deathBookkeeping((by & 0x210000) != 0 ? 2 : 1, deathInfected_);
     inventoryHotkeysReset();  // again, whatever the rule
 }
@@ -145,6 +159,7 @@ void zd_GameFlow::deathScreen(bool continueShown) {
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* slot = pm ? pm->player(0) : nullptr;
     const SaveManager* saves = Universe::instance() ? &Universe::instance()->saves() : nullptr;
+
     if (!slot || !saves) return;
     const u32 score = slot->score;
     const bool survival = saves->survivorMode();
@@ -154,29 +169,39 @@ void zd_GameFlow::deathScreen(bool continueShown) {
     const u32 bank = pm->localizationMenuBank();
     zd_OBJ* texts = bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr;
     auto label = [texts](i32 rank) { return StringStruct::textOf(texts, 5, rank, 0); };
+
     auto colored = [color](const std::string& s) {
         return "<FONT COLOR=\"#" + std::string(color) + "\" >" + s + "</FONT>";
     };
+
     auto numbered = [&colored](const std::string& label, u32 value) {
         return colored(label) + "   <FONT COLOR=\"#FFFFFF\" >" + std::to_string(value) + "</FONT>";
     };
+
     const i32 kind = survival ? 0 : deathInfected_ ? 1 : 2;
     const std::string title = colored(label(kind == 0 ? 0x8C : kind == 1 ? 0x8A : 0x8B));
     std::string subtitle = label(kind == 0 ? 0x93 : kind == 1 ? 0x8D : 0x8E);
+
     if (kind != 2) {
         // 0x102FDC20 formats the localized string with 0x102DA810's name.
         const size_t format = subtitle.find("%ls");
         if (format != std::string::npos) subtitle.replace(format, 3, pm->survivorName(slot->dna()));
     }
+
     const u32 seconds = u32(slot->playTime);
     char clock[24];
     std::snprintf(clock, sizeof(clock), "%02u:%02u:%02u", seconds / 3600, (seconds / 60) % 60, seconds % 60);
-    std::array<std::string, 9> args{
-        "1", title, subtitle, numbered(label(0x90), slot->kills),
-        colored(label(0x8F)) + "   <FONT COLOR=\"#FFFFFF\" >" + clock + "</FONT>",
-        numbered(label(0x91), score), numbered(label(0x92), best),
-        record ? label(0x94) : std::string{}, continueShown ? label(0x95) : std::string{}};
+    std::array<std::string, 9> args{"1",
+                                    title,
+                                    subtitle,
+                                    numbered(label(0x90), slot->kills),
+                                    colored(label(0x8F)) + "   <FONT COLOR=\"#FFFFFF\" >" + clock + "</FONT>",
+                                    numbered(label(0x91), score),
+                                    numbered(label(0x92), best),
+                                    record ? label(0x94) : std::string{},
+                                    continueShown ? label(0x95) : std::string{}};
     std::array<const char*, 9> argv{};
+
     for (size_t i = 0; i < argv.size(); ++i) argv[i] = args[i].c_str();
     g_FIRe_FIRe_Interface->zd_EventCall(8, "displayDeadCampaignScreenEvent", u16(argv.size()), argv.data());
 }
@@ -193,6 +218,7 @@ void zd_GameFlow::deathExit() {
         const char* jamming[] = {"0"};
         g_FIRe_FIRe_Interface->zd_EventCall(7, "displayJammingEvent", 1, jamming);
     }
+
     note("death: GamePad jamming off");
 }
 
@@ -213,10 +239,12 @@ void zd_GameFlow::deathUpdate(f32 dt) {
         flags_ |= 0x4000u;
         if (SaveManager* saves = &Universe::instance()->saves()) saves->deathRecap();  // 0x101A3D30
         deathScreen(true);
+
         // 0x1019EA85: the music 2 (Mus_Gen_Screen_Scores_Lp.set with GameOver.smx), priority 5000,
         // 5000, at the zero vector (0x102BBA80 on the AI manager's +0x88)
         if (MusicManager* mm = MusicManager::instance()) mm->play(2, 5000, 5000, core::Vec3{});
     }
+
     if (!confirmPressed()) return;
     const SaveManager& saves = Universe::instance()->saves();
     if (saves.survivorMode())

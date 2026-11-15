@@ -24,7 +24,11 @@ public:
     void restore(u32 saved);                // 0x101BE4F0 -> 0x102B1610
 
 private:
-    struct Object { bool active = false; u32 key = 0; };
+    struct Object {
+        bool active = false;
+        u32 key = 0;
+    };
+
     struct Entry {
         bool active = false;
         u32 name = 0;
@@ -34,6 +38,7 @@ private:
         f32 fever = 0, lastFever = 0;
         std::vector<Object> objects;
     };
+
     std::vector<Entry> entries_;
     f32 displayDuration_ = 0;  // reflected +0x40; the PC notification uses literal 2 instead
     f32 displayTimer_ = -1;   // +0x4C

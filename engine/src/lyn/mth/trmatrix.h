@@ -26,15 +26,20 @@ struct TrMatrix {
 
 // 0x479230: v.x·X + v.y·Y + v.z·Z with the scaled axes.
 core::Vec3 mulVector(const TrMatrix& a, core::Vec3 v);
+
 // 0x479230 then + t (0x498AD0).
 core::Vec3 mulPoint(const TrMatrix& a, core::Vec3 p);
+
 // 0x4E3CC0 (MATH_InvertMatrix): the rotation transposed; the scaled part by cofactors when scaled
 // (else a copy of the rotation); t' = −t through the result.
 TrMatrix invert(const TrMatrix& a);
+
 // 0x4B5C50: the scale matrix's diagonal (the scaled axes against the rotation's), 1 unscaled.
 core::Vec3 scaleOf(const TrMatrix& a);
+
 // 0xB649C0: unscaled, or a uniform scale without shear (1e-7).
 bool uniformScale(const TrMatrix& a);
+
 // 0x62FD20: drop the scale (the flag, and the axes back to the rotation).
 void dropScale(TrMatrix& a);
 

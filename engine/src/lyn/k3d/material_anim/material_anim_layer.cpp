@@ -45,8 +45,10 @@ MatAnimLayer::MatAnimLayer(std::shared_ptr<const Material> mta, u32 mtaKey, u16 
             values_[k] = l.splash.curves[k].value;
             curves_[k] = curves[k];
         }
+
         if (!l.slotParams.empty()) colorAlpha_ = l.slotParams[0].color[3];
     }
+
     if (l.isClass("PostProcessMask")) maskEnabled_ = l.postProcessMask.enabled != 0;
     if (l.isClass("Projector")) projector_ = std::make_unique<MatAnimProjector>();
     if (l.isClass("SkyMat")) sky_ = l.sky;  // vt+0x4C copies the source layer
@@ -58,21 +60,35 @@ bool MatAnimLayer::setFloat4(u32 param, const f32 value[4]) {
     if (!sky_) return true;  // base layer handler 0x4ED7A0
     f32* top = nullptr;
     switch (param) {
-        case 0x80001: top = sky_->sunColor; break;
-        case 0x80008: top = sky_->colorUp; break;
-        case 0x80009: top = sky_->colorDown; break;
-        case 0x80010: top = sky_->colorBack; break;
-        case 0x80012: top = sky_->haloColor; break;
-        default: break;
+        case 0x80001:
+            top = sky_->sunColor;
+            break;
+        case 0x80008:
+            top = sky_->colorUp;
+            break;
+        case 0x80009:
+            top = sky_->colorDown;
+            break;
+        case 0x80010:
+            top = sky_->colorBack;
+            break;
+        case 0x80012:
+            top = sky_->haloColor;
+            break;
+        default:
+            break;
     }
+
     if (top) {
         top[0] = value[2], top[1] = value[1], top[2] = value[0];
         return true;
     }
+
     if (param >= 0x80015 && param <= 0x80018) {
         std::copy_n(value, 4, sky_->layers[param - 0x80015].color);
         return true;
     }
+
     return true;  // the SkyMat handler delegates to the base class
 }
 
@@ -85,32 +101,56 @@ f32 MatAnimLayer::curveAt(int k) const {
 
 f32 MatAnimLayer::getFloat(u32 param) const {
     if (!splash_) return -1.0f;  // 0x4ED740 (BasicRabbids' own 0x4FF5E0 isn't mirrored: nothing reads it)
+
     // 0x500CA0
     switch (param) {
-        case kSlot0Alpha: return colorAlpha_;
-        case kClock: return clock_;
-        case kThreshold: return curveAt(0);
-        case kOpacity: return curveAt(1);
-        case kSpeedU: return curveAt(2);
-        case kSpeedV: return curveAt(3);
-        default: break;
+        case kSlot0Alpha:
+            return colorAlpha_;
+        case kClock:
+            return clock_;
+        case kThreshold:
+            return curveAt(0);
+        case kOpacity:
+            return curveAt(1);
+        case kSpeedU:
+            return curveAt(2);
+        case kSpeedV:
+            return curveAt(3);
+        default:
+            break;
     }
+
     unmirrored("GetFloat", param);
     return -1.0f;  // 0x4EC900 found nothing: 0x4ED740
 }
 
 bool MatAnimLayer::setFloat(u32 param, f32 value) {
     if (!splash_) return true;  // 0x5F7880 (BasicRabbids' own 0x4FFA20 isn't mirrored)
+
     // 0x501310
     switch (param) {
-        case kSlot0Alpha: colorAlpha_ = value; return true;
-        case kClock: clock_ = value; return true;
-        case kThreshold: values_[0] = value; return true;
-        case kOpacity: values_[1] = value; return true;
-        case kSpeedU: values_[2] = value; return true;
-        case kSpeedV: values_[3] = value; return true;
-        default: break;
+        case kSlot0Alpha:
+            colorAlpha_ = value;
+            return true;
+        case kClock:
+            clock_ = value;
+            return true;
+        case kThreshold:
+            values_[0] = value;
+            return true;
+        case kOpacity:
+            values_[1] = value;
+            return true;
+        case kSpeedU:
+            values_[2] = value;
+            return true;
+        case kSpeedV:
+            values_[3] = value;
+            return true;
+        default:
+            break;
     }
+
     unmirrored("SetFloat", param);
     return true;  // 0x4ECB50 took nothing: 0x5F7880
 }
@@ -126,10 +166,12 @@ bool MatAnimLayer::setInt(u32 param, i32 value) {
         maskEnabled_ = value != 0;
         return true;  // 0x4F3B90 returns 1
     }
+
     return true;  // 0x5F7880, SplashRabbids' and Projector's (0x4FD970) too
 }
 
-i32 MatAnimLayer::addProjDesc(const zd_TextureProjectorDesc& desc, i32 rank, bool attach, const VisualModifier* renderInstance) {
+i32 MatAnimLayer::addProjDesc(const zd_TextureProjectorDesc& desc, i32 rank, bool attach,
+                              const VisualModifier* renderInstance) {
     if (!projector_) return -1;  // 0x4ED7D0
     return projector_->addProjDesc(desc, rank, attach, renderInstance);
 }
@@ -141,7 +183,10 @@ void MatAnimLayer::update(f32 dt, const VisualModifier* renderInstance) {
         projector_->update((source().projector.flags & ProjectorFlags::kForce) != 0, renderInstance);
         return;
     }
-    if (!splash_) return;  // [I] the other classes' updates set up their draws (BasicRabbids 0x4EDA10): nothing kept here
+
+    // [I] the other classes' updates set up their draws (BasicRabbids 0x4EDA10): nothing kept here
+    if (!splash_) return;
+
     // 0x503580
     namespace F = SplashFlags;
     const SplashParams& p = source().splash;
@@ -149,6 +194,7 @@ void MatAnimLayer::update(f32 dt, const VisualModifier* renderInstance) {
         std::fill(curvesNow_, curvesNow_ + 4, 0.0f);
         return;
     }
+
     if (active()) {
         if (p.flags & F::kClockRuns) clock_ += dt;
         f32 c = clock_;
@@ -164,6 +210,7 @@ void MatAnimLayer::update(f32 dt, const VisualModifier* renderInstance) {
             clock_ = c;
         }
     }
+
     for (int k = 0; k < 4; k++) curvesNow_[k] = curveAt(k);
 }
 

@@ -39,10 +39,12 @@ public:
     void push(Bucket bucket, QueuedAction action) {
         buckets_[bucket == kConstruct && !flash8Buckets() ? kDefault : bucket].push_back(std::move(action));
     }
+
     // ZD_FIRE_QUEUE_BUCKETS=1: Flash 8's separate construct bucket, run ahead of the frame's other
     // actions (docs/formats/fire.md 8.5; open trace OT-0245): not the exe's order
     static bool flash8Buckets();
     bool empty() const;
+
     // Runs until every bucket is empty (actions can queue more)
     void run(Runtime& rt);
     void trace(Tracer& t);

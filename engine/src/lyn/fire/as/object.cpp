@@ -24,6 +24,7 @@ Property& PropertyMap::insert(const std::string& name) {
     if (it != index_.end()) return entries_[it->second].second;
     index_.emplace(name, u32(entries_.size()));
     entries_.emplace_back(name, Property{});
+
     return entries_.back().second;
 }
 
@@ -35,6 +36,7 @@ bool PropertyMap::erase(const std::string& name) {
     index_.erase(it);
     for (auto& [n, idx] : index_)
         if (idx > i) idx--;
+
     return true;
 }
 
@@ -83,18 +85,22 @@ bool Object::find(Runtime& rt, const std::string& name, const Value& thisVal, Va
             rt.error("prototype chain too deep looking up '%s'", name.c_str());
             return false;
         }
+
         if (const Property* p = o->props_.find(name)) {
             if (p->isVirtual) {
                 out = p->getter ? p->getter->call(rt, thisVal, {}, depth) : Value();
             } else {
                 out = p->value;
             }
+
             return true;
         }
+
         if (o->getLocal(rt, name, out)) return true;
         o = o->proto().object();
         depth++;
     }
+
     if (resolve && name != "__resolve") {
         Value fn;
         u8 d = 0;
@@ -107,6 +113,7 @@ bool Object::find(Runtime& rt, const std::string& name, const Value& thisVal, Va
             }
         }
     }
+
     return false;
 }
 
@@ -120,7 +127,9 @@ bool Object::find(Runtime& rt, const std::string& name, const Value& thisVal, Va
 void Object::set(Runtime& rt, const std::string& name, const Value& value) {
     if (name.empty()) return;
     const Value thisVal(this);
-    const bool displayProperty = cls() == Class::Stage && static_cast<StageObject*>(this)->display() && isDisplayProperty(name);
+    const bool displayProperty =
+        cls() == Class::Stage && static_cast<StageObject*>(this)->display() && isDisplayProperty(name);
+
     if (!hasOwn(name) && !displayProperty) {
         for (Object* o = this; o; o = o->proto().object()) {
             const Property* p = o->props_.find(name);
@@ -131,16 +140,19 @@ void Object::set(Runtime& rt, const std::string& name, const Value& value) {
             }
         }
     }
+
     if (setLocal(rt, name, value)) return;
     if (Property* p = props_.find(name)) {
         if (p->isVirtual) {
             if (p->setter) p->setter->call(rt, thisVal, std::span<const Value>(&value, 1), 0);
             return;
         }
+
         if (p->attributes & kReadOnly) return;
         p->value = value;
         return;
     }
+
     props_.insert(name).value = value;
 }
 
@@ -167,10 +179,12 @@ std::vector<std::string> Object::keys(Runtime& rt, bool includeHidden) {
             for (std::string& k : p->keys(rt, includeHidden))
                 if (!props_.find(k)) out.push_back(std::move(k));
     }
+
     const auto& entries = props_.entries();
     for (size_t i = entries.size(); i-- > 0;)
         if (includeHidden || entries[i].second.enumerable()) out.push_back(entries[i].first);
     localKeys(out);
+
     return out;
 }
 
@@ -178,9 +192,11 @@ Value Object::callMethod(Runtime& rt, const std::string& name, std::span<const V
     Value fn;
     u8 depth = 0;
     const Value thisVal(this);
+
     if (!find(rt, name, thisVal, fn, depth, true)) return Value();
     Function* f = fn.object() ? fn.object()->asFunction() : nullptr;
     if (!f) return Value();
+
     // a method found on the object itself runs as if found on its prototype
     return f->call(rt, thisVal, args, std::max<u8>(depth, 1));
 }
@@ -191,6 +207,7 @@ void Object::trace(Tracer& t) {
         t.mark(p.getter);
         t.mark(p.setter);
     }
+
     for (Object* i : interfaces_) t.mark(i);
 }
 

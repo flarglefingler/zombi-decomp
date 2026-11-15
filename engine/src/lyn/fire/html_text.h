@@ -39,6 +39,7 @@ struct TextParagraph {
 using StyleLookup = std::function<void(const std::string&, TextFormat&)>;
 std::vector<TextParagraph> parseHtmlText(const std::string& html, const TextFormat& defaultFormat,
                                          const StyleLookup& style = {});
+
 // Plain text (a field without HTML): '\r' and '\n' end paragraphs
 std::vector<TextParagraph> plainText(const std::string& text, const TextFormat& defaultFormat);
 

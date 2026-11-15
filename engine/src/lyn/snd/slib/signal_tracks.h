@@ -18,18 +18,22 @@ namespace snd {
 class SignalTracks {
 public:
     static constexpr u32 kTrackCount = 16;
+
     // An owner is one signal insert of one playing set: (the set instance's address, the insert's index).
     using Owner = std::pair<const void*, size_t>;
 
     // 0x5D3130: an owner already registered adds nothing; else its id is raised (counted) on every track
     // of the mask
     void add(Owner owner, u32 trackMask, u32 id);
+
     // 0x5D32D0: a registered owner leaves, and each of the mask's tracks counts one less for the id
     // (the id leaves a track at 0)
     void remove(Owner owner, u32 trackMask, u32 id);
+
     // 0x5D35F0: with an id, whether any track of the mask has it raised; with id 0, whether any track
     // of the mask holds a signal at all
     bool test(u32 trackMask, u32 id) const;
+
     // 0x5D35A0 and 0x5D3570: the manager destroyed and made again (SLib's reset)
     void clear();
 

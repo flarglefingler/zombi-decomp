@@ -38,16 +38,19 @@ void Effect_BulletImpact::apply(core::Vec3 offset, const zd_WeaponPafRecord& rec
     if (!b) return;  // ([I] the DLL reads the projectile's instance without a test)
     owner_ = owner;  // +0x78
     applyBase(offset, record, autoDelete, owner, weaponType, projectile, a9, a10);  // 0x1003BA50
+
     // The damage less the penetration's reduction per object met before (the record's order, an
     // unsigned count): damage − reduction × damage × n, for both copies
     const f32 n = f32(u32(record.order));
     damage_ = b->damage() - b->damageAfterFirst() * b->damage() * n;      // +0x11C
     damage2_ = b->damage2() - b->damageAfterFirst() * b->damage2() * n;   // +0x120
+
     // (+0x128 = the projectile's +0x1F8: no reader here, not kept)
     weaponType2_ = b->weaponType();                                       // +0x12C (its +0x1F4)
     factor_ = b->damageFactor(record.distance);                           // +0x124 (0x100447F0)
     pafType_ = (weaponType == 1 || weaponType != 2) ? 0x101 : 0x104;      // +0x68
     life_ = 0.0f;                                                         // +0xE8
+
     // The object hit: with an entity, its record's reference (+0x4C) resolved (none: nothing more
     // happens, no impact and no paf), then the entity's object unless dying, its owner's when it
     // has one (OBJ_OwnerGet); without one, none
@@ -61,6 +64,7 @@ void Effect_BulletImpact::apply(core::Vec3 offset, const zd_WeaponPafRecord& rec
             hit = o;
         }
     }
+
     // The impact's visual and sound: the SFX manager (0x1028E1F0) with the object, the point (+0xB0),
     // the record's normal (+0x3C) and material (+4), the weapon type (+0x12C)
     if (SFXManager* sfx = SFXManager::instance())
@@ -76,6 +80,7 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
     const core::Vec3 pos = record_.position;  // +0xB0
     zd_MDF* mdf = nullptr;                    // the paf's target, the object's rank-0 modifier
     physics::zd_Body* body = nullptr;
+
     auto bodyOf = [&](zd_OBJ* o) -> physics::zd_Body* {
         // The record's body part's kind and part (0x10010600 of +0x8C): its MOTION component and
         // body (physics::Interface vt+0x2C, vt+0x28)
@@ -96,10 +101,12 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
         // 0x50801, the owner's puppet's object ignored), one hit: its object (or its owner), its
         // rank-0 modifier and its body
         const f32 inv = 1.0f / std::sqrt(offset.y * offset.y + offset.x * offset.x + offset.z * offset.z);
-        const core::Vec3 from{pos.x - inv * offset.x * 0.6f, pos.y - inv * offset.y * 0.6f, pos.z - inv * offset.z * 0.6f};
+        const core::Vec3 from{pos.x - inv * offset.x * 0.6f, pos.y - inv * offset.y * 0.6f,
+                              pos.z - inv * offset.z * 0.6f};
         const core::Vec3 delta{inv * offset.x * 2.0f, inv * offset.y * 2.0f, inv * offset.z * 2.0f};
         physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
         physics::zd_Ray* ray = phys.zd_RayNew();
+
         ray->zd_Set(&from, &delta);
         params->zd_QueryMaskSet(0x50801, 0);
         if (owner_ && owner_->puppet())
@@ -116,13 +123,16 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
                 body = bodyOf(o);
             }
         }
+
         if (r) phys.zd_ResultRelease(r);
         phys.zd_QueryParamsRelease(params);
         phys.zd_RayRelease(ray);
     }
+
     u32 type = pafType_;                 // +0x68
     f32 damage = factor_ * damage_;      // +0x124 × +0x11C
     effectsApply(&type, &damage);        // 0x1003B9E0
+
     // A body that isn't static (its vt+0xC), unless the record's entity is a zombie (a
     // rabbids::BunnyActor, class 0xDDE20F06): an impulse along the offset normalised, × the
     // impulse, at the point (its vt+0x34, as a shot's, the point moved toward the centre of mass,
@@ -133,6 +143,7 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
         shootImpulse_ = impulse;
         body->zd_ImpulseApplyAt(&j, &pos, true, true, true);
     }
+
     // The paf (0x10010780): the record's body part, the offset as its direction (not normalised),
     // the impulse, the owner, the point, the weapon type (+0x60), +0x74
     // 0x1003C787 passes Effect_Base+0x6C, the shot's projectile reference. CharacterVFX uses

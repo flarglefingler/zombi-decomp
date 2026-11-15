@@ -18,16 +18,39 @@ bool letsGo(i32 g, bool& cameraBack) {
     // 0x100F9B20's two sets: the first also puts the camera back to its mode 1 (0x101935F0(0) on
     // the actor's +0xBC4)
     switch (g) {
-        case 0x200003: case 0x200004: case 0x200008: case 0x200007: case 0x20000C:
-        case 0x20001B: case 0x20000E: case 0x200049: case 0x20000D:
+        case 0x200003:
+        case 0x200004:
+        case 0x200008:
+        case 0x200007:
+        case 0x20000C:
+        case 0x20001B:
+        case 0x20000E:
+        case 0x200049:
+        case 0x20000D:
             cameraBack = true;
             return true;
-        case 0x20000B: case 0x200014: case 0x200015: case 0x200047: case 0x200024: case 0x200029:
-        case 0x20002C: case 0x20002A: case 0x20002D: case 0x200030: case 0x200031: case 0x200034:
-        case 0x200035: case 0x200038: case 0x200039: case 0x20004C: case 0x20004D: case 0x200042:
+        case 0x20000B:
+        case 0x200014:
+        case 0x200015:
+        case 0x200047:
+        case 0x200024:
+        case 0x200029:
+        case 0x20002C:
+        case 0x20002A:
+        case 0x20002D:
+        case 0x200030:
+        case 0x200031:
+        case 0x200034:
+        case 0x200035:
+        case 0x200038:
+        case 0x200039:
+        case 0x20004C:
+        case 0x20004D:
+        case 0x200042:
         case 0x200043:
             return true;
-        default: return false;
+        default:
+            return false;
     }
 }
 
@@ -53,7 +76,9 @@ void zd_BehaviourPairedPlayer::place() {
     const core::Mat4 m = placement(before);
     const core::Vec3 from{before.m[12], before.m[13], before.m[14]};
     core::Vec3 pos{m.m[12], m.m[13], m.m[14]};
-    if (1e-07f < std::fabs(pos.x - from.x) || 1e-07f < std::fabs(pos.y - from.y) || 1e-07f < std::fabs(pos.z - from.z)) {
+
+    if (1e-07f < std::fabs(pos.x - from.x) || 1e-07f < std::fabs(pos.y - from.y) ||
+        1e-07f < std::fabs(pos.z - from.z)) {
         physics::Interface& physics = *g_physics_Interface;
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         struct Cast {
@@ -66,10 +91,12 @@ void zd_BehaviourPairedPlayer::place() {
             casts[2 - i].params = physics.zd_QueryParamsNew();  // vt+0xF4
             casts[2 - i].ray = physics.zd_RayNew();             // vt+0xBC
         }
+
         zd_MDF* dyn = p->dyn();  // +0x1F8
         const std::vector<zd_OBJ*> ignored = p->unColList();  // a copy of +0x254 (0x10041F60)
         const f32* M = before.m;
         const f32* N = m.m;
+
         for (int i = 0; i < 3; i++) {
             Cast& c = casts[i];
             c.size = -1.0f;
@@ -77,6 +104,7 @@ void zd_BehaviourPairedPlayer::place() {
             if ((ai.DYN_ZDMFlagsGet(dyn, i) & 2) != 0) continue;
             core::Vec3 l;
             ai.DYN_ZDMLocalPosGet(dyn, i, &l);
+
             // The shape's centre before (the old matrix) and after (the new one)
             const core::Vec3 w0{(M[4] * l.y + M[0] * l.x) + M[8] * l.z, (M[5] * l.y + M[1] * l.x) + M[9] * l.z,
                                 (M[6] * l.y + M[2] * l.x) + M[10] * l.z};
@@ -84,13 +112,16 @@ void zd_BehaviourPairedPlayer::place() {
             const core::Vec3 w1{(N[4] * l.y + N[0] * l.x) + N[8] * l.z, (N[5] * l.y + N[1] * l.x) + N[9] * l.z,
                                 (N[6] * l.y + N[2] * l.x) + N[10] * l.z};
             core::Vec3 d{(pos.x + w1.x) - a.x, (pos.y + w1.y) - a.y, (pos.z + w1.z) - a.z};
+
             if (!(1e-07f < std::fabs(d.x)) && !(1e-07f < std::fabs(d.y)) && !(1e-07f < std::fabs(d.z))) continue;
+
             // 0x10011710: normalised in place, its length returned
             const f32 len = std::sqrt((d.x * d.x + d.y * d.y) + d.z * d.z);
             if (0.0f < len) {
                 const f32 inv = 1.0f / len;
                 d = {inv * d.x, inv * d.y, inv * d.z};
             }
+
             const f32 size = ai.DYN_ZDMSizeGet(dyn, i);
             c.size = size;
             const f32 k = size + len;
@@ -104,6 +135,7 @@ void zd_BehaviourPairedPlayer::place() {
             if (c.result) physics.zd_ResultRelease(c.result);
             c.result = physics.zd_CastRayWorld(2, world, c.ray, 1, c.params);  // vt+0x84
         }
+
         physics.zd_QueriesRun(2);  // vt+0xFC
         f32 share = 1.0f;
         for (int i = 0; i < 3; i++) {
@@ -114,6 +146,7 @@ void zd_BehaviourPairedPlayer::place() {
             if (hit && hit->distance > c.size) h = hit->distance / c.ray->zd_LengthGet();  // the ray's +0x1C
             if (share > h) share = h;
         }
+
         f32 s = 0.0f <= share ? share : 0.0f;
         if (1.0f - share < 0.0f) s = 1.0f;
         pos = {(pos.x - from.x) * s + from.x, (pos.y - from.y) * s + from.y, (pos.z - from.z) * s + from.z};
@@ -124,6 +157,7 @@ void zd_BehaviourPairedPlayer::place() {
             if (c.ray) physics.zd_RayRelease(c.ray);             // vt+0xC0
         }
     }
+
     SteeringTarget t;  // (0x100909D0's defaults)
     t.pos = pos;
     t.dir = {m.m[4], m.m[5], m.m[6]};
@@ -143,6 +177,7 @@ void zd_BehaviourPairedPlayer::exit(bool) {
     Puppet* p = owner_->puppet();
     const bool raise = 0.0f < owner_->health() && !(pa && pa->inCrouchArea()) && !(p && p->zd_InDeepWater());
     auto* partner = dynamic_cast<Actor*>(zd_EntityOfRef(partner_));  // 0x10090330
+
     // (the puppet's update delegates cleared above) The first set: the camera back to the first
     // person (vt+0x12C -> +0xBC4, 0x101935F0(0))
     if (cameraBack && pa && pa->camera()) pa->camera()->firstPersonRequest(false);
@@ -152,6 +187,7 @@ void zd_BehaviourPairedPlayer::exit(bool) {
         if (pa && raise) pa->raiseWeapon(true);  // 0x100E5870(1)
         if (pa) pa->grabLetGo();
     }
+
     if (s) s->excludedSet(0, 6);
 }
 

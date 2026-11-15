@@ -47,10 +47,12 @@ i32 sineBy(u32 angle) {
     const u32 base = index << 14;
     const u32 lo = sines().v[index], hi = sines().v[index + 1];
     i32 step;
+
     if (hi < lo)
         step = -fixMul(lo - hi, angle - base);
     else
         step = fixMul(hi - lo, angle - base);
+
     return i32(((u32(1) << 14) + lo + u32(step)) >> 15);
 }
 
@@ -60,10 +62,12 @@ i32 hypot16(i32 x, i32 y) {
     u32 a = (u32(x) ^ u32(x >> 31)) - u32(x >> 31);
     u32 b = (u32(y) ^ u32(y >> 31)) - u32(y >> 31);
     u32 least = a;
+
     if (i32(b) < i32(a)) {
         least = b;
         b = a;
     }
+
     if (b == 0) return 0;
     u32 ratio;
     if (least == 0 || b == 0x7FFFFFFF || b == 0x80000000)
@@ -76,7 +80,9 @@ i32 hypot16(i32 x, i32 y) {
     const i32 hi = i32(i16(u32(sum) >> 30));
     const u32 lo = (u32(sum) >> 14) & 0xFFFF;
     const i32 bh = i32(i16(b >> 16));
-    return i32((((b & 0xFFFF) * lo + 0x8000u) >> 16) + lo * u32(bh) + (b & 0xFFFF) * u32(hi) + u32(bh) * u32(hi) * 0x10000u);
+
+    return i32((((b & 0xFFFF) * lo + 0x8000u) >> 16) + lo * u32(bh) + (b & 0xFFFF) * u32(hi) +
+               u32(bh) * u32(hi) * 0x10000u);
 }
 
 i32 atan16(i32 y, i32 x) {
@@ -93,6 +99,7 @@ i32 atan16(i32 y, i32 x) {
             least = x;
             most = y;
         }
+
         if (least == 0) {
             angle = 0;
         } else {
@@ -100,6 +107,7 @@ i32 atan16(i32 y, i32 x) {
             const u32 tl = t & 0xFFFF;
             const i32 th = hi16(t);
             const i32 t2 = i32(((tl * tl + 0x8000u) >> 16) + u32(th + th) * tl + u32(th) * u32(th) * 0x10000u);
+
             // atan t = t (1 - t^2 / 3 + t^4 / 5 - t^6 / 7 + t^8 / 9), each step (x * t^2) >> 16
             i32 p = wrapMul(t2, 0x1C71) >> 16;
             p = wrapMul(p - 0x2492, t2) >> 16;
@@ -108,13 +116,17 @@ i32 atan16(i32 y, i32 x) {
             const u32 poly = u32(p + 0x10000);
             const u32 pl = poly & 0xFFFF;
             const i32 ph = hi16(poly);
-            const u32 radians = ((pl * tl + 0x8000u) >> 16) + pl * u32(th) + tl * u32(ph) + u32(ph) * u32(th) * 0x10000u;
+            const u32 radians =
+                ((pl * tl + 0x8000u) >> 16) + pl * u32(th) + tl * u32(ph) + u32(ph) * u32(th) * 0x10000u;
             const u32 rl = radians & 0xFFFF;
+
             // x 180 / pi (0x394BB8 / 65536)
             angle = i32(((rl * 0x4BB8u + 0x8000u) >> 16) + u32(i32(i16(radians >> 16))) * 0x394BB8u + rl * 0x39u);
         }
+
         if (x < y) angle = 0x5A0000 - angle;
     }
+
     if (xNegative) angle = 0xB40000 - angle;
     if (yNegative) angle = -angle;
     return angle;
@@ -147,6 +159,7 @@ i32 cos16(i32 angle) {
     } else {
         angle -= 0x10E0000;
     }
+
     const i32 r = sineBy(u32(angle));
     return negative ? -r : r;
 }
@@ -157,6 +170,7 @@ i32 sin16(i32 angle) {
     if (negative) angle -= 0xB40000;
     if (0x5A0000 < angle) angle = 0xB40000 - angle;
     const i32 r = sineBy(u32(angle));
+
     return negative ? -r : r;
 }
 

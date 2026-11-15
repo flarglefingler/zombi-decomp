@@ -57,6 +57,7 @@ void BunnyActor::finishHimRefresh() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const core::Vec3 sight = object->zd_SightGet();  // vt+0x2C
     core::Vec3 point = eye();                          // vt+0x5C
+
     point.z = point.z + 0.2f;
     cb.pointHeightSet(0.0f);
     cb.baseSet(point, sight);
@@ -67,6 +68,7 @@ void BunnyActor::finishHimRefresh() {
         on = on && alive;
         on = on && !p->effects().boneCut(kHead);
         on = on && !cb.inUse();  // 0x10161CB0
+
         // vt+0x18C (0x10254EC0): m_DeathDuration (+0x228) within the time since the death (+0x2F4)
         const bool deathOver = this->deathOver();
         const bool e8b = decaying_; // 0x10095F60
@@ -79,6 +81,7 @@ void BunnyActor::finishHimRefresh() {
             physics::Interface& phys = *g_physics_Interface;
             physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
             physics::zd_Ray* ray = phys.zd_RayNew();
+
             ray->zd_Set(&head, &down);
             params->zd_IgnoreObject(p->object);
             physics::zd_World* world = phys.zd_WorldGet(0);
@@ -93,11 +96,13 @@ void BunnyActor::finishHimRefresh() {
                 point.z = point.z + 0.2f;
                 cb.baseSet(point, sight);
             }
+
             if (result) phys.zd_ResultRelease(result);  // 0x1003C1F0
             phys.zd_QueryParamsRelease(params);
             phys.zd_RayRelease(ray);
         }
     }
+
     virucideCallbackRefresh(lootRefresh(point, on));
     cb.enable(on);
 }
@@ -108,6 +113,7 @@ bool BunnyActor::finishHimTest(zd_Player* player) const {
     if (!player || !player->actor) return true;
     if (player->actor->inCrouchArea()) return false;
     const f32 pz = player->actor->object->zd_PosGet().z;
+
     return std::fabs(object->zd_PosGet().z - pz) <= 0.5f;
 }
 
@@ -122,6 +128,7 @@ bool BunnyActor::finishHimLastTest(zd_Player* player) const {
     physics::zd_Ray* ray = phys.zd_RayNew();
     const core::Vec3 delta{P.x - Z.x, P.y - Z.y, P.z - Z.z};
     const core::Vec3 origin{Z.x, Z.y, Z.z + 0.5f};
+
     ray->zd_Set(&origin, &delta);
     params->zd_QueryMaskSet(0x800, 0);
     physics::zd_World* world = phys.zd_WorldGet(0);
@@ -133,6 +140,7 @@ bool BunnyActor::finishHimLastTest(zd_Player* player) const {
     if (result) phys.zd_ResultRelease(result);
     phys.zd_QueryParamsRelease(params);
     phys.zd_RayRelease(ray);
+
     return !hit;
 }
 
@@ -141,6 +149,7 @@ bool BunnyActor::finishHimBegin() {
     // collision off (vt+0xE0 -> 0x10012C80(0))
     if (controller_) controller_->finishHimFreeze();
     if (BaseEnemy_Puppet* p = body()) p->softColGet()->applySet(false);
+
     return true;
 }
 
@@ -158,6 +167,7 @@ void BunnyActor::finishHimUse() {
     } else {
         b = std::make_unique<zd_BehaviourPlayGeneric>();
     }
+
     b->configure(kFinishHimGeneric, false, true, -1);
     zd_BehaviourHandle h;
     startDirect(h, std::move(b));
@@ -178,6 +188,7 @@ void BunnyActor::finishHimEnd() {
     if (PlayerManager* pm = PlayerManager::instance())
         for (int i = 0; i < 4 && !sender; i++)
             if (zd_Player* pl = pm->slot(i); pl && pl->state == 0 && pl->actor) sender = pl->actor;
+
     if (sender && p) {
         zd_Paf paf;
         paf.target = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0);
@@ -197,10 +208,12 @@ void BunnyActor::finishHimEnd() {
         } else {
             b = std::make_unique<zd_BehaviourHitReactionRagdoll>();
         }
+
         b->initRagdoll(paf, false);
         zd_BehaviourHandle h;
         startDirect(h, std::move(b));
     }
+
     if (controller_) controller_->finishHimRelease();
 }
 

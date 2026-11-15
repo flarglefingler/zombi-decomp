@@ -4,8 +4,12 @@
 
 #include "eve/tracks/track.h"
 
-namespace obj { class GameObject; }
-namespace res { class Resource; }
+namespace obj {
+class GameObject;
+}
+namespace res {
+class Resource;
+}
 
 // Type 12, a camera order (0x8458A0 selects 0x845900 for the shipped type-1 orders): the bound
 // camera's transform and focal. A nested CINA's camera tracks use the same serializer (cina.h).
@@ -21,6 +25,7 @@ public:
 // 0x845900 on `target`: the order of cue `cue` toward the next, `fraction` of the way
 void cameraOrderApply(const res::Resource& file, const EventTrackRef& track, size_t cue, f32 fraction,
                       obj::GameObject& target);
+
 // The order a camera cue moves toward (0x845900): index + 1 before the last active cue, else 0;
 // none when this cue holds (0x10) or that one is off (2)
 std::optional<size_t> eventCameraNextKey(const EventTrackRef& track, size_t cue);

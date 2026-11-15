@@ -19,8 +19,10 @@ public:
     // SDL_EVENT_GAMEPAD_ADDED / _REMOVED (SDL sends ADDED for the pads already there at start)
     void added(SDL_JoystickID id);
     void removed(SDL_JoystickID id);
+
     // This frame's state of each user index
     void read(XInputPad (&pads)[4]);
+
     // Gear's XInputSetState motors (0x567910), for the requested pulse duration.
     void rumble(i32 pad, u16 low, u16 high, u32 durationMs);
 

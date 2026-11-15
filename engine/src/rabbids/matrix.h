@@ -20,6 +20,7 @@ inline void rotateLocalZ(core::Mat4& m, f32 angle) {
         m.m[4 + k] = y * c - x * s;
     }
 }
+
 // 0x10024A40, about X: Y' = Z s + Y c, Z' = Z c - Y s.
 inline void rotateLocalX(core::Mat4& m, f32 angle) {
     const f32 c = std::cos(angle), s = std::sin(angle);
@@ -29,6 +30,7 @@ inline void rotateLocalX(core::Mat4& m, f32 angle) {
         m.m[8 + k] = z * c - y * s;
     }
 }
+
 // 0x10195BE0, about the world's Z (each axis's x and y turned; the translation kept): x' = x c - y s,
 // y' = y c + x s.
 inline void rotateWorldZ(core::Mat4& m, f32 angle) {
@@ -39,6 +41,7 @@ inline void rotateWorldZ(core::Mat4& m, f32 angle) {
         m.m[4 * k + 1] = y * c + x * s;
     }
 }
+
 // 0x10024B10, about Y: X' = X c - Z s, Z' = Z c + X s.
 inline void rotateLocalY(core::Mat4& m, f32 angle) {
     const f32 c = std::cos(angle), s = std::sin(angle);
@@ -59,12 +62,14 @@ inline void frameRows(core::Vec3 sight, core::Vec3 banking, core::Vec3 rows[3]) 
         const f32 inv = 1.0f / l;
         return core::Vec3{v.x * inv, v.y * inv, v.z * inv};
     };
+
     core::Vec3 y = unit(sight), z = unit(banking);
     core::Vec3 x{y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
     if (std::fabs(x.x) <= 1e-07f && std::fabs(x.y) <= 1e-07f && std::fabs(x.z) <= 1e-07f) {
         z.y = z.y + 1.0f;
         x = {y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
     }
+
     const f32 l = std::sqrt(x.x * x.x + x.y * x.y + x.z * x.z);
     if (l == 0.0f) {
         x = {};
@@ -72,6 +77,7 @@ inline void frameRows(core::Vec3 sight, core::Vec3 banking, core::Vec3 rows[3]) 
         const f32 inv = 1.0f / l;
         x = {inv * x.x, inv * x.y, inv * x.z};
     }
+
     z = {y.z * x.y - y.y * x.z, y.x * x.z - y.z * x.x, y.y * x.x - y.x * x.y};
     rows[0] = x;
     rows[1] = y;
@@ -88,12 +94,14 @@ inline void frameZY(core::Vec3 z0, core::Vec3 y0, core::Vec3 rows[3]) {
         const f32 inv = 1.0f / l;
         return core::Vec3{v.x * inv, v.y * inv, v.z * inv};
     };
+
     core::Vec3 y = unit(y0), z = unit(z0);
     core::Vec3 x{y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
     if (std::fabs(x.x) <= 1e-07f && std::fabs(x.y) <= 1e-07f && std::fabs(x.z) <= 1e-07f) {
         y.x = y.x + 1.0f;
         x = {y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
     }
+
     const f32 l = std::sqrt(x.x * x.x + x.y * x.y + x.z * x.z);
     if (l == 0.0f) {
         x = {};
@@ -101,6 +109,7 @@ inline void frameZY(core::Vec3 z0, core::Vec3 y0, core::Vec3 rows[3]) {
         const f32 inv = 1.0f / l;
         x = {inv * x.x, inv * x.y, inv * x.z};
     }
+
     y = {z.y * x.z - z.z * x.y, z.z * x.x - z.x * x.z, z.x * x.y - z.y * x.x};
     rows[0] = x;
     rows[1] = y;
@@ -118,6 +127,7 @@ inline core::Mat4 frameFromZ(core::Vec3 z0) {
     core::Mat4 m;
     f32* p = m.m;
     const f32 zl = std::sqrt(z0.x * z0.x + z0.y * z0.y + z0.z * z0.z);
+
     if (zl == 0.0f) {
         p[10] = p[9] = p[8] = 0.0f;
     } else {
@@ -126,6 +136,7 @@ inline core::Mat4 frameFromZ(core::Vec3 z0) {
         p[9] = z0.y * k;
         p[10] = z0.z * k;
     }
+
     const f32 zz = p[10], zy = p[9], zx = p[8];
     f32 mn = zz;
     if (0.0f <= zz - zy) mn = zy;
@@ -144,6 +155,7 @@ inline core::Mat4 frameFromZ(core::Vec3 z0) {
         b = -zy;
         c = 0.0f;
     }
+
     const f32 l = std::sqrt(a * a + b * b + c * c);
     if (l == 0.0f) {
         p[2] = p[1] = p[0] = 0.0f;
@@ -153,12 +165,14 @@ inline core::Mat4 frameFromZ(core::Vec3 z0) {
         p[1] = a * k;
         p[2] = c * k;
     }
+
     p[5] = p[0] * p[10] - zx * p[2];
     p[4] = p[9] * p[2] - p[1] * p[10];
     p[6] = p[1] * zx - p[9] * p[0];
     p[11] = p[7] = p[3] = 0.0f;
     p[15] = 1.0f;
     p[14] = p[13] = p[12] = 0.0f;
+
     return m;
 }
 
@@ -168,6 +182,7 @@ inline Quat quatFromMatrix(const core::Mat4& matrix) {
     const f32 m00 = m[0], m11 = m[5], m22 = m[10];
     const f32 trace = m00 + m11 + m22;
     Quat q;
+
     if (trace > 0.0f) {
         const f32 s = std::sqrt(trace + 1.0f), f = 0.5f / s;
         q.w = s * 0.5f;
@@ -196,6 +211,7 @@ inline Quat quatFromMatrix(const core::Mat4& matrix) {
             q.w = (m[1] - m[4]) * f;
         }
     }
+
     const f32 inv = 1.0f / std::sqrt(q.y * q.y + q.x * q.x + q.z * q.z + q.w * q.w);
     return {q.x * inv, q.y * inv, q.z * inv, q.w * inv};
 }
@@ -211,6 +227,7 @@ inline Quat quatSlerp(const Quat& a, const Quat& b, f32 t) {
         dot = dot < -1.0f ? 1.0f : -dot;
         to = {b.x * -1.0f, b.y * -1.0f, b.z * -1.0f, b.w * -1.0f};
     }
+
     if (!(std::fabs(dot - 1.0f) > 1e-7f)) return a;
     const f32 theta = std::acos(dot);
     const f32 invSin = 1.0f / std::sqrt(1.0f - dot * dot);
@@ -219,6 +236,7 @@ inline Quat quatSlerp(const Quat& a, const Quat& b, f32 t) {
     const f32 s1 = std::sin(theta * t) * invSin;
     const Quat r{s1 * to.x + a.x * s0, s1 * to.y + a.y * s0, s1 * to.z + a.z * s0, s1 * to.w + a.w * s0};
     const f32 inv = 1.0f / std::sqrt(r.y * r.y + r.x * r.x + r.z * r.z + r.w * r.w);
+
     return {r.x * inv, r.y * inv, r.z * inv, r.w * inv};
 }
 
@@ -234,6 +252,7 @@ inline core::Mat4 matrixFromQuat(const Quat& q) {
     const f32 zz2 = z2 * q.z, zw2 = z2 * q.w;
     const f32 c = 0.5f - zz2;
     core::Mat4 m;
+
     m.m[0] = c + b;
     m.m[1] = zw2 + xy2;
     m.m[2] = xz2 - yw2;
@@ -248,6 +267,7 @@ inline core::Mat4 matrixFromQuat(const Quat& q) {
     m.m[11] = 0;
     m.m[12] = m.m[13] = m.m[14] = 0;
     m.m[15] = 1;
+
     return m;
 }
 
@@ -264,6 +284,7 @@ inline core::Mat4 mulRows(const core::Mat4& A, const core::Mat4& B) {
     const f32* b = B.m;
     core::Mat4 r;
     f32* o = r.m;
+
     o[13] = ((a[12] * b[1] + a[13] * b[5]) + b[9] * a[14]) + b[13];
     o[14] = ((b[2] * a[12] + b[6] * a[13]) + a[14] * b[10]) + b[14];
     o[12] = ((a[12] * b[0] + b[4] * a[13]) + a[14] * b[8]) + b[12];
@@ -278,6 +299,7 @@ inline core::Mat4 mulRows(const core::Mat4& A, const core::Mat4& B) {
     o[10] = (a[8] * b[2] + a[9] * b[6]) + a[10] * b[10];
     o[3] = o[7] = o[11] = 0.0f;
     o[15] = 1.0f;
+
     return r;
 }
 
@@ -287,6 +309,7 @@ inline core::Mat4 rigidInverseRows(const core::Mat4& M) {
     const f32* m = M.m;
     core::Mat4 r;
     f32* o = r.m;
+
     o[0] = m[0];
     o[5] = m[5];
     o[10] = m[10];
@@ -302,6 +325,7 @@ inline core::Mat4 rigidInverseRows(const core::Mat4& M) {
     o[12] = (o[0] * tx + ty * m[1]) + m[2] * tz;
     o[13] = (o[1] * tx + ty * o[5]) + m[6] * tz;
     o[14] = (o[6] * ty + tx * o[2]) + o[10] * tz;
+
     return r;
 }
 
@@ -314,6 +338,7 @@ inline core::Mat4 inverseRows(const core::Mat4& M) {
     const f32 c02 = m[9] * m[4] - m[5] * m[8];
     const f32 det = (m[0] * c00 + m[1] * c01) + m[2] * c02;
     f32 r00 = 1, r01 = 0, r02 = 0, r10 = 0, r11 = 1, r12 = 0, r20 = 0, r21 = 0, r22 = 1;
+
     if (det != 0.0f) {
         const f32 inv = 1.0f / det;
         r01 = (m[2] * m[9] - m[1] * m[10]) * inv;
@@ -326,9 +351,11 @@ inline core::Mat4 inverseRows(const core::Mat4& M) {
         r21 = (m[1] * m[8] - m[0] * m[9]) * inv;
         r22 = (m[0] * m[5] - m[1] * m[4]) * inv;
     }
+
     const f32 ny = -m[13], nx = -m[12], nz = -m[14];
     core::Mat4 r;
     f32* o = r.m;
+
     o[0] = r00, o[1] = r01, o[2] = r02, o[3] = 0.0f;
     o[4] = r10, o[5] = r11, o[6] = r12, o[7] = 0.0f;
     o[8] = r20, o[9] = r21, o[10] = r22, o[11] = 0.0f;
@@ -336,6 +363,7 @@ inline core::Mat4 inverseRows(const core::Mat4& M) {
     o[13] = (ny * r11 + nx * r01) + r21 * nz;
     o[14] = (ny * r12 + nx * r02) + r22 * nz;
     o[15] = 1.0f;
+
     return r;
 }
 
@@ -350,6 +378,7 @@ inline core::Mat4 axisRotation(core::Vec3 axis, f32 angle) {
     const f32 yz2 = z2 * qy, zz2 = z2 * qz, xy2 = y2 * qx, xz2 = z2 * qx;
     core::Mat4 r;
     f32* o = r.m;
+
     o[0] = 1.0f - (zz2 + yy2);
     o[1] = xy2 + zw2;
     o[2] = xz2 - yw2;
@@ -364,6 +393,7 @@ inline core::Mat4 axisRotation(core::Vec3 axis, f32 angle) {
     o[11] = 0.0f;
     o[12] = o[13] = o[14] = 0.0f;
     o[15] = 1.0f;
+
     return r;
 }
 
@@ -374,6 +404,7 @@ inline core::Mat4 rotationAbout(core::Vec3 p, core::Vec3 axis, f32 angle) {
     o[12] = ((p.x - o[0] * p.x) - o[4] * p.y) - o[8] * p.z;
     o[13] = ((p.y - o[1] * p.x) - o[5] * p.y) - o[9] * p.z;
     o[14] = ((p.z - o[2] * p.x) - o[6] * p.y) - o[10] * p.z;
+
     return r;
 }
 
@@ -390,12 +421,14 @@ inline core::Vec3 turnAbout(core::Vec3 v, f32 angle, core::Vec3 axis) {
     const f32 cx = c * px, cy = c * py, cz = c * pz;
     const f32 len = std::sqrt(a2);
     f32 nx = 0.0f, ny = 0.0f, nz = 0.0f;
+
     if (len != 0.0f) {
         const f32 k = 1.0f / len;
         nx = axis.x * k;
         ny = axis.y * k;
         nz = axis.z * k;
     }
+
     const f32 qx = nz * py - ny * pz, qy = nx * pz - nz * px, qz = ny * px - nx * py;
     const f32 s = std::sin(angle);
     return {(s * qx + cx) + ax, (s * qy + cy) + ay, (s * qz + cz) + az};
@@ -408,6 +441,7 @@ inline f32 signedAngle(core::Vec3 a, core::Vec3 b, core::Vec3 axis) {
     const f32 la = (a.x * a.x + a.y * a.y) + a.z * a.z;
     const f32 d = lb * la;
     f32 c = (a.x * b.x + a.y * b.y) + a.z * b.z;
+
     if (!(-d < 0.0f))
         c = 0.0f;
     else
@@ -417,6 +451,7 @@ inline f32 signedAngle(core::Vec3 a, core::Vec3 b, core::Vec3 axis) {
     if (1.0f - c < 0.0f) k = 1.0f;
     const f32 cx = a.y * b.z - a.z * b.y, cy = a.z * b.x - a.x * b.z, cz = a.x * b.y - a.y * b.x;
     const f32 angle = std::acos(k);
+
     return (axis.y * cy + axis.x * cx) + axis.z * cz < 0.0f ? -angle : angle;
 }
 
@@ -436,12 +471,14 @@ inline void sightAngles(core::Vec3 s, f32* yaw, f32* pitch) {
         *yaw = 0.0f;
         return;
     }
+
     const f32 l = std::sqrt(s.y * s.y + s.x * s.x);
     core::Vec3 n{};
     if (l != 0.0f) {
         const f32 k = 1.0f / l;
         n = {k * s.x, k * s.y, k * 0.0f};
     }
+
     *pitch = signedAngle(s, n, {1.0f, 0.0f, 0.0f});  // DAT_1035C0D0
     *yaw = signedAngle(n, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f});  // DAT_1035C0DC, DAT_1035C0E8
 }
@@ -449,8 +486,7 @@ inline void sightAngles(core::Vec3 s, f32* yaw, f32* pitch) {
 // 0x102FF000: Euler angles of the three rotation rows. The SSE atan2 wrapper
 // takes its numerator in xmm0 and denominator in xmm1 (0x102FF01C..0x102FF0AF).
 inline core::Vec3 zd_MatrixAngles(const core::Mat4& m) {
-    if (std::fabs(m.m[2]) > 0.999f)
-        return {f32(std::atan2(-double(m.m[9]), double(m.m[5]))), m.m[2] * 1.5707964f, 0};
+    if (std::fabs(m.m[2]) > 0.999f) return {f32(std::atan2(-double(m.m[9]), double(m.m[5]))), m.m[2] * 1.5707964f, 0};
     return {f32(std::atan2(double(m.m[6]), double(m.m[10]))), -std::asin(m.m[2]),
             f32(std::atan2(double(m.m[1]), double(m.m[0])))};
 }
@@ -476,6 +512,7 @@ inline core::Mat4 eulerRotation(core::Vec3 e) {
     o[10] = c1 * c0;
     o[3] = o[7] = o[11] = o[12] = o[13] = o[14] = 0.0f;
     o[15] = 1.0f;
+
     return r;
 }
 
@@ -498,18 +535,22 @@ inline core::Vec3 coneClamp(core::Vec3 v, core::Vec3& axis, f32 angle) {
     } else {
         axis = {};
     }
+
     const core::Vec3 a = axis;
     const f32 lv = std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z);
     const f32 c = std::cos(angle);
+
     if (((v.x * a.x + v.y * a.y) + v.z * a.z) / lv > c) return v;
     const core::Vec3 c1{v.z * a.y - v.y * a.z, v.x * a.z - v.z * a.x, v.y * a.x - v.x * a.y};
     const core::Vec3 c2{a.z * c1.y - a.y * c1.z, a.x * c1.z - a.z * c1.x, a.y * c1.x - a.x * c1.y};
     const f32 l2 = std::sqrt((c2.y * c2.y + c2.x * c2.x) + c2.z * c2.z);
     core::Vec3 n{};
+
     if (l2 != 0.0f) {
         const f32 k = 1.0f / l2;
         n = {k * c2.x, k * c2.y, k * c2.z};
     }
+
     const f32 s = std::sin(angle);
     return {(a.x * c + s * n.x) * lv, (a.y * c + s * n.y) * lv, (a.z * c + s * n.z) * lv};
 }

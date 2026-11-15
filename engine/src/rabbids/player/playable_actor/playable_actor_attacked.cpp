@@ -21,6 +21,7 @@ void PlayableActor::attackedLoad(const reflx::View& actor) {
     Tuning t(actor, kClassName);
     grabInvincibility_ = t.f("m_TimeAfterGrab_Invicibility");
     sinceGrab_ = grabInvincibility_;
+
     // m_grabBiteParams (+0x934)
     const size_t n = actor.arraySize("m_grabBiteParams");
     for (size_t i = 0; i < n; ++i) {
@@ -49,7 +50,9 @@ void PlayableActor::grabLevelUpdate() {
             if (grabLevel_ >= count || !grabBiteParams_[grabLevel_].bloodScreen) hitScreenTimer_ = 0.0f;  // +0xD74
         }
     }
-    if (grabLevel_ < count && grabBiteParams_[grabLevel_].bloodScreen && hitScreenTimer_ < 10.0f) hitScreenTimer_ = 10.0f;
+
+    if (grabLevel_ < count && grabBiteParams_[grabLevel_].bloodScreen && hitScreenTimer_ < 10.0f)
+        hitScreenTimer_ = 10.0f;
 }
 
 bool PlayableActor::attackable(zd_OBJ* zombie) const {
@@ -57,6 +60,7 @@ bool PlayableActor::attackable(zd_OBJ* zombie) const {
     bool ok = !held_;
     zd_OBJ* g = grabber();
     zd_OBJ* p = puncher();
+
     if ((g || p) && zombie) ok = ok && (g == zombie || p == zombie);
     ok = ok && grabInvincibility_ <= sinceGrab_;
     if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr) ok = ok && !first->zd_PafImmune();

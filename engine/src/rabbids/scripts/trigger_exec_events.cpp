@@ -35,7 +35,7 @@ rabbids::ActivatorEvent* eventParam(const reflx::zd_MethodParams* params) {
     zd_OBJ* object = view ? rabbids::paramObject(*view, "m_ActivatorEvent") : nullptr;
     return object ? rabbids::instanceOf<rabbids::ActivatorEvent>(object) : nullptr;
 }
-}
+}  // namespace
 
 i32 activatorEventLockInputs(ai::Model*, const reflx::zd_MethodParams* params) {
     // 0x1001B3A0 -> 0x1001ED60, m_LockPlayerInputs -> event +0x28.
@@ -43,6 +43,7 @@ i32 activatorEventLockInputs(ai::Model*, const reflx::zd_MethodParams* params) {
     if (!view) return 0;
     if (auto* event = eventParam(params))
         event->zd_LockInputsSet(view->boolField("m_LockPlayerInputs").value_or(false));
+
     return 0;
 }
 
@@ -50,8 +51,8 @@ i32 activatorEventLockPlayer(ai::Model*, const reflx::zd_MethodParams* params) {
     // 0x1001B3D0 -> 0x1001EE00, m_LockPlayer -> event +0x29.
     const reflx::View* view = rabbids::methodParams(params);
     if (!view) return 0;
-    if (auto* event = eventParam(params))
-        event->zd_LockPlayersSet(view->boolField("m_LockPlayer").value_or(false));
+    if (auto* event = eventParam(params)) event->zd_LockPlayersSet(view->boolField("m_LockPlayer").value_or(false));
+
     return 0;
 }
 
@@ -64,6 +65,7 @@ i32 activatorEventHidePlayer(ai::Model*, const reflx::zd_MethodParams* params) {
         event->zd_HidePlayersSet(view->boolField("m_HidePlayer").value_or(false));
         if (auto* views = rabbids::ViewportManager::instance()) views->layout();
     }
+
     return 0;
 }
 
@@ -80,6 +82,7 @@ i32 activatorEventDrcUnlockDoorPlaceholder(ai::Model*, const reflx::zd_MethodPar
     const reflx::View* view = rabbids::methodParams(params);
     if (!view && rabbids::methodStock(params).empty()) return 0;  // 0x1001EA30's `*param == 0`
     if (rabbids::DRCManager* drc = rabbids::DRCManager::instance()) drc->applicationOpen(6);
+
     return 0;
 }
 
@@ -88,8 +91,8 @@ i32 activatorEventHideHUD(ai::Model*, const reflx::zd_MethodParams* params) {
     // and a refresh of the cinematic player mask.
     const reflx::View* view = rabbids::methodParams(params);
     if (!view) return 0;
-    if (auto* event = eventParam(params))
-        event->zd_HideHUDSet(view->boolField("m_HideHUD").value_or(false));
+    if (auto* event = eventParam(params)) event->zd_HideHUDSet(view->boolField("m_HideHUD").value_or(false));
+
     return 0;
 }
 
@@ -99,6 +102,7 @@ i32 activatorEventHideCrosshair(ai::Model*, const reflx::zd_MethodParams* params
     if (!view) return 0;
     if (auto* event = eventParam(params))
         event->zd_HideCrosshairSet(view->boolField("m_HideCrosshair").value_or(false));
+
     return 0;
 }
 
@@ -121,6 +125,7 @@ i32 setGameInPause(ai::Model*, const reflx::zd_MethodParams* params) {
     else if (const rabbids::zd_GameFlow* flow = rabbids::zd_GameFlow::instance();
              !flow || !(flow->flags() & rabbids::zd_GameFlow::kFlagLoading))
         rabbids::g_AIFunctionTable->WOR_UnPauseApply(0, 0, 1, 0);
+
     return 0;
 }
 
@@ -152,8 +157,8 @@ i32 renderParamActivate(ai::Model*, const reflx::zd_MethodParams* params) {
     if (!view) return 0;
     const i64 id = view->i32Field("m_RdpId").value_or(-1);
     if (zd_MDF* modifier = rabbids::g_AIFunctionTable->WOR_MDFGetByID(0x28, id))
-        rabbids::g_AIFunctionTable->MDF_ControlApplySet(
-            modifier, view->boolField("m_Active").value_or(false) ? 1 : 0);
+        rabbids::g_AIFunctionTable->MDF_ControlApplySet(modifier, view->boolField("m_Active").value_or(false) ? 1 : 0);
+
     return 0;
 }
 
@@ -173,6 +178,7 @@ i32 displayRebirthMessage(ai::Model*, const reflx::zd_MethodParams* params) {
         display = view->boolField("m_Display").value_or(false);
         time = view->f32Field("m_Time").value_or(0.0f);
     }
+
     if (rabbids::zd_Hud* hud = rabbids::zd_GameHud()) hud->rebirthMessageSet(display, time);
     return 1;
 }
@@ -187,15 +193,18 @@ i32 startCinematicCamera(ai::Model*, const reflx::zd_MethodParams* params) {
     zd_OBJ* object = rabbids::paramObject(*view, "m_CameraObject");
     auto* camera = object ? rabbids::instanceOf<rabbids::CAM_BaseCamera>(object) : nullptr;
     auto* views = rabbids::ViewportManager::instance();
+
     if (!object || !views) return 0;
     if (auto* flow = rabbids::zd_GameFlow::instance()) {
         flow->flagsSet(rabbids::zd_GameFlow::kFlagCinematicCamera, true);
         cameraBitNote(*flow);
     }
+
     if (camera) {
         camera->displayTarget = view->i32Field("m_TargetViewport").value_or(0);
         views->cinematicCameraStart(camera, view->f32Field("m_BlendDuration").value_or(0));
     }
+
     return 1;
 }
 
@@ -208,13 +217,14 @@ i32 stopCinematicCamera(ai::Model*, const reflx::zd_MethodParams* params) {
     zd_OBJ* object = rabbids::paramObject(*view, "m_CameraObject");
     auto* camera = object ? rabbids::instanceOf<rabbids::CAM_BaseCamera>(object) : nullptr;
     auto* views = rabbids::ViewportManager::instance();
+
     if (!object || !views) return 0;
     if (auto* flow = rabbids::zd_GameFlow::instance()) {
         flow->flagsSet(rabbids::zd_GameFlow::kFlagCinematicCamera, false);
         cameraBitNote(*flow);
     }
-    return camera && views->cinematicCameraStop(
-                         camera, view->f32Field("m_BlendDuration").value_or(0)) ? 1 : 0;
+
+    return camera && views->cinematicCameraStop(camera, view->f32Field("m_BlendDuration").value_or(0)) ? 1 : 0;
 }
 
 }  // namespace sharedLib::exec

@@ -22,6 +22,7 @@ bool hasExtension(const std::string& name, const char* extension) {
     if (name.size() < n) return false;
     for (size_t i = 0; i < n; ++i)
         if (std::tolower(static_cast<unsigned char>(name[name.size() - n + i])) != extension[i]) return false;
+
     return true;
 }
 
@@ -52,6 +53,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
         pos += bytes;
         return true;
     };
+
     // 0x7AC550 reads a CHUK archive: 16-byte header and the low 31 bits of
     // its size word at +8. The high bit is the archive's storage flag.
     auto chunk = [&]() -> bool {
@@ -63,6 +65,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
         const size_t start = pos;
         const u16 count = core::readU16(data.data() + pos + 4);
         const u8 type = data[pos + 6];
+
         // 0x70C200 serializes this as u16_NumEvents with no 256-cue cap;
         // the evacuation's Shot55 CINA alone has 294 camera cues.
         headers.push_back({start, count, type, {}});
@@ -78,6 +81,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
         track.param2 = core::readU32(data.data() + start + 23);
         pos += 27;
         u32 frame = 0;
+
         for (u16 i = 0; i < count; ++i) {
             if (pos + 4 > data.size()) return {};  // 0x839230 flags and delay
             const u16 flags = core::readU16(data.data() + pos);
@@ -102,11 +106,13 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                         const u32 pointType = core::readU32(data.data() + pos);
                         const u32 points = core::readU32(data.data() + pos + 4);
                         if (pointType > 4 || points > 4096) return {};
+
                         // 0x858B80: type, point count, Vec3 points, then one
                         // time key per three interior points (0x8588E0).
                         const u32 timeKeys = points < 3 ? 0 : (points - 2) / 3;
                         if (!skip(8u + size_t(points) * 12u + size_t(timeKeys) * 4u)) return {};
                     }
+
                     if (flags & 0x100) return {}; // 0xB61080 stock variant awaits its serializer
                     if (!skip(type == 2 ? 12 : type == 3 ? 16 : 36)) return {}; // 0x4EA410
                     break;
@@ -122,6 +128,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                     const u32 snapshotFlags = core::readU32(data.data() + pos + 8);
                     if (!skip(12)) return {};
                     if ((snapshotFlags & 1) && !skip(0x90)) return {}; // 0x51A400
+
                     break;
                 }
                 case 10: // 0x839B80: resource and SLib type
@@ -141,12 +148,14 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                         cameraType = core::readU16(data.data() + pos + 4);
                         pos += 6;  // version and camType
                     }
+
                     if (!skip(1)) return {};  // camera flags
                     if (!(flags & 2)) {
                         if (cameraType == 1) {
                             // camera mark/version, inter flags, rotation, translation,
                             // focal value/type and focal interpolation parameters
                             if (!skip(4 + 4 + 1 + 48 + 12 + 4 + 4 + 8)) return {};
+
                             // Version >= 0x21 reads interpolation points and
                             // optional channel reference after the fixed block.
                             // 0x844160 -> 0x858B80 / 0x8588E0.
@@ -158,6 +167,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                                 const u32 timeKeys = points < 3 ? 0 : (points - 2) / 3;
                                 if (!skip(8u + size_t(points) * 12u + size_t(timeKeys) * 4u)) return {};
                             }
+
                             if ((flags & 0x8000) && !skip(8)) return {};
                             if (flags & 0x100) return {}; // 0xB61080 stock variant
                         } else if (cameraType == 2) {
@@ -181,16 +191,18 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                                 const u32 hasBlendCurve = core::readU32(data.data() + pos);
                                 if (!skip(4) || hasBlendCurve) return {}; // 0xB61080
                                 if (orderVersion > 2 && !skip(4)) return {};
-                            } else return {};
-                        } else if (cameraType != 0) return {};
+                            } else
+                                return {};
+                        } else if (cameraType != 0)
+                            return {};
                     }
+
                     break;
                 }
                 case 13: { // 0x83C970: animation action and playback speed
                     if (pos + 1 > data.size()) return {};
                     const u8 mark = data[pos++];
-                    const u32 version = mark == 0xff && pos + 4 <= data.size()
-                                            ? core::readU32(data.data() + pos) : 0;
+                    const u32 version = mark == 0xff && pos + 4 <= data.size() ? core::readU32(data.data() + pos) : 0;
                     if (mark == 0xff) pos += 4;
                     if (version > 4) return {};
                     if (version < 4 && mark == 0xff && !skip(1)) return {};
@@ -198,6 +210,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                     if (version > 1 && !skip(4)) return {}; // old flags
                     if (version > 2 && !skip(6)) return {}; // speed and start frame
                     if (version < 4) return {}; // older cue variants remain separate
+
                     break;
                 }
                 case 14: // 0x83F290: three typed float triples
@@ -212,12 +225,15 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                 case 23: // 0x83AE20: nested event key, start frame and float in v0x24
                     if (!skip(12)) return {};
                     break;
-                default: return {}; // an untraced serializer, never skip by scanning
+                default:
+                    return {}; // an untraced serializer, never skip by scanning
             }
+
             cue.payloadSize = pos - cue.payload;
             track.cues.push_back(cue);
             frame += delay;
         }
+
         track.durationFrames = frame;
         track.metadata = pos;
         if (type == 21) {
@@ -229,9 +245,11 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
         } else if (type == 24) {
             if (!skip(12)) return {};  // target texture, full-screen and display
         }
+
         track.metadataSize = pos - track.metadata;
         if (!skip(32)) return {};  // 0x790E40's editor fields
     }
+
     if (pos != data.size()) return {};
     return headers;
 }
@@ -246,6 +264,7 @@ std::optional<EventTimeline> parseEventTimeline(const res::Resource& resource) {
     result.frameDelay = core::readF32(resource.data().data() + 8);
     result.tracks.reserve(headers.size());
     for (const TrackHeader& header : headers) result.tracks.push_back(header.track);
+
     return result;
 }
 
@@ -255,15 +274,17 @@ std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, cons
     if (p > data.size() || cue.payloadSize > data.size() - p || cue.payloadSize < 9 ||
         core::readU16(data.data() + p) != 0xffff || core::readU32(data.data() + p + 2) != 1)
         return std::nullopt;
+
     // 0x845750: type zero has no order payload; the last key of each of the
     // nine shipped camera CINA tracks is this terminal cue.
     if (core::readU16(data.data() + p + 6) == 0) return std::nullopt;
     if (cue.payloadSize < 94 || core::readU16(data.data() + p + 6) != 1 ||
-        core::readU32(data.data() + p + 9) != 0xffffffff ||
-        core::readU32(data.data() + p + 13) != 2 || data[p + 17] != 0)
+        core::readU32(data.data() + p + 9) != 0xffffffff || core::readU32(data.data() + p + 13) != 2 ||
+        data[p + 17] != 0)
         return std::nullopt;
     EventCameraValue value;
     value.flags = data[p + 8];
+
     // 0x844160 reads each m_Rot*.m_type followed by its value and two
     // interpolation parameters. 0x6FE7E0 evaluates type 1 linearly, type
     // 2 as a hold and type 3 as a cubic (0x6FE890). The outgame menu's
@@ -277,6 +298,7 @@ std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, cons
         value.rotationParam0[axis] = core::readF32(data.data() + at + 8);
         value.rotationParam1[axis] = core::readF32(data.data() + at + 12);
     }
+
     value.position = {core::readF32(data.data() + p + 66), core::readF32(data.data() + p + 70),
                       core::readF32(data.data() + p + 74)};
     value.focal = core::readF32(data.data() + p + 78);
@@ -295,9 +317,10 @@ std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, cons
         value.translationControls.reserve(count);
         for (u32 i = 0; i < count; ++i) {
             const u8* q = data.data() + p + 102 + i * 12;
-            value.translationControls.push_back({core::readF32(q), core::readF32(q+4), core::readF32(q+8)});
+            value.translationControls.push_back({core::readF32(q), core::readF32(q + 4), core::readF32(q + 8)});
         }
     }
+
     return value;
 }
 
@@ -305,6 +328,7 @@ std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource
     std::vector<EventVideoTrack> found;
     const auto data = resource.data();
     const auto headers = trackHeaders(resource);
+
     if (headers.empty()) return found;
     const f32 frameDelay = core::readF32(data.data() + 8);
 
@@ -321,6 +345,7 @@ std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource
         const u32 targetKey = resource.keyAt(metadata, targetStored);
         const u32 fullScreen = core::readU32(data.data() + metadata + 4);
         const u32 videoTarget = core::readU32(data.data() + metadata + 8);
+
         if (fullScreen > 1 || (targetKey && !hasExtension(library.nameOf(targetKey), ".tex"))) continue;
 
         EventVideoTrack track;
@@ -334,19 +359,27 @@ std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource
         u32 frame = 0;
         bool hasBink = false;
         bool valid = true;
+
         for (u16 i = 0; i < count; ++i) {
             const size_t event = events + size_t(i) * 12;
             const u32 stored = core::readU32(data.data() + event + 4);
             const u32 clipKey = resource.keyAt(event + 4, stored);
-            if (clipKey && !hasExtension(library.nameOf(clipKey), ".bik")) { valid = false; break; }
+
+            if (clipKey && !hasExtension(library.nameOf(clipKey), ".bik")) {
+                valid = false;
+                break;
+            }
+
             if (clipKey) hasBink = true;
             track.cues.push_back({clipKey, frame, core::readU16(data.data() + event)});
             frame += core::readU16(data.data() + event + 2);
         }
+
         if (!valid || !hasBink) continue;
         track.durationFrames = frame;
         found.push_back(std::move(track));
     }
+
     return found;
 }
 
@@ -354,6 +387,7 @@ std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& resource
     std::vector<EventSoundTrack> found;
     const auto data = resource.data();
     const auto headers = trackHeaders(resource);
+
     if (headers.empty()) return found;
     const f32 frameDelay = core::readF32(data.data() + 8);
     for (size_t index = 0; index < headers.size(); ++index) {
@@ -362,7 +396,8 @@ std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& resource
         if (type != 10 || count == 0) continue;
         const size_t events = start + 27;
         if (events + size_t(count) * 12 > data.size() ||
-            (index + 1 < headers.size() && events + size_t(count) * 12 > headers[index + 1].start)) continue;
+            (index + 1 < headers.size() && events + size_t(count) * 12 > headers[index + 1].start))
+            continue;
         EventSoundTrack track;
         track.trackIndex = u32(index);
         track.objectIndex = core::readU32(data.data() + start);
@@ -375,13 +410,22 @@ std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& resource
             const u32 stored = core::readU32(data.data() + event + 4);
             const u32 key = resource.keyAt(event + 4, stored);
             const u32 slibType = core::readU32(data.data() + event + 8);
-            if (key && library.nameOf(key).empty()) { valid = false; break; }
-            track.cues.push_back({key, frame, slibType ? slibType : 10,
-                                  core::readU16(data.data() + event)});
+
+            if (key && library.nameOf(key).empty()) {
+                valid = false;
+                break;
+            }
+
+            track.cues.push_back({key, frame, slibType ? slibType : 10, core::readU16(data.data() + event)});
             frame += core::readU16(data.data() + event + 2);
         }
-        if (valid) { track.durationFrames = frame; found.push_back(std::move(track)); }
+
+        if (valid) {
+            track.durationFrames = frame;
+            found.push_back(std::move(track));
+        }
     }
+
     return found;
 }
 
@@ -389,6 +433,7 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resour
     std::vector<EventScriptTrack> found;
     const auto data = resource.data();
     const auto headers = trackHeaders(resource);
+
     if (headers.empty()) return found;
     const f32 frameDelay = core::readF32(data.data() + 8);
     for (size_t index = 0; index < headers.size(); ++index) {
@@ -398,6 +443,7 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resour
         const size_t end = index + 1 < headers.size() ? headers[index + 1].start : data.size();
         size_t cursor = start + 27;
         EventScriptTrack track;
+
         track.trackIndex = u32(index);
         track.objectIndex = core::readU32(data.data() + start);
         track.flags = core::readU16(data.data() + start + 8);
@@ -405,15 +451,25 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resour
         u32 frame = 0;
         bool valid = true;
         for (u16 i = 0; i < count; ++i) {
-            if (cursor + 8 > end) { valid = false; break; }
+            if (cursor + 8 > end) {
+                valid = false;
+                break;
+            }
+
             const u16 flags = core::readU16(data.data() + cursor);
             const u16 delay = core::readU16(data.data() + cursor + 2);
             const u32 words = core::readU32(data.data() + cursor + 4);
+
             cursor += 8;
+
             // 0x839340 stores the count as the first word of a run-time array
             // and reads count-1 bytecode words. A zero count is an empty cue.
             const size_t serialized = words ? size_t(words - 1) * 4 : 0;
-            if (words > 65536 || serialized > end - cursor) { valid = false; break; }
+            if (words > 65536 || serialized > end - cursor) {
+                valid = false;
+                break;
+            }
+
             EventScriptCue cue;
             cue.frame = frame;
             cue.flags = flags;
@@ -422,14 +478,17 @@ std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resour
                 cue.words.push_back(core::readU32(data.data() + cursor));
                 cursor += 4;
             }
+
             track.cues.push_back(std::move(cue));
             frame += delay;
         }
+
         if (valid && cursor + 32 <= end) {
             track.durationFrames = frame;
             found.push_back(std::move(track));
         }
     }
+
     return found;
 }
 
@@ -441,6 +500,7 @@ std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
     const u32 trackCount = r.readU32();  // u32_NumTracks
     const u32 listFlags = r.readU32();   // m_Flags
     const f32 frameDelay = r.readF32();  // m_FrameDelay: seconds per event frame
+
     // One track only: the editor fields after a track's events aren't decoded, so a second
     // track can't be reached.
     if (trackCount != 1 || (listFlags & 2) || !(frameDelay > 0)) return std::nullopt;
@@ -448,10 +508,14 @@ std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
     const u32 objectIndex = r.readU32();  // u32_ObjIdx: 0, the object that owns the list
     const u16 eventCount = r.readU16();   // u16_NumEvents
     const u8 type = r.readU8();           // u8_Type: 1, events that run AI scripts (0x791590)
+
     if (objectIndex != 0 || type != 1 || eventCount < 2) return std::nullopt;
     r.readU8();                              // u8_SpecFlags
     const u16 trackFlags = r.readU16();      // u16_Flags: 0x200 loops (0x791060)
-    if (version == 0x1E) r.readU8(); else r.readU32();  // m_channel
+    if (version == 0x1E)
+        r.readU8();
+    else
+        r.readU32();  // m_channel
     r.readU8();
     r.skip(12);                              // u32_Modifier, u32_Param1, u32_Param2
     if (!(trackFlags & 0x200)) return std::nullopt;  // plays once: not a spin
@@ -465,10 +529,12 @@ std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
         const u16 delay = r.readU16();
         const u32 count = r.readU32();
         std::vector<u32> words(count > 0 ? count - 1 : 0);
+
         for (u32& w : words) w = r.readU32();
         if (e + 1 == eventCount) break;
         frames += delay;
         if (words.empty()) continue;
+
         // OBJ_RotateLocal(me, vector(x, y, z)): push the owner (0x190000), build a vector
         // (0x80C0000) from three float constants (0x150000 + value), call 0x1BBCFFFF. The
         // Nursery's ceiling-star lights (OMNI_10, OMNI_12) call OBJ_RotateLocalY(me, angle)
@@ -477,9 +543,10 @@ std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
         // OBJ_RotateLocal(me, 0, angle, 0) (0x6D1A00). The X (0x1BC2FFFF, 0x6D1790 ->
         // 0x6D1820) and Z (0x1BC4FFFF, 0x6D1930 -> 0x6D19C0) forms are the same with the angle
         // on that axis.
-        static constexpr std::array<u32, 11> kPattern = {0x00190000, 0, 0x080C0000, 0x00150000, 0, 0x00150000, 0,
-                                                         0x00150000, 0, 0x1BBCFFFF, 0};
+        static constexpr std::array<u32, 11> kPattern = {0x00190000, 0,          0x080C0000, 0x00150000, 0, 0x00150000,
+                                                         0,          0x00150000, 0,          0x1BBCFFFF, 0};
         static constexpr std::array<u32, 7> kPatternOne = {0x00190000, 0, 0x080C0000, 0x00150000, 0, 0, 0};
+
         if (flags & 6) return std::nullopt;  // 2, 4: not run
         if (words.size() == kPattern.size()) {
             for (size_t i = 0; i < kPattern.size(); i++)
@@ -490,15 +557,23 @@ std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
                 if (i != 4 && i != 5 && words[i] != kPatternOne[i]) return std::nullopt;
             const f32 angle = asFloat(words[4]);
             switch (words[5]) {
-                case 0x1BC2FFFF: spin.step += core::Vec3{angle, 0, 0}; break;  // OBJ_RotateLocalX
-                case 0x1BC3FFFF: spin.step += core::Vec3{0, angle, 0}; break;  // OBJ_RotateLocalY
-                case 0x1BC4FFFF: spin.step += core::Vec3{0, 0, angle}; break;  // OBJ_RotateLocalZ
-                default: return std::nullopt;
+                case 0x1BC2FFFF:
+                    spin.step += core::Vec3{angle, 0, 0};
+                    break;  // OBJ_RotateLocalX
+                case 0x1BC3FFFF:
+                    spin.step += core::Vec3{0, angle, 0};
+                    break;  // OBJ_RotateLocalY
+                case 0x1BC4FFFF:
+                    spin.step += core::Vec3{0, 0, angle};
+                    break;  // OBJ_RotateLocalZ
+                default:
+                    return std::nullopt;
             }
         } else {
             return std::nullopt;
         }
     }
+
     spin.period = f32(frames) * frameDelay;
     if (!(spin.period > 0) || (spin.step.x == 0 && spin.step.y == 0 && spin.step.z == 0)) return std::nullopt;
     return spin;

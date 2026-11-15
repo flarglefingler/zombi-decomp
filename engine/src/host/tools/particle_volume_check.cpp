@@ -34,6 +34,7 @@ struct Reader {
         ss >> t;
         return t;
     }
+
     f32 flt() { return floatOf(u32(std::strtoul(word().c_str(), nullptr, 16))); }
 };
 
@@ -45,6 +46,7 @@ int particleVolumeCheck(const char* path) {
         std::printf("particle volume: cannot read %s\n", path);
         return 1;
     }
+
     int cases = 0, bad = 0, lists = 0, empty = 0, nulls = 0, emitters = 0;
     std::string text;
     int line = 0;
@@ -72,6 +74,7 @@ int particleVolumeCheck(const char* path) {
                 emitters++;
             }
         }
+
         r.word();  // |
         f32 want[6], wantVolume[6];
         for (f32& v : want) v = r.flt();
@@ -80,15 +83,20 @@ int particleVolumeCheck(const char* path) {
         const vfx::ParticleBox box = vfx::itemBox(slots, list);
         const k3d::ObjectVolume volume = vfx::boxVolume(box);
         const f32 got[6] = {box.lo.x, box.lo.y, box.lo.z, box.hi.x, box.hi.y, box.hi.z};
-        const f32 gotVolume[6] = {volume.center.x, volume.center.y, volume.center.z, volume.half.x, volume.half.y, volume.half.z};
+        const f32 gotVolume[6] = {volume.center.x, volume.center.y, volume.center.z,
+                                  volume.half.x,   volume.half.y,   volume.half.z};
         bool same = true;
-        for (int i = 0; i < 6; i++) same = same && bitsOf(got[i]) == bitsOf(want[i]) && bitsOf(gotVolume[i]) == bitsOf(wantVolume[i]);
+
+        for (int i = 0; i < 6; i++)
+            same = same && bitsOf(got[i]) == bitsOf(want[i]) && bitsOf(gotVolume[i]) == bitsOf(wantVolume[i]);
         cases++;
         lists += slots != 0;
         if (!same && bad++ < 8) std::printf("particle volume: case on line %d differs from the exe's\n", line);
     }
-    std::printf("particle volume: %d cases (%d lists with %d emitters, %d empty slots, %d emitters without a .pam), %d differ from the exe's\n",
-                cases, lists, emitters, empty, nulls, bad);
+
+    std::printf(
+        "particle volume: %d cases (%d lists with %d emitters, %d empty slots, %d emitters without a .pam), %d differ from the exe's\n",
+        cases, lists, emitters, empty, nulls, bad);
     return bad == 0 && cases > 0 ? 0 : 1;
 }
 

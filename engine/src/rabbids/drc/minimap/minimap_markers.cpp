@@ -40,10 +40,12 @@ zd_HudElement* MiniMap::markerIcon() {
         markerIcons_.push_back(std::move(made));
         icon->elementCreate();  // vt+0x14
     }
+
     icon->visibleSet(true);
     icon->alphaSetIfChanged(1.0f);
     icon->scaleSet(1.0f, 1.0f);
     markerIconsUsed_++;
+
     return icon;
 }
 
@@ -54,12 +56,14 @@ bool MiniMap::markerIconPlace(zd_HudElement* icon, i32 frame, zd_OBJ* obj, const
         icon->frameSet(frame);
         icon->flagsSet((icon->flags() & ~4u) | 8u);
     }
+
     icon->visibleSet(true);
     core::Vec3 p = placeOf(obj);
     p = {offset.x + p.x, offset.y + p.y, offset.z + p.z};
     core::Vec3 at{};
     g_AIFunctionTable->CAM_View3Dto2D(1, &p, &at);
     icon->positionSetRatio(at.x, at.y, 1, true);
+
     // Scaled by the zoom: close (1) the far / close ratio, zooming (2) blended over its time
     const f32 ratio = distanceFar_ / distanceClose_;
     f32 s = (state_ & 1) ? ratio : scale;
@@ -67,6 +71,7 @@ bool MiniMap::markerIconPlace(zd_HudElement* icon, i32 frame, zd_OBJ* obj, const
         const f32 t = zoomTime_;
         s = !(state_ & 1) ? t * ratio + (scale - t) : (scale - t) * ratio + t;
     }
+
     icon->scaleSet(s, s);
     return true;
 }
@@ -79,6 +84,7 @@ void MiniMap::markersUpdate(f32 dt) {
     f32 best = 999.0f;
     bool gone = false;
     const std::vector<GameManager::zd_Marker> markers = gm->markers();
+
     for (size_t i = 0; i < markers.size(); i++) {
         const GameManager::zd_Marker& m = markers[i];
         zd_OBJ* obj = resolve(m.object);
@@ -86,6 +92,7 @@ void MiniMap::markersUpdate(f32 dt) {
             gone = true;
             continue;
         }
+
         const core::Vec3 place = placeOf(obj);
         if (!shownOnFloor(obj, m.kind)) continue;  // 0x101EBAA0
         if (state_ & 0x80000) {
@@ -100,6 +107,7 @@ void MiniMap::markersUpdate(f32 dt) {
                     selected_ = ai.OBJ_ObjRefGet(obj);  // 0x1000B810
                 }
             }
+
             if (m.kind == 0) {
                 // Kind 0: "???" at its place in view 1 (STR, DAT_1033A6CC)
                 core::Vec3 at{};
@@ -129,7 +137,9 @@ void MiniMap::markersUpdate(f32 dt) {
                             icon->positionSetRatio(out.x, out.y, 1, true);
                         }
                     }
+
                     icon->rotationSet(angle);  // vt+0xC
+
                     // A new marker's grow (m_crvNewIconScale over its time, +0x18: the manager's own counted)
                     f32 scale = 1.0f;
                     if (newIconScaleCurve_) {
@@ -139,16 +149,19 @@ void MiniMap::markersUpdate(f32 dt) {
                             scale = ai.MTH_FloatCurve(newIconScaleCurve_, m.time);
                         }
                     }
+
                     markerIconPlace(icon, frame, obj, {}, scale);  // 0x101EC3A0
-                    icon->update(dt);                             // vt+0x10
+                    icon->update(dt);  // vt+0x10
                 }
             }
         }
+
         // A container's (0x10093150) emptied (vt+0x58 0): the markers to clean
         if (const AI_InteractiveObjectCallback* loot = instanceOf<AI_InteractiveObjectCallback>(obj);
             loot && loot->entryCount() == 0)
             gone = true;
     }
+
     if (gone) gm->markersClean();  // 0x10289120
 }
 

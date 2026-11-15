@@ -24,6 +24,7 @@ private:
         zd_OBJRef* object = nullptr;
         f32 elapsed = 0;
     };
+
     bool active_ = false;
     f32 lifetime_ = -1;
     zd_MTH_tt_Curve* damageRadius_ = nullptr;

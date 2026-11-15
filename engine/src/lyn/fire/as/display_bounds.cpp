@@ -25,6 +25,7 @@ Rect transformed(const Rect& r, const Matrix& m) {
     out.xMax = *std::max_element(xs, xs + 4);
     out.yMin = *std::min_element(ys, ys + 4);
     out.yMax = *std::max_element(ys, ys + 4);
+
     return out;
 }
 
@@ -34,6 +35,7 @@ void unite(Rect& a, const Rect& b, bool& any) {
         any = true;
         return;
     }
+
     a.xMin = std::min(a.xMin, b.xMin);
     a.yMin = std::min(a.yMin, b.yMin);
     a.xMax = std::max(a.xMax, b.xMax);
@@ -58,9 +60,11 @@ bool ownBounds(Runtime& rt, DisplayObject& d, Rect& out) {
                 Rect b;
                 if (boundsInParent(rt, *child, b)) unite(out, b, any);
             }
+
             return any;
         }
     }
+
     return false;
 }
 

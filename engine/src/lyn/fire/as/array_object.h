@@ -23,6 +23,7 @@ void setArrayLength(Runtime& rt, Object* o, i32 length);
 Value arrayElement(Runtime& rt, Object* o, i32 index);
 void setArrayElement(Runtime& rt, Object* o, i32 index, const Value& value);
 void deleteArrayElement(Runtime& rt, Object* o, i32 index);
+
 // "0", "1", ... as an index (no sign, no leading zeros), -1 if not one
 i32 arrayIndex(const std::string& name);
 

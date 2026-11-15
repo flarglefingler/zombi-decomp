@@ -48,10 +48,12 @@ TriBox triangleBox(const std::vector<Vec3>& points, const std::array<u16, 3>& t,
             hi[k] = p[k] > hi[k] ? p[k] : hi[k];  // MAXPS(p, acc)
         }
     }
+
     for (int k = 0; k < 3; k++) b.lo[k] = lo[k], b.hi[k] = hi[k];
     b.centre[0] = (lo[0] + hi[0]) * 0.5f;
     b.centre[1] = (hi[1] + lo[1]) * 0.5f;
     b.centre[2] = (hi[2] + lo[2]) * 0.5f;
+
     return b;
 }
 
@@ -88,6 +90,7 @@ public:
                 r.hi[k] = hi(t.hi[k], r.hi[k]);
             }
         }
+
         return r;
     }
 
@@ -110,6 +113,7 @@ private:
             std::stable_sort(perm_.begin() + start, perm_.begin() + end, [&](u16 a, u16 b) { return key(a) < key(b); });
             return;
         }
+
         scratch_.resize(n);
         u16* from = perm_.data() + start;
         u16* to = scratch_.data();
@@ -123,6 +127,7 @@ private:
                 c = sum;
                 sum += here;
             }
+
             for (u32 i = 0; i < n; i++) to[counts[(key(from[i]) >> shift) & 0xFF]++] = from[i];
             std::swap(from, to);
         }
@@ -147,6 +152,7 @@ private:
 
 Builder::Split Builder::sah(u32 start, u32 end) {
     const u32 n = end - start;
+
     // The prefixes: pre[i] the volume of the box of perm[start .. i]
     {
         const TriBox& f = box(start);
@@ -157,9 +163,11 @@ Builder::Split Builder::sah(u32 start, u32 end) {
                 lo[k] = minOf(t.lo[k], lo[k]);
                 hi[k] = maxOf(t.hi[k], hi[k]);
             }
+
             pre_[i] = volume(lo, hi);
         }
     }
+
     // The suffixes: suf[i] the volume of the box of perm[i + 1 .. end)
     {
         const TriBox& l = box(end - 1);
@@ -172,17 +180,21 @@ Builder::Split Builder::sah(u32 start, u32 end) {
                 lo[k] = minOf(t.lo[k], lo[k]);
                 hi[k] = maxOf(t.hi[k], hi[k]);
             }
+
             j--;
             suf_[at--] = volume(lo, hi);
         }
     }
+
     const u32 mid = (end - 2 + start) >> 1;
     f32 best = f32(mid) + 0.0f;
     f32 reference = (pre_[mid] + suf_[mid]) * 0.95f;
     f32 step = 1.0f;
+
     auto accept = [&](u32 i, f32 sum) {
         return 0.0f <= sum - std::fabs(pre_[i] - suf_[i]) * 1.25f && sum - reference * 0.99f < 0.0f;
     };
+
     if (mid != start) {
         for (u32 k = 1; k <= mid - start; k++) {
             const u32 below = mid - k;
@@ -191,20 +203,24 @@ Builder::Split Builder::sah(u32 start, u32 end) {
                 best = f32(mid) - step;
                 reference = sumBelow;
             }
+
             const u32 above = mid + k;
             const f32 sumAbove = pre_[above] + suf_[above];
             if (accept(above, sumAbove)) {
                 best = step + f32(mid);
                 reference = sumAbove;
             }
+
             step = step + 1.0f;
         }
     }
+
     if (((n - 1) & 1) == 0) {  // an odd count leaves its last candidate, end - 2, out of the walk above
         const f32 sum = suf_[end - 2] + pre_[end - 2];
         if (0.0f <= sum - std::fabs(pre_[end - 2] - suf_[end - 2]) * 1.25f && sum - reference * 0.99f < 0.0f)
             best = step + f32(mid);
     }
+
     const u32 b = u32(best);  // FISTP truncating (the control word's rounding bits set to 11)
     f32 cost = suf_[b];
     if (suf_[b] - pre_[b] < 0.0f) cost = pre_[b];
@@ -214,30 +230,36 @@ Builder::Split Builder::sah(u32 start, u32 end) {
 // 0x902490 (with 0x902850 for each bound): the node's bytes from the two children's boxes and the
 // parent's: per axis, the lower bound of the child that starts higher (flag 4, 8, 0x10 when it is the first) and the upper bound of
 // the child that ends lower (0x20, 0x40, 0x80 when it is the first)
-void writeNode(MeshTreeNode& node, const Box6& a, const Box6& b, const Box6& parent, u8 leafFlags, u16 left, u16 right) {
+void writeNode(MeshTreeNode& node, const Box6& a, const Box6& b, const Box6& parent, u8 leafFlags, u16 left,
+               u16 right) {
     u8 flags = 0;
     for (int k = 0; k < 3; k++) {
         const f32 pmin = parent.lo[k], pmax = parent.hi[k];
+
         // The lower bound (0x902850): the higher of the two minima, less 1/510, not below the parent's
         {
             const bool firstHigher = b.lo[k] < a.lo[k];
             const f32 v = (firstHigher ? a.lo[k] : b.lo[k]) - kEpsilon;
             f32 t = 0.0f <= pmin - v ? pmin : v;
+
             if (pmax - t < 0.0f) t = pmax;
             if (firstHigher) flags = u8(flags + (4 << k));
             node.low[k] = pmax - pmin == 0.0f ? 0 : truncatedByte(((t - pmin) * 255.0f) / (pmax - pmin));
         }
+
         // The upper bound: the lower of the two maxima, plus 1/510, not above the parent's, counted
         // from the parent's maximum
         {
             const bool firstLower = a.hi[k] < b.hi[k];
             const f32 v = (firstLower ? a.hi[k] : b.hi[k]) + kEpsilon;
             f32 t = pmin - v < 0.0f ? v : pmin;
+
             if (pmax - t < 0.0f) t = pmax;
             if (firstLower) flags = u8(flags + (0x20 << k));
             node.high[k] = pmax - pmin == 0.0f ? 0 : truncatedByte(((pmax - t) * 255.0f) / (pmax - pmin));
         }
     }
+
     node.flags = u8(flags | leafFlags);
     node.child[0] = left;
     node.child[1] = right;
@@ -264,12 +286,14 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
     bool loaded = false;    // bVar3: this iteration takes its range from the queue
     bool leftNext = true;   // bVar4
     std::vector<u16> saved;
+
     for (;;) {
         if (loaded) {
             const Pending& e = queue[size_t(pos)];
             start = e.start, end = e.end, slot = e.node;
             for (int k = 0; k < 3; k++) size[k] = e.size[k], origin[k] = e.origin[k];
         }
+
         // The node's box: the origin and size added (local_70, local_58, local_54 and the copies)
         Box6 parent;
         for (int k = 0; k < 3; k++) parent.lo[k] = origin[k], parent.hi[k] = origin[k] + size[k];
@@ -300,18 +324,21 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
         const u32 leftCount = split - start, rightCount = end - split;
         u8 leafFlags = 0;
         u16 leftIndex, rightIndex;
+
         if (leftCount == 1) {
             leafFlags |= 1;
             leftIndex = tri_[perm_[start]].index;  // 0x902A70
         } else {
             leftIndex = u16(nextNode++);
         }
+
         if (rightCount == 1) {
             leafFlags |= 2;
             rightIndex = tri_[perm_[split]].index;
         } else {
             rightIndex = u16(nextNode++);
         }
+
         MeshTreeNode& node = nodes[slot];
         writeNode(node, a, b, parent, leafFlags, leftIndex, rightIndex);
 
@@ -322,11 +349,13 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
             const f32 lower = forward(node.low[k]) * size[k] + origin[k];
             const f32 upper = backward(node.high[k]) * size[k] + origin[k];
             const bool firstHigher = (node.flags & (4 << k)) != 0, firstLower = (node.flags & (0x20 << k)) != 0;
+
             first.lo[k] = firstHigher ? lower : parent.lo[k];
             second.lo[k] = firstHigher ? parent.lo[k] : lower;
             first.hi[k] = firstLower ? upper : parent.hi[k];
             second.hi[k] = firstLower ? parent.hi[k] : upper;
         }
+
         auto sizeOf = [&](const Box6& c, int k) { return (c.hi[k] - c.lo[k]) * kGrow; };
 
         // The left child, a node that needs its range worked: right now when nothing waits in the queue,
@@ -337,23 +366,31 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
                 loaded = false;
                 leftNext = true;
             } else {
-                queue.push_back({start, split, {sizeOf(first, 0), sizeOf(first, 1), sizeOf(first, 2)},
-                                 {first.lo[0], first.lo[1], first.lo[2]}, leftIndex});
+                queue.push_back({start,
+                                 split,
+                                 {sizeOf(first, 0), sizeOf(first, 1), sizeOf(first, 2)},
+                                 {first.lo[0], first.lo[1], first.lo[2]},
+                                 leftIndex});
             }
         }
+
         // The right child likewise
         bool takeRight = false;
         if (rightCount == 1) {
             // a triangle: nothing to work
         } else if (i32(queue.size()) - 1 != pos) {
-            queue.push_back({split, end, {sizeOf(second, 0), sizeOf(second, 1), sizeOf(second, 2)},
-                             {second.lo[0], second.lo[1], second.lo[2]}, rightIndex});
+            queue.push_back({split,
+                             end,
+                             {sizeOf(second, 0), sizeOf(second, 1), sizeOf(second, 2)},
+                             {second.lo[0], second.lo[1], second.lo[2]},
+                             rightIndex});
         } else {
             pos = pos - 1;
             leftNext = false;
             loaded = false;
             takeRight = true;
         }
+
         if (takeRight || (!loaded && !leftNext)) {
             // Work the right child next
             for (int k = 0; k < 3; k++) size[k] = sizeOf(second, k), origin[k] = second.lo[k];
@@ -365,6 +402,7 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
             for (int k = 0; k < 3; k++) size[k] = sizeOf(first, k), origin[k] = first.lo[k];
             slot = leftIndex;
         }
+
         pos = pos + 1;
         if (i32(queue.size()) <= pos) return;
     }
@@ -374,6 +412,7 @@ void Builder::build(const f32 sizeIn[3], const f32 originIn[3], std::vector<Mesh
 
 MeshTree::MeshTree(const std::vector<Vec3>& points, const std::vector<std::array<u16, 3>>& triangles) {
     Builder builder(points, triangles);
+
     // 0x886A30: the triangles' boxes' box (0x902A90): its size grown by 1.000001 and its minimum
     const Box6 all = builder.unionBox(0, builder.count());
     f32 size[3], origin[3];
@@ -381,6 +420,7 @@ MeshTree::MeshTree(const std::vector<Vec3>& points, const std::vector<std::array
         size[k] = (all.hi[k] - all.lo[k]) * kGrow;
         origin[k] = all.lo[k];
     }
+
     size_ = {size[0], size[1], size[2]};
     origin_ = {origin[0], origin[1], origin[2]};
     nodes_.assign(builder.count() > 1 ? builder.count() - 1 : 0, MeshTreeNode{});

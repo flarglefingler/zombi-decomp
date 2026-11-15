@@ -43,19 +43,24 @@ public:
     i32 inventoryType() const { return inventoryType_; }  // m_Pickable_InventoryType (+0x430)
     i32 capacityCount() const { return capacityCount_; }  // m_Pickable_CapacityCount (+0x434)
     i32 capacityMax() const { return capacityMax_; }      // m_Pickable_CapacityMax (+0x438)
+
     // A dropped item's count and maximum (0x100DECD0 writes +0x434, and +0x438 when not negative)
     void capacitySet(i32 count) { capacityCount_ = count; }
     void capacityMaxSet(i32 max) { capacityMax_ = max; }
+
     // vt+0xF0 (0x102F6510 -> 0x1003A180(2, 0, 0, 0, 0, −1, 0) on the sound helper +0x78): the sound
     // kit's item 2, on its own object (a dropped item's fall)
     void dropSound();
+
     // 0x10169DB0: with a translation in m_Pickable_Offset (+0x488..+0x490 not all ±0), the object
     // moved by it and turned to the offset's axes (0x10300440: its three rows, the matrix's position
     // kept)
     void offsetApply();
+
     // +0x640 set: a copy the resources manager's spawner made (0x10238CE0), whose use tells the
     // manager (0x102C4D80)
     void ressourceMarkSet() { ressource_ = true; }
+
     // 0x10169600: the item's instance (+0x4A8), m_TemplateItem_Reference (+0x450) duplicated the
     // first time (OBJ_Duplicate); null without a template
     zd_OBJ* itemInstance();
@@ -63,6 +68,7 @@ public:
     // Tools: the callback (its prompt and state) and whether the pickup was taken
     const InteractiveCallback& callback() const { return *callback_; }
     bool picked() const { return picked_; }
+
     // 0x10169C50: the three highlight groups' layers on or off (+0x620 group 0x34's, +0x621 0x33's,
     // +0x622 the third's), each when it changes (the scanner's opening and closing set the third)
     void display(bool group34, bool group33, bool third);
@@ -73,11 +79,14 @@ protected:
     PickableObject(const reflx::View& values, const char* className);
     InteractiveCallback& pickupCallback() { return *callback_; }
     bool savedPickup() const { return save_; }
+
     // vt+0xE4 (0x10169BB0): update the callback's base/enabled state and highlight.
     // AI_MineTrap overrides this (0x10166D30) to offer only an unarmed pickup.
     virtual void refresh();
+
     // vt+0xEC (0x101698D0): callback activation; true when picked.
     virtual bool use();
+
     // vt+0xE8 (0x10169B50): disable/hide the callback and destroy the object.
     virtual void destroy();
 
@@ -88,6 +97,7 @@ private:
     // 0x101697F0: the callback's begin delegate: with a user whose inventory has no room for the
     // item, m_TextFull for 1.5 s in place of the prompt and no use
     bool beginCheck(zd_Player* player);
+
     // 0x10169690: the flags off; the first visual's material animation instances (one per entry of
     // its .mat, MATANIM_CreateInstanceAnim) and their layers in groups 0x33 and 0x34
     void highlightFind();
@@ -102,6 +112,7 @@ private:
     u32 templateItem_ = 0;     // m_TemplateItem_Reference (+0x450)
     zd_OBJRef* item_ = nullptr;  // +0x4A8
     std::vector<ai::Trigger> pickedUpExec_;  // +0x49C/0x4A0, m_PickedUpExecTriggers
+
     // The highlight's layers by .mat entry (10 at most): group 0x33's instances (+0x4B8) and levels
     // (+0x5A8), group 0x34's (+0x508, +0x5D0), the third group's (+0x558, +0x5F8: none found here);
     // −1 none (0x10169030)
@@ -109,14 +120,15 @@ private:
         i64 instance = -1;
         i32 level = -1;
     };
+
     Layer group33_[10], group34_[10], third_[10];
     zd_MDF* visual_ = nullptr;  // +0x4B0
     bool shown34_ = false;      // +0x620
     bool shown33_ = false;      // +0x621
     bool shownThird_ = false;   // +0x622
     bool picked_ = false;       // +0x641: picked already (the save's, at the init)
-    bool ressource_ = false;    // +0x640: a resources manager's copy (its spawner's, 0x10238CE0; cleared by the reset)
-    core::Mat4 offset_{};       // +0x458 m_Pickable_Offset (its translation +0x488)
+    bool ressource_ = false;  // +0x640: a resources manager's copy (its spawner's, 0x10238CE0; cleared by the reset)
+    core::Mat4 offset_{};  // +0x458 m_Pickable_Offset (its translation +0x488)
 };
 
 }  // namespace rabbids

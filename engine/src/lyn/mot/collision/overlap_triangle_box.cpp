@@ -12,9 +12,7 @@ inline f32 minps(f32 a, f32 b) { return a < b ? a : b; }
 
 // 0x8D0B10 (and the inline copies): a × b, each component's minuend from the second vector's
 // lane: (b.z·a.y − b.y·a.z, b.x·a.z − b.z·a.x, b.y·a.x − b.x·a.y)
-inline Vec3 crossBA(Vec3 a, Vec3 b) {
-    return {b.z * a.y - b.y * a.z, b.x * a.z - b.z * a.x, b.y * a.x - b.x * a.y};
-}
+inline Vec3 crossBA(Vec3 a, Vec3 b) { return {b.z * a.y - b.y * a.z, b.x * a.z - b.z * a.x, b.y * a.x - b.x * a.y}; }
 
 // 0x879770 (and the inline copies): the dot product, summed (y + x) + z
 inline f32 project(Vec3 p, Vec3 axis) { return (p.y * axis.y + p.x * axis.x) + p.z * axis.z; }
@@ -33,6 +31,7 @@ inline bool separatesThree(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 axis, f32 r) {
     const f32 d0 = project(p0, axis), d1 = project(p1, axis), d2 = project(p2, axis);
     const f32 lo = minps(d0, minps(d1, d2));
     const f32 hi = maxps(maxps(d0, d1), d2);
+
     return separates(r, lo, hi);
 }
 
@@ -49,28 +48,34 @@ bool overlapTriangleBox(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 half) {
     auto edgeAcrossX = [&](Vec3 e) {
         return Vec3{e.z * ux.y - e.y * ux.z, e.x * ux.z - e.z * ux.x, e.y * ux.x - e.x * ux.y};
     };
+
     auto reachYZ = [&](Vec3 a) { return half.y * std::fabs(a.y) + half.z * std::fabs(a.z); };
+
     // 1: e0 × X, with the first and last point (the first edge is perpendicular to the axis)
     {
         const Vec3 a = edgeAcrossX(e0);
         const f32 d0 = project(p0, a), d2 = project(p2, a);
         if (separates(reachYZ(a), minps(d0, d2), maxps(d0, d2))) return false;
     }
+
     // 2, 3: e1 × X, e2 × X
     for (const Vec3& e : {e1, e2}) {
         const Vec3 a = edgeAcrossX(e);
         if (separatesThree(p0, p1, p2, a, reachYZ(a))) return false;
     }
+
     // 4: e0 × Y, written out
     {
         const Vec3 a = {e0.z * 1.0f - e0.y * 0.0f, e0.x * 0.0f - e0.z * 0.0f, e0.y * 0.0f - e0.x * 1.0f};
         if (separatesThree(p0, p1, p2, a, reach(half, a))) return false;
     }
+
     // 5, 6: Y × e1, Y × e2 (0x8D0B10)
     for (const Vec3& e : {e1, e2}) {
         const Vec3 a = crossBA(uy, e);
         if (separatesThree(p0, p1, p2, a, reach(half, a))) return false;
     }
+
     // 7, 8, 9: Z × e0, Z × e1, Z × e2
     for (const Vec3& e : {e0, e1, e2}) {
         const Vec3 a = crossBA(uz, e);

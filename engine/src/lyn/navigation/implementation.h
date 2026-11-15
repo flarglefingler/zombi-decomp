@@ -40,9 +40,11 @@ public:
     const pilot::NavMeshManager& meshes() const { return meshes_; }
     pilot::Pathfinder& pathfinder() { return pathfinder_; }
     pilot::GlobalNavLinksManager& links() { return links_; }
+
     // 0xB9A5F0: a link made from a descriptor (the gamecode's, through vt+0x10, and the .nav's LyN
     // links, through EditorInterface vt+0x60)
     bool linkMake(const zd_LinkDescriptor& desc);
+
     // the path object releases itself through this (0xBC5380: unregistered from the list)
     void release(Path* path);
 

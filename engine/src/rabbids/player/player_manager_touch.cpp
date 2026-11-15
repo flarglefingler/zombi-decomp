@@ -39,6 +39,7 @@ void PlayerManager::zd_TouchMouse(f32 x, f32 y, i32 event) {
     zd_Touch& t = touch_;
     const bool owned = player_.controller == this;  // 0x102DB210: the game player of this controller
     const core::Vec3 at{x, y, 0};
+
     if (event == 0) {
         // Pressed: unless a press is pending (0x200), pressed and held (0x600), the press's and the
         // last move's positions here, the time and the depths 0, touching
@@ -56,6 +57,7 @@ void PlayerManager::zd_TouchMouse(f32 x, f32 y, i32 event) {
         if (!owned) return;
         const core::Vec3 d{t.last.x - t.start.x, t.last.y - t.start.y, t.last.z - t.start.z};
         if (touchLength(d) < clickMaxDistance()) t.flags |= 0x100;
+
         return;
     } else if (event == 8 && t.down && !g_AIFunctionTable->IO_MouseButtonPressed(1)) {
         // [I, T285] The host can consume the release while the play update is paused.
@@ -81,6 +83,7 @@ void PlayerManager::zd_TouchMouse(f32 x, f32 y, i32 event) {
         t.delta = {(x - t.last.x) * 3.0f, (y - t.last.y) * 3.0f, -t.last.z * 3.0f};
         t.last = at;
     }
+
     t.position = at;  // +0x2C68
 }
 
@@ -97,13 +100,17 @@ u32 PlayerManager::zoneAdd(f32 x0, f32 y0, f32 x1, f32 y1) {
         z.x1 = x1;
         z.y1 = y1;
         z.centre = {(x0 + x1) * 0.5f, (y0 + y1) * 0.5f, 0};
+
         return i;
     }
+
     // All 128 taken: the caller keeps 0xFFFF as its zone, which nothing is ever in (the mouse then
     // reaches none of the GamePad applications). A controller made afresh with each actor (below)
     // can't run out; this says so if one ever does. [diagnostic, not the exe's; docs/known-bugs.md]
     static u32 reported = 0;
-    if (reported++ < 3) LOG_WARN("rabbids::PlayerManager: all %u touch zones are in use: the mouse won't answer", kZones);
+    if (reported++ < 3)
+        LOG_WARN("rabbids::PlayerManager: all %u touch zones are in use: the mouse won't answer", kZones);
+
     return 0xFFFF;
 }
 
@@ -118,6 +125,7 @@ void PlayerManager::controllerRenew() {
     // before the next actor; before this, the zones those resets forgot stayed taken for good
     // (nine a reinit, 128 in all: docs/known-bugs.md, the mouse on the GamePad's screen)
     touch_ = zd_Touch{};
+
     // The constructor (0x10196727) sets the platform sent (+0x2C5C) and the forced resend (+0x2C60)
     // to -1: the new controller's first update (0x101990B0) sends the platform to the movies again
     lastPlatform_ = platformForced_ = -1;
@@ -172,6 +180,7 @@ core::Vec3 onScreen(const core::Vec3& p) {
     const ViewportManager* views = ViewportManager::instance();
     if (!views) return {p.x, p.y, 0};
     const f32 inverse = 1.0f / views->mainScale();
+
     return {(p.x - views->mainOrigin(0)) * inverse, (p.y - views->mainOrigin(1)) * inverse, 0};
 }
 }  // namespace
@@ -199,6 +208,7 @@ void PlayerManager::touchUpdate(f32 dt) {
         if (f & 0x20000) f = (f & ~0x20000u) | 0x10000;
         pointerUpdate(dt);
     }
+
     zonesUpdate();
     // (Then the controller's listeners, vt+0x2C each: listenersUpdate, at the end of readPadActions, which
     // the controller's control read runs before this: [I] their place between the two, T156)
@@ -230,12 +240,14 @@ bool PlayerManager::pointerInputUsed() const {
         io->zd_PadStick(&v, player_.pad, g == 17 ? 0 : 1);
         if (0.45f < touchLength(v)) return true;
     }
+
     if (io->zd_PadHeld(player_.pad, 0x800)) return true;  // 0x100
     for (u32 action = 0x101; action <= 0x11E; action++) {
         if ((action > 0x106 && action < 0x109) || (action > 0x109 && action < 0x115)) continue;
         const i32 g = padGroupOf(padXbox360_, action);
         if (0 <= g && g < i32(padGroupHeld_.size()) && padGroupHeld_[size_t(g)]) return true;
     }
+
     return false;
 }
 
@@ -250,6 +262,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
     io::Interface* io = g_io_Interface;
     const i32 pad = gp.pad;  // +4: on PC the Xbox pad's index, 0 without one (0x10004BE0)
     const bool padThere = io && pad != -1 && io->zd_PadExists(pad);
+
     // The bindings' tests (vt+0x1C held, vt+0x20 changed): action 0x100's, the pad's button 0x800
     // (0x102D90A0 binds it for every type, binding 0x1034E034), action 7's the first Xbox group
     // listing it (+0x48: none when no group does)
@@ -257,12 +270,15 @@ void PlayerManager::pointerUpdate(f32 dt) {
     const auto pointerChanged = [&] {
         return padThere && (io->zd_PadJustPressed(pad, 0x800) || io->zd_PadJustReleased(pad, 0x800));
     };
+
     const i32 aimGroup = padGroupOf(padXbox360_, 7);
     const bool aimBound = aimGroup >= 0;
-    const bool aimHeld = padThere && aimBound && aimGroup < i32(padGroupHeld_.size()) && padGroupHeld_[size_t(aimGroup)];
+    const bool aimHeld =
+        padThere && aimBound && aimGroup < i32(padGroupHeld_.size()) && padGroupHeld_[size_t(aimGroup)];
     const core::Vec3 pos = t.position;
     const core::Vec3 last0 = t.last;
     bool released = false, pressed = false, held = false;
+
     if (t.down) {
         t.flags |= 0x10000;
         released = (t.flags & 0x20) != 0;
@@ -270,6 +286,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
         held = (t.flags & 0x10) != 0;
         t.time += dt;
     }
+
     bool end = false;  // (goto LAB_101986fe)
     bool pointer = false;  // local_5
     if (pad == -1 || !inputsRead() || actionSet_ != 1) {
@@ -278,6 +295,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
     } else {
         pointer = pointerHeld();
     }
+
     if (!end) {
         const bool aim = pad != -1 && aimBound && aimHeld;  // local_6
         if ((pointer && aim) || held || pressed) {
@@ -301,6 +319,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
                     views->flags = (views->flags & ~6u) | (bits << 1);
                     views->layout();
                 }
+
                 t.flags |= 0x8000;
                 end = true;
             } else if (t.flags & 0x8000) {
@@ -310,9 +329,11 @@ void PlayerManager::pointerUpdate(f32 dt) {
                 t.time = 0;
                 t.start = pos;
             }
+
             if (!end) t.last = pos;
             end = true;
         }
+
         if (!end) {
             // A release (the touch's, or the pad's pointer button changing with action 7 held): a
             // tap (4) when it moved less than the click distance, 0x100, the double tap's 0x80000
@@ -322,20 +343,28 @@ void PlayerManager::pointerUpdate(f32 dt) {
                     const core::Vec3 d{t.start.x - t.last.x, t.start.y - t.last.y, t.start.z - t.last.z};
                     if (!(t.flags & 0x40) && touchLength(d) < click) t.flags |= 4;
                     t.flags |= 0x100;
-                    if (!(t.flags & 0x80000)) t.flags |= 0x80000;
-                    else t.flags = (t.flags & ~0x80000u) | 0x100100;
+                    if (!(t.flags & 0x80000))
+                        t.flags |= 0x80000;
+                    else
+                        t.flags = (t.flags & ~0x80000u) | 0x100100;
                     t.tapTime = 0;
                 }
+
                 t.flags &= ~0x8000u;
             }
+
             if (!t.down) t.flags &= ~0x10000u;
         }
     }
+
     // (LAB_101986fe) The double tap's window: 0.35 s
     if (t.flags & 0x80000) {
-        if (t.tapTime <= 0.35f) t.tapTime += dt;
-        else t.flags &= ~0x80000u;
+        if (t.tapTime <= 0.35f)
+            t.tapTime += dt;
+        else
+            t.flags &= ~0x80000u;
     }
+
     // The pointer: shown once a hover or a move came (0xC0) until the pad's menu input is used
     // (0x10197080); none while the current GamePad application is the sniper's or 0x13 (0x102ABE70)
     // when the views manager's GamePad view (kind 2) has a player (0x102DF690)
@@ -354,7 +383,9 @@ void PlayerManager::pointerUpdate(f32 dt) {
     } else if (pointerInputUsed()) {
         t.cursor = false;
     }
+
     if (!t.cursor) draw = false;
+
     // STR's "+" at the position less (0.009, 0.037) in viewport 3 (option 0x3727C5AC)
     const core::Vec3 at{pos.x - 0.009f, pos.y - 0.037f, 0};
     if (!(t.flags & 0x4000) && !t.down) {
@@ -363,6 +394,7 @@ void PlayerManager::pointerUpdate(f32 dt) {
         t.flags &= 0xFFFBFFFBu;
         return;
     }
+
     // Touching: the pad pointer's tap (action 7 held, the button just let go) as the tap flag
     // (0x100) of the GamePad view's player's controller, or this one's without a player; the "+" in
     // /CFF0000FF/ while pressed, held or released
@@ -372,9 +404,9 @@ void PlayerManager::pointerUpdate(f32 dt) {
     } else if (padTap) {
         if (zd_Player* p = player(u32(viewPlayer)); p && p->controller) p->controller->touch_.flags |= 0x100;
     }
+
     const bool marked = (t.flags & 0x10) || (t.flags & 8) || (t.flags & 0x20);
-    if (draw)
-        g_AIFunctionTable->STR_DisplayViewport_W(marked ? u"/CFF0000FF/+" : u"/CFFFFFFFF/+", &at, 0x3727C5AC, 3);
+    if (draw) g_AIFunctionTable->STR_DisplayViewport_W(marked ? u"/CFF0000FF/+" : u"/CFFFFFFFF/+", &at, 0x3727C5AC, 3);
 }
 
 void PlayerManager::zonesUpdate() {

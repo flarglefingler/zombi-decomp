@@ -17,6 +17,7 @@ class Entity;
 class zd_BehaviourChase final : public zd_BehaviourPathMove {
 public:
     zd_BehaviourChase() : zd_BehaviourPathMove(0x1D) {}
+
     // 0x100A0B90
     i32 update(f32 dt, bool abort) override;
 

@@ -10,7 +10,8 @@
 
 namespace fire {
 
-bool setElementProperty(MovieClip& root, const std::string& path, const std::string& property, const std::string& value) {
+bool setElementProperty(MovieClip& root, const std::string& path, const std::string& property,
+                        const std::string& value) {
     DisplayObject* obj = root.find(path);
     if (!obj) return false;
     const f64 v = std::strtod(value.c_str(), nullptr);
@@ -21,53 +22,65 @@ bool setElementProperty(MovieClip& root, const std::string& path, const std::str
         obj->markScripted();
         return true;
     }
+
     if (property == "xscale") {
         as::setScaleX(*obj, v);  // the scripts' own property setters (0xAFDAE0 -> 0xAED0A0)
         return true;
     }
+
     if (property == "yscale") {
         as::setScaleY(*obj, v);
         return true;
     }
+
     if (property == "rotation") {
         as::setRotation(*obj, v);
         return true;
     }
+
     if (property == "visible") {
         obj->setVisible(v != 0);
         return true;
     }
+
     if (property == "alpha") {
         ColorTransform c = obj->colorTransform();
         c.mult[3] = i32(std::lround(v * 256.0 / 100.0));
         obj->setColorTransform(c);
         obj->markAlphaScripted();
+
         return true;
     }
+
     if (obj->kind() == DisplayObject::Kind::TextField) {
         TextField* field = static_cast<TextField*>(obj);
         if (property == "text") {
             field->setHtmlText(value);
             return true;
         }
+
         // the script properties hud.common.TextW's alignment sets (stage 3 runs them)
         if (property == "autosize") {
-            const TextField::AutoSize a = value == "left" || value == "true"   ? TextField::kLeft
-                                          : value == "center"                  ? TextField::kCenter
-                                          : value == "right"                   ? TextField::kRight
-                                                                               : TextField::kNone;
+            const TextField::AutoSize a = value == "left" || value == "true" ? TextField::kLeft
+                                          : value == "center"                ? TextField::kCenter
+                                          : value == "right"                 ? TextField::kRight
+                                                                             : TextField::kNone;
+
             field->setAutoSize(a);
             return true;
         }
+
         if (property == "wordwrap") {
             field->setWordWrap(v != 0);
             return true;
         }
+
         if (property == "multiline") {
             field->setMultiline(v != 0);
             return true;
         }
     }
+
     if (obj->kind() != DisplayObject::Kind::MovieClip) return false;
     MovieClip* clip = static_cast<MovieClip*>(obj);
     if (property == "frame") {
@@ -75,18 +88,22 @@ bool setElementProperty(MovieClip& root, const std::string& path, const std::str
         clip->stop();
         return true;
     }
+
     if (property == "label") {
         clip->stop();
         return clip->gotoLabel(value);
     }
+
     if (property == "play") {
         clip->play();
         return true;
     }
+
     if (property == "stop") {
         clip->stop();
         return true;
     }
+
     return false;
 }
 

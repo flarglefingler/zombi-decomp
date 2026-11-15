@@ -38,14 +38,17 @@ public:
 
     // The chunk, from the cache or decoded by `decode` on this thread. Throws what `decode` throws.
     Data get(const ChunkKey& key, const Decode& decode);
+
     // The chunk, decoded on a worker thread if it isn't cached or on its way; wait with `.get()`.
     std::shared_future<Data> request(const ChunkKey& key, Decode decode);
+
     // Drops an archive's chunks (the archive is going away, and its id with it).
     void forget(u64 archive);
 
     struct Stats {
         u64 hits = 0, misses = 0, decodedBytes = 0, heldBytes = 0;
     };
+
     Stats stats() const;
 
 private:
@@ -53,12 +56,14 @@ private:
     struct KeyHash {
         size_t operator()(const ChunkKey& k) const { return size_t(k.archive * 0x9E3779B97F4A7C15ull ^ k.offset); }
     };
+
     struct Entry {
         std::shared_future<Data> future;
         size_t bytes = 0;
         bool ready = false;
         std::list<ChunkKey>::iterator recent;  // while ready
     };
+
     class Workers;
 
     // The entry's future, and whether the caller made the entry (and has to decode it)

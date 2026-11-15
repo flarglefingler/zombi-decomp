@@ -39,30 +39,35 @@ private:
         i32 feedback = 0;
         bool fixed = false;
     };
-    struct Goal { f32 centre, low, high; };
-    void display(bool on);                 // 0x10207630 / 0x10207730
-    void displayUpdate();                 // 0x10209350
-    void inputUpdate(f32 dt);              // 0x10207F80
-    void pinUpdate(f32 dt);                // 0x102091C0
-    void feedback(f32 amount);             // 0x10207B00
+
+    struct Goal {
+        f32 centre, low, high;
+    };
+
+    void display(bool on);  // 0x10207630 / 0x10207730
+    void displayUpdate();  // 0x10209350
+    void inputUpdate(f32 dt);  // 0x10207F80
+    void pinUpdate(f32 dt);  // 0x102091C0
+    void feedback(f32 amount);  // 0x10207B00
     void restoreDisplay();
     void sound(i32 item);
 
     std::vector<std::vector<Sequence>> templates_;  // +0xD8
-    u32 backgroundKey_ = 0;                        // +0x130
-    bool displayReticule_ = false;                // +0xEB
-    std::vector<Goal> goals_;                      // +0x1D0
+    u32 backgroundKey_ = 0;  // +0x130
+    bool displayReticule_ = false;  // +0xEB
+    std::vector<Goal> goals_;  // +0x1D0
     f32 pointerBlend_ = 0, pointerAngle_ = 0, stickAngle_ = 0, angle_ = 0;
-    bool moving_ = false;                          // +0x1F8
-    size_t pin_ = 0;                              // +0x200
-    i32 unlockLevel_ = 0;                          // +0x234: zero from the allocator, -1 from the first reset
-    zd_OBJ* lockTarget_ = nullptr;                 // +0x298: cleared by the constructor, released by the destructor
+    bool moving_ = false;  // +0x1F8
+    size_t pin_ = 0;  // +0x200
+    i32 unlockLevel_ = 0;  // +0x234: zero from the allocator, -1 from the first reset
+    zd_OBJ* lockTarget_ = nullptr;  // +0x298: cleared by the constructor, released by the destructor
+
     // 0x704520 zeroes the entire AI instance before 0x10206F70 constructs it.
     // The PC update reads +0x224 without changing that initial zero.
-    f32 speed_ = 0, holdTime_ = 0, shake_ = 0;      // +0x224, +0x22C, +0x230
+    f32 speed_ = 0, holdTime_ = 0, shake_ = 0;  // +0x224, +0x22C, +0x230
     zd_SoundKitPlayer sounds_;
     zd_SoundInstanceList feedbackSound_;
-    u32 savedPlayers_ = 0;                         // +0x308
+    u32 savedPlayers_ = 0;  // +0x308
     bool success_ = false, feedbackPlaying_ = false;
 };
 

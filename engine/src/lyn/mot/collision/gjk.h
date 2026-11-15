@@ -65,9 +65,11 @@ GjkResult runGjk(const Support& support, i32 maxIterations) {
         const GjkPoint p = support.first();
         s.v[0] = {p.featureA, p.featureB, p.onA, p.onB, p.onB - p.onA, one};
     }
+
     f32 previous = dot3(s.v[0].w, s.v[0].w);
     i32 cacheCount = 0;  // the features of the points added last
     u32 cacheA[4] = {}, cacheB[4] = {};
+
     for (i32 iteration = 0; iteration < maxIterations;) {
         // the direction towards the origin from the simplex, its first point the reference
         const V4 r = s.v[0].w;
@@ -81,12 +83,14 @@ GjkResult runGjk(const Support& support, i32 maxIterations) {
             const V4 n = cross4(s.v[1].w - r, s.v[2].w - r);
             dir = dot3(r, n) < 0.0f ? n : -n;
         }
+
         if (dot3(dir, dir) < kDirectionEpsilon) break;
         const GjkPoint p = support.along(dir);
         bool seen = false;
         for (i32 i = 0; i < cacheCount; i++) {
             if (cacheA[i] == p.featureA && cacheB[i] == p.featureB) seen = true;
         }
+
         if (seen) break;
         const Simplex backup = s;
         s.v[s.count] = {p.featureA, p.featureB, p.onA, p.onB, p.onB - p.onA, one};
@@ -96,22 +100,27 @@ GjkResult runGjk(const Support& support, i32 maxIterations) {
             cacheA[i] = s.v[i].featureA;
             cacheB[i] = s.v[i].featureB;
         }
+
         solve(s);
         if (s.count == 4) break;  // the origin inside
+
         // the closest point, its length², the progress test (0.999999 of the last)
         V4 closest = s.v[0].w;
         if (s.count >= 2) {
             closest = s.v[0].w * s.v[0].lambda;
             for (i32 i = 1; i < s.count; i++) closest = s.v[i].lambda * s.v[i].w + closest;
         }
+
         const f32 length2 = dot3(closest, closest);
         if (kProgress * previous <= length2) {  // the last simplex back
             s = backup;
             break;
         }
+
         if (++iteration >= maxIterations) break;
         previous = length2;
     }
+
     // the closest points by the weights, their distance
     GjkResult out;
     if (s.count == 1) {
@@ -128,6 +137,7 @@ GjkResult runGjk(const Support& support, i32 maxIterations) {
         out.onA = p;
         out.onB = p;
     }
+
     const V4 d = out.onB - out.onA;  // 0x8D10A0
     out.distance = sqrt4(dot4(d, d));
     return out;

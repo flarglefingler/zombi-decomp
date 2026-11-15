@@ -39,6 +39,7 @@ void affineInverse(const f32* m, f32* out) {
     f32 i20 = m[9] * m[4] - m[5] * m[8];
     const f32 det = m[0] * i00 + m[1] * i10 + m[2] * i20;
     f32 i01 = 0, i02 = 0, i11 = 1, i12 = 0, i21 = 0, i22 = 1;
+
     if (det == 0.0f) {
         i00 = 1, i10 = 0, i20 = 0;
     } else {
@@ -53,6 +54,7 @@ void affineInverse(const f32* m, f32* out) {
         i22 = (m[0] * m[5] - m[1] * m[4]) * inv;
         i11 = (m[0] * m[10] - m[2] * m[8]) * inv;
     }
+
     const f32 tx = -m[12], ty = -m[13], tz = -m[14];
     out[0] = i00, out[1] = i01, out[2] = i02, out[3] = 0;
     out[4] = i10, out[5] = i11, out[6] = i12, out[7] = 0;
@@ -68,7 +70,8 @@ void mul(const f32* a, const f32* b, f32* out) {
     f32 r[16];
     for (int i = 0; i < 4; i++)
         for (int c = 0; c < 4; c++)
-            r[4 * i + c] = a[4 * i] * b[c] + a[4 * i + 1] * b[4 + c] + a[4 * i + 2] * b[8 + c] + a[4 * i + 3] * b[12 + c];
+            r[4 * i + c] =
+                a[4 * i] * b[c] + a[4 * i + 1] * b[4 + c] + a[4 * i + 2] * b[8 + c] + a[4 * i + 3] * b[12 + c];
     copy16(r, out);
 }
 
@@ -92,6 +95,7 @@ bool followed(const VisualModifier& ri, i32 rank, M16 bone, M16 matrix) {
         copy16(ri.zd_Matrix().m, matrix);
         return false;
     }
+
     core::Mat4 b, m;
     if (!ri.zd_BindingBone(rank, b, m)) {
         // [I] A render instance without a skin binding: the exe reads through its null +0xB0; here the
@@ -99,6 +103,7 @@ bool followed(const VisualModifier& ri, i32 rank, M16 bone, M16 matrix) {
         copy16(ri.zd_Matrix().m, matrix);
         return false;
     }
+
     copy16(b.m, bone);
     copy16(m.m, matrix);
     return true;
@@ -115,7 +120,9 @@ i32 MatAnimProjector::addProjDesc(const zd_TextureProjectorDesc& d, i32 rank, bo
         k = oldest_;
         oldest_ = (oldest_ + 1) & 3;
     }
+
     Slot& s = slots_[k];
+
     // The box: 0xB63A40(−w, w, −h, h, near, far) times the bias (0x4791A0's identity with
     // m00 0.5, m11 0.5, m22 2, m30 0.5, m31 0.5, m32 −1), 0x478AA0
     f32 box[16], bias[16];
@@ -123,6 +130,7 @@ i32 MatAnimProjector::addProjDesc(const zd_TextureProjectorDesc& d, i32 rank, bo
     for (int i = 0; i < 16; i++) bias[i] = (i % 5 == 0) ? 1.0f : 0.0f;
     bias[0] = 0.5f, bias[5] = 0.5f, bias[10] = 2.0f, bias[12] = 0.5f, bias[13] = 0.5f, bias[14] = -1.0f;
     mul(box, bias, s.orthoBias);
+
     // The projector's matrix (0xB63390 and 0xB63EA0 at the origin, or the explicit one)
     copy16(projectorMatrix(d).m, s.matrix);
     s.distFadeFraction = d.fadeFraction;  // +0x9C
@@ -139,6 +147,7 @@ i32 MatAnimProjector::addProjDesc(const zd_TextureProjectorDesc& d, i32 rank, bo
         affineInverse(b, inv);
         affineMul(s.matrix, inv, s.matrix);
     }
+
     s.texture = d.texture;  // (the texture's handle by key, [0xDB9258] vt+0x28)
     draw_.lastSlot = i32(k);
     return i32(k);
@@ -154,6 +163,7 @@ void MatAnimProjector::update(bool force, const VisualModifier* ri) {
         f32 bone[16], matrix[16], w[16];
         f32 boneWorld[16] = {};
         const bool onBone = followed(*ri, s.rank, bone, matrix);
+
         if (onBone) {
             f32 pb[16];
             affineMul(s.matrix, bone, pb);  // the slot's matrix times the bone's (+0x58 [rank])
@@ -162,15 +172,19 @@ void MatAnimProjector::update(bool force, const VisualModifier* ri) {
         } else {
             affineMul(s.matrix, matrix, w);  // the render instance's (+0x20)
         }
+
         MatAnimProjectorDraw::Slot& o = draw_.slots[k];
+
         // (tools) how far the projector's origin is from the bone's world position this frame: the
         // wound's offset from its bone, fixed by the pose its descriptor was read from
         o.boneOffset = onBone ? std::sqrt((w[12] - boneWorld[12]) * (w[12] - boneWorld[12]) +
                                           (w[13] - boneWorld[13]) * (w[13] - boneWorld[13]) +
                                           (w[14] - boneWorld[14]) * (w[14] - boneWorld[14]))
                               : 0.0f;
+
         // +0x3A0 + 0x10 k: −W's Z axis (its w, the draw setup's 0, negated too)
         o.direction[0] = -w[8], o.direction[1] = -w[9], o.direction[2] = -w[10], o.direction[3] = -0.0f;
+
         // +0x2E0 + 0x30 k: the columns 0..2 of inverse(W) × the box and bias
         f32 inv[16], t[16];
         affineInverse(w, inv);

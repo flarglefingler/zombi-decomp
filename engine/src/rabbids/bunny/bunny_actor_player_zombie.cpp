@@ -64,10 +64,12 @@ void BunnyActor::playerZombieRecordSet(bool fake, const std::vector<PlayerZombie
     fakePlayerZombie_ = fake;
     if (fake) {
         stuckSet(true, 1);
+
         // 0x10098870: the maximum health 100, the health that × the difficulty's coefficient
         maxHealth_ = 100.0f;
         healthSet(healthCoefficient() * maxHealth_, false, true);
     }
+
     if (AI_InteractiveObjectCallback* c = instanceOf<AI_InteractiveObjectCallback>(object)) {
         std::vector<AI_InteractiveObjectCallback::Saved> saved;
         for (const PlayerZombieLootItem& item : items) saved.push_back({item.type, item.count});
@@ -87,14 +89,14 @@ i32 BunnyActor::playerZombieLootTake() {
     // a real former survivor's loot (--loot-zombie) takes the same path
     if (Puppet* body = puppet_ ? puppet_->puppetOfKind(0) : nullptr)
         if (body->object)
-            if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object))
-                shapes->zd_PartsShow(8, false);
+            if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) shapes->zd_PartsShow(8, false);
     PlayerManager* players = PlayerManager::instance();
     const PlayableActor* first = nullptr;
     for (u32 i = 0; players && i < 4 && !first; i++) {
         const zd_Player* player = players->player(i);
         if (player && player->state == 0 && player->actor) first = player->actor;
     }
+
     Inventory* inventory = first ? first->inventory() : nullptr;
     if (!inventory) return 0;
     i32 taken = inventory->add(kBugOutBag, 1, 1, true);
@@ -106,6 +108,7 @@ i32 BunnyActor::playerZombieLootTake() {
                 taken += inventory->add(item.type, item.count, kCountMaxFromTemplate, true);
             c->remove(0);
         }
+
     return taken;
 }
 

@@ -6,9 +6,11 @@
 namespace mot {
 
 MeshData::MeshData(std::vector<Vec3> points, const std::vector<u16>& indices) : points_(std::move(points)) {
-    for (size_t i = 0; i + 2 < indices.size(); i += 3) triangles_.push_back({indices[i], indices[i + 1], indices[i + 2]});
+    for (size_t i = 0; i + 2 < indices.size(); i += 3)
+        triangles_.push_back({indices[i], indices[i + 1], indices[i + 2]});
     dropDegenerates();
     buildPatches();
+
     // 0x889880: the tree (its bounds are the data's +0x44 size and +0x50 minimum, which the mesh shape's
     // box 0x8F38B0 reads)
     if (triangles_.size() >= 2) {
@@ -17,6 +19,7 @@ MeshData::MeshData(std::vector<Vec3> points, const std::vector<u16>& indices) : 
         size_ = tree_->size();
         return;
     }
+
     // [I] Fewer than two triangles: the exe's build reads past its arrays, so no shipped mesh has so
     // few; the points' box stands in for the tree's bounds
     if (points_.empty()) return;
@@ -25,6 +28,7 @@ MeshData::MeshData(std::vector<Vec3> points, const std::vector<u16>& indices) : 
         lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
         hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
     }
+
     min_ = lo;
     size_ = hi - lo;
 }
@@ -37,6 +41,7 @@ void MeshData::dropDegenerates() {
     std::vector<std::array<u16, 3>> kept;
     std::vector<u16> original;
     bool dropped = false;
+
     for (size_t i = 0; i < triangles_.size(); i++) {
         const Vec3 p0 = points_[triangles_[i][0]], p1 = points_[triangles_[i][1]], p2 = points_[triangles_[i][2]];
         const f32 e01x = p1.x - p0.x, e01y = p1.y - p0.y, e01z = p1.z - p0.z;
@@ -52,13 +57,16 @@ void MeshData::dropDegenerates() {
                           (by * by + bx * bx) + bz * bz <= (l02 * eps) * l12 ||
                           (cy * cy + cx * cx) + cz * cz <= (l12 * eps) * l01;
         const bool shortEdge = l01 <= eps || l02 <= eps || l12 <= eps;
+
         if (thin || shortEdge) {
             dropped = true;
             continue;
         }
+
         original.push_back(u16(i));
         kept.push_back(triangles_[i]);
     }
+
     if (!dropped) return;
     triangles_ = std::move(kept);
     original_ = std::move(original);
@@ -73,11 +81,13 @@ void MeshData::buildPatches() {
     auto next = [](u32 e) { return e % 3 == 2 ? e - 2 : e + 1; };
     auto prev = [](u32 e) { return e % 3 == 0 ? e + 2 : e - 1; };
     std::vector<i32> twin(n3, -1);
+
     struct Filed {
         u32 edge;
         u16 from;
         i32 nextFiled;
     };
+
     std::vector<Filed> filed;
     std::vector<i32> head(points_.size(), -1);
     for (u32 e = 0; e < n3; e++) {
@@ -93,10 +103,12 @@ void MeshData::buildPatches() {
                 break;
             }
         }
+
         if (matched) continue;
         filed.push_back({e, from, head[to]});
         head[to] = i32(filed.size() - 1);
     }
+
     // 0x889A10: a flood over the twins from each triangle not yet in a patch, in order (ids from
     // 2); a neighbour joins when the four points are coplanar (|triple product| ≤ 1e−6) and is then
     // queued. When the seed is the last triangle, the loop ends before its queue is worked through
@@ -106,6 +118,7 @@ void MeshData::buildPatches() {
     u16 id = 1;
     u32 qEnd = 0, qPos = 0, seed = 0;
     auto at = [&](u32 e) { return points_[index(e)]; };
+
     auto visit = [&](u32 cur) {
         for (u32 k = 0; k < 3; k++) {
             const i32 nb = twin[cur + k];
@@ -119,15 +132,18 @@ void MeshData::buildPatches() {
                           (c.z - a.z) * (fy * ex - fx * ey);
             const bool coplanar = std::fabs(v) <= 1e-06f;
             const bool unassigned = patches_[nbBase / 3] == 0xFFFF;
+
             if (coplanar) {
                 if (patches_[nbBase / 3] == 0xFFFF)
                     patches_[nbBase / 3] = id;
                 else if (patches_[cur / 3] == 0xFFFF)
                     patches_[cur / 3] = id;
             }
+
             if (coplanar && unassigned) queue[qEnd++] = nbBase;
         }
     };
+
     if (n3 == 0) return;
     do {
         if (qPos < qEnd) {
@@ -135,14 +151,17 @@ void MeshData::buildPatches() {
             visit(cur);
             continue;
         }
+
         qPos = qEnd = 0;
         if (patches_[seed / 3] == 0xFFFF) {
             patches_[seed / 3] = ++id;
             const u32 cur = seed;
             seed += 3;
             visit(cur);
+
             continue;
         }
+
         seed += 3;
     } while (seed < n3);
 }
@@ -154,10 +173,12 @@ void MeshData::query(const Aabb& box, std::vector<u16>& out) const {
         out.resize(tree_->query(box, u32(triangles_.size()), out.data()));
         return;
     }
+
     for (size_t i = 0; i < triangles_.size(); i++) {
         const Vec3 a = points_[triangles_[i][0]], b = points_[triangles_[i][1]], c = points_[triangles_[i][2]];
         const Vec3 lo{std::min({a.x, b.x, c.x}), std::min({a.y, b.y, c.y}), std::min({a.z, b.z, c.z})};
         const Vec3 hi{std::max({a.x, b.x, c.x}), std::max({a.y, b.y, c.y}), std::max({a.z, b.z, c.z})};
+
         if (lo.x <= box.max.x && box.min.x <= hi.x && lo.y <= box.max.y && box.min.y <= hi.y && lo.z <= box.max.z &&
             box.min.z <= hi.z)
             out.push_back(u16(i));

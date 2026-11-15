@@ -51,9 +51,11 @@ void Renderer::Impl::sweepRun() {
         usedMaterials.insert(d.material);
         usedMeshes.insert(d.mesh);
     };
+
     auto noteAll = [&](const std::vector<DrawItem>& items) {
         for (const DrawItem& d : items) note(d);
     };
+
     noteAll(opaque);
     noteAll(mask);
     noteAll(decals);
@@ -67,6 +69,7 @@ void Renderer::Impl::sweepRun() {
     noteAll(shadowMasked);
     noteAll(smogItems);
     for (const SfxCaster& c : shadowSfx) note(c.item);
+
     // (the last frame's run-time items, which collectVisualItems makes again every frame)
     noteAll(itemOpaque);
     noteAll(itemMask);
@@ -83,6 +86,7 @@ void Renderer::Impl::sweepRun() {
             for (const auto& items : gpu.meshItems) noteAll(items);
         }
     };
+
     noteEmitters(emitterGpu);
     noteEmitters(runtimeEmitterGpu);
 
@@ -93,26 +97,31 @@ void Renderer::Impl::sweepRun() {
         materials.erase(it);
         materialsDropped++;
     }
+
     for (u32 key : sweepCandidates.meshes) {
         const auto it = meshes.find(key);
         if (it == meshes.end() || usedMeshes.count(&it->second)) continue;
         meshes.erase(it);
         meshesDropped++;
     }
+
     for (u32 key : sweepCandidates.skinnedMeshes) {
         const auto it = skinnedMeshes.find(key);
         if (it == skinnedMeshes.end() || usedMeshes.count(&it->second)) continue;
         skinnedMeshes.erase(it);
         skinnedDropped++;
     }
+
     for (u32 key : sweepCandidates.textures) {
         const auto it = textures.find(key);
         if (it == textures.end()) continue;
+
         // Only the cache holds it: no material, light, flare or draw has its id
         if (it->second && CFGetRetainCount((__bridge CFTypeRef)it->second) > 1) continue;
         textures.erase(it);
         texturesDropped++;
     }
+
     sweepCandidates = {};
     const size_t assetsDropped = assets ? assets->dropUnused() : 0;
     if (std::getenv("ZD_LOAD_PROFILE"))

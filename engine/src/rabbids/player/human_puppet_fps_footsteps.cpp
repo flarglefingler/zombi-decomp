@@ -27,6 +27,7 @@ void HumanPuppetFPS::footsteps(f32 dt) {
         spinTime_ = 0;
         return;
     }
+
     if (speed_ <= 1e-07f) {  // vt+0xAC: turning in place
         f32 d = -1.0f;
         if (spinDelayCurve_) {
@@ -41,6 +42,7 @@ void HumanPuppetFPS::footsteps(f32 dt) {
         } else {
             spinTime_ = 0;
         }
+
         if (0.0f <= d && d <= spinTime_) {
             // A scuff every ScuffFrequency-th step (a counter that starts at 0 never gives one)
             i32 type = 0;
@@ -49,11 +51,14 @@ void HumanPuppetFPS::footsteps(f32 dt) {
                 type = 4;
                 scuffCount_ = scuffFrequency_;
             }
+
             footstepPlay(type);
         }
+
         stepTime_ = 0;
         return;
     }
+
     f32 d = -1.0f;
     if (!stepDelayCurve_) {
         stepTime_ = 0;
@@ -64,6 +69,7 @@ void HumanPuppetFPS::footsteps(f32 dt) {
         else
             stepTime_ = dt + stepTime_;
     }
+
     if (0.0f <= d) {
         // The foley FolleyDelay (−0.05 s) before the step, once per step; then the step, the
         // other foot next
@@ -71,6 +77,7 @@ void HumanPuppetFPS::footsteps(f32 dt) {
             footstepPlay(gait_ == 1 ? 10 + (stepRight_ ? 1 : 0) : 6 + (stepRight_ ? 1 : 0));  // vt+0x1A4
             foleyDone_ = true;
         }
+
         if (d <= stepTime_) {
             const i32 type = gait_ == 1 ? 8 + (stepRight_ ? 1 : 0) : (stepRight_ ? 1 : 0);
             stepTime_ = 0;
@@ -78,9 +85,11 @@ void HumanPuppetFPS::footsteps(f32 dt) {
             foleyDone_ = false;
             stepRight_ = !stepRight_;
             spinTime_ = 0;
+
             return;
         }
     }
+
     spinTime_ = 0;
 }
 
@@ -94,42 +103,79 @@ void Puppet::footstepPlay(i32 type) {
     const i32 actorType = actor_ ? actor_->type() : -1;
     core::Vec3 pos{};
     i32 item = -1;
+
     if (actorType == 0x15) {
         pos = object->zd_PosGet();  // vt+0x18
         switch (type) {
-            case 0: item = 0; break;        // Walk_L_SWITCH
+            case 0:
+                item = 0;
+                break;        // Walk_L_SWITCH
             case 4:
-            case 5: item = 4; break;        // Scuff_SWITCH
-            case 6: item = 70; break;       // PC_Fol_Walk_L
-            case 7: item = 71; break;       // PC_Fol_Walk_R
-            case 8: item = 2; break;        // Run_L
-            case 9: item = 3; break;        // Run_R
-            case 10: item = 72; break;      // PC_Fol_Run_L
-            case 11: item = 73; break;      // PC_Fol_Run_R
-            default: item = 1; break;       // Walk_R_SWITCH (1 and the others)
+            case 5:
+                item = 4;
+                break;        // Scuff_SWITCH
+            case 6:
+                item = 70;
+                break;       // PC_Fol_Walk_L
+            case 7:
+                item = 71;
+                break;       // PC_Fol_Walk_R
+            case 8:
+                item = 2;
+                break;        // Run_L
+            case 9:
+                item = 3;
+                break;        // Run_R
+            case 10:
+                item = 72;
+                break;      // PC_Fol_Run_L
+            case 11:
+                item = 73;
+                break;      // PC_Fol_Run_R
+            default:
+                item = 1;
+                break;       // Walk_R_SWITCH (1 and the others)
         }
     } else {
         u32 bone = 0xFFFFFFFFu;
         switch (type) {
             case 0:
-            case 4: bone = 0x58988870u; break;
+            case 4:
+                bone = 0x58988870u;
+                break;
             case 1:
-            case 5: bone = 0x9B14362Cu; break;
-            case 2: bone = 0xB675F36Cu; break;
-            case 3: bone = 0x75F94D30u; break;
-            default: break;
+            case 5:
+                bone = 0x9B14362Cu;
+                break;
+            case 2:
+                bone = 0xB675F36Cu;
+                break;
+            case 3:
+                bone = 0x75F94D30u;
+                break;
+            default:
+                break;
         }
+
         g_AIFunctionTable->SKL_GlobalTranslationGet(skeleton_, i64(i32(bone)), &pos);
         switch (type) {
             case 0:
-            case 1: item = 5; break;     // Zmb_Bsc_Sfx_Fs_Wlk_SWITCH
+            case 1:
+                item = 5;
+                break;     // Zmb_Bsc_Sfx_Fs_Wlk_SWITCH
             case 2:
-            case 3: item = 0x13; break;  // Zmb_Bsc_Sfx_Fs_Prn_SWITCH
+            case 3:
+                item = 0x13;
+                break;  // Zmb_Bsc_Sfx_Fs_Prn_SWITCH
             case 4:
-            case 5: item = 4; break;     // Zmb_Bsc_Sfx_Fs_Scf_Concrete
-            default: break;
+            case 5:
+                item = 4;
+                break;     // Zmb_Bsc_Sfx_Fs_Scf_Concrete
+            default:
+                break;
         }
     }
+
     surfaceSoundPlay(item, pos, 0);
 }
 
@@ -145,6 +191,7 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
         const core::Vec3 start{pos.x + kUp.x * 0.3f, pos.y + kUp.y * 0.3f, pos.z + kUp.z * 0.3f};
         zd_OBJ* hitObject = nullptr;
         const GMatManager* gmat = GMatManager::instance();
+
         m = gmat ? i32(gmat->groundRay(start, dir, object, &hitObject, &pos)) : 0;
         if (m < 1) m = lastMaterial_;
     } else if (u32(waterMaterial() - 0x12) < 2) {
@@ -158,9 +205,11 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
     } else {
         m = 0x12;  // another (the mud, 20): Water_Medium
     }
+
     if (item != -1) {
         lastMaterial_ = m;
         playSound(item, stepSounds_, kMaterialSwitch, m, 0);  // 0x10274DE0 into +0x1A0
+
         // The rain's wet add: for the player (the actor's m_type 0x15) while it rains (the AI
         // manager's +0x84, the weather, its +0xDC above 0: under cover too), item 14
         // (PC_Fs_Male_Walk_WetAdd) of the kit of that rank into +0x18C (0x10039F00), then the
@@ -170,9 +219,11 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
         if (actor && actor->type() == 0x15 && weather && weather->state() > 0) {
             sounds_.play(wetSounds_, 0xE, object, kitRank, false, i64(0xFFFFFFFFu), -1, -1, 0);
             if (followMode_ != 0)
-                for (i32 instance : wetSounds_.instances) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
+                for (i32 instance : wetSounds_.instances)
+                    g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
         }
     }
+
     // The footstep's visual effect: the normal template (+0x48) on a surface below 0x12 or above
     // 0x13 but 0x16, else the water's (+0x50) (the player's are null: nothing); when it resolves
     // (the reference's object, +4, loaded, +8 > 0: [I] the kit's model by its key), with a
@@ -188,6 +239,7 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
         const f32 p = g_AIFunctionTable->MTH_FloatCurve(footstepCurve_, distance);
         spawn = f32(i32(g_zd_Random.step())) * 7.629453e-06f <= p;
     }
+
     if (spawn) {
         core::Mat4 at = core::Mat4::identity();
         at.m[12] = pos.x;

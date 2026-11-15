@@ -12,6 +12,7 @@ void filterPatches(Contact* c, u32& count) {
         for (u16 p : patches) seen = seen || p == c[i].patch();
         if (!seen) patches.push_back(c[i].patch());
     }
+
     for (u16 patch : patches) {
         f32 best = 3.4028235e38f;
         Vec3 n{0, 0, 0};
@@ -21,6 +22,7 @@ void filterPatches(Contact* c, u32& count) {
                 best = c[i].separation;
             }
         }
+
         for (u32 i = 0; i < count;) {
             const Contact& k = c[i];
             if (k.patch() == patch && (0.001f < std::fabs(k.normal.x - n.x) || 0.001f < std::fabs(k.normal.y - n.y) ||
@@ -29,6 +31,7 @@ void filterPatches(Contact* c, u32& count) {
                 count--;
                 continue;
             }
+
             i++;
         }
     }

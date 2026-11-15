@@ -30,17 +30,33 @@ bool keyHeld(u32 vk) { return g_AIFunctionTable->IO_KeyboardKeyPressed(vk) != 0;
 bool keyboard(Record& r) {
     // 0x10007D40: Return (and VK 0x0E) confirms and Esc goes back without touching the timer; each
     // arrow and Delete acts on its press, or held while the timer is past 0.2 s, and resets it
-    if (keyEdge(0x0D) || keyEdge(0x0E)) r.code = kMenuConfirm;
-    else if (keyEdge(0x1B)) r.code = kMenuBack;
+    if (keyEdge(0x0D) || keyEdge(0x0E))
+        r.code = kMenuConfirm;
+    else if (keyEdge(0x1B))
+        r.code = kMenuBack;
     else {
         const auto repeat = [&](u32 vk) { return keyEdge(vk) || (keyHeld(vk) && r.timer > 0.2f); };
-        if (repeat(0x26)) { --r.selection; r.code = kMenuUp; r.timer = 0; }
-        else if (repeat(0x28)) { ++r.selection; r.code = kMenuDown; r.timer = 0; }
-        else if (repeat(0x27)) { r.code = kMenuRight; r.timer = 0; }
-        else if (repeat(0x25)) { r.code = kMenuLeft; r.timer = 0; }
-        else if (repeat(0x2E)) { r.code = kMenuDelete; r.timer = 0; }
-        else if (r.code == 0) return false;
+        if (repeat(0x26)) {
+            --r.selection;
+            r.code = kMenuUp;
+            r.timer = 0;
+        } else if (repeat(0x28)) {
+            ++r.selection;
+            r.code = kMenuDown;
+            r.timer = 0;
+        } else if (repeat(0x27)) {
+            r.code = kMenuRight;
+            r.timer = 0;
+        } else if (repeat(0x25)) {
+            r.code = kMenuLeft;
+            r.timer = 0;
+        } else if (repeat(0x2E)) {
+            r.code = kMenuDelete;
+            r.timer = 0;
+        } else if (r.code == 0)
+            return false;
     }
+
     r.cursor = false;
     r.device = 3;
     r.pad = 0;
@@ -67,26 +83,55 @@ bool pads(Record& r) {
             g_io_Interface->zd_PadStick(&left, pad, 0);
             g_io_Interface->zd_PadStick(&right, pad, 1);
         }
+
         const auto pressed = [&](u32 mask) { return g_io_Interface->zd_PadJustPressed(pad, mask); };
-        if (pressed(0x200)) r.code = kMenuStart;
-        else if (pressed(1)) r.code = kSwapped ? kMenuBack : kMenuConfirm;
-        else if (pressed(2)) r.code = kSwapped ? kMenuConfirm : kMenuBack;
-        else if (pressed(0x1000) || left.y > 0.5f) { --r.selection; r.timer = 0; r.code = kMenuUp; }
-        else if (right.y > 0.5f) { --r.selection; r.timer = 0; r.code = kMenuStickUp; }
-        else if (pressed(0x4000) || left.y < -0.5f) { ++r.selection; r.timer = 0; r.code = kMenuDown; }
-        else if (right.y < -0.5f) { ++r.selection; r.timer = 0; r.code = kMenuStickDown; }
-        else if (pressed(0x2000) || left.x > 0.5f) { r.timer = 0; r.code = kMenuRight; }
-        else if (right.x > 0.5f) { r.timer = 0; r.code = kMenuStickRight; }
-        else if (pressed(0x8000) || left.x < -0.5f) { r.timer = 0; r.code = kMenuLeft; }
-        else if (right.x < -0.5f) { r.timer = 0; r.code = kMenuStickLeft; }
-        else if (pressed(8)) r.code = kMenuDelete;
-        else if (pressed(4)) r.code = kMenuPadX;
+        if (pressed(0x200))
+            r.code = kMenuStart;
+        else if (pressed(1))
+            r.code = kSwapped ? kMenuBack : kMenuConfirm;
+        else if (pressed(2))
+            r.code = kSwapped ? kMenuConfirm : kMenuBack;
+        else if (pressed(0x1000) || left.y > 0.5f) {
+            --r.selection;
+            r.timer = 0;
+            r.code = kMenuUp;
+        } else if (right.y > 0.5f) {
+            --r.selection;
+            r.timer = 0;
+            r.code = kMenuStickUp;
+        } else if (pressed(0x4000) || left.y < -0.5f) {
+            ++r.selection;
+            r.timer = 0;
+            r.code = kMenuDown;
+        } else if (right.y < -0.5f) {
+            ++r.selection;
+            r.timer = 0;
+            r.code = kMenuStickDown;
+        } else if (pressed(0x2000) || left.x > 0.5f) {
+            r.timer = 0;
+            r.code = kMenuRight;
+        } else if (right.x > 0.5f) {
+            r.timer = 0;
+            r.code = kMenuStickRight;
+        } else if (pressed(0x8000) || left.x < -0.5f) {
+            r.timer = 0;
+            r.code = kMenuLeft;
+        } else if (right.x < -0.5f) {
+            r.timer = 0;
+            r.code = kMenuStickLeft;
+        } else if (pressed(8))
+            r.code = kMenuDelete;
+        else if (pressed(4))
+            r.code = kMenuPadX;
+
         if (r.code == 0) continue;
         r.pad = pad;
         r.cursor = false;
         r.device = 2;
+
         return true;
     }
+
     return false;
 }
 
@@ -111,6 +156,7 @@ bool popupMouse(Record& r, MainMenu& menu) {
             r.code = kMenuLeft;
         }
     }
+
     if (r.code == 0) return false;
     r.device = 4;
     r.pad = 0;
@@ -129,6 +175,7 @@ bool rect(const char* name, f32& x, f32& y, f32& w, f32& h) {
     y = (y + 354.85f) * 0.0013888889f;
     w *= 0.00078125f;
     h *= 0.0013888889f;
+
     return true;
 }
 
@@ -141,6 +188,7 @@ void rows(Record& r, const MainMenu& menu) {
     u32 hit = r.count;
     i32 zone = -1;
     f32 previousY = 0;
+
     for (u32 row = 0; row < r.count; ++row) {
         char name[] = "dps_mainmenu_itemX";
         name[17] = char('0' + row);
@@ -151,12 +199,16 @@ void rows(Record& r, const MainMenu& menu) {
         if (!valid || r.mouseY < y || r.mouseY >= y + h) continue;
         hit = u32(start) + row;
         if (!r.zones) continue;
+
         // The zones from the row's right edge: its label (0) from 1.045 left of it to 0.03 right
         // of it, its value (1) from there to 1.105 right
         const f32 right = x + w;
-        if (r.mouseX >= right - 1.125f + 0.08f && r.mouseX < right - 0.05f + 0.08f) zone = 0;
-        else if (r.mouseX >= right - 0.05f + 0.08f && r.mouseX < right + 1.025f + 0.08f) zone = 1;
+        if (r.mouseX >= right - 1.125f + 0.08f && r.mouseX < right - 0.05f + 0.08f)
+            zone = 0;
+        else if (r.mouseX >= right - 0.05f + 0.08f && r.mouseX < right + 1.025f + 0.08f)
+            zone = 1;
     }
+
     if (hit < r.count) {
         if (click()) {
             r.selection = i32(hit);
@@ -170,6 +222,7 @@ void rows(Record& r, const MainMenu& menu) {
     } else if (r.count > 8 && click()) {
         r.code = r.mouseY >= 0.5f ? kMenuScrollDown : kMenuScrollUp;
     }
+
     if (r.code == 0) return;
     r.device = 4;
     r.pad = 0;
@@ -193,19 +246,22 @@ i32 zd_MenuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask
         r.mouseX = pointer.x;
         r.mouseY = pointer.y;
     }
+
     core::Vec3 move{};
     g_AIFunctionTable->IO_MouseMove(&move);
     r.moved = move.x != 0 || move.y != 0;
     r.zones = zones;
+
     // 0x10001BB0: the game's display the active window (GetActiveWindow), and the timer past 0.05 s
     const bool active = !g_io_Interface || g_io_Interface->zd_WindowActive();
     if (active && r.timer >= 0.05f) {
-        if (!((mask & 4) && keyboard(r)) && !((mask & 2) && controller(r)) && !((mask & 8) && pads(r)) &&
-            (mask & 1) && g_FIRe_FIRe_Interface && !popupMouse(r, menu))
+        if (!((mask & 4) && keyboard(r)) && !((mask & 2) && controller(r)) && !((mask & 8) && pads(r)) && (mask & 1) &&
+            g_FIRe_FIRe_Interface && !popupMouse(r, menu))
             rows(r, menu);
     } else {
         r.code = 0;
     }
+
     const bool cursor = r.cursor || r.code != 0;
     menu.zd_CursorShownSet(cursor);  // 0x101AFED0
     if (cursor) {
@@ -214,10 +270,15 @@ i32 zd_MenuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask
         core::Vec3 at{r.mouseX - 0.01f, r.mouseY - 0.04f, 0};
         g_AIFunctionTable->STR_DisplayViewport_W(u"/FFFFFFFF/+", &at, 0x3727C5AC, 0);
     }
-    if (count == 0) *selection = 0;
-    else if (count < 9) *selection = i32((u32(r.selection) + count) % count);
-    else *selection = std::min(std::max(r.selection, 0), i32(count) - 1);
+
+    if (count == 0)
+        *selection = 0;
+    else if (count < 9)
+        *selection = i32((u32(r.selection) + count) % count);
+    else
+        *selection = std::min(std::max(r.selection, 0), i32(count) - 1);
     *timer = r.timer;
+
     return r.code;
 }
 

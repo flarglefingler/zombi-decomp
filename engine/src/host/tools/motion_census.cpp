@@ -51,6 +51,7 @@ bool mayPair(const Seen& a, const Seen& b) {
     const bool aStaticLike = a.bodyType != motion::Body::Dynamic;
     const bool bStaticLike = b.bodyType != motion::Body::Dynamic;
     if (aStaticLike && bStaticLike) return false;
+
     return (a.rules & (1ull << b.group)) || (b.rules & (1ull << a.group));
 }
 
@@ -73,6 +74,7 @@ int motionCensus(const big::Library& lib) {
             } catch (const core::LoadError&) {
                 continue;
             }
+
             for (const motion::Body& b : f.bodies) {
                 // The body flags whose meaning isn't decoded (docs/formats/motion.md 9, 2): 0x2, 0x1000, and
                 // any bit beyond the documented ones (0x1, 0x4, 0x8, 0x20, 0x40, 0x80, 0x400, 0x800, 0x2000)
@@ -94,11 +96,14 @@ int motionCensus(const big::Library& lib) {
                     x.detects = !(s.flags & 1);
                     all.push_back(x);
                     if (x.ccd && b.type != motion::Body::Static && s.type <= motion::Shape::Capsule) {
-                        counts[std::string("CCD shape (flag 0x4 -> entry 0x10): ") + bodyName(b.type) + " " + shapeName(s.type)]++;
+                        counts[std::string("CCD shape (flag 0x4 -> entry 0x10): ") + bodyName(b.type) + " " +
+                               shapeName(s.type)]++;
                         ccdFiles[std::string(bodyName(b.type)) + " " + shapeName(s.type)].insert(e.name);
                     }
+
                     if (b.type == motion::Body::Dynamic || b.type == motion::Body::Keyframed)
                         counts[std::string("moving ") + shapeName(s.type) + " (" + bodyName(b.type) + ")"]++;
+
                     // the group swap 4 <-> 5 (0x7A0320) of a body that is keyframed at creation and
                     // dynamic later; the files' own group is the first
                     if (b.type == motion::Body::Keyframed && s.collisionGroup == 5) {
@@ -123,6 +128,7 @@ int motionCensus(const big::Library& lib) {
             std::printf("    %s\n", f.c_str());
         }
     }
+
     for (const auto& [kind, files] : ccdFiles) {
         std::printf("CCD files (%s): %zu\n", kind.c_str(), files.size());
         size_t shown = 0;
@@ -141,6 +147,7 @@ int motionCensus(const big::Library& lib) {
             return std::tie(bodyType, shapeType, group, rules) < std::tie(o.bodyType, o.shapeType, o.group, o.rules);
         }
     };
+
     std::map<Class, std::pair<size_t, std::string>> classes;
     for (const Seen& s : all) {
         if (s.shapeType != motion::Shape::Sphere && s.shapeType != motion::Shape::Capsule) continue;
@@ -148,10 +155,11 @@ int motionCensus(const big::Library& lib) {
         c.first++;
         if (c.second.empty()) c.second = s.file;
     }
+
     std::printf("classes of round shapes: %zu\n", classes.size());
     for (const auto& [c, n] : classes)
-        std::printf("  %-9s %-7s group %2u rules %#llx: %zu (%s)\n", bodyName(c.bodyType), shapeName(c.shapeType), c.group,
-                    (unsigned long long)c.rules, n.first, n.second.c_str());
+        std::printf("  %-9s %-7s group %2u rules %#llx: %zu (%s)\n", bodyName(c.bodyType), shapeName(c.shapeType),
+                    c.group, (unsigned long long)c.rules, n.first, n.second.c_str());
 
     // Every other shape's class too (anything may stand against a round shape), for the pair test
     std::map<Class, std::pair<size_t, std::string>> others;
@@ -160,6 +168,7 @@ int motionCensus(const big::Library& lib) {
         c.first++;
         if (c.second.empty()) c.second = s.file;
     }
+
     size_t reachable = 0;
     std::map<std::string, size_t> byPair;
     for (const auto& [a, an] : classes) {
@@ -175,6 +184,7 @@ int motionCensus(const big::Library& lib) {
                         an.second.c_str(), bodyName(b.bodyType), shapeName(b.shapeType), b.group, bn.second.c_str());
         }
     }
+
     std::printf("round-shape class pairs that can meet: %zu\n", reachable);
 
     // The zones' overlaps against meshes (docs/formats/motion_library.md 8.5: a zone's detecting shape
@@ -195,6 +205,7 @@ int motionCensus(const big::Library& lib) {
             if (c.second.empty()) c.second = z.file + " x " + m.file;
         }
     }
+
     std::printf("zone shapes against meshes that the groups let meet: %zu classes\n", zoneMeshes.size());
     for (const auto& [name, c] : zoneMeshes) std::printf("  %-52s %zu (%s)\n", name.c_str(), c.first, c.second.c_str());
     return 0;

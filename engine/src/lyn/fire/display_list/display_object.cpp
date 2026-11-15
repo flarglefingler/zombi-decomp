@@ -24,6 +24,7 @@ void DisplayObject::markAlphaScripted() {
 DisplayObject::~DisplayObject() {
     if (scriptObject_) scriptObject_->detach();
     if (dpsRegistry_) dpsRegistry_->forget(*this);
+
     // [I] the node destructor's own unlinking of the mask pair isn't traced; a node that goes
     // frees its partner
     if (maskPartner_) unlinkMask();
@@ -38,16 +39,19 @@ bool DisplayObject::linkMask(DisplayObject& mask) {
         mask.maskPartner_->maskPartner_ = nullptr;
         mask.maskPartner_->isScriptMask_ = false;
     }
+
     if (maskPartner_) {
         maskPartner_->maskPartner_ = nullptr;
         maskPartner_->isScriptMask_ = false;
     }
+
     mask.isScriptMask_ = true;
     mask.maskPartner_ = this;
     mask.clipDepth_ = 0;
     isScriptMask_ = false;
     maskPartner_ = &mask;
     clipDepth_ = 0;
+
     return true;
 }
 
@@ -56,6 +60,7 @@ void DisplayObject::unlinkMask() {
         maskPartner_->maskPartner_ = nullptr;
         maskPartner_->isScriptMask_ = false;
     }
+
     isScriptMask_ = false;
     maskPartner_ = nullptr;
 }
@@ -68,6 +73,7 @@ void DisplayObject::setMatrix(const Matrix& m) {
         matrix_.ty = m.ty;
         return;
     }
+
     matrix_ = m;
     scaleRotation_ = scaleRotationOf(matrix_);
 }

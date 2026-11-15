@@ -15,22 +15,45 @@ namespace rabbids {
 i32 Inventory::ammunitionTypeOf(i32 weaponType) {
     // 0x10053670
     switch (weaponType) {
-        case 1: case 0xE: return 0x65;
-        case 2: case 0xF: case 0x10: return 0x66;
-        case 3: case 0x54: return 0x67;
-        case 4: return 0x68;
-        case 10: return 0x6E;
-        case 0xB: case 0xC: return 0x6A;
-        case 0xD: return 0x6C;
-        case 0x11: case 0x12: return 0x6D;
-        case 0x13: case 0x14: return 0x6B;
-        case 0x51: return 0x51;
-        case 0x52: return 0x52;
-        case 0x53: return 0x53;
-        case 0x55: return 0x55;
-        case 0x12E: return 0x12E;
-        case 0x12F: return 0x12F;
-        default: return -1;
+        case 1:
+        case 0xE:
+            return 0x65;
+        case 2:
+        case 0xF:
+        case 0x10:
+            return 0x66;
+        case 3:
+        case 0x54:
+            return 0x67;
+        case 4:
+            return 0x68;
+        case 10:
+            return 0x6E;
+        case 0xB:
+        case 0xC:
+            return 0x6A;
+        case 0xD:
+            return 0x6C;
+        case 0x11:
+        case 0x12:
+            return 0x6D;
+        case 0x13:
+        case 0x14:
+            return 0x6B;
+        case 0x51:
+            return 0x51;
+        case 0x52:
+            return 0x52;
+        case 0x53:
+            return 0x53;
+        case 0x55:
+            return 0x55;
+        case 0x12E:
+            return 0x12E;
+        case 0x12F:
+            return 0x12F;
+        default:
+            return -1;
     }
 }
 
@@ -45,6 +68,7 @@ struct zd_PickableValues {
     f32 healRatio = 0;   // m_Pickable_HealRatio (+0x444)
     u32 healProba = 0;   // m_Pickable_HealProba (+0x448), a curve
 };
+
 zd_PickableValues pickableValues(zd_OBJ* model) {
     zd_PickableValues v;
     if (!model) return v;
@@ -52,16 +76,18 @@ zd_PickableValues pickableValues(zd_OBJ* model) {
         zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
         if (!m) break;
         const char* c = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+
         // 0x100D9000 accepts PickableObject subclasses (the mine is AI_Trap's subclass).
-        if (!c || (std::string_view(c) != PickableObject::kClassName &&
-                   std::string_view(c) != "rabbids::AI_Trap" &&
-                   std::string_view(c) != "rabbids::AI_MineTrap")) continue;
+        if (!c || (std::string_view(c) != PickableObject::kClassName && std::string_view(c) != "rabbids::AI_Trap" &&
+                   std::string_view(c) != "rabbids::AI_MineTrap"))
+            continue;
         g_ai_EngineInterface->zd_ModelValuesRead(
             m,
             [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
                 auto& out = *static_cast<zd_PickableValues*>(context);
                 const reflx::Reflected r(*instance, defaults);
                 const auto v = r.view().base(PickableObject::kClassName);
+
                 out.count = v.i32Field("m_Pickable_CapacityCount").value_or(0);
                 out.max = v.i32Field("m_Pickable_CapacityMax").value_or(0);
                 out.templateItem = v.keyField("m_TemplateItem_Reference").value_or(0);
@@ -70,8 +96,10 @@ zd_PickableValues pickableValues(zd_OBJ* model) {
                 out.read = true;
             },
             &v);
+
         break;
     }
+
     return v;
 }
 
@@ -83,6 +111,7 @@ zd_PickableValues pickableValues(zd_OBJ* model) {
 bool weaponCapacity(u32 weaponKey, const zd_Player* gp, i32* out) {
     zd_OBJ* model = weaponKey ? g_ai_EngineInterface->zd_ObjectGet(weaponKey) : nullptr;
     if (!model) return false;
+
     for (i64 i = 0;; i++) {
         zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
         if (!m) break;
@@ -90,7 +119,8 @@ bool weaponCapacity(u32 weaponKey, const zd_Player* gp, i32* out) {
         if (!c) continue;
         const std::string_view name(c);
         if (name != "rabbids::Weapon_Entity" && name != "rabbids::Weapon_Entity_HandToHand" &&
-            name != "rabbids::Weapon_Entity_Disposable") continue;
+            name != "rabbids::Weapon_Entity_Disposable")
+            continue;
         zd_WeaponStats s;
         if (!g_ai_EngineInterface->zd_ModelValuesRead(
                 m,
@@ -102,8 +132,10 @@ bool weaponCapacity(u32 weaponKey, const zd_Player* gp, i32* out) {
             return false;
         Inventory::templatePerks(s, gp);
         *out = i32(s.perks.passActive(WeaponPerkForUpdagrade::kClipCapacity) ? s.clipCapacityPerk : s.clipCapacity);
+
         return true;
     }
+
     return false;
 }
 
@@ -118,6 +150,7 @@ bool weaponStats(u32 weaponKey, zd_WeaponStats* out) {
         if (!c) continue;
         const std::string_view name(c);
         if (name != "rabbids::Weapon_Entity" && name != "rabbids::Weapon_Entity_HandToHand") continue;
+
         return g_ai_EngineInterface->zd_ModelValuesRead(
             m,
             [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
@@ -126,6 +159,7 @@ bool weaponStats(u32 weaponKey, zd_WeaponStats* out) {
             },
             out);
     }
+
     return false;
 }
 
@@ -184,6 +218,7 @@ void Inventory::pickableCapacity(i32 type, i32* count, i32* countMax) const {
             if (count) *count = v.count;
             if (countMax) *countMax = v.max;
         }
+
         return;
     }
 }
@@ -198,6 +233,7 @@ bool Inventory::templatePickable(i32 type, i32* count, i32* countMax, bool* weap
     const bool w = v.templateItem && weaponCapacity(v.templateItem, gamePlayer(), &c);
     if (weapon) *weapon = w;
     if (capacity) *capacity = c;
+
     return true;
 }
 
@@ -213,6 +249,7 @@ bool Inventory::templateHeal(i32 type, f32* ratio, zd_MTH_tt_Curve** proba) cons
     if (!v.read) return false;
     *ratio = v.healRatio;
     *proba = v.healProba ? curveGet(v.healProba) : nullptr;
+
     return true;
 }
 
@@ -230,6 +267,7 @@ i32 Inventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMax, 
             }
         }
     }
+
     // (the minimum compared unsigned, as the DLL's: a countMax of −1 leaves the count)
     const i32 placed = app_ ? app_->add(type, matrix, u32(count) < u32(countMax) ? count : countMax, countMax) : 0;
     itemInstance(type, flag);  // 0x10249EC0
@@ -261,6 +299,7 @@ i32 Inventory::itemInstance(i32 type, bool flag) {
         if (items_[i].type == type) return i32(i);
         if (free == -1 && items_[i].type == -1) free = i32(i);
     }
+
     zd_OBJ* prefab = itemTemplate(type);
     if (!prefab) return -1;
     zd_OBJ* copy = ai.OBJ_Duplicate(prefab);
@@ -269,7 +308,9 @@ i32 Inventory::itemInstance(i32 type, bool flag) {
         items_[size_t(free)] = {type, ref};
         return free;
     }
+
     items_.push_back({type, ref});
+
     // (the DLL returns the old count, as it was before the new entry: the index it took)
     return i32(items_.size()) - 1;
 }
@@ -279,6 +320,7 @@ i32 Inventory::indexOf(i32 type) const {
     if (type == -1) return -1;
     for (size_t i = 0; i < items_.size(); i++)
         if (items_[i].type == type) return i32(i);
+
     return -1;
 }
 
@@ -300,6 +342,7 @@ Weapon_Entity* Inventory::weaponOf(i32 index) const {
     zd_OBJ* o = itemObject(index);
     PickableObject* p = o ? instanceOf<PickableObject>(o) : nullptr;
     zd_OBJ* item = p ? p->itemInstance() : nullptr;
+
     return item ? instanceOf<Weapon_Entity>(item) : nullptr;
 }
 
@@ -353,6 +396,7 @@ bool Inventory::transfer(i32 n) {
     const i32 slot = app_->equipped();
     const i32 type = slot == -1 ? -1 : app_->slot(slot).type;
     const i32 ammo = Weapon_Entity::ammunitionOf(type);  // 0x10053510
+
     if (u32(ammo - 100) >= 0xC) return false;
     app_->transfer(ammo, n);
     if (app_->countOf(ammo) < 1) forget(ammo);

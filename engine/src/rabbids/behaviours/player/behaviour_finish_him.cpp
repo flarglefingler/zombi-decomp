@@ -41,12 +41,14 @@ void zd_BehaviourFinishHim::enter(bool) {
         viewMode_ = true;
         if (p) p->viewModeSet(2, 0.2f);  // vt+0x1C8
     }
+
     template_->use(a.player());  // vt+0xC8 (+0x328)
     const i32 generic = template_->genericAction();  // vt+0xB0
     if (p) {
         p->playGenericAction(generic, false, false, 0);  // the actor's 0x1025BF90
         p->softColGet()->excludedSet(6, 0);                  // vt+0xE0 -> 0x100130C0
     }
+
     a.followModeSet(2);  // +0x1A4
 }
 
@@ -55,6 +57,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const AIManager* am = AIManager::instance();
     const InteractiveObjectsManager* m = am ? am->interactiveObjects() : nullptr;
+
     if (!template_ || !objectRef_ || !ai.SCR_ObjRefResolve(objectRef_) || !m || !m->registered(template_))
         return kAborted;  // (0x102B5260 on the manager's +0x104 list)
     PlayableActor& a = *actor_;
@@ -64,6 +67,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     const i32 generic = template_->genericAction();  // vt+0xB0
     Actor* zombie = instanceOf<Actor>(template_->object);  // 0x10090330
     BaseEnemy_Puppet* zp = zombie ? dynamic_cast<BaseEnemy_Puppet*>(zombie->puppet()) : nullptr;
+
     if (!pp || !zp) return abort ? kAborted : kRunning;  // [I] the DLL reads through them
 
     // The anchor: the zombie's head (its puppet's vt+0xF4, 0x1008D5A0: the Head bone's matrix after
@@ -79,6 +83,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     const f32 wx = (Z.m[0] * lx + Z.m[4] * ly) + Z.m[8] * lz;
     const f32 wy = (Z.m[1] * lx + Z.m[5] * ly) + Z.m[9] * lz;
     const f32 wz = (Z.m[2] * lx + Z.m[6] * ly) + Z.m[10] * lz;
+
     anchor = {Z.m[12] + wx, Z.m[13] + wy, Z.m[14] + wz};
 
     // The finishing action (the generic 0x1000003 for the player's category, 0x100D14C0) and where
@@ -106,6 +111,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     const core::Vec3 toBone{B.m[12] - P.m[12], B.m[13] - P.m[13], 0.0f};
     const core::Vec3 toAnchor{anchor.x - P.m[12], anchor.y - P.m[13], 0.0f};
     const f32 angle = signedAngle(toBone, toAnchor, kUp);
+
     B = mulRows(B, rotationAbout(translation(P), kUp, angle));
     B.m[12] = anchor.x;
     B.m[13] = anchor.y;
@@ -125,6 +131,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     core::Vec3 pos{(T.m[12] - P.m[12]) * tPos + P.m[12], (T.m[13] - P.m[13]) * tPos + P.m[13],
                    (T.m[14] - P.m[14]) * tPos + P.m[14]};
     f32 turn = dt * 8.0f;
+
     if (turn - k < 0.0f) turn = k;
     T = matrixSlerp(P, T, turn);
     T.m[12] = pos.x;
@@ -136,7 +143,8 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     // frame, lengthened by its size (DYN_ZDMSizeGet), mask 0x1002, the puppet's un-collided objects
     // (+0x250) ignored, world 0, context 2; the move cut to the nearest hit's share of a ray (0
     // when the hit is within the sphere's size)
-    if (1e-07f < std::fabs(pos.x - P.m[12]) || 1e-07f < std::fabs(pos.y - P.m[13]) || 1e-07f < std::fabs(pos.z - P.m[14])) {
+    if (1e-07f < std::fabs(pos.x - P.m[12]) || 1e-07f < std::fabs(pos.y - P.m[13]) ||
+        1e-07f < std::fabs(pos.z - P.m[14])) {
         physics::Interface& phys = *g_physics_Interface;
         struct Query {
             physics::zd_Ray* ray = nullptr;
@@ -147,9 +155,11 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
             e.params = phys.zd_QueryParamsNew();
             e.ray = phys.zd_RayNew();
         }
+
         zd_MDF* dyn = pp->dyn();  // +0x1F8
         const std::vector<zd_OBJ*> ignored = pp->unColList();  // (0x10043FF0: a copy)
         f32 sizes[3];
+
         for (i64 i = 0; i < 3; i++) {
             sizes[i] = -1.0f;
             if (ai.DYN_ZDMTypeGet(dyn, i) == -1 || (ai.DYN_ZDMFlagsGet(dyn, i) & 2) != 0) continue;
@@ -162,13 +172,16 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
             const f32 ey = (T.m[5] * l.y + T.m[1] * l.x) + T.m[9] * l.z;
             const f32 ez = (T.m[6] * l.y + T.m[2] * l.x) + T.m[10] * l.z;
             core::Vec3 d{(T.m[12] + ex) - from.x, (T.m[13] + ey) - from.y, (T.m[14] + ez) - from.z};
+
             if (!(1e-07f < std::fabs(d.x) || 1e-07f < std::fabs(d.y) || 1e-07f < std::fabs(d.z))) continue;
+
             // 0x10011710: the length, the direction made unit
             const f32 len = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
             if (0.0f < len) {
                 const f32 inv = 1.0f / len;
                 d = {inv * d.x, inv * d.y, inv * d.z};
             }
+
             const f32 size = ai.DYN_ZDMSizeGet(dyn, i);
             sizes[i] = size;
             const f32 s = size + len;
@@ -183,6 +196,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
             if (e.result) phys.zd_ResultRelease(e.result);
             e.result = phys.zd_CastRayWorld(2, world, e.ray, 1, e.params);
         }
+
         phys.zd_QueriesRun(2);
         f32 share = 1.0f;
         for (int i = 0; i < 3; i++) {
@@ -193,6 +207,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
             if (sizes[i] <= hit->distance && hit->distance != sizes[i]) r = hit->distance / e.ray->zd_LengthGet();
             if (r < share) share = r;
         }
+
         f32 c = share < 0.0f ? 0.0f : share;
         if (1.0f - share < 0.0f) c = 1.0f;
         pos = {(pos.x - P.m[12]) * c + P.m[12], (pos.y - P.m[13]) * c + P.m[13], (pos.z - P.m[14]) * c + P.m[14]};
@@ -218,11 +233,13 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
 
     if (generic_ != generic) pp->playGenericAction(generic, false, false, 0);  // 0x1025BF90
     generic_ = generic;
+
     // Done once the generic action isn't waiting for its request (0x1025BEE0 -> 0x10273530) and
     // has played (0x1025BEA0)
     const PuppetActions& acts = pp->actions();
     const bool waiting = acts.generic() == generic_ && acts.pending(acts.action());
     if (!waiting && acts.genericDone(generic_)) return kDone;
+
     return abort ? kAborted : kRunning;
 }
 
@@ -237,6 +254,7 @@ void zd_BehaviourFinishHim::exit(bool aborted) {
         viewMode_ = false;
         if (p) p->viewModeSet(0, 0.2f);
     }
+
     if (p) p->softColGet()->excludedSet(0, 6);
 }
 

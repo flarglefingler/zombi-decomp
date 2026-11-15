@@ -6,7 +6,9 @@
 // reach SLib through slib::ai (DAT_00DF81FC) and the kits through snk::Interface (DAT_00DAC938):
 // the engine's (snd/slib/slib_ai.h, snd/snk/snk_interface.h), set when they're made. Without them the
 // natives do nothing (no instance, not playing).
-namespace scr { class Registry; }
+namespace scr {
+class Registry;
+}
 
 namespace snd {
 
@@ -16,6 +18,7 @@ class SnkInterface;
 void nativesSet(SlibAi* ai, SnkInterface* snk);
 
 i64 SND_Play(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags);  // 0x811E80 -> 0x812720
+
 // 0x810FA0 -> 0x812720(kit, no owner, item, 0, 1): SND_Play's with no owner and flags 0, the
 // instance (0 for none)
 i64 SND_InstanceRqPlay(zd_MDF* kit, i64 item);

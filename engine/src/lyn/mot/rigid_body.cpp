@@ -22,6 +22,7 @@ Inertia mul3(const Inertia& b, const Inertia& l) {
                       (r.x * b.row[0].y + r.y * b.row[1].y) + r.z * b.row[2].y,
                       (r.x * b.row[0].z + r.y * b.row[1].z) + r.z * b.row[2].z};
     }
+
     return out;
 }
 
@@ -55,6 +56,7 @@ u32 RigidBody::addShape(std::unique_ptr<Shape> shape, const Transform& local) {
         flags6E |= MassPending;
         return index;
     }
+
     updateCenter();
     updateInertia();
     flags6E &= u8(~MassPending);
@@ -74,6 +76,7 @@ void RigidBody::keyframedMassProperties() {
         flags6E |= MassPending;
         return;
     }
+
     updateCenter();
     updateInertia();
     flags6E &= u8(~MassPending);
@@ -86,6 +89,7 @@ const Matrix3& RigidBody::inertiaRead() {
         updateInertia();
         flags6E &= u8(~MassPending);
     }
+
     return inertia_;
 }
 
@@ -98,6 +102,7 @@ void RigidBody::deactivate() {
     proxy.state = u8((proxy.state & 0xF2) | 2);
     angularVelocity = {0, 0, 0};
     linearVelocity = {0, 0, 0};
+
     // Its contacts' manifolds freed (0x8FC7E0 on each record of its list)
     for (ContactRecord* r : records) r->clear();
 }
@@ -105,16 +110,20 @@ void RigidBody::deactivate() {
 void RigidBody::integrate(f32 h) {
     Transform& t = transform_;
     const Vec3 c = com_;
+
     // The centre of mass in the world: T + ((Y·cy + X·cx) + Z·cz) per component
-    const Vec3 cw{t.t.x + ((t.y.x * c.y + t.x.x * c.x) + t.z.x * c.z), t.t.y + ((t.y.y * c.y + t.x.y * c.x) + t.z.y * c.z),
+    const Vec3 cw{t.t.x + ((t.y.x * c.y + t.x.x * c.x) + t.z.x * c.z),
+                  t.t.y + ((t.y.y * c.y + t.x.y * c.x) + t.z.y * c.z),
                   t.t.z + ((t.y.z * c.y + t.x.z * c.x) + t.z.z * c.z)};
     const Vec3 w = angularVelocity;
     const f32 speed = std::sqrt((w.x * w.x + w.y * w.y) + w.z * w.z);
+
     if (1.1920929e-07f < speed) {
         const f32 angle = speed * h;
         const f32 inv = 1.0f / std::sqrt((w.y * w.y + w.x * w.x) + w.z * w.z);
         const Matrix3 q = axisAngle({w.x * inv, w.y * inv, w.z * inv}, angle);
         const Matrix3 r = product({{t.x, t.y, t.z}}, q);
+
         // Gram–Schmidt
         Vec3 x = r.row[0], y = r.row[1];
         const f32 xi = 1.0f / std::sqrt((x.y * x.y + x.x * x.x) + x.z * x.z);
@@ -129,6 +138,7 @@ void RigidBody::integrate(f32 h) {
         t.y = y;
         t.z = z;
     }
+
     // T = (v·h + c_w) − R·c, R·c per component (Y·cy + X·cx) + Z·cz
     const Vec3 v = linearVelocity;
     const Vec3 p{v.x * h + cw.x, v.y * h + cw.y, v.z * h + cw.z};
@@ -140,6 +150,7 @@ void RigidBody::updateSleepTimer(f32 h, f32 duration, f32 linear, f32 angular) {
     const f32 lin = sleepThresholds[0] == -1.0f ? linear : sleepThresholds[0];
     const f32 ang = sleepThresholds[1] == -1.0f ? angular : sleepThresholds[1];
     const Vec3 v = linearVelocity, w = angularVelocity;
+
     if (!(flags6E & NeverSleeps) && (v.x * v.x + v.y * v.y) + v.z * v.z < lin * lin &&
         (w.x * w.x + w.y * w.y) + w.z * w.z < ang * ang) {
         sleepTimer = sleepTimer + h;
@@ -147,6 +158,7 @@ void RigidBody::updateSleepTimer(f32 h, f32 duration, f32 linear, f32 angular) {
         if (dur < sleepTimer) proxy.state = u8((proxy.state & 0xF1) | 1);
         return;
     }
+
     sleepTimer = 0;
     proxy.state &= 0xF0;
 }
@@ -156,6 +168,7 @@ f32 RigidBody::volume() const {
     f32 v = 0;
     for (const ShapeEntry& e : entries_)
         if (e.shape && (e.flags & ShapeEntry::Volumetric)) v = e.shape->volume() + v;
+
     return v;
 }
 
@@ -168,6 +181,7 @@ void RigidBody::sumMass() {
         mass_ = inverseMass_ = 0;
         return;
     }
+
     mass_ = m;
     inverseMass_ = 1.0f / m;
 }
@@ -181,6 +195,7 @@ void RigidBody::updateCenter() {
         const Vec3 p = localPoint(e, e.shape->centerOfMass());
         s = {p.x * e.mass + s.x, p.y * e.mass + s.y, p.z * e.mass + s.z};
     }
+
     com_ = {inverseMass_ * s.x, s.y * inverseMass_, s.z * inverseMass_};
 }
 
@@ -196,17 +211,20 @@ void RigidBody::updateInertia() {
             Inertia I = e.shape->unitInertia();
             const f32 V = e.shape->volume();
             const f32 f = V != 0.0f ? e.mass / V : 0.0f;
+
             I = scaled(I, f);
             const Vec3 p = localPoint(e, e.shape->centerOfMass());
             const f32 dy = p.y - com_.y, dx = p.x - com_.x, dz = p.z - com_.z;
             const f32 m = e.mass;
             const f32 dy2 = dy * dy, dx2 = dx * dx, dz2 = dz * dz;
+
             I.row[0].x = (dz2 + dy2) * m + I.row[0].x;
             I.row[1].y = (dz2 + dx2) * m + I.row[1].y;
             I.row[2].z = (dy2 + dx2) * m + I.row[2].z;
             const f32 xy = (dx * m) * dy + I.row[0].y;
             const f32 yz = (dy * m) * dz + I.row[1].z;
             const f32 zx = (dz * m) * dx + I.row[2].x;
+
             I.row[0].y = I.row[1].x = xy;
             I.row[1].z = I.row[2].y = yz;
             I.row[0].z = I.row[2].x = zx;
@@ -215,6 +233,7 @@ void RigidBody::updateInertia() {
                               {L.row[0].y, L.row[1].y, L.row[2].y},
                               {L.row[0].z, L.row[1].z, L.row[2].z}}};
             const Inertia w = mul3(mul3(L, I), Lt);  // I × L, then Lᵀ × that
+
             for (int r = 0; r < 3; r++) {
                 inertia_.row[r].x = inertia_.row[r].x + w.row[r].x;
                 inertia_.row[r].y = inertia_.row[r].y + w.row[r].y;
@@ -222,6 +241,7 @@ void RigidBody::updateInertia() {
             }
         }
     }
+
     // 0x8ED050: zero trace ((I11 + I00) + I22): no inverse; at 1e9 or more, inverted at 1e−9
     const f32 trace = (inertia_.row[1].y + inertia_.row[0].x) + inertia_.row[2].z;
     if (trace == 0.0f) {
@@ -249,19 +269,23 @@ void RigidBody::applyImpulse(Vec3 j, Vec3 p) {
     linearVelocity.y = j.y * k + linearVelocity.y;
     linearVelocity.z = j.z * k + linearVelocity.z;
     linearVelocity.x = linearVelocity.x + j.x * k;
+
     // 0x8E86F0: tmp[i][j] = (R[0][i]·I[0][j] + R[1][i]·I[1][j]) + R[2][i]·I[2][j]; then 0x8E8540:
     // M = tmp × R
     const Vec3 r[3] = {transform_.x, transform_.y, transform_.z};
     const Inertia& inv = inverseInertia_;
     auto at = [](const Vec3& v, int i) { return i == 0 ? v.x : i == 1 ? v.y : v.z; };
     Inertia tmp;
+
     for (int i = 0; i < 3; i++) {
         Vec3& out = tmp.row[i];
         out.x = (at(r[0], i) * inv.row[0].x + at(r[1], i) * inv.row[1].x) + at(r[2], i) * inv.row[2].x;
         out.y = (at(r[0], i) * inv.row[0].y + at(r[1], i) * inv.row[1].y) + at(r[2], i) * inv.row[2].y;
         out.z = (at(r[0], i) * inv.row[0].z + at(r[1], i) * inv.row[1].z) + at(r[2], i) * inv.row[2].z;
     }
+
     const Inertia m = product(tmp, {{transform_.x, transform_.y, transform_.z}});
+
     // The centre of mass in the world: ((R[1]·c.y + R[0]·c.x) + R[2]·c.z) + t, lane by lane
     const Vec3& c = com_;
     const Vec3& t = transform_.t;
@@ -270,6 +294,7 @@ void RigidBody::applyImpulse(Vec3 j, Vec3 p) {
                      ((r[1].z * c.y + r[0].z * c.x) + r[2].z * c.z) + t.z};
     const Vec3 d = {p.x - wc.x, p.y - wc.y, p.z - wc.z};
     const Vec3 tau = {j.z * d.y - j.y * d.z, j.x * d.z - j.z * d.x, j.y * d.x - j.x * d.y};
+
     angularVelocity.x = ((m.row[1].x * tau.y + m.row[0].x * tau.x) + m.row[2].x * tau.z) + angularVelocity.x;
     angularVelocity.y = angularVelocity.y + ((m.row[1].y * tau.y + m.row[0].y * tau.x) + m.row[2].y * tau.z);
     angularVelocity.z = angularVelocity.z + ((m.row[0].z * tau.x + m.row[1].z * tau.y) + m.row[2].z * tau.z);
@@ -298,6 +323,7 @@ void RigidBody::setShapeDensity(u32 index, f32 density) {
     } else {
         flags6E |= MassPending;
     }
+
     if (World* w = world()) w->wakeBody(*this);
 }
 

@@ -39,22 +39,29 @@ void Door::zombieHit(f32 amount, bool hit) {
             hitLatch_ = false;
             return;
         }
+
         if (!hitLatch_) {
             hitLatch_ = true;
             sounds_.playItem(kItemBoom, false, nullptr, 0, false, kNoFlags);  // 0x1003A180(6, 0, ...)
         }
+
         return;
     }
+
     if (!(flags_ & kFlagLate)) return;  // once a frame (the late update sets it)
     if (!hit) {
         hitLatch_ = false;
     } else if (!hitLatch_) {
         hitLatch_ = true;
+
         // Boom through its first part (with the locks' strength), Crac past it
-        sounds_.playItem(damage_ <= damageExtra_ + breaking1_ ? kItemBoom : kItemCrac, false, nullptr, 0, false, kNoFlags);
+        sounds_.playItem(damage_ <= damageExtra_ + breaking1_ ? kItemBoom : kItemCrac, false, nullptr, 0, false,
+                         kNoFlags);
     }
+
     flags_ &= ~kFlagLate;
     damage_ = amount + damage_;
+
     // Each lock's damage (0x1016D1D0: the barricades' boards)
     for (DoorBlocker& l : locks_) l.damage(damage_);
 }
@@ -66,6 +73,7 @@ void Door::scriptBreak(bool hasTime, f32 timeToBreak) {
     const f32 needed = damageExtra_ + breaking1_ + breaking2_;
     const f32 t = hasTime ? timeToBreak : needed;
     const core::Vec3 p = object->zd_PosGet(), y = object->zd_SightGet();
+
     storedOpener_ = core::Vec3{y.x + p.x, y.y + p.y, y.z + p.z};  // +0x64C
     const f32 scale = t <= 0.0f ? 1.0f : needed / t;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -93,6 +101,7 @@ void Door::shake(f32 dt) {
         shakeCurve_ = shakeSlight_;
         dust_ = dustTemplate(0);
     }
+
     // A hit starts a shake, with the Shake sound (tracked) and the dust at its first move (0x800)
     if (hitLatch_ && !shaking_) {
         flags_ |= 0x800;
@@ -100,6 +109,7 @@ void Door::shake(f32 dt) {
         shaking_ = true;
         sounds_.playItem(kItemShake, true, nullptr, 0, false, kNoFlags);
     }
+
     f32 offset = 0.0f;
     f32 side = 1.0f;
     if (shaking_) {
@@ -110,6 +120,7 @@ void Door::shake(f32 dt) {
             shakeSoundOnce_ = true;
             g_slib_ai->zd_EmitterRegister(object, 0xFF);
         }
+
         shakeTimer_ = shakeTimer_ + dt;
         offset = shakeCurve_ ? g_AIFunctionTable->MTH_FloatCurve(shakeCurve_, shakeTimer_) : 0.0f;  // 0x10011490
         const f32 maxX = shakeCurve_ ? g_AIFunctionTable->MTH_FloatCurveMaxXGet(shakeCurve_) : 0.0f;
@@ -118,16 +129,19 @@ void Door::shake(f32 dt) {
             hitLatch_ = false;
         }
     }
+
     const core::Vec3 zero{};
     if (1e-07f < std::fabs(offset) &&
         (storedOpener_.x != zero.x || storedOpener_.y != zero.y || storedOpener_.z != zero.z)) {
         // Along its sight, away from the hitter, from its initial position
         const core::Vec3 s = object->zd_SightGet();
         const core::Vec3 p = object->zd_PosGet();
-        if ((p.y - storedOpener_.y) * s.y + (p.x - storedOpener_.x) * s.x + (p.z - storedOpener_.z) * s.z < 0.0f) side = -1.0f;
+        if ((p.y - storedOpener_.y) * s.y + (p.x - storedOpener_.x) * s.x + (p.z - storedOpener_.z) * s.z < 0.0f)
+            side = -1.0f;
         const core::Vec3 s2 = object->zd_SightGet();
         const core::Vec3 to{s2.x * offset * side + initPosition_.x, initPosition_.y + s2.y * offset * side,
                             initPosition_.z + s2.z * offset * side};
+
         object->zd_PosSet(&to);  // vt+0x1C
         if (flags_ & 0x800) {
             dustSpawn(dust_);

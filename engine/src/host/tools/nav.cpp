@@ -53,12 +53,14 @@ u32 findByName(const big::Library& lib, std::string name, const std::string& ext
         for (char& c : s) c = char(std::tolower(u8(c)));
         return s;
     };
+
     name = lower(name);
     for (const auto& a : lib.archives())
         for (const big::Entry& e : a->entries()) {
             const std::string n = lower(e.name);
             if (n == name || n == name + ext) return e.key;
         }
+
     return 0;
 }
 
@@ -82,19 +84,23 @@ int check(const big::Library& lib) {
                     std::printf("nmo %08X %s: actor %u, delays %g %g %g, layers %#x\n", e.key, e.name.c_str(), n.id,
                                 n.minimumDelayToCheck, n.maxAllowedError, n.minimumDelayToApply, n.affectedLayerMask);
                     nmobs++;
+
                     continue;
                 }
+
                 // each file into its own manager, as nav.py reads them one by one
                 navigation::Implementation nav;
                 navigation::EditorImplementation editor(nav);
                 const nav::NavFile f = nav::parse(r);
                 std::vector<u64> ids;
+
                 if (f.available) {
                     res::Reader rd(r.data());
                     rd.skip(f.blobOffset);
                     editor.loadBlob(rd, &ids);
                     if (rd.remaining() != 0) throw core::LoadError(core::format("%zu bytes left", rd.remaining()));
                 }
+
                 files++;
                 links += f.navlinks.size();
                 master += f.master != 0;
@@ -109,6 +115,7 @@ int check(const big::Library& lib) {
             }
         }
     }
+
     std::printf("%zu .nav read (%zu failed): %zu meshes, %zu vertices, %zu triangles, %zu LyN navlinks, %zu master; "
                 "%zu .nmo\n",
                 files, failed, meshes, verts, tris, links, master, nmobs);
@@ -122,11 +129,14 @@ void printPoint(const pilot::Vec4& p) { std::printf("(%.4f, %.4f, %.4f)", p.x, p
 int main(int argc, char** argv) {
     core::installFatalHandler();
     if (argc < 2) {
-        std::fprintf(stderr,
-                     "usage: zd_nav <Data dir> [--wog <state>] [world keys] [--path x,y,z:x,y,z]... [--layer L] "
-                     "[--radius R] [--no-partial] [--project x,y,z]... [--meshes] [--check] [--tris] [--nmob-delay-check]\n");
+        std::fprintf(
+            stderr,
+            "usage: zd_nav <Data dir> [--wog <state>] [world keys] [--path x,y,z:x,y,z]... [--layer L] "
+            "[--radius R] [--no-partial] [--project x,y,z]... [--meshes] [--check] [--tris] [--nmob-delay-check]\n");
+
         return 2;
     }
+
     if (argc == 3 && std::string(argv[2]) == "--nmob-delay-check") return tools::nmobCheck();
     if (argc == 4 && std::string(argv[2]) == "--edge-golden-check") return tools::edgeGoldenCheck(argv[3]);
     const std::string dataDir = argv[1];
@@ -139,6 +149,7 @@ int main(int argc, char** argv) {
     bool partial = true, listMeshes = false, doCheck = false, tris = false, listLinks = false;
     int sweep = 0;
     u32 linkTypes = 0xFFFFFFFFu;
+
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string {
@@ -154,14 +165,18 @@ int main(int argc, char** argv) {
             const std::string v = value();
             const size_t colon = v.find(':');
             core::Vec3 from, to;
-            if (colon == std::string::npos || !parseVec3(v.substr(0, colon), &from) || !parseVec3(v.substr(colon + 1), &to)) {
+
+            if (colon == std::string::npos || !parseVec3(v.substr(0, colon), &from) ||
+                !parseVec3(v.substr(colon + 1), &to)) {
                 std::fprintf(stderr, "--path x,y,z:x,y,z\n");
                 return 2;
             }
+
             paths.push_back({from, to});
         } else if (a == "--project") {
             core::Vec3 p;
             if (!parseVec3(value(), &p)) return 2;
+
             projections.push_back(p);
         } else if (a == "--layer") {
             layer = std::atoi(value().c_str());
@@ -196,6 +211,7 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "no world group %s\n", wog.c_str());
             return 1;
         }
+
         const std::vector<u32> w = wor::worldsToLoad(lib, key);
         worlds.insert(worlds.end(), w.begin(), w.end());
     }
@@ -203,6 +219,7 @@ int main(int argc, char** argv) {
     navigation::Implementation navigation;
     navigation::EditorImplementation editor(navigation);
     std::vector<std::unique_ptr<nav::Modifier>> modifiers;
+
     for (u32 w : worlds) {
         auto mods = nav::Modifier::loadWorld(lib, w, editor);
         for (auto& m : mods) {
@@ -214,6 +231,7 @@ int main(int argc, char** argv) {
             modifiers.push_back(std::move(m));
         }
     }
+
     const auto registered = navigation.meshes().meshes();
     std::printf("%zu worlds, %zu .nav, %zu meshes registered, %zu navlinks\n", worlds.size(), modifiers.size(),
                 registered.size(), navigation.links().count());
@@ -241,6 +259,7 @@ int main(int argc, char** argv) {
                     std::printf(" .. ");
                     printPoint(link->side[s].p1);
                 }
+
                 std::printf("\n");
             }
         }
@@ -269,11 +288,13 @@ int main(int argc, char** argv) {
             printPoint(r.startPos);
             std::printf("\n");
         }
+
         if (r.endTri != pilot::kNoTriangle) {
             std::printf("  end   %04X:%u at ", r.endTri >> 16, r.endTri & 0xFFFF);
             printPoint(r.endPos);
             std::printf("\n");
         }
+
         std::printf("  corridor %zu:", r.corridor.size());
         for (const pilot::CorridorEntry& e : r.corridor) std::printf(" %u", e.tri & 0xFFFF);
         std::printf("\n");
@@ -287,9 +308,11 @@ int main(int argc, char** argv) {
                     std::printf(" ");
                     printPoint(m->vertex(v));
                 }
+
                 std::printf("\n");
             }
         }
+
         navigation::zd_PathPoint pt;
         for (bool ok = path->zd_PointFirst(&pt); ok; ok = path->zd_PointNext(&pt)) {
             const pilot::PathPoint& pp = impl->points()[pt.index];
@@ -297,6 +320,7 @@ int main(int argc, char** argv) {
                         pp.tri & 0xFFFF, pt.isLink ? " link" : "");
         }
     }
+
     if (sweep > 0) {
         const pilot::NavMesh* mesh = nullptr;
         for (const pilot::NavMesh* m : registered)
@@ -310,6 +334,7 @@ int main(int argc, char** argv) {
             const u32 a = u32(i) % mesh->triangleCount();
             const u32 b = u32((u64(i) * 7919) % mesh->triangleCount());
             navigation::zd_PathRequest req;
+
             req.start = mesh->triangle(u16(a))->centre.xyz();
             req.dest = mesh->triangle(u16(b))->centre.xyz();
             req.radius = radius;
@@ -326,12 +351,15 @@ int main(int argc, char** argv) {
             } else {
                 none++;
             }
+
             std::printf("sweep %d: %u -> %u code %d corridor %zu points %u length %.5f nodes %u\n", i, a, b, code,
                         impl->result().corridor.size(), path->zd_PointCountGet(), path->zd_LengthGet(), nodes);
         }
-        std::printf("sweep: %u complete (%.3f m), %u partial, %u none; at most %u nodes\n", found, total, partials, none,
-                    maxNodes);
+
+        std::printf("sweep: %u complete (%.3f m), %u partial, %u none; at most %u nodes\n", found, total, partials,
+                    none, maxNodes);
     }
+
     for (const core::Vec3& p : projections) {
         navigation::zd_ProjectionRequest req;
         req.pos = p;
@@ -343,6 +371,7 @@ int main(int argc, char** argv) {
         else
             std::printf("project (%.4f, %.4f, %.4f): none\n", p.x, p.y, p.z);
     }
+
     path->zd_Release();
     return 0;
 }

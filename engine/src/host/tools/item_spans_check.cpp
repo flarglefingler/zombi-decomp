@@ -21,12 +21,12 @@ int itemSpansCheck(const big::Library& lib) {
             try {
                 if (auto bytes = lib.read(key))
                     list = std::make_unique<anim::TrackList>(anim::TrackList::load(res::Resource(std::move(*bytes))));
-            } catch (const std::exception&) {
-            }
+            } catch (const std::exception&) {}
             it = trackLists.emplace(key, std::move(list)).first;
         }
         return it->second.get();
     };
+
     size_t items = 0, withByte = 0, sub = 0, failures = 0;
     for (const auto& archive : lib.archives()) {
         for (const big::Entry& entry : archive->entries()) {
@@ -39,6 +39,7 @@ int itemSpansCheck(const big::Library& lib) {
             } catch (const std::exception&) {
                 continue;
             }
+
             for (size_t i = 0; i < action.items.size(); i++) {
                 act::Item& item = action.items[i];
                 items++;
@@ -50,6 +51,7 @@ int itemSpansCheck(const big::Library& lib) {
                 sub++;
                 std::printf("item %s #%zu byte %u: span %.4f .. %.4f of %.4f s\n", entry.name.c_str(), i, item.byte10,
                             double(span.start), double(span.end), double(whole));
+
                 // the span is the named signal's time and length
                 bool found = false;
                 for (const anim::SignalList& list : item.trl->signalLists()) {
@@ -57,6 +59,7 @@ int itemSpansCheck(const big::Library& lib) {
                     const anim::Signal& s = list.signals[item.byte10];
                     found = span.start == s.time && span.end == s.time + s.length;
                 }
+
                 if (!found) {
                     std::printf("FAIL  that span is not the signal's\n");
                     failures++;
@@ -64,9 +67,13 @@ int itemSpansCheck(const big::Library& lib) {
             }
         }
     }
+
     std::printf("%zu items, %zu with a byte +0x10 other than 0xFF, %zu playing a sub-span\n", items, withByte, sub);
-    std::printf("%s  exactly one item plays a part of its track list, Interaction_SmashDoor (BackPack_Search_End names a\n"
-                "      signal of list 60000 that covers all of its)\n", sub == 1 ? "ok  " : "FAIL");
+    std::printf(
+        "%s  exactly one item plays a part of its track list, Interaction_SmashDoor (BackPack_Search_End names a\n"
+        "      signal of list 60000 that covers all of its)\n",
+        sub == 1 ? "ok  " : "FAIL");
+
     return (failures || sub != 1) ? 1 : 0;
 }
 

@@ -48,7 +48,8 @@ reflx::zd_Method g_methods[] = {
     {"Exec_ActivatorEventLockInputs", 0, 0, &exec::activatorEventLockInputs}, // 0x1001B3A0 -> 0x1001ED60
     {"Exec_ActivatorEventLockPlayer", 0, 0, &exec::activatorEventLockPlayer}, // 0x1001B3D0 -> 0x1001EE00
     {"Exec_ActivatorEventHidePlayer", 0, 0, &exec::activatorEventHidePlayer}, // 0x1001B370 -> 0x1001ECB0
-    {"Exec_ActivatorEventDRCUnlockDoorPlaceholder", 0, 0, &exec::activatorEventDrcUnlockDoorPlaceholder},  // 0x1001B2B0 -> 0x1001EA30
+    {"Exec_ActivatorEventDRCUnlockDoorPlaceholder", 0, 0,
+     &exec::activatorEventDrcUnlockDoorPlaceholder},  // 0x1001B2B0 -> 0x1001EA30
     {"Exec_ActivatorEventHideHUD", 0, 0, &exec::activatorEventHideHUD},       // 0x1001B310 -> 0x1001EB60
     {"Exec_ActivatorEventHideCrosshair", 0, 0, &exec::activatorEventHideCrosshair}, // 0x1001B2E0 -> 0x1001EAC0
     {"Exec_DisplayIntroCinematicText", 0, 0, &exec::displayIntroCinematicText}, // 0x1001B580 -> 0x1001F700
@@ -66,7 +67,7 @@ reflx::zd_Method g_methods[] = {
     {"Exec_TeleportObjectToPlayerBone", 0, 0, &exec::teleportObjectToPlayerBone},  // 0x1001BE80 -> 0x10023600
     {"Exec_AddLinearImpulse", 0, 0, &exec::addLinearImpulse},                  // 0x1001B400 -> 0x1001EEA0
     {"Exec_ActivatorAddInterestingPointForZombie", 0, 0, &exec::activatorAddInterestingPointForZombie},  // 0x1001B250
-    {"Exec_AllowFriendZombies", 0, 0, &exec::allowFriendZombies},              // 0x1001B490 -> 0x1001F490
+    {"Exec_AllowFriendZombies", 0, 0, &exec::allowFriendZombies},  // 0x1001B490 -> 0x1001F490
     {"Exec_ResetPlayerHealthAndFlashLight", 0, 0, &exec::resetPlayerHealthAndFlashLight},  // 0x1001BB50
 };
 }  // namespace

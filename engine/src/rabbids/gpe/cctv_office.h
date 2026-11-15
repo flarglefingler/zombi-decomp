@@ -16,6 +16,7 @@ public:
     static constexpr const char* kClassName = "rabbids::CCTV_Office";
 
     explicit CCTV_Office(const reflx::View& values);
+
     // 0x10183570's methods (vt+0x28): Exec_CCTV_Apply (0x10183250 -> 0x10183370). (Its
     // BeforeDestroy_InteractiveTemplate_CB, 0x1017E870, an engine callback: not registered)
     static void methodsRegister();

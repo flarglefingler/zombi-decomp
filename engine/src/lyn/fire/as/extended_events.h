@@ -24,8 +24,10 @@ class ExtendedEvents {
 public:
     // _global.ExtendedEvents
     void install(Runtime& rt, Object* global);
+
     // The gamecode's event: true when a listener was called
     bool dispatch(Runtime& rt, const std::string& name, const std::vector<std::string>& args);
+
     // The events a movie listens to, with their listener counts (the tool's listing)
     std::vector<std::pair<std::string, size_t>> events() const;
     void trace(Tracer& t);
@@ -37,10 +39,12 @@ private:
         u32 refs = 0;              // the listeners (the record's +4 count, 0xB0F4E0)
         bool dead = false;         // its last listener removed (FIRe frees the record) [I: inert]
     };
+
     struct Listener {
         Event* event;
         Object* target;
     };
+
     Event* resolve(Runtime& rt, const std::string& name);
     bool addListener(Event* event, Object* target);
     bool removeListener(Runtime& rt, Event* event, Object* target);

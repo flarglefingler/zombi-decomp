@@ -19,6 +19,7 @@ SectorBlock readSectors(res::Reader& r, core::Vec3 offset) {
     b.version = r.readU32();
     if (b.version < 0xC) throw core::LoadError(core::format("sector block version %u not supported", b.version));
     const u32 count = r.readU32();  // u_NbrUsedSector
+
     for (u32 i = 0; i < count; i++) {
         Sector s;
         s.index = r.readU16();  // u_SectorIndex
@@ -37,12 +38,14 @@ SectorBlock readSectors(res::Reader& r, core::Vec3 offset) {
             const u32 v = r.readU32();  // au32_Visible[j]: a sector index, 0 for an empty slot
             if (v) s.visible.push_back(u16(v));
         }
+
         n = r.readU32();
         if (n > 0x40) throw core::LoadError(core::format("sector %u: %u active entries", s.index, n));
         for (u32 k = 0; k < n; k++) {
             const u32 v = r.readU32();  // au32_Actif[j]
             if (v) s.active.push_back(u16(v));
         }
+
         if (s.volumeType == 0 || s.volumeType == 2) {
             // getAABox() / getOOBox().t_Box (0x548740): t_Min, t_Max, t_Center, then 4 bytes skipped
             const core::Vec3 lo = readVec3(r), hi = readVec3(r);
@@ -56,8 +59,10 @@ SectorBlock readSectors(res::Reader& r, core::Vec3 offset) {
         } else {
             throw core::LoadError(core::format("sector %u: volume type %u", s.index, s.volumeType));
         }
+
         b.sectors.push_back(std::move(s));
     }
+
     const u32 portals = r.readU32();  // mu32_NumPortals
     for (u32 i = 0; i < portals; i++) {
         Portal p;
@@ -68,6 +73,7 @@ SectorBlock readSectors(res::Reader& r, core::Vec3 offset) {
         for (core::Vec3& v : p.vertices) v = readVec3(r) + offset;
         b.portals.push_back(std::move(p));
     }
+
     return b;
 }
 

@@ -42,6 +42,7 @@ void NodeItem::itemSet(const act::Item* it) {
         itemTree.copyFrom(*item->tree);
         if (tree) itemTree.table = tree->table;
     }
+
     if (itemTree.root) itemTree.root->reset();  // 0x6E90E0
 }
 
@@ -70,11 +71,13 @@ f32 NodeItem::totalPlayTime() {
             flags &= ~kTotalDirty;
             return cachedTotal;
         }
+
         if (itemTree.root) {
             cachedTotal = itemTree.root->totalPlayTime();
             if (cachedTotal != -1.0f) cachedTotal = cachedTotal / speedFactor();
         }
     }
+
     flags &= ~kTotalDirty;
     return cachedTotal;
 }
@@ -104,11 +107,13 @@ f32 NodeItem::goForward(f32 dt, u32 goFlags) {
         if (item->repeats <= repeatCount) break;
         root->reset();  // 0x77D2E0
     }
+
     f32 left = 0.0f;
     if (d != 0.0f && k != 0.0f) {
         left = d / k;
         if (left < 0.0001f) left = 0.0f;
     }
+
     ratio = root->ratio;
     return left;
 }
@@ -129,6 +134,7 @@ f32 NodeItem::goForwardRatio(f32 dRatio, u32 goFlags) {
         if (item->repeats <= repeatCount) break;
         root->reset();
     }
+
     ratio = root->ratio;
     return d;
 }
@@ -143,6 +149,7 @@ u16 NodeItem::generateEdgeTree() {
         b.right = u16(b.right + ((b.right & edge::kBranch) ? branchBase : leafBase));
         tree->branches.push_back(b);
     }
+
     for (const edge::Leaf& l : itemTree.leaves) tree->leaves.push_back(l);
     if (!itemTree.branches.empty()) return u16(branchBase | edge::kBranch);
     if (!itemTree.leaves.empty()) return u16(leafBase | edge::kLeaf);

@@ -14,14 +14,16 @@ GMatManager* g_instance = nullptr;
 
 GMatManager::GMatManager(const reflx::View& manager) {
     directionCoefAdd_ = Tuning(manager, kClassName).f("m_Direction_CoefAdd");
+
     // m_ListPenetratingCoefByGMat (+0x30: a fixed array of 24 rabbids::GMat_Paramaters, 8 bytes
     // each: m_PenetratingCoef, m_LookThrough)
     for (size_t i = 0, n = manager.arraySize("m_ListPenetratingCoefByGMat"); i < n && i < penetratingCoef_.size(); i++)
-        penetratingCoef_[i] =
-            Tuning(manager.element("m_ListPenetratingCoefByGMat", i), "rabbids::GMat_Paramaters").f("m_PenetratingCoef");
+        penetratingCoef_[i] = Tuning(manager.element("m_ListPenetratingCoefByGMat", i), "rabbids::GMat_Paramaters")
+                                  .f("m_PenetratingCoef");
     for (size_t i = 0, n = manager.arraySize("m_ListPenetratingCoefByGMat"); i < n && i < lookThrough_.size(); i++)
         lookThrough_[i] =
             Tuning(manager.element("m_ListPenetratingCoefByGMat", i), "rabbids::GMat_Paramaters").b("m_LookThrough");
+
     // m_Materials (+0xF0: a list of 16-byte records, the damage by game material)
     for (size_t i = 0, n = manager.arraySize("m_Materials"); i < n; i++) {
         const Tuning record(manager.element("m_Materials", i), "rabbids::GMatManager::m_Materials");
@@ -32,11 +34,13 @@ GMatManager::GMatManager(const reflx::View& manager) {
         d.timer = record.f("m_Timer_Damages");
         damages_.push_back(d);
     }
+
     // m_AudioStimulusData (+0x104: 12-byte records, the main character's noise by game material)
     for (size_t i = 0, n = manager.arraySize("m_AudioStimulusData"); i < n; i++) {
         const Tuning record(manager.element("m_AudioStimulusData", i),
                             "rabbids::GMatManager::MainCharacterAudioStimulusData");
         AudioStimulus a;
+
         a.materialType = record.i("m_MatType");
         a.distanceBySpeed = curveGet(record.key("m_DistanceBySpeed"));
         audioStimuli_.push_back(a);
@@ -65,6 +69,7 @@ u32 GMatManager::groundRay(const core::Vec3& start, const core::Vec3& dir, zd_OB
     const f32 k = directionCoefAdd_;
     const core::Vec3 delta{dir.x * k, dir.y * k, dir.z * k};
     const core::Vec3 origin{start.x - dir.x * 0.5f, start.y - dir.y * 0.5f, start.z - dir.z * 0.5f};
+
     ray->zd_Set(&origin, &delta);                   // ray vt+8
     if (ignore) params->zd_IgnoreObject(ignore);    // params vt+0xC
     physics::zd_World* world = physics.zd_WorldGet(0);  // vt+0x1C
@@ -80,14 +85,14 @@ u32 GMatManager::groundRay(const core::Vec3& start, const core::Vec3& dir, zd_OB
             if (hitPosition) *hitPosition = hit->position;  // +0x1C
         }
     }
+
     if (result) physics.zd_ResultRelease(result);   // vt+0xB8
     physics.zd_QueryParamsRelease(params);          // vt+0xF8
     physics.zd_RayRelease(ray);                     // vt+0xC0
     return material;
 }
 
-i32 GMatManager::materialRay(const core::Vec3& start, const core::Vec3& dir, zd_OBJ* ignore,
-                             zd_OBJ** hitObject) const {
+i32 GMatManager::materialRay(const core::Vec3& start, const core::Vec3& dir, zd_OBJ* ignore, zd_OBJ** hitObject) const {
     // 0x102A8CF0: the ground ray's cast (0x102A9050) with the query mask 0x801 and the hit's game
     // material (vt+0x10) instead of its sound id (vt+0xC)
     physics::Interface& physics = *g_physics_Interface;
@@ -96,6 +101,7 @@ i32 GMatManager::materialRay(const core::Vec3& start, const core::Vec3& dir, zd_
     const f32 k = directionCoefAdd_;
     const core::Vec3 delta{dir.x * k, dir.y * k, dir.z * k};
     const core::Vec3 origin{start.x - dir.x * 0.5f, start.y - dir.y * 0.5f, start.z - dir.z * 0.5f};
+
     ray->zd_Set(&origin, &delta);                   // ray vt+8
     params->zd_QueryMaskSet(0x801, 0);              // params +0x10, +0x14
     if (ignore) params->zd_IgnoreObject(ignore);    // params vt+0xC
@@ -111,6 +117,7 @@ i32 GMatManager::materialRay(const core::Vec3& start, const core::Vec3& dir, zd_
             material = i32(hit->zd_GameMaterialGet());    // hit vt+0x10
         }
     }
+
     if (result) physics.zd_ResultRelease(result);   // vt+0xB8
     physics.zd_QueryParamsRelease(params);          // vt+0xF8
     physics.zd_RayRelease(ray);                     // vt+0xC0
@@ -134,6 +141,7 @@ const GMatManager::Damage* GMatManager::damageRecord(i32 gameMaterial) {
     defaultDamage_.humans = 0.0f;
     defaultDamage_.freaks = 0.0f;
     defaultDamage_.timer = 0.5f;
+
     return &defaultDamage_;
 }
 
@@ -145,8 +153,10 @@ f32 GMatManager::audioStimulus(i32 gameMaterial, f32 speed, f32 maxSpeed) const 
         if (!a.distanceBySpeed) return 0.0f;
         f32 t = std::fabs(speed) / maxSpeed;
         if (1.0f - t < 0.0f) t = 1.0f;
+
         return g_AIFunctionTable->MTH_FloatCurve(a.distanceBySpeed, t);
     }
+
     return 0.0f;
 }
 

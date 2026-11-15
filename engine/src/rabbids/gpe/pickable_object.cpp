@@ -20,6 +20,7 @@ namespace {
 // m_TextFull's default (0x101697F0, when its rank is −1): InteractiveText.obj's entry 0x24
 constexpr u32 kInteractiveText = 0xA6D027CE;
 constexpr i32 kTextFullRank = 0x24;
+
 // The material animation's groups of the highlight (0x10169690)
 constexpr i64 kGroup33 = 0x33, kGroup34 = 0x34;
 constexpr i64 kLayerActive = 0x10000001, kLayerCount = 0x10000002;
@@ -37,6 +38,7 @@ PickableObject::PickableObject(const reflx::View& values) : PickableObject(value
 
 PickableObject::PickableObject(const reflx::View& values, const char* className) : Entity(values, className) {
     all().push_back(this);
+
     // 0x10168E60 with the reflected fields (0x1016A100). (m_Pickable_FireFrameItem, m_Pickable_Text,
     // the heal's ratio and probability and m_Pickable_Offset aren't read by
     // what's mirrored)
@@ -73,8 +75,10 @@ void PickableObject::zd_Init() {
     cb.activationSet([this] { use(); });                                // +0x340: 0x102F643D -> vt+0xEC
     cb.beginCheckSet([this](zd_Player* p) { return beginCheck(p); });  // +0x330: 0x101697F0
     for (ai::Trigger& trigger : pickedUpExec_) trigger.bind(modifier);
+
     // (+0x628..+0x638: the callback's text copied, which nothing mirrored reads)
     item_ = nullptr;  // +0x4A8 released
+
     // The bat (type 6) with the players list (DAT_103952F4): the visual of the player's reward
     // variant (0x102DC9D0(1): Ubisoft's services' vt+0x30 asked whether it's unlocked, then the
     // list's +0x104D) rendered alone, the others not (+0x63C). [I] No Ubisoft services here: not
@@ -85,9 +89,9 @@ void PickableObject::zd_Init() {
         for (i64 i = 0; i < ai.OBJ_MdfCountGet(object); i++)
             if (zd_MDF* v = ai.OBJ_MDFGet(object, 3, i)) ai.MDF_ControlRenderSet(v, i == variant ? 1 : 0);
     }
+
     // 0x101BE310: only objects with m_Save and a stable resource key restore their taken bit.
-    picked_ = save_ && Universe::instance() &&
-              Universe::instance()->saves().pickupTaken(object->zd_SaveKeyGet());
+    picked_ = save_ && Universe::instance() && Universe::instance()->saves().pickupTaken(object->zd_SaveKeyGet());
     highlightFind();  // 0x10169690
 }
 
@@ -99,6 +103,7 @@ void PickableObject::zd_Start() {
         destroy();
         return;
     }
+
     display(shown34_, true, false);
 }
 
@@ -145,6 +150,7 @@ bool PickableObject::beginCheck(zd_Player* player) {
         textFull_.txdRank = kTextFullRank;
         textFull_.owner = kInteractiveText;
     }
+
     cb.userSet(player);
     cb.timedTextShow(textFull_, 1.5f);  // 0x1015DF70
     cb.userSet(nullptr);
@@ -161,6 +167,7 @@ bool PickableObject::use() {
     zd_Player* user = cb.user();
     PlayableActor* a = user ? user->actor : nullptr;
     Inventory* inv = a ? a->inventory() : nullptr;
+
     // (the map items 0x1C3..0x1C8: the objectives' notice 0x102E1280(0x21): [I] not mirrored)
     if (inv && inv->fits(inventoryType_, capacityCount_)) {
         core::Mat4 m = core::Mat4::identity();
@@ -169,15 +176,18 @@ bool PickableObject::use() {
         destroy();
         if (save_ && Universe::instance())
             Universe::instance()->saves().pickupWrite(object->zd_SaveKeyGet(), true);  // 0x101BFCA0
+
         // 0x101698D0 runs each bound m_PickedUpExecTriggers after the item is
         // added, the pickup destroyed and its taken record written
         for (const ai::Trigger& trigger : pickedUpExec_)
             if (trigger.hasMethod()) trigger.run();
+
         // A resources manager's copy (+0x640): the manager told (0x102C4D80(type, count))
         if (ressource_)
             if (RessourcesManager* m = RessourcesManager::instance()) m->taken(inventoryType_, capacityCount_);
         return true;
     }
+
     cb.promptShow(false);
     return false;
 }
@@ -202,6 +212,7 @@ void PickableObject::display(bool group34, bool group33, bool third) {
             if (layers[i].instance != -1 && layers[i].level != -1)
                 ai.MATANIM_SetInt(layers[i].instance, layers[i].level, kLayerActive, on ? 1 : 0);
     };
+
     apply(shown34_, group34, group34_);
     apply(shown33_, group33, group33_);
     apply(shownThird_, third, third_);
@@ -223,8 +234,10 @@ void PickableObject::highlightFind() {
         const i64 levels = ai.MATANIM_GetInt(inst, 0, kLayerCount);
         for (i64 l = 0; l < levels; l++) {
             const i64 bits = ai.MATANIM_CustomBitsGetInst(visual_, inst, l);
-            if (bits == kGroup34) group34_[s] = {inst, i32(l)};
-            else if (bits == kGroup33) group33_[s] = {inst, i32(l)};
+            if (bits == kGroup34)
+                group34_[s] = {inst, i32(l)};
+            else if (bits == kGroup33)
+                group33_[s] = {inst, i32(l)};
         }
     }
 }
@@ -241,6 +254,7 @@ zd_OBJ* PickableObject::itemInstance() {
             item = copy;
         }
     }
+
     return item;
 }
 

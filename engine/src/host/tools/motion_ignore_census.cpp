@@ -41,9 +41,11 @@ int motionIgnoreCensus(const big::Library& lib) {
         u64 mask = 0;
         size_t shapes = 0;
     };
+
     std::vector<Reached> reached;
     std::map<std::string, size_t> asks;               // by body type and mask
     std::map<std::string, std::set<std::string>> files;  // the files by their kind of body
+
     // The shapes a query can find: those whose query flags (as the loader gives them) share a bit with a
     // mask, by their body's type and group
     std::map<std::string, size_t> found1000, found21000;
@@ -58,6 +60,7 @@ int motionIgnoreCensus(const big::Library& lib) {
             } catch (const core::LoadError&) {
                 continue;
             }
+
             filesAll++;
             bool any = false;
             for (const motion::Body& b : f.bodies) {
@@ -68,6 +71,7 @@ int motionIgnoreCensus(const big::Library& lib) {
                     if (q & 0x1000) found1000[key]++;
                     if (q & 0x21000) found21000[key]++;
                 }
+
                 if (!(b.flags & 0x800)) continue;
                 any = true;
                 Reached r{e.name, b.type, queryMaskOf(b), b.shapes.size()};
@@ -77,11 +81,13 @@ int motionIgnoreCensus(const big::Library& lib) {
                 asks[key]++;
                 files[bodyName(b.type)].insert(e.name);
             }
+
             if (any) filesWith++;
         }
     }
-    std::printf("%zu .mtn files, %zu with a body of the .mtn flag 0x800 (wrapper flag 0x2000), %zu such bodies\n", filesAll,
-                filesWith, reached.size());
+
+    std::printf("%zu .mtn files, %zu with a body of the .mtn flag 0x800 (wrapper flag 0x2000), %zu such bodies\n",
+                filesAll, filesWith, reached.size());
     for (const auto& [name, n] : asks) std::printf("  %-28s %zu\n", name.c_str(), n);
     for (const auto& [kind, set] : files) {
         std::printf("files with %s bodies of the flag: %zu\n", kind.c_str(), set.size());
@@ -91,10 +97,12 @@ int motionIgnoreCensus(const big::Library& lib) {
             std::printf("    %s\n", f.c_str());
         }
     }
+
     std::printf("shapes a 0x1000 query finds (query flags & 0x1000), by body and group:\n");
     for (const auto& [k, n] : found1000) std::printf("  %s: %zu\n", k.c_str(), n);
     std::printf("shapes a 0x21000 query finds (a shape in group 12 or 1 asks 0x20000 too):\n");
     for (const auto& [k, n] : found21000) std::printf("  %s: %zu\n", k.c_str(), n);
+
     return 0;
 }
 

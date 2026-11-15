@@ -22,6 +22,7 @@ StringStruct menuText(i32 id) {
     s.txtRank = 5;
     s.txdRank = id;
     s.subRank = 0;
+
     return s;
 }
 
@@ -29,8 +30,7 @@ StringStruct menuText(i32 id) {
 
 InteractiveBed::InteractiveBed(const reflx::View& values)
     : callback_(std::make_unique<InteractiveCallback>(values.structField("m_interactiveCallback"))),
-      triggerTest_(values.structField("m_TriggerTest")),
-      resume_(values.structField("m_ResumeWogByMission")),
+      triggerTest_(values.structField("m_TriggerTest")), resume_(values.structField("m_ResumeWogByMission")),
       cineToActivate_(values.keyField("m_CineToActivate").value_or(0)) {}
 
 void InteractiveBed::zd_Reset() {
@@ -38,18 +38,22 @@ void InteractiveBed::zd_Reset() {
     // its reset (vt+0x10, 0x1015E440)
     callback_->objectSet(object, modifier);
     callback_->zd_Reset();
+
     // (m_TriggerTest is bound at the construction, 0x1017C750 -> 0x102FE760: here, with the
     // modifier, as the other trigger owners)
     triggerTest_.bind(modifier);
+
     // The prompt (0x10098A10 on the callback): entry 0xA0 ("SLEEP (can't save)") while the save
     // manager's machine is in its state 5 (0x10013AC0(5) on SM+0xE70), else 0x99 ("SAVE"). [I] That
     // state isn't mirrored (docs/deviations.md T123): the machine is in state 6's subtree from its
     // init, so 0x99
     const Universe* u = Universe::instance();
     callback_->textSet(menuText(u && u->saves().starting() ? 0xA0 : 0x99));
+
     // The delegates: the activation (+0x198, at +0x1C8) and the begin check (+0x188, at +0x1B8)
     callback_->activationSet([this] { activate(); });
     callback_->beginCheckSet([this](zd_Player* player) { return beginCheck(player); });
+
     // The base point the object's position (vt+0x18, cb+0x228) and the base direction its sight
     // (vt+0x2C, cb+0x21C), the point's height 0 (cb+0x1D8), the bed on (+0x338)
     if (object) callback_->baseSet(object->zd_PosGet(), object->zd_SightGet());
@@ -65,6 +69,7 @@ void InteractiveBed::zd_Update(f32 dt) {
 
 bool InteractiveBed::zd_UseForCheck(zd_Player* player) {
     if (!player || !callback_->canInteract(player)) return false;
+
     // The test injects the use at the callback, after the same eligibility check; an input-driven
     // interaction reaches this call after its approach animation (0x101049C0).
     callback_->use(player);
@@ -80,6 +85,7 @@ bool InteractiveBed::beginCheck(zd_Player* player) {
     callback_->userSet(player);
     callback_->timedTextShow(menuText(0x89), 1.5f);
     callback_->userSet(nullptr);
+
     return false;
 }
 
@@ -93,12 +99,14 @@ void InteractiveBed::activate() {
     PlayableActor& actor = *player->actor;
     std::unique_ptr<zd_Behaviour> made = actor.behaviourTable().create(0x4A);
     std::unique_ptr<zd_BehaviourSleep> sleep;
+
     if (auto* s = dynamic_cast<zd_BehaviourSleep*>(made.get())) {
         made.release();
         sleep.reset(s);
     } else {
         sleep = std::make_unique<zd_BehaviourSleep>();
     }
+
     sleep->bedSet(object ? g_AIFunctionTable->OBJ_ObjRefGet(object) : nullptr);
     zd_BehaviourHandle handle;
     actor.startDirect(handle, std::move(sleep));
@@ -117,6 +125,7 @@ bool InteractiveBed::cineReady() const {
     zd_OBJ* cine = g_ai_EngineInterface->zd_LevelObjectGet(cineToActivate_);
     zd_MDF* m = cine ? g_AIFunctionTable->OBJ_MDFGet(cine, 0x45, 0) : nullptr;
     const auto* event = m ? dynamic_cast<const ActivatorEvent*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
+
     return !event || !event->running();
 }
 

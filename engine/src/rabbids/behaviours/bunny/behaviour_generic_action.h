@@ -21,6 +21,7 @@ public:
     // 0x10263860(generic, sound item, command, b1, b2, duration): no action (+8 = −1); the
     // command copied (0x10259F00, 0x10259C50)
     void configure(i32 generic, i32 soundItem, const zd_EntityCommand& command, bool b1, bool b2, f32 duration);
+
     // +0x24: 4 turns the generic action 0x10000 into the puppet's speed category's (0x10263630)
     void modeSet(i32 mode) { mode_ = mode; }
 
@@ -28,6 +29,7 @@ public:
     // 0x10000 / 0x10001 / 0x10002; the play (0x1000E600); not resumed: the time left = the duration,
     // +0x28 = (duration == 0) unless there's neither an action nor a generic one
     void enter(bool resumed) override;
+
     // 0x102636F0: the time counted down; aborted 3; with an action or a generic one, 1 once it has
     // ended; else the command submitted (0x1025B880) and 1 once the time is out (unless +0x28)
     i32 update(f32 dt, bool abort) override;

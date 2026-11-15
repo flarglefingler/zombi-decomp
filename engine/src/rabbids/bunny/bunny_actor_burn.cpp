@@ -12,8 +12,8 @@ void BunnyActor::burnStart(const zd_Paf& paf, bool quiet) {
     // second queued hit (0x10010500 constructs the local paf).
     if (!burn_.null()) return;
     Puppet* p = puppet_ ? puppet_->puppetOfKind(0) : nullptr;
-    if (!quiet && !armour_ && healthOf(false) > 1 && !crossing(false) && p &&
-        !(p->customFlags() & 8) && !p->category(7) && !p->category(2) && !p->category(3) && canDo(7, false)) {
+    if (!quiet && !armour_ && healthOf(false) > 1 && !crossing(false) && p && !(p->customFlags() & 8) &&
+        !p->category(7) && !p->category(2) && !p->category(3) && canDo(7, false)) {
         zd_Paf flinch;
         flinch.target = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0);
         flinch.type = 0x101;
@@ -28,6 +28,7 @@ void BunnyActor::burnStart(const zd_Paf& paf, bool quiet) {
         zd_BehaviourHandle handle;
         startDirect(handle, std::move(reaction));
     }
+
     Actor::burnStart(paf, quiet);
 }
 

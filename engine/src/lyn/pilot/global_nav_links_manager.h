@@ -36,6 +36,7 @@ struct NavLink {
         Vec4 p1;                // +0x10: a segment link's second point (0 for a point link)
         u32 tri = kNoTriangle;  // +0xC0
     };
+
     u64 id = 0;           // +0: the Pilot id (the meshes' indices and the geometry's CRC32)
     u32 typeLo = 0;       // +8
     u32 typeHi = 0;       // +0xC
@@ -54,17 +55,22 @@ public:
     // when its id is held), its client's list on its layer, and its triangles' lists: both ends'
     // "all" lists, side 0's departures, and side 1's unless it's one-way
     bool add(std::unique_ptr<NavLink> link);
+
     // 0x41C660 (NavMeshManager vt+0x84): every link of a client on a layer removed; false, "Links not
     // found", without any
     bool removeClient(u8 layer, u64 clientId);
+
     // 0x40A820 (NavMeshManager vt+0x98): a link by its Pilot id
     NavLink* find(u64 id) const;
+
     // vt+0xA0 (0x40E190): a client's links on a layer, null without any
     const std::vector<NavLink*>* byClient(u8 layer, u64 clientId) const;
+
     // 0x41D210: the links leaving a triangle, in their order of registration (null for none)
     const std::vector<NavLink*>* departures(u16 meshIndex, u16 tri) const;
 
     size_t count() const { return links_.size(); }
+
     // Every link, by Pilot id
     const std::map<u64, std::unique_ptr<NavLink>>& all() const { return links_; }
 
@@ -73,6 +79,7 @@ private:
         std::unordered_map<u16, std::vector<NavLink*>> departures;  // +0x10
         std::unordered_map<u16, std::vector<NavLink*>> all;         // +0x24
     };
+
     void detach(NavLink* link);  // 0x41D4A0: off the triangles' lists, order kept
 
     std::map<u64, std::unique_ptr<NavLink>> links_;                      // +0x34

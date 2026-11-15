@@ -79,8 +79,10 @@ void PlayableActor::weatherWeaponApply(bool exposed) {
         if (exposed) weatherWeaponOn_ = false;
         return;
     }
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* weapon = puppet->object;
+
     // 0x10010E20(object, 0, 1, on) then (.., 2, on): the first visual's group 1 (light) and group 2
     // (heavy) levels, each on only while the weapon is exposed to that state. [I] One pass over the
     // entries for both groups: the DLL walks them twice, and its second MATANIM_CreateInstanceAnim
@@ -96,19 +98,18 @@ void PlayableActor::weatherWeaponApply(bool exposed) {
                 for (i64 level = 0; level < levels; ++level) {
                     const i64 group = ai.MATANIM_CustomBitsGet(visual, sub, level);
                     if (group == 1 || group == 2)
-                        ai.MATANIM_SetInt(inst, i32(level), 0x10000001,
-                                          exposed && weatherState == group ? 1 : 0);
+                        ai.MATANIM_SetInt(inst, i32(level), 0x10000001, exposed && weatherState == group ? 1 : 0);
                 }
             }
         }
     }
+
     if (zd_MDF* par = ai.OBJ_MDFGet(weapon, 10, 0)) {
         const i64 count = ai.MDF_Geti(par, 0x32, 0);
         for (i64 i = 0; i < count; ++i) {
             const i64 sub = ai.MDF_Geti(par, 0x33, i);
             const i64 id = ai.PAR_SubFX_Geti(sub, 0x3F, 0);
-            if (id == 1 || id == 2)
-                ai.PAR_SubFX_Seti(sub, 0x3A, 0, exposed && weatherState == id ? 1 : 0);
+            if (id == 1 || id == 2) ai.PAR_SubFX_Seti(sub, 0x3A, 0, exposed && weatherState == id ? 1 : 0);
         }
     }
 }
@@ -131,9 +132,21 @@ void takeOutCallback(void* context, i32 action, i32) {
 // 0x100DF230: the puppet plays a swing or an aim action (40..43, 48, 55..60, 66)
 bool swingOrAimAction(i32 a) {
     switch (a) {
-        case 0x28: case 0x29: case 0x2A: case 0x2B: case 0x30: case 0x37: case 0x38: case 0x39: case 0x3A:
-        case 0x3B: case 0x3C: case 0x42: return true;
-        default: return false;
+        case 0x28:
+        case 0x29:
+        case 0x2A:
+        case 0x2B:
+        case 0x30:
+        case 0x37:
+        case 0x38:
+        case 0x39:
+        case 0x3A:
+        case 0x3B:
+        case 0x3C:
+        case 0x42:
+            return true;
+        default:
+            return false;
     }
 }
 }  // namespace
@@ -150,6 +163,7 @@ void PlayableActor::frontKickCreate() {
         frontKick_ = nullptr;
         return;
     }
+
     frontKickObject_ = ai.OBJ_IsDuplicated(object) != 0 ? ai.OBJ_Duplicate(model) : model;
     frontKick_ = instanceOf<Weapon_Entity>(frontKickObject_);
 }
@@ -160,32 +174,39 @@ Weapon_Entity* PlayableActor::weaponInHand() const {
     if (kickOut_) return frontKick_;
     if (weaponSelected_) return weaponSelected_;
     if (weaponListIndex_ != -1) return weaponList_[size_t(weaponListIndex_)];
+
     return nullptr;
 }
 
 void PlayableActor::switchWeapon() {
     // 0x100E6890: the weapon in use lowered (49, or 54 from the aim or a swing's action), then the
     // take-out on the lowering's end; at once without a weapon in use or after throwing it.
-    const i32 a = (aiming_ || swingOrAimAction(puppet() ? puppet()->actions().action() : -1)) ? kTakeInFromAim : kTakeIn;
+    const i32 a =
+        (aiming_ || swingOrAimAction(puppet() ? puppet()->actions().action() : -1)) ? kTakeInFromAim : kTakeIn;
     if (!weaponInUse_) {
         takeOut(a, 0);
         return;
     }
+
     bool lower = true;
     const i32 type = weaponInUse_->weaponType();
     if (type == 0x51 || type == 0x52 || type == 0x55 || type == 0x12E || type == 0x12F) {
         lower = weaponInUse_->clip() >= 1 && !throwableReplacing_;
         throwableReplacing_ = false;
     }
+
     HumanPuppet* p = puppet();
+
     // A take-out that hasn't played a tenth of a second yet isn't lowered: the new weapon comes out
     // (0x102731E0 × 0x1025BDC0: [I] of the current action, their arguments aren't read)
     if (p && (p->actions().action() == kTakeOut || p->actions().action() == 0x33)) {
         const i32 cur = p->actions().action();
         if (p->actionDuration(cur) * p->actions().nodeRatio(cur) < 0.1f) lower = false;
     }
+
     weaponInUse_->swapOutSound();  // 0x100DD480 on the weapon in use (+0xDE0)
     if (lower) p->playAction(a, true, false, 0);  // 0x1025BF60
+
     // Its speed: 3 with the front kick out, else the weapon in use's handling modifiers' Switch_In
     // (+4; 1 without)
     f32 speed = 3.0f;
@@ -193,11 +214,13 @@ void PlayableActor::switchWeapon() {
         const zd_WeaponModifiers* m = handlingModifiers(weaponInUse_);
         speed = m ? m->switchIn : 1.0f;
     }
+
     if (lower) {
         p->actions().speedSet(a, speed);  // 0x1025BF00
         p->actions().endCallbackSet(this, &takeOutCallback);  // 0x1025BC10
         return;
     }
+
     takeOut(-1, 0);
 }
 
@@ -214,6 +237,7 @@ void PlayableActor::takeOut(i32 action, i32 how) {
         if (weatherWeaponOn_) weatherWeaponApply(false);  // 0x100E618B
         weaponInUse_->disarmed();
     }
+
     if (puppet_) puppet()->weaponSet(nullptr);
     weaponState_ = 4;
     const bool again = weaponInUse_ && weaponInUse_ == frontKick_;
@@ -227,14 +251,15 @@ void PlayableActor::takeOut(i32 action, i32 how) {
         const zd_WeaponModifiers* m = handlingModifiers(weaponInUse_);
         speed = m ? m->switchOut : 1.0f;
     }
+
     puppet()->actions().speedSet(kTakeOut, speed);
 }
 
 void PlayableActor::throwableFinished(i32 type, i32 count, bool forced) {
     // 0x100E5060: no switch until the current item is spent. With nothing to take out (no other
     // stack, holster, bat or Browning) the spent item stays in use: docs/known-bugs.md #201.
-    if (count != 0 || !(type == 0x51 || type == 0x52 || type == 0x53 || type == 0x55 ||
-                        type == 0x12E || type == 0x12F)) return;
+    if (count != 0 || !(type == 0x51 || type == 0x52 || type == 0x53 || type == 0x55 || type == 0x12E || type == 0x12F))
+        return;
     const DRCManager* drc = DRCManager::instance();
     if (AppInventory* inv = drc ? drc->inventory() : nullptr)
         throwableReplacing_ = inv->replaceSpentThrowable(type, forced);
@@ -260,6 +285,7 @@ const zd_WeaponModifiers* PlayableActor::handlingModifiers(const Weapon_Entity* 
     const u32 category = u32(weapon->handlingCategory());
     const u32 level = player_ ? player_->weaponLevel(category) : 0;  // 0x1019ABE0
     const GameManager* g = GameManager::instance();
+
     return g ? g->weaponModifiers(category, i32(level)) : nullptr;  // 0x10289D90
 }
 
@@ -280,8 +306,10 @@ void PlayableActor::lowerWeapon(f32 speed) {
         if (kickOut_) speed = 3.0f;
         puppet()->actions().speedSet(a, speed);   // 0x1025BF00
         puppet()->actions().endCallbackSet(this, &loweredCallback);  // 0x1025BC10
+
         return;
     }
+
     loweredCallback(this, -1, 0);  // 0x100E62B0 at once
 }
 
@@ -324,6 +352,7 @@ void PlayableActor::weaponLowered() {
         if (weatherWeaponOn_) weatherWeaponApply(false);
         weaponInUse_->disarmed();
     }
+
     if (puppet_) puppet()->weaponSet(nullptr);
     weaponState_ = 4;
     if (puppet_) puppet()->depthRangeSet(false, false);
@@ -341,6 +370,7 @@ void PlayableActor::shoot(i32 attack, const zd_WeaponHits& hits) {
     const core::Mat4& m = w->matrix();
     w->shoot(attack, {m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]});
     w->pafRecordsFrom(hits);
+
     // 0x100E6760's own: the empty clip's flag (+0xDEF), and with a shot the first-person puppet's
     // vt+0x184 (+0x75C, the shot's feedback); (the DRC's and the empty clip's: [I] not mirrored)
     emptyClip_ = w->clipEmpty();
@@ -353,6 +383,7 @@ bool PlayableActor::aimWanted() const {
     // game flow's sequence check: the keyboard's held action
     if (!manager_ || !manager_->held(action::Aim)) return false;
     if (!weaponInHand() || inCrouchArea()) return false;
+
     return !(puppet_ && puppet()->zd_InDeepWater());
 }
 
@@ -375,6 +406,7 @@ void PlayableActor::aimSet(bool on) {
     f32 frac = 0.0f;
     i32 sound = -1;
     auto melee = [](i32 type) { return type == 6 || type == 0x15 || type == 0x16; };
+
     if (!on) {
         if (!aimingCrosshairActivate_) crosshairHide();
         behaviourMaskSet(mask & ~u32(kAimChannel));
@@ -393,6 +425,7 @@ void PlayableActor::aimSet(bool on) {
             if (!melee(weaponInUse_->weaponType())) sound = 0x14;
         }
     }
+
     if (sound != -1) playItem(sound, 1);  // vt+0x90 (0x1025C040)
     f32 speed = 1.0f;
     if (const zd_WeaponModifiers* m = handlingModifiers(weaponInHand())) speed = on ? m->aimOut : m->aimIn;
@@ -401,6 +434,7 @@ void PlayableActor::aimSet(bool on) {
         zoomT_ = 0.0f;
         zoomRate_ = speed;
     }
+
     if (zoomCurve_) {
         if (frac < 0.0f) frac = 0.0f;
         if (1.0f - frac < 0.0f) frac = 1.0f;
@@ -421,12 +455,14 @@ void PlayableActor::weaponAimUpdate(f32 dt) {
     // request after a dry shot: playable_actor_reload.cpp)
     if (!weaponInUse_) return;
     core::Mat4 m = core::Mat4::identity();
+
     // The sniper the GamePad's current application (0x102ABD10(7)): its view's matrix (0x101D7F00,
     // copied by 0x10044650)
     const DRCManager* drc = DRCManager::instance();
     const APPAim* sniper = drc && drc->current() == DRCManager::kSniper
                                ? dynamic_cast<const APPAim*>(drc->applicationAt(DRCManager::kSniper))
                                : nullptr;
+
     if (sniper)
         m = sniper->viewMatrix();
     else if (camera_)
@@ -448,6 +484,7 @@ i32 PlayableActor::attackAction() const {
     i32 a = w->shootAction(0);          // vt+0x118
     if (a == -1) a = 0x28;
     if (empty) a = 0x29;
+
     return a;
 }
 
@@ -482,6 +519,7 @@ void PlayableActor::refireStart() {
         p->playAction(a, true, false, 0);
         p->actions().ratioSet(r);
     }
+
     if (Puppet* wp = weaponInUse_->puppet()) {
         wp->playAction(1, true, false, 0);
         wp->actions().ratioSet(r);

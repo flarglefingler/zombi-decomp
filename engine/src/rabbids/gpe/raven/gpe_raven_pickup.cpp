@@ -21,18 +21,22 @@ bool GPE_Raven::pickup() {
         pickup_.promptShow(false);
         pickup_.enable(false);
         g_AIFunctionTable->OBJ_ControlRenderSet(object, 0);
+
         // 0x100DC1E0 -> 0x1024A1C0, the campaign path. The game-flags bit-6 versus path
         // calls 0x100E1B10 instead; versus remains outside the PC campaign (T18).
         inventory->add(item, 1, 1, true);
         if (GameManager* game = GameManager::instance()) game->markerRemove(object, nullptr);
         if (ScannerPickable* scanner = instanceOf<ScannerPickable>(object)) scanner->retiredSet(true);
+
         return true;
     }
+
     pickedUp_ = false;
     StringStruct full;
     full.owner = 0xA6D027CE;
     full.txdRank = 0x24;
     pickup_.timedTextShow(full, 1.5f);
+
     return false;
 }
 

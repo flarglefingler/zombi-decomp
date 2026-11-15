@@ -38,24 +38,29 @@ void Actor::corpseSet(bool cheap) {
                 }
             }
         }
+
         if (limp) {
             p->categorySet(2);            // vt+0x120
             p->ragdollUsedSet(true);      // +0x284
             p->ragdollCommand(0x35, 0.0f);  // 0x10276080
         }
+
         p->ragdollStateUpdate();  // 0x10275F30
     }
+
     cheap_ = cheap;
 }
 
 bool Actor::cheapAllowed() const {
     // 0x10254F20
     const Puppet* p = puppet_;
+
     // vt+0x74 (0x10054340): the puppet's vt+0xB4(0), or without one its speed (vt+0x6C, 0) at
     // most 1e−7
     const bool still = cheap_ || (p ? p->atRest() : true);
     const bool deathAlone = behaviours_.count() == 1 && isRunning(2);  // 0x1025DA00, 0x1025DA10
     const bool noPaf = pafs_.empty();                                    // +0x350
+
     if (p && !p->corpseQuiet()) return false;                            // vt+0x158
     return still && noPaf && deathAlone;
 }

@@ -27,6 +27,7 @@ void quickslotsShow(const char* show, const std::string& title, bool full) {
         fire->zd_EventCall(2, "displayQuickslotsEvent", 1, argv);
         return;
     }
+
     const char* argv[7] = {show, title.c_str(), "24", "24", "25", "35", "36"};
     fire->zd_EventCall(2, "displayQuickslotsEvent", 7, argv);
 }
@@ -56,25 +57,31 @@ void AppInventory::iconsUpdate() {
                 take = 3;
             }
         }
+
         iconSet(0, take);
         quickslotsShow("0", "", false);
         iconSet(1, 9);
     } else {
         const i32 type = slots_[size_t(selection_)].type;  // +0x144 + 0x1C × +0x878
         const bool held = type != -1;
+
         // The bat (6), the pistol (1) and the torches (0x1F6, 0x1F7): never dropped nor put in (R's
         // refusal, 0x101FA990)
         const bool fixed = type == 6 || type == 1 || type == 0x1F6 || type == 0x1F7;
         const bool weapon = isWeapon(type);
         const bool heals = medicine(type);
         i32 first = 0;
+
         if (!looting_) {
             // E: a medicine below full health (6, "Use"), else a weapon (8, "Equip")
             const PlayableActor* a = player_ ? player_->actor : nullptr;
             const f32 health = a ? a->healthOf(false) : 0.0f;  // 0x10255200(0)
             const f32 max = a ? a->maxHealth() : 0.0f;         // 0x10255240(0)
-            if (heals && health != max) first = 6;
-            else if (weapon) first = 8;
+
+            if (heals && health != max)
+                first = 6;
+            else if (weapon)
+                first = 8;
         } else {
             // Looting a chest (0x101F89A0) from the slots' side: E puts the held item in (7) when the
             // chest has room (its entries below its slots, +0x134 / +0x130) or a stack of the type
@@ -92,7 +99,9 @@ void AppInventory::iconsUpdate() {
                 }
             }
         }
+
         iconSet(0, first);
+
         // (The keyboard input's key slot of action 0xB and its name, 0x10001460 / 0x10001780: read,
         // not used)
         const PlayerManager* pm = PlayerManager::instance();
@@ -102,6 +111,7 @@ void AppInventory::iconsUpdate() {
         title.txdRank = 0xE2;
         title.subRank = 0;
         quickslotsShow(weapon || heals ? "1" : "0", title.text(), true);  // (0x101CECC0(0xE2))
+
         // R, the drop (5), for a held slot that isn't fixed nor the equipped one (+0x8EC)
         iconSet(2, held && !fixed && equipped_ != selection_ ? 5 : 0);
         if (!looting_) {
@@ -111,6 +121,7 @@ void AppInventory::iconsUpdate() {
             iconSet(1, 10);
         }
     }
+
     iconSet(3, 1);  // Q, "Close"
     iconsShow(true);
 }

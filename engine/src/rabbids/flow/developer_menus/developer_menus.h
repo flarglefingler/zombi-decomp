@@ -21,9 +21,11 @@ struct DebugMenuList {
     void down() {
         if (++selection > count - 1) selection = first;
     }
+
     void up() {
         if (--selection < first) selection = count - 1;
     }
+
     void reset(i32 items) {
         selection = first = 0;
         count = items;
@@ -36,12 +38,15 @@ class DeveloperMenus;
 class CheatMenu {
 public:
     explicit CheatMenu(DeveloperMenus& owner) : owner_(owner) {}
+
     // 0x10124210 (the pause menu's Cheat item), then the page's enter (0x10125260: m_CheatMode_SwitchWeapon
     // set, +0x5C, +0x48, +0x4C and +0x54 cleared)
     void start();
     bool active() const { return active_; }
+
     // 0x10124240 (event 6): the page left
     void stop();
+
     // 0x101244A0, once a frame while active
     void update();
 
@@ -62,10 +67,12 @@ private:
 class DebugMenu {
 public:
     explicit DebugMenu(DeveloperMenus& owner) : owner_(owner) {}
+
     // 0x10124210 on this menu (the pause menu's Debug item)
     void start();
     bool active() const { return active_; }
     void stop();
+
     // 0x10121C60 and the page states' updates, once a frame while active
     void update();
 
@@ -85,6 +92,7 @@ private:
     bool active_ = false;
     Page page_ = kTop;
     DebugMenuList list_;
+
     // The AI director's two settings the Ai Director page shows and changes (the AI manager's +0x60, the
     // AIDirector: +0x27C "Display notes", +0x27D "Force Init Level", 100 from its constructor 0x1029ACE0, so
     // "Hard" until the item is confirmed: 0x101220E0 reads 1 Easy, 2 Medium, any other Hard). [I] The
@@ -99,19 +107,24 @@ private:
 class PauseDebugMenu {
 public:
     explicit PauseDebugMenu(DeveloperMenus& owner) : owner_(owner) {}
+
     // 0x10123B10 (the state 0x16's enter, and the Debug and Cheat pages' return): the player's
     // context, the list shown
     void show();
+
     // 0x10123BA0: closed, the controller's action set put back
     void hide();
     bool active() const { return active_; }
+
     // 0x10124030, once a frame: the page's update while the pause menu holds the screen; whichever of the
     // three menus holds the screen, the controller is kept in the action set the pages read (2)
     void update();
+
     // 0x10124030's end: while the menu's context is held (+0x30), the controller's action set is 2
     // (0x10196A90(2)): the nine actions 0x200..0x208 of group 2 only, so the gameplay's and the HUD's
     // menu actions stay silent under the pages
     void actionSetKeep();
+
     // The Debug and Cheat pages have the screen: this menu waits (its states 10..12)
     void suspend() { suspended_ = true; }
     void resume() { suspended_ = false; }
@@ -138,6 +151,7 @@ public:
 
     // The three menus' update (0x1018DE90: +0x38, +0x3C, +0x40), after the frame's buttons were read
     void update(f32 dt);
+
     // The game flow's state 0x16: enter (0x1019D010), exit (0x1019D060)
     void open();
     void close();

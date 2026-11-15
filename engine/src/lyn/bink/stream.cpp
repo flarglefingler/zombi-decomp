@@ -48,6 +48,7 @@ struct Stream::Impl {
         if (!n) return AVERROR_EOF;
         std::memcpy(dst, self.encoded.data() + self.cursor, n);
         self.cursor += n;
+
         return int(n);
     }
 
@@ -56,11 +57,18 @@ struct Stream::Impl {
         if (whence == AVSEEK_SIZE) return int64_t(self.encoded.size());
         int64_t base = 0;
         switch (whence & ~AVSEEK_FORCE) {
-            case SEEK_SET: break;
-            case SEEK_CUR: base = int64_t(self.cursor); break;
-            case SEEK_END: base = int64_t(self.encoded.size()); break;
-            default: return AVERROR(EINVAL);
+            case SEEK_SET:
+                break;
+            case SEEK_CUR:
+                base = int64_t(self.cursor);
+                break;
+            case SEEK_END:
+                base = int64_t(self.encoded.size());
+                break;
+            default:
+                return AVERROR(EINVAL);
         }
+
         if (offset < -base || offset > int64_t(self.encoded.size()) - base) return AVERROR(EINVAL);
         self.cursor = size_t(base + offset);
         return int64_t(self.cursor);
@@ -72,7 +80,11 @@ struct Stream::Impl {
         u8* buffer = static_cast<u8*>(av_malloc(32768));
         if (!buffer) throw std::bad_alloc();
         io = avio_alloc_context(buffer, 32768, 0, this, &read, nullptr, &seek);
-        if (!io) { av_free(buffer); throw std::bad_alloc(); }
+        if (!io) {
+            av_free(buffer);
+            throw std::bad_alloc();
+        }
+
         format = avformat_alloc_context();
         if (!format) throw std::bad_alloc();
         format->pb = io;
@@ -85,6 +97,7 @@ struct Stream::Impl {
             if (p->codec_type == AVMEDIA_TYPE_VIDEO && videoIndex < 0) videoIndex = int(i);
             if (p->codec_type == AVMEDIA_TYPE_AUDIO && audioIndex < 0) audioIndex = int(i);
         }
+
         if (videoIndex < 0) throw std::runtime_error("BinkOpen: no video track");
         video = openDecoder(videoIndex);
         if (audioIndex >= 0) audio = openDecoder(audioIndex);
@@ -103,6 +116,7 @@ struct Stream::Impl {
             avcodec_free_context(&context);
             throw std::runtime_error("BinkOpen: decoder rejected track");
         }
+
         return context;
     }
 
@@ -113,22 +127,31 @@ struct Stream::Impl {
             const auto fmt = AVSampleFormat(frame->format);
             const bool planar = av_sample_fmt_is_planar(fmt);
             AudioChunk chunk{u32(frame->sample_rate), u32(channels), {}};
+
             chunk.samples.resize(size_t(count) * channels);
             for (int i = 0; i < count; ++i) {
                 for (int c = 0; c < channels; ++c) {
                     const u8* base = frame->extended_data[planar ? c : 0];
                     const int offset = planar ? i : i * channels + c;
                     i16 value = 0;
+
                     switch (fmt) {
-                        case AV_SAMPLE_FMT_FLT: case AV_SAMPLE_FMT_FLTP:
-                            value = toS16(reinterpret_cast<const float*>(base)[offset]); break;
-                        case AV_SAMPLE_FMT_S16: case AV_SAMPLE_FMT_S16P:
-                            value = reinterpret_cast<const i16*>(base)[offset]; break;
-                        default: throw std::runtime_error("Bink audio: unsupported PCM format");
+                        case AV_SAMPLE_FMT_FLT:
+                        case AV_SAMPLE_FMT_FLTP:
+                            value = toS16(reinterpret_cast<const float*>(base)[offset]);
+                            break;
+                        case AV_SAMPLE_FMT_S16:
+                        case AV_SAMPLE_FMT_S16P:
+                            value = reinterpret_cast<const i16*>(base)[offset];
+                            break;
+                        default:
+                            throw std::runtime_error("Bink audio: unsupported PCM format");
                     }
+
                     chunk.samples[size_t(i) * channels + c] = value;
                 }
             }
+
             chunks.push_back(std::move(chunk));
             av_frame_unref(frame);
         }
@@ -140,6 +163,7 @@ struct Stream::Impl {
             av_frame_unref(frame);
             throw std::runtime_error("Bink video: unsupported pixel layout");
         }
+
         out.width = u32(frame->width);
         out.height = u32(frame->height);
         int64_t pts = frame->best_effort_timestamp;
@@ -150,6 +174,7 @@ struct Stream::Impl {
         out.a.clear();
         if (frame->data[3]) copyPlane(out.a, frame->data[3], frame->linesize[3], frame->width, frame->height);
         av_frame_unref(frame);
+
         return true;
     }
 
@@ -160,12 +185,18 @@ struct Stream::Impl {
             if (result < 0) {
                 if (!flushed) {
                     avcodec_send_packet(video, nullptr);
-                    if (audio) { avcodec_send_packet(audio, nullptr); collectAudio(); }
+                    if (audio) {
+                        avcodec_send_packet(audio, nullptr);
+                        collectAudio();
+                    }
+
                     flushed = true;
                     return collectVideo(out);
                 }
+
                 return false;
             }
+
             if (packet->stream_index == videoIndex) {
                 result = avcodec_send_packet(video, packet);
                 av_packet_unref(packet);
@@ -209,15 +240,14 @@ bool Stream::seek(double seconds) {
     if (impl_->audio) avcodec_flush_buffers(impl_->audio);
     impl_->chunks.clear();
     impl_->flushed = false;
+
     return true;
 }
 
 double Stream::duration() const { return impl_->format->duration / double(AV_TIME_BASE); }
 u32 Stream::width() const { return impl_->video->width; }
 u32 Stream::height() const { return impl_->video->height; }
-double Stream::frameRate() const {
-    return av_q2d(impl_->format->streams[impl_->videoIndex]->avg_frame_rate);
-}
+double Stream::frameRate() const { return av_q2d(impl_->format->streams[impl_->videoIndex]->avg_frame_rate); }
 u32 Stream::audioSampleRate() const { return impl_->audio ? u32(impl_->audio->sample_rate) : 0; }
 u32 Stream::audioChannels() const { return impl_->audio ? u32(impl_->audio->ch_layout.nb_channels) : 0; }
 u32 Stream::audioTrackCount() const {

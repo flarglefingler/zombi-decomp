@@ -27,6 +27,7 @@ std::vector<PlayerZombieSpawner*>& all() {
     static std::vector<PlayerZombieSpawner*> result;
     return result;
 }
+
 void note(const char* message) {
     zd_FlowEvent event{zd_FlowEvent::kNote};
     std::snprintf(event.text, sizeof(event.text), "%s", message);
@@ -54,8 +55,7 @@ void PlayerZombieSpawner::zd_Reset() {
     // 0x601BC0 drops the old area's duplicated actor before the kit object's reinit. Its
     // general sweep is not mirrored; retire this spawner's copy before another life is loaded.
     if (zombieRef_)
-        if (zd_OBJ* old = g_AIFunctionTable->SCR_ObjRefResolve(zombieRef_))
-            g_AIFunctionTable->OBJ_DestroyRequest(old);
+        if (zd_OBJ* old = g_AIFunctionTable->SCR_ObjRefResolve(zombieRef_)) g_AIFunctionTable->OBJ_DestroyRequest(old);
     pending_ = true;  // +0x120: first update after the state is loaded
     zombie_ = nullptr;
     zombieRef_ = nullptr;
@@ -79,17 +79,20 @@ void PlayerZombieSpawner::zd_Update(f32) {
         if (object) g_AIFunctionTable->OBJ_DestroyRequest(object);
         return;
     }
+
     EntityManager* entities = EntityManager::instance();
     CharactersCyclingManager* characters = CharactersCyclingManager::instance();
     zd_OBJ* actorTemplate = g_ai_EngineInterface->zd_ObjectGet(actorModel_ ? actorModel_ : bodyModel_);
+
     if (!entities || entities->locked() || !characters || !actorTemplate) return;
     const reflx::View dna({}, &record->dna, {}, nullptr);
     const reflx::View spawn = dna.structField("m_SpawnData");
     i32 family = spawn.structField("m_Family").i32Field("m_value").value_or(0);
     const i32 outfit = spawn.structField("m_Template").i32Field("m_value").value_or(0);
+
     if (!family && !familySet_.empty()) family = familySet_.front();
     zd_OBJ* made = characters->playerZombieMake(actorTemplate, family, outfit, Shape_Manager::spawnDataOf(spawn),
-                                                 record->infected);
+                                                record->infected);
     if (!made) return;
     Entity* entity = instanceOf<Entity>(made);
     if (!entity) return;
@@ -107,13 +110,16 @@ void PlayerZombieSpawner::ready(Entity* entity) {
     // saved item/count. The fake John Doe takes 0x10098870's stuck type 1 and 100 health.
     Universe* universe = Universe::instance();
     const zd_GameFlow* flow = zd_GameFlow::instance();
-    const SaveManager::LastZombie* record = universe && flow ? universe->saves().lastZombieForMap(flow->mapId()) : nullptr;
+    const SaveManager::LastZombie* record =
+        universe && flow ? universe->saves().lastZombieForMap(flow->mapId()) : nullptr;
+
     if (!entity || !record) return;
     const core::Vec3 sight = object ? object->zd_SightGet() : core::Vec3{1, 0, 0};
     entity->spawn(record->position, sight, true, true);
     zombie_ = dynamic_cast<BunnyActor*>(entity);
     if (!zombie_) return;
     zombieRef_ = g_AIFunctionTable->OBJ_ObjRefGet(entity->object);
+
     // 0x102373B0: the previous survivor wears the saved backpack level on body part 8.
     // The human outfit table links the physical flashlight separately at Spine2/id 1;
     // the zombie outfit tables do not list it. TBL_SetShape (0x69EC70) makes that
@@ -133,17 +139,23 @@ void PlayerZombieSpawner::ready(Entity* entity) {
         tuning.keepCadaver = true; // +0xB1
         zombie_->tuningTake(tuning);
     }
+
     std::vector<BunnyActor::PlayerZombieLootItem> loot;
     for (const SaveManager::ZombieItem& item : record->inventory) loot.push_back({item.type, item.count});
+
     // 0x102373B0 compares ScoreWhenDead (+0x98) with the ScoreManager's +0x54/+0x58,
     // then calls 0x100960D0 or 0x100993E0. The shipped Mng_Score.reflx has 500 and 2000.
     // The fake John Doe takes the stuck branch before this comparison. [I] Without a score manager
     // (the DLL reads it unchecked) the shipped 500 and 2000.
     if (!record->fake) {
         const ScoreManager* scores = ScoreManager::instance();
-        const u32 evolvedFrom = scores ? scores->minScoreEvolved() : 500, superFrom = scores ? scores->minScoreSuper() : 2000;
-        if (record->score >= superFrom) zombie_->superZombieSet(true);
-        else if (record->score >= evolvedFrom) zombie_->evolvedSet(true);
+        const u32 evolvedFrom = scores ? scores->minScoreEvolved() : 500,
+                  superFrom = scores ? scores->minScoreSuper() : 2000;
+
+        if (record->score >= superFrom)
+            zombie_->superZombieSet(true);
+        else if (record->score >= evolvedFrom)
+            zombie_->evolvedSet(true);
         if (zombie_->evolved() || zombie_->superZombie()) {
             char variant[96];
             std::snprintf(variant, sizeof(variant), "death: player zombie score %u, variant %s, hp %.0f, door %.1f",
@@ -152,10 +164,13 @@ void PlayerZombieSpawner::ready(Entity* entity) {
             note(variant);
         }
     }
+
     // The tag's index is the spawner's request index (0x10236ED0 puts it in the request's +4: 0, the only
     // record offline), its score the record's, its name 0x102DA810's of the record's DNA
     const PlayerManager* players = PlayerManager::instance();
-    const std::string name = players ? players->survivorName(reflx::View({}, &record->dna, {}, nullptr)) : std::string();
+    const std::string name =
+        players ? players->survivorName(reflx::View({}, &record->dna, {}, nullptr)) : std::string();
+
     zombie_->playerZombieRecordSet(record->fake, loot, 0, i32(record->score), name);
     zd_FlowEvent log{zd_FlowEvent::kNote};
     std::snprintf(log.text, sizeof(log.text), "death: player zombie spawned at %.3f %.3f %.3f, fake %d, loot %zu",

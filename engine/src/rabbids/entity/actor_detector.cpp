@@ -18,6 +18,7 @@ i32 validPlayers(zd_Player* out[4]) {
     if (!pm) return 0;
     for (int i = 0; i < 4; i++)
         if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) out[n++] = p;
+
     return n;
 }
 
@@ -27,6 +28,7 @@ Entity* modelOf(zd_OBJRef* ref) {
     zd_OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(ref);
     if (!o) return nullptr;
     zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0);
+
     return m ? dynamic_cast<Entity*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
 }
 }  // namespace
@@ -80,6 +82,7 @@ void ActorDetector::omniscientSet(i32 mode, f32 duration) {
             omniTimer_ = duration;
             timedSavedType_ = detectorType_;
         }
+
         detectorType_ = 2;
         capacity_ = 0x113113;
         detect = true;
@@ -90,6 +93,7 @@ void ActorDetector::omniscientSet(i32 mode, f32 duration) {
         detectorType_ = -1;
         capacity_ = 0;
     }
+
     playersDetect(detect);
 }
 
@@ -100,12 +104,14 @@ void ActorDetector::playersDetect(bool detect) {
     zd_Player* players[4];
     const i32 n = validPlayers(players);
     const core::Vec3 p0 = object->zd_PosGet();
+
     for (i32 i = 0; i < n; i++) {
         Slot& s = slots_[i];
         if (!detect) {
             s.flags &= ~8u;
             continue;
         }
+
         Actor* a = players[i]->actor;
         if (!a->alive() || (s.flags & 8)) continue;
         const core::Vec3 pp = a->object->zd_PosGet();  // 0x1019A150
@@ -114,6 +120,7 @@ void ActorDetector::playersDetect(bool detect) {
         s.timer = 0.0f;
         s.distance = std::sqrt(dy * dy + dx * dx);
     }
+
     if (!detect) {
         if (InterestManager* im = InterestManager::instance()) im->remove(object, 0x2000);  // 0x10295E80
         controllerForget();
@@ -136,6 +143,7 @@ void ActorDetector::perceptionReset() {
         s.distance = 0.0f;
         s.timer = 0.0f;
     }
+
     if (detectAllPending_) {
         detectAllPending_ = false;
         playersDetect(true);  // 0x10258AA0(1)
@@ -149,6 +157,7 @@ void ActorDetector::perceptionForget() {
         s.distance = 0.0f;
         s.timer = 0.0f;
     }
+
     attacker_ = nullptr;
     perceived_ = 0;
     stimulusEntity_ = nullptr;
@@ -163,14 +172,17 @@ Entity* ActorDetector::bestTarget(bool playersOnly, bool playersFirst) const {
             PlayerManager* pm = PlayerManager::instance();
             zd_Player* p = pm ? pm->slot(i) : nullptr;
             best = p ? p->actor : nullptr;
+
             break;
         }
     }
+
     if (!playersOnly && (!playersFirst || !best))
         if (Entity* a = modelOf(attacker_)) best = a;
     if (!best)
         if (Entity* e = modelOf(stimulusEntity_); e && (!playersOnly || e->type() == 0x15)) best = e;
     if ((heard_ || roamValid_) && 4 < priority_) best = nullptr;
+
     return best;
 }
 
@@ -179,6 +191,7 @@ bool ActorDetector::hasTarget(bool playersOnly) const {
     for (const Slot& s : slots_)
         if (s.flags & 8) return true;
     if (!playersOnly && modelOf(attacker_)) return true;
+
     return modelOf(stimulusEntity_) != nullptr;
 }
 
@@ -189,6 +202,7 @@ bool ActorDetector::pointGet(core::Vec3* out) const {
         *out = stimulusPos_;
     else if (roamValid_)
         *out = roamPoint_;
+
     return r;
 }
 

@@ -11,6 +11,7 @@ i32 enumValue(const reflx::View& v, const char* name) { return v.structField(nam
 EnumMtaManager::EnumMtaManager(const reflx::View& values) {
     for (size_t i = 0, n = values.arraySize("m_MtasList"); i < n; i++) {
         const reflx::View e = values.element("m_MtasList", i);
+
         // View::structField unwraps m_Mta's sole ai::MaterialRef child. A second
         // structField("ai::MaterialRef") looks for a nested child that is absent,
         // leaving every material key zero and the head on its .vii default.

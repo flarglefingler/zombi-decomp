@@ -24,7 +24,9 @@ public:
         kRoot = 4,
         kStartScreen = 5,    // 0x101AEB30 / 0x101AF180 / 0x101AE920: "Press <8> to start"
         kAttract = 6,        // 0x101A7800 / 0x101A7890 / 0x101A7690: the 30 s idle movie
-        kDebug = 7, kDebugList = 8, kDebugPage = 9,  // the developer pages (0x101AB7B0...)
+        kDebug = 7,
+        kDebugList = 8,
+        kDebugPage = 9,  // the developer pages (0x101AB7B0...)
         kMapLauncher = 0xA,  // 0x101ACAA0 / 0x101AC930: the developer's level list
         kOptionsRoot = 0xB,  // 0x101AAA30 / 0x101AAA90: the options snapshot
         kOptions = 0xC,      // 0x101ACF10 / 0x101ACD40
@@ -59,27 +61,35 @@ public:
     // machine stopped and (`start`) started: the first time at the start screen (+0x104), later
     // past it (event 6 dispatched now); the two movies' players, the empty value strips
     void reset(bool start);
+
     // 0x101A6B30: the two movies' players off, the machine stopped, the transition dropped
     void close();
+
     // 0x101A6A40 (the death's exit, 0x1019EE40, outside multiplayer): the value strips emptied (8,
     // 7), the two movies' players marked hidden (+0x214 / +0x218's +0x38: [I] not mirrored, FIRe's
     // players are the game flow's mask), hideEverythingEvent to both movies (an empty argument), the
     // popup's flag (+0x234) cleared: the death screen leaves the HUD_MENU movie
     void hideEverything();
+
     // 0x101B0160: close, the music off, the menu's controller deleted (the game flow's 0xB exit,
     // and the pause's exit unless it quits to the menu)
     void sessionExit();
+
     // 0x101B0230: the input timer, the pending transition's countdown (then its event) or the
     // machine's tick, the users' sign-outs (0x101B0540), the two movies' visibility
     void update(f32 dt);
+
     // 0x101B0190: while no transition is pending (and the game manager's gate, 0x10288D00): a lost
     // pad's event 0x19 on the overlay machine, its clock and tick (every play and menu frame)
     void overlayUpdate(f32 dt);
+
     // 0x101A46A0: the pause's reset (0x101A4700: the saved selections cleared, the machine started
     // again, the controller) and its event 0x18 (-> state 0x1F), the value strips emptied
     void pauseReset();
+
     // 0x101A6C90: the overlay machine shows one (its state 6's subtree)
     bool overlayShown() const { return overlay_.active(6); }
+
     // 0x10013B30(0x1E) on the machine: a game is chosen (the game flow's 0x1019E0E0)
     bool ready() const { return machine_.currentIs(kReady); }
     bool newGame() const { return newGame_; }            // +0xEC
@@ -87,8 +97,10 @@ public:
     u32 stateToLoad() const { return stateToLoad_; }    // +0xA8
     i32 mapToLoad() const { return mapToLoad_; }        // +0xAC
     i32 selectedSlot() const { return selectedSlot_; }
+
     // +0x255: set while the reset (0x101AFF50) runs the machine past the start screen
     bool resetting() const { return resetting_; }
+
     // The start screen's music (0x101AEB30): the in-session check, the "Press <8> to start" event
     // and parameter 0xA9 at 0 before the music starts
     void musicSet(bool on);  // 0x101AF840
@@ -123,6 +135,7 @@ private:
     void profileWaitEnter();   // 0x101AAC10
     void profileWaitExit();    // 0x101AAC30
     void profileWaitUpdate();  // 0x101AAB30
+
     // main_menu_launcher.cpp: the developer's level list (state 0xA)
     void mapLauncherEnter();   // 0x101ACAA0
     void mapLauncherShow();    // 0x101AC7D0
@@ -144,14 +157,17 @@ private:
     void slotsRootEnter();     // 0x101ACBC0
     void slotsRefreshEnter();  // 0x101ADC20
     void slotsRefreshUpdate(); // 0x101ADBB0
+
     // A page's transition (0x101ADD70 and the pages): the event queued at +0x21C with +0x220's
     // seconds before it's posted, the transition frame (0x101AFAD0) shown with `selection`
     void transitionQueue(i32 event, f32 seconds, i32 selection);
+
     // main_menu_options.cpp
     void optionsRootEnter();   // 0x101AAA30
     void optionsEnter();       // 0x101ACF10
     void optionsShow();        // 0x101ACC50
     void optionsUpdate();      // 0x101ACD40
+
     // The pages' entries (0x101A8F90, 0x101AB010, 0x101AA1E0, 0x101AE7D0, 0x101AB4E0, 0x101AF670):
     // the selection, the timer, the options snapshot (0x1A dwords of universe +0x10D0)
     void pageReset();
@@ -196,6 +212,7 @@ private:
     void rewardsEnter();       // 0x101AF670
     void rewardsShow();        // 0x101AF340
     void rewardsUpdate();      // 0x101AF3F0
+
     // main_menu_slots.cpp
     void slotsEnter();         // 0x101A8580
     void slotsShow(bool force);  // 0x10008830 -> 0x10009D50 (sent when it differs)
@@ -241,10 +258,12 @@ private:
     bool profileTextShown_ = false;  // +0x256
     i32 remapAwait_ = -1;       // DAT_103586F4: the remap row waiting for a key
     i32 selectedSlot_ = 0;
+
     // 0x10009D50's last save-screen arguments (DAT_1035C248...) and its force flag (DAT_103562A8)
     std::array<std::string, 20> slotsSent_{};
     bool slotsForce_ = true;
     std::vector<i32> optionsSnapshot_;  // +0 (0x101AAA30): the options as 0x1018E1A0 compares them
+
     // The credits' end (+0xE1, +0xE4, +0xE8)
     bool creditsEnding_ = false;
     f32 creditsTime_ = 0;

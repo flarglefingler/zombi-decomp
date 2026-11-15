@@ -25,7 +25,8 @@ struct MeshOverlapFilter {
 
     // Whether a triangle of material `triangle` is tested against `other` (the pair's other shape)
     bool admits(const Material& triangle, const Shape& other) const {
-        if (byGroups) return materialsMeet(other.hitMaterial() ? *other.hitMaterial() : Material::defaultMaterial(), triangle);
+        if (byGroups)
+            return materialsMeet(other.hitMaterial() ? *other.hitMaterial() : Material::defaultMaterial(), triangle);
         const u32 flags = triangle.queriesFlags;
         return (materialAny & flags) != 0 && (flags & materialAll) == materialAll;
     }

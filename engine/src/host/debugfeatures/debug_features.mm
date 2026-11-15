@@ -28,6 +28,7 @@ struct DebugFeatures::Impl {
         k3d::Viewport screen = k3d::displayViewport(k3d::renderGlobals().ratio, width, height);
         if (screen.width == 0 || screen.height == 0) screen = {0, 0, width, height};
         const f32 left = f32(screen.x), top = f32(screen.y), w = f32(screen.width), h = f32(screen.height);
+
         // About 47 lines to the screen's height (14 pixels at 720p), and so narrow a character that the longest value
         // of the pages (the Cheat page's 42-character DRC level, drawn from x = 0.6) ends before the marker column
         // at x = 0.9: the fraction of the screen is the same at any size, in the pixels of the drawable (a Retina
@@ -36,19 +37,23 @@ struct DebugFeatures::Impl {
         f32 font = std::max(9.0f, h / 45.0f);
         text_.begin(width, height, font);
         while (font > 9.0f && text_.charWidth() * longestValue > valueSpace) text_.begin(width, height, font -= 1.0f);
+
         // The pages darken the game behind them, over the game's screen only
         if (menu) text_.rect(left, top, w, h, {0, 0, 0, 120});
         const f32 shadow = std::max(1.0f, std::round(font / 14.0f));
         for (i32 i = 0; i < n; ++i) {
             const zd_DebugTextLine& l = lines[i];
             const overlay::Color colour{u8(l.argb >> 16), u8(l.argb >> 8), u8(l.argb), u8(l.argb >> 24)};
+
             // Kept inside the screen: a row that would run off its right edge or below its bottom is moved in
             const f32 columns = f32(overlay::TextRenderer::columns(l.text));
             const f32 x = std::min(left + l.x * w, left + w - columns * text_.charWidth());
             const f32 y = std::min(top + l.y * h, top + h - text_.lineHeight());
+
             text_.text(x + shadow, y + shadow, l.text, {0, 0, 0, u8(colour.a / 1.3f)});
             text_.text(x, y, l.text, colour);
         }
+
         text_.draw(commandBuffer, texture);
     }
 

@@ -23,6 +23,7 @@ struct Dismemberment {
         d.leftArm = v.boolField("bLeftArm").value_or(false);
         d.rightArm = v.boolField("bRightArm").value_or(false);
         d.pendulum = v.boolField("bPendulum").value_or(false);
+
         return d;
     }
 };

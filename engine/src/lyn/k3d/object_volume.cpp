@@ -31,11 +31,13 @@ void ObjectVolume::add(const ObjectVolume& v) {
         *this = v;
         return;
     }
+
     if (kind == Kind::Infinite) return;
     if (v.kind == Kind::Infinite) {  // only replaces a merged box (0x63DB30)
         if (merged) *this = v;
         return;
     }
+
     core::Vec3 lo, hi, vlo, vhi;
     box(lo, hi);
     v.box(vlo, vhi);
@@ -51,25 +53,30 @@ WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) {
     axis = core::normalize(axis);
     const f32 r1 = length * std::sin(angle), d1 = length * std::cos(angle);
     const f32 r2 = angle <= 1e-7f ? 0.0f : r1 - (length - d1) / std::tan(angle);
-    const core::Vec3 span{std::sqrt(std::max(0.0f, 1.0f - axis.x * axis.x)), std::sqrt(std::max(0.0f, 1.0f - axis.y * axis.y)),
+    const core::Vec3 span{std::sqrt(std::max(0.0f, 1.0f - axis.x * axis.x)),
+                          std::sqrt(std::max(0.0f, 1.0f - axis.y * axis.y)),
                           std::sqrt(std::max(0.0f, 1.0f - axis.z * axis.z))};
     core::Vec3 lo = apex, hi = apex;
     const std::pair<f32, f32> discs[2] = {{d1, r1}, {length, r2}};
+
     for (auto [d, r] : discs) {
         const core::Vec3 c = apex + axis * d;
         lo = {std::min(lo.x, c.x - span.x * r), std::min(lo.y, c.y - span.y * r), std::min(lo.z, c.z - span.z * r)};
         hi = {std::max(hi.x, c.x + span.x * r), std::max(hi.y, c.y + span.y * r), std::max(hi.z, c.z + span.z * r)};
     }
+
     return {(lo + hi) * 0.5f, (hi - lo) * 0.5f};
 }
 
 core::Vec3 volumeCenter(const ObjectVolume& v, const core::Mat4& m) {
-    if (v.kind == ObjectVolume::Kind::Cone) return core::Vec3{m.m[12], m.m[13], m.m[14]} + core::Vec3{m.m[4], m.m[5], m.m[6]} * (v.far * 0.5f);
+    if (v.kind == ObjectVolume::Kind::Cone)
+        return core::Vec3{m.m[12], m.m[13], m.m[14]} + core::Vec3{m.m[4], m.m[5], m.m[6]} * (v.far * 0.5f);
     return m.transformPoint(v.center);
 }
 
 WorldBox worldBox(const ObjectVolume& v, const core::Mat4& m) {
-    if (v.kind == ObjectVolume::Kind::Cone) return coneBox({m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]}, v.far, v.angle);
+    if (v.kind == ObjectVolume::Kind::Cone)
+        return coneBox({m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]}, v.far, v.angle);
     const core::Vec3 c = m.transformPoint(v.center);
     if (v.kind == ObjectVolume::Kind::Sphere) return {c, {v.half.x, v.half.x, v.half.x}, v.half.x};
     const core::Vec3 h = v.half;
@@ -77,6 +84,7 @@ WorldBox worldBox(const ObjectVolume& v, const core::Mat4& m) {
                {std::fabs(m.at(0, 0)) * h.x + std::fabs(m.at(0, 1)) * h.y + std::fabs(m.at(0, 2)) * h.z,
                 std::fabs(m.at(1, 0)) * h.x + std::fabs(m.at(1, 1)) * h.y + std::fabs(m.at(1, 2)) * h.z,
                 std::fabs(m.at(2, 0)) * h.x + std::fabs(m.at(2, 1)) * h.y + std::fabs(m.at(2, 2)) * h.z}};
+
     b.axes = {core::Vec3{m.m[0], m.m[1], m.m[2]} * h.x, core::Vec3{m.m[4], m.m[5], m.m[6]} * h.y,
               core::Vec3{m.m[8], m.m[9], m.m[10]} * h.z};
     b.oriented = true;
@@ -115,6 +123,7 @@ ObjectVolume lightVolume(const Light& l) {
         default:
             break;
     }
+
     return v;
 }
 
@@ -129,6 +138,7 @@ ObjectVolume lensFlareVolume(const LensFlare& flare) {
     const core::Vec3 lo{flare.boxMin[0], flare.boxMin[1], flare.boxMin[2]};
     const core::Vec3 hi{flare.boxMax[0], flare.boxMax[1], flare.boxMax[2]};
     ObjectVolume v;
+
     v.kind = ObjectVolume::Kind::Box;
     v.center = (lo + hi) * 0.5f;
     v.half = (hi - lo) * 0.5f;
@@ -175,9 +185,11 @@ ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool prepared) {
             // (ZD_NO_PARTICLE_VOLUMES=1: every system as made, as the engine placed them before 2026-11-13)
             static const bool asMade = std::getenv("ZD_NO_PARTICLE_VOLUMES") != nullptr;
             if (auto data = assets.particleVolume(ref.key))
-                volume.add(!asMade && prepared && (data->modifierFlags & 1) ? vfx::boxVolume(data->box) : vfx::initialVolume());
+                volume.add(!asMade && prepared && (data->modifierFlags & 1) ? vfx::boxVolume(data->box)
+                                                                            : vfx::initialVolume());
         }
     }
+
     return volume;
 }
 
@@ -192,8 +204,9 @@ SectorPlacement placeObject(const SectorSystem& sectors, const ObjectVolume& vol
     p.box = p.hasVolume ? worldBox(volume, world) : WorldBox{};
     p.byCenter = p.hasVolume && (controlFlags & obj::kControlSectoByCenter);
     if (p.byCenter) p.point = volumeCenter(volume, world);
-    p.sectors = sectors.objectSectors(sectoMask, exceptions, p.hasVolume && !p.byCenter ? &p.box : nullptr, p.infinite, p.point,
-                                      &p.outside);
+    p.sectors = sectors.objectSectors(sectoMask, exceptions, p.hasVolume && !p.byCenter ? &p.box : nullptr, p.infinite,
+                                      p.point, &p.outside);
+
     return p;
 }
 

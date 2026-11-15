@@ -30,6 +30,7 @@ void AppInventory::load(const zd_InventoryLayout& layout) {
     PlayerManager* manager = PlayerManager::instance();
     PlayableActor* actor = manager ? manager->actor() : nullptr;
     slotsLoad(layout);
+
     // The current item: currentItem when it's a weapon slot, else the first weapon slot (0x101F6910)
     i32 current = layout.currentItem;
     if (current < 0 || !weapon(slots_[size_t(current)].type)) current = firstWeaponSlot();
@@ -45,6 +46,7 @@ void AppInventory::load(const zd_InventoryLayout& layout) {
             }
         }
     }
+
     emptyCount();  // 0x101F91E0
 }
 
@@ -60,6 +62,7 @@ void AppInventory::slotsLoad(const zd_InventoryLayout& layout) {
             const i32 h = i32(layout.hotkeys >> (5 * k)) & 0x1F;
             hotkeys_[k] = h == 0x1F ? -1 : h;
         }
+
         for (size_t i = 0; i < layout.items.size() && i < size_t(kSlots); i++) slotLoad(i32(i), layout.items[i], actor);
     }
 }
@@ -84,6 +87,7 @@ void AppInventory::slotLoad(i32 i, const zd_InventoryLayout::Item& item, Playabl
         const i32 t = s.type;
         i32 max = 0, capacity = -1;
         bool hasWeapon = false;
+
         if (!inventory_ || !inventory_->templatePickable(t, nullptr, &max, &hasWeapon, &capacity)) {
             s.count = s.count < s.countMax ? s.count : s.countMax;
         } else if (!weapon(t)) {
@@ -94,6 +98,7 @@ void AppInventory::slotLoad(i32 i, const zd_InventoryLayout::Item& item, Playabl
             if (s.count < 0 || capacity < s.count) s.count = capacity;
         }
     }
+
     if (inventory_) inventory_->itemInstance(s.type, false);  // 0x10249EC0(type, 0)
 }
 
@@ -108,6 +113,7 @@ bool AppInventory::zd_SlotPut(i32 type, i32 count) {
         emptyCount();
         return true;
     }
+
     return false;
 }
 

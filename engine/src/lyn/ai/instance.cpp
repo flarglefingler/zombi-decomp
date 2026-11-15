@@ -17,6 +17,7 @@ Component readComponent(const big::Library& library, u32 aiKey) {
     const res::Resource resource(readFile(library, aiKey));
     resource.expectTag("AI");
     res::Reader r(resource.data());
+
     // The modifier header (0x6ECC80, like the .dyn's): magic, version (3: two more bytes),
     // flags, type, id, prefab key
     if (r.readU32() != 0xC0DEC0DEu) throw core::LoadError(".ai: no modifier header");
@@ -29,6 +30,7 @@ Component readComponent(const big::Library& library, u32 aiKey) {
     for (const res::Ref& ref : resource.refs())
         if (ref.role == 0) c.reflxKey = ref.key;
     if (!c.reflxKey) throw core::LoadError(core::format(".ai %08X: no .reflx", aiKey));
+
     return c;
 }
 
@@ -38,6 +40,7 @@ std::optional<Component> findComponent(const big::Library& library, u32 objectKe
         Component c = readComponent(library, ref->key);
         if (className.empty() || c.className == className) return c;
     }
+
     return std::nullopt;
 }
 

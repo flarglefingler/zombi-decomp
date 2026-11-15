@@ -22,10 +22,12 @@ struct Clip {
             const Vec3 n = planes[i].normal, p = planes[i].point;
             const f32 den = (n.y * D.y + n.x * D.x) + n.z * D.z;
             const f32 num = ((p.y * n.y + p.x * n.x) + p.z * n.z) - ((o.x * n.x + o.y * n.y) + o.z * n.z);
+
             if (den == 0.0f) {
                 if (0.0f > num) return false;
                 continue;
             }
+
             const f32 t = num / den;
             if (0.0f > den) {
                 if (t > tEnter) {
@@ -38,8 +40,10 @@ struct Clip {
             } else if (tExit > t) {
                 tExit = t;
             }
+
             if (tEnter > tExit) return false;
         }
+
         return true;
     }
 };
@@ -61,6 +65,7 @@ bool ShapeConvex::castRay(const QueryRecord& q, ShapeHits& hits) const {
         h.subIndex = c.enterFace;
         hits.push_back(h);
     }
+
     // (the exit, with the flags' 0x2: 0x8F6D4E)
     return !hits.empty();
 }

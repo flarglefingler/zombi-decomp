@@ -19,7 +19,8 @@ Universe::Universe(const big::Library& library, const wor::Objects& world) {
         throw core::LoadError(core::format("Universe script model is invalid. (%08X is a %s)", c.universe,
                                            modifier_->component().className.c_str()));
     modifier_->instantiate(world);
-    if (!modifier_->model()) throw core::LoadError(core::format("Universe script model is invalid. (no %s)", cls.c_str()));
+    if (!modifier_->model())
+        throw core::LoadError(core::format("Universe script model is invalid. (no %s)", cls.c_str()));
 }
 
 void Universe::init() {

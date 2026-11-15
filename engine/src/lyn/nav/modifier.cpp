@@ -8,7 +8,8 @@
 
 namespace nav {
 
-std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 key, navigation::EditorImplementation& editor) {
+std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 key,
+                                         navigation::EditorImplementation& editor) {
     auto bytes = library.read(key);
     if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
     const res::Resource resource(std::move(*bytes));
@@ -18,6 +19,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 key, n
         if (!ownerBytes) throw core::LoadError(core::format(".nav owner %08X is absent", m->file_.owner));
         m->ownerTransform_ = obj::parse(res::Resource(std::move(*ownerBytes))).transform.matrix();
     }
+
     if (m->file_.available) {
         // the Pilot blob through EditorInterface vt+0xC (after 0xBAC6F0)
         res::Reader r(resource.data());
@@ -25,6 +27,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 key, n
         if (!editor.loadBlob(r, &m->ids_))
             LOG_WARN(".nav %08X (%s): its Pilot blob stopped at a mesh refused", key, library.nameOf(key).c_str());
     }
+
     return m;
 }
 
@@ -52,6 +55,7 @@ std::vector<std::unique_ptr<Modifier>> Modifier::loadWorld(const big::Library& l
     } catch (const std::exception& e) {
         LOG_WARN("world %08X (%s): %s", worldKey, library.nameOf(worldKey).c_str(), e.what());
     }
+
     for (auto& m : out) m->afterLoading();
     if (!deferAttach)
         for (auto& m : out) m->attach();
@@ -68,6 +72,7 @@ void Modifier::afterLoading() {
 void Modifier::attach() {
     if (attached_) return;
     attached_ = true;
+
     // 0x7691C0: from version 16 the navlinks (0x76A570)
     if (file_.version > 15)
         for (navigation::zd_LinkDescriptor d : file_.navlinks) {
@@ -79,6 +84,7 @@ void Modifier::attach() {
                     e.normal = ownerTransform_.transformPoint(e.normal) - origin;
                 }
             }
+
             editor_.navLinkAdd(d);
         }
     std::vector<u64> dropped;
@@ -90,6 +96,7 @@ void Modifier::attach() {
             it = ids_.erase(it);
         }
     }
+
     if (!dropped.empty()) editor_.release(dropped);
 }
 

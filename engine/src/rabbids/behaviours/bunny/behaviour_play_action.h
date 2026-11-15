@@ -19,16 +19,20 @@ public:
     // (+0x10) the same way (0x1000EC20 -> 0x1025BF90: vt+0x140); then the sound item (+0x14) on the
     // puppet's own list (0x10274E90)
     void enter(bool resumed) override;
+
     // 0x1000E770: 3 when aborted; 1 once the generic action (without an action) or the action
     // (without a generic one) has ended (0x1025BEA0, 0x1025BE80); else 0
     i32 update(f32 dt, bool abort) override;
 
 protected:
     Puppet* puppet() const;
+
     // 0x1000EBC0: the action set and played now, its kit action kept
     void actionPlay(i32 action, bool b1, bool b2);
+
     // 0x1025BEA0: the puppet's generic action `generic` is done (0x102734D0); true without a puppet
     bool genericEnded(i32 generic) const;
+
     // 0x1025BE80: the puppet's action `action` isn't playing (0x10273350); true without a puppet
     bool actionEnded(i32 action) const;
 

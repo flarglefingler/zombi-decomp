@@ -27,6 +27,7 @@ void PlayableActor::inventoryCreate() {
         inventory_ = nullptr;
         return;
     }
+
     inventoryObject_ = ai.OBJ_IsDuplicated(object) != 0 ? ai.OBJ_Duplicate(model) : model;
     inventory_ = instanceOf<Inventory>(inventoryObject_);
     if (inventory_) inventory_->playerSet(player_);
@@ -51,6 +52,7 @@ void PlayableActor::selectWeapon(i32 type, bool forward) {
     const i32 i = inventory_ ? inventory_->indexOf(type) : -1;  // 0x1024A360
     Weapon_Entity* w = i >= 0 ? inventory_->weaponOf(i) : nullptr;
     const i32 t = w ? type : -1;
+
     if (inventory_) inventory_->currentSet(t, forward);  // 0x1024A800
     if (w) {
         // The clip from the current type's slot (0x1024A570), unless the unlimited ammunition (off in
@@ -60,12 +62,14 @@ void PlayableActor::selectWeapon(i32 type, bool forward) {
         if (u32(t - 1) < 0x16) {
             weaponPickedIndex_ = i;  // +0xDD0
             weaponPicked_ = w;       // +0xDCC
+
             // With a game player (+0x328), the weapon's six perks as its bits say (0x1019A240 →
             // 0x10054460: each one the weapon can have set or cleared, the pass each time)
             if (player_)
                 for (u32 perk = 0; perk < 6; perk++) w->perkSet(perk, player_->perkIs(t, perk));
         }
     }
+
     weaponIndex_ = i;      // +0xDDC
     weaponSelected_ = w;   // +0xDD8
     switchWeapon();        // 0x100E6890
@@ -83,6 +87,7 @@ void PlayableActor::selectNextMelee() {
         weaponIndex_ = inventory_->firstWeapon();  // 0x1024A320
         if (weaponIndex_ == -1) return;
     }
+
     const i32 i = inventory_->nextMelee();  // 0x1024A3E0
     if (i != -1) selectWeapon(inventory_->itemType(i), true);
 }
@@ -94,6 +99,7 @@ void PlayableActor::selectPreviousGun() {
         weaponIndex_ = inventory_->firstWeapon();
         if (weaponIndex_ == -1) return;
     }
+
     const i32 i = inventory_->previousGun();  // 0x1024A4C0
     if (i != -1) selectWeapon(inventory_->itemType(i), false);
 }
@@ -105,15 +111,33 @@ void PlayableActor::weaponPrepare(i32 type, bool select, bool sound) {
         // 0x10051050 on the weapon selected: its HUD state unless an infinite reserve
         if (weaponSelected_->reserveCapacity() != -1) weaponSelected_->hudStateUpdate();
         switch (type) {
-            case 1: case 2: case 3: case 10: case 0xB: case 0xC: case 0xD: case 0xE: case 0xF: case 0x10:
-            case 0x11: case 0x12: case 0x13: case 0x14: case 0x54: held = true; break;
-            default: return;  // (the others: neither the sound nor the selection)
+            case 1:
+            case 2:
+            case 3:
+            case 10:
+            case 0xB:
+            case 0xC:
+            case 0xD:
+            case 0xE:
+            case 0xF:
+            case 0x10:
+            case 0x11:
+            case 0x12:
+            case 0x13:
+            case 0x14:
+            case 0x54:
+                held = true;
+                break;
+            default:
+                return;  // (the others: neither the sound nor the selection)
         }
     }
+
     if (sound) {
         zd_SoundInstanceList l{{0}, 0};
         playSound(0x14, l, -1, -1, 0);  // vt+0x98
     }
+
     if (select && !held) selectWeapon(type, true);
 }
 
@@ -123,6 +147,7 @@ bool PlayableActor::switchOver() const {
     const i32 a = p ? p->actions().action() : -1;
     if (a == kTakeIn || a == kTakeInFromAim) return false;
     if (a != kTakeOut) return true;
+
     return !p->actions().pending(kTakeOut) && p->actions().zd_NotPlaying(kTakeOut);
 }
 
@@ -135,6 +160,7 @@ bool PlayableActor::zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve) {
     zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(entityKey);
     if (!model || !inventory_ || !inventory_->application()) return false;
     i32 type = -1;
+
     for (i64 i = 0; type == -1; i++) {
         zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
         if (!m) break;
@@ -142,7 +168,8 @@ bool PlayableActor::zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve) {
         if (!c) continue;
         const std::string_view name(c);
         if (name != Weapon_Entity::kClassName && name != "rabbids::Weapon_Entity_HandToHand" &&
-            name != "rabbids::Weapon_Entity_Disposable") continue;
+            name != "rabbids::Weapon_Entity_Disposable")
+            continue;
         g_ai_EngineInterface->zd_ModelValuesRead(
             m,
             [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
@@ -152,6 +179,7 @@ bool PlayableActor::zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve) {
             &type);
         if (type == -1) break;
     }
+
     if (type == -1) return false;
     AppInventory& app = *inventory_->application();
     if (!app.zd_SlotPut(type, clip)) return false;
@@ -162,6 +190,7 @@ bool PlayableActor::zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve) {
         if (max < 1) max = reserve;
         for (i32 left = reserve; 0 < left; left -= max) app.zd_SlotPut(ammo, left < max ? left : max);
     }
+
     selectWeapon(type, true);
     return true;
 }

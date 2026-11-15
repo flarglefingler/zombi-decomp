@@ -41,6 +41,7 @@ void AI_Spawner_Template::perceptionChange(i32 mode, f32 duration) {
         z->omniscientSet(mode, duration);  // vt+0x150
         return;
     }
+
     perceptionPending_ = true;
     perceptionMode_ = mode;
     perceptionDuration_ = duration;
@@ -63,6 +64,7 @@ bool AI_Spawner_Template::zombieRemove() {
     zd_OBJ* o = zombieObject();
     if (!o) return false;
     g_AIFunctionTable->OBJ_DestroyRequest(o);
+
     return true;
 }
 
@@ -79,6 +81,7 @@ bool AI_Spawner_Template::zombieHasTarget() const {
     if (status_ == -1 || !zombieObject() || !zombie_) return false;
     const zd_BunnyController* c = zombie_->controller();
     zd_OBJRef* t = c ? c->targetRef() : nullptr;
+
     return t && g_AIFunctionTable->SCR_ObjRefResolve(t);
 }
 
@@ -93,6 +96,7 @@ bool AI_Spawner_Template::screamForce() {
         if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) first = p;  // 0x1019A080
     if (!first) return false;
     z->screamForcedSet(first->actor->object ? g_AIFunctionTable->OBJ_ObjRefGet(first->actor->object) : nullptr);
+
     return true;
 }
 
@@ -110,6 +114,7 @@ void AI_Spawner_Template::animationPlay(i32 generic) {
     } else {
         b = std::make_unique<zd_BehaviourGenericAction>(0x51);
     }
+
     b->configure(generic, -1, noCommand(), false, true, 0.0f);
     zd_BehaviourHandle h;
     a->startDirect(h, std::move(b));
@@ -121,6 +126,7 @@ bool AI_Spawner_Template::zombieHealthAtMost(i32 ratio) const {
     // (+0x14C): its health over its maximum (0x10255200(0), 0x10255240(0)) in percent, at most `ratio`
     // (an integer converted to a float, then <=)
     if (status_ == -1 || !zombieObject() || !zombie_) return false;
+
     return zombie_->healthOf(false) / zombie_->maxHealth() * 100.0f <= f32(ratio);
 }
 
@@ -137,6 +143,7 @@ void AI_Spawner_Template::headShot() {
     const core::Vec3 sight = a->object->zd_SightGet();
     const core::Vec3 direction{-sight.x, -sight.y, -sight.z};
     auto hit = a->behaviourTable().create(7);
+
     if (!dynamic_cast<zd_BehaviourHitReaction*>(hit.get())) hit = std::make_unique<zd_BehaviourHitReaction>();
     static_cast<zd_BehaviourHitReaction&>(*hit).initSniperHit(a->eye(), direction);
     zd_BehaviourHandle handle;
@@ -154,15 +161,16 @@ i32 changePerception(ai::Model* instance, const reflx::zd_MethodParams* p) {
     if (s && v)
         s->perceptionChange(v->i32Field("m_VisionCapacity").value_or(0),
                             v->f32Field("m_DurationOnlyForOmniscient").value_or(0.0f));
+
     return 0;
 }
 
 i32 statusGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // Test_SpawnerTemplateStatusGet (0x1023C540 -> 0x1023D8F0) {m_Value}; the SCR stock's word 0
     AI_Spawner_Template* s = spawner(instance);
-    if (const auto stock = methodStock(p); !stock.empty())
-        return s && s->statusIs(i32(stockWord(stock, 0))) ? 1 : 0;
+    if (const auto stock = methodStock(p); !stock.empty()) return s && s->statusIs(i32(stockWord(stock, 0))) ? 1 : 0;
     const reflx::View* v = methodParams(p);
+
     return s && v && s->statusIs(v->i32Field("m_Value").value_or(0)) ? 1 : 0;
 }
 
@@ -172,6 +180,7 @@ i32 hasTarget(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     if (!s || !v) return 0;
     const bool has = s->zombieHasTarget();
+
     return (v->boolField("m_Invert").value_or(false) ? !has : has) ? 1 : 0;
 }
 
@@ -187,6 +196,7 @@ i32 jammerHasBeenScanned(ai::Model* instance, const reflx::zd_MethodParams*) {
     // 0x10262D80)
     AI_Spawner_Template* s = spawner(instance);
     if (!s || s->status() == -1 || !s->zombieObject() || !s->zombie()) return 0;
+
     return s->zombie()->jammerFinished() ? 1 : 0;
 }
 
@@ -198,6 +208,7 @@ i32 zombieScanState(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     if (!s || !v || s->status() == -1 || !s->zombieObject() || !s->zombie()) return 0;
     const ScannerPickable* pickable = instanceOf<ScannerPickable>(s->zombie()->object);
+
     return pickable && pickable->state() == v->i32Field("m_ScanType").value_or(0) ? 1 : 0;
 }
 
@@ -223,6 +234,7 @@ i32 zombieInfoGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
         std::memcpy(&bits, &health, 4);
         stockWordSet(stock, 0x14, bits);
     }
+
     return 0;
 }
 
@@ -234,6 +246,7 @@ i32 zombieHealthRatio(ai::Model* instance, const reflx::zd_MethodParams* p) {
     if (const auto stock = methodStock(p); !stock.empty())
         return s->zombieHealthAtMost(i32(stockWord(stock, 4))) ? 1 : 0;
     const reflx::View* v = methodParams(p);
+
     return v && s->zombieHealthAtMost(v->i32Field("m_HealthRatio").value_or(0)) ? 1 : 0;
 }
 
@@ -261,6 +274,7 @@ i32 playAnimation(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     if (!s || !v) return 0;
     s->animationPlay(v->i32Field("m_Anim").value_or(0));
+
     return 1;
 }
 

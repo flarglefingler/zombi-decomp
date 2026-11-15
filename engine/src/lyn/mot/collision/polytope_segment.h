@@ -40,6 +40,7 @@ struct SegmentAxis {
     i32 a = -1, b = -1;
     f32 separation = 0;
 };
+
 SegmentAxis segmentAxis(const Frame& f, const Polytope& poly, V4 p0, V4 p1);
 
 // 0x92C0D0: the face's contacts (with the segment clipped by its side planes)

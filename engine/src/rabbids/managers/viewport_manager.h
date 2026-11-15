@@ -48,10 +48,12 @@ public:
 
     // vt+0x10 (0x102E0D30): the views released (0x102DF990) and the screens' cameras cleared
     void zd_Reset() override;
+
     // vt+0x14 (0x102E09A0): its sound kit (OBJ_MDFGetByID(object, 0x16, 1), +0x60), the worlds' own
     // modifiers of class 0x28 with IDs 0x65 (+0x64), 0x66 (+0x68) and 0x67 (MDF_Seti(0x322, 0, 0)),
     // K3D_RatioSet(3), K3D_ClearUncoveredScreenSet(1, 0x121212), then the layout
     void zd_Init() override;
+
     // vt+0x1C (0x102E0A60): each view's focal from its camera (0x102DFEE0's); with more than one
     // view with a camera, +0x68's apply on and the levels of detail's offset 1 (two) or 2 (more),
     // else (with +0x68) off and 0
@@ -71,6 +73,7 @@ public:
     // 0x102DF700: how a camera is seen: 1 when a view has it with context 0 (the first person), 2
     // when a view has another camera, or this one, of context 4 or another than 2 and 3
     u32 cameraKinds(const CAM_BaseCamera* camera) const;
+
     // 0x102DF620: the views that have the camera, as 1 << their index
     u32 cameraViews(const CAM_BaseCamera* camera) const;
 
@@ -85,6 +88,7 @@ public:
     u32 flags = 0;
 
     const std::array<zd_View, 4>& views() const { return views_; }
+
     // The GamePad's main view's scale (+0x38) and origin (+0x44, +0x48), which the touch's positions
     // on the GamePad's screen read (0x10196D20)
     f32 mainScale() const { return mainScale_; }
@@ -112,24 +116,31 @@ private:
         zd_View* pip = nullptr;
         zd_View* second = nullptr;
     };
+
     // 0x102DF9E0: the screens' own cameras (+0x7C the TV's: mode 7 for context 1, else 2; +0x84 the
     // GamePad's second screen's: the main, picture in picture and second views, mode 0)
     void screensCameras(Taken& t);
+
     // 0x102DFE30: the game players' cameras: the first of state 1 (0x102DB5C0), then up to two of
     // state 0 (0x102DB610), each 0x102DFD80
     void playersCameras(Taken& t);
+
     // 0x102DFD80: a game player's camera slots: slot 1's alone, on the TV (its m_DisplayTarget 0),
     // for context 4, 5 or 6; else slot 0's on its screen, and slot 1's on its own when that differs
     // (screen 1 for context 2); a GamePad screen shown makes the main view's scale 2/3
     void playerCameras(Taken& t, zd_Player& player);
+
     // 0x102DFBE0: a camera on a screen (0 view 0; 1 views 2, 1 and 3; 2 view 2 with the GamePad
     // flag +0x25), unless the screen has its own camera or its views are taken: the display mode by
     // the camera's context and the player, the view's rank, the camera, the player
     void cameraPut(Taken& t, zd_Player& player, CAM_BaseCamera* camera, i32 screen);
+
     // 0x102DFAE0: the views not taken: view 0 mode 1, the others mode 0, no camera, no player
     void viewsDefault(Taken& t);
+
     // 0x102DF990: every view mode 0, no rank, no camera, no player
     void viewsRelease();
+
     // 0x102DF840 / 0x102DF7A0: the TV's and the GamePad main view's rectangles (full while the
     // GamePad's pad index, io::Interface vt+0x18, is set; else centred at the scale)
     void tvRect(zd_View* view, f32 scale);
@@ -138,11 +149,14 @@ private:
     // 0x102DFEE0: the view's camera; a new one gives its focal (view 0: × the FOV option, degrees
     // to radians)
     void cameraSet(zd_View& view, CAM_BaseCamera* camera);
+
     // 0x102DFF90: the view's game player; it becomes the player's main view (+0x40) unless that one
     // ranks higher (a lower one is let go, 0x102DFF90(−1))
     void playerSet(zd_View& view, i32 player);
+
     // 0x102E0040 (viewport_manager_display.cpp): the view's displays and flags by the mode
     void displayModeSet(zd_View& view, u32 mode);
+
     // The focal 0x102DFEE0 / 0x102E0A60 give a view's camera (0 when it isn't positive)
     static f32 focalOf(const zd_View& view);
 
@@ -158,6 +172,7 @@ private:
     zd_MDF* volume65_ = nullptr;     // +0x64
     zd_MDF* volume66_ = nullptr;     // +0x68
     std::array<zd_View, 4> views_;   // +0x6C..+0x78 (pointers there)
+
     // +0x7C..+0x88: each screen's own camera, ahead of the players' (0x102DFBE0).
     std::array<CAM_BaseCamera*, 4> screenCameras_{};
 };

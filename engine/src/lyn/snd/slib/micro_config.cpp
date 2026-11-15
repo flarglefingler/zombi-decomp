@@ -13,6 +13,7 @@ MicroConfig parseMicroConfig(const res::Resource& resource) {
     res::Reader r(resource.data());
     const u32 head = r.readU32();
     const u32 version = head & 0xFFFF0000u;
+
     if (version != 0x10080000u) throw core::LoadError(core::format(".mic version %#x", head >> 16));
     MicroConfig config;
     config.micros.resize(head & 0xFFFF);
@@ -41,26 +42,36 @@ MicroConfig parseMicroConfig(const res::Resource& resource) {
                         const size_t at = r.pos();
                         return resource.keyAt(at, r.readU32());
                     };
+
                     def.hasAngleInsert = true;
                     def.angleInsert.volumeAngle = key();
                     def.angleInsert.filterAngle = key();
                     def.angleInsert.volumeDistance = key();
                     def.angleInsert.filterDistance = key();
                 }
+
                 break;
             }
-            case 0x10004: r.skip(4); break;
+            case 0x10004:
+                r.skip(4);
+                break;
             case 0x10006: {
                 const u32 count = r.readU32();
                 const u32 size = r.readU32();
                 r.skip(size_t(count) * size);
                 break;
             }
-            case 0x10007: r.skip(size_t(r.readU32()) * 4); break;
-            case 0x10008: r.skip(2); break;
-            default: throw core::LoadError(core::format(".mic: tag %#x", tag));
+            case 0x10007:
+                r.skip(size_t(r.readU32()) * 4);
+                break;
+            case 0x10008:
+                r.skip(2);
+                break;
+            default:
+                throw core::LoadError(core::format(".mic: tag %#x", tag));
         }
     }
+
     return config;
 }
 

@@ -11,7 +11,8 @@ constexpr i32 kRushBegin = 0x2002E, kRushCycle = 0x2002F;
 void rushEnded(void* context, i32, i32 reason) {
     // 0x100FA880: the rush's begin ended by itself (reason 0): its cycle
     if (reason != 0) return;
-    if (HumanPuppet* p = static_cast<PlayableActor*>(context)->puppet()) p->playGenericAction(kRushCycle, true, false, 0);
+    if (HumanPuppet* p = static_cast<PlayableActor*>(context)->puppet())
+        p->playGenericAction(kRushCycle, true, false, 0);
 }
 }  // namespace
 
@@ -35,6 +36,7 @@ i32 zd_BehaviourRun::update(f32 dt, bool abort) {
     if (a.staminaLow()) return kDone;          // +0xC30
     a.runCommand();                            // 0x100F6020
     a.updateStamina(0, dt);                    // 0x100E0870
+
     return abort ? kAborted : kRunning;
 }
 

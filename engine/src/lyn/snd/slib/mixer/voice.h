@@ -47,10 +47,13 @@ public:
     std::vector<f32> target;  // source channel x stereo output
 
     u32 channels() const { return channels_; }
+
     // The rate change of Mixer::setPitch, as the audio thread applies it
     void applyPitch(f32 newPitch, u32 outputRate);
+
     // The source frames consumed so far (XAudio2's SamplesPlayed)
     f64 playedFrames() const;
+
     // Adds this voice's block to the block's buses (or finishes it)
     void render(const MixerBlock& block);
 

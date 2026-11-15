@@ -25,13 +25,16 @@ char16_t upper(char16_t c) {
     if ((c >= 0xE0 && c <= 0xFE && c != 0xF7)) return c - 32;
     if (c >= 0x430 && c <= 0x44F) return c - 32;
     if (c >= 0x450 && c <= 0x45F) return c - 80;
+
     return c;
 }
+
 char16_t lower(char16_t c) {
     if (c >= u'A' && c <= u'Z') return c + 32;
     if ((c >= 0xC0 && c <= 0xDE && c != 0xD7)) return c + 32;
     if (c >= 0x410 && c <= 0x42F) return c + 32;
     if (c >= 0x400 && c <= 0x40F) return c + 80;
+
     return c;
 }
 
@@ -41,10 +44,13 @@ void installStringClass(Runtime& rt, Object* global) {
     Runtime::Classes& c = rt.classes();
     Object* proto = rt.heap().make<PrimitiveObject>(Object::Class::String, Value(""), Value(c.objectProto));
     c.stringProto = proto;
-    NativeFunction* ctor = rt.makeNative(
-        [](Runtime& rt, const Value&, Args args) -> Value { return Value(args.empty() ? std::string() : rt.toString(args[0])); },
-        [](Runtime& rt, const Value&, Args args) -> Value { return Value(rt.toObject(Value(args.empty() ? std::string() : rt.toString(args[0])))); },
-        proto);
+    NativeFunction* ctor =
+        rt.makeNative([](Runtime& rt, const Value&,
+                         Args args) -> Value { return Value(args.empty() ? std::string() : rt.toString(args[0])); },
+                      [](Runtime& rt, const Value&, Args args) -> Value {
+                          return Value(rt.toObject(Value(args.empty() ? std::string() : rt.toString(args[0]))));
+                      },
+                      proto);
     c.string = ctor;
     global->define("String", Value(static_cast<Object*>(ctor)), kDontEnum);
 
@@ -61,34 +67,41 @@ void installStringClass(Runtime& rt, Object* global) {
         for (char16_t& ch : s) ch = upper(ch);
         return Value(toUtf8(s));
     });
+
     rt.defineMethod(proto, "toLowerCase", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         std::u16string s = self(rt, thisVal);
         for (char16_t& ch : s) ch = lower(ch);
         return Value(toUtf8(s));
     });
+
     rt.defineMethod(proto, "charAt", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         const std::u16string s = self(rt, thisVal);
         const i32 i = rt.toInt32(arg(args, 0));
         return Value(i >= 0 && size_t(i) < s.size() ? toUtf8(s.substr(size_t(i), 1)) : std::string());
     });
+
     rt.defineMethod(proto, "charCodeAt", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         const std::u16string s = self(rt, thisVal);
         const i32 i = rt.toInt32(arg(args, 0));
         return Value(i >= 0 && size_t(i) < s.size() ? f64(s[size_t(i)]) : f64(NAN));
     });
+
     rt.defineMethod(proto, "concat", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         std::string s = rt.toString(thisVal);
         for (const Value& a : args) s += rt.toString(a);
         return Value(s);
     });
+
     rt.defineMethod(proto, "indexOf", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         if (args.empty()) return Value();
         const std::u16string s = self(rt, thisVal), p = toUtf16(rt.toString(args[0]));
         const size_t start = args.size() > 1 && !args[1].isUndefined() ? size_t(std::max(0, rt.toInt32(args[1]))) : 0;
         if (start > s.size()) return Value(-1);
         const size_t at = s.find(p, start);
+
         return Value(at == std::u16string::npos ? -1 : i32(at));
     });
+
     rt.defineMethod(proto, "lastIndexOf", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         if (args.empty()) return Value();
         const std::u16string s = self(rt, thisVal), p = toUtf16(rt.toString(args[0]));
@@ -98,32 +111,41 @@ void installStringClass(Runtime& rt, Object* global) {
             if (n < 0) return Value(-1);
             end = std::min(s.size(), size_t(n) + p.size());
         }
+
         const size_t at = s.substr(0, end).rfind(p);
         return Value(at == std::u16string::npos ? -1 : i32(at));
     });
+
     rt.defineMethod(proto, "slice", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         if (args.empty()) return Value();
         const std::u16string s = self(rt, thisVal);
         const size_t a = wrapIndex(rt.toInt32(args[0]), s.size());
-        const size_t b = args.size() > 1 && !args[1].isUndefined() ? wrapIndex(rt.toInt32(args[1]), s.size()) : s.size();
+        const size_t b =
+            args.size() > 1 && !args[1].isUndefined() ? wrapIndex(rt.toInt32(args[1]), s.size()) : s.size();
+
         return Value(a < b ? toUtf8(s.substr(a, b - a)) : std::string());
     });
+
     rt.defineMethod(proto, "substring", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         if (args.empty()) return Value();
         const std::u16string s = self(rt, thisVal);
         size_t a = clampIndex(rt.toInt32(args[0]), s.size());
         size_t b = args.size() > 1 && !args[1].isUndefined() ? clampIndex(rt.toInt32(args[1]), s.size()) : s.size();
+
         if (b < a) std::swap(a, b);
         return Value(toUtf8(s.substr(a, b - a)));
     });
+
     rt.defineMethod(proto, "substr", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         if (args.empty()) return Value();
         const std::u16string s = self(rt, thisVal);
         const size_t a = wrapIndex(rt.toInt32(args[0]), s.size());
         const i32 len = args.size() > 1 && !args[1].isUndefined() ? rt.toInt32(args[1]) : i32(s.size());
         const size_t b = wrapIndex(i32(a) + len, s.size());
+
         return Value(a < b ? toUtf8(s.substr(a, b - a)) : std::string());
     });
+
     rt.defineMethod(proto, "split", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         const std::u16string s = self(rt, thisVal);
         size_t limit = SIZE_MAX;
@@ -134,7 +156,8 @@ void installStringClass(Runtime& rt, Object* global) {
         } else {
             const std::u16string d = toUtf16(rt.toString(args[0]));
             if (d.empty()) {
-                for (size_t i = 0; i < s.size() && parts.size() < limit; i++) parts.emplace_back(toUtf8(s.substr(i, 1)));
+                for (size_t i = 0; i < s.size() && parts.size() < limit; i++)
+                    parts.emplace_back(toUtf8(s.substr(i, 1)));
             } else {
                 size_t start = 0;
                 while (parts.size() < limit) {
@@ -143,13 +166,16 @@ void installStringClass(Runtime& rt, Object* global) {
                         parts.emplace_back(toUtf8(s.substr(start)));
                         break;
                     }
+
                     parts.emplace_back(toUtf8(s.substr(start, at - start)));
                     start = at + d.size();
                 }
             }
         }
+
         return Value(static_cast<Object*>(rt.makeArray(parts)));
     });
+
     rt.defineMethod(ctor, "fromCharCode", [](Runtime& rt, const Value&, Args args) -> Value {
         std::u16string s;
         for (const Value& a : args) {
@@ -157,6 +183,7 @@ void installStringClass(Runtime& rt, Object* global) {
             if (!ch) break;
             s.push_back(char16_t(ch));
         }
+
         return Value(toUtf8(s));
     });
 }

@@ -19,6 +19,7 @@ CheatModes* modes() {
     Universe* universe = Universe::instance();
     return universe ? &universe->cheats() : nullptr;
 }
+
 const char* onOff(bool on) { return on ? "On" : "Off"; }
 
 // 0x101242B0's argument: player 0's puppet of kind 0 (0x102DB320(0): the actor, its +0xBC table's vt+0x94(0)),
@@ -52,6 +53,7 @@ void CheatMenu::update() {
         skip_ = false;
         return;
     }
+
     // 0x101244A0: B (0x201) goes back to the pause menu's list (event 6, then 0x10123B10)
     if (DebugInput::pressed(DebugInput::kBack)) {
         // (the function goes on to print the page this frame, 0x101244A0; the pause list's text comes with
@@ -60,11 +62,14 @@ void CheatMenu::update() {
         active_ = false;
         owner_.pause().show();
         owner_.pause().resume();
+
         return;
     }
+
     // 0x10124950: down (0x203) and up (0x202)
     if (DebugInput::pressed(DebugInput::kDown)) list_.down();
     if (DebugInput::pressed(DebugInput::kUp)) list_.up();
+
     // 0x10124E90: A (0x200) changes the selected cheat (0x101250B0)
     if (DebugInput::pressed(DebugInput::kConfirm)) change(list_.selection);
     draw();
@@ -72,10 +77,11 @@ void CheatMenu::update() {
 
 std::string CheatMenu::label(i32 item) const {
     // 0x10124FE0
-    static const char* const names[] = {"God Mode",           "Buddha Mode",         "Invisible",          "Fly Mode (with LB + RB)",
-                                        "Speed Mode",         "Unlimited Ammo",      "Unlimited Adrenalin", "Switch Weapons",
-                                        "Fullfill Fever meter", "Unlimited Stamina", "Weapon XP Level",    "DRC Upgrade Level",
-                                        "Force Perk Weapon"};
+    static const char* const names[] = {
+        "God Mode",        "Buddha Mode",         "Invisible",        "Fly Mode (with LB + RB)", "Speed Mode",
+        "Unlimited Ammo",  "Unlimited Adrenalin", "Switch Weapons",   "Fullfill Fever meter",    "Unlimited Stamina",
+        "Weapon XP Level", "DRC Upgrade Level",   "Force Perk Weapon"};
+
     return item >= 0 && item < kItems ? names[item] : "";
 }
 
@@ -83,43 +89,71 @@ std::string CheatMenu::value(i32 item) const {
     // 0x10124BE0
     const CheatModes* c = modes();
     if (!c) return "";
+
     switch (item) {
-    case 0: return onOff(zd_CheatProtected(firstPersonPuppet()));  // 0x101242B0
-    case 1: return onOff(c->buddha);
-    case 2: return onOff(c->invisible);
-    case 3: return onOff(c->fly);
-    case 4: return onOff(c->doubleSpeed);
-    case 5: return onOff(c->ammoUnlimited);
-    case 6: return onOff(c->adrenalinUnlimited);
-    case 7: return onOff(c->switchWeapon);
-    case 8: return "";
-    case 9: return onOff(c->staminaUnlimited);
-    case 10:
-        switch (c->weaponXPLevel) {
-        case -1: return "inactive";
-        case 0: case 1: case 2: case 3: case 4: return "level " + std::to_string(c->weaponXPLevel);
-        default: return "level > 4 (weird)";
-        }
-    case 11:
-        switch (c->drcUpgradeLevel) {
-        case 0: return "0 : NO DRC";
-        case 1: return "1 : basic Sonar (NO Scanner)";
-        case 2: return "2 : add basic Scanner";
-        case 3: return "3 : add auto Sonar + improved Scanner";
-        case 4: return "4 : add decipher black light";
-        case 5: return "5 : add door hacking  + high rande scanner";
-        case -1: {
-            // "Cheat disabled (level %d)" with the game player's own level (0x1019A070)
-            const PlayerManager* players = PlayerManager::instance();
-            const zd_Player* player = players ? players->player(0) : nullptr;
-            char text[64];
-            std::snprintf(text, sizeof(text), "Cheat disabled (level %d)", player ? player->drcLevel : 0);
-            return text;
-        }
-        default: return "level not between 0 and 5 (ERROR !!!???)";
-        }
-    case 12: return onOff(c->forcePerk);
-    default: return "Unknown selection";
+        case 0:
+            return onOff(zd_CheatProtected(firstPersonPuppet()));  // 0x101242B0
+        case 1:
+            return onOff(c->buddha);
+        case 2:
+            return onOff(c->invisible);
+        case 3:
+            return onOff(c->fly);
+        case 4:
+            return onOff(c->doubleSpeed);
+        case 5:
+            return onOff(c->ammoUnlimited);
+        case 6:
+            return onOff(c->adrenalinUnlimited);
+        case 7:
+            return onOff(c->switchWeapon);
+        case 8:
+            return "";
+        case 9:
+            return onOff(c->staminaUnlimited);
+        case 10:
+            switch (c->weaponXPLevel) {
+                case -1:
+                    return "inactive";
+                case 0:
+                case 1:
+                case 2:
+                case 3:
+                case 4:
+                    return "level " + std::to_string(c->weaponXPLevel);
+                default:
+                    return "level > 4 (weird)";
+            }
+        case 11:
+            switch (c->drcUpgradeLevel) {
+                case 0:
+                    return "0 : NO DRC";
+                case 1:
+                    return "1 : basic Sonar (NO Scanner)";
+                case 2:
+                    return "2 : add basic Scanner";
+                case 3:
+                    return "3 : add auto Sonar + improved Scanner";
+                case 4:
+                    return "4 : add decipher black light";
+                case 5:
+                    return "5 : add door hacking  + high rande scanner";
+                case -1: {
+                    // "Cheat disabled (level %d)" with the game player's own level (0x1019A070)
+                    const PlayerManager* players = PlayerManager::instance();
+                    const zd_Player* player = players ? players->player(0) : nullptr;
+                    char text[64];
+
+                    std::snprintf(text, sizeof(text), "Cheat disabled (level %d)", player ? player->drcLevel : 0);
+                    return text;
+                }
+                default:
+                    return "level not between 0 and 5 (ERROR !!!???)";
+            }
+        case 12:
+            return onOff(c->forcePerk);
+        default:
+            return "Unknown selection";
     }
 }
 
@@ -127,24 +161,48 @@ void CheatMenu::change(i32 item) {
     // 0x101250B0
     CheatModes* c = modes();
     if (!c) return;
+
     switch (item) {
-    case 0: c->god = !zd_CheatProtected(firstPersonPuppet()); break;  // +0x106B = (0x101242B0() == 0)
-    case 1: c->buddha = !c->buddha; break;
-    case 2: c->invisible = !c->invisible; break;
-    case 3: c->fly = !c->fly; break;
-    case 4: c->doubleSpeed = !c->doubleSpeed; break;
-    case 5: c->ammoUnlimited = !c->ammoUnlimited; break;
-    case 6: c->adrenalinUnlimited = !c->adrenalinUnlimited; break;
-    case 7: c->switchWeapon = !c->switchWeapon; break;
-    case 9: c->staminaUnlimited = !c->staminaUnlimited; break;
-    case 10: c->weaponXPLevel = (c->weaponXPLevel + 2) % 6 - 1; break;  // -1, 0..4
-    case 11:
-        // +0x107C + 1, past 5 back to -1; 0x10124250 stores it and 0x1019A390 re-tells the GamePad's
-        // applications (which read the player's own level)
-        c->drcUpgradeLevel = c->drcUpgradeLevel + 1 > 5 ? -1 : c->drcUpgradeLevel + 1;
-        break;
-    case 12: c->forcePerk = !c->forcePerk; break;
-    default: break;  // 8 (Fullfill Fever meter) has no case
+        case 0:
+            c->god = !zd_CheatProtected(firstPersonPuppet());
+            break;  // +0x106B = (0x101242B0() == 0)
+        case 1:
+            c->buddha = !c->buddha;
+            break;
+        case 2:
+            c->invisible = !c->invisible;
+            break;
+        case 3:
+            c->fly = !c->fly;
+            break;
+        case 4:
+            c->doubleSpeed = !c->doubleSpeed;
+            break;
+        case 5:
+            c->ammoUnlimited = !c->ammoUnlimited;
+            break;
+        case 6:
+            c->adrenalinUnlimited = !c->adrenalinUnlimited;
+            break;
+        case 7:
+            c->switchWeapon = !c->switchWeapon;
+            break;
+        case 9:
+            c->staminaUnlimited = !c->staminaUnlimited;
+            break;
+        case 10:
+            c->weaponXPLevel = (c->weaponXPLevel + 2) % 6 - 1;
+            break;  // -1, 0..4
+        case 11:
+            // +0x107C + 1, past 5 back to -1; 0x10124250 stores it and 0x1019A390 re-tells the GamePad's
+            // applications (which read the player's own level)
+            c->drcUpgradeLevel = c->drcUpgradeLevel + 1 > 5 ? -1 : c->drcUpgradeLevel + 1;
+            break;
+        case 12:
+            c->forcePerk = !c->forcePerk;
+            break;
+        default:
+            break;  // 8 (Fullfill Fever meter) has no case
     }
 }
 

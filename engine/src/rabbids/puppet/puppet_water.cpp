@@ -41,6 +41,7 @@ void Puppet::waterRay() {
     waterDepth_ = 0.0f;   // +0x294
     waterLevel_ = 0.0f;   // +0x298
     inWater_ = false;     // +0x28C
+
     // A 2 m ray straight down from 2 m above the puppet's object (its position, vt+0x18) for the
     // water (query mask 0x40000: only the floating zones' boxes answer it, group 15), one hit
     physics::Interface& phys = *g_physics_Interface;
@@ -49,6 +50,7 @@ void Puppet::waterRay() {
     const core::Vec3 delta{0.0f, 0.0f, -2.0f};
     const core::Vec3 pos = object->zd_PosGet();
     const core::Vec3 start{pos.x - delta.x, pos.y - delta.y, pos.z - delta.z};
+
     ray->zd_Set(&start, &delta);                // vt+8
     params->zd_QueryMaskSet(0x40000, 0);        // +0x10 / +0x14
     physics::zd_World* world = phys.zd_WorldGet(0);  // vt+0x1C
@@ -63,6 +65,7 @@ void Puppet::waterRay() {
         waterMaterial_ = i32(hit->zd_MaterialGet());           // +0x29C (vt+0xC: 18 water, 20 mud)
         inWater_ = true;
     }
+
     waterUpdate();
     if (result) phys.zd_ResultRelease(result);  // vt+0xB8
     phys.zd_QueryParamsRelease(params);         // vt+0xF8
@@ -79,13 +82,16 @@ void Puppet::waterUpdate() {
         if (deadRipple_) effectDestroy(deadRipple_);
         deepEnterPlayed_ = false;
         deepExitPlayed_ = true;
+
         return;
     }
+
     // The actor (+0xBC vt+0xAC): a player (vt+0x12C), dead (its +0x1B4 not above 0)
     Entity* actorEntity = actor_ ? actor_->zd_ActorGet() : nullptr;
     const bool isPlayer = actorEntity && actorEntity->zd_PlayableGet();
     const auto* asActor = dynamic_cast<const Actor*>(actorEntity);
     const bool dead = asActor && !(0.0f < asActor->health());
+
     // Its ripple: the living one (+0x2A0), or the dead body's (+0x2A4), the living one destroyed
     // first
     zd_OBJRef** slot = &ripple_;
@@ -93,6 +99,7 @@ void Puppet::waterUpdate() {
         if (ripple_) effectDestroy(ripple_);
         slot = &deadRipple_;
     }
+
     const core::Vec3 pos = object->zd_PosGet();
     if (!*slot) {
         // None yet: made (0x102728D0 at the object's matrix, vt+0x3C, kept, not destroyable by
@@ -110,6 +117,7 @@ void Puppet::waterUpdate() {
             object->zd_MatrixGetM44(&m);
             *slot = effectSpawn(sfxTemplate(type), 0, &m, false);
         }
+
         // Off the ground (vt+0x164): the splash on the surface (0x6F water, 0x72 mud; at the
         // object's matrix moved to its x, y and the level, destroyable, not kept) and the fall's
         // sound on the Material switch Water_Medium (0x12) whatever the water (0x10274DE0: the
@@ -128,14 +136,17 @@ void Puppet::waterUpdate() {
                 m.m[14] = waterLevel_;
                 effectSpawn(sfxTemplate(splash), 0, &m, true);
             }
+
             playSound(isPlayer ? 5 : 0xE, stepSounds_, kMaterialSwitch, 0x12, 0);
         }
     }
+
     // The ripple on the surface under the object, every frame (SCR_ObjRefResolve, vt+0x1C)
     if (zd_OBJ* r = *slot ? g_AIFunctionTable->SCR_ObjRefResolve(*slot) : nullptr) {
         const core::Vec3 p{pos.x, pos.y, waterLevel_};
         r->zd_PosSet(&p);
     }
+
     if (!dead && onGround()) {
         if (!isPlayer) {
             // A zombie on the ground: each hand (SKL_GlobalTranslationGet of the skeleton, +0x1FC)
@@ -165,11 +176,13 @@ void Puppet::waterUpdate() {
                     handInWater_[i] = false;
                 }
             }
+
             return;
         }
     } else if (!isPlayer) {
         return;  // a dead or airborne zombie: nothing more
     }
+
     // The player: deeper than 1.2 m its deep-water entry's sound once (item 7, PC_Fs_Male_Walk_
     // WtrDeep_Enter, into +0x18C; the word +0x290 then 1); between 1.14 and 1.2 nothing; shallower,
     // after an entry, the exit's (item 8, WtrDeep_Exit) once (the word +0x290 back to 0x100)
@@ -179,8 +192,10 @@ void Puppet::waterUpdate() {
             deepEnterPlayed_ = true;
             deepExitPlayed_ = false;
         }
+
         return;
     }
+
     if (1.14f < waterDepth_) return;
     if (deepExitPlayed_) return;
     playSound(8, wetSounds_, -1, -1, 0);

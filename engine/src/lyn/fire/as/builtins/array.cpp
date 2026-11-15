@@ -29,6 +29,7 @@ Value join(Runtime& rt, Object* o, const std::string& sep) {
         if (i) out += sep;
         out += rt.toString(arrayElement(rt, o, i));
     }
+
     return Value(out);
 }
 
@@ -59,8 +60,10 @@ void installArrayClass(Runtime& rt, Object* global) {
         const i32 n = arrayLength(rt, o);
         for (size_t i = 0; i < args.size(); i++) setArrayElement(rt, o, n + i32(i), args[i]);
         setArrayLength(rt, o, n + i32(args.size()));
+
         return Value(n + i32(args.size()));
     });
+
     rt.defineMethod(proto, "pop", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         Object* o = self(rt, thisVal);
         const i32 n = arrayLength(rt, o);
@@ -68,8 +71,10 @@ void installArrayClass(Runtime& rt, Object* global) {
         const Value last = arrayElement(rt, o, n - 1);
         deleteArrayElement(rt, o, n - 1);
         if (isArray(o)) setArrayLength(rt, o, n - 1);
+
         return last;
     });
+
     rt.defineMethod(proto, "shift", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         Object* o = self(rt, thisVal);
         const i32 n = arrayLength(rt, o);
@@ -80,26 +85,32 @@ void installArrayClass(Runtime& rt, Object* global) {
             deleteArrayElement(rt, o, i - 1);
             setArrayElement(rt, o, i - 1, e);
         }
+
         if (isArray(o)) setArrayLength(rt, o, n - 1);
         return first;
     });
+
     rt.defineMethod(proto, "unshift", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = self(rt, thisVal);
         const i32 n = arrayLength(rt, o);
         const i32 m = n + i32(args.size());
+
         for (i32 i = 0; i < n; i++) {
             const i32 from = n - i - 1, to = m - i - 1;
             const Value e = arrayElement(rt, o, from);
             deleteArrayElement(rt, o, to);
             setArrayElement(rt, o, to, e);
         }
+
         for (size_t i = 0; i < args.size(); i++) {
             deleteArrayElement(rt, o, i32(i));
             setArrayElement(rt, o, i32(i), args[i]);
         }
+
         if (isArray(o)) setArrayLength(rt, o, m);
         return Value(m);
     });
+
     rt.defineMethod(proto, "reverse", [](Runtime& rt, const Value& thisVal, Args) -> Value {
         Object* o = self(rt, thisVal);
         const i32 n = arrayLength(rt, o);
@@ -111,33 +122,41 @@ void installArrayClass(Runtime& rt, Object* global) {
             setArrayElement(rt, o, lo, b);
             setArrayElement(rt, o, hi, a);
         }
+
         return Value(o);
     });
+
     rt.defineMethod(proto, "join", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = self(rt, thisVal);
         const std::string sep = args.empty() || args[0].isUndefined() ? "," : rt.toString(args[0]);
         return join(rt, o, sep);
     });
-    rt.defineMethod(proto, "toString", [](Runtime& rt, const Value& thisVal, Args) -> Value { return join(rt, self(rt, thisVal), ","); });
+
+    rt.defineMethod(proto, "toString",
+                    [](Runtime& rt, const Value& thisVal, Args) -> Value { return join(rt, self(rt, thisVal), ","); });
     rt.defineMethod(proto, "slice", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = self(rt, thisVal);
         const i32 n = arrayLength(rt, o);
         const i32 start = absoluteIndex(rt.toInt32(arg(args, 0)), n);
         const i32 end = args.size() > 1 && !args[1].isUndefined() ? absoluteIndex(rt.toInt32(args[1]), n) : n;
         std::vector<Value> out;
+
         for (i32 i = start; i < end; i++) out.push_back(arrayElement(rt, o, i));
         return Value(static_cast<Object*>(rt.makeArray(out)));
     });
+
     rt.defineMethod(proto, "splice", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         if (args.empty() || args[0].isUndefined()) return Value();
         Object* o = self(rt, thisVal);
         const i32 n = arrayLength(rt, o);
         const i32 start = absoluteIndex(rt.toInt32(args[0]), n);
         i32 del = n - start;
+
         if (args.size() > 1) {
             if (args[1].isUndefined()) return Value();
             del = std::min(rt.toInt32(args[1]), n - start);
         }
+
         if (del < 0) return Value();
         std::vector<Value> removed;
         for (i32 i = 0; i < del; i++) removed.push_back(arrayElement(rt, o, start + i));
@@ -150,19 +169,23 @@ void installArrayClass(Runtime& rt, Object* global) {
             else
                 deleteArrayElement(rt, o, i - del + k);
         };
+
         if (k > del) {
             for (i32 i = n - 1; i >= start + del; i--) moveOne(i);
         } else {
             for (i32 i = start + del; i < n; i++) moveOne(i);
         }
+
         for (i32 i = 0; i < k; i++) setArrayElement(rt, o, start + i, items[i]);
         setArrayLength(rt, o, n - del + k);
         return Value(static_cast<Object*>(rt.makeArray(removed)));
     });
+
     rt.defineMethod(proto, "concat", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = self(rt, thisVal);
         std::vector<Value> out;
         const i32 n = arrayLength(rt, o);
+
         for (i32 i = 0; i < n; i++) out.push_back(arrayElement(rt, o, i));
         for (const Value& a : args) {
             if (Object* ao = a.object(); ao && isArray(ao)) {
@@ -172,14 +195,18 @@ void installArrayClass(Runtime& rt, Object* global) {
                 out.push_back(a);
             }
         }
+
         return Value(static_cast<Object*>(rt.makeArray(out)));
     });
+
     // [I] sort and sortOn: no movie sorts; a stable sort by the options and compare function
     auto sortImpl = [](Runtime& rt, Object* o, Value compare, i32 options, const std::string& field) -> Value {
         const i32 n = arrayLength(rt, o);
         std::vector<Value> items;
         for (i32 i = 0; i < n; i++) items.push_back(arrayElement(rt, o, i));
-        auto key = [&](const Value& v) { return field.empty() ? v : (v.object() ? v.object()->get(rt, field) : Value()); };
+        auto key = [&](const Value& v) {
+            return field.empty() ? v : (v.object() ? v.object()->get(rt, field) : Value());
+        };
         auto less = [&](const Value& a0, const Value& b0) {
             const Value a = key(a0), b = key(b0);
             bool r;
@@ -198,15 +225,19 @@ void installArrayClass(Runtime& rt, Object* global) {
             }
             return r;
         };
-        std::stable_sort(items.begin(), items.end(), [&](const Value& a, const Value& b) { return (options & kDescending) ? less(b, a) : less(a, b); });
+        std::stable_sort(items.begin(), items.end(), [&](const Value& a, const Value& b) {
+            return (options & kDescending) ? less(b, a) : less(a, b);
+        });
         for (i32 i = 0; i < n; i++) setArrayElement(rt, o, i, items[i]);
         return Value(o);
     };
+
     rt.defineMethod(proto, "sort", [sortImpl](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = self(rt, thisVal);
         if (arg(args, 0).isObject()) return sortImpl(rt, o, args[0], rt.toInt32(arg(args, 1)), "");
         return sortImpl(rt, o, Value(), args.empty() ? 0 : rt.toInt32(args[0]), "");
     });
+
     rt.defineMethod(proto, "sortOn", [sortImpl](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = self(rt, thisVal);
         if (args.empty()) return Value();

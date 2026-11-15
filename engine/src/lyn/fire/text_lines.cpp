@@ -44,10 +44,12 @@ i32 indentOf(const TextLine& line, const TextLine* previous) {
 // the box's coordinates counted from its left, the pen having started at the line's indent and left
 // margin, a tab moving it to the next stop; `relative` takes that start away. The start is not
 // the range's own: a range from the middle of a line begins at the line's start, as in the exe
-i32 measure(const std::vector<TextLine>& lines, size_t index, const TextBox& box, size_t from, size_t to, bool relative) {
+i32 measure(const std::vector<TextLine>& lines, size_t index, const TextBox& box, size_t from, size_t to,
+            bool relative) {
     const TextLine& line = lines[index];
     const TextLine* previous = index ? &lines[index - 1] : nullptr;
     size_t n = line.chars.size();
+
     if (n && isNewline(line.chars.back().code)) n--;
     const i32 indent = indentOf(line, previous), leftMargin = twips(line.paragraph->leftMargin);
     i32 start = box.left + std::max(0, indent + leftMargin);
@@ -62,16 +64,20 @@ i32 measure(const std::vector<TextLine>& lines, size_t index, const TextBox& box
             i++;
             continue;
         }
+
         size_t j = i;
         while (j < n && j < to && !isTab(line.chars[j], box) && sameFormat(line.chars[j], c)) j++;
         pen += runWidth(&line.chars[i], j - i);
         i = j;
     }
+
     return i32(relative ? pen - start : pen);
 }
 
 // The characters of a line after `index`, 0 past the end
-char32_t after(const TextLine& line, size_t index) { return index + 1 < line.chars.size() ? line.chars[index + 1].code : 0; }
+char32_t after(const TextLine& line, size_t index) {
+    return index + 1 < line.chars.size() ? line.chars[index + 1].code : 0;
+}
 
 // 0xB16040: breaks the line `index` of a field that wraps, at the last place before the box's
 // right edge that the breaker (text_break.h) allows: from an estimate of where that is it looks for
@@ -122,6 +128,7 @@ bool wrapLine(std::vector<TextLine>& lines, size_t index, const TextBox& box, i3
     auto relative = [&](i32 a, i32 b) { return i64(measure(lines, index, box, size_t(a), size_t(b), true)); };
     i64 width = measure(lines, index, box, 0, size_t(std::min(j + 1, n)), false);
     i32 lineEnd = 0;  // local_28: the last character on the line
+
     if (width > limit) {
         if (found) {
             // back through the breaks until the text up to one fits
@@ -138,11 +145,13 @@ bool wrapLine(std::vector<TextLine>& lines, size_t index, const TextBox& box, i3
                 j = k;
             }
         }
+
         // then character by character
         while (width > limit && j >= 1) {
             width -= relative(j, std::min(j + 1, n));
             j--;
         }
+
         lineEnd = j;
     } else {
         // forward through the breaks while the text up to one still fits
@@ -153,10 +162,12 @@ bool wrapLine(std::vector<TextLine>& lines, size_t index, const TextBox& box, i3
             auto remainderFits = [&]() {
                 return j < newline && relative(j + 1, std::min(newline + 1, n)) + width < limit;
             };
+
             if (limit <= width) {
                 lineEnd = (!forward && remainderFits()) ? newline : j;
                 break;
             }
+
             i32 k = j + 1;
             bool none = newline < k;
             if (!none)
@@ -172,6 +183,7 @@ bool wrapLine(std::vector<TextLine>& lines, size_t index, const TextBox& box, i3
                 lineEnd = remainderFits() ? newline : j;
                 break;
             }
+
             forward = true;
             width += relative(j + 1, std::min(k + 1, n));
             current = k;
@@ -190,9 +202,11 @@ bool wrapLine(std::vector<TextLine>& lines, size_t index, const TextBox& box, i3
             keep++;
             break;
         }
+
         if (!isBlank(c)) break;
         keep++;
     }
+
     keep++;
     if (keep < 0 || n <= keep) return false;
     TextLine rest;
@@ -200,6 +214,7 @@ bool wrapLine(std::vector<TextLine>& lines, size_t index, const TextBox& box, i3
     rest.chars.assign(lines[index].chars.begin() + keep, lines[index].chars.end());
     lines[index].chars.resize(size_t(keep));
     lines.insert(lines.begin() + index + 1, std::move(rest));
+
     return true;
 }
 
@@ -233,11 +248,13 @@ i32 runWidth(const TextChar* chars, size_t count) {
         if (i != count - 1) advance += c.spacingTw;
         total += advance & 0xffff;
     }
+
     return total;
 }
 
 void breakLines(std::vector<TextLine>& lines, const TextBox& box) {
     if (!box.wordWrap) return;
+
     // the estimate's average character width (0xB19EE0): the unbroken text's width over its
     // characters, taken from the first line the breaker is given [I: the exe's text is one record,
     // the paragraphs' widths summed here]
@@ -246,6 +263,7 @@ void breakLines(std::vector<TextLine>& lines, const TextBox& box) {
         totalWidth += measure(lines, i, box, 0, lines[i].chars.size(), true);
         totalChars += i64(lines[i].chars.size());
     }
+
     const i32 average = totalChars > 0 ? i32(totalWidth / totalChars) : 0;
     for (size_t i = 0; i < lines.size(); i++) wrapLine(lines, i, box, average);
 }
@@ -263,10 +281,13 @@ LineMetrics lineMetrics(const TextLine& line, const LineMetrics& empty) {
                 m.descent = std::max(m.descent, formatDescent(c.font, c.sizeTw));
                 leading = twips(c.format->leading);
             }
+
             previous = &c;
         }
+
         m.leading = leading;
     }
+
     if (m.leading == 0) m.leading = twips(line.paragraph->leading);
     return m;
 }
@@ -274,7 +295,8 @@ LineMetrics lineMetrics(const TextLine& line, const LineMetrics& empty) {
 PlacedLine placeLine(const TextLine& line, const TextLine* previous, const TextBox& box) {
     PlacedLine out;
     const TextFormat& paragraph = *line.paragraph;
-    const i32 indent = indentOf(line, previous), leftMargin = twips(paragraph.leftMargin), rightMargin = twips(paragraph.rightMargin);
+    const i32 indent = indentOf(line, previous), leftMargin = twips(paragraph.leftMargin),
+              rightMargin = twips(paragraph.rightMargin);
 
     // the characters to the line's end less its trailing blanks and newlines, one at least
     size_t count = line.chars.size();
@@ -305,6 +327,7 @@ PlacedLine placeLine(const TextLine& line, const TextLine* previous, const TextB
             pen += run.width;
             i = j;
         }
+
         total += run.width;
         out.runs.push_back(run);
     }
@@ -314,6 +337,7 @@ PlacedLine placeLine(const TextLine& line, const TextLine* previous, const TextB
     const i32 width = box.width();
     const i32 start = std::min(indent + leftMargin, width);
     i32 room = (width - start) - rightMargin;
+
     if (room < 0) room = 0;
     const i32 end = start + total;
     i32 offset = 0;
@@ -328,6 +352,7 @@ PlacedLine placeLine(const TextLine& line, const TextLine* previous, const TextB
         run.x = x;
         x += run.width;
     }
+
     out.end = x;
     return out;
 }

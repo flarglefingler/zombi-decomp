@@ -51,12 +51,14 @@ public:
     static Extended zero(bool negative = false);
     static Extended infinity(bool negative);
     static Extended nan();
+
     // FLD m64fp / FILD: exact
     static Extended fromDouble(f64 d);
     static Extended fromInt(i64 v);
 
     // FSTP m64fp: rounded to a double (nearest even), with overflow and denormals
     f64 toDouble() const;
+
     // FSTP m80fp: the ten bytes
     void toBytes(u8 out[10]) const;
     static Extended fromBytes(const u8 in[10]);

@@ -13,6 +13,7 @@ bool AppInventory::replaceSpentThrowable(i32 type, bool forced) {
             s.count = s.countMax = 0;
         }
     }
+
     // 0x101FA6B0: same type among the bag slots, use(...,0) even when forced.
     for (i32 i = 0; i < nbSlot_; i++) {
         const Slot& s = slots_[size_t(i)];
@@ -21,6 +22,7 @@ bool AppInventory::replaceSpentThrowable(i32 type, bool forced) {
             return true;
         }
     }
+
     selectFallbackWeapon(forced);
     return false;
 }

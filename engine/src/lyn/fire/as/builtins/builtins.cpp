@@ -7,9 +7,11 @@ namespace fire::as {
 
 void installBuiltins(Runtime& rt) {
     Runtime::Classes& c = rt.classes();
+
     // Object and Function first: every other object's prototypes
     c.objectProto = rt.heap().make<Object>();
     c.functionProto = rt.heap().make<Object>(Value(c.objectProto));
+
     // _global (0xAF9170's first object, 0xB06E50, made before Object is) has no prototype, as
     // Flash's: it traces "[type Object]" [I: Flash's; where FIRe's object takes Object.prototype
     // (the context's +0x508, 0xAE0A10) not traced]

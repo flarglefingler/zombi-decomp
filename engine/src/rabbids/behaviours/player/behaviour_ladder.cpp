@@ -14,6 +14,7 @@ namespace rabbids {
 namespace {
 
 constexpr u32 kSnapBox1 = 0x9BD6CFAB;
+
 // The ladder's actions (HumanFPSActionKit: 310 ClimbUp_Enter, 311 / 312 ClimbUp_Left / Right,
 // 313 / 314 ClimbDown_Left / Right, 315 / 316 ClimbUp_Left / Right_Exit, 317 / 318 ClimbUp_*_To_Down,
 // 319 / 320 ClimbDown_*_To_Up, 321 ClimbDown_Enter, 322 / 323 ClimbDown_*_Exit, 324 / 325
@@ -24,40 +25,73 @@ constexpr i32 kUpEnter = 310, kDownEnter = 321;
 // 0x100FC910 / 0x100FC924 down, 0x100FC938 / 0x100FC944 the watch-over)
 i32 nextUp(i32 a) {
     switch (a) {
-        case 310: return 311;
-        case 311: return 312;
-        case 312: return 311;
-        case 313: return 319;
-        case 314: return 320;
-        case 317: case 318: return 320;
-        case 319: case 320: return 312;
-        case 321: return 320;
-        default: return 311;  // 315, 316, 322 .. 326, the others
+        case 310:
+            return 311;
+        case 311:
+            return 312;
+        case 312:
+            return 311;
+        case 313:
+            return 319;
+        case 314:
+            return 320;
+        case 317:
+        case 318:
+            return 320;
+        case 319:
+        case 320:
+            return 312;
+        case 321:
+            return 320;
+        default:
+            return 311;  // 315, 316, 322 .. 326, the others
     }
 }
+
 i32 nextDown(i32 a) {
     switch (a) {
-        case 310: return 318;
-        case 311: return 317;
-        case 312: return 318;
-        case 313: return 314;
-        case 314: return 313;
-        case 319: case 320: return 317;
-        case 324: case 325: case 326: return 317;
-        default: return 313;  // 315 .. 318, 321 .. 323, the others
+        case 310:
+            return 318;
+        case 311:
+            return 317;
+        case 312:
+            return 318;
+        case 313:
+            return 314;
+        case 314:
+            return 313;
+        case 319:
+        case 320:
+            return 317;
+        case 324:
+        case 325:
+        case 326:
+            return 317;
+        default:
+            return 313;  // 315 .. 318, 321 .. 323, the others
     }
 }
+
 i32 watchOver(i32 a) {
     switch (a) {
-        case 310: case 311: case 319: case 320: case 326: return 324;
-        case 312: return 325;
-        default: return -1;
+        case 310:
+        case 311:
+        case 319:
+        case 320:
+        case 326:
+            return 324;
+        case 312:
+            return 325;
+        default:
+            return -1;
     }
 }
+
 bool isStep(i32 a) {
     // the finished actions the snap and the choice run after
     return (311 <= a && a <= 314) || (317 <= a && a <= 320) || (324 <= a && a <= 326);
 }
+
 bool nonNull(core::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
 core::Vec3 translation(const core::Mat4& m) { return {m.at(0, 3), m.at(1, 3), m.at(2, 3)}; }
 
@@ -108,6 +142,7 @@ i32 zd_BehaviourLadder::update(f32 dt, bool abort) {
     else if (state_ == 2)
         r = leave();
     if (abort) return kAborted;
+
     return r;
 }
 
@@ -129,8 +164,12 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
             const core::Vec3 tgt{pt.x + d.x * 0.5f, pt.y + d.y * 0.5f, (pt.z - callback_->pointHeight()) + d.z * 0.5f};
             const core::Vec3 o = a.object->zd_PosGet();
             const core::Vec3 e{o.x - tgt.x, o.y - tgt.y, o.z - tgt.z};
+
             if (e.x * e.x + e.y * e.y + e.z * e.z < 0.1f) {
-                const i32 enterAction = callback_ == &ladder_->down() ? kUpEnter : callback_ == &ladder_->up() ? kDownEnter : -1;
+                const i32 enterAction = callback_ == &ladder_->down() ? kUpEnter
+                                        : callback_ == &ladder_->up() ? kDownEnter
+                                                                      : -1;
+
                 enterFrames_ = 0;
                 p.playAction(enterAction, false, true, 0);  // 0x1025BF60(e, 0, 1)
                 a.followModeSet(2);                          // +0x1A4
@@ -139,11 +178,13 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
             }
         }
     }
+
     if (noReach) return kRunning;
     if (act == kUpEnter || act == kDownEnter) {
         enterAlign(act);
         return kRunning;
     }
+
     // The walk to the entry: d normalised, the entry 0.5 m out, facing −d; the look slerped from
     // the kept one toward −d by the weapon's lowering
     core::Vec3 d = callback_->direction();
@@ -151,15 +192,18 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
         const f32 n = 1.0f / std::sqrt((d.y * d.y + d.x * d.x) + d.z * d.z);
         d = {d.x * n, d.y * n, d.z * n};
     }
+
     const core::Vec3 pt = callback_->point();
     const core::Vec3 T{pt.x + d.x * 0.5f, pt.y + d.y * 0.5f, (pt.z - 1.0f) + d.z * 0.5f};
     const core::Vec3 Y{d.x * -1.0f, d.y * -1.0f, d.z * -1.0f};
     core::Vec3 X{1, 0, 0};  // DAT_1035C0D0
+
     if (1e-07f < std::fabs(std::fabs(Y.z) - 1.0f)) {
         const core::Vec3 c{Y.y, -Y.x, 0.0f};  // Y × (0, 0, 1)
         const f32 n = 1.0f / std::sqrt(c.x * c.x + c.y * c.y);
         X = {c.x * n, c.y * n, 0.0f};
     }
+
     const core::Vec3 Z{X.y * Y.z - X.z * Y.y, X.z * Y.x - X.x * Y.z, X.x * Y.y - X.y * Y.x};
     f32 t = 0.0f;
     if (!a.lowerPending()) t = a.lowering() ? p.actions().nodeRatio(-1) : 1.0f;  // 0x100E6DC0, 0x100E6D90
@@ -177,6 +221,7 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
     c.look.direction(look);
     a.commandSubmit(c);  // 0x1025B880
     if (1.0f < timer_) return kFailed;  // more than 1 s without starting
+
     return kRunning;
 }
 
@@ -195,14 +240,17 @@ void zd_BehaviourLadder::enterAlign(i32 act) {
     } else {
         f32 r = 2.0f * p.actions().nodeRatio(-1);  // ACT_NodeRatioGet ×2
         if (1.0f - r < 0.0f) r = 1.0f;
+
         // The position lerped (0x10042BF0), the rotation slerped through quaternions (0x102FEFB0)
         const core::Vec3 a0 = translation(snapStart_), a1 = translation(ml);
         const f32 tc = r < 0.0f ? 0.0f : r;
         const core::Vec3 pos{a0.x + (a1.x - a0.x) * tc, a0.y + (a1.y - a0.y) * tc, a0.z + (a1.z - a0.z) * tc};
         core::Mat4 mi = matrixSlerp(snapStart_, ml, r);
+
         mi.at(0, 3) = pos.x;
         mi.at(1, 3) = pos.y;
         mi.at(2, 3) = pos.z;
+
         // The object placed so that SnapBox1 lands on that frame: (Mp · S⁻¹) · M in the DLL's rows
         // (the inverse is the DLL's 0x1005F560, inverseRows)
         place(mi * inverseRows(s) * p.matrix());
@@ -213,6 +261,7 @@ void zd_BehaviourLadder::enterAlign(i32 act) {
             state_ = 1;
         }
     }
+
     enterFrames_++;
 }
 
@@ -222,6 +271,7 @@ i32 zd_BehaviourLadder::climb() {
     HumanPuppet& p = *a.puppet();
     core::Vec3 look = a.ladderLook();  // +0xC80
     const i32 act = p.actions().action();
+
     if (p.actions().zd_NotPlaying(act) && isStep(act)) {
         // Snapped to the nearest rung: SnapBox1's distance from the ladder's origin (3D) in rungs,
         // rounded half away from zero
@@ -231,6 +281,7 @@ i32 zd_BehaviourLadder::climb() {
         const f32 dx = ml.at(0, 3) - s.at(0, 3), dy = ml.at(1, 3) - s.at(1, 3), dz = ml.at(2, 3) - s.at(2, 3);
         const f32 dist = std::sqrt((dy * dy + dx * dx) + dz * dz);
         f32 x = (dist - ladder_->barOffset()) * (1.0f / ladder_->barDistance());
+
         x = 0.0f < x ? x + 0.5f : x - 0.5f;
         const i32 k = i32(x);  // cvttss2si
         const f32 h = f32(k) * ladder_->barDistance() + ladder_->barOffset();
@@ -255,6 +306,7 @@ i32 zd_BehaviourLadder::climb() {
                     state_ = 2;
                 }
             }
+
             p.playAction(n, false, true, 0);
         } else if (top <= k) {
             if (0.3f < look.y) {
@@ -265,16 +317,19 @@ i32 zd_BehaviourLadder::climb() {
             }
         }
     }
+
     // The free look's target: the body's sight turned by the offsets (yaw about the body's Z,
     // then pitch toward its Z), upward offsets dropped while peeking over
     if ((act == 324 || act == 325) && 0.0f < look.y) look.y = 0.0f;
     if (!nonNull(look)) return kRunning;
     const core::Mat4 m = p.matrix();
-    const core::Vec3 X{m.at(0, 0), m.at(1, 0), m.at(2, 0)}, Y{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, Z{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
+    const core::Vec3 X{m.at(0, 0), m.at(1, 0), m.at(2, 0)}, Y{m.at(0, 1), m.at(1, 1), m.at(2, 1)},
+        Z{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
     const f32 cx = std::cos(look.x), sx = std::sin(look.x), cy = std::cos(look.y), sy = std::sin(look.y);
     const core::Vec3 Y1{Y.x * cx - X.x * sx, Y.y * cx - X.y * sx, Y.z * cx - X.z * sx};
     const core::Vec3 Y2{Y1.x * cy + Z.x * sy, Y1.y * cy + Z.y * sy, Y1.z * cy + Z.z * sy};
     SteeringTarget cmd;  // 0x100909D0: its position stays (0, 0, 0)
+
     cmd.dir = Y;
     cmd.look = Y2;
     p.targetSet(cmd);  // vt+0x110
@@ -288,6 +343,7 @@ i32 zd_BehaviourLadder::leave() {
     const bool done = p.actions().zd_NotPlaying(act);  // 0x1025BE80
     const core::Mat4 m = p.matrix();
     SteeringTarget cmd;
+
     cmd.dir = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     cmd.look = cmd.dir;
     p.targetSet(cmd);
@@ -304,11 +360,13 @@ void zd_BehaviourLadder::exit(bool aborted) {
         p->viewModeSet(0, 0.2f);
         p->steeringControlSet(0, 2);
     }
+
     callback_->endUse(aborted);  // vt+0xCC
     if (restoreAtStop_ && p) {
         p->zdmOn(-1);
         p->unColRemove(ladder_->object);  // 0x102724B0
     }
+
     a.ladderSet(nullptr);  // 0x100E0760
     a.weaponFlagsClear(0x200);  // (as 0x100594F0, inline)
     a.landingReactionsSet(false);

@@ -14,7 +14,10 @@ struct Input {
     std::array<bool, 256> vk{};  // Windows virtual-key states
     u32 mouseButtons = 0;        // bit 0 left, 1 right, 2 middle (masks 8 and 16 are the wheel's below)
     f32 mouseX = 0, mouseY = 0;  // the mouse's move since the last frame, in counts (x right, y down)
-    f32 pointerX = 0, pointerY = 0;  // the pointer normalised to the 16:9 rectangle centred in the window (0x45EB30, io vt+0xB8; the host's app.mm)
+
+    // the pointer normalised to the 16:9 rectangle centred in the window (0x45EB30, io vt+0xB8; the host's app.mm)
+    f32 pointerX = 0, pointerY = 0;
+
     // The wheel's move this frame (DirectInput's lZ: 120 a notch, up positive), which the exe's mouse
     // "buttons" 8 (up) and 16 (down) read (0x45F0F0, 0x45EF90, 0x45F040; the poll 0x45EEE0 keeps it
     // at 0xD92834 and the change, the last poll's less this one, at 0xD92838)
@@ -38,9 +41,11 @@ const Input& previous();
 
 // The natives.
 i64 IO_KeyboardKeyPressed(i64 virtualKey);  // 0x6BDD80 -> 0xBB6F20
+
 // A mask of 8: the wheel moved up this frame; 16: down (0x45F0F0); the others the buttons.
 i64 IO_MouseButtonPressed(i64 buttonMask);  // 0x6BE0A0 -> 0x45F0F0
 void IO_MouseMove(core::Vec3* move);         // 0x6BE180 -> 0x45EA20
+
 // The edges: held this frame and not the last (just pressed), or the other way round (just
 // released). The exe asks its input device (the keyboard's 0xBB6xxx, the mouse's 0x45EF90 /
 // 0x45F040: DirectInput's per-button "pressed / released since the last poll", the device's vt+0x40

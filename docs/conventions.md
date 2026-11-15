@@ -37,7 +37,7 @@ How the code is organised and how work gets done, so the project stays readable 
   - lines of about 120 characters at most;
   - a name or comment for a magic number or a run of unnamed arguments (what `-1, -1, 0` mean).
 
-  Don't reformat code you aren't otherwise changing: the whole-codebase pass waits until after the milestone, so open branches don't conflict ([after-finishing/cleanup.md](after-finishing/cleanup.md)).
+  The formatting rules below (section 7) are enforced by `tools/format.sh`; the blank lines between a function's steps are yours to place, and `tools/cleanup_paragraph.py` has put the first ones in.
 
 ## 5. Check before merging
 
@@ -50,3 +50,16 @@ How the code is organised and how work gets done, so the project stays readable 
 - `docs/` is the spec. [engine.md](engine.md) covers the layout, tools and debug variables; `formats/` the file formats and algorithms; [player.md](player.md) the player; [known-bugs.md](known-bugs.md) the original bugs we reproduce; [deviations.md](deviations.md) every intended or temporary difference; `after-finishing/` our plans for after the faithful game is complete (plans, not specs of the original).
 - Keep the docs current in the same commit as the code.
 - Commit messages say what changed and why, with the verification numbers, and use the author attribution described in [AGENTS.md](../AGENTS.md).
+
+## 7. Formatting
+
+One style for the C++ and Objective-C++ under `engine/src`, written down in the `.clang-format` at the repository root and applied by clang-format (23, `brew install clang-format`). The shaders under `engine/shaders` are not formatted: clang-format does not know Metal.
+
+- **Run it on what you changed**: `tools/format.sh` formats the files that differ from `HEAD`; `tools/format.sh --all` the whole tree; `tools/format.sh FILE...` those files. `tools/format.sh --check` (and `--check --all`) lists what is not formatted and exits 1: `tools/regress.sh` runs the check on the changed files first and stops on a miss.
+- **What the style is**: the style the code already had, not a new one. 4 spaces, attached braces, `*` and `&` on the type, `case` labels indented, lines of about 120 columns (a longer line is wrapped, a string literal is never split), the one-line forms the code uses (`if (x) return;`, `for (...) stmt;`, `T f() const { return x_; }`) kept (a `case` label's statements go on their own lines), two spaces before a trailing comment, and a comment left alone: `ReflowComments` is off and a trailing comment is not moved, because a comment holds addresses and `[V]`/`[I]` markers that must stay on one line. `#include` lines are never sorted or regrouped. Up to two blank lines are kept: the writer's paragraphs are the writer's.
+- **A trailing comment that would push a line past 120 columns goes on the line above** (`tools/cleanup_paragraph.py --rules trailing`): clang-format would otherwise wrap the code around it.
+- **Generated files carry `// clang-format off`** and are left alone; the generator is their formatter (`tools/abi_table.py` writes the marker into `abi/ai_function_table.h`).
+- **Tables written as code** (a `{...}` list of rows) are formatted like any other braced list. A table whose layout carries meaning (columns that line up, a matrix by rows) is fenced with `// clang-format off` and `// clang-format on`, with a reason in the comment.
+- **A pure formatting commit goes into `.git-blame-ignore-revs`** (`git config blame.ignoreRevsFile .git-blame-ignore-revs`), so `git blame` keeps pointing at the change that wrote the line.
+- **Line citations** (a source file's name, a colon and a line number) in docs and comments move with the lines: `tools/cleanup_line_refs.py --apply`, run before committing a commit that adds or rewraps lines, rewrites them through the diff (a bare name that exists in several folders is left alone).
+- **Blank lines**: `tools/cleanup_paragraph.py` inserts them by seven switchable rules (see its header; the rules and the numbers are in [after-finishing/cleanup-plan.md](after-finishing/cleanup-plan.md), section 12). `tools/cleanup_density.py` measures the result.

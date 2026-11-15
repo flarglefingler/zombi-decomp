@@ -50,6 +50,7 @@ f32 AimingHelpManager::update(core::Vec2 point, i32 view, const PlayableActor& a
     // 0x102B4280
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     f32 bestScore = 0.0f;
+
     // The view's world matrix from its horizon, sight, banking and position (MTH_M44HorizonSet,
     // SightSet, BankingSet, TranslationSet on the identity at 0x1035C090): its rows X, Y, Z and T
     core::Vec3 horizon, sight, banking, position;
@@ -64,36 +65,44 @@ f32 AimingHelpManager::update(core::Vec2 point, i32 view, const PlayableActor& a
         frame.m[r * 4 + 1] = rows[r]->y;
         frame.m[r * 4 + 2] = rows[r]->z;
     }
+
     const bool aiming = actor.aiming();  // vt+0x1CC
     best_ = nullptr;
     snap_ = nullptr;
     f32 bestDistance = 3.4028235e+38f;
     f32 snapScore = 0.0f;
+
     // The list can't change while it's walked (a helper registers at its init, leaves at its destruction)
     for (AimingHelper* helper : helpers_) {
         if (!helper->record(point, frame, view, aiming)) continue;
+
         // A record with a score above 0 and a distance under the best's takes its place
         if (helper->distance() < bestDistance && 0.0f < helper->score()) {
             best_ = helper;
             bestDistance = helper->distance();
             bestScore = ai.MTH_FloatMax(helper->score(), bestScore);
         }
+
         if (snapScore < helper->snapScore()) {
             snap_ = helper;
             snapScore = helper->snapScore();
         }
     }
+
     AimingHelper* const firstBest = best_;
     AimingHelper* const firstSnap = snap_;
+
     // The best must pass the line of sight (else score 0, no best), then the snap target, unless it's the best
     if (firstBest && !firstBest->lineOfSight(view, actor)) {
         bestScore = 0.0f;
         best_ = nullptr;
     }
+
     if (firstBest != firstSnap) {
         if (snap_ && !snap_->lineOfSight(view, actor)) snap_ = nullptr;
         return bestScore;
     }
+
     snap_ = best_;
     return bestScore;
 }
@@ -109,6 +118,7 @@ f32 AimingHelpManager::strafeFactor(f32 shape, f32 speed, f32 distance) const {
     const f32 a = ai.MTH_FloatCurve(strafeShapeFactor_, shape);
     const f32 b = ai.MTH_FloatCurve(strafeSpeedFactor_, speed);
     const f32 c = ai.MTH_FloatCurve(strafeDistanceFactor_, distance);
+
     return c * b * a;
 }
 

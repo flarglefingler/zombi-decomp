@@ -31,6 +31,7 @@ AimingHelper::AimingHelper(const reflx::View& values) {
         bones_[i].factor = bone.f("m_ShapeSnapBoneFactor");
         bones_[i].position = bone.v("m_ShapeSnapBonePosition");
     }
+
     for (size_t i = 0; i < 2; i++)
         if (const auto v = values.keyElement("m_ShapeSnapBoneOffSet", i)) boneOffset_[i] = std::bit_cast<f32>(*v);
     snapShapeFactor_ = curveGet(t.key("m_SnapShapeFactorCurve"));
@@ -55,8 +56,7 @@ void AimingHelper::zd_Start() {
     // 0x102B3980
     puppet_ = instanceOf<Puppet>(object);  // 0x10140E70
     g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
-    if (g_LyNUserManagerInterface)
-        g_LyNUserManagerInterface->zd_UserAdd(this, LyNUserManagerInterface::kObjectPassEnd);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserAdd(this, LyNUserManagerInterface::kObjectPassEnd);
 }
 
 void AimingHelper::callbackBeforeDestroy(ai::Model* helper) {
@@ -83,6 +83,7 @@ void AimingHelper::zd_ObjectPassEnd() {
         sum.x = bone.position.x * factor + sum.x;
         sum.z = factor * bone.position.z + sum.z;
     }
+
     shapePosition_ = sum;
 }
 
@@ -96,10 +97,12 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
         const Actor* actor = owner ? static_cast<const Actor*>(owner->zd_ActorGet()) : nullptr;
         takesPart = owner == nullptr || (actor != nullptr && 0.0f < actor->health());
     }
+
     if (!takesPart || !object->zd_ControlAppliedGet() || !object->zd_ControlRenderGet()) return false;
     const core::Vec3 position = object->zd_PosGet();
     const f32* m = view.m;
     const core::Vec3 eye{m[12], m[13], m[14]};
+
     // In front of the view's sight
     if (!(0.0f < (position.y - eye.y) * m[5] + (position.x - eye.x) * m[4] + (position.z - eye.z) * m[6])) return false;
     core::Vec3 local;
@@ -114,15 +117,18 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
     const f32 dx = (p.x - eye.x) * (p.x - eye.x);
     const f32 distance = std::sqrt(((p.y - eye.y) * (p.y - eye.y) + dx) + (p.z - eye.z) * (p.z - eye.z));
     distance_ = distance;
+
     // The shape's size by the distance curves (the snap box's by its own), the aiming scale on the first only
     f32 sizeX = ai.MTH_FloatCurve(distanceScaleX_, distance) * shapeSize_.x;
     f32 sizeY = ai.MTH_FloatCurve(distanceScaleY_, distance) * shapeSize_.y;
     const f32 snapSizeX = ai.MTH_FloatCurve(snapDistanceScaleX_, distance) * shapeSize_.x;
     const f32 snapSizeY = ai.MTH_FloatCurve(snapDistanceScaleY_, distance) * shapeSize_.y;
+
     if (aiming) {
         sizeX = shapeAimingScale_.x * sizeX;
         sizeY = shapeAimingScale_.y * sizeY;
     }
+
     if (shape_ == 0) {
         // The ellipse: a point 0.7071 of the size along the view's right plus up, projected, gives the radius
         sizeX = sizeX * 0.70710677f;
@@ -131,8 +137,9 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
         ai.CAM_View3Dto2D(viewIndex, &corner, &corner);
         const f32 cx = (corner.x - centre.x) * (corner.x - centre.x);
         const f32 radius = std::sqrt((corner.y - centre.y) * (corner.y - centre.y) + cx);
-        const f32 offset = std::sqrt((point.y - centre.y) * (point.y - centre.y) +
-                                     (point.x - centre.x) * (point.x - centre.x));
+        const f32 offset =
+            std::sqrt((point.y - centre.y) * (point.y - centre.y) + (point.x - centre.x) * (point.x - centre.x));
+
         if (offset < radius && 0.0001f < radius) {
             ratio_ = offset / radius;
             score_ = ai.MTH_FloatCurve(shapeFactor_, ratio_);
@@ -148,11 +155,14 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
         const f32 halfY = std::fabs(corner.y - centre.y);
         f32 snapHalfX = halfX;
         f32 snapHalfY = halfY;
+
         if (0.0f < sizeX && sizeY != 0.0f) {
             snapHalfX = (snapSizeX / sizeX) * halfX;
             snapHalfY = (snapSizeY / sizeY) * halfY;
         }
+
         const f32 offsetX = std::fabs(point.x - centre.x);
+
         // 0x102B3960: the record's score, ratio and snap numbers cleared
         score_ = 0.0f;
         ratio_ = 0.0f;
@@ -165,14 +175,17 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
             score_ = ai.MTH_FloatCurve(distanceFactor_, distance_) * score_;
             inBox = true;
         }
+
         if (offsetX < snapHalfX && std::fabs(point.y - centre.y) < snapHalfY) {
             snapRatio_ = offsetX / snapHalfX;
             snapScore_ = ai.MTH_FloatCurve(snapShapeFactor_, snapRatio_);
             snapScore_ = ai.MTH_FloatCurve(snapDistanceFactor_, distance_) * snapScore_;
             return true;
         }
+
         return inBox;
     }
+
     return false;
 }
 

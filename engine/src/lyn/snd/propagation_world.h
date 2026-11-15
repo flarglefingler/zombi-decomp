@@ -9,9 +9,15 @@
 #include "navigation/implementation.h"
 #include "navigation/editor_implementation.h"
 
-namespace big { class Library; }
-namespace motion { class Modifier; }
-namespace nav { class Modifier; }
+namespace big {
+class Library;
+}
+namespace motion {
+class Modifier;
+}
+namespace nav {
+class Modifier;
+}
 
 // The same MOTION and Pilot world interfaces PlayerSession registers, for the sound-only
 // viewer and zd_sound. A playing viewer instead uses PlayerSession's live world: its doors
@@ -19,8 +25,7 @@ namespace nav { class Modifier; }
 namespace snd {
 class PropagationWorld {
 public:
-    PropagationWorld(const big::Library& library, const k3d::Scene& scene,
-                     const std::vector<u32>& worlds);
+    PropagationWorld(const big::Library& library, const k3d::Scene& scene, const std::vector<u32>& worlds);
     ~PropagationWorld();
     physics::Interface& physics() { return queries_; }
     navigation::Interface& navigation() { return navigation_; }

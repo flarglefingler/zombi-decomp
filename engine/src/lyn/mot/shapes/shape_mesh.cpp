@@ -15,6 +15,7 @@ Aabb ShapeMesh::aabb(const Transform& w) const {
                  (std::fabs(w.x.y) * h.x + std::fabs(w.y.y) * h.y) + std::fabs(w.z.y) * h.z,
                  (std::fabs(w.x.z) * h.x + std::fabs(w.y.z) * h.y) + std::fabs(w.z.z) * h.z};
     const Vec3 cw = w.apply(c);
+
     return {cw - e, cw + e};
 }
 

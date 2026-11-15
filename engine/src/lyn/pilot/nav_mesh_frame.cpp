@@ -17,12 +17,11 @@ core::Mat4 NavMesh::frame() const {
         std::copy(matrix_.begin(), matrix_.end(), local.m);
         result = result * local;  // 0x409E60
     }
+
     return result;
 }
 
-Vec4 NavMesh::toWorld(Vec4 point) const {
-    return isMoving() ? Vec4::from(frame().transformPoint(point.xyz())) : point;
-}
+Vec4 NavMesh::toWorld(Vec4 point) const { return isMoving() ? Vec4::from(frame().transformPoint(point.xyz())) : point; }
 
 Vec4 NavMesh::toLocal(Vec4 point) const {
     return isMoving() ? Vec4::from(frame().inverse().transformPoint(point.xyz())) : point;
@@ -45,12 +44,12 @@ std::pair<Vec4, Vec4> NavMesh::worldBounds() const {
     if (!isMoving()) return {min_, max_};
     Vec4 lo = toWorld(min_), hi = lo;
     for (u32 corner = 1; corner < 8; corner++) {
-        const Vec4 point = toWorld({corner & 1 ? max_.x : min_.x,
-                                   corner & 2 ? max_.y : min_.y,
-                                   corner & 4 ? max_.z : min_.z, 0});
+        const Vec4 point =
+            toWorld({corner & 1 ? max_.x : min_.x, corner & 2 ? max_.y : min_.y, corner & 4 ? max_.z : min_.z, 0});
         lo = {std::min(lo.x, point.x), std::min(lo.y, point.y), std::min(lo.z, point.z), 0};
         hi = {std::max(hi.x, point.x), std::max(hi.y, point.y), std::max(hi.z, point.z), 0};
     }
+
     return {lo, hi};
 }
 

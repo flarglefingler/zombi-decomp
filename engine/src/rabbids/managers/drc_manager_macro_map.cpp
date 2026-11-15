@@ -5,8 +5,7 @@
 
 namespace rabbids {
 
-namespace {
-}  // namespace
+namespace {}  // namespace
 
 APPMacroMap* DRCManager::macroMap() const {
     // 0x102AAE70
@@ -16,8 +15,7 @@ APPMacroMap* DRCManager::macroMap() const {
 void DRCManager::macroMapTravelOpen(zd_OBJ* manhole) {
     // 0x102AC9A0
     travelAsked_ = true;
-    if (entries_[kMacroMap].group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0)
-        current_ = kMacroMap;
+    if (entries_[kMacroMap].group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = kMacroMap;
     if (APPMacroMap* map = macroMap()) map->travelOpen(manhole);
 }
 
@@ -25,8 +23,7 @@ void DRCManager::macroMapQuickView(i32 level) {
     // 0x102AC930
     quickViewAsked_ = true;
     if (current_ == kCctvApplication) current_ = -1;
-    if (entries_[kMacroMap].group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0)
-        current_ = kMacroMap;
+    if (entries_[kMacroMap].group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = kMacroMap;
     if (APPMacroMap* map = macroMap()) map->quickViewSet(true, level);  // 0x102159B0
 }
 
@@ -41,7 +38,8 @@ void DRCManager::macroMapQuickViewClose() {
     // 0x102ACCA0
     quickViewAsked_ = false;
     if (current_ == kMacroMap) current_ = -1;
-    if (entries_[kCctvApplication].group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = kCctvApplication;
+    if (entries_[kCctvApplication].group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0)
+        current_ = kCctvApplication;
 }
 
 bool DRCManager::macroMapTravelling() const {

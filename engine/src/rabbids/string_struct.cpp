@@ -29,6 +29,7 @@ std::string StringStruct::textOf(zd_OBJ* o, i32 txtRank, i32 txdRank, i32 subRan
     if (!txt || !g_TeXTs_DialogSDK_Interface) return {};
     if (txdRank == -1) return "MISSING OASIS ID";
     const char* s = g_TeXTs_DialogSDK_Interface->zd_LineGet(txt, txtRank, txdRank, subRank);
+
     return s ? s : "";
 }
 
@@ -42,6 +43,7 @@ u32 StringStruct::user0() const {
     zd_MDF* txt = g_AIFunctionTable->OBJ_MDFGet(o, 8, 0);
     if (!txt || !g_TeXTs_DialogSDK_Interface) return 0;
     if (txdRank == -1) return 0xFFFFFFFFu;
+
     return g_TeXTs_DialogSDK_Interface->zd_EntryUser0Get(txt, txtRank, txdRank, subRank);
 }
 

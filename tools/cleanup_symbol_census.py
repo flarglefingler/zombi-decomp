@@ -129,6 +129,8 @@ def build_rows(dll=(), lyn=()):
                     nm = m.group(1)
                     cm_text = raw[i] if i < len(raw) else ""
                     mm = RE_REFL.search(cm_text.split("//", 1)[1]) if "//" in cm_text else None
+                    if mm is None and i > 0 and raw[i - 1].lstrip().startswith("//") and "+0x" in raw[i - 1]:  # the comment above (wave 1b moves long trailing ones there)
+                        mm = RE_REFL.search(raw[i - 1].split("//", 1)[1])
                     src, orig = ("reflected-comment", mm.group(0)) if mm else ("none", "")
                     add("member", nm, nm, rel, i + 1, src, orig)
                 for c in RE_CONST.findall(l):

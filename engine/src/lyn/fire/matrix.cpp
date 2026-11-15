@@ -33,9 +33,11 @@ i32 multiplyShifted(i32 x, i32 y, i32 bits) {
         const u32 sum = (u32(1) << (u32(bits - 17) & 31)) + ((xl * yl) >> 16) + yl * u32(xh) + xl * u32(yh);
         return i32(high + u32(i32(sum) >> (u32(bits - 16) & 31)));
     }
+
     const u32 low = ((u32(1) << (u32(bits - 1) & 31)) + xl * yl) >> (u32(bits) & 31);
     const u32 cross = (yl * u32(xh) + xl * u32(yh)) << (u32(16 - bits) & 31);
     const u32 high = u32(xh) * u32(yh) << (u32(32 - bits) & 31);
+
     return i32(low + cross + high);
 }
 
@@ -87,6 +89,7 @@ Matrix Matrix::concat(const Matrix& p1, const Matrix& p2) {
     r.c = sum(fixedMultiply(p1.c, p2.a), fixedMultiply(p1.d, p2.c), 0);
     r.tx = sum(fixedMultiply(p1.tx, p2.a), fixedMultiply(p1.ty, p2.c), p2.tx);
     r.ty = sum(fixedMultiply(p1.ty, p2.d), fixedMultiply(p1.tx, p2.b), p2.ty);
+
     // 0xB02EA0's short path (b and c of both zero) leaves the cross terms out: they are zero products
     return r;
 }
@@ -99,6 +102,7 @@ Matrix Matrix::scaled(i32 factor) const {
     r.c = c == 0 ? 0 : fixedMultiply(c, factor);
     r.tx = fixedMultiply(tx, factor);
     r.ty = fixedMultiply(ty, factor);
+
     return r;
 }
 
@@ -112,12 +116,15 @@ Matrix Matrix::inverse() const {
             r.tx = r.ty = 0;
             return r;
         }
+
         r.a = fixedDivide(kOne, a);
         r.d = fixedDivide(kOne, d);
         r.tx = tx == 0 ? 0 : i32(0u - u32(fixedMultiply(kOne, fixedDivide(tx, a))));
         r.ty = ty == 0 ? 0 : i32(0u - u32(fixedMultiply(kOne, fixedDivide(ty, d))));
+
         return r;
     }
+
     // the elements' magnitude brings the working scale: the leading zeros of their OR, in sixes then ones
     u32 bits = u32(absolute(d)) | u32(absolute(a)) | u32(absolute(c)) | u32(absolute(b));
     if (bits != 0) {
@@ -132,6 +139,7 @@ Matrix Matrix::inverse() const {
         } else {
             det = i32(u32(multiplyShifted(a, d, scale)) - u32(multiplyShifted(b, c, scale)));
         }
+
         if (det != 0) {
             const i32 shift = 0x10 - scale;
             r.a = divideOrZero(shifted(d, shift), det);
@@ -142,9 +150,11 @@ Matrix Matrix::inverse() const {
             r.applyVector(vx, vy, vx, vy);
             r.tx = i32(0u - u32(vx));
             r.ty = i32(0u - u32(vy));
+
             return r;
         }
     }
+
     return identity();
 }
 
@@ -177,6 +187,7 @@ Matrix computeStageMatrix(const StageRect& stage, const StageRect& display, u32 
         y0 = stage.yMin / 20;
         y1 = stage.yMax / 20;
     }
+
     x0 = multiplyWrap(x0, unit);
     x1 = multiplyWrap(x1, unit);
     y0 = multiplyWrap(y0, unit);
@@ -193,7 +204,8 @@ Matrix computeStageMatrix(const StageRect& stage, const StageRect& display, u32 
     if (stageHeight < 0x11) stageHeight = 0x10;
     i32 displayHeight = i32(u32(y1) - u32(y0));
     if (displayHeight < 0x11) displayHeight = 0x10;
-    i32 ratioY = (stageHeight == 0x7FFFFFFF || stageHeight == i32(0x80000000u)) ? 0 : divide64(displayHeight, stageHeight);
+    i32 ratioY =
+        (stageHeight == 0x7FFFFFFF || stageHeight == i32(0x80000000u)) ? 0 : divide64(displayHeight, stageHeight);
 
     i32 scaleX = ratioX, scaleY = ratioY;
     const u32 scaleMode = mode & 0xF;
@@ -216,6 +228,7 @@ Matrix computeStageMatrix(const StageRect& stage, const StageRect& display, u32 
             displayX = x1;
         }
     }
+
     i32 stageY = stage.yMin, displayY = y0;
     if ((mode & 0x40) == 0) {
         if (mode & 0x80) {
@@ -241,6 +254,7 @@ Matrix computeStageMatrix(const StageRect& stage, const StageRect& display, u32 
     Matrix m = Matrix::concat(scale, own);
     m.tx &= ~(unit - 1);
     m.ty &= ~(unit - 1);
+
     return m;
 }
 
@@ -248,12 +262,14 @@ Affine deviceMatrix(const Matrix& world) {
     const f32 element = 1.0f / f32(Matrix::kOne << kSubPixelShift);  // 16.16 sub-pixel units per twip
     const f32 unit = 1.0f / f32(1 << kSubPixelShift);
     Affine m;
+
     m.a = f32(world.a) * element;
     m.b = f32(world.b) * element;
     m.c = f32(world.c) * element;
     m.d = f32(world.d) * element;
     m.tx = f32(world.tx) * unit;
     m.ty = f32(world.ty) * unit;
+
     return m;
 }
 

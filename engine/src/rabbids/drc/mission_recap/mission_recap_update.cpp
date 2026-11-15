@@ -28,9 +28,12 @@ f32 clampScroll(f32 v) { return v < 0.0f ? 0.0f : 172.0f < v ? 172.0f : v; }
 void MissionRecap::zd_Update(f32 dt) {
     // 0x1020EF20
     if (!(flags_ & 2u)) {
-        if (ready()) flags_ |= 2u;  // vt+0x80 (its result into +0xD0's 2)
-        else flags_ &= ~2u;
+        if (ready())
+            flags_ |= 2u;  // vt+0x80 (its result into +0xD0's 2)
+        else
+            flags_ &= ~2u;
     }
+
     iconsUpdate();  // vt+0x64 (the base's, 0x101CF600)
     const bool hidden = !on_ && !(manager_ && manager_->askedIs(type_));  // 0x102ABF60
     zd_Hud* hud = zd_GameHud();
@@ -39,11 +42,13 @@ void MissionRecap::zd_Update(f32 dt) {
         scrollDrag_ = false;
         return;
     }
+
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (hud && hud->drcPart() && fire)
         if (const zd_HudElement* recap = hud->drcPart()->element(4))  // dps_missionRecap (the part's +0x18)
             fire->movieElementSetPosXY(kPlayer, recap->element(), 0.0f, (1.0f - 1.0f) * 480.0f);  // 0x102AAF80: 1
     PlayerManager* c = controller_;
+
     // An item's zone released: its mission selected
     for (u32 i = 0; i < zones_.size(); i++)
         if (c && c->zoneReleased(zones_[i]) && selection_ != i) {  // (+0x2A6 free, 0x10288D60, +0x2A3)
@@ -64,8 +69,10 @@ void MissionRecap::zd_Update(f32 dt) {
             selection_--;
             rebuilt_ = true;
         }
+
         lastStickY_ = stick.y;
     }
+
     if (rebuilt_) {
         // A new selection: the scrollbar's zone back at its top, the scroll 0, the description at 164
         scrollbar_->placeKnow();  // 0x101253C0
@@ -73,6 +80,7 @@ void MissionRecap::zd_Update(f32 dt) {
         const f32 y0 = (((scrollbar_->y() + 46.0f) - 45.5f) + 120.0f) / 720.0f;
         const f32 x1 = (scrollbar_->x() + 2.0f + 18.0f + 213.0f) / 1280.0f;
         const f32 y1 = (scrollbar_->y() + 46.0f + 45.5f + 120.0f) / 720.0f;
+
         if (c) c->zoneMove(scrollbarZone_, x0, y0, x1, y1);  // 0x10197DE0
         scroll_ = 0;
         scrollbar_->framePlaySet(1, false);  // (inline 0x10096440)
@@ -81,6 +89,7 @@ void MissionRecap::zd_Update(f32 dt) {
         description_->placeKnow();
         description_->positionSet(description_->x(), 164.0f);  // vt+4
     }
+
     description_->placeRead();  // 0x101258C0
     description_->placeKnow();
     contentHeight_ = (description_->height() + description_->y()) - description_->y();
@@ -95,6 +104,7 @@ void MissionRecap::zd_Update(f32 dt) {
             scrollDrag_ = false;
             scroll_ = f32(f64(u32(scrollFrame_ - 1)) * 1.7373737);
         }
+
         bool scrolled = false;
         if (!scrollDrag_) {
             // Action 0x107's vector (the right stick), up unless the options invert it (the
@@ -107,6 +117,7 @@ void MissionRecap::zd_Update(f32 dt) {
                 scrolled = true;
             }
         }
+
         if (!scrollDrag_ && !scrolled) {
             place = false;
         } else {
@@ -117,6 +128,7 @@ void MissionRecap::zd_Update(f32 dt) {
             const f32 v = clampScroll(dy * 720.0f + scroll_);
             const f32 f = v * 0.57558143f;
             f32 whole = f32(i32(f));
+
             if (whole != f && 0.0f <= f) whole = whole + 1.0f;
             const i32 frame = i32(std::lrint(whole)) + 1;  // (FISTP, rounded)
             if (frame == scrollFrame_) {
@@ -124,9 +136,11 @@ void MissionRecap::zd_Update(f32 dt) {
             } else {
                 scrollbar_->placeKnow();
                 const f32 zx0 = (((scrollbar_->x() + 2.0f) - 18.0f) + 213.0f) / 1280.0f;
-                const f32 zy0 = (f32(f64(u32(i32(std::lrint(whole)))) * 1.7373737) + ((scrollbar_->y() + 46.0f) - 45.5f) +
-                                 120.0f) / 720.0f;
+                const f32 zy0 =
+                    (f32(f64(u32(i32(std::lrint(whole)))) * 1.7373737) + ((scrollbar_->y() + 46.0f) - 45.5f) + 120.0f) /
+                    720.0f;
                 const f32 zx1 = (scrollbar_->x() + 2.0f + 18.0f + 213.0f) / 1280.0f;
+
                 if (c) c->zoneMove(scrollbarZone_, zx0, zy0, zx1, 91.0f / 720.0f + zy0);
                 scrollbar_->framePlaySet(frame, false);
                 scrollFrame_ = frame;
@@ -139,6 +153,7 @@ void MissionRecap::zd_Update(f32 dt) {
         scrollbar_->framePlaySet(1, false);
         description_->placeKnow();
     }
+
     if (place) description_->positionSet(description_->x(), y);  // vt+4
     listUpdate(dt);           // 0x1020E4B0
     scrollbar_->update(dt);   // vt+0x10

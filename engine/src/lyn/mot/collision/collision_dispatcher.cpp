@@ -33,9 +33,15 @@ Entry lookup(u32 a, u32 b) {
     constexpr u32 hull = Shape::Convex & 0x7FFF, mesh = Shape::TriMesh;
     if (a == mesh && b == sphere) return {collideMeshSphere, false};   // 0x91B920
     if (a == sphere && b == mesh) return {collideMeshSphere, true};    // vtable 0xCB3240 -> 0x904B00
-    if (a == sphere && b == sphere) return {collideSphereSphere, false};   // vtable 0xCB3128 vt+0xC 0x925E20 -> 0x925C90
-    if (a == capsule && b == capsule) return {collideCapsuleCapsule, false}; // vtable 0xCB31B8 vt+0xC 0x92E3A0 -> 0x92D100
-    if (a == sphere && b == capsule) return {collideSphereCapsule, false}; // vtable 0xCB3150 vt+0xC 0x926A40 -> 0x926680
+
+    // vtable 0xCB3128 vt+0xC 0x925E20 -> 0x925C90
+    if (a == sphere && b == sphere) return {collideSphereSphere, false};
+
+    // vtable 0xCB31B8 vt+0xC 0x92E3A0 -> 0x92D100
+    if (a == capsule && b == capsule) return {collideCapsuleCapsule, false};
+
+    // vtable 0xCB3150 vt+0xC 0x926A40 -> 0x926680
+    if (a == sphere && b == capsule) return {collideSphereCapsule, false};
     if (a == capsule && b == sphere) return {collideSphereCapsule, true};  // vtable 0xCB32A4 -> 0x904E20
     if (a == sphere && b == box) return {collideSphereBox, false};     // 0x926520 -> 0x9260B0
     if (a == box && b == sphere) return {collideSphereBox, true};      // vtable 0xCB3268 -> 0x904C90
@@ -55,6 +61,7 @@ Entry lookup(u32 a, u32 b) {
     if (a == hull && b == sphere) return {collideSphereHull, true};    // vtable 0xCB32F4 -> 0x904FB0
     if (a == capsule && b == hull) return {collideCapsuleHull, false}; // vtable 0xCB31C8 -> 0x92F1A0 -> 0x92E840
     if (a == hull && b == capsule) return {collideCapsuleHull, true};  // vtable 0xCB331C -> 0x903E80
+
     return {};
 }
 
@@ -66,6 +73,7 @@ u32 collideShapes(const CollisionPair& pair, Contact* out, u32 max) {
     if (!e.swapped) return e.routine(pair, out, max);
     const u32 n = e.routine(pair.swapped(), out, max);
     swapContacts(out, out + n);
+
     return n;
 }
 

@@ -21,7 +21,9 @@ struct TextChar {
     const TextFormat* format = nullptr;
     i32 sizeTw = 0;     // the format's size in twips
     i32 spacingTw = 0;  // its letter spacing in twips (the field's +0x368 is 0)
-    i32 advance = 0;    // the glyph's advance in twips without the spacing: DefineFont3's x the size >> 10, / 20 (0xB4F4A0)
+
+    // the glyph's advance in twips without the spacing: DefineFont3's x the size >> 10, / 20 (0xB4F4A0)
+    i32 advance = 0;
 };
 
 struct TextLine {
@@ -71,11 +73,13 @@ struct LineRun {
     i32 width = 0;  // twips
     i32 x = 0;      // from the box's left, with the alignment
 };
+
 struct PlacedLine {
     std::vector<LineRun> runs;
     i32 start = 0;  // where the text starts, from the box's left, with the alignment
     i32 end = 0;    // where it ends
 };
+
 PlacedLine placeLine(const TextLine& line, const TextLine* previous, const TextBox& box);
 
 }  // namespace fire

@@ -22,12 +22,14 @@ public:
     // vt+0x10 (0x1003D9D0): the machine started (0x100143D0, into state 6), then vt+0x5C
     void zd_Reset() override;
     zd_MTH_tt_Curve* playerDamageCurve() const { return damageByDistancePC_; }
+
     // vt+0x1C (0x10251910): vt+0x48 (nothing), vt+0x4C, vt+0x50 (nothing)
     void zd_Update(f32 dt) override { tick(dt); }
 
 protected:
     // vt+0x4C (0x1003D630): the machine's tick (0x10014800) once it has started
     virtual void tick(f32 dt);
+
     // vt+0x5C (0x1003D690): its zone (+0xF8, OBJ_MDFGet class 0x13) and the zone's size (+0x128,
     // ZDE_SizeGet)
     void zoneGet();
@@ -41,6 +43,7 @@ protected:
     virtual void state8Update(f32) {}       // vt+0x70
     virtual void state9Enter() {}           // vt+0x74
     virtual void state9Update(f32) {}       // vt+0x78
+
     // 0x1003D670: OBJ_DestroyRequest on its object
     void destroy();
 
@@ -48,6 +51,7 @@ protected:
     zd_MTH_tt_Curve* damageByDistance_ = nullptr;        // +0xE0 m_Zone_DamageByDistance
     zd_MTH_tt_Curve* damageByDistancePC_ = nullptr;      // +0xE8 m_Zone_DamageByDistancePC
     zd_MTH_tt_Curve* damageByDistanceTurret_ = nullptr;  // +0xF0 m_Zone_DamageByDistanceTurret
+
     // State
     zd_MDF* zone_ = nullptr;   // +0xF8
     zd_StateMachine machine_;  // +0xFC / +0x100

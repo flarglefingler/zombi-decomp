@@ -32,6 +32,7 @@ bool weaponValues(u32 key, zd_WeaponStats* out) {
         if (!m) return false;
         const char* c = g_ai_EngineInterface->zd_ModelClassNameGet(m);
         if (!c || std::string_view(c) != "rabbids::Weapon_Entity") continue;
+
         return g_ai_EngineInterface->zd_ModelValuesRead(
             m,
             [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
@@ -56,7 +57,9 @@ APPWorkbench::APPWorkbench(const reflx::View& values) : DRCApplication(values) {
     static const char* const kButtons[5] = {"dps_workbench_frame", "dps_workbench_remove_button_1",
                                             "dps_workbench_remove_button_2", "dps_workbench_remove_button_3",
                                             "dps_workbench_remove_button_4"};
-    for (size_t i = 0; i < buttons_.size(); i++) buttons_[i].element = std::make_unique<zd_HudElement>(kButtons[i], kPlayer);
+
+    for (size_t i = 0; i < buttons_.size(); i++)
+        buttons_[i].element = std::make_unique<zd_HudElement>(kButtons[i], kPlayer);
 }
 
 APPWorkbench::~APPWorkbench() = default;
@@ -91,15 +94,18 @@ bool APPWorkbench::ready() {
     if (!actor || !actor->inventory()) return false;               // (its +0xDB0)
     zd_Hud* hud = zd_GameHud();                                     // 0x100241F0
     if (!hud) return false;
+
     // (0x102DB5C0's first active player's actor, read into a local nothing uses)
     hudDrc_ = hud->drcPart();  // (+0xD8)
     if (!hudDrc_) return false;
+
     // The popup's five elements, made once (0x101252B0 and vt+0x14)
     auto made = [](std::unique_ptr<zd_HudElement>& e, const char* name) {
         if (e) return;
         e = std::make_unique<zd_HudElement>(name, kPlayer);
         e->elementCreate();
     };
+
     made(popupEl_, "dps_workbench_popup");
     made(popupContentEl_, "dps_workbench_popup_content");
     made(textEl_, "dps_workbench_text");
@@ -109,9 +115,11 @@ bool APPWorkbench::ready() {
     DRCManager* drc = DRCManager::instance();
     inventory_ = drc ? drc->inventory() : nullptr;  // 0x102AABF0(0xC)
     for (Button& b : buttons_) b.element->elementCreate();  // vt+0x14
+
     // (Its object's sound kits, 0x10039B30, and an untracked list, 0x10039B10: [I] nothing plays
     // them, not kept)
     current_ = 0;
+
     // Each listed weapon (m_weaponObjectList's object's Weapon_Entity, 0x100D9140): seen by the game
     // player (0x1019A210) or held (0x101F7B80), made anew (0x10053FF0) and listed (+0x118); every
     // one listed in +0x128 too. ([I] The DLL reads a missing Weapon_Entity's fields: none here, skipped)
@@ -122,15 +130,18 @@ bool APPWorkbench::ready() {
         if (player_->itemIsSeen(w.type) || (inventory_ && inventory_->holds(w.type))) weapons_.push_back(w);
         all_.push_back(w);
     }
+
     for (i32 i = 0; i < 13; i++) carouselIconSet(i);
     if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) {
         carouselEl_ = fire->zd_MovieElementCreate(kPlayer, "dps_carousel_weapon");  // vt+0x58
         fadeEl_ = fire->zd_MovieElementCreate(kPlayer, "dps_fade_screen");
     }
+
     carousel_ = 0;
     asked_ = 0;
     popupChoice_ = 0;
     popupStick_ = 0;
+
     return true;
 }
 
@@ -152,12 +163,15 @@ void APPWorkbench::buttonZone(Button& b, bool small) {
         if (in) in->zoneRemove(b.zone);  // 0x10196BE0
         b.zone = 0x80;
     }
+
     zd_HudElement& e = *b.element;
     e.placeRead();
     e.placeKnow();
     const f32 ox = (1280.0f - (small ? 854.0f : 684.0f)) * 0.5f, oy = (720.0f - (small ? 480.0f : 384.0f)) * 0.5f;
     const f32 bottom = e.height() + e.y(), right = e.width() + e.x();
-    if (in) b.zone = in->zoneAdd((e.x() + ox) / 1280.0f, (e.y() + oy) / 720.0f, (right + ox) / 1280.0f, (bottom + oy) / 720.0f);
+    if (in)
+        b.zone =
+            in->zoneAdd((e.x() + ox) / 1280.0f, (e.y() + oy) / 720.0f, (right + ox) / 1280.0f, (bottom + oy) / 720.0f);
 }
 
 void APPWorkbench::activeSet(bool on) {
@@ -168,6 +182,7 @@ void APPWorkbench::activeSet(bool on) {
     DRCManager* drc = manager_;
     PlayerManager* in = controller_;
     zd_HudElement* health = hudDrc_ ? hudDrc_->healthBar() : nullptr;  // (+0xF0's +0x14)
+
     if (!on) {
         kitZonesRemove();  // 0x1021E270
         for (Button& b : buttons_)
@@ -177,18 +192,22 @@ void APPWorkbench::activeSet(bool on) {
             }
         closeAsked_ = true;
         if (health) health->visibleSet(true);
+
         // FIRe's player 1, the manager's +0x630 (player 2's dps_call), shown (vt+0x74)
         if (fire && drc) fire->movieElementSetVisible(kPlayer, drc->callElement(), true);
         if (carouselZone_ != ~0u) {
             if (in) in->zoneRemove(carouselZone_);
             carouselZone_ = ~0u;
         }
+
         if (popupZone_ != 0x80) {
             if (in) in->zoneRemove(popupZone_);
             popupZone_ = 0x80;
         }
+
         return;
     }
+
     if (health) health->visibleSet(false);
     if (fire && drc) fire->movieElementSetVisible(kPlayer, drc->callElement(), false);
     kitsRefresh_ = closeAsked_ = false;  // (+0x179's word)
@@ -198,6 +217,7 @@ void APPWorkbench::activeSet(bool on) {
     carousel_ = 0;
     asked_ = 0;
     weapons_.clear();
+
     // Each listed weapon seen or held: made anew (0x10053FF0) and listed with its perks' states: 3
     // the game player's bit (and the weapon's on, 0x10054460(perk, 1)), else 1 it can have it
     // (0x100545C0; the weapon's off) or 2; perks 0, 1, 3, 2 in that order
@@ -209,15 +229,20 @@ void APPWorkbench::activeSet(bool on) {
         for (i32 perk : {0, 1, 3, 2}) {
             i32& s = *stateOf(w, perk);
             s = player_ && player_->perkIs(w.type, u32(perk)) ? 3 : w.weapon.canHave(u32(perk)) ? 1 : 2;
-            if (s == 3) w.weapon.perkSet(u32(perk), true);
-            else if (s == 1) w.weapon.perkSet(u32(perk), false);
+            if (s == 3)
+                w.weapon.perkSet(u32(perk), true);
+            else if (s == 1)
+                w.weapon.perkSet(u32(perk), false);
         }
+
         weapons_.push_back(w);
     }
+
     if (weapons_.empty()) {
         closeAsked_ = true;
         return;
     }
+
     buttonZone(buttons_[0], false);
     for (size_t i = 1; i < buttons_.size(); i++) buttonZone(buttons_[i], true);
     kitsMake();  // 0x1021F2F0
@@ -261,12 +286,14 @@ void APPWorkbench::zd_Update(f32 dt) {
         textEl_->visibleSet(true);
         yesEl_->visibleSet(true);
         noEl_->visibleSet(true);
+
         // The choice's button at frame 2, the other at 1
         yesEl_->framePlaySet(popupChoice_ == 0 ? 2 : 1, false);
         noEl_->framePlaySet(popupChoice_ == 0 ? 1 : 2, false);
     } else {
         popupEl_->visibleSet(false);
     }
+
     popupEl_->update(dt);
     popupContentEl_->update(dt);
     textEl_->update(dt);
@@ -283,36 +310,50 @@ void APPWorkbench::iconsUpdate() {
         const Kit& k = kits_[size_t(kitSelected_)];
         if (k.count != 0 && k.available) use = 6;
     }
+
     DRCApplication::iconSet(0, use);  // 0x101CF4D0
     DRCApplication::iconSet(3, 1);
     if (1 < weapons_.size()) {
         DRCApplication::iconSet(5, 0xB);
         DRCApplication::iconSet(6, 0xC);
     }
+
     iconsShow(true);  // 0x101CF510
 }
 
 i32 APPWorkbench::perkOfKit(i32 type) {
     // 0x1021E6E0
     switch (type) {
-        case 0x1C3: return 0;
-        case 0x1C4: return 1;
-        case 0x1C5: return 4;
-        case 0x1C6: return 5;
-        case 0x1C7: return 2;
-        case 0x1C8: return 3;
-        default: return -1;
+        case 0x1C3:
+            return 0;
+        case 0x1C4:
+            return 1;
+        case 0x1C5:
+            return 4;
+        case 0x1C6:
+            return 5;
+        case 0x1C7:
+            return 2;
+        case 0x1C8:
+            return 3;
+        default:
+            return -1;
     }
 }
 
 i32* APPWorkbench::stateOf(Weapon& w, i32 perk) {
     // 0x102201B0's offsets: 0 +8, 1 +0xC, 2 +0x14, 3 +0x10; any other none
     switch (perk) {
-        case 0: return &w.states[0];
-        case 1: return &w.states[1];
-        case 2: return &w.states[3];
-        case 3: return &w.states[2];
-        default: return nullptr;
+        case 0:
+            return &w.states[0];
+        case 1:
+            return &w.states[1];
+        case 2:
+            return &w.states[3];
+        case 3:
+            return &w.states[2];
+        default:
+            return nullptr;
     }
 }
 
@@ -327,6 +368,7 @@ Weapon_Entity* APPWorkbench::weaponInHandOfCurrent() const {
     PlayableActor* actor = player_ ? player_->actor : nullptr;
     Weapon_Entity* w = actor ? actor->weaponInHand() : nullptr;
     if (!w || size_t(current_) >= weapons_.size()) return nullptr;
+
     return w->weaponType() == weapons_[size_t(current_)].type ? w : nullptr;
 }
 

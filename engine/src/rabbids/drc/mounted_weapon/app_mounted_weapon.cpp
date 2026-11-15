@@ -66,6 +66,7 @@ bool AppMountedWeapon::ready() {
     lastPosition_ = {};
     shakeFirst_ = shakeSecond_ = false;
     reloadPrompt_ = reloading_ = false;
+
     return true;
 }
 
@@ -82,6 +83,7 @@ void AppMountedWeapon::activeSet(bool on) {
         if (Universe* universe = Universe::instance()) universe->gameFlow().post(0xA7);
         doneClear();
     }
+
     if (zd_Hud* hud = zd_GameHud()) hud->activeTextSet(on, prompt.text(), 4);
     const auto& ai = *g_AIFunctionTable;
     if (zd_MDF* render = ai.WOR_MDFGetByID(0x28, 0xE0)) ai.MDF_ControlApplySet(render, on);
@@ -112,6 +114,7 @@ void AppMountedWeapon::openingPhase(f32 dt) {
     exit_ = false;
     idleTime_ = horizontalTime_ = accelerationTime_ = 0;
     firing_ = reload_ = false;
+
     idle_ = true;
     shotDelay_ = 0;
     cartridge_ = nullptr;
@@ -145,6 +148,7 @@ void AppMountedWeapon::closingPhase(f32) {
     if (zd_Hud* hud = zd_GameHud()) {
         if (zd_Crosshair* crosshair = hud->crosshair()) crosshair->visibleSet(false);
     }
+
     if (manager_) manager_->fadeRestore();
     if (PlayerManager* pm = PlayerManager::instance()) pm->hudFlagsSet(pm->hudFlags() | 6);
     if (player_) player_->cameraSet(1, nullptr);
@@ -158,8 +162,7 @@ void AppMountedWeapon::closingPhase(f32) {
 void AppMountedWeapon::shownPhase(f32 dt) {
     // 0x1020B4B0: no phase work while paused or after an exit request.
     Universe* universe = Universe::instance();
-    if ((universe && (universe->gameFlow().flags() & zd_GameFlow::kFlagPaused)) || exit_)
-        return;
+    if ((universe && (universe->gameFlow().flags() & zd_GameFlow::kFlagPaused)) || exit_) return;
     if (!weapon_ || !player_ || !controller_) return;
     if (!puppetHidden_ && !reloading_) puppetVisibility(false);
     if (idle_ || firing_) lookUpdate(dt);

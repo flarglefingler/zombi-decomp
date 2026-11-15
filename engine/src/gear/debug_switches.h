@@ -35,10 +35,13 @@ bool debugFeature(DebugFeature feature);
 // (docs/debug_features.md, 2 and 3).
 const std::vector<std::string>& debugCheatWords();
 const std::vector<std::string>& debugDisplayWords();
+
 // The word is there, or `all` is (every flag of the DLL's)
 bool debugWordHas(const std::vector<std::string>& words, const char* word);
+
 // The word is there by name: `all` doesn't count (the mission tree's)
 bool debugWordNamed(const std::vector<std::string>& words, const char* word);
+
 // A "name=value" word's value (-1 when none)
 i32 debugWordValue(const std::vector<std::string>& words, const char* name);
 

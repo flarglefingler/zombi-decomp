@@ -26,18 +26,21 @@ void animationPose(const anim::TrackList& list, const skl::Skeleton& skeleton, f
                    std::vector<core::Mat4>& locals, std::vector<core::Mat4>& owners) {
     if (!list.hasAnimation() || !skeleton.edge()) return;
     const f32 duration = list.duration();
+
     // 0x841F30 (its loops for the cue's list and for the blend's previous one): the time
     // less the list's duration while it passes it by more than 0.0001, then kept within
     // [0, duration]. A cue as long as its list ends on the list's last frame, not its first.
     if (duration > 1e-7f) {
         while (duration + 0.0001f < time) time -= duration;
     }
+
     time = std::clamp(time, 0.0f, duration);
     const edge::Leaf leaf{&list.animation(), list.animation().headerSize(), 0, time};
     std::vector<edge::Matrix> l, o;
     edge::evaluate({}, std::span<const edge::Leaf>(&leaf, 1), *skeleton.edge(), skeleton.parents(), l, o);
     if (l.size() != skeleton.bones().size() || o.size() != l.size()) return;
-    locals.resize(l.size()); owners.resize(o.size());
+    locals.resize(l.size());
+    owners.resize(o.size());
     for (size_t j = 0; j < l.size(); ++j)
         for (int i = 0; i < 16; ++i) {
             locals[j].m[i] = l[j][size_t(i)];
@@ -55,8 +58,8 @@ void animationBlend(std::vector<core::Mat4>& locals, std::vector<core::Mat4>& ow
         const core::Mat4 rotation =
             mth::quatMatrix(mth::slerp(mth::matrixQuat(previous[j]), mth::matrixQuat(locals[j]), alpha));
         core::Mat4 blended = rotation;
-        for (int i = 0; i < 3; ++i)
-            blended.at(i,3) = previous[j].at(i,3) * (1-alpha) + locals[j].at(i,3) * alpha;
+
+        for (int i = 0; i < 3; ++i) blended.at(i, 3) = previous[j].at(i, 3) * (1 - alpha) + locals[j].at(i, 3) * alpha;
         locals[j] = blended;
         const i32 father = skeleton.parents()[j];
         owners[j] = father < 0 ? blended : mth::mul(blended, owners[size_t(father)]);
@@ -75,22 +78,25 @@ void animationBlend(std::vector<core::Mat4>& locals, std::vector<core::Mat4>& ow
 // the object's matrix = that move x the object's matrix (0x4B0EE0 twice, 0xB652B0 reading the object's
 // block, 0xB647E0 and 0x62F880(1, 1) setting it).
 void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::GameObject& target,
-                                     const anim::TrackList& list, const edge::Skeleton& skeleton,
-                                     f32 baseTime, f32 poseTime, const core::Mat4& now) {
+                                     const anim::TrackList& list, const edge::Skeleton& skeleton, f32 baseTime,
+                                     f32 poseTime, const core::Mat4& now) {
     const bool first = !(event.transport().state(track).flags & 4);
     const f32 duration = list.duration();
     core::Mat4 held;
+
     if (first || !haveMagicBox_) {
         playerTime_ = baseTime;
         held = act::magicBoxSample(list.animation(), skeleton, playerTime_);
     } else {
         held = magicBox_;
     }
+
     core::Mat4 base = mth::rigidInverse(held);  // 0x478360
     if (poseTime - playerTime_ < 0.0f) {
         playerTime_ = 0.0f;
         base = mth::rigidInverse(act::magicBoxSample(list.animation(), skeleton, 0.0f));
     }
+
     // the player's advance (0x6E3940): its time plus the step, kept at the list's end
     playerTime_ = playerTime_ + (poseTime - playerTime_);
     if (duration < playerTime_) playerTime_ = duration;
@@ -125,6 +131,7 @@ void AnimationTrack::stop(EventModifier& event) {
 
 void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
     (void)fraction;
+
     // The type-17 vt+0x38 is 0x841F30. Its zero-blend route takes the
     // serialized TRL, converts startFrame through the TRL frame
     // delay and the cue frequency, and calls 0x6E92F0 to evaluate that
@@ -145,6 +152,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     const size_t p = key.payload;
     const u16 blendFrames = core::readU16(data.data() + p + 3);
     const u32 resource = file.trackList.keyAt(p + 5, core::readU32(data.data() + p + 5));
+
     if (!resource) return;
     if (key_ != resource) {
         stopSounds(event);
@@ -154,6 +162,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         list_ = std::make_shared<const anim::TrackList>(anim::TrackList::load(res::Resource(std::move(*bytes))));
         key_ = resource;
     }
+
     const anim::TrackList& list = *list_;
     if (!list.hasAnimation()) return;
     const f32 frequency = core::readF32(data.data() + p + 13);
@@ -161,33 +170,42 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     const f32 start = f32(core::readU16(data.data() + p + 11)) * list.frameDelay();
     const f32 cueTime = event.transport().state(track).cueTime;
     const f32 time = (start / frequency + cueTime) * frequency;
+
     if (time < time_) {
         // 0x841F30 sends the player back to zero before advancing a
         // negative elapsed time. Its in-flight signal records end here.
         stopSounds(event);
         time_ = 0;
     }
+
     const auto& skel = skeleton->skeleton();
+
     // 0x841F30: the time within the list, less its duration while it passes it by more than 0.0001
     // (the cue's base time, its start frame's, then going to 0), then kept within [0, duration]
     f32 poseTime = time;
     f32 baseTime = start;
     const f32 duration = list.duration();
+
     if (duration > 1e-7f)
-        while (duration + 0.0001f < poseTime) { poseTime -= duration; baseTime = 0.0f; }
+        while (duration + 0.0001f < poseTime) {
+            poseTime -= duration;
+            baseTime = 0.0f;
+        }
     poseTime = std::clamp(poseTime, 0.0f, duration);
     std::vector<core::Mat4> l, o;
     animationPose(list, skel, poseTime, l, o);
     if (l.empty()) return;
+
     // The cue's spec flag 4 (its payload's first u16, the cue record's +8): the magic box moves the object
     const bool rootMotion = (core::readU16(data.data() + p) & 4) != 0;
     const core::Mat4 magicBoxNow = l[0];  // before the blend: the exe puts the new list's back in local 0
     const f32 blendDuration = f32(blendFrames) * file.timeline.frameDelay;
+
     if (blendDuration > 0 && cueTime < blendDuration && cue > 0) {
         // 0x841F30 reads the prior cue's resource, start frame, duration
         // and frequency. Its advancing old pose continues across the
         // transition until 0x841C70's per-bone blend reaches one.
-        const EventCueRef& previous = ref.cues[cue-1];
+        const EventCueRef& previous = ref.cues[cue - 1];
         if (!(previous.flags & 2) && previous.payloadSize == 17) {
             const size_t q = previous.payload;
             const u32 oldKey = file.trackList.keyAt(q + 5, core::readU32(data.data() + q + 5));
@@ -199,22 +217,26 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                         anim::TrackList::load(res::Resource(std::move(*bytes))));
                     previousKey_ = oldKey;
                 }
+
                 const anim::TrackList& old = *previousList_;
                 const f32 oldFreq = core::readF32(data.data() + q + 13);
                 if (oldFreq > 0) {
                     const f32 oldStart = f32(core::readU16(data.data() + q + 11)) * old.frameDelay();
                     const f32 oldElapsed = f32(core::readU16(data.data() + q + 9)) * file.timeline.frameDelay;
                     std::vector<core::Mat4> oldLocals, oldOwners;
-                    animationPose(old, skel, (oldStart / oldFreq + oldElapsed + cueTime) * oldFreq,
-                                  oldLocals, oldOwners);
+
+                    animationPose(old, skel, (oldStart / oldFreq + oldElapsed + cueTime) * oldFreq, oldLocals,
+                                  oldOwners);
                     animationBlend(l, o, oldLocals, skel, cueTime / blendDuration);
                 }
             }
         }
     }
+
     skeleton->poseSet(l, o);
     skeleton->zd_PosedSet();
     if (rootMotion) rootMotionApply(event, track, *target, list, *skel.edge(), baseTime, poseTime, magicBoxNow);
+
     // 0x841F30 calls 0x6E92F0, which visits the TRL signal lists through
     // 0x6E3840/0x776E50. For each crossed type-1 sound, 0x835A10 invokes
     // 0x84BDA0: kIn plays the target's class-22 kit bank/item with
@@ -226,6 +248,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         const f32 oldTime = time_;
         const f32 period = list.duration();
         auto* kit = dynamic_cast<snd::KitModifier*>(target->modifier(snd::kComponentSoundKit, 0));
+
         for (const anim::SignalList& group : list.signalLists())
             for (const anim::Signal& signal : group.signals) {
                 if (signal.type != 1) continue;
@@ -244,25 +267,28 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                             params.position = target->zd_PosGet();
                             params.owner = snd::modifierOwner(kit);
                             for (int col = 0; col < 3; ++col)
-                                params.axes[col] = {target->matrix.at(0,col), target->matrix.at(1,col),
-                                                    target->matrix.at(2,col)};
-                            instance = sound->playKitItem(kit->kit(), signal.soundId, params,
-                                                          signal.soundBank);
+                                params.axes[col] = {target->matrix.at(0, col), target->matrix.at(1, col),
+                                                    target->matrix.at(2, col)};
+                            instance = sound->playKitItem(kit->kit(), signal.soundId, params, signal.soundBank);
                             if (core::debugTraces().eve)
-                                LOG_INFO("EVE %08X animation sound track %zu item %u bank %u -> %u",
-                                         event.fileKey(), track, signal.soundId, signal.soundBank, instance);
+                                LOG_INFO("EVE %08X animation sound track %zu item %u bank %u -> %u", event.fileKey(),
+                                         track, signal.soundId, signal.soundBank, instance);
                         }
+
                         it = sounds_.emplace(&signal, instance).first;
                     }
+
                     if (end <= time) {
                         if (signal.flags & 2) sound->stop(it->second);
                         sounds_.erase(it);
-                    } else if (it->second) sound->setPosition(it->second, target->zd_PosGet());
+                    } else if (it->second)
+                        sound->setPosition(it->second, target->zd_PosGet());
                 }
             }
         for (const auto& [signal, instance] : sounds_)
             if (instance) sound->setPosition(instance, target->zd_PosGet());
     }
+
     time_ = time;
 }
 

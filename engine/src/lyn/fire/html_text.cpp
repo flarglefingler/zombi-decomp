@@ -11,6 +11,7 @@ std::u32string decodeUtf8(const std::string& s) {
         const u8 c = u8(s[i]);
         u32 cp = c;
         size_t n = 1;
+
         if (c >= 0xF0 && i + 3 < s.size()) {
             cp = (c & 0x07) << 18 | (u8(s[i + 1]) & 0x3F) << 12 | (u8(s[i + 2]) & 0x3F) << 6 | (u8(s[i + 3]) & 0x3F);
             n = 4;
@@ -21,9 +22,11 @@ std::u32string decodeUtf8(const std::string& s) {
             cp = (c & 0x1F) << 6 | (u8(s[i + 1]) & 0x3F);
             n = 2;
         }
+
         out += char32_t(cp);
         i += n;
     }
+
     return out;
 }
 
@@ -54,6 +57,7 @@ Tag parseTag(const std::string& body) {
         t.closing = true;
         i++;
     }
+
     const size_t nameStart = i;
     while (i < body.size() && !std::isspace(u8(body[i])) && body[i] != '/') i++;
     t.name = lower(body.substr(nameStart, i - nameStart));
@@ -79,8 +83,10 @@ Tag parseTag(const std::string& body) {
                 value = body.substr(vStart, i - vStart);
             }
         }
+
         if (!key.empty()) t.attributes.push_back({std::move(key), std::move(value)});
     }
+
     return t;
 }
 
@@ -96,6 +102,7 @@ char32_t entity(const std::string& name) {
         if (name[1] == 'x' || name[1] == 'X') return char32_t(std::strtoul(name.c_str() + 2, nullptr, 16));
         return char32_t(std::strtoul(name.c_str() + 1, nullptr, 10));
     }
+
     return 0;
 }
 
@@ -119,14 +126,17 @@ public:
         } else {
             paragraphs_.push_back({{}, f});
         }
+
         fresh_ = true;
         ended_ = false;
     }
+
     void breakLine(const TextFormat& f) {
         paragraphs_.push_back({{}, f});
         fresh_ = false;  // a <br> line exists even when it stays empty
         ended_ = false;
     }
+
     void endParagraph() { ended_ = true; }
     void text(const std::u32string& s, const TextFormat& f) {
         if (s.empty()) return;
@@ -138,13 +148,14 @@ public:
             p.runs.push_back({s, f});
         fresh_ = false;
     }
+
     std::vector<TextParagraph> take() { return std::move(paragraphs_); }
 
 private:
     static bool sameFormat(const TextFormat& a, const TextFormat& b) {
         return a.font == b.font && a.size == b.size && a.color.r == b.color.r && a.color.g == b.color.g &&
-               a.color.b == b.color.b && a.color.a == b.color.a && a.letterSpacing == b.letterSpacing && a.kerning == b.kerning &&
-               a.bold == b.bold && a.italic == b.italic && a.underline == b.underline;
+               a.color.b == b.color.b && a.color.a == b.color.a && a.letterSpacing == b.letterSpacing &&
+               a.kerning == b.kerning && a.bold == b.bold && a.italic == b.italic && a.underline == b.underline;
     }
 
     std::vector<TextParagraph> paragraphs_;
@@ -160,10 +171,12 @@ std::vector<TextParagraph> parseHtmlText(const std::string& html, const TextForm
     std::vector<TextFormat> stack{defaultFormat};
     std::vector<std::string> open;  // the tags whose formats are on the stack
     std::u32string pending;
+
     auto flush = [&]() {
         b.text(pending, stack.back());
         pending.clear();
     };
+
     const std::u32string text = decodeUtf8(html);
     for (size_t i = 0; i < text.size();) {
         const char32_t c = text[i];
@@ -184,19 +197,24 @@ std::vector<TextParagraph> parseHtmlText(const std::string& html, const TextForm
                         break;
                     }
                 }
+
                 if (t.name == "p") b.endParagraph();
                 continue;
             }
+
             if (t.name == "br" || t.name == "sbr") {
                 b.breakLine(stack.back());
                 continue;
             }
+
             TextFormat f = stack.back();
+
             // 0xB1B770: element style, then a span class via 0xB1B230 (a dot-prefixed selector).
             if (style) {
                 style(t.name, f);
                 if (const std::string* name = t.attribute("class")) style("." + *name, f);
             }
+
             if (t.name == "font") {
                 if (auto v = t.attribute("face")) f.font = *v;
                 if (auto v = t.attribute("size")) {
@@ -205,6 +223,7 @@ std::vector<TextParagraph> parseHtmlText(const std::string& html, const TextForm
                     else
                         f.size = std::strtof(v->c_str(), nullptr);
                 }
+
                 if (auto v = t.attribute("color")) f.color = parseColor(*v, f.color);
                 if (auto v = t.attribute("letterspacing")) f.letterSpacing = std::strtof(v->c_str(), nullptr);
                 if (auto v = t.attribute("kerning")) f.kerning = std::atoi(v->c_str()) != 0;
@@ -224,12 +243,15 @@ std::vector<TextParagraph> parseHtmlText(const std::string& html, const TextForm
                     const std::string a = lower(*v);
                     f.align = a == "right" ? 1 : a == "center" ? 2 : a == "justify" ? 3 : 0;
                 }
+
                 b.startParagraph(f);
             }
+
             open.push_back(t.name);
             stack.push_back(f);
             continue;
         }
+
         if (c == U'&') {
             const size_t end = text.find(U';', i);
             if (end != std::u32string::npos && end - i <= 10) {
@@ -242,15 +264,18 @@ std::vector<TextParagraph> parseHtmlText(const std::string& html, const TextForm
                 }
             }
         }
+
         if (c == U'\r' || c == U'\n') {
             flush();
             b.breakLine(stack.back());
             i += (c == U'\r' && i + 1 < text.size() && text[i + 1] == U'\n') ? 2 : 1;
             continue;
         }
+
         pending += c;
         i++;
     }
+
     flush();
     return b.take();
 }
@@ -259,16 +284,20 @@ std::vector<TextParagraph> plainText(const std::string& text, const TextFormat& 
     std::vector<TextParagraph> out(1, TextParagraph{{}, defaultFormat});
     std::u32string cur;
     const std::u32string t = decodeUtf8(text);
+
     for (size_t i = 0; i < t.size(); i++) {
         if (t[i] == U'\r' || t[i] == U'\n') {
             if (!cur.empty()) out.back().runs.push_back({cur, defaultFormat});
             cur.clear();
             out.push_back(TextParagraph{{}, defaultFormat});
             if (t[i] == U'\r' && i + 1 < t.size() && t[i + 1] == U'\n') i++;
+
             continue;
         }
+
         cur += t[i];
     }
+
     if (!cur.empty()) out.back().runs.push_back({cur, defaultFormat});
     return out;
 }

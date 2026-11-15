@@ -66,8 +66,9 @@ int scanMixTags(const big::Library& lib, snd::System& system) {
             std::printf("%s unreadable\n", name.c_str());
             continue;
         }
-        std::printf("%s complete=%d version=%#x priority=%u time=%.6g", name.c_str(), mix->complete ? 1 : 0, mix->version,
-                    mix->priority, mix->time);
+
+        std::printf("%s complete=%d version=%#x priority=%u time=%.6g", name.c_str(), mix->complete ? 1 : 0,
+                    mix->version, mix->priority, mix->time);
         std::printf(" excluded=[");
         for (size_t i = 0; i < mix->excludedKeys.size(); i++) std::printf("%s%08X", i ? "," : "", mix->excludedKeys[i]);
         std::printf("] files=[");
@@ -76,10 +77,12 @@ int scanMixTags(const big::Library& lib, snd::System& system) {
         std::printf("] overriding=%u ducking=%u", mix->overriding, mix->autoDucking);
         const auto& pv = mix->paramVolume;
         if (pv.present)
-            std::printf(" paramVolume=%u,%u,%u,%.6g,%.6g,%.6g,%08X", pv.mode, pv.mute, pv.source, pv.smooth, pv.target, pv.rate,
-                        pv.curveKey);
-        std::printf(" groups=%zu\n", std::count_if(mix->groups.begin(), mix->groups.end(), [](const auto& g) { return g.defined; }));
+            std::printf(" paramVolume=%u,%u,%u,%.6g,%.6g,%.6g,%08X", pv.mode, pv.mute, pv.source, pv.smooth, pv.target,
+                        pv.rate, pv.curveKey);
+        std::printf(" groups=%zu\n",
+                    std::count_if(mix->groups.begin(), mix->groups.end(), [](const auto& g) { return g.defined; }));
     }
+
     return 0;
 }
 
@@ -103,22 +106,28 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         const u32 room = keyOf(lib, "SafeHouse_Room_Living.smx");
         const auto id = system.play(room, mixType);
         int arrival = -1;
+
         for (int i = 1; i <= 1200 && arrival < 0; i++) {
             system.update(kFrame);
             if (system.zd_ReverbPreset().type == 1) arrival = i;
         }
-        c.expect(arrival > 3, "SA-005 the room reverb replaces the no-effect class only after its fade out and the swap (frame " +
-                                  std::to_string(arrival) + ")");
+
+        c.expect(arrival > 3,
+                 "SA-005 the room reverb replaces the no-effect class only after its fade out and the swap (frame " +
+                     std::to_string(arrival) + ")");
         frames(system, 300);
-        c.expect(system.zd_ReverbPreset().type == 1, "SA-005 while the room's snapshot lives its reverb is the slot's effect");
+        c.expect(system.zd_ReverbPreset().type == 1,
+                 "SA-005 while the room's snapshot lives its reverb is the slot's effect");
         system.stop(id);
         int departure = -1;
         for (int i = 1; i <= 3000 && departure < 0; i++) {
             system.update(kFrame);
             if (system.zd_ReverbPreset().type == 3) departure = i;
         }
-        c.expect(departure > 0, "SA-005 the reverb goes when the room's snapshot ends: back to the no-effect class (frame " +
-                                    std::to_string(departure) + ")");
+
+        c.expect(departure > 0,
+                 "SA-005 the reverb goes when the room's snapshot ends: back to the no-effect class (frame " +
+                     std::to_string(departure) + ")");
         const u32 street = keyOf(lib, "Ext_Street_Large_REV_ECH.smx");
         const auto outdoor = system.play(street, mixType);
         frames(system, 600);
@@ -133,10 +142,12 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         const u32 gun = keyOf(lib, "SMX_Gun_Automatic.smx");
         const auto mix = system.sceneMixResource(gun);
         u32 bus = 0;
+
         if (mix)
             for (const auto& g : mix->groups)
                 if (g.defined && g.level == -400) bus = g.id;
-        c.expect(mix && mix->autoDucking && mix->complete && bus, "SA-002 SMX_Gun_Automatic parses with the flag and its -400 mB bus");
+        c.expect(mix && mix->autoDucking && mix->complete && bus,
+                 "SA-002 SMX_Gun_Automatic parses with the flag and its -400 mB bus");
         snd::PlayParams half;
         half.volume = snd::linearToMb(0.6f);
         const auto a = system.play(gun, mixType, half);
@@ -148,15 +159,18 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         const snd::Millibel w1 = snd::clampMb(snd::roundAway(-400.0f * snd::mbToLinear(snd::linearToMb(0.6f))));
         c.expect(one == w1, "SA-002 one instance at weight 0.6 ducks the bus by " + std::to_string(w1) + " mB (" +
                                 std::to_string(one) + ")");
-        c.expect(two == -400, "SA-002 a second at 0.6 adds only what is left of 1: the bus holds -400 mB, not the stacked sum (" +
-                                  std::to_string(two) + ")");
+        c.expect(two == -400,
+                 "SA-002 a second at 0.6 adds only what is left of 1: the bus holds -400 mB, not the stacked sum (" +
+                     std::to_string(two) + ")");
         system.destroy(a);
         system.destroy(b);
         frames(system, 3);
+
         // A mix without the flag stacks (the control)
         const u32 beat = keyOf(lib, "Smx_NoMoreLife_HeartBeat.smx");
         const auto beatMix = system.sceneMixResource(beat);
         const auto x = system.play(beat, mixType);
+
         frames(system, 3);
         const auto y = system.play(beat, mixType);
         frames(system, 3);
@@ -172,6 +186,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
     {
         const u32 mixKey = keyOf(lib, "Animals_ShutUp_6s.smx");
         const auto listMix = system.sceneMixResource(mixKey);
+
         // the first of the snapshot's files that sounds at once (some start after a delay)
         u32 listed = 0;
         if (listMix) {
@@ -184,16 +199,18 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
                 frames(system, 2);
             }
         }
+
         const u32 other = keyOf(lib, "Amb_SafeHouse_Room_Hall.set");
         const auto listedId = system.play(listed, setType);
         const auto otherId = system.play(other, setType);
+
         frames(system, 3);
         const snd::Millibel listedBefore = levelOf(system, listedId), otherBefore = levelOf(system, otherId);
         const auto mixId = system.play(mixKey, mixType);
         frames(system, 3);
         c.expect(listedBefore > snd::kSilence && levelOf(system, listedId) == snd::kSilence,
-                 "SA-004 a set in a snapshot's per-file list takes its -10000 mB (" + std::to_string(listedBefore) + " -> " +
-                     std::to_string(levelOf(system, listedId)) + ")");
+                 "SA-004 a set in a snapshot's per-file list takes its -10000 mB (" + std::to_string(listedBefore) +
+                     " -> " + std::to_string(levelOf(system, listedId)) + ")");
         c.expect(levelOf(system, otherId) == otherBefore, "SA-004 a set not in the list is left alone");
         system.destroy(mixId);
         frames(system, 3);
@@ -206,6 +223,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         const u32 needle = keyOf(lib, "CINE_08_Doc_Needle_VI_01.smx");
         const u32 speaker = keyOf(lib, "Sfx_Speaker_Doc_Bunker_On.set");
         const auto sp = system.play(speaker, setType);
+
         frames(system, 3);
         const snd::Millibel base = levelOf(system, sp);
         snd::PlayParams halfWeight;
@@ -213,14 +231,16 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         const auto needleId = system.play(needle, mixType, halfWeight);
         frames(system, 24);  // into its 0.5 s fade in; the weight is read below
         const f32 w = system.voices(needleId).empty() ? 0.0f : system.voices(needleId).front().weight;
+
         // the snapshot also ducks buses (15, 29, 33) by its weight: the set's bus level is what the record moves
         const u32 bus = system.set(speaker)->group;
         const snd::Millibel busNow = system.busLevel(bus);
         const snd::Millibel expected = snd::clampMb(snd::roundAway((-10000.0f - f32(busNow)) * w + f32(busNow)));
+
         c.expect(base > snd::kSilence && w > 0 && system.setBusLevel(bus, speaker) == expected,
                  "SA-004 an overriding snapshot moves the set's bus level toward its file's by the weight: bus " +
-                     std::to_string(busNow) + " -> " + std::to_string(system.setBusLevel(bus, speaker)) + " at weight " +
-                     std::to_string(w) + " (" + std::to_string(expected) + ")");
+                     std::to_string(busNow) + " -> " + std::to_string(system.setBusLevel(bus, speaker)) +
+                     " at weight " + std::to_string(w) + " (" + std::to_string(expected) + ")");
         system.destroy(needleId);
         system.destroy(sp);
         frames(system, 3);
@@ -231,6 +251,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         const u32 focus = keyOf(lib, "Focus_Chill.smx");
         const u32 gate = keyOf(lib, "GPE_Doors_WallGate_Open.set");
         const auto gateSet = system.set(gate);
+
         // a set on the same bus that the list does not name
         u32 control = 0;
         for (const auto& archive : lib.archives()) {
@@ -241,12 +262,13 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
                 if (s)
                     for (const snd::Insert& in : s->inserts)
                         timed |= in.isUser() || in.type == snd::Insert::kFadeIn || in.type == snd::Insert::kFadeOut;
-                if (s && gateSet && s->group == gateSet->group && e.key != gate && s->playMode == 0 && !s->files.empty() &&
-                    s->fileTypes[0] == u32(snd::SlibType::Wave) && !s->insert(snd::Insert::kVolume3d) && !timed &&
-                    s->fileDescs[0].delay == 0)
+                if (s && gateSet && s->group == gateSet->group && e.key != gate && s->playMode == 0 &&
+                    !s->files.empty() && s->fileTypes[0] == u32(snd::SlibType::Wave) &&
+                    !s->insert(snd::Insert::kVolume3d) && !timed && s->fileDescs[0].delay == 0)
                     control = e.key;
             }
         }
+
         const auto gateId = system.play(gate, setType);
         const auto controlId = control ? system.play(control, setType) : 0;
         frames(system, 3);
@@ -256,8 +278,8 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         c.expect(control && gateBefore > snd::kSilence && controlBefore > snd::kSilence,
                  "SA-004 a set with no inserts shares the excluded set's bus");
         c.expect(levelOf(system, gateId) == gateBefore,
-                 "SA-004 the excluded set does not hear the snapshot's -1208 mB on its bus (" + std::to_string(gateBefore) +
-                     " -> " + std::to_string(levelOf(system, gateId)) + ")");
+                 "SA-004 the excluded set does not hear the snapshot's -1208 mB on its bus (" +
+                     std::to_string(gateBefore) + " -> " + std::to_string(levelOf(system, gateId)) + ")");
         c.expect(levelOf(system, controlId) == controlBefore - 1208,
                  "SA-004 another set on that bus does (" + std::to_string(controlBefore) + " -> " +
                      std::to_string(levelOf(system, controlId)) + ")");
@@ -272,6 +294,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         const u32 rain = keyOf(lib, "SMX_HeavyRain_No3DVol.smx");
         const auto mix = system.sceneMixResource(rain);
         const bool parsed = mix && mix->complete && mix->paramVolume.present && mix->paramVolume.source == 0x16;
+
         c.expect(parsed, "SA-003 the heavy rain's mix parses through tag 19 to its end, reading global parameter 5");
         if (parsed) {
             const auto curve = system.curve(mix->paramVolume.curveKey);
@@ -281,6 +304,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
             const f32 xs[2] = {curve->minX, curve->maxX};
             snd::Millibel offsets[2] = {};
             snd::Millibel expected[2] = {};
+
             for (int i = 0; i < 2; i++) {
                 system.setGameParam(5, xs[i]);
                 const auto id = system.play(rain, mixType);
@@ -291,15 +315,19 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
                 system.destroy(id);
                 frames(system, 3);
             }
+
             c.expect(bus && offsets[0] == expected[0] && offsets[1] == expected[1] && offsets[0] != offsets[1],
-                     "SA-003 the snapshot's bus follows the curve of global 5: " + std::to_string(offsets[0]) + " mB at x " +
-                         std::to_string(xs[0]) + ", " + std::to_string(offsets[1]) + " mB at x " + std::to_string(xs[1]));
+                     "SA-003 the snapshot's bus follows the curve of global 5: " + std::to_string(offsets[0]) +
+                         " mB at x " + std::to_string(xs[0]) + ", " + std::to_string(offsets[1]) + " mB at x " +
+                         std::to_string(xs[1]));
             system.setGameParam(5, 0.0f);
         }
+
         const char* lost[] = {"Amb_Sfx_RainObject_Smx.smx", "Music_MusicOff_MusicRadioVolumeDrecrease.smx"};
         for (const char* name : lost) {
             const auto m = system.sceneMixResource(keyOf(lib, name));
-            c.expect(m && m->complete && m->autoDucking, std::string("SA-003 ") + name + " reaches its exclusive-ducking tag");
+            c.expect(m && m->complete && m->autoDucking,
+                     std::string("SA-003 ") + name + " reaches its exclusive-ducking tag");
         }
     }
 
@@ -320,6 +348,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
                 }
             }
         }
+
         c.expect(setKey != 0, "SA-007 a zombie body-fall set names a curve for its 3D volume (" + found + ")");
         if (setKey) {
             const auto set = system.set(setKey);
@@ -327,6 +356,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
             const auto curve = system.curve(v.curves[0]);
             snd::Millibel measured[3] = {};
             const f32 distances[3] = {2.0f, 9.0f, 26.0f};
+
             // one instance moved along the x axis: its random volume stays, and so do all but the distance's terms
             snd::PlayParams p;
             p.positioned = true;
@@ -335,24 +365,29 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
             for (int i = 0; i < 3; i++) {
                 system.setPosition(id, {distances[i], 0, 0});
                 frames(system, 3);
+
                 // the level without the user inserts' (some of these sets also read the distance, source 0x33)
                 const auto voices = system.voices(id);
                 measured[i] = voices.empty() ? 0 : voices.front().level - voices.front().userVolume;
             }
+
             system.destroy(id);
             frames(system, 2);
             auto atDistance = [&](f32 d) {
                 return snd::roundAway(curve->evaluate(std::min(std::max(d, curve->minX), curve->maxX)) * 100.0f);
             };
+
             const bool shape = measured[0] - measured[1] == atDistance(2.0f) - atDistance(9.0f) &&
                                measured[1] - measured[2] == atDistance(9.0f) - atDistance(26.0f);
             const bool differs = atDistance(2.0f) - atDistance(26.0f) !=
                                  snd::attenuationAxis(v, 0, 2.0f) - snd::attenuationAxis(v, 0, 26.0f);
-            c.expect(shape && differs, "SA-007 the level follows the authored curve with distance, not the near/mid/far law: " +
-                                           std::to_string(measured[0]) + " / " + std::to_string(measured[1]) + " / " +
-                                           std::to_string(measured[2]) + " mB at 2 / 9 / 26 m; the curve " +
-                                           std::to_string(atDistance(2.0f)) + " / " + std::to_string(atDistance(9.0f)) + " / " +
-                                           std::to_string(atDistance(26.0f)));
+
+            c.expect(shape && differs,
+                     "SA-007 the level follows the authored curve with distance, not the near/mid/far law: " +
+                         std::to_string(measured[0]) + " / " + std::to_string(measured[1]) + " / " +
+                         std::to_string(measured[2]) + " mB at 2 / 9 / 26 m; the curve " +
+                         std::to_string(atDistance(2.0f)) + " / " + std::to_string(atDistance(9.0f)) + " / " +
+                         std::to_string(atDistance(26.0f)));
         }
     }
 
@@ -363,16 +398,19 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         const auto id = system.play(shot, mixType);
         f32 timer = mix ? mix->time : 0.0f;
         int expiry = 0;
+
         for (int i = 1; i <= 200 && !expiry; i++) {
             timer -= kFrame;
             if (timer <= 0) expiry = i;
         }
+
         std::vector<f32> weights;
         for (int i = 1; i <= expiry + 3; i++) {
             system.update(kFrame);
             const auto v = system.voices(id);
             weights.push_back(v.empty() ? 0.0f : v.front().weight);
         }
+
         // the timer runs out on update `expiry`; the stop (the fade out's first step) is the next update's
         c.expect(expiry > 0 && weights[expiry - 1] == 1.0f && weights[expiry] == 1.0f && weights[expiry + 1] < 1.0f,
                  "SA-022 the timer that runs out on update " + std::to_string(expiry) +
@@ -391,19 +429,22 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         pan.channelFlags[0] = 0x10000u;
         const snd::PanThresholds thresholds;
         const core::Vec3 axes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
-        const auto plain = snd::positionedPan(pan, 0x10000u, {1, -5, 0}, {0, 0, 0}, {0, 1, 0}, {0, 0, 1}, thresholds, nullptr, axes);
+        const auto plain =
+            snd::positionedPan(pan, 0x10000u, {1, -5, 0}, {0, 0, 0}, {0, 1, 0}, {0, 0, 1}, thresholds, nullptr, axes);
         snd::PanBoundsOverride centre;
+
         centre.values = {0, 0, -1, -1, 1, 1};
         centre.weight = 1.0f;
-        const auto centred = snd::positionedPan(pan, 0x10000u, {1, -5, 0}, {0, 0, 0}, {0, 1, 0}, {0, 0, 1}, thresholds, nullptr,
-                                                axes, &centre);
+        const auto centred = snd::positionedPan(pan, 0x10000u, {1, -5, 0}, {0, 0, 0}, {0, 1, 0}, {0, 0, 1}, thresholds,
+                                                nullptr, axes, &centre);
         c.expect(plain[0].left != plain[0].right && std::fabs(centred[0].left - centred[0].right) < 1e-6f,
-                 "SA-006 a type-0 group insert with scale 0 centres a positioned source (" + std::to_string(plain[0].left) + "/" +
-                     std::to_string(plain[0].right) + " -> " + std::to_string(centred[0].left) + "/" +
-                     std::to_string(centred[0].right) + ")");
+                 "SA-006 a type-0 group insert with scale 0 centres a positioned source (" +
+                     std::to_string(plain[0].left) + "/" + std::to_string(plain[0].right) + " -> " +
+                     std::to_string(centred[0].left) + "/" + std::to_string(centred[0].right) + ")");
         const auto labyrinth = system.sceneMixResource(keyOf(lib, "Tower_WaterLabyrinth.smx"));
         u32 bus = 0;
         std::array<f32, 6> words{};
+
         if (labyrinth)
             for (const auto& g : labyrinth->groups)
                 for (const auto& in : g.inserts)
@@ -411,6 +452,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
                         bus = g.id;
                         for (size_t i = 0; i < 4; i++) words[i] = std::bit_cast<f32>(in.data[i]);
                     }
+
         // a positioned set on that bus (or below it) whose 3D volume has no curve
         u32 setKey = 0;
         for (const auto& archive : lib.archives()) {
@@ -419,26 +461,33 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
                 const auto s = system.set(e.key);
                 const snd::Insert* v3 = s ? s->insert(snd::Insert::kVolume3d) : nullptr;
                 bool audible = false;  // loud enough between mid and far to see a change
+
                 if (s && v3 && s->playMode == 0 && !s->files.empty()) {
                     snd::PlayParams probe;
                     probe.positioned = true;
-                    probe.position = {v3->volume3d.range[0][1] + 0.1f * (v3->volume3d.range[0][2] - v3->volume3d.range[0][1]), 0, 0};
+                    probe.position = {
+                        v3->volume3d.range[0][1] + 0.1f * (v3->volume3d.range[0][2] - v3->volume3d.range[0][1]), 0, 0};
                     const auto pid = system.play(e.key, setType, probe);
                     frames(system, 3);
                     audible = pid && levelOf(system, pid) > -4000;
                     if (pid) system.destroy(pid);
                     frames(system, 2);
                 }
-                if (audible && v3 && (v3->volume3d.flags & 1) && !v3->volume3d.curves[0] && (s->group == bus || s->group == 16 || s->group == 17) &&
-                    s->playMode == 0 && !s->files.empty() && s->fileDescs[0].delay == 0 && v3->volume3d.range[0][2] > v3->volume3d.range[0][1] + 5)
+
+                if (audible && v3 && (v3->volume3d.flags & 1) && !v3->volume3d.curves[0] &&
+                    (s->group == bus || s->group == 16 || s->group == 17) && s->playMode == 0 && !s->files.empty() &&
+                    s->fileDescs[0].delay == 0 && v3->volume3d.range[0][2] > v3->volume3d.range[0][1] + 5)
                     setKey = e.key;
             }
         }
-        c.expect(bus == 15 && setKey != 0, "SA-006 Tower_WaterLabyrinth has its type-2 insert on bus 15, and a 3D set plays below it");
+
+        c.expect(bus == 15 && setKey != 0,
+                 "SA-006 Tower_WaterLabyrinth has its type-2 insert on bus 15, and a 3D set plays below it");
         if (bus && setKey) {
             const auto set = system.set(setKey);
             const snd::Volume3d& v = set->insert(snd::Insert::kVolume3d)->volume3d;
             snd::PlayParams p;
+
             p.positioned = true;
             const f32 d = v.range[0][1] + 0.1f * (v.range[0][2] - v.range[0][1]);  // between mid and far
             p.position = {d, 0, 0};
@@ -447,15 +496,18 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
             const snd::Millibel before = levelOf(system, id);
             const snd::Millibel busBefore = system.busLevel(set->group);
             const auto mixId = system.play(keyOf(lib, "Tower_WaterLabyrinth.smx"), mixType);
+
             frames(system, 3);
             const f32 w = system.voices(mixId).empty() ? 0.0f : system.voices(mixId).front().weight;
             snd::Volume3dScale scale{words[0], words[1], words[2], words[3], w};
-            const snd::Millibel delta = snd::attenuationAxis(v, 0, d, 1.0f, nullptr, &scale) - snd::attenuationAxis(v, 0, d);
+            const snd::Millibel delta =
+                snd::attenuationAxis(v, 0, d, 1.0f, nullptr, &scale) - snd::attenuationAxis(v, 0, d);
             const snd::Millibel busDelta = system.busLevel(set->group) - busBefore;
+
             c.expect(w > 0.99f && delta != 0 && levelOf(system, id) - before == delta + busDelta,
-                     "SA-006 a type-2 group insert stretches the 3D law of a set on its bus: " + std::to_string(before) + " -> " +
-                         std::to_string(levelOf(system, id)) + " mB (" + std::to_string(delta) + " from the law, " +
-                         std::to_string(busDelta) + " from the bus)");
+                     "SA-006 a type-2 group insert stretches the 3D law of a set on its bus: " +
+                         std::to_string(before) + " -> " + std::to_string(levelOf(system, id)) + " mB (" +
+                         std::to_string(delta) + " from the law, " + std::to_string(busDelta) + " from the bus)");
             system.destroy(mixId);
             system.destroy(id);
             frames(system, 3);
@@ -467,6 +519,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         const u32 heli = keyOf(lib, "GPE_Helicopter_Lp.set");
         const auto set = system.set(heli);
         const snd::Insert* dop = set ? set->insert(snd::Insert::kDoppler) : nullptr;
+
         c.expect(dop != nullptr, "SA-009 the helicopter loop carries a Doppler insert");
         if (dop) {
             snd::PlayParams p;
@@ -481,19 +534,22 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
                 system.setPosition(id, {x, 0, 0});
                 system.update(kFrame);
             }
+
             const f32 moving = system.voices(id).front().pitch;
             const f32 length = x;
             const f32 along = 120.0f * length;  // (micro velocity - source velocity) . (source - micro)
             f32 factor;
+
             if (dop->dopplerCurve) {
                 factor = system.curve(dop->dopplerCurve)->evaluate(along / length);
             } else {
                 factor = dop->dopplerFactor * (along / (length * 300.0f)) + 1.0f;
                 factor = std::min(std::max(factor, dop->dopplerMin), dop->dopplerMax);
             }
+
             c.expect(std::fabs(moving / rest - factor) < 2e-3f && factor != 1.0f,
-                     "SA-009 a helicopter closing at 120 m/s is heard at the Doppler pitch: x" + std::to_string(moving / rest) +
-                         " (the insert: x" + std::to_string(factor) + ")");
+                     "SA-009 a helicopter closing at 120 m/s is heard at the Doppler pitch: x" +
+                         std::to_string(moving / rest) + " (the insert: x" + std::to_string(factor) + ")");
             system.destroy(id);
             frames(system, 3);
         }
@@ -502,10 +558,12 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
     // ---- SA-009: the cone insert (0x5F5890, 0x5F5AD0) ----
     {
         u32 coneSet = 0;
-        for (const char* name : {"Amb_Sfx_Neon_Buzz_Lp_01.set", "Amb_Sfx_Neon_Buzz_Lp_02.set", "Amb_Sfx_WaterStream_Sink.set"}) {
+        for (const char* name :
+             {"Amb_Sfx_Neon_Buzz_Lp_01.set", "Amb_Sfx_Neon_Buzz_Lp_02.set", "Amb_Sfx_WaterStream_Sink.set"}) {
             const auto s = system.set(keyOf(lib, name));
             if (!coneSet && s && s->insert(snd::Insert::kCone)) coneSet = keyOf(lib, name);
         }
+
         c.expect(coneSet != 0, "SA-009 a neon buzz carries a cone insert");
         if (coneSet) {
             const auto set = system.set(coneSet);
@@ -513,6 +571,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
             const core::Vec3 o{cone.coneOrientation[0], cone.coneOrientation[1], cone.coneOrientation[2]};
             const core::Vec3 axis = o * (1.0f / core::length(o));
             snd::PlayParams p;
+
             p.positioned = true;
             p.position = {0, 0, 0};
             const auto id = system.play(coneSet, setType, p);
@@ -529,6 +588,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
             const auto volume = cone.coneVolumeCurve ? system.curve(cone.coneVolumeCurve) : nullptr;
             const snd::Millibel inside = volume ? snd::roundAway(volume->evaluate(volume->minX) * 100.0f) : 0;
             const snd::Millibel outside = volume ? snd::roundAway(volume->evaluate(volume->maxX) * 100.0f) : -10000;
+
             c.expect(front.userVolume - back.userVolume == inside - outside && inside != outside,
                      "SA-009 the cone is " + std::to_string(inside) + " mB inside and " + std::to_string(outside) +
                          " mB behind its axis (measured " + std::to_string(front.userVolume) + " / " +
@@ -544,6 +604,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         const u32 choir = keyOf(lib, "Music_Radio_Choir_Rd.set");
         const auto set = system.set(choir);
         const snd::Insert* send5 = nullptr;
+
         if (set)
             for (const snd::Insert& in : set->inserts)
                 if (in.isUser() && in.userTarget() == 5) send5 = &in;
@@ -553,26 +614,35 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
             const auto id = system.play(choir, setType);
             frames(system, 2);
             const f32 early = system.voices(id).front().wetSend;
-            const int count = 300;  // 5 s: the insert's clock starts at the curve's first x (0x5CC160 clamps it) and runs on
+
+            // 5 s: the insert's clock starts at the curve's first x (0x5CC160 clamps it) and runs on
+            const int count = 300;
             f32 t = 0;
             for (int i = 2; i < count; i++) {
                 system.update(kFrame);
             }
+
             t = std::min(std::max(0.0f, curve->minX), curve->maxX);
             for (int i = 0; i < count; i++) t += kFrame;  // the insert's clock, as it accumulates it
             const f32 late = system.voices(id).front().wetSend;
-            const snd::Millibel y = snd::roundAway(curve->evaluate(std::min(std::max(t, curve->minX), curve->maxX)) * 100.0f);
-            c.expect(early > 0 && std::fabs(late / early - snd::mbToLinear(snd::clampMb(y))) < 0.02f * (late / early + 1e-6f) + 1e-4f,
-                     "SA-008 the send follows the insert's curve: x" + std::to_string(late / early) + " after 5 s, the curve's " +
-                         std::to_string(y) + " mB is x" + std::to_string(snd::mbToLinear(snd::clampMb(y))));
+            const snd::Millibel y =
+                snd::roundAway(curve->evaluate(std::min(std::max(t, curve->minX), curve->maxX)) * 100.0f);
+
+            c.expect(early > 0 && std::fabs(late / early - snd::mbToLinear(snd::clampMb(y))) <
+                                      0.02f * (late / early + 1e-6f) + 1e-4f,
+                     "SA-008 the send follows the insert's curve: x" + std::to_string(late / early) +
+                         " after 5 s, the curve's " + std::to_string(y) + " mB is x" +
+                         std::to_string(snd::mbToLinear(snd::clampMb(y))));
             system.destroy(id);
             frames(system, 3);
         }
+
         // target 3 on a set with no pan insert: a whisper at coordinate -1 is heard on the left only
         const u32 whisper = keyOf(lib, "Amb_Sfx_Whisper_Child1_Rd.set");
         const auto id = system.play(whisper, setType);
         snd::System::VoiceInfo voice;
         bool got = false;
+
         for (int i = 0; i < 600 && !got; i++) {  // its first file starts after a delay of 3 s
             system.update(kFrame);
             const auto v = system.voices(id);
@@ -581,6 +651,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
                 got = true;
             }
         }
+
         c.expect(got && voice.left > 1e-3f && voice.right < voice.left * 1e-3f,
                  "SA-008 a user insert's pan coordinate -1 puts a set with no pan insert on the left speaker only (" +
                      std::to_string(voice.left) + " / " + std::to_string(voice.right) + ")");

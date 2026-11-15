@@ -45,6 +45,7 @@ ScannerPickable::ScannerPickable(const reflx::View& values) {
     cctvCameraHub_ = t.key("m_CCTVCameraHub");
     fakeCctvCameraHub_ = t.key("m_FakeCCTVCameraHub");
     cctvHubRelatedCameras_ = keys(values, "m_CCTVHubRelatedCameras");
+
     cctvHubRelatedMiniMaps_ = keys(values, "m_CCTVHubRelatedMiniMaps");
     useSpecificFloor_ = t.b("m_Use_Specific_MiniMap_Floor");
     floor_ = t.i("m_Specific_MiniMap_Floor_ID");
@@ -86,14 +87,17 @@ void ScannerPickable::zd_Update(f32 dt) {
         firstUpdate_ = false;
         if (object->zd_SaveKeyGet() != kGeneratorKey) gm->scannableAdd(object);
     }
+
     // Nothing more until the DRC manager has its application 18, the scanner's (0x102AABF0(0x12))
     if (!hasScanner_) {
         DRCManager* drc = DRCManager::instance();
         if (drc && drc->applicationAt(DRCManager::kAim)) hasScanner_ = true;
         if (!hasScanner_) return;
     }
+
     time_ = time_ + dt;
     classify();  // 0x101E08D0
+
     // 0x101DF590 -> 0x101BE5D0 -> 0x101E0770. A saved zero also overrides the LD default.
     if (!restoreRead_) {
         bool saved = false;
@@ -110,12 +114,15 @@ void ScannerPickable::zd_Update(f32 dt) {
                 }
             }
         }
+
         if (!saved && ldMarkedAndAnalyzed_) {
             state_ = kAnalysed;
             restored_ = true;
         }
+
         restoreRead_ = true;
     }
+
     if (restored_) {
         flagE6_ = flagE7_ = true;  // (+0xE6 as the word 0x101)
         if (door_ && state_ == kAnalysed && (door_->initialState() == 1 || door_->initialState() == 2)) {
@@ -146,8 +153,7 @@ void ScannerPickable::stateSet(i32 state, bool record) {
 
     // 0x101E07C0: 0 none, 1 detected, 2 analysed (both transient and persistent).
     const u32 savedState = state == kDetected ? 1 : (analysed() ? 2 : 0);
-    if (Universe* universe = Universe::instance())
-        universe->saves().scannerWrite(object->zd_SaveKeyGet(), savedState);
+    if (Universe* universe = Universe::instance()) universe->saves().scannerWrite(object->zd_SaveKeyGet(), savedState);
 }
 
 void ScannerPickable::focusRelease() {
@@ -157,6 +163,7 @@ void ScannerPickable::focusRelease() {
         stateSet(kNone, true);
         scanning_ = false;
     }
+
     focused_ = false;
 }
 
@@ -168,11 +175,13 @@ core::Vec3 ScannerPickable::point(bool local, const core::Vec3& from) const {
     if (local && 0.01f < std::sqrt(o.x * o.x + o.y * o.y + o.z * o.z)) {
         return {p.x + x.x * o.x + y.x * o.y, p.y + x.y * o.x + y.y * o.y, p.z + o.z + x.z * o.x + y.z * o.y};
     }
+
     // A door's point is mirrored to the side `from` (the player's position) is on
     f32 sign = 1.0f;
     if (door_ && (from.x != 0.0f || from.y != 0.0f || from.z != 0.0f)) {
         if (0.0f < (from.y - p.y) * y.y + (from.x - p.x) * y.x + (from.z - p.z) * y.z) sign = -1.0f;
     }
+
     const f32 f = yOffset_ * sign;
     return {p.x + x.x * horizontalOffset_ + f * y.x, p.y + x.y * horizontalOffset_ + y.y * f,
             p.z + verticalOffset_ + x.z * horizontalOffset_ + y.z * f};

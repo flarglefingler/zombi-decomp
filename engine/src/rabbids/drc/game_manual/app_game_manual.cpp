@@ -27,11 +27,11 @@ i32 addNewGameManualPage(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // without either
     auto* app = dynamic_cast<APPGameManual*>(instance);
     if (!app) return 0;
-    if (const auto stock = methodStock(p); !stock.empty())
-        return app->pageAcquire(i32(stockWord(stock, 0)), 0) ? 1 : 0;
+    if (const auto stock = methodStock(p); !stock.empty()) return app->pageAcquire(i32(stockWord(stock, 0)), 0) ? 1 : 0;
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
     const reflx::View id = v->structField("_PageId");
+
     return app->pageAcquire(id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0)) ? 1 : 0;
 }
 
@@ -52,6 +52,7 @@ APPGameManual::APPGameManual(const reflx::View& values) : DRCApplication(values)
             const reflx::View e = values.element(kListNames[l], i);
             const reflx::View id = e.structField("m_PageId");
             Page page;
+
             page.pageId = id.i32Field("m_value").value_or(0);
             page.pageKey = id.u32Field("m_enumKey").value_or(0);
             page.titleId = e.i32Field("m_TitleId").value_or(0);
@@ -100,6 +101,7 @@ bool APPGameManual::ready() {
     for (Entry& e : entries_) e.element->elementCreate();
     if (Universe* u = Universe::instance()) u->saves().gameManualRestore(this);  // 0x101BE080
     page_ = 0;
+
     return true;
 }
 
@@ -112,6 +114,7 @@ bool APPGameManual::pageAcquire(i32 pageId, u32 pageKey) {
             if (Universe* u = Universe::instance()) u->saves().gameManualCapture(this);  // 0x101BFB40
             return true;
         }
+
     // Not found: the notice (the game HUD's GamePad part, +0xD8)
     zd_Hud* hud = zd_GameHud();
     if (hud && hud->drcPart()) hud->lootAdd("New Entry in you Game Manual", 7, -1, 1);  // 0x1012D4C0
@@ -124,6 +127,7 @@ APPGameManual::Saved APPGameManual::capture() const {
     for (size_t l = 0; l < kLists; l++)
         for (const Page& p : lists_[l])
             if (p.acquired) out[l].push_back({p.pageId, p.pageKey});
+
     return out;
 }
 

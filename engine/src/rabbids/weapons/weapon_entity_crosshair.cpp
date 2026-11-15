@@ -43,6 +43,7 @@ bool stickRead(Entity* owner, core::Vec3& stick) {
     Entity* p = owner ? owner->zd_PlayableGet() : nullptr;
     if (!p) return false;
     stick = static_cast<PlayableActor*>(p)->input().stick;
+
     return true;
 }
 
@@ -59,6 +60,7 @@ void Weapon_Entity::crosshairCheck(f32 dt) {
             if (zd_Crosshair* c = hud->crosshair()) c->visibleSet(false);
         return;
     }
+
     crosshairUpdate(dt);
 }
 
@@ -88,13 +90,15 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
         } else {
             const f32 len = std::sqrt(stick.x * stick.x + stick.y * stick.y + stick.z * stick.z);
             f32 a;
-            if (!(ratio >= 0.5f) || !(len >= 0.06f) || !(stick.y > 0.0f) || !(std::fabs(stick.y) > std::fabs(stick.x) * 1.025f)) {
+            if (!(ratio >= 0.5f) || !(len >= 0.06f) || !(stick.y > 0.0f) ||
+                !(std::fabs(stick.y) > std::fabs(stick.x) * 1.025f)) {
                 a = (1.0f - crosshairAlpha_) * 0.5f + crosshairAlpha_;
             } else {
                 f32 f = (ratio - 0.5f) * 2.0f;
                 if (f > 0.4f) f = (f - 0.4f) * 1.6666666f;
                 a = 1.0f - f;
             }
+
             crosshairAlpha_ = a;
             if (a > 1.0f)
                 crosshairAlpha_ = 1.0f;
@@ -132,6 +136,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
         c->visibleSet(true);
         c->positionSet(crosshairX_, crosshairY_);
     }
+
     // 0x10052220 -> 0x102AABF0(7): while the sniper application is in its shown phase
     // (+0xD0 bit 4) and m_currentType (+0xD8) is 1, hide the ordinary crosshair. The
     // scope movie remains visible; the rest of the HUD is unaffected.
@@ -153,17 +158,20 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
                 crosshairKickStarted_ = true;
                 crosshairFrame_ = f32(crosshairFrameMin_);
             }
+
             const f32 f = (f32(top) - crosshairFrame_) * 0.75f + crosshairFrame_;
             crosshairFrame_ = f;
             if (!(f < f32(top - 1))) {
                 crosshairKickStarted_ = crosshairKick_ = false;
-                if (!(ratio < 0.0f)) crosshairFrame_ = (f32(top) - f32(crosshairFrameMin_)) * 0.5f + f32(crosshairFrameMin_);
+                if (!(ratio < 0.0f))
+                    crosshairFrame_ = (f32(top) - f32(crosshairFrameMin_)) * 0.5f + f32(crosshairFrameMin_);
             }
         } else {
             if (!crosshairKickStarted_) {
                 crosshairKickStarted_ = true;
                 crosshairFrame_ = f32(top);
             }
+
             const f32 f = (f32(top) + 25.0f - crosshairFrame_) * 0.85f + crosshairFrame_;
             crosshairFrame_ = f;
             if (!(f < f32(top + 0x18))) crosshairKickStarted_ = crosshairKick_ = false;
@@ -176,14 +184,17 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
         const f32 d = ratio - crosshairRatio_;
         core::Vec3 stick{};
         const bool read = stickRead(owner_, stick);
-        const bool still = -0.01f > d && read &&
-                           0.1f > std::sqrt(stick.x * stick.x + stick.y * stick.y + stick.z * stick.z);
+        const bool still =
+            -0.01f > d && read && 0.1f > std::sqrt(stick.x * stick.x + stick.y * stick.y + stick.z * stick.z);
+
         if (!(1e-07f < std::fabs(k)) || !(1e-07f < std::fabs(ratio)) || still)
             crosshairFrame_ = (f32(crosshairFrameMin_) - crosshairFrame_) * crosshairBlendDown_ + crosshairFrame_;
         else
             crosshairFrame_ = (f32(crosshairFrameMax_) - crosshairFrame_) * k + crosshairFrame_;
     }
+
     crosshairRatio_ = ratio;
+
     // vt+0x10 with the frame truncated (fistp, the rounding control's chop)
     if (zd_Crosshair* cur = hud->crosshair()) cur->frameSet(i32(crosshairFrame_));
 }
@@ -201,6 +212,7 @@ void Weapon_Entity::aimingSet(bool on) {
         crosshairLowering_ = true;
         return;
     }
+
     hud->crosshairIndexSet(u32(crosshairId_));
     crosshairFrame_ = f32(crosshairFrameMin_);
     if (zd_Crosshair* c = hud->crosshair()) c->visibleSet(false);
@@ -216,6 +228,7 @@ void Weapon_Entity::holsteredUpdate(f32 dt) {
         crosshairUpdate(dt);
         return;
     }
+
     if (!gp) return;
     if (zd_Hud* hud = zd_GameHud())
         if (zd_Crosshair* c = hud->crosshair()) c->visibleSet(false);

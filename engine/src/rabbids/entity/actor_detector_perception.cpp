@@ -23,6 +23,7 @@ i32 validPlayers(zd_Player* out[4]) {
     if (!pm) return 0;
     for (int i = 0; i < 4; i++)
         if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) out[n++] = p;
+
     return n;
 }
 }  // namespace
@@ -48,6 +49,7 @@ bool ActorDetector::ignored(zd_OBJRef* emitter, u32 type) const {
         if (e.emitter != emitter || e.type != type) continue;
         if (!(e.probability < g_zd_RandomTable.next())) return true;
     }
+
     return false;
 }
 
@@ -59,6 +61,7 @@ void ActorDetector::ignoreAdd(zd_OBJRef* emitter, u32 type, f32 rate, f32 durati
             e.timer = 0.0f;
             e.probability = 1.0f;
             e.duration = duration;
+
             return;
         }
     ignore_.push_back({emitter, type, 0.0f, duration, 1.0f, rate});
@@ -76,6 +79,7 @@ void ActorDetector::ignoreDecay(f32 dt) {
             i++;
             continue;
         }
+
         const f32 p = e.probability - e.rate * dt;
         e.probability = p;
         if (0.0f < p)
@@ -95,13 +99,16 @@ bool ActorDetector::lineOfSight(const Actor& target, f32 halfAngle) const {
     const core::Vec3 p = object->zd_PosGet();
     const core::Vec3 from{p.x, p.y, p.z + 1.0f};
     const core::Vec3 delta{tp.x - from.x, tp.y - from.y, tz - from.z};
+
     if (halfAngle != 3.1415927f) {
         const core::Vec3 look = puppet_ ? puppet_->look() : object->zd_SightGet();
         if (halfAngle < vecAngleUnsigned(delta, look)) return false;  // 0x1006EA50
     }
+
     physics::Interface& phys = *g_physics_Interface;
     physics::zd_QueryParams* q = phys.zd_QueryParamsNew();  // vt+0xF4
     physics::zd_Ray* r = phys.zd_RayNew();                  // vt+0xBC
+
     r->zd_Set(&from, &delta);
     q->zd_QueryMaskSet(0x801, 0);
     if (const Puppet* tpup = target.puppet()) q->zd_IgnoreObject(tpup->object);  // (its vt+0x94(0))
@@ -114,6 +121,7 @@ bool ActorDetector::lineOfSight(const Actor& target, f32 halfAngle) const {
     if (res) phys.zd_ResultRelease(res);
     phys.zd_QueryParamsRelease(q);
     phys.zd_RayRelease(r);
+
     return visible;
 }
 
@@ -129,6 +137,7 @@ bool ActorDetector::torchSees(f32 distance, const PlayableActor* player) const {
     core::Vec3 ax = light->zd_SightGet();         // vt+0x2C
     const core::Vec3 e = eye();
     const core::Vec3 d{e.x - tp.x, e.y - tp.y, e.z - tp.z};
+
     // 0x10300CD0's test: inside the cone when cos(0.2618) < (d · axis) / |d| (the axis normalised)
     const f32 al = std::sqrt(ax.x * ax.x + ax.y * ax.y + ax.z * ax.z);
     if (al == 0.0f) {
@@ -137,13 +146,16 @@ bool ActorDetector::torchSees(f32 distance, const PlayableActor* player) const {
         const f32 k = 1.0f / al;
         ax = {k * ax.x, k * ax.y, k * ax.z};
     }
+
     const f32 dl = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
     if (!(std::cos(0.2618f) < (d.x * ax.x + d.y * ax.y + d.z * ax.z) / dl)) return false;
     physics::Interface& phys = *g_physics_Interface;
     physics::zd_QueryParams* q = phys.zd_QueryParamsNew();  // 0x1003C1C0 (mask 0x52801)
     physics::zd_Ray* r = phys.zd_RayNew();
+
     r->zd_Set(&tp, &d);
     if (puppet_) q->zd_IgnoreObject(puppet_->object);
+
     // (the player's puppet's vt+0x94(1) and (2), the arms' third-person bodies: [I] none here)
     r->zd_Commit();
     q->zd_Commit();
@@ -153,6 +165,7 @@ bool ActorDetector::torchSees(f32 distance, const PlayableActor* player) const {
     if (res) phys.zd_ResultRelease(res);
     phys.zd_QueryParamsRelease(q);
     phys.zd_RayRelease(r);
+
     return clear;
 }
 
@@ -164,6 +177,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
         omniTimer_ = omniTimer_ - dt;
         if (omniTimer_ <= 0.0f) detectorType_ = timedSavedType_;  // only the type: known-bugs.md #43
     }
+
     u32 bits = capacity_;
     heard_ = false;
     perceived_ = 0;
@@ -175,6 +189,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
             im->select(bits, ai.OBJ_ObjRefGet(object), *this, object->zd_PosGet(), 0.9f, 1.0f);  // 0x102955A0
         }
     }
+
     zd_Player* players[4];
     const i32 n = validPlayers(players);
     if (!(bits & 0x100) && !(bits & 2)) {
@@ -211,17 +226,22 @@ void ActorDetector::perceptionUpdate(f32 dt) {
                             im->emit(pa->object->zd_PosGet(), 5.0f, 0.0f, 0.0f, 1, false, object, 0x2000, object);
                     }
                 }
+
                 perceived_ = (bits & 0x100) ? 0x100 : 2;
             }
+
             if (!pa->alive() || (s.flags & 8)) continue;
             const core::Vec3 pp = pa->object->zd_PosGet();  // 0x1019A150
             const f32 dx = pp.x - p0.x, dy = pp.y - p0.y;
             const f32 dz = std::fabs(pp.z - p0.z);
             const f32 d = std::sqrt(dy * dy + dx * dx);
             bool seen = false;
+
             if (bits & 0x100) {
                 switch (detectorType_) {
-                    case 0: seen = d < D && dz < H; break;
+                    case 0:
+                        seen = d < D && dz < H;
+                        break;
                     case 1: {
                         const core::Vec3 look = puppet_ ? puppet_->look() : object->zd_SightGet();  // 0x10024220
                         core::Vec3 dir = look;
@@ -229,22 +249,33 @@ void ActorDetector::perceptionUpdate(f32 dt) {
                             const f32 k = 1.0f / d;
                             dir = {dx * k, dy * k, k * 0.0f};
                         }
-                        const f32 c = evalCurve(distanceByDotCurve_, dir.y * look.y + dir.x * look.x + dir.z * look.z, 0.0f);
+
+                        const f32 c =
+                            evalCurve(distanceByDotCurve_, dir.y * look.y + dir.x * look.x + dir.z * look.z, 0.0f);
                         seen = d < c * D;
                         break;
                     }
-                    case 2: seen = true; break;
-                    case 3: seen = d < D && dz < H && lineOfSight(*pa, sightAngle_ * 0.017453292f); break;
-                    case 4: seen = lineOfSight(*pa, sightAngle_ * 0.017453292f); break;
-                    default: break;
+                    case 2:
+                        seen = true;
+                        break;
+                    case 3:
+                        seen = d < D && dz < H && lineOfSight(*pa, sightAngle_ * 0.017453292f);
+                        break;
+                    case 4:
+                        seen = lineOfSight(*pa, sightAngle_ * 0.017453292f);
+                        break;
+                    default:
+                        break;
                 }
             }
+
             if (seen) {
                 s.distance = d;
                 s.flags = (s.flags & ~4u) | 8u;
                 s.timer = 0.0f;
                 perceived_ = 0x100;
             }
+
             if (!(s.flags & 8) && (bits & 2)) {
                 if (forceTorch_ || torchSees(d, pa)) {
                     s.distance = d;
@@ -257,12 +288,14 @@ void ActorDetector::perceptionUpdate(f32 dt) {
         }
         // (m_DisplayDetectionZone's drawing, 0x10257D50: a debug display)
     }
+
     // An attacker whose object is dying is forgotten
     if (zd_OBJ* a = attacker_ ? ai.SCR_ObjRefResolve(attacker_) : nullptr) {
         zd_MDF* m = ai.OBJ_MDFGet(a, 0x45, 0);
         if (auto* e = m ? dynamic_cast<Entity*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr)
             if (ai.OBJ_IsDying(e->object)) attacker_ = nullptr;
     }
+
     if (perceived_ != 0) roamValid_ = false;
 }
 
@@ -278,12 +311,15 @@ void ActorDetector::attackerLearn(const zd_Paf& paf) {
         const core::Vec3 pp = pa->object->zd_PosGet();  // 0x1019A150
         const core::Vec3 zp = object->zd_PosGet();
         Slot& s = slots_[0];
+
         s.flags = (s.flags & ~4u) | 8u;
         s.timer = 0.0f;
         const f32 z = -zp.z;
         s.distance = std::sqrt((pp.y - zp.y) * (pp.y - zp.y) + (pp.x - zp.x) * (pp.x - zp.x) + z * z);
+
         return;
     }
+
     if (sender && sender->type() != 0x15) attacker_ = g_AIFunctionTable->OBJ_ObjRefGet(sender->object);
 }
 

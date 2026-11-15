@@ -17,9 +17,9 @@ constexpr u32 kMeshModifierSkin = 2;  // the mesh modifier registry's 'Skin' (0x
 
 struct Skin {
     u32 version = 0;        // 9 in every shipped skin
-    u32 flags = 0;          // +4: | 2 at load, | 0x10000000 below version 9 (then a skeleton doesn't bind it, 0x7DDE40)
-    u8 maxInfluences = 4;   // +0x10: 1 to 4 (0 or more than 4 read as 4)
-    std::vector<u32> bones; // +0x30: the bones' name hashes (bone.m_channel), as the blend indices count them
+    u32 flags = 0;  // +4: | 2 at load, | 0x10000000 below version 9 (then a skeleton doesn't bind it, 0x7DDE40)
+    u8 maxInfluences = 4;  // +0x10: 1 to 4 (0 or more than 4 read as 4)
+    std::vector<u32> bones;  // +0x30: the bones' name hashes (bone.m_channel), as the blend indices count them
 
     // Reads it at the reader's position (the u32 after its id). Throws core::LoadError.
     static Skin read(res::Reader& r);
@@ -36,7 +36,7 @@ std::vector<u8> boneMap(const Skin& skin, const std::vector<u32>& skeletonHashes
 // M = invBind[k] x owners[k] (row vectors; each row (A.y·B1 + A.x·B0) + A.z·B2, + B3 for the
 // translation). [I] A k past the skeleton's bones (bone 0, or one it lacks: the exe reads past its
 // buffers) gives the identity.
-void paletteBuild(const std::vector<u8>& map, const std::vector<core::Mat4>& invBind, const std::vector<core::Mat4>& owners,
-                  std::vector<f32>& out);
+void paletteBuild(const std::vector<u8>& map, const std::vector<core::Mat4>& invBind,
+                  const std::vector<core::Mat4>& owners, std::vector<f32>& out);
 
 }  // namespace k3d

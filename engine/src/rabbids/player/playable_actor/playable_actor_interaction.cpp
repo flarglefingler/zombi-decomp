@@ -46,6 +46,7 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
             // class (0x100D8F60, the template itself here)
             auto* o = static_cast<ObstacleLow*>(t);
             startDirect(h, std::make_unique<zd_BehaviourObstacle>(o));
+
             break;
         }
         case 3: {
@@ -53,6 +54,7 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
             // (0x100D90A0, the template itself here)
             auto* s = static_cast<SlideArea*>(t);
             startDirect(h, std::make_unique<zd_BehaviourSlide>(s));
+
             break;
         }
         case 1: {
@@ -65,6 +67,7 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
                 startDirect(h, std::make_unique<zd_BehaviourLadder>(l, static_cast<InteractiveCallback*>(t)));
             else
                 startDirect(h, std::make_unique<zd_BehaviourInteraction>(t));
+
             break;
         }
         case 5: {
@@ -75,6 +78,7 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
             DoorBlocker* l = d ? d->commode() : nullptr;
             if (!l) break;
             startDirect(h, std::make_unique<zd_BehaviourCommode>(l, static_cast<InteractiveCallback*>(t)));
+
             break;
         }
         case 6: {
@@ -88,6 +92,7 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
             } else {
                 b = std::make_unique<zd_BehaviourFinishHim>();
             }
+
             b->templateSet(t);
             startDirect(h, std::move(b));
             break;
@@ -99,6 +104,7 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
                 startDirect(h, std::make_unique<zd_BehaviourMountedWeapon>(t, gun));
             else
                 startDirect(h, std::make_unique<zd_BehaviourInteraction>(t));
+
             break;
         }
         case 7: {
@@ -110,10 +116,14 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
         default:
             // A crouch area's type 2, a door's callback (0) and the others: 0x34 (0x100D8980), or
             // 0x35 (0x100D89E0) with the template's vt+0xE8, the template set on it (0x100E27C0)
-            if (!t->interaction35()) startDirect(h, std::make_unique<zd_BehaviourInteraction>(t));
-            else startDirect(h, std::make_unique<zd_BehaviourInteraction35>(t));
+            if (!t->interaction35())
+                startDirect(h, std::make_unique<zd_BehaviourInteraction>(t));
+            else
+                startDirect(h, std::make_unique<zd_BehaviourInteraction35>(t));
+
             break;
     }
+
     interaction_.assign(h.record());  // 0x100942F0
     currentTemplate_ = t;
     zd_currentTemplateLife_ = t ? t->zd_Life() : std::weak_ptr<const char>();
@@ -124,6 +134,7 @@ InteractiveTemplate* PlayableActor::currentInteraction() {
     // 0x1025D6A0); else the handle let go, none (+0xE40 stays)
     if (!interaction_.null() && !interaction_.endedForGood()) return currentTemplate_;
     interaction_.release();
+
     return nullptr;
 }
 
@@ -132,6 +143,7 @@ bool PlayableActor::canSelectInteraction() {
     // (zd_BehaviourBackpack) running holds the choice back
     if (isRunning(0x3D) || isRunning(0x43)) return false;
     if (!interactionsAllowed_) return false;
+
     return currentInteraction() == nullptr;
 }
 

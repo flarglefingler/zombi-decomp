@@ -30,6 +30,7 @@ fire::Matrix matrix(std::istringstream& in) {
     m.d = word(in);
     m.tx = word(in);
     m.ty = word(in);
+
     return m;
 }
 
@@ -40,6 +41,7 @@ std::string text(const std::vector<i32>& words) {
         std::snprintf(b, sizeof b, i ? " %08x" : "%08x", u32(words[i]));
         s += b;
     }
+
     return s;
 }
 
@@ -57,6 +59,7 @@ std::string bitsOf(f64 d) {
     std::memcpy(&b, &d, 8);
     char s[24];
     std::snprintf(s, sizeof s, "%016llx", (unsigned long long)b);
+
     return s;
 }
 
@@ -67,7 +70,9 @@ std::string hex32(i32 v) {
 }
 
 fire::as::x87::Precision precisionOf(int pc) {
-    return pc == 24 ? fire::as::x87::Precision::Single : pc == 53 ? fire::as::x87::Precision::Double : fire::as::x87::Precision::Extended;
+    return pc == 24   ? fire::as::x87::Precision::Single
+           : pc == 53 ? fire::as::x87::Precision::Double
+                      : fire::as::x87::Precision::Extended;
 }
 
 }  // namespace
@@ -78,6 +83,7 @@ int fireMatrixCheck(const char* file) {
         std::fprintf(stderr, "can't read %s\n", file);
         return 2;
     }
+
     std::string line, request;
     int cases = 0, failures = 0, counts[7] = {};
     while (std::getline(in, line)) {
@@ -85,6 +91,7 @@ int fireMatrixCheck(const char* file) {
             request = line;
             continue;
         }
+
         std::istringstream rq(request);
         std::string kind;
         rq >> kind;
@@ -101,6 +108,7 @@ int fireMatrixCheck(const char* file) {
             const fire::Matrix m = matrix(rq);
             const i32 x = word(rq), y = word(rq);
             i32 ox = 0, oy = 0;
+
             if (kind == "pt") {
                 m.apply(x, y, ox, oy);
                 counts[2]++;
@@ -108,6 +116,7 @@ int fireMatrixCheck(const char* file) {
                 m.applyVector(x, y, ox, oy);
                 counts[3]++;
             }
+
             got = text({ox, oy});
         } else if (kind == "stage") {
             fire::StageRect stage, display;
@@ -122,12 +131,13 @@ int fireMatrixCheck(const char* file) {
             fire::Matrix m;
             m.a = word(rq), m.b = word(rq), m.c = word(rq), m.d = word(rq);
             const fire::ScaleRotation s = fire::scaleRotationOf(m);
-            got = bitsOf(s.xscale) + " " + bitsOf(s.yscale) + " " + bitsOf(s.rotation) + " " + hex32(s.rotation16) + " " +
-                  hex32(s.yRotation16);
+            got = bitsOf(s.xscale) + " " + bitsOf(s.yscale) + " " + bitsOf(s.rotation) + " " + hex32(s.rotation16) +
+                  " " + hex32(s.yRotation16);
             counts[5]++;
         } else if (kind == "script") {
             int pc = 0, prop = 0;
             std::string xs, ys, rot, value;
+
             rq >> pc >> prop >> xs >> ys >> rot;
             fire::ScaleRotation s;
             s.xscale = doubleOf(xs);
@@ -141,17 +151,21 @@ int fireMatrixCheck(const char* file) {
             if (prop == 10) s.rotation = doubleOf(value);
             fire::as::x87::PrecisionScope scope(precisionOf(pc));
             const fire::Matrix m = fire::matrixFromScaleRotation(fire::Matrix{}, s);
-            got = text({m.a, m.b, m.c, m.d}) + " " + bitsOf(s.xscale) + " " + bitsOf(s.yscale) + " " + bitsOf(s.rotation);
+            got =
+                text({m.a, m.b, m.c, m.d}) + " " + bitsOf(s.xscale) + " " + bitsOf(s.yscale) + " " + bitsOf(s.rotation);
             counts[6]++;
         } else {
             continue;
         }
+
         cases++;
         if (got != want) {
             failures++;
-            if (failures <= 25) std::printf("FAIL %s: got '%s', exe '%s'\n", request.c_str(), got.c_str(), want.c_str());
+            if (failures <= 25)
+                std::printf("FAIL %s: got '%s', exe '%s'\n", request.c_str(), got.c_str(), want.c_str());
         }
     }
+
     std::printf("matrix check: %d cases (%d concatenations, %d inverses, %d points, %d vectors, %d stage matrices, "
                 "%d scale refreshes, %d scale sets), %d differ\n",
                 cases, counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], counts[6], failures);

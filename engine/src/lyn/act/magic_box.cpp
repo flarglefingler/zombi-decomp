@@ -11,18 +11,33 @@ core::Mat4 magicBoxSample(const edge::Animation& animation, const edge::Skeleton
     const edge::Quat& q = p.rotation;
     const f32 len = (q.x * q.x + q.z * q.z) + (q.y * q.y + q.w * q.w);
     const f32 r = edge::rsqrtEstimate(len);
+
     auto unit = [&](f32 c) {
         const f32 u = r * c;
         return u + (0.5f - (r * r) * (0.5f * len)) * u;
     };
+
     const f32 x = unit(q.x), y = unit(q.y), z = unit(q.z), w = unit(q.w);
     const f32 x2 = x + x, y2 = y + y, z2 = z + z;
     const f32 sx = p.scale[0], sy = p.scale[1], sz = p.scale[2];
     core::Mat4 m;
-    const f32 v[16] = {((1.0f - z * z2) - y * y2) * sx, (x * y2 + z2 * w) * sx, (z * x2 - y2 * w) * sx, 0.0f * sx,
-                       (x * y2 - z2 * w) * sy, ((1.0f - x * x2) - z * z2) * sy, (y * z2 + x2 * w) * sy, 0.0f * sy,
-                       (z * x2 + y2 * w) * sz, (y * z2 - x2 * w) * sz, ((1.0f - y * y2) - x * x2) * sz, 0.0f * sz,
-                       p.translation[0], p.translation[1], p.translation[2], 1.0f};
+    const f32 v[16] = {((1.0f - z * z2) - y * y2) * sx,
+                       (x * y2 + z2 * w) * sx,
+                       (z * x2 - y2 * w) * sx,
+                       0.0f * sx,
+                       (x * y2 - z2 * w) * sy,
+                       ((1.0f - x * x2) - z * z2) * sy,
+                       (y * z2 + x2 * w) * sy,
+                       0.0f * sy,
+                       (z * x2 + y2 * w) * sz,
+                       (y * z2 - x2 * w) * sz,
+                       ((1.0f - y * y2) - x * x2) * sz,
+                       0.0f * sz,
+                       p.translation[0],
+                       p.translation[1],
+                       p.translation[2],
+                       1.0f};
+
     for (int i = 0; i < 16; i++) m.m[i] = v[i];
     return m;
 }
@@ -34,12 +49,14 @@ core::Mat4 magicBoxDelta(const core::Mat4& P, const core::Mat4& J) {
               I2[4] = {P.m[2], P.m[6], P.m[10], 0.0f};
     const f32 nx = -P.m[12], ny = -P.m[13], nz = -P.m[14];
     const f32 one[4] = {0, 0, 0, 1};
+
     for (int c = 0; c < 4; c++) {
         I.m[c] = I0[c];
         I.m[4 + c] = I1[c];
         I.m[8 + c] = I2[c];
         I.m[12 + c] = ((I0[c] * nx + one[c]) + I1[c] * ny) + I2[c] * nz;
     }
+
     return mth::mulAffine(J, I);  // 0xB6AD40
 }
 

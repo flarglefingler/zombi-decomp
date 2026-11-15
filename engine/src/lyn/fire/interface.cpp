@@ -34,6 +34,7 @@ bool Interface::zd_EventCall(u32 player, const char* name, u16 count, const char
     const bool sent = p && p->player;
     if (sent) p->player->event(name ? name : "", strings);
     if (eventLog_) eventLog_(player, name ? name : "", strings, sent);
+
     return sent;
 }
 
@@ -41,16 +42,20 @@ bool Interface::zd_EventCall(u32 player, const char* name, u16 count, const char
 void Interface::zd_PlayerFlag80Set(u32 player, bool on) {
     if (Manager::PlayerSlot* p = manager_.player(player)) p->flags = on ? p->flags | kFlag80 : p->flags & ~kFlag80;
 }
+
 void Interface::zd_PlayerActiveSet(u32 player, bool on) {
     if (Manager::PlayerSlot* p = manager_.player(player)) p->flags = on ? p->flags | kActive : p->flags & ~kActive;
 }
+
 bool Interface::zd_PlayerActiveGet(u32 player) {
     const Manager::PlayerSlot* p = manager_.player(player);
     return p && (p->flags & kActive);
 }
+
 void Interface::zd_PlayerDrawnSet(u32 player, bool on) {
     if (Manager::PlayerSlot* p = manager_.player(player)) p->flags = on ? p->flags | kDrawn : p->flags & ~kDrawn;
 }
+
 bool Interface::zd_PlayerDrawnGet(u32 player) {
     const Manager::PlayerSlot* p = manager_.player(player);
     return p && (p->flags & kDrawn);
@@ -60,16 +65,20 @@ bool Interface::zd_PlayerDrawnGet(u32 player) {
 // movie: HUD.feu's 3 and 4)
 void Interface::zd_MovieRunSet(u32 player, bool on) {
     Manager::PlayerSlot* p = manager_.player(player);
-    if (Manager::MovieSlot* m = p ? manager_.movieOf(*p) : nullptr) m->flags = on ? m->flags | kMovieRuns : m->flags & ~kMovieRuns;
+    if (Manager::MovieSlot* m = p ? manager_.movieOf(*p) : nullptr)
+        m->flags = on ? m->flags | kMovieRuns : m->flags & ~kMovieRuns;
 }
+
 bool Interface::zd_MovieRunGet(u32 player) {
     Manager::PlayerSlot* p = manager_.player(player);
     const Manager::MovieSlot* m = p ? manager_.movieOf(*p) : nullptr;
     return m && (m->flags & kMovieRuns);
 }
+
 void Interface::zd_MovieFlag2Set(u32 player, bool on) {
     Manager::PlayerSlot* p = manager_.player(player);
-    if (Manager::MovieSlot* m = p ? manager_.movieOf(*p) : nullptr) m->flags = on ? m->flags | kMovieFlag2 : m->flags & ~kMovieFlag2;
+    if (Manager::MovieSlot* m = p ? manager_.movieOf(*p) : nullptr)
+        m->flags = on ? m->flags | kMovieFlag2 : m->flags & ~kMovieFlag2;
 }
 
 // 0x6E4C00: the player's +0x28
@@ -102,6 +111,7 @@ Target target(Manager& manager, u32 player, i32 element) {
     DisplayObject* o = manager.elementObject(*p, element);
     as::Runtime* rt = p->player ? p->player->runtime() : nullptr;
     if (!o || !rt) return {};
+
     return {o, rt};
 }
 
@@ -129,6 +139,7 @@ bool Interface::logged(u32 player, i32 element, const char* property, const std:
         if (p && element >= 0 && size_t(element) < p->elements.size()) name = p->elements[size_t(element)].name;
         elementLog_(player, name, property, value, taken);
     }
+
     return taken;
 }
 
@@ -141,6 +152,7 @@ bool Interface::zd_MovieElementRemove(u32 player, i32 element) {
     if (!p || element < 0 || size_t(element) >= p->elements.size() || !p->elements[size_t(element)].used) return false;
     const Target t = target(manager_, player, element);
     if (t.object) logged(player, element, "visible", "0", set(t, "_visible", as::Value(0.0)));
+
     return manager_.elementRemove(*p, element);
 }
 
@@ -161,7 +173,9 @@ bool Interface::movieElementSetPosXY(u32 player, i32 element, f32 x, f32 y) {
 // 0x6E4FD0 -> 0x70DD50 -> 0xAB49B0: property 0x1B, both scales x 100
 bool Interface::movieElementSetScale(u32 player, i32 element, f32 x, f32 y) {
     const Target t = target(manager_, player, element);
-    const bool ok = t.object && set(t, "_xscale", as::Value(f64(x) * 100.0)) && set(t, "_yscale", as::Value(f64(y) * 100.0));
+    const bool ok =
+        t.object && set(t, "_xscale", as::Value(f64(x) * 100.0)) && set(t, "_yscale", as::Value(f64(y) * 100.0));
+
     return logged(player, element, "scale", num(x) + "," + num(y), ok);
 }
 
@@ -191,6 +205,7 @@ bool Interface::movieElementSetAlpha(u32 player, i32 element, f32 alpha) {
     const Target t = target(manager_, player, element);
     const f64 a = f64(alpha);
     const bool ok = t.object && a <= 1.0 && a >= 0.0 && set(t, "_alpha", as::Value(a * 100.0));
+
     return logged(player, element, "alpha", num(alpha), ok);
 }
 
@@ -219,6 +234,7 @@ bool gotoFrame(const Target& t, i32 frame, bool play) {
     clip.gotoFrame(u32(frame - 1));
     if (play) clip.play();
     t.rt->queue().run(*t.rt);
+
     return true;
 }
 }  // namespace
@@ -250,10 +266,11 @@ namespace {
 bool elementPair(const Target& t, const char* first, const char* second, f32* a, f32* b) {
     if (!t.object || !a || !b) return false;
     as::Value va, vb;
-    if (!as::getDisplayProperty(*t.rt, *t.object, first, va) ||
-        !as::getDisplayProperty(*t.rt, *t.object, second, vb)) return false;
+    if (!as::getDisplayProperty(*t.rt, *t.object, first, va) || !as::getDisplayProperty(*t.rt, *t.object, second, vb))
+        return false;
     *a = f32(t.rt->toNumber(va));
     *b = f32(t.rt->toNumber(vb));
+
     return true;
 }
 }  // namespace
@@ -267,6 +284,7 @@ bool Interface::zd_MovieElementScaleGet(u32 player, i32 element, f32* x, f32* y)
     if (!elementPair(target(manager_, player, element), "_xscale", "_yscale", x, y)) return false;
     *x *= 0.01f;
     *y *= 0.01f;
+
     return true;
 }
 
@@ -284,6 +302,7 @@ i32 Interface::zd_ListenerAdd(FIRe::zd_Listener* listener) {
             listener->slot = i32(i);
             return 0;
         }
+
     return 3;
 }
 

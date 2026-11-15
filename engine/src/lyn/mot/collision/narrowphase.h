@@ -30,12 +30,14 @@ public:
     // 0x88CB10: the records of the pairs the broadphase lost, when body A moves and is awake (a
     // sleeping body keeps its records), taken out; the caller splits their islands then frees them
     std::vector<std::unique_ptr<ContactRecord>> drop(const std::vector<PairEntry>& removed);
+
     // 0x88B9A0: the overlap records whose bodies parted freed (0x88BFE0); every pair of the
     // broadphase's list collided (0x88BA60 -> 0x88D0B0, in the list's order) or, with a zone, its
     // overlap recorded; the contact records made this update sorted and linked into their bodies'
     // lists (0x88CDB0), the overlap records linked and filed (0x88CF30), the untouched ones parted
     // (0x88C4C0)
     void run(const std::vector<PairEntry>& pairs);
+
     // 0x88C800: every record of a body taken out (the body leaves the world): its contact records
     // returned; its overlap records unlinked and freed
     std::vector<std::unique_ptr<ContactRecord>> removeBody(Body& body);
@@ -61,8 +63,10 @@ private:
     std::map<std::pair<u32, u32>, std::unique_ptr<ContactRecord>> records_;
     std::vector<ContactRecord*> newRecords_;
     std::vector<Contact> buffer_;  // the worker's 500 contacts (+0x40)
+
     // +0x28: the overlap records' tree, ordered by (serial B, serial A) (0x88CC60's comparison)
     std::map<std::pair<u32, u32>, std::unique_ptr<OverlapRecord>> overlaps_;
+
     // The workers' lists of the overlap records made this run (+0x10 of each), in the order they
     // were made: filed by 0x88CF30
     std::vector<std::unique_ptr<OverlapRecord>> newOverlaps_;

@@ -14,8 +14,10 @@ void PlayableActor::burnUpdate(f32 dt) {
     if (healthOf(false) > 0) burnTime_ = std::max(0.0f, burnTime_ - dt);
     auto* third = puppet_ ? dynamic_cast<HumanPuppetThird*>(puppet_->puppetOfKind(2)) : nullptr;
     if (!third || third->fxItemRunning(0) == (burnTime_ > 0)) return;
-    if (burnTime_ > 0) third->fxItemStart(0); // 0x1007E9E0
-    else third->fxItemStop(0);             // 0x1007EAB0
+    if (burnTime_ > 0)
+        third->fxItemStart(0); // 0x1007E9E0
+    else
+        third->fxItemStop(0);             // 0x1007EAB0
 }
 
 } // namespace rabbids

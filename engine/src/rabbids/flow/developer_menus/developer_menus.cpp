@@ -15,11 +15,13 @@ constexpr u32 kSelected = 0xFF00FFFF;  // the selected row (cyan)
 
 void DeveloperMenus::update(f32 dt) {
     (void)dt;
+
     // 0x1018DE90: +0x38 (0x10122AC0), +0x3C (0x10124030), +0x40 (0x10122AC0)
     if (!active()) return;
     debug_.update();
     pause_.update();
     cheat_.update();
+
     // (0x10124030's last lines, run by the pause menu's machine whichever page holds the screen)
     pause_.actionSetKeep();
 }
@@ -46,6 +48,7 @@ void PauseDebugMenu::show() {
             controller->actionSetSet(kPagesActionSet);  // 0x10124030 sets it each frame from here
         }
     }
+
     active_ = true;
     suspended_ = false;
     page_ = kList;
@@ -69,6 +72,7 @@ void PauseDebugMenu::actionSetKeep() {
 
 void PauseDebugMenu::update() {
     if (!active_ || suspended_) return;
+
     // 0x101236F0: down and up move the selection (0x203 / 0x202)
     if (DebugInput::pressed(DebugInput::kDown)) list_.down();
     if (DebugInput::pressed(DebugInput::kUp)) list_.up();
@@ -77,8 +81,10 @@ void PauseDebugMenu::update() {
         page_ = kList;
         list_.reset(5);
         draw(page_);
+
         return;
     }
+
     if (DebugInput::pressed(DebugInput::kConfirm)) confirm(page_, list_.selection);  // 0x101239A0
     if (active_ && !suspended_) draw(page_);
 }
@@ -89,14 +95,22 @@ std::string PauseDebugMenu::label(Page page, i32 item) const {
         static const char* const names[] = {"Resume", "Options", "Debug", "Cheat", "Restart"};
         return item >= 0 && item < 5 ? names[item] : "";
     }
+
     switch (item) {
-    case 0: return "Inverse Aim";
-    case 1: return "Pad type : X360";  // 0x102DB2E0(0): the pad type of player 0; [I] the X360 pad
-    case 2: return "BAD TARGET !!!";   // the GamePad's display target (0x10024240(0)): none on PC
-    case 3: return forceUseDrc_ ? "Force use DRC : YES" : "Force use DRC : NO";
-    case 4: return "Use gyroscope : NO";  // the pad's +0x33A8 bit 0
-    case 5: return "Language";
-    default: return "";
+        case 0:
+            return "Inverse Aim";
+        case 1:
+            return "Pad type : X360";  // 0x102DB2E0(0): the pad type of player 0; [I] the X360 pad
+        case 2:
+            return "BAD TARGET !!!";   // the GamePad's display target (0x10024240(0)): none on PC
+        case 3:
+            return forceUseDrc_ ? "Force use DRC : YES" : "Force use DRC : NO";
+        case 4:
+            return "Use gyroscope : NO";  // the pad's +0x33A8 bit 0
+        case 5:
+            return "Language";
+        default:
+            return "";
     }
 }
 
@@ -105,27 +119,29 @@ void PauseDebugMenu::confirm(Page page, i32 item) {
     zd_GameFlow* flow = zd_GameFlow::instance();
     if (page == kList) {
         switch (item) {
-        case 0:  // RESUME: the game flow's event 0x13
-            if (flow) flow->post(0x13);
-            break;
-        case 1:  // OPTIONS: event 6 -> state 7
-            page_ = kOptions;
-            list_.reset(6);
-            break;
-        case 2:  // DEBUG: events 9 and 0xB, 0x10123070: the Debug menu has the screen
-            suspended_ = true;
-            owner_.debug().start();
-            break;
-        case 3:  // CHEAT: events 10 and 0xB, 0x10123040
-            suspended_ = true;
-            owner_.cheat().start();
-            break;
-        case 4:  // RESTART (0x10123C00): GF+0xD8 = 0, +0xD9 = 1 and the world reinit
-            if (flow) flow->debugRestart();
-            break;
+            case 0:  // RESUME: the game flow's event 0x13
+                if (flow) flow->post(0x13);
+                break;
+            case 1:  // OPTIONS: event 6 -> state 7
+                page_ = kOptions;
+                list_.reset(6);
+                break;
+            case 2:  // DEBUG: events 9 and 0xB, 0x10123070: the Debug menu has the screen
+                suspended_ = true;
+                owner_.debug().start();
+                break;
+            case 3:  // CHEAT: events 10 and 0xB, 0x10123040
+                suspended_ = true;
+                owner_.cheat().start();
+                break;
+            case 4:  // RESTART (0x10123C00): GF+0xD8 = 0, +0xD9 = 1 and the world reinit
+                if (flow) flow->debugRestart();
+                break;
         }
+
         return;
     }
+
     // OPTIONS: only the DRC switch has a state to flip here (the pad type, the display target and the
     // gyroscope are the GamePad's: 0x102D8880, 0x102DF440, the pad object's +0x33A8)
     if (item == 3) forceUseDrc_ = !forceUseDrc_;
@@ -139,10 +155,12 @@ void PauseDebugMenu::draw(Page page) const {
         DebugText::print(0.5f, 0.05f, kWhite, "Pause");
         DebugText::print(0.5f, 0.15f, kWhite, "OPTIONS");
     }
+
     // 0x10123620: "Exit (Back & B)", "Confirm (A)" and, with the list, "Leave (Start)" ("Back (B)")
     DebugText::print(0.1f, 0.9f, kWhite, "Exit (Back & B)");
     DebugText::print(0.6f, 0.9f, kWhite, "Confirm (A)");
     DebugText::print(0.8f, 0.9f, kWhite, page == kList ? "Leave (Start)" : "Back (B)");
+
     // 0x10123510: the rows from y = 0.3, 0.08 apart
     f32 y = 0.3f;
     for (i32 item = list_.first; item < list_.count; ++item, y += 0.08f)

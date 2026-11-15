@@ -26,6 +26,7 @@ std::vector<std::string> tokens(const std::string& line) {
     std::vector<std::string> out;
     std::string t;
     while (in >> t) out.push_back(t);
+
     return out;
 }
 
@@ -42,10 +43,12 @@ int geoRayCheck(const char* file) {
         std::fprintf(stderr, "geo-ray-check: can't open %s\n", file);
         return 1;
     }
+
     std::map<u32, Mesh> meshes;
     u32 current = 0;
     size_t pointsExpected = 0;
     int cases = 0, hits = 0, bad = 0;
+
     std::string line;
     while (std::getline(in, line)) {
         const std::vector<std::string> t = tokens(line);
@@ -58,8 +61,10 @@ int geoRayCheck(const char* file) {
             m.mesh.hasGpu = true;
             m.mesh.gpu.boundsType = sphere ? 0 : 1;
             m.mesh.gpu.boundsCenter = {asFloat(t[5]), asFloat(t[6]), asFloat(t[7])};
-            if (sphere) m.mesh.gpu.boundsRadius = asFloat(t[8]);
-            else m.mesh.gpu.boundsHalf = {asFloat(t[8]), asFloat(t[9]), asFloat(t[10])};
+            if (sphere)
+                m.mesh.gpu.boundsRadius = asFloat(t[8]);
+            else
+                m.mesh.gpu.boundsHalf = {asFloat(t[8]), asFloat(t[9]), asFloat(t[10])};
         } else if (t[0] == "P") {
             Mesh& m = meshes[current];
             for (size_t i = 0; i + 2 < t.size() && m.mesh.points.size() < pointsExpected; i += 3)
@@ -68,11 +73,13 @@ int geoRayCheck(const char* file) {
             Mesh& m = meshes[current];
             k3d::Element e;
             const size_t n = std::stoul(t[1]);
+
             for (size_t i = 0; i < n; i++) {
                 k3d::Triangle tri{};
                 for (int k = 0; k < 3; k++) tri.point[k] = u16(std::stoul(t[2 + 3 * i + size_t(k)]));
                 e.triangles.push_back(tri);
             }
+
             m.mesh.elements.push_back(std::move(e));
         } else if (t[0] == "O") {
             Mesh& m = meshes[current];
@@ -93,15 +100,18 @@ int geoRayCheck(const char* file) {
                 for (size_t k = 0; k < count; k++) list.triangles.push_back(u16(std::stoul(t[at++])));
                 node.lists.push_back(std::move(list));
             }
+
             m.mesh.octree.nodes.push_back(std::move(node));
         } else if (t[0] == "R") {
             Mesh& m = meshes[u32(std::stoul(t[1]))];
             if (!m.ray) m.ray = std::make_unique<k3d::GeometricRay>(m.mesh);
+
             // R id flags cachedElement cachedTriangle | vector | origin | direction | m r t flags | result
             size_t i = 2;
             const u32 flags = u32(std::stoul(t[i++]));
             const u32 cachedElement = u32(std::stoul(t[i++]));
             const u32 cachedTriangle = u32(std::stoul(t[i++]));
+
             i++;  // |
             const core::Vec3 vector{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2])};
             i += 4;
@@ -115,34 +125,46 @@ int geoRayCheck(const char* file) {
             matrix.t = {asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2])};
             i += 3;
             matrix.flags = u32(std::stoul(t[i++]));
+
             i++;  // |
             const bool wantHit = t[i++] == "1";
-            const u32 want[11] = {asBits(t[i]),     asBits(t[i + 1]),          asBits(t[i + 2]),          asBits(t[i + 3]),
-                                  asBits(t[i + 4]), asBits(t[i + 5]),          asBits(t[i + 6]),          u32(std::stoul(t[i + 7])),
-                                  u32(std::stoul(t[i + 8])), u32(std::stoul(t[i + 9])), u32(std::stoul(t[i + 10]))};
+            const u32 want[11] = {asBits(t[i]),
+                                  asBits(t[i + 1]),
+                                  asBits(t[i + 2]),
+                                  asBits(t[i + 3]),
+                                  asBits(t[i + 4]),
+                                  asBits(t[i + 5]),
+                                  asBits(t[i + 6]),
+                                  u32(std::stoul(t[i + 7])),
+                                  u32(std::stoul(t[i + 8])),
+                                  u32(std::stoul(t[i + 9])),
+                                  u32(std::stoul(t[i + 10]))};
 
             k3d::RayRecord ray = k3d::RayRecord::start(flags, vector);
             ray.cachedElement = cachedElement;
             ray.cachedTriangle = cachedTriangle;
             const bool hit = m.ray->cast(matrix, origin, direction, ray);
-            const u32 got[11] = {bitsOf(ray.position.x), bitsOf(ray.position.y), bitsOf(ray.position.z),
-                                 bitsOf(ray.normal.x),   bitsOf(ray.normal.y),   bitsOf(ray.normal.z),
-                                 bitsOf(ray.distance),   ray.element,            ray.triangle,
-                                 ray.cachedElement,      ray.cachedTriangle};
+            const u32 got[11] = {
+                bitsOf(ray.position.x), bitsOf(ray.position.y), bitsOf(ray.position.z), bitsOf(ray.normal.x),
+                bitsOf(ray.normal.y),   bitsOf(ray.normal.z),   bitsOf(ray.distance),   ray.element,
+                ray.triangle,           ray.cachedElement,      ray.cachedTriangle};
             cases++;
             if (hit) hits++;
             bool same = hit == wantHit;
             for (int k = 0; k < 11; k++) same = same && got[k] == want[k];
             if (!same) {
                 if (bad++ < 12) {
-                    std::printf("MISMATCH mesh %s case %d flags %u: hit %d/%d\n", t[1].c_str(), cases, flags, hit, wantHit);
-                    static const char* names[11] = {"px", "py", "pz", "nx", "ny", "nz", "dist", "elem", "tri", "cacheE", "cacheT"};
+                    std::printf("MISMATCH mesh %s case %d flags %u: hit %d/%d\n", t[1].c_str(), cases, flags, hit,
+                                wantHit);
+                    static const char* names[11] = {"px",   "py",   "pz",  "nx",     "ny",    "nz",
+                                                    "dist", "elem", "tri", "cacheE", "cacheT"};
                     for (int k = 0; k < 11; k++)
                         if (got[k] != want[k]) std::printf("  %s got %08X want %08X\n", names[k], got[k], want[k]);
                 }
             }
         }
     }
+
     std::printf("geo ray: %d casts (%d hits), %d differ\n", cases, hits, bad);
     return bad == 0 && cases > 0 ? 0 : 1;
 }

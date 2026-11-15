@@ -11,6 +11,7 @@ const TextFile::Entry* TextFile::byRank(u32 rank) const {
     // before it
     for (const Entry& e : entries)
         if (!(e.attribute & 0x2000) && e.rank == rank) return &e;
+
     return nullptr;
 }
 
@@ -29,6 +30,7 @@ TextFile parseTextFile(const res::Resource& resource) {
     if (version < 10) throw core::LoadError(core::format(".txd: version %u", version));
     res::Reader r(data);  // (a short file: core::LoadError)
     const u32 count = r.readU32();  // itemCount
+
     for (u32 i = 0; i < count; i++) {
         // 0x70A190
         TextFile::Entry e;
@@ -46,6 +48,7 @@ TextFile parseTextFile(const res::Resource& resource) {
         r.skip(8);     // mu_OasisLineId, mu_OasisDialogId (0x54B530: skipped)
         e.user0 = r.readU16();  // mu16_User0
         e.user1 = r.readU16();  // mu16_User1
+
         // the reflection chunk (0x705AD0 -> 0x6201A0): the DLL registers rabbids::TXDLine, so
         // every entry has one
         r.skip(8);  // _chunkHeader.m_id
@@ -54,6 +57,7 @@ TextFile parseTextFile(const res::Resource& resource) {
         r.skip(size & 0x7FFFFFFFu);
         f.entries.push_back(e);
     }
+
     f.trailingBytes = r.remaining();
     return f;
 }
@@ -71,6 +75,7 @@ std::string utf8(const u8* p, size_t bytes) {
             c = 0x10000 + ((c - 0xD800) << 10) + (lo - 0xDC00);
             i += 2;
         }
+
         if (c < 0x80) {
             out += char(c);
         } else if (c < 0x800) {
@@ -87,6 +92,7 @@ std::string utf8(const u8* p, size_t bytes) {
             out += char(0x80 | (c & 0x3F));
         }
     }
+
     return out;
 }
 
@@ -98,14 +104,17 @@ Line parseLine(const res::Resource& resource) {
     const u8* d = data.data();
     Line out;
     size_t p = 13;
+
     auto string = [&](std::string& to) {
         if (p + 4 > data.size()) return false;
         const u32 n = core::readU32(d + p);
         if (p + 4 + n > data.size()) return false;
         to = utf8(d + p + 4, n);
         p += 4 + n;
+
         return true;
     };
+
     std::string label;
     if (!string(label) || p + 2 > data.size()) throw core::LoadError(".oli: too short");
     const u32 attributes = d[p + 1];
@@ -124,6 +133,7 @@ Line parseLine(const res::Resource& resource) {
         out.languages.push_back(std::move(l));
         p += 4 + n + 12;
     }
+
     if (out.languages.empty()) throw core::LoadError(".oli: no string");
     return out;
 }

@@ -33,9 +33,12 @@ std::vector<u32> tableParts(const big::Library& library, const res::Resource& ta
         auto bytes = library.read(ref.key);
         if (!bytes || bytes->size() < 0x18) continue;
         const std::string tag(reinterpret_cast<const char*>(bytes->data() + 0x14), 4);
-        if (tag == "GRP_") group = tbl::parseGroup(res::Resource(std::move(*bytes)));
-        else if (tag == "SHP_") shapes = tbl::parseShapeTable(res::Resource(std::move(*bytes)));
+        if (tag == "GRP_")
+            group = tbl::parseGroup(res::Resource(std::move(*bytes)));
+        else if (tag == "SHP_")
+            shapes = tbl::parseShapeTable(res::Resource(std::move(*bytes)));
     }
+
     std::vector<u32> parts;
     if (!group) return parts;
     std::unordered_set<u32> seen;
@@ -44,12 +47,14 @@ std::vector<u32> tableParts(const big::Library& library, const res::Resource& ta
         if (at >= 0 && seen.insert(group->objects[size_t(at)].key).second)
             parts.push_back(group->objects[size_t(at)].key);
     };
+
     if (shapes) {
         for (const tbl::Shape& shape : shapes->shapes)
             for (const tbl::Shape::Entry& entry : shape.entries) add(entry.object);
     } else {
         for (const tbl::Group::Object& object : group->objects) add(object.id);
     }
+
     return parts;
 }
 
@@ -58,6 +63,7 @@ std::vector<u32> tableParts(const big::Library& library, const res::Resource& ta
 std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32>& worldKeys, bool withOutfits) {
     std::vector<u32> visuals;
     std::unordered_set<u32> seen, visited;
+
     // An object's visuals, then those of the objects its gamecode instance's values name: the .reflx of a
     // manager lists the objects it spawns from (the heads, the accessories, the templates, which name theirs)
     std::function<void(u32, int)> visit = [&](u32 key, int depth) {
@@ -68,6 +74,7 @@ std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32
             const obj::Object object = obj::parse(res::Resource(*bytes));
             for (const res::Ref* visual : object.components(obj::kComponentVisual))
                 if (seen.insert(visual->key).second) visuals.push_back(visual->key);
+
             // An outfit's parts: the visuals of the objects its table's shapes name
             if (withOutfits) {
                 for (const res::Ref* table : object.components(tbl::kComponent)) {
@@ -82,6 +89,7 @@ std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32
                     }
                 }
             }
+
             if (depth >= kMaxDepth) return;
             const auto component = ai::findComponent(library, key);
             auto reflx = component && component->reflxKey ? library.read(component->reflxKey) : std::nullopt;
@@ -92,6 +100,7 @@ std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32
             // (a file that doesn't parse is reported when something loads it)
         }
     };
+
     for (u32 worldKey : worldKeys) {
         try {
             auto bytes = library.read(worldKey);
@@ -102,6 +111,7 @@ std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32
             LOG_WARN("world %08X (%s): %s", worldKey, library.nameOf(worldKey).c_str(), e.what());
         }
     }
+
     return visuals;
 }
 

@@ -23,16 +23,19 @@ WorldGroup parseWorldGroup(const res::Resource& resource) {
     WorldGroup g;
     res::Reader r(resource.data());
     const u32 count = r.readU32();
+
     g.placements.resize(count);
     for (WorldGroup::Placement& p : g.placements) {
         p.key = r.readU32();
         for (f32& v : p.offset) v = r.readF32();
     }
+
     for (const res::Ref& ref : resource.refs()) {
         const u32 kind = ref.role & 3;
         if (kind != 1 && kind != 3) continue;
         g.entries.push_back({ref.key, kind == 3, ref.role >> 2});
     }
+
     return g;
 }
 
@@ -52,6 +55,7 @@ std::vector<u32> flatten(const big::Library& lib, u32 groupKey, bool skipKits, b
             LOG_WARN("world group %08X (%s): not in any archive", key, name.c_str());
             return;
         }
+
         WorldGroup g = parseWorldGroup(res::Resource(std::move(*bytes)));
         for (const WorldGroup::Entry& e : g.entries) {
             if (e.slot != 0 && !allSlots) continue;  // queued for later streaming
@@ -62,6 +66,7 @@ std::vector<u32> flatten(const big::Library& lib, u32 groupKey, bool skipKits, b
             }
         }
     };
+
     visit(groupKey);
     return worlds;
 }
@@ -94,6 +99,7 @@ std::vector<u32> zombieKitWorlds(const big::Library& lib, u32 groupKey) {
             LOG_WARN("world group %08X (%s): %s", key, lib.nameOf(key).c_str(), e.what());
         }
     };
+
     visit(groupKey);
     return worlds;
 }
@@ -103,6 +109,7 @@ const std::vector<KitGroup>& kitGroups(const big::Library& lib) {
     static std::mutex lock;
     static std::unordered_map<const big::Library*, std::vector<KitGroup>> cache;
     std::lock_guard<std::mutex> guard(lock);
+
     if (auto it = cache.find(&lib); it != cache.end()) return it->second;
     std::vector<KitGroup>& out = cache[&lib];
     for (u32 worldKey : kitWorlds(lib)) {
@@ -120,6 +127,7 @@ const std::vector<KitGroup>& kitGroups(const big::Library& lib) {
             LOG_WARN("kit world %08X (%s): %s", worldKey, lib.nameOf(worldKey).c_str(), e.what());
         }
     }
+
     return out;
 }
 
@@ -132,6 +140,7 @@ const std::vector<u32>& worldObjects(const big::Library& lib, u32 worldKey) {
     static std::unordered_map<const big::Library*, std::unordered_map<u32, std::vector<u32>>> cache;
     std::lock_guard<std::mutex> guard(lock);
     auto& worlds = cache[&lib];
+
     if (auto it = worlds.find(worldKey); it != worlds.end()) return it->second;
     std::vector<u32>& out = worlds[worldKey];
     auto read = [&](u32 key) -> std::optional<res::Resource> {
@@ -139,6 +148,7 @@ const std::vector<u32>& worldObjects(const big::Library& lib, u32 worldKey) {
         if (!bytes) return std::nullopt;
         return res::Resource(std::move(*bytes));
     };
+
     try {
         auto wr = read(worldKey);
         if (!wr) return out;
@@ -169,6 +179,7 @@ const std::vector<u32>& worldObjects(const big::Library& lib, u32 worldKey) {
     } catch (const std::exception& e) {
         LOG_WARN("world %08X (%s): %s", worldKey, lib.nameOf(worldKey).c_str(), e.what());
     }
+
     return out;
 }
 
@@ -183,20 +194,24 @@ std::unordered_set<u32> loadedObjects(const big::Library& lib, u32 groupKey, boo
     } catch (const std::exception&) {
         return out;
     }
+
     std::vector<u32> worlds = flatten(lib, groupKey, false);
     if (includeFixedKits)
         for (u32 w : kitWorlds(lib)) worlds.push_back(w);
     for (u32 w : worlds)
         for (u32 key : worldObjects(lib, w)) out.insert(key);
+
     return out;
 }
 
 std::vector<u32> kitWorlds(const big::Library& lib) {
     for (const auto& archive : lib.archives()) {
         for (const big::Entry& e : archive->entries()) {
-            if (e.name.size() == 11 && strncasecmp(e.name.c_str(), "MAP_kit.wog", 11) == 0) return flatten(lib, e.key, false);
+            if (e.name.size() == 11 && strncasecmp(e.name.c_str(), "MAP_kit.wog", 11) == 0)
+                return flatten(lib, e.key, false);
         }
     }
+
     return {};
 }
 

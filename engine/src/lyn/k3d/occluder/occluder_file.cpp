@@ -11,6 +11,7 @@ OccluderFile parseOccluder(const res::Resource& resource) {
     res::Reader r(resource.data());
     OccluderFile f;
     f.header = readModifierHeader(r);
+
     // The body (0x764720 is the destructor, 0x760A20 the copy: a byte count at +0x30 and its vec3 at +0x2C)
     const u8 count = r.readU8();
     f.points.resize(count);
@@ -19,6 +20,7 @@ OccluderFile parseOccluder(const res::Resource& resource) {
         p.y = r.readF32();
         p.z = r.readF32();
     }
+
     return f;
 }
 
@@ -45,10 +47,12 @@ ObjectVolume OccluderFile::volume() const {
             hi = {hx, hy, hz};
         }
     }
+
     ObjectVolume v;
     v.kind = ObjectVolume::Kind::Box;
     v.center = (lo + hi) * 0.5f;
     v.half = (hi - lo) * 0.5f;
+
     return v;
 }
 
@@ -59,8 +63,10 @@ std::vector<core::Vec3> OccluderFile::worldPolygon(const core::Mat4& world) cons
         const f32 x = p.y * world.m[4] + p.x * world.m[0] + p.z * world.m[8];
         const f32 y = world.m[1] * p.x + world.m[5] * p.y + world.m[9] * p.z;
         const f32 z = world.m[2] * p.x + world.m[6] * p.y + world.m[10] * p.z;
+
         out.push_back({x + world.m[12], y + world.m[13], z + world.m[14]});
     }
+
     return out;
 }
 

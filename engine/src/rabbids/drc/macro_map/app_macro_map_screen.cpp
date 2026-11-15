@@ -40,11 +40,13 @@ bool APPMacroMap::ready() {
     if (!actor || !actor->inventory()) return false;  // (vt+0x12C's +0xDB0)
     zd_Hud* hud = zd_GameHud();                        // 0x100241F0
     if (!hud) return false;
+
     // (0x102DB5C0: the first game player of state 1 with an actor, unused)
     hudDrc_ = hud->drcPart();  // (its +0xD8, +0x758)
     if (!hudDrc_) return false;
     DRCManager* drc = DRCManager::instance();  // (the AI manager's +0x5C, kept at +0x94)
     if (!drc || drc->macroMapElement() == -1) return false;
+
     // The game player 0's controller (+0x34, +0xA0: the player manager stands in, T10); the map's size
     // (dps_macro_map, FIRe vt+0x94)
     controller_ = PlayerManager::instance();
@@ -61,10 +63,12 @@ bool APPMacroMap::ready() {
             make(l.button, macro_map::kSewerButtons[i]);
             l.button->update(g_AIFunctionTable->TIME_GetDT());  // (vt+0x10)
         }
+
         make(l.shelterEl, macro_map::kShelters[i]);
         make(l.flag, macro_map::kShelterFlags[i]);
         make(l.pinEl, macro_map::kPins[i]);
     }
+
     for (i32 i = 0; i < kLinks; i++) make(links_[size_t(i)].element, macro_map::kLinks[i]);
     for (i32 i = 0; i < kRegions; i++) {
         Region& r = regions_[size_t(i)];
@@ -73,6 +77,7 @@ bool APPMacroMap::ready() {
             r.on = false;
         }
     }
+
     make(frame_, "dps_macromap_screenframe");
     make(mask_, "dps_macromap_mask");
     make(black_, "dps_macromap_blackbackground");
@@ -85,6 +90,7 @@ bool APPMacroMap::ready() {
     make(back_, "dps_macro_map_back_button");
     popupChoice_ = 0;
     popupTimer_ = 0;
+
     return true;
 }
 
@@ -99,19 +105,23 @@ void APPMacroMap::scrollKeep(f32 dt) {
         scrollX_ = ai.MTH_FloatBlend(scrollX_, 0.0f, ai.TIME_GetDT() * 10.0f);
         velocity_.x = 0;
     }
+
     if (scrollX_ <= -(contentWidth_ - 684.0f) && !dragging_) {
         scrollX_ = ai.MTH_FloatBlend(scrollX_, -(contentWidth_ - 684.0f), ai.TIME_GetDT() * 10.0f);
         velocity_.x = 0;
     }
+
     if (96.0f < scrollY_) {
         scrollY_ = 96.0f;
         velocity_.y = 0;
     }
+
     const f32 top = -((contentHeight_ - 384.0f) + 96.0f);
     if (scrollY_ <= top) {
         scrollY_ = top;
         velocity_.y = 0;
     }
+
     if (0.0f < scrollY_ && !dragging_) scrollY_ = ai.MTH_FloatBlend(scrollY_, 0.0f, ai.TIME_GetDT() * 10.0f);
     if (scrollY_ <= -(contentHeight_ - 384.0f) && !dragging_)
         scrollY_ = ai.MTH_FloatBlend(scrollY_, -(contentHeight_ - 384.0f), ai.TIME_GetDT() * 10.0f);
@@ -123,6 +133,7 @@ void APPMacroMap::screenUpdate(f32 dt) {
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     DRCManager* drc = manager_;
     f32 x = scrollX_, y = scrollY_;
+
     // Outside the travel and the quick view the carousel's ratio (0x102AAF80: 1) × 384 + the scroll − 384
     if (!travel_ && !quickView_) y = 1.0f * 384.0f + (scrollY_ - 384.0f);
     if (fire && drc) fire->movieElementSetPosXY(kPlayer, drc->macroMapContentElement(), x + 85.0f, y + 48.0f);
@@ -139,6 +150,7 @@ void APPMacroMap::screenUpdate(f32 dt) {
         } else {
             show(l.objective.get(), lostItemsPlace_ == i);
         }
+
         show(l.zombie.get(), zombiePlace_ == i);
         show(l.glow.get(), l.current);
         const bool sewer = l.sewer && l.visited;
@@ -162,15 +174,18 @@ void APPMacroMap::screenUpdate(f32 dt) {
                 }
             }
         }
+
         show(l.shelterEl.get(), l.shelter);
         show(l.flag.get(), i == shelter_);
         show(l.pinEl.get(), l.pin);
     }
+
     for (Level& l : levels_) {
         for (zd_HudElement* e : {l.zombie.get(), l.objective.get(), l.part.get(), l.glow.get(), l.sewerEl.get(),
                                  l.button.get(), l.shelterEl.get(), l.flag.get(), l.pinEl.get()})
             if (e) e->update(dt);  // (vt+0x10)
     }
+
     for (Link& k : links_)
         if (k.element) {
             show(k.element.get(), k.open);
@@ -182,24 +197,29 @@ void APPMacroMap::screenUpdate(f32 dt) {
         show(r.name.get(), regionVisited(i));
         r.name->update(dt);
     }
+
     if (frame_) {
         show(frame_.get(), true);
         frame_->update(dt);
     }
+
     if (popupEl_) {
         if (!popup_ || !travel_) {
             show(popupEl_.get(), false);
         } else {
             show(popupEl_.get(), true);
             show(content_.get(), true);
+
             // Its content's frame the destination + 2
             if (content_->frame() != destination_ + 2 || (content_->flags() & 4)) {
                 content_->frameSet(destination_ + 2);
                 content_->flagsSet((content_->flags() & ~4u) | 8u);
             }
+
             show(text_.get(), true);
             show(yes_.get(), true);
             show(no_.get(), true);
+
             // Yes at frame 2 and no at 1 while yes is chosen, else the other way
             auto frameAt = [](zd_HudElement* e, i32 f) {
                 if (e->frame() != f || (e->flags() & 4)) {
@@ -207,23 +227,28 @@ void APPMacroMap::screenUpdate(f32 dt) {
                     e->flagsSet((e->flags() & ~4u) | 8u);
                 }
             };
+
             frameAt(yes_.get(), popupChoice_ == 0 ? 2 : 1);
             frameAt(no_.get(), popupChoice_ == 0 ? 1 : 2);
         }
+
         popupEl_->update(dt);
         content_->update(dt);
         text_->update(dt);
         yes_->update(dt);
         no_->update(dt);
     }
+
     if (mask_) {
         show(mask_.get(), true);
         mask_->update(dt);
     }
+
     if (black_) {
         show(black_.get(), true);
         black_->update(dt);
     }
+
     if (back_) {
         show(back_.get(), travel_);
         back_->update(dt);

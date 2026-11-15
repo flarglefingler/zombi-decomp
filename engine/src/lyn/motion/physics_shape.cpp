@@ -64,6 +64,7 @@ u32 PhysicsShape::group() const {
     u64 g = entryOf(body_, entry_).group;
     u32 n = 0;
     while ((g >>= 1) != 0) n++;
+
     return n;
 }
 
@@ -104,6 +105,7 @@ void PhysicsShape::setDetects(bool on) {
     if (detects() == on) return;
     e.flags = u8(on ? e.flags | mot::ShapeEntry::Detects : e.flags & ~mot::ShapeEntry::Detects);
     refresh(body_);
+
     // Switching it on makes its body ignore what it overlaps (0x726080, only with the .mtn flag 0x800)
     if (on) body_.ignoreOverlappedBodies();
 }

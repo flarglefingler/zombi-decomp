@@ -20,6 +20,7 @@ namespace {
 struct ArmBones {
     u32 shoulder, arm, foreArm, hand, target;
 };
+
 constexpr ArmBones kRightArm{0xF60647E5u, 0x6BB3F727u, 0x7257A1AAu, 0x75F94D30u, 0x63377FDDu};
 constexpr ArmBones kLeftArm{0x2D4660A8u, 0xEB830ADAu, 0x89B93A80u, 0xB675F36Cu, 0x0129EEBCu};
 
@@ -34,11 +35,20 @@ void HumanPuppetFPS::handIk() {
     PlayableActor* owner = actor();
     if (!owner || !(0.0f < owner->healthOf(false)) || !weapon()) return;
     switch (weapon()->weaponType()) {
-        case 0x12E: case 0x12F: case 0x53: case 0x52: case 0x55: case 0x51: case 6: case 0x15: case 0x16:
+        case 0x12E:
+        case 0x12F:
+        case 0x53:
+        case 0x52:
+        case 0x55:
+        case 0x51:
+        case 6:
+        case 0x15:
+        case 0x16:
             return;
         default:
             break;
     }
+
     const i32 attach = weapon()->attachIndex();  // 0x10053460
     const ArmBones* bones = attach == 0 ? &kRightArm : attach == 1 ? &kLeftArm : nullptr;
     if (!bones) return;
@@ -51,14 +61,17 @@ void HumanPuppetFPS::handIk() {
     core::Mat4 foreArm = boneOrIdentity(bones->foreArm);
     core::Mat4 hand = boneOrIdentity(bones->hand);
     const core::Mat4 target = boneOrIdentity(bones->target);
+
     armSolve(arm, foreArm, hand, target);
     const core::Mat4 armLocal = mulRows(arm, inverseRows(shoulder));
     const core::Mat4 foreArmLocal = mulRows(foreArm, inverseRows(arm));
     const core::Mat4 handLocal = mulRows(target, inverseRows(foreArm));
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     ai.SKL_LocalSet(skeleton_, key(bones->arm), &armLocal);
     ai.SKL_LocalSet(skeleton_, key(bones->foreArm), &foreArmLocal);
     ai.SKL_LocalSet(skeleton_, key(bones->hand), &handLocal);
+
     // (the tools' check: the hand now sits on the target's frame)
     const core::Mat4 now = boneOrIdentity(bones->hand);
     const f32 dx = now.m[12] - target.m[12], dy = now.m[13] - target.m[13], dz = now.m[14] - target.m[14];

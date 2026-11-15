@@ -31,12 +31,16 @@ class zd_LyNUser {
 public:
     // vt+0x40: event 0x2000.
     virtual void zd_ObjectPassEnd() {}
+
     // vt+0x6C: event 0x1000000.
     virtual void zd_PrepareEnd() {}
+
     // vt+0xC: event 4, the world's reinit begins.
     virtual void zd_WorldReinitBegin() {}
+
     // vt+0x10: event 8, the world's reinit is done.
     virtual void zd_WorldReinitEnd() {}
+
     // vt+0x30: event 0x8000000, the modifier being destroyed.
     virtual void zd_ModifierDestroyed(zd_MDF*) {}
 
@@ -54,6 +58,7 @@ public:
 
     // vt+0xC (0x464180): adds the listener with its events, or sets the events of one already in.
     virtual void zd_UserAdd(zd_LyNUser* user, u32 events) = 0;
+
     // vt+0x10 (0x4642E0): takes it out.
     virtual void zd_UserRemove(zd_LyNUser* user) = 0;
 

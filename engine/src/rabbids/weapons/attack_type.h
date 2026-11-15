@@ -24,7 +24,8 @@ struct AttackType {
         copied = true;
     }
 
-    f32 shootAnimTimerBeforeSkip = 0;  // +0 m_ShootAnimTimer_BeforeSkip (< 0: the shot lasts the weapon puppet's action)
+    // +0 m_ShootAnimTimer_BeforeSkip (< 0: the shot lasts the weapon puppet's action)
+    f32 shootAnimTimerBeforeSkip = 0;
     f32 shootAnimTimerBeforeSkipWithPerk = 0;  // +4 m_ShootAnimTimer_BeforeSkip_WithPerk
     f32 firingAnimationSpeed = 0;      // +8 m_Firing_AnimationSpeed (the shot's speed with the firing speed perk)
     f32 reloadingDuration = 0;         // +0xC m_Reloading_Duration (the reload's start and its state 0xE write it)

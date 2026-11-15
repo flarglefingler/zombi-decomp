@@ -15,8 +15,10 @@ namespace rabbids {
 class zd_BehaviourPlayerHitExplosion final : public zd_BehaviourPlayerHit {
 public:
     i32 id() const override { return 0x57; }
+
     // 0x100F73E0
     void enter(bool resumed) override;
+
     // 0x100FE330
     i32 update(f32 dt, bool abort) override;
 

@@ -18,14 +18,18 @@ class zd_BehaviourHitReaction : public zd_BehaviourHit {
 public:
     zd_BehaviourHitReaction() = default;
     i32 id() const override { return 7; }
+
     // 0x10260650
     void enter(bool resumed) override;
+
     // 0x10261E20: the base's update (0x10261D10); running, a jammer's turn left (+0x90) applied to
     // the enemy puppet's pending turn (+0xE0) at up to π rad/s
     i32 update(f32 dt, bool abort) override;
+
     // 0x10262650 (the zombie's 0x10254630 passes b = 1): zd_BehaviourHit::init, +0x90 = 0, +0x89 /
     // +0x8A cleared
     void initHit(const zd_Paf& paf, bool b);
+
     // 0x102626A0, Sondra: the forced head reaction without a dispatched PAF.
     void initSniperHit(core::Vec3 position, core::Vec3 direction);
 
@@ -46,6 +50,7 @@ protected:
     bool headForced_ = false;    // +0x8A: the head without the records
     bool comboAnimate_ = true;   // +0x8C: the combo meter lets the reaction animate
     f32 turnLeft_ = 0;           // +0x90: a jammer's turn still to make
+
     // The tools' copy of the enter's locals
     f32 damageApplied_ = 0;
     i32 level_ = 0;

@@ -27,6 +27,7 @@ void Trigger::bind(zd_MDF* owner) {
     using namespace rabbids;
     method_ = nullptr;
     modifier_ = nullptr;
+
     // 0x6DBA50: m_obj 0 (DAT_00DAC7BC) names the AI being loaded (vt+0x34): its instance's class must
     // be m_classId; else the object's (DAT_00DB9258 vt+0x28: the world's object of that key) first AI
     // modifier of that class
@@ -46,6 +47,7 @@ void Trigger::bind(zd_MDF* owner) {
             }
         }
     }
+
     // 0x102FE760: with the modifier, the class registrator's method (vt+0x48(class, m_operationId))
     if (modifier_) method_ = g_reflx_ClassRegistratorInterface->zd_MethodGet(classId_, operation_);
     static const bool traceUnbound = std::getenv("ZD_TRIGGER_TRACE_UNBOUND") != nullptr;
@@ -64,20 +66,25 @@ i32 Trigger::run() const {
             std::fprintf(stderr, "trigger unbound operation %08X class %08X object %08X\n", operation_, classId_,
                          objectKey_);
         }
+
         return -2;
     }
+
     // (the reader's vt+0x24(0), its data and size from m_fileBuffer, vt+0x30: the size)
     if (paramsSize_ == 0 || !modifier_) {
         trace(-1);
         return -1;
     }
+
     ai::Model* instance = rabbids::g_ai_EngineInterface->zd_ModelGet(modifier_);
+
     // [I] The original calls the method with a null instance when the modifier has none; here none is
     // possible only for a class the gamecode doesn't implement, which has no methods
     if (!instance) {
         trace(-1);
         return -1;
     }
+
     const reflx::zd_MethodParams view{this, 0x80, kTriggerClass, true};  // 0x102FE670
     const i32 result = method_->function(instance, &view);
     trace(result);
@@ -106,6 +113,7 @@ i32 Trigger::runCueStock(u32 lineKey, f32 cueDuration) const {
     std::memcpy(stock.data(), &lineKey, sizeof(lineKey));
     std::memcpy(stock.data() + 0x14, &cueDuration, sizeof(cueDuration));
     const reflx::zd_MethodParams view{stock.data(), u32(stock.size()), 0xA423B612u, false};
+
     return method_->function(instance, &view);
 }
 
@@ -141,11 +149,11 @@ std::unique_ptr<reflx::zd_TriggerStock> zd_TriggerStockCreate(const reflx::zd_Re
     try {
         const reflx::Reflected reflected(resource, nullptr);
         const reflx::View view = reflected.view();
-        if (view.rawNode() && view.rawNode()->hash == kTriggerClass)
-            return std::make_unique<TriggerStock>(view);
+        if (view.rawNode() && view.rawNode()->hash == kTriggerClass) return std::make_unique<TriggerStock>(view);
     } catch (const std::exception& e) {
         LOG_WARN("sound trigger stock: %s", e.what());
     }
+
     return nullptr;
 }
 
@@ -162,6 +170,7 @@ i32 zd_EventTriggerRun(const u8* stock, u64 size, zd_OBJ* eventOwner) {
         Trigger trigger(reflected.view());
         zd_MDF* ownerAI = eventOwner ? rabbids::g_AIFunctionTable->OBJ_MDFGet(eventOwner, 0x45, 0) : nullptr;
         trigger.bind(ownerAI);
+
         return trigger.run();
     } catch (const std::exception& e) {
         LOG_WARN("EVE trigger stock: %s", e.what());
@@ -169,8 +178,7 @@ i32 zd_EventTriggerRun(const u8* stock, u64 size, zd_OBJ* eventOwner) {
     }
 }
 
-i32 zd_EventDialogueRun(const u8* stock, u64 size, zd_OBJ* eventOwner,
-                        u32 lineKey, f32 cueDuration) {
+i32 zd_EventDialogueRun(const u8* stock, u64 size, zd_OBJ* eventOwner, u32 lineKey, f32 cueDuration) {
     if (!stock || size < 16) return -2;
     try {
         const reflx::zd_Resource resource{stock, size, nullptr, 0};
@@ -179,6 +187,7 @@ i32 zd_EventDialogueRun(const u8* stock, u64 size, zd_OBJ* eventOwner,
         Trigger trigger(reflected.view());
         zd_MDF* ownerAI = eventOwner ? rabbids::g_AIFunctionTable->OBJ_MDFGet(eventOwner, 0x45, 0) : nullptr;
         trigger.bind(ownerAI);
+
         return trigger.runCueStock(lineKey, cueDuration);
     } catch (const std::exception& e) {
         LOG_WARN("EVE dialogue stock: %s", e.what());

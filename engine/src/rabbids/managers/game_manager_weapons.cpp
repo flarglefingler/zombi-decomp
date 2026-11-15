@@ -14,7 +14,8 @@ void GameManager::weaponsRead(const reflx::View& values) {
     // six rabbids::s_XP_WeaponProficiencyTweaksByLevel of 0x74 bytes: m_ProficiencyItems, then
     // m_ModifiersByLevel, five rabbids::s_XP_WeaponModifiers), m_XP_VersusWeaponLevel (+0x3E4)
     for (size_t c = 0; c < xpWeaponsPerLevel_.size(); c++)
-        if (std::optional<u32> k = values.keyElement("m_XP_WeaponsPerLevel", c); k && *k) xpWeaponsPerLevel_[c] = curveGet(*k);
+        if (std::optional<u32> k = values.keyElement("m_XP_WeaponsPerLevel", c); k && *k)
+            xpWeaponsPerLevel_[c] = curveGet(*k);
     for (size_t c = 0; c < xpWeaponsModifierPerLevel_.size(); c++) {
         const reflx::View e = values.element("m_XP_WeaponsModifierPerLevel", c);
         WeaponTweaks& w = xpWeaponsModifierPerLevel_[c];
@@ -30,6 +31,7 @@ void GameManager::weaponsRead(const reflx::View& values) {
             m.aimOut = t.f("m_speedRatio_Aim_Out");
         }
     }
+
     xpVersusWeaponLevel_ = Tuning(values, kClassName).u("m_XP_VersusWeaponLevel");
 }
 
@@ -40,6 +42,7 @@ i32 GameManager::weaponCategory(i32 weaponType) const {
         for (size_t i = items.size(); i-- > 0;)
             if (items[i] == weaponType) return i32(c);
     }
+
     return -1;
 }
 
@@ -51,6 +54,7 @@ u32 GameManager::weaponLevel(u32 category, i32 xp) const {
     if (f < 0.0f) f = 0.0f;
     f = f32(i32(f));  // truncated
     const u32 level = 0.0f < f ? u32(f + 0.5f) : u32(i32(f - 0.5f));  // (the second only for 0: 0)
+
     return 4 < level ? 4 : level;
 }
 
@@ -59,6 +63,7 @@ i32 GameManager::weaponMaxXp(u32 category) const {
     if (5 < category) return 0;
     const f32 f = f32(i32(g_AIFunctionTable->MTH_FloatCurveMaxXGet(xpWeaponsPerLevel_[category])));
     if (0.0f < f) return 0 < i32(f + 0.5f) ? i32(f + 0.5f) : 0;
+
     return 0 < i32(f - 0.5f) ? i32(f - 0.5f) : 0;
 }
 

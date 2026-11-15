@@ -18,15 +18,20 @@ namespace rabbids {
 class zd_BehaviourShoot : public zd_Behaviour {
 public:
     i32 id() const override { return 0x20; }
+
     // vt+0x34 (0x1025E470 -> the actor's vt+0x1F8, 0x10255E70): no weapon in hand, or its
     // vt+0x134 (chainReady): the weapon controller's chain of a shot into the next (0x100F1A90)
     bool chainable() const;
+
     // 0x1025EBF0 (the hits list assigned, 0x1025E360)
     void init(i32 attack, const zd_WeaponHits& hits, i32 action, bool b2);
+
     // 0x1025E4C0
     void enter(bool resumed) override;
+
     // 0x1025E900
     i32 update(f32 dt, bool abort) override;
+
     // 0x1025E690
     i32 stop(i32 reason) override;
 

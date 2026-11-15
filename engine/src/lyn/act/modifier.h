@@ -27,8 +27,10 @@ constexpr u32 kComponent = 15;
 class Modifier final : public obj::Modifier {
 public:
     Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Kit> kit, u32 defaultSkeleton, u32 flags = 0);
+
     // A copy has the kit, not the tree.
     Modifier(const Modifier& o);
+
     // Reads the .aci and loads its kit (the actions and their track lists). Throws core::LoadError.
     static std::unique_ptr<Modifier> load(const big::Library& library, u32 aciKey, u32 objectKey);
 
@@ -40,10 +42,12 @@ public:
     // emptied. [I] Run when it enters the world, before the object's AI instances are initialised
     // (whose init builds the tree): the order of the two isn't traced.
     void enterWorld() override;
+
     // 0x805DE0, with TIME's dt: the tree's variables, its weights (the signals carry them),
     // goForward (which gathers the signals crossed), blend lists, and the animation job into the
     // skeleton.
     void apply(f32 dt) override;
+
     // vt+0x3C (0x806040): the render pass over the visible objects' modifiers drops the signals
     // that ended and zeroes the others' weights (0x7878D0). [I] The component's +0xFE8 part
     // (0x75B660 when it wasn't applied since) isn't mirrored.
@@ -54,6 +58,7 @@ public:
     Tree& tree() { return tree_; }                    // +0xFF0
     const Kit* kit() const { return kit_.get(); }      // +0x2C
     const ActionTable& table() const { return table_; }  // +0x38, +0xFE0
+
     // ACT_KitMerge (0x8062D0): the source component's actions `from`..`to` (at most 999) into this
     // table: each slot (null ones included) unless flags 1 and the slot is set, or flags 2 and the
     // source's is empty. The source's kit is kept (the exe addrefs each action, DAT_00DB9258
@@ -76,6 +81,7 @@ private:
     skl::Modifier* skeleton_ = nullptr;  // +0xFEC
     CurSignals signals_;  // +0x10A4 (before the tree, whose anims cut theirs as they go)
     Tree tree_;
+
     // apply()'s job result (edge::Matrix is 16 floats), kept between frames: no allocation a frame
     std::vector<std::array<f32, 16>> jobLocals_, jobOwners_;
     std::vector<core::Mat4> poseLocals_, poseOwners_;

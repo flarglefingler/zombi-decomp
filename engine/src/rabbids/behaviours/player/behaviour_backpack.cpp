@@ -46,9 +46,11 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
         drc->groupOneCurrentClear();  // 0x102AAB50
         result = kAborted;
     }
+
     PlayableActor& a = *actor_;
     HumanPuppet* puppet = a.puppet();  // +0xBC
     CAM_PlayableActorCamera* cam = a.camera();  // +0xBC4
+
     switch (state_) {
         case 0:
             if (a.loweredOrNone()) {  // 0x100E6D30
@@ -61,15 +63,19 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
                         zd_CamModeParamsCustom(a.object, 0, core::Mat4{}, 0.0f, 0.0f, -1.0f, true, true, true));
                     cam->zd_LimitsSet(-1.0f, 1.0f, -1.0f, 1.0f);  // +0x154..+0x160
                 }
+
                 if (puppet) puppet->playAction(kSearchStart, false, false, 0);  // 0x1025BF60
                 state_ = 1;
+
                 // (0x100F4F50: the parameters' object reference let go)
                 return result;
             }
+
             if (!drc->inventoryShown()) {  // (0x1002FC80, 0x102ABDD0)
                 state_ = 4;
                 return result;
             }
+
             break;
         case 1: {
             // The bag, once a third-person puppet exists (+0xBC's vt+0x94(2): the views' set-up,
@@ -95,13 +101,16 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
                 if (0.8f - ratio < 0.0f) ratio = 0.8f;
                 if (Puppet* p = firstPuppet(a)) p->actions().ratioSet(ratio);  // 0x10273610
                 state_ = 3;
+
                 return result;
             }
+
             if (cur == kSearchStart && puppet && puppet->actions().zd_NotPlaying(kSearchStart)) {  // 0x1025BE80
                 puppet->playAction(kSearch, false, false, 0);
                 state_ = 2;
                 return result;
             }
+
             break;
         }
         case 2:
@@ -111,6 +120,7 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
                 if (cam) cam->zd_Flag1EDSet(false);  // +0x1ED
                 return result;
             }
+
             break;
         case 3: {
             if (!puppet || puppet->actions().action() != kSearchEnd) {
@@ -118,6 +128,7 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
                 state_ = 4;
                 return result;
             }
+
             Puppet* p = firstPuppet(a);
             if (p && 0.7f < p->actions().nodeRatio(-1)) {
                 if (cam) cam->firstPersonRequest(false);  // 0x101935F0(0)
@@ -125,13 +136,16 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
                 bodyPart8Show(a, true);
                 state_ = 4;
             }
+
             break;
         }
         case 4:
             if (result != kAborted && cam && cam->blend() == 0.0f) return kDone;  // (+0x38)
             break;
-        default: break;
+        default:
+            break;
     }
+
     return result;
 }
 
@@ -153,6 +167,7 @@ void zd_BehaviourBackpack::exit(bool aborted) {
         if (DRCManager* drc = DRCManager::instance()) drc->closeAsk();  // 0x102ACC00
     a.raiseWeapon(true);  // 0x100E5870(1)
     if (CAM_PlayableActorCamera* cam = a.camera()) cam->firstPersonRequest(true);  // 0x101935F0(1)
+
     // Not aborted: the actor's puppet's kind 0 (vt+0x94(0): still the third person's, which the
     // first person takes the look from when it's swapped back, stateFrom) looks along its object's
     // sight and banking (vt+0x2C, vt+0x34), level (pitch 0: vt+0x108)

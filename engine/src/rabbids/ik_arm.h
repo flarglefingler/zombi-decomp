@@ -56,15 +56,18 @@ inline void armSolve(core::Mat4& B, core::Mat4& C, core::Mat4& D, const core::Ma
     const core::Vec3 v{invDb * dbx, invDb * dby, invDb * dbz};
     const core::Vec3 w{invDist * ebx, invDist * eby, invDist * ebz};
     const f32 nx = u.y * v.z - u.z * v.y, ny = u.z * v.x - u.x * v.z, nz = u.x * v.y - u.y * v.x;
+
     if (!(1e-07f < std::fabs(nx)) && !(1e-07f < std::fabs(ny)) && !(1e-07f < std::fabs(nz))) return;
 
     const f32 k = 1.0f / std::sqrt((ny * ny + nx * nx) + nz * nz);
     const core::Vec3 n{nx * k, ny * k, nz * k};
     const core::Mat4 back = axisRotation(n, -shoulder);  // 0x102FF480
     const f32* R = back.m;
+
     // v turned by it (its row times the matrix)
     const core::Vec3 turned{(R[4] * v.y + R[0] * v.x) + R[8] * v.z, (R[5] * v.y + R[1] * v.x) + R[9] * v.z,
                             (R[6] * v.y + R[2] * v.x) + R[10] * v.z};
+
     // The upper arm swung to the target's side about B (0x102FF610), the three joints with it
     const core::Mat4 swing = rotationAbout({bx, by, bz}, n, signedAngle(u, turned, n));
     B = mulRows(B, swing);
@@ -77,6 +80,7 @@ inline void armSolve(core::Mat4& B, core::Mat4& C, core::Mat4& D, const core::Ma
     const core::Vec3 cd{dcx * invL2, dcy * invL2, dcz * invL2};
     const f32 bend = std::fabs(signedAngle(negU, cd, n)) - elbow;
     const core::Mat4 elbowTurn = rotationAbout({C.m[12], C.m[13], C.m[14]}, n, bend);
+
     C = mulRows(C, elbowTurn);
     D = mulRows(D, elbowTurn);
 
@@ -87,6 +91,7 @@ inline void armSolve(core::Mat4& B, core::Mat4& C, core::Mat4& D, const core::Ma
     const f32 k2 = 1.0f / std::sqrt((my * my + mx * mx) + mz * mz);
     const core::Vec3 m{mx * k2, my * k2, mz * k2};
     const core::Mat4 aim = rotationAbout({B.m[12], B.m[13], B.m[14]}, m, signedAngle({dx, dy, dz}, w, m));
+
     B = mulRows(B, aim);
     C = mulRows(C, aim);
     D = mulRows(D, aim);

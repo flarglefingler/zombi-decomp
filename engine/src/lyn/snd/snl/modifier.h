@@ -23,16 +23,20 @@ constexpr u32 kComponentMusic = 0x29;
 class SnlModifier final : public obj::Modifier {
 public:
     SnlModifier(u32 fileKey, u32 objectKey, u32 linkKey, std::shared_ptr<const SnlLink> link);
+
     // 0x819450: the modifier header, then the .sld's key (+0x2C), whose link the resource manager
     // loads (0x81A1B0 into +0x30). Throws core::LoadError.
     static std::unique_ptr<SnlModifier> load(const big::Library& library, u32 snlKey, u32 objectKey);
+
     // SNL::po_Duplicate (0x762DF0): the key and the link (shared), no instance
     std::unique_ptr<obj::Modifier> copy() const override;
+
     // SNL::Destroy (0x762590): every instance destroyed (SLib vt+8)
     ~SnlModifier() override;
 
     // SNL::Apply (vt+0x38, 0x7771C0), in the object pass
     void apply(f32 dt) override;
+
     // SNL::Reinit (vt+0x1C, 0x7629D0; the object's init 0x632250, at a world's reinit): every
     // instance destroyed or stopped, the state back to 0
     void zd_Reinit() override;
@@ -40,10 +44,13 @@ public:
     // SNL::i_StartRq (0x778D20; snl::Interface vt+0xC, SNL_Start): the entry of that name started
     // (from silence) or changed to (through the transition); its instance, 0 when none started
     System::InstanceId startRq(u32 name);
+
     // SNL::i_StopRq (0x779090; vt+0x10, SNL_Stop): every instance stopped (state 4)
     void stopRq();
+
     // SNL::i_GetStatus (0x6E58F0; vt+0x14, SNL_StatusGet): 1 while it has a current or next sound
     i32 status() const { return (curr_.sound || next_.sound) ? 1 : 0; }
+
     // SNL::SetSoundPosition (0x762DC0; vt+0x18, SNL_PosSet): +0xB8, given to every instance
     void soundPositionSet(const core::Vec3& position);
 
@@ -67,9 +74,11 @@ private:
         System::InstanceId sound = 0, mix = 0;
         Millibel volume = 0;
     };
+
     using Transition = SnlLink::Transition;
 
     System* system() const;  // the world's SLib (DAT_00D9B7A4); null without sound
+
     // 0x779160: a sound played with the flags (+0x34; a null sound with `hole`: SLib's hole,
     // looping, flag 1); the modifier is its switch owner and its release callback's (0x7628A0)
     System::InstanceId instancePlay(u32 type, u32 key, bool hole);
@@ -87,9 +96,11 @@ private:
     void currInstanceUpdateFadeOutVolume(const Transition& t);  // 0x7779F0
     void nextInstanceUpdateFadeInVolume(const Transition& t);   // 0x777F40
     void allInstanceSetPosition();    // SNL::AllInstance_SetPosition 0x777090
+
     // SNL::i_GetVolume (0x778C20): a curve's volume (mB) at t / scale (t itself with a scale of 0),
     // its x clamped to the curve's range; 0 without a curve. `done` once past its end (or no curve)
     Millibel volumeGet(f32 t, f32 scale, u32 curveKey, bool* done = nullptr) const;
+
     // The length a fade lasts: its scale, or its curve's last x (Apply's tests)
     f32 fadeLength(f32 scale, u32 curveKey) const;
 

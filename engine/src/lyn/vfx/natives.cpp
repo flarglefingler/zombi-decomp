@@ -33,6 +33,7 @@ void subFxSeti(Emitter& e, u32 param, i64 index, i64 value) {
             } else if (flags & ElementFlags::kEmitting) {
                 flags &= ~ElementFlags::kEmitting;  // 0x490C60(0, 4)
             }
+
             break;
         case 0x3D:  // 0x7E96E0(0), then 0x490C60(8, 0)
             flags &= ~ElementFlags::kEmitting;
@@ -44,6 +45,7 @@ void subFxSeti(Emitter& e, u32 param, i64 index, i64 value) {
             } else if (!(flags & 0x400)) {
                 flags &= ~0x400u;
             }
+
             break;
         default:  // [I] 3, 0x3C and the generator's own setter (0x48FB50) aren't traced
             break;
@@ -54,24 +56,39 @@ i64 subFxGeti(const Emitter& e, u32 param, i64 index) {
     (void)index;
     const EmitterDef& d = *e.def;
     const u32 flags = e.element.flags;
+
     switch (param) {
-        case 1: return d.speedType;
+        case 1:
+            return d.speedType;
         case 3:
-        case 4: return d.parFlags;
-        case 6: return i64(d.phases.size());
-        case 7: return d.orientation;
-        case 8: return d.burstCount;
-        case 9: return d.renderType;
-        case 0xB: return (flags & 1) != 0;
-        case 0xC: return (flags & 2) != 0;
-        case 0xD: return (flags & 4) != 0;
-        case 0xE: return (e.particles.empty() && e.state == 4) || e.state == 5;
-        case 0xF: return (flags & 0x400) != 0;
+        case 4:
+            return d.parFlags;
+        case 6:
+            return i64(d.phases.size());
+        case 7:
+            return d.orientation;
+        case 8:
+            return d.burstCount;
+        case 9:
+            return d.renderType;
+        case 0xB:
+            return (flags & 1) != 0;
+        case 0xC:
+            return (flags & 2) != 0;
+        case 0xD:
+            return (flags & 4) != 0;
+        case 0xE:
+            return (e.particles.empty() && e.state == 4) || e.state == 5;
+        case 0xF:
+            return (flags & 0x400) != 0;
+
         // 0x84A030: key 0x3F uses jump-table slot 16 at 0x84A498, which lands at
         // 0x84A422 (the byte at emitter +8). Ghidra's truncated switch labels this
         // as case 0x10, but key 0x10 actually takes the default slot 23.
-        case 0x3F: return e.element.id;
-        default: return 0;  // [I] 0, 2, 5, 10, 0x11..0x16
+        case 0x3F:
+            return e.element.id;
+        default:
+            return 0;  // [I] 0, 2, 5, 10, 0x11..0x16
     }
 }
 
@@ -81,6 +98,7 @@ i64 PAR_NumActiveGet(zd_MDF* par) {
     if (!m || !m->system() || !m->zd_Geti(0x33)) return 0;
     i32 count = 0;
     for (const Emitter& e : m->system()->emitters) count += i32(e.particles.size());
+
     return count;
 }
 
@@ -116,7 +134,9 @@ void zd_ScrRegister(scr::Registry& r) {
         const i32 index = i32(e.popWord());
         const i32 param = i32(e.popWord());
         const u32 token = e.popWord();
+
         if (!token) return scr::NativeResult{};  // 0x7EE810: a null sub-FX does nothing
+
         // MDF_Geti's token: its emitter, while its PAR modifier still has it
         const auto subFx = env->subFx(token);
         auto* par = subFx ? dynamic_cast<Modifier*>(env->modifier(subFx->modifier)) : nullptr;
@@ -126,14 +146,17 @@ void zd_ScrRegister(scr::Registry& r) {
                     subFxSeti(emitter, u32(param), index, value);  // 0x84A950
                     return scr::NativeResult{};
                 }
+
         return scr::NativeResult::stop("SCR PAR sub-FX handle is unresolved");
     });
+
     r.add(0x0010000A, [](scr::Evaluator& e) {  // 0x7EDD30 -> 0x7EDE40: PAR_ResetOldMatrix
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR PAR_ResetOldMatrix has no world host");
         auto* par = dynamic_cast<Modifier*>(env->modifier(e.takeModifier()));
         if (!par) return scr::NativeResult::stop("SCR PAR modifier is unresolved");
         par->resetOldMatrix();
+
         return scr::NativeResult{};
     });
 }

@@ -20,6 +20,7 @@ void AppMountedWeapon::muzzleFlash() {
     const auto& ai = *g_AIFunctionTable;
     core::Vec3 position, sight;
     const core::Vec3 up{0, 0, 1};
+
     ai.SKL_GlobalTranslationGet(weapon_->skeleton_, 0xF1F657E4, &position);
     ai.SKL_GlobalSightGet(weapon_->skeleton_, 0xF1F657E4, &sight);
     zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(weapon_->muzzleFlashKey_);
@@ -50,8 +51,10 @@ void AppMountedWeapon::cartridgeUpdate() {
         cartridge->zd_PosSet(&position);
         cartridge->zd_SightBankingSet(&sight, &bank);
         if (weapon_->animation_) ai.TBL_LinkCreate(weapon_->animation_, 0xF70A8149, cartridge);
+
         return;
     }
+
     cartridgeEmissionSet(true);
     cartridge->zd_PosSet(&position);
     cartridge->zd_SightBankingSet(&sight, &bank);
@@ -64,6 +67,7 @@ void AppMountedWeapon::cartridgeEmissionSet(bool on) {
     const auto& ai = *g_AIFunctionTable;
     zd_MDF* par = ai.OBJ_MDFGet(cartridge, 0xA, 0);
     const i64 count = ai.MDF_Geti(par, 0x32, 0);
+
     for (i64 i = 0; i < count; ++i) ai.MDF_Seti(par, 0x3A, i, on);
     if (!on) cartridgeEnding_ = true;
 }
@@ -106,11 +110,13 @@ void AppMountedWeapon::cameraShake() {
         lastPosition_ = position;
         shakeFirst_ = false;
     }
+
     const f32 x = 2.0f * shakeAmplitude_ * g_zd_RandomTable.next() - shakeAmplitude_;
     const f32 zMin = -shakeAmplitude_ * (1.0f / 3.0f);
     const f32 z = (shakeAmplitude_ - zMin) * g_zd_RandomTable.next() + zMin;
     const core::Vec3 displaced = position + core::Vec3{matrix.at(0, 0), matrix.at(1, 0), matrix.at(2, 0)} * x +
-                                core::Vec3{matrix.at(0, 2), matrix.at(1, 2), matrix.at(2, 2)} * z;
+                                 core::Vec3{matrix.at(0, 2), matrix.at(1, 2), matrix.at(2, 2)} * z;
+
     object->zd_PosSet(&displaced);
 }
 

@@ -31,6 +31,7 @@ LoadingManager* loadingManager() {
     Universe* u = Universe::instance();
     return u ? &u->loading() : nullptr;
 }
+
 SaveManager* saveManager() {
     Universe* u = Universe::instance();
     return u ? &u->saves() : nullptr;
@@ -62,8 +63,10 @@ void zd_GameFlow::sessionReset() {
 void zd_GameFlow::directStartEnter() {
     // 0x1019CF30
     firePlayersOff();  // 0x1019F8E0
+
     // (the save manager's event 6, 0x101BCAC0: [I] its machine isn't made)
     if (SaveManager* sm = saveManager(); sm && !sm->hasProfile()) sm->newGame(0);  // 0x101BCE10, 0x101BB750
+
     // The main menu's reset, not started (0x101AFF50(0) on +0xCC: its players 0x240 or 0x180 on, its
     // first reset spent, so that a return to the menu opens its top list), then its close (0x101A6B30)
     mainMenu_.reset(false);
@@ -89,6 +92,7 @@ void zd_GameFlow::directStartUpdate() {
     const bool d8 = loadFlagD8_;
     stateToLoad_ = g_loading_Interface ? g_loading_Interface->zd_StateGet(0) : 0;
     loadFlagD8_ = loadFlagD9_ = false;
+
     // The tools' no-menu boot enters the direct-start state even for a saved slot. A real
     // continue arrives here through the menu with mode 1, or 2 for a new reborn character.
     const SaveManager* sm = saveManager();
@@ -121,6 +125,7 @@ void zd_GameFlow::loadingUpdate() {
     LoadingManager* lm = loadingManager();
     if (!lm) return;
     const bool ready = lm->isPreloaded(stateToLoad_) || lm->isLoaded(stateToLoad_);
+
     // (DAT_10396B34's +0x44, rabbids::AsyncDownloadManager's pending downloads: [I] that manager isn't
     // loaded here, so none)
     const bool downloadsIdle = true;
@@ -132,6 +137,7 @@ void zd_GameFlow::loadingUpdate() {
             SaveManager* sm = saveManager();
             const PlayerManager* pm = PlayerManager::instance();
             const CharactersCyclingManager* ccm = CharactersCyclingManager::instance();
+
             // the player character's: the player manager's m_WogList entry of the profile's family
             // (0x102DB6C0), else the profile's family set to 0xC (0x101BE890) and that one's
             const u32 casual = pm ? pm->wogOf(0xC) : 0;
@@ -140,7 +146,9 @@ void zd_GameFlow::loadingUpdate() {
                 if (sm) sm->familySet(0xC);
                 character = casual;
             }
+
             kits.push_back(character);
+
             // the survivor's voice: one step of the generator always, the profile's voice set to it % 3
             // when it has none (0x101BE880); the characters manager's voice kit of the profile's kind
             // (0x102BD260), else the man's: the fallback sets the profile's family to 0xC, not its kind
@@ -150,41 +158,52 @@ void zd_GameFlow::loadingUpdate() {
             const i32 voiceIndex = sm ? sm->voice() : -1;
             const u32 male = ccm ? ccm->soundBankWog(1, voiceIndex) : 0;
             u32 voice = ccm && sm ? ccm->soundBankWog(sm->kind(), voiceIndex) : 0;
+
             if (voice == 0) {
                 if (sm) sm->familySet(0xC);
                 voice = male;
             }
+
             kits.push_back(voice);
+
             // 0x1019DB90 -> 0x101BCD00: the former survivor needs its own
             // character group when its record belongs to this map. The new
             // survivor's kit need not contain that outfit's templates.
             if (const auto* record = sm ? sm->lastZombieForMap(mapId_) : nullptr) {
                 const reflx::View dna({}, &record->dna, {}, nullptr);
-                const i32 family = dna.structField("m_SpawnData").structField("m_Family")
-                                       .i32Field("m_value").value_or(0);
+                const i32 family =
+                    dna.structField("m_SpawnData").structField("m_Family").i32Field("m_value").value_or(0);
                 u32 oldCharacter = pm ? pm->wogOf(family) : 0;
+
                 if (!oldCharacter) {
                     sm->lastZombieFamilySet(0xC, 0x38D018F8);  // 0x101BE8A0
                     oldCharacter = casual;
                 }
+
                 kits.push_back(oldCharacter);
             }
+
             // The multiplayer AI manager's +0x98 list remains outside this
             // single-player host (T88).
             {
                 zd_FlowEvent e{zd_FlowEvent::kNote};
-                std::snprintf(e.text, sizeof(e.text), "loading: the session's kits %08X %08X (the voice kit's index %d)",
-                              kits[0], kits[1], voiceIndex);
+                std::snprintf(e.text, sizeof(e.text),
+                              "loading: the session's kits %08X %08X (the voice kit's index %d)", kits[0], kits[1],
+                              voiceIndex);
                 zd_FlowLogAdd(e);
             }
+
             lm->kitsSet(kits);                     // 0x101B24A0
             lm->request(stateToLoad_, 3, true);    // 0x101B2310(state, 3, 1)
             loadRequested_ = true;
-        } else if (!lm->isWantedPreload(stateToLoad_) && !lm->isWantedLoad(stateToLoad_) && !lm->isLoaded(stateToLoad_)) {
+        } else if (!lm->isWantedPreload(stateToLoad_) && !lm->isWantedLoad(stateToLoad_) &&
+                   !lm->isLoaded(stateToLoad_)) {
             lm->preload(stateToLoad_, 3);  // 0x101B23C0
         }
+
         return;
     }
+
     if (!loaded_) {
         const bool idle = ready && lm->idle();  // 0x101B1E30
         const SaveManager* sm = saveManager();
@@ -233,6 +252,7 @@ void zd_GameFlow::loadingEndUpdate() {
         display20_ = true;
         loadingEndShown_ = true;
     }
+
     DebugText::print(0.5f, 0.05f, 0xFFFFFFFF, "LOADING...");
     if (loaded_) {
         if (SaveManager* sm = saveManager()) sm->restore();
@@ -306,10 +326,13 @@ void zd_GameFlow::startEnter() {
         const LevelManager* lm = LevelManager::instance();
         zd_OBJ* spawn = lm ? lm->spawn(0) : nullptr;
         core::Mat4 m = core::Mat4::identity();
+
         if (spawn) spawn->zd_MatrixGetM44(&m);
+
         // (rank 0: no offset)
         pm->playerPlace(0, m);
     }
+
     if (SFXManager* sfx = SFXManager::instance(); sfx && ((flags_ & kFlagMultiplayer) || mode_ != 0))
         sfx->fade({1, 2.0f, 0, -1});
 }
@@ -342,6 +365,7 @@ void zd_GameFlow::playUpdate(f32 dt) {
     // application, whose group 0 has the gate false before it, so neither is reached.)
     if (zd_Hud* hud = zd_GameHud()) hud->update(dt);
     mainMenu_.overlayUpdate(dt);
+
     // Game player 0's controller (the players list's +0x10C8, its +0x34) given the mouse as the
     // touch (0x10199460): the pointer's position (io::Interface vt+0xB8), the left button just
     // pressed (vt+0xB0(1): 0), else just released (vt+0xB4(1): 1), else 8
@@ -349,7 +373,10 @@ void zd_GameFlow::playUpdate(f32 dt) {
         if (zd_Player* p = pm->player(0); p && p->controller) {
             core::Vec3 at{};
             g_io_Interface->zd_MousePosition(&at);
-            const i32 event = g_io_Interface->zd_MouseJustPressed(1) ? 0 : g_io_Interface->zd_MouseJustReleased(1) ? 1 : 8;
+            const i32 event = g_io_Interface->zd_MouseJustPressed(1)    ? 0
+                              : g_io_Interface->zd_MouseJustReleased(1) ? 1
+                                                                        : 8;
+
             p->controller->zd_TouchMouse(at.x, at.y, event);
         }
     if (flags_ & kFlagMultiplayer) return;
@@ -358,6 +385,7 @@ void zd_GameFlow::playUpdate(f32 dt) {
     const bool gate = !drc || drc->pauseMayCome();
     const bool keyboard = zd_KeySlotJustPressed(0, false) && gate;
     bool pad = false;
+
     if (g_io_Interface)
         for (i32 i = 0; i < 7; ++i)  // io::Interface vt+0xC: 7 pads
             pad = pad || (g_io_Interface->zd_PadExists(i) && g_io_Interface->zd_PadInUse(i) &&
@@ -378,9 +406,9 @@ void zd_GameFlow::pauseEnter() {
         // no other tracked sound from this bank is still playing.
         zd_SoundKitPlayer& sounds = game->ingameMenuSounds();
         sounds.playItem(5, false, nullptr, 0, false, i64(0xFFFFFFFFu));
-        if (!soundListPlaying(sounds.tracked()))
-            sounds.playItem(10, true, nullptr, 0, false, i64(0xFFFFFFFFu));
+        if (!soundListPlaying(sounds.tracked())) sounds.playItem(10, true, nullptr, 0, false, i64(0xFFFFFFFFu));
     }
+
     // 0x101A0290: the pause flag (+0x84 bit 4: DialogManager's update stops, 0x102992D0), the
     // display texts' dirty flag (+0x1F), +0x11E cleared (+0x8C, +0xF5: not mirrored), the world paused
     flagsSet(kFlagPaused, true);
@@ -434,6 +462,7 @@ void zd_GameFlow::frontEndLoadUpdate() {
         post(7);
         return;
     }
+
     DebugText::print(0.5f, 0.05f, 0xFFFFFFFF, "LOADING OUTGAME MAP...");
 }
 

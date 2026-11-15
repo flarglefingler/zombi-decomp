@@ -12,8 +12,7 @@
 
 namespace rabbids {
 
-Ladder::Ladder(const reflx::View& values)
-    : unfoldTrigger_(values.structField("m_TrigLadderUnfold")) {
+Ladder::Ladder(const reflx::View& values) : unfoldTrigger_(values.structField("m_TrigLadderUnfold")) {
     // 0x10174AB0: the callbacks (0x1015D4B0) from their structs
     Tuning t(values, kClassName);
     down_ = std::make_unique<InteractiveCallback>(values.structField("m_LadderDownCallback"));
@@ -33,22 +32,40 @@ void Ladder::zd_Reset() {
     object->zd_MatrixGetM44(&m);  // vt+0x3C
     bottom_ = m;
     top_ = m;
+
     // By type (the jump table 0x10175778): the top's height, the bottom callback enabled, unfolded
     f32 h = 0.0f;
     bool bottomOn = true, unfolded = true;
     switch (type_) {
-        case 0: h = 5.0f; break;
-        case 1: h = 7.0f; break;
-        case 2: h = 9.0f; break;
-        case 3: h = 5.0f; bottomOn = false; unfolded = false; break;
-        case 4: h = 3.0f; break;
-        case 5: h = 4.0f; break;
-        default: break;
+        case 0:
+            h = 5.0f;
+            break;
+        case 1:
+            h = 7.0f;
+            break;
+        case 2:
+            h = 9.0f;
+            break;
+        case 3:
+            h = 5.0f;
+            bottomOn = false;
+            unfolded = false;
+            break;
+        case 4:
+            h = 3.0f;
+            break;
+        case 5:
+            h = 4.0f;
+            break;
+        default:
+            break;
     }
+
     // The top frame: raised h along Z
     top_.at(0, 3) = top_.at(0, 3) + top_.at(0, 2) * h;
     top_.at(1, 3) = top_.at(1, 3) + top_.at(1, 2) * h;
     top_.at(2, 3) = top_.at(2, 3) + top_.at(2, 2) * h;
+
     // The bottom frame: turned by π about Z (cos and sin of π as doubles, to float), raised 1 m
     const f32 c = f32(std::cos(3.1415927410125732)), s = f32(std::sin(3.1415927410125732));
     for (int r = 0; r < 3; r++) {
@@ -56,7 +73,9 @@ void Ladder::zd_Reset() {
         bottom_.at(r, 0) = x * c + y * s;
         bottom_.at(r, 1) = y * c - x * s;
     }
+
     for (int r = 0; r < 3; r++) bottom_.at(r, 3) = bottom_.at(r, 3) + bottom_.at(r, 2);
+
     // The top callback first: the ladder's object, its reset, its point the top frame's T, its
     // direction the top's Y, 1 m high, "unfolded" by type, its activation the unfold, enabled
     up_->objectSet(object, modifier);  // 0x1015E270
@@ -66,11 +85,13 @@ void Ladder::zd_Reset() {
     up_->reachPositionSet(unfolded);
     up_->activationSet([this] { unfold(); });  // 0x10175160
     up_->enable(true);
+
     // Then the bottom's: its point the bottom frame's T, its direction the bottom's Y (the ladder's
     // −Y), enabled by type, its activation nothing (0x10254C80)
     down_->objectSet(object, modifier);
     down_->zd_Reset();
-    down_->baseSet({bottom_.at(0, 3), bottom_.at(1, 3), bottom_.at(2, 3)}, {bottom_.at(0, 1), bottom_.at(1, 1), bottom_.at(2, 1)});
+    down_->baseSet({bottom_.at(0, 3), bottom_.at(1, 3), bottom_.at(2, 3)},
+                   {bottom_.at(0, 1), bottom_.at(1, 1), bottom_.at(2, 1)});
     down_->pointHeightSet(1.0f);
     down_->enable(bottomOn);
     down_->activationSet({});
@@ -90,9 +111,11 @@ void Ladder::zd_Init() {
         down_->enable(true);
         if (unfoldTrigger_.hasMethod()) unfoldTrigger_.run();
     }
+
     for (size_t i = 0; i < 2; ++i) {
         zd_OBJ* part = partKeys_[i] ? g_ai_EngineInterface->zd_LevelObjectGet(partKeys_[i]) : nullptr;
         if (!part) continue;
+
         // 0x10161350: both callbacks exclude the two sliding parts from their sight test.
         up_->exclusionAdd(part);
         down_->exclusionAdd(part);
@@ -102,6 +125,7 @@ void Ladder::zd_Init() {
                 destructible->destructionCallbackSet([this] { unfold(); });
             }
         }
+
         if (saved) {
             const core::Vec3 base = object->zd_PosGet();
             part->zd_PosSet(&base);
@@ -121,6 +145,7 @@ void Ladder::zd_Update(f32 dt) {
         const core::Vec3 from = part->zd_PosGet();
         const core::Vec3 to = object->zd_PosGet();
         const core::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
+
         // 0x10174E60: a part at or below the owner has arrived; otherwise move it toward
         // the owner by at most 9 m/s. The arrival is counted on the following update.
         if (delta.z >= 0.0f ||
@@ -128,6 +153,7 @@ void Ladder::zd_Update(f32 dt) {
             arrived++;
             continue;
         }
+
         const f32 distance = std::sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
         const f32 step = std::min(distance, dt * 9.0f);
         if (distance > 0.0f) {
@@ -136,6 +162,7 @@ void Ladder::zd_Update(f32 dt) {
             part->zd_PosSet(&pos);
         }
     }
+
     if (arrived == 2) {
         down_->enable(true);
         if (unfoldTrigger_.hasMethod()) unfoldTrigger_.run();

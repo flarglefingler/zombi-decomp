@@ -20,10 +20,12 @@ void CCTV_Office::zd_Init() {
         callback_.genericActionSet(0x1000011);
         return true;
     });
+
     callback_.activationSet([this] {
         callback_.genericActionSet(0x100003B);
         if (DRCManager* drc = DRCManager::instance()) drc->cctvOpen();
     });
+
     callback_.endSet([](bool) {
         if (DRCManager* drc = DRCManager::instance()) drc->cctvClose();
     });
@@ -35,6 +37,7 @@ void CCTV_Office::zd_Update(f32 dt) {
     const DRCManager* drc = DRCManager::instance();
     const auto* app = drc ? dynamic_cast<const APP_CCTV*>(drc->applicationAt(DRCManager::kCctvApplication)) : nullptr;
     if (app && app->closeAsked()) callback_.genericActionSet(0x100003C);
+
     // vt+0x50 (0x101832C0): keep the desk position and enable the embedded template.
     if (object) callback_.basePositionSet(object->zd_PosGet());
     callback_.enable(true);
@@ -50,6 +53,7 @@ i32 cctvApply(ai::Model* instance, const reflx::zd_MethodParams* p) {
     if (const reflx::View* v = methodParams(p))
         g_AIFunctionTable->OBJ_ControlApplySet(instance->object, v->boolField("apply").value_or(false) ? 1 : 0);
     if (zd_Hud* hud = zd_GameHud()) hud->activeTextSet(false, "", -1);
+
     return 0;
 }
 

@@ -22,6 +22,7 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     // 0x10264C00: the fields' defaults (the ids −1, the bones 0, m_bCanGetDismembered 1, ...), then
     // one value of the table: the rain's check's first period (0x1026AF90)
     specialTimer_ = (g_zd_RandomTable.next() + 1.0f) * 0.4f;  // +0x33C
+
     // The registration's fields (0x1026BB30) over the defaults
     visualNormal_ = v.i32Field("m_VisualId_Normal").value_or(-1);
     normalDecay_ = v.keyField("m_Normal_Decay_SFXTemplate").value_or(0);
@@ -45,6 +46,7 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     spitterArm_ = v.keyField("m_Spitter_SFXTemplate_Arm").value_or(0);
     shoulderRain_ = v.keyField("m_ShoulderRain_SFXTemplate").value_or(0);
     headRain_ = v.keyField("m_HeadRain_SFXTemplate").value_or(0);
+
     headCurtain_ = v.keyField("m_HeadUnderWaterCurtain_SFXTemplate").value_or(0);
     shoulderCurtain_ = v.keyField("m_ShoulderUnderWaterCurtain_SFXTemplate").value_or(0);
     canGetHoles_ = v.boolField("m_bCanGetHoles").value_or(false);
@@ -68,6 +70,7 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     pendulumProbability_ = v.f32Field("m_Pendulum_Probability").value_or(0.0f);
     finishHim_ = v.keyField("m_FinishHim_SFXTemplate").value_or(0);
     finishHimJapan_ = v.keyField("m_FinishHim_SFXTemplate_JAPAN").value_or(0);
+
     // (each element an ai::TextureRef: its m_key, the .tex)
     for (size_t i = 0; i < v.arraySize("m_ProjectedTexture"); i++)
         projectedTextures_.push_back(v.element("m_ProjectedTexture", i).keyField("m_key").value_or(0));
@@ -92,6 +95,7 @@ zd_OBJRef* CharacterVFX::rainFxSpawn(u32 key, u32 bone, i32& link, bool reverse)
     const auto& ai = *g_AIFunctionTable;
     zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(key);
     zd_OBJ* fx = model ? ai.OBJ_Duplicate(model) : nullptr;
+
     if (!fx) return nullptr;
     ai.OBJ_ControlApplySet(fx, 1);
     ai.OBJ_ControlRenderSet(fx, 1);
@@ -103,6 +107,7 @@ zd_OBJRef* CharacterVFX::rainFxSpawn(u32 key, u32 bone, i32& link, bool reverse)
         offset.m[10] = -1.0f;
         ai.TBL_LinkOffsetSet(table_, link, &offset);
     }
+
     return ref;
 }
 
@@ -114,6 +119,7 @@ zd_OBJRef* CharacterVFX::curtainFxSpawn(u32 key, u32 bone, i32& link, bool rever
     const auto& ai = *g_AIFunctionTable;
     zd_OBJ* model = key && table_ ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
     zd_OBJ* fx = model ? ai.OBJ_Duplicate(model) : nullptr;
+
     if (!fx) return nullptr;
     zd_OBJRef* ref = ai.OBJ_ObjRefGet(fx);
     ai.OBJ_ControlApplySet(fx, 1);
@@ -126,15 +132,19 @@ zd_OBJRef* CharacterVFX::curtainFxSpawn(u32 key, u32 bone, i32& link, bool rever
         offset.m[10] = -1.0f;
         ai.TBL_LinkOffsetSet(table_, link, &offset);
     }
+
     return ref;
 }
 
 void CharacterVFX::curtainSpawn() {
     // 0x1026A360
     if (shoulderCurtain_ && g_ai_EngineInterface->zd_ObjectGet(shoulderCurtain_)) {
-        if (curtainLinks_[0] == -1) curtainFx_[0] = curtainFxSpawn(shoulderCurtain_, 0xF60647E5u, curtainLinks_[0], true);
-        if (curtainLinks_[1] == -1) curtainFx_[1] = curtainFxSpawn(shoulderCurtain_, 0x2D4660A8u, curtainLinks_[1], false);
+        if (curtainLinks_[0] == -1)
+            curtainFx_[0] = curtainFxSpawn(shoulderCurtain_, 0xF60647E5u, curtainLinks_[0], true);
+        if (curtainLinks_[1] == -1)
+            curtainFx_[1] = curtainFxSpawn(shoulderCurtain_, 0x2D4660A8u, curtainLinks_[1], false);
     }
+
     if (headCurtain_ && g_ai_EngineInterface->zd_ObjectGet(headCurtain_) && curtainLinks_[2] == -1)
         curtainFx_[2] = curtainFxSpawn(headCurtain_, 0x07C159A2u, curtainLinks_[2], false);
     curtainOn_ = true;
@@ -149,6 +159,7 @@ void CharacterVFX::curtainClear() {
         curtainLinks_[i] = -1;
         Puppet::effectDestroy(curtainFx_[i]);  // 0x1003E560 -> 0x1011FDF0(1, 1), else OBJ_DestroyRequest
     }
+
     curtainOn_ = false;
 }
 
@@ -157,6 +168,7 @@ void CharacterVFX::rainFxPhase(zd_OBJRef* ref, bool light, bool heavy) {
     const auto& ai = *g_AIFunctionTable;
     zd_OBJ* object = ref ? ai.SCR_ObjRefResolve(ref) : nullptr;
     zd_MDF* particle = object ? ai.OBJ_MDFGet(object, 10, 0) : nullptr;
+
     if (!particle) return;
     const i64 n = ai.MDF_Geti(particle, 0x32, 0);
     for (i64 i = 0; i < n; ++i) {
@@ -171,6 +183,7 @@ void CharacterVFX::rainFxClear() {
     const auto& ai = *g_AIFunctionTable;
     zd_OBJRef** refs[] = {&rainShoulder_[1], &rainShoulder_[0], &rainHead_};
     const int links[] = {1, 0, 2};
+
     for (int i = 0; i < 3; ++i) {
         const int slot = links[i];
         if (table_ && rainLinks_[slot] != -1 && ai.TBL_LinkExists(table_, rainLinks_[slot]))
@@ -193,12 +206,14 @@ void CharacterVFX::rainSet(bool on, i32 channel) {
         rainFxClear();
         return;
     }
+
     if (shoulderRain_) {
         if (rainLinks_[1] == -1) rainShoulder_[1] = rainFxSpawn(shoulderRain_, 0xF60647E5u, rainLinks_[1], true);
         if (rainLinks_[0] == -1) rainShoulder_[0] = rainFxSpawn(shoulderRain_, 0x2D4660A8u, rainLinks_[0], false);
         rainFxPhase(rainShoulder_[1], channel == 1, channel == 2);
         rainFxPhase(rainShoulder_[0], channel == 1, channel == 2);
     }
+
     if (headRain_) {
         if (rainLinks_[2] == -1) rainHead_ = rainFxSpawn(headRain_, 0x07C159A2u, rainLinks_[2], false);
         rainFxPhase(rainHead_, channel == 1, channel == 2);
@@ -223,8 +238,10 @@ void CharacterVFX::rainUpdate(f32 dt) {
             const f32 x = projected.x - req.pos.x, y = projected.y - req.pos.y;
             exposed = x * x + y * y < 0.05f;
         }
+
         path->zd_Release();
     }
+
     if (exposed == rainVisible_) return;
     rainVisible_ = exposed;
     const auto& ai = *g_AIFunctionTable;
@@ -234,6 +251,7 @@ void CharacterVFX::rainUpdate(f32 dt) {
             ai.OBJ_ControlApplySet(fx, exposed ? 1 : 0);
         }
     }
+
     puppet_->channelSet(rainChannel_, exposed, 0x7F);
 }
 
@@ -243,26 +261,32 @@ void CharacterVFX::hook(const char* what) {
 
 void CharacterVFX::clear(bool start) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // 0x10269930: burn stop precedes the other effect cleanup.
     burnStop();
+
     // [I] Electrified cleanup remains unmirrored (T65).
     if (headOff_) {
         headOff_ = false;
         Puppet::effectDestroy(headshotFx_);
         Puppet::effectDestroy(bloodspurtFx_);
     }
+
     if (halfHeadShown_) {
         halfHeadShown_ = false;
         Puppet::effectDestroy(halfHeadFx_);
     }
+
     if (headSmashed_) {
         headSmashed_ = false;
         Puppet::effectDestroy(headSmashFx_);
     }
+
     if (exploded_) {
         exploded_ = false;
         Puppet::effectDestroy(explodedFx_);
     }
+
     // 0x10267F10, 0x10265A00: the hits' and the splashes' effects
     for (zd_OBJRef*& r : hitFx_) Puppet::effectDestroy(r);
     hitFx_.clear();
@@ -273,16 +297,19 @@ void CharacterVFX::clear(bool start) {
         Puppet::effectDestroy(mouthSpreadFx_);
         mouthOn_ = false;
     }
+
     // The puddle's effect destroyed and its trigger cleared (0x10269A70): never made, as nothing
     // arms it (known-bugs.md #52). The decay start does the same, 0x10265E56..0x10265E73.
     if (puddleFx_) Puppet::effectDestroy(puddleFx_);
     puddleArmed_ = false;
     decayStop(); // 0x10266160, including retained projectiles (0x102697F0)
+
     // 0x10266DF0: the cut and stuck sets emptied, the cut limbs' effects destroyed
     cut_.clear();
     stuck_.clear();
     for (zd_OBJRef*& r : cutFx_) Puppet::effectDestroy(r);
     cutFx_.clear();
+
     // The jammer's ghost ended (0x10268930). Channel 0x3D off for regions 0x30 (0x102742D0); the
     // super zombie's and the spitter's body smoke let go, their flags off (+0x1B5, +0x1B4; their
     // arms' smoke goes at the next update), the screamer's aura (+0x1F8) and burst (+0x1F4)
@@ -294,6 +321,7 @@ void CharacterVFX::clear(bool start) {
     spitter_ = false;
     if (screamerAuraFx_) Puppet::effectDestroy(screamerAuraFx_);
     if (screamBurstFx_) Puppet::effectDestroy(screamBurstFx_);
+
     // Every visual of the object hidden by its id (0x102753E0), and for each the channels 0xC, 0xD,
     // 0xB (the putrefaction), 2 and 1 (the rain) off for regions 0x7F; the wounds' 0xE and 0xF stay
     zd_OBJ* o = puppet_->object;
@@ -303,6 +331,7 @@ void CharacterVFX::clear(bool start) {
         if (zd_MDF* byId = ai.OBJ_MDFGetByID(o, kVisual, ai.MDF_IDGet(m))) ai.MDF_ControlRenderSet(byId, 0);
         for (i32 channel : {0xC, 0xD, 0xB, 2, 1}) puppet_->channelSet(channel, false, 0x7F);
     }
+
     if (start) {
         if (zd_MDF* m = ai.OBJ_MDFGetByID(o, kVisual, visualNormal_)) ai.MDF_ControlRenderSet(m, 1);
         enabled_ = true;
@@ -323,6 +352,7 @@ bool CharacterVFX::projectileStick(zd_OBJRef* projectile, u32 bone, core::Vec3 h
     ai.SKL_GlobalGet(skeleton_, i64(u64(bone)), &boneMatrix);
     const core::Vec3 origin{boneMatrix.m[12], boneMatrix.m[13], boneMatrix.m[14]};
     core::Vec3 pos = origin;
+
     // 0x10269250: Neck uses the bone origin directly; the other bones project the hit.
     if (bone != 0x8023796Du) {
         core::Vec3 horizon;
@@ -335,19 +365,34 @@ bool CharacterVFX::projectileStick(zd_OBJRef* projectile, u32 bone, core::Vec3 h
         const f32 back = -(delta.x * sight.x + delta.y * sight.y + delta.z * sight.z);
         const core::Vec3 plane{hit.x + sight.x * back, hit.y + sight.y * back, hit.z + sight.z * back};
         f32 projectedWeight = 0.55f, hitWeight = 0.45f, tip = 0.1f;
+
         // 0x1026946F / 0x10269533 / 0x102694D6: limb, shoulder and torso groups.
         switch (bone) {
-            case 0x060DF401u: case 0x863D09FCu:
-            case 0x89B93A80u: case 0x7257A1AAu:
-                projectedWeight = 0.85f; hitWeight = 0.15f; tip = 0.2f; break;
-            case 0x757F1291u: case 0x6BB3F727u: case 0x176183F0u: case 0xEB830ADAu:
-                projectedWeight = 0.7f; hitWeight = 0.3f; tip = 0.15f; break;
-            default: break;
+            case 0x060DF401u:
+            case 0x863D09FCu:
+            case 0x89B93A80u:
+            case 0x7257A1AAu:
+                projectedWeight = 0.85f;
+                hitWeight = 0.15f;
+                tip = 0.2f;
+                break;
+            case 0x757F1291u:
+            case 0x6BB3F727u:
+            case 0x176183F0u:
+            case 0xEB830ADAu:
+                projectedWeight = 0.7f;
+                hitWeight = 0.3f;
+                tip = 0.15f;
+                break;
+            default:
+                break;
         }
+
         pos = {tip * sight.x + projectedWeight * projected.x + hitWeight * plane.x,
                tip * sight.y + projectedWeight * projected.y + hitWeight * plane.y,
                tip * sight.z + projectedWeight * projected.z + hitWeight * plane.z};
     }
+
     ai.OBJ_PosSetCut(bolt, &pos);
     const i64 link = ai.TBL_LinkCreate(table_, i64(u64(bone)), bolt);
     if (link == -1) return false;
@@ -359,10 +404,10 @@ bool CharacterVFX::projectileStick(zd_OBJRef* projectile, u32 bone, core::Vec3 h
         core::Mat4 local;
         ai.SKL_LocalGet(skeleton_, i64(u64(bone)), &local);
         for (int row = 0; row < 3; ++row)
-            world.m[12 + row] -= 0.23f * (local.m[1] * boneMatrix.m[4 + row] +
-                                          local.m[0] * boneMatrix.m[row] +
+            world.m[12 + row] -= 0.23f * (local.m[1] * boneMatrix.m[4 + row] + local.m[0] * boneMatrix.m[row] +
                                           local.m[2] * boneMatrix.m[8 + row]);
     }
+
     const core::Mat4 offset = mulRows(world, inverseRows(boneMatrix));
     ai.TBL_LinkOffsetSet(table_, link, &offset);
     stuckProjectiles_.push_back({projectile, link, bone});
@@ -389,12 +434,15 @@ void CharacterVFX::update(f32 dt) {
     shrink();       // 0x10266F00
     burnArms();     // 0x10265C10
     mouthUpdate(dt);  // 0x10265540
+
     // (0x10269DF0 on +0x318's object: [I] not mirrored, as the header says)
     puddle();       // 0x10265610: unreachable, nothing arms its trigger (known-bugs.md #52)
     deathShaderUpdate(dt);  // (the jammer's Death channel, character_vfx_jammer.cpp)
+
     // (+0x31C's channel 0x17: [I] not mirrored, as the header says)
     rainUpdate(dt);  // 0x1026AF90
     superArms();    // 0x1026AAC0
+
     // The water curtains: the puppet's actor (+0x358's +0xBC) under one (+0x310) or not
     const auto* actor = puppet_ ? dynamic_cast<const Actor*>(puppet_->entity()) : nullptr;
     const bool under = actor && actor->underWaterCurtain();
@@ -403,6 +451,7 @@ void CharacterVFX::update(f32 dt) {
     } else if (!under) {
         curtainClear();  // 0x1026A790
     }
+
     spitterArms();  // 0x1026A280
     burnFadeUpdate(dt); // 0x1026AC20
 }
@@ -452,6 +501,7 @@ void CharacterVFX::mouthUpdate(f32 dt) {
             }
         }
     }
+
     Puppet::effectActiveSet(mouthSpreadFx_, spreading);  // 0x10272890(+0x268): never made
 }
 

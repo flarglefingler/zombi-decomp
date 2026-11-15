@@ -23,6 +23,7 @@ u32 SpritePack::retire(f32 age) {
         count_--;
         head_ = (head_ + 1) % kCapacity;
     }
+
     return count_;
 }
 
@@ -31,6 +32,7 @@ u32 SpritePack::zd_LiveCount(f64 clock) const {
     u32 n = 0;
     for (u32 i = 0, slot = head_; i < count_; i++, slot = (slot + 1) % kCapacity)
         if (a - births_[slot] <= lifetime_) n++;
+
     return n;
 }
 
@@ -39,6 +41,7 @@ bool SpritePack::full(f64 clock) {
     const f32 a = age(clock);
     if (256.0f < a) return true;
     if (count_ < kCapacity) return false;
+
     return kCapacity <= retire(a);
 }
 
@@ -56,22 +59,26 @@ void SpritePack::add(const SpriteRecord* sprites, u32 n, f64 clock) {
             max_ = {x + m, y + m, z + m};
             continue;
         }
+
         if (const f32 t = x - m; min_.x > t) {
             min_.x = t - (max_.x - min_.x) * 0.1f;
         } else if (const f32 u = x + m; u > max_.x) {
             max_.x = (max_.x - min_.x) * 0.1f + u;
         }
+
         if (const f32 t = y - m; min_.y > t) {
             min_.y = t - (max_.y - min_.y) * 0.1f;
         } else if (y > max_.y) {
             max_.y = (max_.y - min_.y) * 0.1f + (y + m);
         }
+
         if (const f32 t = z - m; min_.z > t) {
             min_.z = t - (max_.z - min_.z) * 0.1f;
         } else if (z > max_.z) {
             max_.z = (max_.z - min_.z) * 0.1f + (z + m);
         }
     }
+
     // The pack's time, then the slots from (head + count) % capacity, wrapping (0x4EBA80 twice)
     const f32 time = age(clock);
     u32 slot = (head_ + count_) % kCapacity;
@@ -83,6 +90,7 @@ void SpritePack::add(const SpriteRecord* sprites, u32 n, f64 clock) {
         births_[slot] = time;
         slot = slot + 1 == kCapacity ? 0 : slot + 1;
     }
+
     count_ += n;
     // [the item's volume set to the box and its sectors found again when the box grew (0x4EBE80):
     // the renderer finds them from the box each frame, render/metal/gpu_sprites.mm]

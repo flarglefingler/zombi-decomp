@@ -27,6 +27,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     rumbleGrabNearly_ = PadRumbleDescriptor::read(actor, "m_Rumble_GrabNearly");
     stimuliLoad(actor);
     attackedLoad(actor);
+
     // Controller type 1 (keyboard and mouse) reads tweak index 0 (docs/player.md, Keys to stick).
     // The gamecode falls back to index 0's curves when the type's are null; with index 0 itself
     // there is nothing to fall back to.
@@ -68,6 +69,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
         rotationTweak_.padXRemap[profile] = curveGet(rot.key(field("rotationPadValueXRemap").c_str()));
         rotationTweak_.padYRemap[profile] = curveGet(rot.key(field("rotationPadValueYRemap").c_str()));
     }
+
     rotationTweak_.changeDirection90 = rot.f("RotTweak90DegreeChangeDirection");
     rotationTweak_.timeSameDirection = rot.f("TimeSameDirectionFor");
     rotationTweak_.joyNullEpsilon = rot.f("JoyNullEpsilon");
@@ -96,11 +98,14 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
         staminaDelay_[e] = f("m_Stamina_DelayBeforeRefill");
         staminaDelayLow_[e] = f("m_Stamina_DelayBeforeRefillAndLow");
     }
+
     zoomIn_ = curveGet(t.key("m_ViewTweaks_RunningStartZoomCurve"));
     zoomOut_ = curveGet(t.key("m_ViewTweaks_RunningEndZoomCurve"));
+
     // The weapons' and the push's (docs/gameplay/melee.md 2.3, 3)
     frontKickTemplate_ = t.key("m_Weapon_FrontKick_Template");             // +0x91C
     inventoryTemplate_ = t.key("m_BackPack_Inventory_Template");           // +0x914
+
     // m_SpoolableActions (+0xB7C): each one's delay (0.3 s in PC_Actor.reflx); the timers 0
     for (size_t i = 0; i < 3 && i < actor.arraySize("m_SpoolableActions"); i++)
         spoolableActions_[i].delay = actor.element("m_SpoolableActions", i).f32Field("delay").value_or(0.0f);
@@ -123,6 +128,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     uturnCurve_ = curveGet(t.key("m_UturnCurveAngularSpeed"));             // +0x4B8
     shootMaxInputInteraction_ = t.f("m_Shoot_MaxInputTimeWhenInteraction");        // +0x828
     footkickMaxInputInteraction_ = t.f("m_Footkick_MaxInputTimeWhenInteraction");  // +0x84C
+
     // The HUD's (playable_actor_hud.cpp)
     aimingCrosshairActivate_ = t.b("m_Aiming_CrosshairActivate");  // +0x8C4
     hitScreenDuration_ = t.f("m_HitScreen_Duration");              // +0x900
@@ -131,15 +137,18 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     hitMoveAnim_ = curveGet(t.key("m_Hit_MoveAnim"));               // +0xB6C
     ammoLowPercentage_ = t.f("m_ammoIndicator_lowPercentage");     // +0xBAC
     healthBarLowPercentage_ = t.f("m_healthbar_lowPercentage");    // +0xBB0
+
     // The close headshot's blood (playable_actor_blood.cpp)
     headshotBloodScreen_ = t.key("m_Headshot_BloodScreen");                // +0xB60
     spitterScreen_ = t.key("m_SpitterScreen");                             // +0xB44
+
     // The water on the lens (playable_actor_water_screen.cpp)
     waterOnScreen_ = t.key("m_Water_OnScreen");      // +0xB4C
     waterFadeIn_ = t.f("m_Water_FadeInTime");        // +0xB54
     waterDuration_ = t.f("m_Water_DurationTime");    // +0xB58
     waterFadeOut_ = t.f("m_Water_FadeOutTime");      // +0xB5C
     headshotProjectionDistance_ = t.f("m_Headshot_ProjectionDistance");    // +0xB68
+
     // The view tweaks (rabbids::ViewTweakData, 0x48 bytes, registration 0x100EB1E0): index 0's
     // ladder curves (the other profiles fall back to it, 0x100F4220 / 0x100F42D0)
     const reflx::View vt = actor.element("m_ViewTweaks", 0);
@@ -167,6 +176,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
         for (size_t i = 0; i < count && i < n; i++)
             if (auto key = actor.keyElement(name, i)) out[i] = curveGet(*key);
     };
+
     curves("m_flashLight_BlinkCurve", blinkCurves_, 10);
     curves("m_flashLight_CinematicCurve", cinematicCurves_, 10);
     curves("m_flashLight_JammerCurve", jammerCurves_, 3);
@@ -188,6 +198,7 @@ PlayableActor::~PlayableActor() {
     // worlds' swap to the front end makes a second players list while the first still runs, which
     // the DLL's single DAT_103952F4 doesn't have (docs/deviations.md T220)
     if (manager_) manager_->zd_ActorDestroyed(this);
+
     // vt+0xB4 (0x100E11A0): the listener out of the user manager
     if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&flashLightUser_);
 }
@@ -203,6 +214,7 @@ void PlayableActor::teardown() {
         for (zd_MDF*& l : highLights_) l = nullptr;  // +0xE88..+0xE90
         lowLights_[0] = nullptr;                    // +0xE94
     }
+
     forcedMove_.reset();  // +0x1010
     g_ai_EngineInterface->zd_WorldCallbacksRemove(modifier);  // vt+0x58
     if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&flashLightUser_);
@@ -229,6 +241,7 @@ void PlayableActor::zd_Start() {
     // actor (vt+0xB0, 0x10255A20) is the tools' spawn's (PlayerManager::spawn; docs/deviations.md
     // T10).
     afterPhysicsHook();
+
     // 0x100E7280: the +0x378 listener for the object pass's end
     if (g_LyNUserManagerInterface)
         g_LyNUserManagerInterface->zd_UserAdd(&flashLightUser_, LyNUserManagerInterface::kObjectPassEnd);
@@ -237,6 +250,7 @@ void PlayableActor::zd_Start() {
 
 void PlayableActor::zd_Update(f32 dt) {
     if (!manager_ || !puppet_ || !camera_ || !manager_->spawned()) return;
+
     // 0x10251910: vt+0x48, vt+0x4C, vt+0x50.
     // vt+0x48 (0x100DB340): the heartbeat, the landing (its sector update isn't mirrored) and the
     // fall's damage, the Entity's update (0x10253210: the move command reset, 0x1025B790 ->
@@ -247,6 +261,7 @@ void PlayableActor::zd_Update(f32 dt) {
     fallDamage();
     actorUpdate(dt);
     breathe();
+
     // (+0xC60 / +0xC64: [I] not mirrored.) With no network replica (+0x18): the hit indicators
     // (0x100DF7B0: copies of m_HitIndicators_TemplateObject, HIT_DIR.obj, turned toward each hit
     // and faded through their material animation), the hit screen (0x100DFFD0), the vomit
@@ -256,16 +271,19 @@ void PlayableActor::zd_Update(f32 dt) {
     vomitUpdate(dt);
     hudUpdate(dt);
     weaponAimUpdate(dt);  // 0x100E6DF0
+
     // Then, as 0x100DB340 orders them (the DLL's first game flag test, bit 6 with the game flow's mode
     // 1, is the multiplayer's: clear in the campaign): the noise (0x100DC590), the anxious voice's
     // list stopped or kept, then the running zoom (vt+0x204)
     noiseUpdate();
     anxiousVoice();
     updateRunningZoom(dt);
+
     // The time since the last grab (+0xE60) counted, the invincibility's timer (+0xE64) down
     sinceGrab_ = sinceGrab_ + dt;
     if (0.0f < invincibility_) invincibility_ = invincibility_ - dt;
     grabLevelUpdate();
+
     // m_SpoolableActions' running timers counted down to 0
     for (SpoolableAction& s : spoolableActions_)
         if (0.0f < s.timer) s.timer = s.timer - dt < 0.0f ? 0.0f : s.timer - dt;
@@ -273,11 +291,13 @@ void PlayableActor::zd_Update(f32 dt) {
     armsDepthRangeFollow();  // the actor's puppet's depth range made the weapon in use's (0x100DBFC7)
     armsStart();
     interactionFrameUpdate();  // the vt+0x48's end: the corpse loot's frame put back (0x100DB340)
+
     // vt+0x4C (0x10253CB0): the controller (the input read through the PlayerManager's key
     // table), then the behaviours
     input_ = manager_->controlInput();
     controller_.update(dt, input_);
     behaviours_.update(dt);
+
     // vt+0x50 (0x100DB2E0): 0x100E34D0, the puppets (0x100E47B0), the blood (0x100DC8B0),
     // 0x100E5300, the spit screen (0x100E2EE0), 0x100E1260, then 0x102531D0 -> 0x1025B300, the
     // command resolved into the puppet's target.
@@ -309,6 +329,7 @@ void PlayableActor::lookReset(bool on) {
 
 void PlayableActor::setGait(int gait) {
     HumanPuppet& puppet = *this->puppet();
+
     // 0x100E0780: the running zoom's curve follows the gait
     if (gait == 1) {
         if (puppet.gait() != 1 && zoomIn_ != zoomCurve_) {
@@ -318,15 +339,19 @@ void PlayableActor::setGait(int gait) {
         }
     } else if (puppet.gait() == 1) {
         // The zoom out starts where the zoom in got to
-        const f32 done = zoomCurve_ ? zoomT_ / g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) : 1.0f;  // FUN_100DCDC0
+        // FUN_100DCDC0
+        const f32 done = zoomCurve_ ? zoomT_ / g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) : 1.0f;
         if (zoomOut_ != zoomCurve_) {
             zoomCurve_ = zoomOut_;
             zoomT_ = 0;
             zoomRate_ = 1;
         }
+
         if (zoomCurve_)
-            zoomT_ = g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) * std::fmin(1.0f, std::fmax(0.0f, 1.0f - done));  // FUN_100DCD30
+            zoomT_ = g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) *
+                     std::fmin(1.0f, std::fmax(0.0f, 1.0f - done));  // FUN_100DCD30
     }
+
     puppet.setGait(gait);
 }
 
@@ -355,9 +380,11 @@ void PlayableActor::updateStamina(int kind, f32 dt) {
                 PadRumble::queue(rumbleStamina_);
                 staminaRumbleQueued_ = true;
             }
+
             refillDelay_ = refillDelay_ - dt;
         }
     }
+
     applyStamina(delta);
 }
 
@@ -368,8 +395,10 @@ void PlayableActor::applyStamina(f32 delta) {
     if (st < 0.0f) st = 0.0f;
     if (1.0f - st < 0.0f) st = 1.0f;
     stamina_ = st;
+
     // m_CheatMode_StaminaUnlimited ([DAT_10379E8C]+0x1074, off in retail) keeps the stamina at 1
     if (zd_CheatStaminaUnlimited()) stamina_ = 1.0f;
+
     // A drain restarts the refill's delay, the low one when the stamina was already low; +0xC58
     // keeps the stamina it left (read elsewhere, not mirrored)
     if (delta < 0.0f) refillDelay_ = staminaLow_ ? staminaDelayLow_[e] : staminaDelay_[e];  // FUN_100E0C40
@@ -378,6 +407,7 @@ void PlayableActor::applyStamina(f32 delta) {
     } else {
         if (staminaNormalThreshold_[e] <= stamina_) staminaLow_ = false;
     }
+
     // The Stamina switch variable (10, global): 0 at >= 0.5, 1 at >= 0.2, 2 at >= 0.1, else 3
     // (slib::ai vt+0x4C with no owner). No sound the player plays reads it.
     constexpr i32 kStaminaSwitch = 10;
@@ -387,6 +417,7 @@ void PlayableActor::applyStamina(f32 delta) {
 
 void PlayableActor::updateRunningZoom(f32 dt) {
     CAM_PlayableActorCamera& camera = *camera_;
+
     // 0x100DCE10: the camera's zoom (cam +0x34 = 1/z) follows the curve at most π per second
     const f32 z = 1.0f / camera.zoom;
     f32 target = 1.0f;
@@ -405,6 +436,7 @@ void PlayableActor::updateRunningZoom(f32 dt) {
             if (z <= target) goto use;
             keep = end < z;
         }
+
         if (!keep && end != z) target = z;
     }
 use:

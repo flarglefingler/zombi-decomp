@@ -28,6 +28,7 @@ std::vector<Category> parseCategories(const res::Resource& resource) {
         categories.push_back(c);
         for (u32 i = 0; i < children; i++) readNode(c.id, depth + 1);
     };
+
     for (u32 i = 0; i < roots; i++) readNode(0, 0);
     if (r.remaining()) throw core::LoadError("category file has trailing data");
     return categories;

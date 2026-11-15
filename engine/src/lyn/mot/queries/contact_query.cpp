@@ -29,6 +29,7 @@ std::vector<Body*> candidates(const World& world, const ContactQuery& q, Vec3 c,
     const Aabb box{{std::min(c.x, end.x), std::min(c.y, end.y), std::min(c.z, end.z)},
                    {std::max(c.x, end.x), std::max(c.y, end.y), std::max(c.z, end.z)}};
     std::vector<Body*> out;
+
     for (Body* b : world.broadPhase().proxies()) {
         const FilterMasks masks{b->proxy.group, b->proxy.rules, b->proxy.localGroup, b->proxy.localRules};
         if (!rulesPass(q, masks, b->entity(), b->proxy.flags & Proxy::LocalOnly)) continue;
@@ -38,6 +39,7 @@ std::vector<Body*> candidates(const World& world, const ContactQuery& q, Vec3 c,
             continue;
         out.push_back(b);
     }
+
     return out;
 }
 
@@ -76,6 +78,7 @@ void testBody(const ContactQuery& q, Body& b, Collector& out, bool& go) {
         if (!e.shape) continue;
         const FilterMasks masks{e.group, e.rules, e.localGroup, e.localRules};
         if (!rulesPass(q, masks, b.entity(), b.proxy.flags & Proxy::LocalOnly)) continue;
+
         // 0x8E1020's second test: the materials' own pair filter (its group and rules against the
         // cast shape's)
         if (q.material && !materialsMeet(*q.material, *e.shape->hitMaterial())) continue;
@@ -86,12 +89,15 @@ void testBody(const ContactQuery& q, Body& b, Collector& out, bool& go) {
             const SphereDescriptor& d = q.sphere;
             const Vec3 centre = f.rotateInverse(d.centre - f.t);
             const Vec3 dir = f.rotateInverse(d.dir);
+
             // the box about the new centre: centre -/+ the radius, its half extents max - (max + min) * 0.5
             const f32 r = d.radius;
             const Vec3 lo{centre.x - r, centre.y - r, centre.z - r}, hi{r + centre.x, centre.y + r, centre.z + r};
             const Vec3 ext{hi.x - (hi.x + lo.x) * 0.5f, hi.y - (hi.y + lo.y) * 0.5f, hi.z - (hi.z + lo.z) * 0.5f};
+
             contactsSphere(*e.shape, V4{centre.x, centre.y, centre.z, 0.0f}, d.radius,
-                           CastMotion{V4{dir.x, dir.y, dir.z, 0.0f}, d.length, q.maxHits, centre, ext, q.material}, contacts);
+                           CastMotion{V4{dir.x, dir.y, dir.z, 0.0f}, d.length, q.maxHits, centre, ext, q.material},
+                           contacts);
         } else if (q.kind == ContactQuery::Kind::Box) {
             // 0x8E1690: the centre, the axes and the direction into the shape's frame, the box's box
             // again; 0x8DEE60: the five vectors with their w lanes cleared
@@ -100,7 +106,9 @@ void testBody(const ContactQuery& q, Body& b, Collector& out, bool& go) {
                                V4::from(d.halfExtents)};
             const Vec3 ext{d.boxMax.x - (d.boxMax.x + d.boxMin.x) * 0.5f, d.boxMax.y - (d.boxMax.y + d.boxMin.y) * 0.5f,
                            d.boxMax.z - (d.boxMax.z + d.boxMin.z) * 0.5f};
-            contactsBox(*e.shape, cast, CastMotion{V4::from(d.dir), d.length, q.maxHits, d.centre, ext, q.material}, contacts);
+
+            contactsBox(*e.shape, cast, CastMotion{V4::from(d.dir), d.length, q.maxHits, d.centre, ext, q.material},
+                        contacts);
         } else {
             // 0x8E19F0: the centre, the axis and the direction; 0x8DE410: the axis' ends
             const CapsuleDescriptor& d = q.capsule;
@@ -113,10 +121,13 @@ void testBody(const ContactQuery& q, Body& b, Collector& out, bool& go) {
                       ez = std::fabs(axis.z * h) + d.radius;
             const Vec3 lo{centre.x - ex, centre.y - ey, centre.z - ez}, hi{ex + centre.x, ey + centre.y, ez + centre.z};
             const Vec3 ext{hi.x - (hi.x + lo.x) * 0.5f, hi.y - (hi.y + lo.y) * 0.5f, hi.z - (hi.z + lo.z) * 0.5f};
+
             contactsCapsule(*e.shape, V4{centre.x - ax, centre.y - ay, centre.z - az, 0.0f},
                             V4{centre.x + ax, centre.y + ay, centre.z + az, 0.0f}, d.radius,
-                            CastMotion{V4{dir.x, dir.y, dir.z, 0.0f}, d.length, q.maxHits, centre, ext, q.material}, contacts);
+                            CastMotion{V4{dir.x, dir.y, dir.z, 0.0f}, d.length, q.maxHits, centre, ext, q.material},
+                            contacts);
         }
+
         appendHits(out, b, i, f, contacts);
         go = !out.full();
     }
@@ -129,6 +140,7 @@ std::vector<ContactHit> runContactQuery(const World& world, const ContactQuery& 
     Collector out{hits, q.maxHits};
     Vec3 centre, dir, extent;
     f32 length;
+
     if (q.kind == ContactQuery::Kind::Sphere) {
         const SphereDescriptor& d = q.sphere;
         centre = d.centre, dir = d.dir, length = d.length;
@@ -142,11 +154,13 @@ std::vector<ContactHit> runContactQuery(const World& world, const ContactQuery& 
         centre = d.centre, dir = d.dir, length = d.length;
         extent = {(d.boxMax.x - d.boxMin.x) * 0.5f, (d.boxMax.y - d.boxMin.y) * 0.5f, (d.boxMax.z - d.boxMin.z) * 0.5f};
     }
+
     bool go = true;
     for (Body* b : candidates(world, q, centre, dir, length, extent)) {
         if (!go) break;
         testBody(q, *b, out, go);
     }
+
     return hits;
 }
 

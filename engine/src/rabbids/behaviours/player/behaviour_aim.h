@@ -13,12 +13,16 @@ namespace rabbids {
 class zd_BehaviourAim final : public zd_Behaviour {
 public:
     i32 id() const override { return 0x32; }
+
     // +8: the way it starts (the controller's: 1 from a fire-arm's reload, else 2; 0 the take-out's)
     void modeSet(i32 m) { mode_ = m; }
+
     // 0x100F6AD0
     void enter(bool resumed) override;
+
     // 0x100FA8F0
     i32 update(f32 dt, bool abort) override;
+
     // 0x100F8C10
     i32 stop(i32 reason) override;
 

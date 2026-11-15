@@ -53,36 +53,89 @@ void PlayerManager::readPadActions(f32 dt) {
     for (size_t group = 0; group < 28 && group < padXbox360_.size(); group++) {
         bool down = false;
         switch (group) {
-            case 0: down = button(0x1); break;       // A
-            case 1: down = button(0x2); break;       // B
-            case 2: down = button(0x4); break;       // X
-            case 3: down = button(0x8); break;       // Y
-            case 4: down = button(0x100); break;     // Back
-            case 5: down = button(0x200); break;     // Start
-            case 6: down = button(0x400); break;     // left stick click (0x10004B00)
-            case 7: down = button(0x800); break;     // right stick click
-            case 8: down = button(0x1000); break;    // D-pad up
-            case 9: down = button(0x2000); break;    // right
-            case 10: down = button(0x4000); break;   // down
-            case 11: down = button(0x8000); break;   // left
-            case 12: down = button(0x10000); break;  // Gear button 9, absent on XInput
-            case 13: down = button(0x10); break;     // LB
-            case 14: down = button(0x20); break;     // RB
-            case 15: down = button(0x40); break;     // LT
-            case 16: down = rt; break;               // RT
-            case 17: down = left.x != 0 || left.y != 0; break;
-            case 18: down = right.x != 0 || right.y != 0; break;
-            case 19: down = button(0x10) && button(0x20); break;    // LB + RB (0x10004D50)
-            case 20: case 21:  // the trigger presses: their listeners' state (triggerPressApply)
+            case 0:
+                down = button(0x1);
+                break;       // A
+            case 1:
+                down = button(0x2);
+                break;       // B
+            case 2:
+                down = button(0x4);
+                break;       // X
+            case 3:
+                down = button(0x8);
+                break;       // Y
+            case 4:
+                down = button(0x100);
+                break;     // Back
+            case 5:
+                down = button(0x200);
+                break;     // Start
+            case 6:
+                down = button(0x400);
+                break;     // left stick click (0x10004B00)
+            case 7:
+                down = button(0x800);
+                break;     // right stick click
+            case 8:
+                down = button(0x1000);
+                break;    // D-pad up
+            case 9:
+                down = button(0x2000);
+                break;    // right
+            case 10:
+                down = button(0x4000);
+                break;   // down
+            case 11:
+                down = button(0x8000);
+                break;   // left
+            case 12:
+                down = button(0x10000);
+                break;  // Gear button 9, absent on XInput
+            case 13:
+                down = button(0x10);
+                break;     // LB
+            case 14:
+                down = button(0x20);
+                break;     // RB
+            case 15:
+                down = button(0x40);
+                break;     // LT
+            case 16:
+                down = rt;
+                break;               // RT
+            case 17:
+                down = left.x != 0 || left.y != 0;
+                break;
+            case 18:
+                down = right.x != 0 || right.y != 0;
+                break;
+            case 19:
+                down = button(0x10) && button(0x20);
+                break;    // LB + RB (0x10004D50)
+            case 20:
+            case 21:  // the trigger presses: their listeners' state (triggerPressApply)
                 padGroupHeld_[group] = false;
                 continue;
-            case 22: down = rt || button(0x800); break;             // 0x10004B80's two alternatives
-            case 23: down = doubleHeld[0]; break;
-            case 24: down = doubleHeld[1]; break;
-            case 25: down = button(0x40) && button(0x1000); break; // LT + up
-            case 26: down = button(0x40) && button(0x4000); break; // LT + down
-            case 27: break;                                        // mask 0
+            case 22:
+                down = rt || button(0x800);
+                break;             // 0x10004B80's two alternatives
+            case 23:
+                down = doubleHeld[0];
+                break;
+            case 24:
+                down = doubleHeld[1];
+                break;
+            case 25:
+                down = button(0x40) && button(0x1000);
+                break; // LT + up
+            case 26:
+                down = button(0x40) && button(0x4000);
+                break; // LT + down
+            case 27:
+                break;                                        // mask 0
         }
+
         bool changed = down != padGroupHeld_[group];
         if (group == 23 || group == 24) changed = doubleChanged[group - 23];  // (0x100057F0)
         padGroupHeld_[group] = down;
@@ -94,6 +147,7 @@ void PlayerManager::readPadActions(f32 dt) {
                 if (down) menuHeld_[action - 0x100] = menuPadHeld_[action - 0x100] = true;
                 if (changed) menuChanged_[action - 0x100] = menuPadChanged_[action - 0x100] = true;
             }
+
             // The group-2 actions (0x200..0x208: A, B, up, down, right, left, Start) are conditions
             // of the same kind (0x10005210): the notebook's popup scrolls with up and down (0x202,
             // 0x203, 0x1021B700)
@@ -101,13 +155,16 @@ void PlayerManager::readPadActions(f32 dt) {
                 if (down) group2Held_[action - 0x200] = true;
                 if (changed) group2Changed_[action - 0x200] = true;
             }
+
             if (action >= action::kCount) continue;
             if (down) held_[action] = true;
             if (down && group <= 16) padButtonHeld_[action] = true;
             if (changed) changed_[action] = true;
         }
     }
+
     triggerPressApply();
+
     // The listeners' updates at the controller's update's end (0x10197FE0: each one's vt+0x2C)
     listenersUpdate(dt);
 }
@@ -128,16 +185,19 @@ void PlayerManager::triggerPressApply() {
             down = kTriggerLong < t.timer || actionKeyHeld(t.action);
             changed = actionKeyChanged(t.action) || t.result;
         }
+
         padGroupHeld_[t.group] = padGroupHeld_[t.group] || down;
         const u32 action = t.action;
         if (action - 0x100 < 0x21) {
             if (down) menuHeld_[action - 0x100] = menuPadHeld_[action - 0x100] = true;
             if (changed) menuChanged_[action - 0x100] = menuPadChanged_[action - 0x100] = true;
         }
+
         if (action - 0x200 < 0x21) {
             if (down) group2Held_[action - 0x200] = true;
             if (changed) group2Changed_[action - 0x200] = true;
         }
+
         if (action >= action::kCount) continue;
         if (down) held_[action] = true;
         if (changed) changed_[action] = true;
@@ -148,6 +208,7 @@ void PlayerManager::actionSetSet(i32 set) {
     // 0x10196A90
     if (actionSet_ == set) return;
     actionSet_ = set;
+
     // vt+0x24 of the bindings that keep a history: 0x10005B40 (the double presses: timer, waiting,
     // pressed twice and the just-pressed flag cleared) and 0x10005B60 (the trigger's short and long
     // presses: timer and result cleared)
@@ -157,6 +218,7 @@ void PlayerManager::actionSetSet(i32 set) {
         d.active = false;
         d.justPressed = false;
     }
+
     // 0x10005B60: the trigger presses' timer and result cleared
     for (zd_TriggerPress& t : triggerPress_) {
         t.timer = 0;
@@ -175,10 +237,12 @@ void PlayerManager::doublePressUpdate(f32 dt) {
             if (io->zd_PadJustReleased(player_.pad, d.mask)) d.waiting = d.active = false;
             continue;
         }
+
         if (!d.waiting) {
             if (d.justPressed) d.waiting = true;
             continue;
         }
+
         d.timer += dt;  // (TIME_GetDT)
         if (d.window < d.timer) {
             d.timer = 0;
@@ -196,6 +260,7 @@ i32 PlayerManager::padBindingGroup(u32 action) const {
     for (size_t g = 0; g < padXbox360_.size(); g++)
         for (u32 a : padXbox360_[g])
             if (a == action) return i32(g);
+
     return -1;
 }
 
@@ -224,6 +289,7 @@ void PlayerManager::listenersUpdate(f32 dt) {
 
 void PlayerManager::triggerPressUpdate(f32 dt) {
     io::Interface* io = g_io_Interface;
+
     // The binding's button part (0x10004E00 -> 0x10001A80): its action's key or the pad's button
     // 0x80 (RT), read only while the game's window is the active one
     const bool windowActive = io && io->zd_WindowActive();
@@ -237,6 +303,7 @@ void PlayerManager::triggerPressUpdate(f32 dt) {
                     t.timer = dt + t.timer;  // (TIME_GetDT)
                     continue;
                 }
+
                 if (0 < t.timer && t.timer <= kTriggerLong) {
                     t.result = true;
                     continue;
@@ -245,6 +312,7 @@ void PlayerManager::triggerPressUpdate(f32 dt) {
                 t.result = false;
                 continue;
             }
+
             t.timer = 0;
         } else {
             // 0x10005C30: the result is set in the update that takes the time past the threshold,
@@ -255,6 +323,7 @@ void PlayerManager::triggerPressUpdate(f32 dt) {
                 t.timer = dt + t.timer;
                 continue;
             }
+
             if (kTriggerLong < t.timer) t.result = true;
             t.timer = 0;
         }

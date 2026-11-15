@@ -16,7 +16,8 @@ class MovieClip;
 // gotoAndStop), label (gotoAndStop), play, stop; and a text field's script properties autosize
 // (none, left, center, right), wordwrap, multiline. False if the path or the property doesn't
 // apply.
-bool setElementProperty(MovieClip& root, const std::string& path, const std::string& property, const std::string& value);
+bool setElementProperty(MovieClip& root, const std::string& path, const std::string& property,
+                        const std::string& value);
 
 // "path:prop=value,prop=value;path:prop=value" (ZD_FIRE_SET); logs what it can't apply.
 void applyElementSettings(MovieClip& root, const std::string& settings);

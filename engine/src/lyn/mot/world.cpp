@@ -45,6 +45,7 @@ Constraint& World::addConstraint(std::unique_ptr<Constraint> c) {
     constraints_.push_back(std::move(c));
     linkConstraint(joint);
     if (joinsIslands(joint)) islands_.addConstraint(joint);
+
     return joint;
 }
 
@@ -66,6 +67,7 @@ void World::addEntity(Entity& entity) {
             if (b->ccd()) ccdBodies_.insert(b);  // 0x892AE0
         }
     }
+
     // Its joints into the islands
     for (const auto& c : entity.constraints())
         if (joinsIslands(*c)) islands_.addConstraint(*c);
@@ -74,6 +76,7 @@ void World::addEntity(Entity& entity) {
 void World::removeEntity(Entity& entity) {
     auto it = std::find(entities_.begin(), entities_.end(), &entity);
     if (it == entities_.end()) return;
+
     // 0x893050 then 0x88F220: the joints of its enabled bodies (those to other entities taken out
     // of the world's list, 0x892CC0; those with a disabled body freed) and its own, the ones in an
     // island first (0x891970), those out of their islands; the ones to other entities freed
@@ -89,13 +92,16 @@ void World::removeEntity(Entity& entity) {
                 constraints_.erase(constraints_.begin() + i);
                 break;
             }
+
             unlinkConstraint(*c);
             k = size_t(-1);
             if (c->bodyA->enabled() && c->bodyB->enabled()) joints.push_back(c);
         }
     }
+
     for (const auto& c : entity.constraints())
         if (c->bodyA->enabled() && (!c->bodyB || c->bodyB->enabled())) joints.push_back(c.get());
+
     // 0x891970: the joints in an island first, in place. p walks up over the ones in an island, q
     // down over the ones in none; where both stop, p < q, the two swap and the walk goes on; the
     // result is p, the count in an island
@@ -110,6 +116,7 @@ void World::removeEntity(Entity& entity) {
         lo++;
         hi--;
     }
+
     joints.resize(size_t(lo));
     islands_.removeConstraints(joints);
     foreign.clear();
@@ -121,6 +128,7 @@ void World::removeEntity(Entity& entity) {
         broadphase_.remove(*b);
         ccdBodies_.erase(b);  // 0x8934B0
     }
+
     entities_.erase(std::find(entities_.begin(), entities_.end(), &entity));
     entity.world_ = nullptr;
 }
@@ -132,6 +140,7 @@ void World::release(std::vector<std::unique_ptr<ContactRecord>>& records) {
             if (it != b->records.end()) b->records.erase(it);
         }
     }
+
     records.clear();
 }
 
@@ -201,6 +210,7 @@ void World::bodyChanged(Body& body) {
         if (body.proxy.movedStep == stepCounter_) return;
         body.proxy.movedStep = stepCounter_;
     }
+
     dropContacts(body);
 }
 
@@ -212,6 +222,7 @@ void World::wakeBody(Body& body) {
 
 void World::bodyKeyframed(Body& body, bool on) {
     if (body.world() != this) return;
+
     // [I] the move-to actions (0x90DA30, 0x892380) aren't run (docs/deviations.md T54)
     const std::vector<Constraint*> joints = body.constraints;
     if (on) {
@@ -227,6 +238,7 @@ void World::bodyKeyframed(Body& body, bool on) {
         for (Constraint* c : joints)
             if (c->bodyA->enabled() && c->bodyB->enabled() && c->index == -1) islands_.addConstraint(*c);
     }
+
     if (body.enabled()) islands_.keyframedChanged(body, on);
 }
 
@@ -243,14 +255,17 @@ void World::bodyEnabled(Body& body, bool on) {
             islands_.updateBody(body);
             body.activate();
         }
+
         for (Constraint* c : joints) {
             Body* other = c->bodyA == &body ? c->bodyB : c->bodyA;
             if (!other || !other->enabled()) continue;
             if (c->bodyA->keyframed() && !(c->bodyB && c->bodyB->proxy.movable() && !c->bodyB->keyframed())) continue;
             islands_.addConstraint(*c);
         }
+
         return;
     }
+
     // 0x891220: its joints to another entity's enabled bodies out of their islands
     wakeBody(body);
     for (Constraint* c : joints) {
@@ -258,6 +273,7 @@ void World::bodyEnabled(Body& body, bool on) {
         if (!other || !other->enabled() || c->bodyA->entity() == c->bodyB->entity()) continue;
         if (c->island) islands_.removeConstraint(*c);
     }
+
     broadphase_.remove(body);
     ccdBodies_.erase(&body);  // 0x8934B0
     if (body.island) islands_.removeBody(body);

@@ -33,11 +33,13 @@ std::vector<RawTag> readTags(std::span<const u8> data) {
             length = core::readU32(data.data() + pos);
             pos += 4;
         }
+
         if (pos + length > data.size()) throw core::LoadError(core::format("fire: tag %u past the end", code));
         out.push_back({code, data.subspan(pos, length)});
         pos += length;
         if (code == 0) break;
     }
+
     return out;
 }
 
@@ -54,8 +56,10 @@ u32 FontDef::keyFor(const std::string& language) const {
 std::optional<u32> SpriteDef::labelFrame(const std::string& name) const {
     auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? char(c + 32) : c; };
     for (const auto& [label, frame] : labels)
-        if (label.size() == name.size() && std::equal(label.begin(), label.end(), name.begin(), [&](char a, char b) { return lower(a) == lower(b); }))
+        if (label.size() == name.size() &&
+            std::equal(label.begin(), label.end(), name.begin(), [&](char a, char b) { return lower(a) == lower(b); }))
             return frame;
+
     return std::nullopt;
 }
 
@@ -63,6 +67,7 @@ Movie::Movie(std::vector<u8> swf) : swf_(std::move(swf)) {
     const std::span<const u8> d(swf_);
     const bool uef = d.size() >= 8 && d[0] == 'U' && d[1] == 'E' && d[2] == 'F';
     const bool fws = d.size() >= 8 && d[0] == 'F' && d[1] == 'W' && d[2] == 'S';
+
     if (!uef && !fws) throw core::LoadError("fire: not a FIRe movie (no UEF)");
     version_ = d[3];
     TagReader r(d, 8);
@@ -71,6 +76,7 @@ Movie::Movie(std::vector<u8> swf) : swf_(std::move(swf)) {
         stage_ = readRect(bits);
         r.seek(bits.bytePos());
     }
+
     frameRate88_ = r.u16_();
     root_.frameCount = r.u16_();
     readTimeline(d.subspan(r.pos()), root_);
@@ -88,6 +94,7 @@ std::unique_ptr<Movie> Movie::fromResource(const res::Resource& resource) {
 // (PlaceObject2/3 0xAEABB0, RemoveObject 0xAEBF60, DoAction 0xAEB520, frame labels, ShowFrame).
 void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
     sprite.frames.assign(1, {});
+
     for (const RawTag& t : readTags(tags)) {
         tagCount_++;
         auto define = [&](u16 id, CharacterType type, u32 index) { characters_[id] = {type, index}; };
@@ -127,6 +134,7 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
                 readTimeline(t.data.subspan(4), s);
                 define(s.id, CharacterType::Sprite, u32(sprites_.size()));
                 sprites_.push_back(std::move(s));
+
                 break;
             }
             case 246: {  // FIRe's bitmap: u16 id, u16 width, u16 height, the .tex key in hex, u16 0
@@ -138,6 +146,7 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
                 b.textureKey = hexKey(tr.cstr());
                 define(b.id, CharacterType::Bitmap, u32(bitmaps_.size()));
                 bitmaps_.push_back(b);
+
                 break;
             }
             case 249:  // 0xAE71B0: a u32 kept at the root's +0x404
@@ -156,6 +165,7 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
                     rec.color = (g.flags & 0x10) ? tr.rgba() : tr.rgb();
                     g.stops.push_back(rec);
                 }
+
                 define(g.id, CharacterType::Gradient, u32(gradients_.size()));
                 gradients_.push_back(std::move(g));
                 break;
@@ -174,6 +184,7 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
                     std::string lang = tr.cstr();
                     f.languages.push_back({std::move(lang), hexKey(tr.cstr())});
                 }
+
                 define(f.id, CharacterType::Font, u32(fonts_.size()));
                 fonts_.push_back(std::move(f));
                 break;
@@ -185,6 +196,7 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
                     const u16 id = tr.u16_();
                     exports_[tr.cstr()] = id;
                 }
+
                 break;
             }
             case 59: {  // DoInitAction: u16 sprite id, the code (0xAE4670)
@@ -202,6 +214,7 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
                 break;
             case 28:  // RemoveObject2: u16 depth
                 sprite.frames.back().push_back(RemoveObject{TagReader(t.data).u16_()});
+
                 break;
             case 12:
                 sprite.frames.back().push_back(DoAction{t.data});
@@ -219,6 +232,7 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
                 break;
         }
     }
+
     // the frames after the last ShowFrame hold nothing
     if (sprite.frames.size() > 1 && sprite.frames.back().empty()) sprite.frames.pop_back();
     if (sprite.frames.size() < sprite.frameCount) sprite.frames.resize(sprite.frameCount);
@@ -230,11 +244,11 @@ std::optional<CharacterType> Movie::typeOf(u16 id) const {
     return it->second.type;
 }
 
-#define FIRE_CHARACTER(Fn, Type, Vec, Ret)                                       \
-    const Ret* Movie::Fn(u16 id) const {                                         \
-        auto it = characters_.find(id);                                          \
-        if (it == characters_.end() || it->second.type != CharacterType::Type) return nullptr; \
-        return &Vec[it->second.index];                                           \
+#define FIRE_CHARACTER(Fn, Type, Vec, Ret)                                                                             \
+    const Ret* Movie::Fn(u16 id) const {                                                                               \
+        auto it = characters_.find(id);                                                                                \
+        if (it == characters_.end() || it->second.type != CharacterType::Type) return nullptr;                         \
+        return &Vec[it->second.index];                                                                                 \
     }
 FIRE_CHARACTER(shape, Shape, shapes_, Shape)
 FIRE_CHARACTER(morphShape, MorphShape, morphShapes_, MorphShape)

@@ -68,6 +68,7 @@ void emit(const Context& ctx, Segment rec, const Vec4& e0, const Vec4& e1, f32 r
     const f32 along = dot(mid - rec.p0, dir);
     const Vec4 onLine = dir * along + rec.p0;
     const Vec4 off = onLine - mid;
+
     rec.dist = dot(off, off);
     if (rec.dist > radiusSq) return;
     out->push_back(rec);
@@ -89,11 +90,13 @@ void clipHits(const NavMeshManager& meshes, const Context& ctx, const std::vecto
         rec.moving = mesh->actorId() != -1;
         Vec4 v[3];
         worldVertices(*mesh, tri, v);
+
         // both ends put on the horizontal plane through the first vertex, along the mesh's up axis
         const Vec4 d0 = e0 - v[0];
         const Vec4 a = (d0 - up * dot(d0, up)) + v[0];
         const Vec4 d1 = e1 - v[0];
         const Vec4 b = (d1 - up * dot(d1, up)) + v[0];
+
         if (nearlyEqual(a, b, kEps)) continue;
         u8 count = 0;
         Vec4 pts[2];
@@ -103,10 +106,12 @@ void clipHits(const NavMeshManager& meshes, const Context& ctx, const std::vecto
             const Vec4 d = b - a;
             const f32 len = std::sqrt(dot(d, d));
             const Vec4 dir = d / Vec4{len, len, len, len};
+
             if (!clipEdges(a, b, dir, len, v, &count, pts)) {
                 if (!borderEdge(*mesh, tri, v, a, b, dir, len, &pts[0], &pts[1])) continue;
             }
         }
+
         rec.p0 = pts[0];
         rec.p1 = pts[1];
         emit(ctx, rec, e0, e1, radiusSq, out);
@@ -121,6 +126,7 @@ void dropCovered(std::vector<Segment>* list) {
             kept.push_back(r);
             continue;
         }
+
         f32 limit = r.dist - kEps;
         if (!(limit > 0.0f)) limit = 0.0f;
         bool covered = false;
@@ -130,14 +136,19 @@ void dropCovered(std::vector<Segment>* list) {
             const f32 lq = std::sqrt(dot(dq, dq)), lr = std::sqrt(dot(dr, dr));
             u8 count = 0;
             Vec4 last{};
-            if (segmentCovers(q.p0, q.p1, r.p0, &count, &last, lq) || segmentCovers(q.p0, q.p1, r.p1, &count, &last, lq) ||
-                segmentCovers(r.p0, r.p1, q.p0, &count, &last, lr) || segmentCovers(r.p0, r.p1, q.p1, &count, &last, lr)) {
+
+            if (segmentCovers(q.p0, q.p1, r.p0, &count, &last, lq) ||
+                segmentCovers(q.p0, q.p1, r.p1, &count, &last, lq) ||
+                segmentCovers(r.p0, r.p1, q.p0, &count, &last, lr) ||
+                segmentCovers(r.p0, r.p1, q.p1, &count, &last, lr)) {
                 covered = true;
                 break;
             }
         }
+
         if (!covered) kept.push_back(r);
     }
+
     if (kept.size() < list->size()) *list = std::move(kept);
 }
 
@@ -152,6 +163,7 @@ bool findSegments(const NavMeshManager& meshes, const Context& ctx, u8 layer, co
     const Vec4 delta = e1.pos - e0.pos;
     const f32 len = std::sqrt(dot(delta, delta));
     const Vec4 dir = delta / Vec4{len, len, len, len};
+
     segmentBox(e0.pos, dir, len, e0.radius, &q);  // 0x401B30
     std::vector<u32> hits;
     meshes.queryBox(q, &hits);  // vt+0xC4
@@ -159,6 +171,7 @@ bool findSegments(const NavMeshManager& meshes, const Context& ctx, u8 layer, co
     clipHits(meshes, ctx, hits, e0.pos, e1.pos, e0.radius * e0.radius, out);
     if (out->empty()) return false;
     dropCovered(out);
+
     return true;
 }
 
@@ -179,6 +192,7 @@ NavLink::Side makeSide(const NavMeshManager& meshes, const Segment& s) {
         side.p0 = mesh->toLocal(s.p0);
         side.p1 = mesh->toLocal(s.p1);
     }
+
     return side;
 }
 
@@ -196,6 +210,7 @@ u32 recordHash(const NavMeshManager& meshes, const Record& r, const NavLinkDesc&
     key.kind = desc.kind;
     key.oneWay = desc.oneWay;
     key.layer = desc.layer;
+
     return navLinkHash(key);
 }
 
@@ -208,11 +223,14 @@ void addPair(const NavMeshManager& meshes, const NavLinkDesc& desc, const Segmen
     const Vec4 midB = (b.p1 - b.p0) * t + b.p0;
     const Vec4 u1 = midA - b.p1, u0 = midA - b.p0;
     Record rec;
+
     rec.side[0] = makeSide(meshes, a);
     rec.side[1] = makeSide(meshes, b);
+
     // side 0 is swapped when the other middle is on the normal's side of it
     const Vec4 sa = midB - a.p0, sb = midB - a.p1;
     if (dot(cross(sa, sb), a.normal) > 0.0f) std::swap(rec.side[0].p0, rec.side[0].p1);
+
     // side 1 when the first middle is against its normal
     if (0.0f > dot(cross(u0, u1), b.normal)) std::swap(rec.side[1].p0, rec.side[1].p1);
     rec.hash = recordHash(meshes, rec, desc);
@@ -227,6 +245,7 @@ bool EdgeLinkBuilder::build(const NavLinkDesc& descIn, std::vector<std::unique_p
     // 0x44CA90. The descriptor's four endpoints are the source segment's two and the destination's
     NavLinkDesc desc = descIn;
     const Context ctx;
+
     // 0x44EB20: each endpoint's radius, at least the first mesh near the first endpoint's erosion
     // distance, at most the context's ceiling
     {
@@ -245,6 +264,7 @@ bool EdgeLinkBuilder::build(const NavLinkDesc& descIn, std::vector<std::unique_p
             }
         }
     }
+
     std::vector<Segment> source, destination;
     if (!findSegments(meshes_, ctx, desc.layer, desc.ends[0], desc.ends[1], &source)) {
         LOG_WARN("Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) source triangles not found",
@@ -252,12 +272,14 @@ bool EdgeLinkBuilder::build(const NavLinkDesc& descIn, std::vector<std::unique_p
                  double(desc.ends[0].pos.z));
         return false;
     }
+
     if (!findSegments(meshes_, ctx, desc.layer, desc.ends[2], desc.ends[3], &destination)) {
         LOG_WARN("Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) destination triangles not found",
                  (unsigned long long)desc.clientId, double(desc.ends[2].pos.x), double(desc.ends[2].pos.y),
                  double(desc.ends[2].pos.z));
         return false;
     }
+
     // 0x44CD90: by the edge mode. Mode 0 (what 0x401EE0 sets, so every link the LyN descriptors
     // make): every source sub-segment with every destination one (0x44E350)
     if (desc.edgeMode != 0) {
@@ -265,6 +287,7 @@ bool EdgeLinkBuilder::build(const NavLinkDesc& descIn, std::vector<std::unique_p
                  (unsigned long long)desc.clientId, desc.edgeMode);
         return false;
     }
+
     std::vector<Record> records;
     for (const Segment& a : source)
         for (const Segment& b : destination) addPair(meshes_, desc, a, b, &records);
@@ -280,11 +303,13 @@ bool EdgeLinkBuilder::build(const NavLinkDesc& descIn, std::vector<std::unique_p
         link->state = desc.state;
         link->layer = desc.layer;
         link->flags = u8(2 | (desc.oneWay ? 1 : 0));
+
         // 0x40EB20: the hash over the two meshes' indices
         const u32 meshes = (u32(r.side[0].tri >> 16) << 16) | u32(r.side[1].tri >> 16);
         link->id = (u64(meshes) << 32) | r.hash;
         out->push_back(std::move(link));
     }
+
     return true;
 }
 

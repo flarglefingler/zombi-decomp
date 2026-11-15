@@ -30,6 +30,7 @@ bool sampleProbeClouds(const std::vector<SceneLight>& clouds, core::Vec3 p, f32 
             return true;
         }
     }
+
     return false;
 }
 
@@ -70,6 +71,7 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
         std::shared_ptr<const LodSet> lod;
         auto resource = load(key);
         Visual visual = parseVisual(*resource);
+
         if (visual.type == VisualType::Lod) {
             lod = std::make_shared<LodSet>(visual.lod);
             key = visual.lod.levels[0];
@@ -77,6 +79,7 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
             visual = parseVisual(*resource);
             if (visual.type != VisualType::Mesh) throw core::LoadError("LOD level isn't a mesh");
         }
+
         auto m = std::make_shared<Mesh>();
         m->lod = std::move(lod);
         m->render = buildRenderMesh(visual.mesh);
@@ -84,6 +87,7 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
             m->skin = visual.mesh.skin;
             m->skinned = buildSkinnedRenderMesh(visual.mesh);
         }
+
         for (const res::Ref& ref : resource->refs()) {
             auto bytes = lib_.read(ref.key);
             if (bytes && bytes->size() >= 0x18 && std::memcmp(bytes->data() + 0x14, "MAT_", 4) == 0) {
@@ -91,6 +95,7 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
                 break;
             }
         }
+
         meshes_.put(visualKey, m, generation_);
         return m;
     } catch (const std::exception& e) {
@@ -141,6 +146,7 @@ std::shared_ptr<const Assets::Texture> Assets::texture(u32 texKey) {
         t->desc = parseTex(*load(texKey));
         if (!t->desc.videoKey) t->data = parseTdt(*load(t->desc.tdtKey));
         textures_.put(texKey, t, generation_);
+
         return t;
     } catch (const std::exception& e) {
         markFailed(texKey, "texture", e);
@@ -155,6 +161,7 @@ std::shared_ptr<const Assets::Texture> Assets::texturePixels(u32 texKey) {
     } else if (failedBefore(texKey)) {
         return nullptr;
     }
+
     // The pixels went to the GPU and were let go (releaseTexturePixels), or the texture was never
     // asked for: read the file again. The same bytes come out; the copy isn't kept.
     try {
@@ -172,6 +179,7 @@ void Assets::releaseTexturePixels(u32 texKey) {
     std::lock_guard<std::mutex> lock(mutex_);
     const auto* hit = textures_.find(texKey, generation_);
     if (!hit || (*hit)->pixelsReleased) return;
+
     // A copy with everything but the pixels; the old object goes with the last caller that holds it:
     // the description, the format and every level's size stay
     auto stripped = std::make_shared<Texture>();
@@ -185,6 +193,7 @@ void Assets::releaseTexturePixels(u32 texKey) {
         kept.height = level.height;
         stripped->data.levels.push_back(std::move(kept));
     }
+
     stripped->pixelsReleased = true;
     textures_.replace(texKey, std::move(stripped));
 }
@@ -207,6 +216,7 @@ size_t Assets::dropUnused() {
     dropped += occluders_.dropUnused(generation_);
     dropped += particleVolumes_.dropUnused(generation_);
     dropped += curves_.dropUnused(generation_);
+
     return dropped;
 }
 
@@ -326,6 +336,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     // Lightmap lists first: the lighting layer can come after the geometry layer.
     LightmapList lightmaps;
     std::vector<wor::World> worlds;
+
     // The kit worlds (MAP_kit.wog, which the mission states pull in through their Common group):
     // most contain templates the game clones; some also contain live camera effects. Their world
     // modifiers are global render settings like any other's; _kit_RDP's Culling.rdp sets the
@@ -338,7 +349,9 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             const wor::World kit = wor::parse(worldKey, res::Resource(std::move(*bytes)));
             size_t lists = 0;
             LightmapList unused;
+
             collectWorldModifiers(lib, kit, unused, lists, scene.worldModifiers);
+
             // MAP_kit loads this world before any area (0x45B830 -> 0x610FA0).
             // These are live camera effects, not templates to duplicate. Some
             // Front Gates states also name the world directly; shelter/Swamp
@@ -349,12 +362,12 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // in place (e.g. the glyph doors' dust). Respect their authored
             // load flags and transforms, just as for the camera effects.
             const std::string name = lib.nameOf(worldKey);
-            if (name == "_kit_VFX_camera_rain.wor" || name == "_kit_VFX_objects.wor")
-                worlds.push_back(kit);
+            if (name == "_kit_VFX_camera_rain.wor" || name == "_kit_VFX_objects.wor") worlds.push_back(kit);
         } catch (const std::exception& e) {
             LOG_WARN("kit world %08X: %s", worldKey, e.what());
         }
     }
+
     for (u32 worldKey : worldKeys) {
         try {
             auto bytes = lib.read(worldKey);
@@ -366,6 +379,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             LOG_ERROR("world %08X: %s", worldKey, e.what());
         }
     }
+
     // The sectors and portals (0x6EB110, 0x6028F0), before the objects are placed in them
     scene.sectors.build(worlds);
 
@@ -380,10 +394,12 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
         u32 worldKey = 0;   // the world that listed it (or the group's that carried it)
         int applied = -1;   // -1 not worked out yet
     };
+
     std::vector<Loaded> objects;
     std::unordered_map<u32, size_t> byKey;
     std::unordered_set<u32> queued;
     std::unordered_map<u32, std::pair<u32, u32>> groups;  // member -> owner, GRP flags
+
     // The kit's prefab groups first (wor::kitGroups: the Safe House chest; the kit loads at the boot,
     // before any map), their members after each, at the kit world's: drawn, collided with, their
     // MOTION and their gamecode instances the level's like any placed object's ([I] the kit's other
@@ -392,6 +408,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
         u32 worldKey;
         std::vector<u32> keys;
     };
+
     std::vector<Walk> walks;
     for (const wor::KitGroup& g : wor::kitGroups(lib))
         if (std::find(worldKeys.begin(), worldKeys.end(), g.worldKey) == worldKeys.end())
@@ -400,6 +417,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
         LOG_INFO("world %08X %s: %zu objects", world.key, lib.nameOf(world.key).c_str(), world.objectKeys.size());
         walks.push_back({world.key, world.objectKeys});
     }
+
     for (const Walk& walk : walks) {
         std::vector<u32> queue(walk.keys.rbegin(), walk.keys.rend());
         while (!queue.empty()) {
@@ -427,6 +445,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                         LOG_WARN("group %08X (%s): %s", grp->key, lib.nameOf(grp->key).c_str(), e.what());
                     }
                 }
+
                 byKey[objectKey] = objects.size();
                 objects.push_back({objectKey, std::move(o), {}, false, -1, walk.worldKey});
             } catch (const std::exception& e) {
@@ -473,6 +492,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             pos = end + 1;
         }
     }
+
     std::function<bool(size_t)> rendered = [&](size_t i) -> bool {
         Loaded& l = objects[i];
         if (l.rendered >= 0) return l.rendered != 0;
@@ -496,6 +516,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
         }
         return l.rendered != 0;
     };
+
     // The run-time applied bit 0x400 an object's initialisation gives it: 0x632250 sets 0x8 from
     // the file's 0x4 (clears it without), then 0x632BA0 sets 0x400 from 0x8 and every father's
     // 0x400 up its hierarchy (+0x60) and clears it otherwise, whatever the file's own 0x400 says
@@ -527,6 +548,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
         const obj::Object& o = l.object;
         const core::Mat4& world = l.world;
         const core::Vec3 position{world.m[12], world.m[13], world.m[14]};
+
         positions.push_back(position);
         scene.placements.push_back({objectKey, position, (o.controlFlags & obj::kControlApplyInit) != 0});
         try {
@@ -550,6 +572,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 soundAt = scene.soundObjects.size();
                 scene.soundObjects.push_back({objectKey, o.controlFlags, world, o.refs});
             }
+
             // Collision objects (role 20) likewise, for cob::World: before the render filter, since
             // collision-only objects don't render
             const size_t firstCollision = scene.collisionObjects.size();
@@ -569,11 +592,14 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     sc.transform.t = t.translation;
                     sc.transform.flags = t.flags;
                 }
+
                 scene.collisionObjects.push_back(sc);
             }
+
             // MOTION components (role 68) likewise, for the rays' surface stand-in (motion/world.h)
             for (const res::Ref* mtn : o.components(obj::kComponentMotion))
                 scene.motionObjects.push_back({objectKey, mtn->key, world, l.worldKey, applied(li)});
+
             // AI components (role 69) likewise, for the objects the engine's world runs
             // and every one, for the objects the gamecode names (wor::Objects::levelObject)
             // A particle system's item has its box when the object is first placed if the object pass prepared it
@@ -585,12 +611,16 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             if (applied(li) && !o.components(obj::kComponentParticles).empty()) {
                 boxAtLoad = activity == BuildActivity::Everywhere || (o.controlFlags & obj::kControlActiveInit) != 0;
                 if (!boxAtLoad) {
-                    const SectorPlacement byPosition = placeObject(scene.sectors, objectVolume(assets, o, false), o.controlFlags,
-                                                                   o.sectoMask, o.sectoExceptions, world);
+                    const SectorPlacement byPosition =
+                        placeObject(scene.sectors, objectVolume(assets, o, false), o.controlFlags, o.sectoMask,
+                                    o.sectoExceptions, world);
+
                     boxAtLoad = byPosition.sectors.count == 0 || byPosition.sectors.sector[0] == 0;
                 }
             }
+
             const ObjectVolume volume = objectVolume(assets, o, boxAtLoad);
+
             // Keep the file's parent and local matrix as well as the initially composed
             // matrix. 0x62ED80 links the child to its father; 0x62F250 / 0x62F340
             // recompute it whenever that father turns (door tags and indicator lights).
@@ -609,8 +639,11 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             placedObject.sectoMask = o.sectoMask;
             placedObject.sectoExceptions = o.sectoExceptions;
             placedObject.renderedAtLoad = !((!showHidden || !hideNames.empty()) && !rendered(li));
-            if (o.component(obj::kComponentAi)) scene.aiObjects.push_back(placedObject);
-            else if (o.component(obj::kComponentZone)) scene.zoneObjects.push_back(placedObject);
+
+            if (o.component(obj::kComponentAi))
+                scene.aiObjects.push_back(placedObject);
+            else if (o.component(obj::kComponentZone))
+                scene.zoneObjects.push_back(placedObject);
             else if (const res::Ref* eve = o.component(obj::kComponentEvents)) {
                 // 0x6FF6B0 copies track bit 0x100 into its running state at
                 // reset. An EVE needs no AI component to run: the menu's
@@ -618,13 +651,14 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 try {
                     auto event = eve::EventModifier::load(lib, eve->key, objectKey);
                     const auto& tracks = event->component().timeline.tracks;
-                    if (std::any_of(tracks.begin(), tracks.end(), [](const eve::EventTrackRef& t) {
-                            return (t.flags & 0x100) != 0;
-                        })) scene.autoEventObjects.push_back(placedObject);
+                    if (std::any_of(tracks.begin(), tracks.end(),
+                                    [](const eve::EventTrackRef& t) { return (t.flags & 0x100) != 0; }))
+                        scene.autoEventObjects.push_back(placedObject);
                 } catch (const std::exception& e) {
                     LOG_WARN("event object %08X: %s", objectKey, e.what());
                 }
             }
+
             scene.placedObjects.push_back(std::move(placedObject));
 
             // Not rendered from load (control flag 0x10 clear, here or up the father chain): its
@@ -634,7 +668,8 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // with ZD_HIDE nothing is kept.
             bool hiddenAtLoad = false;
             if ((!showHidden || !hideNames.empty()) && !rendered(li)) {
-                if (!o.components(obj::kComponentVisual).empty() || o.component(obj::kComponentLight)) scene.hiddenObjects++;
+                if (!o.components(obj::kComponentVisual).empty() || o.component(obj::kComponentLight))
+                    scene.hiddenObjects++;
                 if (!hideNames.empty()) continue;
                 hiddenAtLoad = true;
             }
@@ -643,25 +678,34 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // secto mask, from its components' volume, or its position when they give none
             // (k3d/object_volume.h)
             SectorList sectors;
+
             if (!scene.sectors.empty() || !o.sectoExceptions.empty()) {
-                const SectorPlacement placed = placeObject(scene.sectors, volume, o.controlFlags, o.sectoMask, o.sectoExceptions, world);
+                const SectorPlacement placed =
+                    placeObject(scene.sectors, volume, o.controlFlags, o.sectoMask, o.sectoExceptions, world);
                 sectors = placed.sectors;
                 if (soundAt != size_t(-1)) scene.soundObjects[soundAt].sectors = sectors;
-                for (size_t c = firstCollision; c < scene.collisionObjects.size(); c++) scene.collisionObjects[c].sectors = sectors;
+                for (size_t c = firstCollision; c < scene.collisionObjects.size(); c++)
+                    scene.collisionObjects[c].sectors = sectors;
                 const bool byBox = placed.hasVolume && !placed.byCenter;
-                if (placed.outside && !hiddenAtLoad) scene.sectorless.push_back({objectKey, byBox ? placed.box.center : placed.point, sectors});
+                if (placed.outside && !hiddenAtLoad)
+                    scene.sectorless.push_back({objectKey, byBox ? placed.box.center : placed.point, sectors});
                 static const char* findText = std::getenv("ZD_FIND");  // how the object was placed
                 if (!hiddenAtLoad && findText && lib.nameOf(objectKey).find(findText) != std::string::npos) {
                     std::string ex, list;
                     for (u16 e : o.sectoExceptions) ex += core::format("%s%+d", ex.empty() ? "" : ",", int(i16(e)));
-                    for (u8 i = 0; i < sectors.count; i++) list += core::format("%s%u", i ? "," : "", sectors.sector[i]);
+                    for (u8 i = 0; i < sectors.count; i++)
+                        list += core::format("%s%u", i ? "," : "", sectors.sector[i]);
                     const core::Vec3 at = byBox ? placed.box.center : placed.point;
                     LOG_INFO("placed %s: control flags %08X, secto mask %02X, exceptions [%s], by %s at %.2f %.2f %.2f "
                              "(half %.2f %.2f %.2f) -> sectors [%s]%s",
                              lib.nameOf(objectKey).c_str(), o.controlFlags, o.sectoMask, ex.c_str(),
-                             placed.infinite ? "nothing (infinite)" : byBox ? "its volume's box" : placed.byCenter ? "its volume's centre" : "its position",
+                             placed.infinite   ? "nothing (infinite)"
+                             : byBox           ? "its volume's box"
+                             : placed.byCenter ? "its volume's centre"
+                                               : "its position",
                              at.x, at.y, at.z, byBox ? placed.box.half.x : 0.0f, byBox ? placed.box.half.y : 0.0f,
-                             byBox ? placed.box.half.z : 0.0f, list.empty() ? "0" : list.c_str(), placed.outside ? " (outside every sector)" : "");
+                             byBox ? placed.box.half.z : 0.0f, list.empty() ? "0" : list.c_str(),
+                             placed.outside ? " (outside every sector)" : "");
                 }
             }
 
@@ -726,6 +770,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     scene.unrenderedLights++;
                     continue;
                 }
+
                 if (light && !light->live()) scene.bakeOnlyLights++;
                 if (light && light->live()) {
                     SceneLight sl;
@@ -736,6 +781,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     sl.position = position;
                     sl.direction = core::normalize({world.m[4], world.m[5], world.m[6]});  // the Y axis
                     sl.sectors = sectors;
+
                     // The object's event tracks (.eve -> .tre): only a spin is understood
                     if (const res::Ref* eve = o.component(obj::kComponentEvents)) {
                         try {
@@ -752,6 +798,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                             LOG_WARN("event tracks %08X (%s): %s", eve->key, lib.nameOf(eve->key).c_str(), e.what());
                         }
                     }
+
                     if (light->type == LightType::PointCloud) {
                         if (light->probeCloud) scene.probeClouds.push_back(std::move(sl));
                     } else {
@@ -768,10 +815,12 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 auto vi = assets.visualInstance(visual->key);
                 u32 visualKey = vi ? vi->visualKey : 0;
                 auto mesh = visualKey ? assets.mesh(visualKey) : nullptr;
+
                 if (!mesh) {
                     if (!hiddenAtLoad) scene.objectsWithoutMesh++;
                     continue;
                 }
+
                 // Helper geometry: sector boxes (mu8_SpecialObject 30) and meshes with no material
                 // at all (collision proxies, spawner shapes). None shows in retail; how the game
                 // skips a material-less mesh isn't traced.
@@ -779,6 +828,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     if (!hiddenAtLoad) scene.helperMeshes++;
                     continue;
                 }
+
                 // A visual whose modifier isn't rendered at start (its header's mu32_Flags without
                 // bit 2: 0x63EBC0 leaves the modifier's render flag 8 clear, and the object's
                 // placement, 0x63DB30, then clears its draw bits +0x18 0x1000 / 0x800 for its
@@ -793,18 +843,22 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     if (!hideNames.empty()) continue;
                     visualHidden = true;
                 }
+
                 DrawInstance inst;
                 inst.objectKey = objectKey;
                 inst.viiKey = visual->key;
                 inst.hiddenAtLoad = hiddenAtLoad || visualHidden;
+
                 // Its lightmap (vi +0xC0), which the render instance takes only when the visual
                 // instance isn't dynamic (0x5297C0: +0x70 < 3); a dynamic one takes SH (below)
                 if (auto lm = lightmaps.find(visual->key); lm != lightmaps.end() && o.dynamicState < 3) {
                     inst.lightmapKey = lm->second.textureKey;
-                    if (lm->second.rnm()) std::copy(lm->second.rnmKeys + 1, lm->second.rnmKeys + 3, inst.lightmapRnmKeys);
+                    if (lm->second.rnm())
+                        std::copy(lm->second.rnmKeys + 1, lm->second.rnmKeys + 3, inst.lightmapRnmKeys);
                     inst.precompGroup = vi->lightmapGroup;  // 0x529FF0: the .vii's +0x10D
                     if (!hiddenAtLoad) scene.instancesWithLightmap++;
                 }
+
                 inst.meshKey = visualKey;
                 inst.zList = vi->zList;
                 inst.lightMask = vi->lightMask;
@@ -817,6 +871,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 std::copy(vi->extra, vi->extra + 3, inst.extraParam);
                 inst.transform = visualTransform(world, vi->instanceFlags);
                 inst.sectors = sectors;
+
                 // The .vii's own material list replaces the mesh's (zd_VIS_LoadCallback 0x7DCEB0).
                 // zd_MAT_Load (0x54B2B0) keeps a null in an empty slot; with no material there are
                 // no layers to draw the part through (19 of the game's 17,963 groups: gore zones,
@@ -830,14 +885,18 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                         u32 mta = (list && !list->empty() && part.materialId != 0xFFFF)
                                       ? (*list)[std::min<size_t>(part.materialId, list->size() - 1)]
                                       : 0;
+
                         mtas.push_back(mta);
                         none.push_back(list && !mta ? 1 : 0);
                     }
                 };
+
                 partMaterials(*mesh, inst.partMaterials, inst.partNoMaterial);
+
                 // A LOD set's other levels (0x5379E0), each its own mesh with its own material list
                 if (auto lod = assets.lodSet(visualKey)) {
-                    if (std::count_if(std::begin(lod->levels), std::end(lod->levels), [](u32 k) { return k != 0; }) > 1) {
+                    if (std::count_if(std::begin(lod->levels), std::end(lod->levels), [](u32 k) { return k != 0; }) >
+                        1) {
                         inst.lod = lod;
                         inst.lodLevels.resize(6);
                         inst.lodLevels[0] = {visualKey, inst.partMaterials, inst.partNoMaterial};
@@ -850,6 +909,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                         }
                     }
                 }
+
                 (inst.hiddenAtLoad ? scene.hiddenInstances : scene.instances).push_back(std::move(inst));
             }
         } catch (const std::exception& e) {
@@ -867,6 +927,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     for (auto* list : {&scene.instances, &scene.hiddenInstances})
         for (DrawInstance& inst : *list) {
             if (inst.lightmapKey || inst.dynamicState < 3) continue;
+
             // 0x529FF0 -> 0x4D04E0 adds USE_SH even on a miss. 0x5AE200 initially zeros
             // PS_SHData, and 0x4D0570 leaves it unchanged if no cloud contains this position.
             inst.hasSh = true;
@@ -876,14 +937,16 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
         }
 
     if (!positions.empty()) {
-        auto median = [&](f32 core::Vec3::*axis) {
+        auto median = [&](f32 core::Vec3::* axis) {
             std::vector<f32> v;
             for (auto& p : positions) v.push_back(p.*axis);
             std::nth_element(v.begin(), v.begin() + v.size() / 2, v.end());
             return v[v.size() / 2];
         };
+
         scene.focus = {median(&core::Vec3::x), median(&core::Vec3::y), median(&core::Vec3::z)};
     }
+
     return scene;
 }
 

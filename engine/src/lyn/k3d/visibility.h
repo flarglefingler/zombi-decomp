@@ -38,6 +38,7 @@ struct SectorList {
 struct WorldBox {
     core::Vec3 center, half;
     f32 sphere = -1;  // >= 0: a sphere of this radius (half is then its box), for the tree's plane tests (0xB66750)
+
     // A box's axes, the matrix's times its half-size: the tree's plane tests take its reach along
     // the normal as |n.a0| + |n.a1| + |n.a2| (0xB70060). Unset (oriented false): half's.
     std::array<core::Vec3, 3> axes{};
@@ -58,6 +59,7 @@ struct SectorCamera {
     ViewVolume frustum;
     f32 nearDistance = 0.05f;  // DAT_00D93D64 (frustum +0xA4): how close to a portal counts as at it
     f32 farDistance = 3000;    // DAT_00D93CA4: 1.05 x the depth from the near to the far plane
+
     // The view's occlusion state (manager matrices, near plane, direction; k3d/occluder/occluder.h). Without
     // it the traversal gathers no occluders.
     const OcclusionView* occlusion = nullptr;
@@ -77,10 +79,12 @@ struct SectorView {
         u16 sector = 0;
         u32 volume = 0;
         i32 next = -1;  // the sector's next pair
+
         // The plane groups of the occluders this entry of the sector gathered (0x4A3960, at most 3): an
         // item reached through the pair is refused when it lies behind every plane of one
         std::vector<PlaneGroup> groups;
     };
+
     std::vector<Pair> pairs;               // in traversal order, at most 1000 (0x47C540)
     std::array<i32, 256> first = [] {      // per sector, its first pair (-1 none)
         std::array<i32, 256> a;
@@ -92,26 +96,33 @@ struct SectorView {
 
     // Whether any of the sectors in the list was reached.
     bool sees(const SectorList& list) const;
+
     // 0x47D820 for an item with a bounding sphere: in a reached sector, inside the volume it was
     // reached through (0xB65A20: outside a plane by more than the radius, or beyond the far
     // distance, fails), or hidden by a group of the pair's occluder planes.
     bool accepts(const SectorList& list, core::Vec3 center, f32 radius) const;
+
     // The same with a world box (lights whose volume isn't a sphere).
     bool acceptsBox(const SectorList& list, core::Vec3 lo, core::Vec3 hi) const;
+
     // 0x47D820 for an item whose bounding volume is a box under the item's matrix (the box volume's
     // vt+0x24, 0xB70D30): the box's centre and half-extents are tested in the box's own space,
     // against each volume plane carried into it, so the box keeps its orientation. `world` is the
     // item's matrix (column-major, its axes in the first three columns' rows as core::Mat4 keeps
     // them), `lo` / `hi` the local box.
     bool acceptsOrientedBox(const SectorList& list, const core::Mat4& world, core::Vec3 lo, core::Vec3 hi) const;
+
     // The same for a volume object's own centre and half-size (its +0x10 and +0x20: what 0xB70D30 reads, with no
     // min / max round trip): a particle system's item volume (vfx/particle_volume.h)
-    bool acceptsOrientedVolume(const SectorList& list, const core::Mat4& world, core::Vec3 center, core::Vec3 half) const;
+    bool acceptsOrientedVolume(const SectorList& list, const core::Mat4& world, core::Vec3 center,
+                               core::Vec3 half) const;
+
     // The first recorded pair, in traversal order, whose volume holds the item (the one it is collected through:
     // 0x47D820 stamps an item once, so it joins the view's lists at the first pair of its sectors that accepts
     // it, in that sector's own array order); -1 when none does, 0 when the view sees everything.
     i32 firstPair(const SectorList& list, core::Vec3 center, f32 radius) const;
     i32 firstPairBox(const SectorList& list, core::Vec3 lo, core::Vec3 hi) const;
+
     // The first pair of any of the item's sectors (an item with an infinite volume)
     i32 firstPairAny(const SectorList& list) const;
     size_t visibleSectors() const;
@@ -140,6 +151,7 @@ public:
     // (the list of a query's sectors: at most 10, kept on the stack)
     using Found = core::InlineVec<u16, 16>;
     Found applyQuery(core::Vec3 point, u32 max) const;
+
     // 0x600E50: raising a sector also raises the sectors in its au32_Actif list.
     const std::vector<u16>& activeLinks(u16 sector) const;
     bool registered(u16 sector) const { return sector < sectors_.size() && sectors_[sector].used; }
@@ -154,8 +166,10 @@ public:
     void traverse(const SectorCamera& camera, SectorView& out) const;
 
     std::string name(u16 index) const;
+
     // "SCT_Parc (3) · 7 of 21 sectors" for the window title and logs
     std::string describe(const SectorView& view) const;
+
     // Every sector, its box, lists and portals (zd_scene ZD_SECTORS=1).
     void print() const;
 
@@ -176,8 +190,10 @@ private:
             u16 sector;
             u32 portal;
         };
+
         std::vector<Link> portals;  // +0x38: (the sector on the other side, the portal), in portal order
     };
+
     struct Portal {
         std::string name;
         std::vector<core::Vec3> vertices;  // welded (0xB72F10)
@@ -188,10 +204,12 @@ private:
         u16 a = 0, b = 0;                  // a: the sector on the positive side (0x4A2C80)
         bool linked = false;
     };
+
     struct Hit {
         u16 sector;
         bool full;
     };
+
     // The spatial tree of the located sectors (0x50CD70): a node splits by a plane, the sectors
     // above it (partly) in front, those below (partly) behind; a leaf lists its sectors. The
     // queries find sectors in the leaves' order, which decides which are kept at the caps.
@@ -201,6 +219,7 @@ private:
         i32 front = -1, back = -1;
         std::vector<u16> sectors;
     };
+
     i32 buildTree(const std::vector<u16>& list);
 
     // The queries' working lists stay on the stack: a query keeps at most twice `max` hits (max <= 10 in every
@@ -211,6 +230,7 @@ private:
     Found boxQuery(const WorldBox& box, u8 mask, u32 max) const;  // 0x4A2EC0
     void boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap, Hits& hits, Visited& visited) const;  // 0x4A2AB0
     Found keepHighest(const Hits& hits, u32 max) const;  // 0x4A28D0
+
     // The occluders of a view: its working copies, the stamp the manager counts sector entries with (+0x34)
     // and each sector's list of them (the sector's +0xC array)
     struct OccluderPass {
@@ -218,17 +238,19 @@ private:
         std::array<std::vector<Occluder*>, 256> bySector;
         u32 stamp = 0;
     };
+
     void traverseSector(u16 sector, u32 volume, bool followVisible, const SectorCamera& cam, SectorView& out,
                         std::vector<u8>& busy, OccluderPass* occ, std::vector<Occluder*> carried) const;  // 0x4A1FE0
     void traversePortal(u32 portal, u32 volume, u16 dest, const SectorCamera& cam, SectorView& out,
-                        std::vector<u8>& busy, OccluderPass* occ, const std::vector<Occluder*>& carried) const;  // 0x50B800
-    bool portalInVolume(const Portal& p, const ViewVolume& v, const SectorView& out) const;   // 0x50BE40
+                        std::vector<u8>& busy, OccluderPass* occ,
+                        const std::vector<Occluder*>& carried) const;  // 0x50B800
+    bool portalInVolume(const Portal& p, const ViewVolume& v, const SectorView& out) const;  // 0x50BE40
 
     std::array<Sector, 256> sectors_{};
     std::vector<u16> located_;  // the spatial tree's sectors, by index
-    std::vector<Node> tree_;    // tree_[0] the root when there are located sectors
+    std::vector<Node> tree_;  // tree_[0] the root when there are located sectors
     std::vector<Portal> portals_;
-    std::vector<Occluder> occluders_;                      // the registered entries, in registration order
+    std::vector<Occluder> occluders_;  // the registered entries, in registration order
     std::array<std::vector<u32>, 256> occluderSectors_{};  // per sector, indices into occluders_
 };
 

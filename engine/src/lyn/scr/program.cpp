@@ -15,8 +15,9 @@ bool sameRuleName(std::string_view a, std::string_view b) {
     // 0x6EF000 uses _stricmp on the name in a rule literal and the loaded rule name.
     if (a.size() != b.size()) return false;
     for (size_t i = 0; i < a.size(); ++i)
-        if (std::tolower(static_cast<unsigned char>(a[i])) !=
-            std::tolower(static_cast<unsigned char>(b[i]))) return false;
+        if (std::tolower(static_cast<unsigned char>(a[i])) != std::tolower(static_cast<unsigned char>(b[i])))
+            return false;
+
     return true;
 }
 
@@ -36,6 +37,7 @@ Program Program::load(const big::Library& library, u32 key) {
     out.instance = readInstance(resource(library, key));
     out.model = readModel(resource(library, out.instance.modelKey));
     out.globals = out.model.variables;
+
     // 0x6ECEF0 builds the model's initial buffer, then 0x6EF080 resolves every instance
     // descriptor against model descriptors with 0x6EE340 (_stricmp) and copies its bytes.
     // All shipped instance fields have the same size and flat shape as their matched model
@@ -43,21 +45,20 @@ Program Program::load(const big::Library& library, u32 key) {
     if (out.globals.initial.empty()) out.globals.initial.resize(out.globals.bufferSize, 0);
     for (const Variable& source : out.instance.variables.entries) {
         const auto target = std::find_if(out.globals.entries.begin(), out.globals.entries.end(),
-            [&](const Variable& v) { return sameRuleName(v.name, source.name); });
+                                         [&](const Variable& v) { return sameRuleName(v.name, source.name); });
         if (target == out.globals.entries.end()) continue;  // 0x6EE340 leaves link null
         if (!source.fields.empty() || !target->fields.empty())
             throw core::LoadError("SCR structured instance override needs 0x6EF680 conversion");
         const size_t bytes = std::min(source.size, target->size);
         if (source.position > out.instance.variables.initial.size() ||
             bytes > out.instance.variables.initial.size() - source.position ||
-            target->position > out.globals.initial.size() ||
-            bytes > out.globals.initial.size() - target->position)
+            target->position > out.globals.initial.size() || bytes > out.globals.initial.size() - target->position)
             throw core::LoadError("SCR instance override exceeds a variable buffer");
         std::memcpy(out.globals.initial.data() + target->position,
                     out.instance.variables.initial.data() + source.position, bytes);
     }
-    for (u32 ruleKey : out.model.ruleLists)
-        out.rules.emplace_back(ruleKey, readRuleList(resource(library, ruleKey)));
+
+    for (u32 ruleKey : out.model.ruleLists) out.rules.emplace_back(ruleKey, readRuleList(resource(library, ruleKey)));
     for (u32 libraryKey : out.model.libraries)
         out.libraries.emplace_back(libraryKey, readProcedureList(resource(library, libraryKey)));
     std::vector<u32> functionKeys = out.model.functions;
@@ -66,6 +67,7 @@ Program Program::load(const big::Library& library, u32 key) {
             functionKeys.push_back(functionKey);
     for (u32 functionKey : functionKeys)
         out.functions.emplace_back(functionKey, readScriptFunction(resource(library, functionKey)));
+
     // 0x6F4020 / 0x6F46C0 / 0x6F3630: the loader resolves each compiled call site to a
     // procedure in this model. Keep the code immutable and reject an unresolved target.
     for (const auto& [_, list] : out.rules)
@@ -86,6 +88,7 @@ Program Program::load(const big::Library& library, u32 key) {
         out.linkCalls(function.nodes);
         out.linkRules(function.nodes);
     }
+
     return out;
 }
 
@@ -117,8 +120,10 @@ void Program::linkRules(std::span<const u32> code) {
                 if (!c) break;
                 name.push_back(c);
             }
+
             if (name.size() < (word - ip) * 4) break;
         }
+
         if (name.empty() || !rule(name)) throw core::LoadError("SCR rule has no target: " + name);
         ++linkedRules;
         ip += 17;
@@ -142,6 +147,7 @@ void Program::linkCalls(std::span<const u32> code) {
                 name.push_back(c);
             }
         }
+
         if (!procedure(name)) throw core::LoadError("SCR call has no procedure: " + name);
         ++linkedCalls;
         ip += count + 2;

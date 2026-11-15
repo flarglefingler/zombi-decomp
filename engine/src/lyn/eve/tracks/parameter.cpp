@@ -19,17 +19,21 @@ void ParameterTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     const EventComponent& file = event.component();
     const EventTrackRef& ref = file.timeline.tracks[track];
     if (ref.type != 7 || cue + 1 >= ref.cues.size()) return;
+
     // 0x6FE970: the bound object's modifier of the class and rank the track names (+0xC); none: nothing
     obj::Modifier* modifier = event.linkedModifier(track);
     if (!modifier) return;
+
     // The cue and the one after it: cue 0 after the last before the terminal marker
     const EventCueRef& now = ref.cues[cue];
     const EventCueRef& next = ref.cues[cue + 2 == ref.cues.size() ? 0 : cue + 1];
     const auto data = file.trackList.data();
+
     // A cue's value (+0x24) and its control points (+0xC, +0x18): the payload's three vectors' x
     auto value = [&](const EventCueRef& c, size_t at) {
         return c.payloadSize >= at + 4 ? core::readF32(data.data() + c.payload + at) : 0.0f;
     };
+
     f32 v = 0;
     if (now.flags & 0x10)
         v = value(now, 0);  // held

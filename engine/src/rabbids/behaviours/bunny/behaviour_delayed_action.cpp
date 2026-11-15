@@ -28,8 +28,10 @@ i32 zd_BehaviourDelayedAction::update(f32 dt, bool abort) {
             actionPlay(action_, false, false);  // 0x1000EBC0
             started_ = true;
         }
+
         return kRunning;
     }
+
     return zd_BehaviourPlayAction::update(dt, false);  // 0x1000E770
 }
 

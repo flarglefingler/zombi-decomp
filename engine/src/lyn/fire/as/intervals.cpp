@@ -8,7 +8,8 @@
 
 namespace fire::as {
 
-u32 Intervals::add(Value function, Value object, std::string method, u32 intervalMs, std::vector<Value> args, u32 nowMs) {
+u32 Intervals::add(Value function, Value object, std::string method, u32 intervalMs, std::vector<Value> args,
+                   u32 nowMs) {
     const u32 id = nextId_++;
     Timer t;
     t.function = std::move(function);
@@ -18,6 +19,7 @@ u32 Intervals::add(Value function, Value object, std::string method, u32 interva
     t.next = nowMs + t.interval;
     t.args = std::move(args);
     timers_[id] = std::move(t);
+
     return id;
 }
 

@@ -22,14 +22,18 @@ public:
 
     // vt+0x10 (0x1021D720): the base's reset, not ready (+0xD8)
     void zd_Reset() override;
+
     // vt+0x1C (0x1021D5E0): ready once vt+0x80 says so; the key guide (the base's, vt+0x64); while
     // on or asked for by the carousel, the card at the carousel's slide and the time survived
     void zd_Update(f32 dt) override;
+
     // vt+0x70 (0x1021D4E0): the base's; on, the card's event and the DRC manager's elements shown
     void activeSet(bool on) override;
+
     // vt+0x80 (0x1021D320): the base's (0x101CF0B0), the game player's actor with an inventory, the
     // HUD's GamePad part (+0xDC) and the DRC manager (+0x94)
     bool ready() override;
+
     // vt+0x8C (0x101E3410): the shown phase at once (vt+0x98)
     void openingPhase(f32 dt) override { shownStart(dt); }
 

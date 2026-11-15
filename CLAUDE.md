@@ -20,6 +20,7 @@ A faithful native macOS/Metal reimplementation of the PC release of ZOMBI (Ubiso
   - Small public headers; internals stay private.
 - **Engine / gamecode boundary.** Gamecode (`rabbids::`) reaches the engine only through the AI function table (`data/abi_map.csv`, the game's names and signatures) and the engine's C++ interfaces, as `Rabbids.win32.f.dll` does. It builds as its own library; don't add new direct dependencies from gamecode onto engine internals.
 - **Check before merging.** `tools/regress.sh` compares renders and headless checks against baselines. Identical-by-design changes must come out identical.
+- **Format what you change.** `tools/format.sh` (clang-format with the repository's `.clang-format`; `--check` lists what isn't); `tools/regress.sh` checks the changed files. Details: [docs/conventions.md](docs/conventions.md) section 7.
 - **Docs are the spec.** Update them in the same commit.
 
 ## Hard rules

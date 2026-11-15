@@ -31,8 +31,7 @@ Modifier::Modifier(Zone zone, u32 fileKey, u32 objectKey)
     renderedSet((zone.headerFlags & 4) != 0);
 }
 
-Modifier::Modifier(const Modifier& o)
-    : obj::Modifier(o), zone_(o.zone_), flags_(o.flags_), customBits_(o.customBits_) {
+Modifier::Modifier(const Modifier& o) : obj::Modifier(o), zone_(o.zone_), flags_(o.flags_), customBits_(o.customBits_) {
     appliedSet((zone_.headerFlags & 1) != 0);
     renderedSet((zone_.headerFlags & 4) != 0);
 }
@@ -110,6 +109,7 @@ void Modifier::shapeCreate() {
                               (zone_.max.z - zone_.min.z) * kHalf};
         shape = std::make_unique<mot::ShapeBox>(half);
     }
+
     if (shape) {
         const f32 density = body.isStatic() ? 0.0f : body.density();
         const u32 entry = body.library().addShape(std::move(shape), mot::Transform());
@@ -117,6 +117,7 @@ void Modifier::shapeCreate() {
             if (mot::RigidBody* r = body.rigid()) r->setShapeDensity(entry, density * 1000.0f);
         body.shapes().push_back(std::make_unique<motion::PhysicsShape>(body, entry, nullptr));
     }
+
     shapeMade_ = zone_.shape;
     shapePlace();
     groupApply();
@@ -135,6 +136,7 @@ void Modifier::shapePlace() {
             if (!(now[i] == placed_[i])) return true;  // (UCOMISS: a NaN differs)
         return false;
     };
+
     if (zone_.shape == 0) {
         if (differs(0, 4)) {
             shape.setRadius(zone_.radius);
@@ -157,6 +159,7 @@ void Modifier::shapePlace() {
             shape.setTransform(m);
         }
     }
+
     placed_ = now;
 }
 
@@ -168,12 +171,21 @@ void Modifier::groupApply() {
     motion::PhysicsShape& shape = *entity_->body(0).shapes().front();
     const u32 group = collisionGroup();
     u64 bit = 0x100;
+
     switch (zone_.layer) {
-        case 2: bit = 0x200; break;
-        case 3: bit = 0x400; break;
-        case 4: bit = 0x8000; break;
-        default: break;
+        case 2:
+            bit = 0x200;
+            break;
+        case 3:
+            bit = 0x400;
+            break;
+        case 4:
+            bit = 0x8000;
+            break;
+        default:
+            break;
     }
+
     shape.setGroup(group, true);
     shape.setQueryFlags(bit);
     layerApplied_ = zone_.layer;
@@ -209,15 +221,19 @@ core::Mat4 Modifier::block() const {
     const core::Mat4& m = owner()->matrix;
     switch (zone_.shape) {
         case 0:
-        case 1: b = m; break;
+        case 1:
+            b = m;
+            break;
         case 2:
         case 3:
             b.at(0, 3) = m.at(0, 3);
             b.at(1, 3) = m.at(1, 3);
             b.at(2, 3) = m.at(2, 3);
             break;
-        default: break;
+        default:
+            break;
     }
+
     return b;
 }
 
@@ -252,6 +268,7 @@ bool Modifier::overlapPos(core::Vec3 point) const {
     if (!active() || !entity_ || !entity_->inWorld()) return false;
     motion::PhysicsBody& body = entity_->body(0);
     if (body.shapes().empty()) return false;
+
     return body.shapes().front()->containsPoint(point);
 }
 

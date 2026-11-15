@@ -35,15 +35,29 @@ void CharacterVFX::decayStart() {
     Puppet::effectDestroy(puddleFx_);
     puddleArmed_ = false;
     burnStop();
+
     // Electrified/skeleton variants remain in T65; no such state is produced here.
     if (headOff_) {
         headOff_ = false;
         Puppet::effectDestroy(headshotFx_);
         Puppet::effectDestroy(bloodspurtFx_);
     }
-    if (halfHeadShown_) { halfHeadShown_ = false; Puppet::effectDestroy(halfHeadFx_); }
-    if (headSmashed_) { headSmashed_ = false; Puppet::effectDestroy(headSmashFx_); }
-    if (exploded_) { exploded_ = false; Puppet::effectDestroy(explodedFx_); }
+
+    if (halfHeadShown_) {
+        halfHeadShown_ = false;
+        Puppet::effectDestroy(halfHeadFx_);
+    }
+
+    if (headSmashed_) {
+        headSmashed_ = false;
+        Puppet::effectDestroy(headSmashFx_);
+    }
+
+    if (exploded_) {
+        exploded_ = false;
+        Puppet::effectDestroy(explodedFx_);
+    }
+
     jammerLookSet(false, true);
     ghostDestroy();
     puppet_->channelSet(0x3D, false, 0x30);
@@ -58,6 +72,7 @@ void CharacterVFX::decayStart() {
     puppet_->channelSet(0xD, false, 0x7F);
     puppet_->channelSet(0xB, true, 0x7F);
     puppet_->channelFloatSet(0xB, 0x1C, 0);
+
     decayFirstUpdate_ = true;
     decayHidden_ = false;
     const auto& ai = *g_AIFunctionTable;
@@ -71,6 +86,7 @@ void CharacterVFX::decayStart() {
         decayFx_ = puppet_->effectSpawn(decayTemplate_, 0, &matrix, false);
         if (decayFx_) decayAlign();
     }
+
     rainFxClear(); // 0x10266250: use the existing cleanup, no weather change
 }
 
@@ -94,6 +110,7 @@ void CharacterVFX::decayAlign() {
         frameZY(normal, puppet_->object->zd_SightGet(), rows);
         rotationSet(matrix, rows);
     }
+
     matrix.m[12] = position.x;
     matrix.m[13] = position.y;
     matrix.m[14] = position.z;
@@ -106,11 +123,13 @@ void CharacterVFX::decayUpdate() {
     decayAlign();
     if (!decaying_) return;
     const f32 opacity = puppet_->channelFloatGet(0xB, 0x1E);
-    if (decayFirstUpdate_) decayFirstUpdate_ = false;
+    if (decayFirstUpdate_)
+        decayFirstUpdate_ = false;
     else if (opacity == 1.0f) {
         puppet_->channelSet(0, false, 0x7F);
         decayHidden_ = true;
     }
+
     if (decayHidden_ && puppet_->channelFloatGet(0xB, 0x1D) == 1.0f) decayStop();
 }
 
@@ -121,6 +140,7 @@ void CharacterVFX::decayStop() {
         if (table_ && ai.TBL_LinkExists(table_, s.link)) ai.TBL_LinkDestroy(table_, s.link);
         if (zd_OBJ* bolt = ai.SCR_ObjRefResolve(s.object)) ai.OBJ_DestroyRequest(bolt);
     }
+
     stuckProjectiles_.clear();
     if (decaying_) {
         decaying_ = false;

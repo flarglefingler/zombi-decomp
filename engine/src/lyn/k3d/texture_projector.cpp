@@ -30,6 +30,7 @@ Rows mul(const Rows& a, const Rows& b) {
             for (int k = 0; k < 4; k++) s += a.m[4 * i + k] * b.m[4 * k + j];
             r.m[4 * i + j] = s;
         }
+
     return r;
 }
 
@@ -37,36 +38,37 @@ Rows mul(const Rows& a, const Rows& b) {
 Rows inverse(const Rows& a) {
     const double* m = a.m;
     double inv[16];
-    inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[14] + m[13] * m[6] * m[11] -
-             m[13] * m[7] * m[10];
-    inv[4] = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[14] - m[12] * m[6] * m[11] +
-             m[12] * m[7] * m[10];
-    inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[13] + m[12] * m[5] * m[11] -
-             m[12] * m[7] * m[9];
-    inv[12] = -m[4] * m[9] * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[13] - m[12] * m[5] * m[10] +
-              m[12] * m[6] * m[9];
-    inv[1] = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[14] - m[13] * m[2] * m[11] +
-             m[13] * m[3] * m[10];
-    inv[5] = m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[14] + m[12] * m[2] * m[11] -
-             m[12] * m[3] * m[10];
-    inv[9] = -m[0] * m[9] * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[13] - m[12] * m[1] * m[11] +
-             m[12] * m[3] * m[9];
-    inv[13] = m[0] * m[9] * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[13] + m[12] * m[1] * m[10] -
-              m[12] * m[2] * m[9];
-    inv[2] = m[1] * m[6] * m[15] - m[1] * m[7] * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[14] + m[13] * m[2] * m[7] -
-             m[13] * m[3] * m[6];
-    inv[6] = -m[0] * m[6] * m[15] + m[0] * m[7] * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[14] - m[12] * m[2] * m[7] +
-             m[12] * m[3] * m[6];
-    inv[10] = m[0] * m[5] * m[15] - m[0] * m[7] * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[13] + m[12] * m[1] * m[7] -
-              m[12] * m[3] * m[5];
-    inv[14] = -m[0] * m[5] * m[14] + m[0] * m[6] * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[13] - m[12] * m[1] * m[6] +
-              m[12] * m[2] * m[5];
-    inv[3] = -m[1] * m[6] * m[11] + m[1] * m[7] * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[10] - m[9] * m[2] * m[7] +
-             m[9] * m[3] * m[6];
-    inv[7] = m[0] * m[6] * m[11] - m[0] * m[7] * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[10] + m[8] * m[2] * m[7] -
-             m[8] * m[3] * m[6];
-    inv[11] = -m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[11] - m[4] * m[3] * m[9] - m[8] * m[1] * m[7] +
-              m[8] * m[3] * m[5];
+    inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[14] +
+             m[13] * m[6] * m[11] - m[13] * m[7] * m[10];
+    inv[4] = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[14] -
+             m[12] * m[6] * m[11] + m[12] * m[7] * m[10];
+    inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[13] +
+             m[12] * m[5] * m[11] - m[12] * m[7] * m[9];
+    inv[12] = -m[4] * m[9] * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[13] -
+              m[12] * m[5] * m[10] + m[12] * m[6] * m[9];
+    inv[1] = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[14] -
+             m[13] * m[2] * m[11] + m[13] * m[3] * m[10];
+    inv[5] = m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[14] +
+             m[12] * m[2] * m[11] - m[12] * m[3] * m[10];
+    inv[9] = -m[0] * m[9] * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[13] -
+             m[12] * m[1] * m[11] + m[12] * m[3] * m[9];
+    inv[13] = m[0] * m[9] * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[13] +
+              m[12] * m[1] * m[10] - m[12] * m[2] * m[9];
+    inv[2] = m[1] * m[6] * m[15] - m[1] * m[7] * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[14] +
+             m[13] * m[2] * m[7] - m[13] * m[3] * m[6];
+
+    inv[6] = -m[0] * m[6] * m[15] + m[0] * m[7] * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[14] -
+             m[12] * m[2] * m[7] + m[12] * m[3] * m[6];
+    inv[10] = m[0] * m[5] * m[15] - m[0] * m[7] * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[13] +
+              m[12] * m[1] * m[7] - m[12] * m[3] * m[5];
+    inv[14] = -m[0] * m[5] * m[14] + m[0] * m[6] * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[13] -
+              m[12] * m[1] * m[6] + m[12] * m[2] * m[5];
+    inv[3] = -m[1] * m[6] * m[11] + m[1] * m[7] * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[10] -
+             m[9] * m[2] * m[7] + m[9] * m[3] * m[6];
+    inv[7] = m[0] * m[6] * m[11] - m[0] * m[7] * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[10] +
+             m[8] * m[2] * m[7] - m[8] * m[3] * m[6];
+    inv[11] = -m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[11] - m[4] * m[3] * m[9] -
+              m[8] * m[1] * m[7] + m[8] * m[3] * m[5];
     inv[15] = m[0] * m[5] * m[10] - m[0] * m[6] * m[9] - m[4] * m[1] * m[10] + m[4] * m[2] * m[9] + m[8] * m[1] * m[6] -
               m[8] * m[2] * m[5];
     const double det = m[0] * inv[0] + m[1] * inv[4] + m[2] * inv[8] + m[3] * inv[12];
@@ -75,6 +77,7 @@ Rows inverse(const Rows& a) {
         for (int i = 0; i < 4; i++) r.m[5 * i] = 1;
         return r;
     }
+
     for (int i = 0; i < 16; i++) r.m[i] = inv[i] / det;
     return r;
 }
@@ -90,12 +93,15 @@ core::Mat4 projectorMatrix(const zd_TextureProjectorDesc& d) {
         const core::Vec3 z = dir;
         core::Vec3 y{0, 0, 1};
         core::Vec3 x = crossRows(y, z);
+
         if (std::fabs(x.x) <= 1e-7f && std::fabs(x.y) <= 1e-7f && std::fabs(x.z) <= 1e-7f) {
             y.x = y.x + 1.0f;
             x = crossRows(y, z);
         }
+
         x = unit(x);
         y = crossRows(z, x);
+
         // 0xB63EA0(roll, dir): the axis in the frame's own axes (0x4792C0, 0x479230), normalised,
         // its quaternion's rotation (0xB62C90) applied before the frame (0x4B0EE0)
         const core::Vec3 a = unit({x.x * dir.x + x.y * dir.y + x.z * dir.z, y.x * dir.x + y.y * dir.y + y.z * dir.z,
@@ -103,10 +109,13 @@ core::Mat4 projectorMatrix(const zd_TextureProjectorDesc& d) {
         const f32 h = d.roll * 0.5f;
         const f32 s = std::sin(h), c = std::cos(h);
         const f32 qx = a.x * s, qy = a.y * s, qz = a.z * s;
-        const f32 r[9] = {1.0f - (qy * qy * 2.0f + qz * qz * 2.0f), qx * qy * 2.0f + c * qz * 2.0f, qx * qz * 2.0f - c * qy * 2.0f,
-                          qx * qy * 2.0f - c * qz * 2.0f, 1.0f - (qx * qx * 2.0f + qz * qz * 2.0f), qy * qz * 2.0f + c * qx * 2.0f,
-                          qx * qz * 2.0f + c * qy * 2.0f, qy * qz * 2.0f - c * qx * 2.0f, 1.0f - (qx * qx * 2.0f + qy * qy * 2.0f)};
+        const f32 r[9] = {1.0f - (qy * qy * 2.0f + qz * qz * 2.0f), qx * qy * 2.0f + c * qz * 2.0f,
+                          qx * qz * 2.0f - c * qy * 2.0f,           qx * qy * 2.0f - c * qz * 2.0f,
+                          1.0f - (qx * qx * 2.0f + qz * qz * 2.0f), qy * qz * 2.0f + c * qx * 2.0f,
+                          qx * qz * 2.0f + c * qy * 2.0f,           qy * qz * 2.0f - c * qx * 2.0f,
+                          1.0f - (qx * qx * 2.0f + qy * qy * 2.0f)};
         const core::Vec3 axes[3] = {x, y, z};
+
         for (int i = 0; i < 3; i++) {
             const core::Vec3 row = axes[0] * r[3 * i] + axes[1] * r[3 * i + 1] + axes[2] * r[3 * i + 2];
             matrix.m[4 * i] = row.x;
@@ -114,6 +123,7 @@ core::Mat4 projectorMatrix(const zd_TextureProjectorDesc& d) {
             matrix.m[4 * i + 2] = row.z;
             matrix.m[4 * i + 3] = 0;
         }
+
         matrix.m[12] = d.origin.x;
         matrix.m[13] = d.origin.y;
         matrix.m[14] = d.origin.z;
@@ -121,6 +131,7 @@ core::Mat4 projectorMatrix(const zd_TextureProjectorDesc& d) {
     } else {
         for (int i = 0; i < 16; i++) matrix.m[i] = d.matrix[i];
     }
+
     return matrix;
 }
 
@@ -172,12 +183,14 @@ WorldBox TextureProjector::worldBox() const {
         z{matrix.m[8], matrix.m[9], matrix.m[10]}, o{matrix.m[12], matrix.m[13], matrix.m[14]};
     const f32 hd = (farPlane - nearPlane) * 0.5f;
     WorldBox box;
+
     box.center = o + z * ((nearPlane + farPlane) * 0.5f);
     box.axes = {x * halfWidth, y * halfHeight, z * hd};
     box.oriented = true;
     box.half = {std::fabs(box.axes[0].x) + std::fabs(box.axes[1].x) + std::fabs(box.axes[2].x),
                 std::fabs(box.axes[0].y) + std::fabs(box.axes[1].y) + std::fabs(box.axes[2].y),
                 std::fabs(box.axes[0].z) + std::fabs(box.axes[1].z) + std::fabs(box.axes[2].z)};
+
     return box;
 }
 

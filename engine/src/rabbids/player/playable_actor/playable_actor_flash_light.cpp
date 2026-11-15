@@ -45,15 +45,18 @@ void PlayableActor::flashLightCreate() {
         LOG_WARN("rabbids::PlayableActor: no m_flashLightTemplate (%08X)", flashLightTemplate_);
         return;
     }
+
     flashLight_ = ai.OBJ_Duplicate(model);  // OBJ_Duplicate (0x1000B810 keeps it in +0xE68)
     if (!flashLight_) return;
     flashLightRef_ = ai.OBJ_ObjRefGet(flashLight_);
     flashLight_->zd_ControlRenderSet(false);  // vt+0x74(0): not rendered until the first update
+
     // Its lights by index among the object's lights, each one's base intensity (its multiplier)
     for (int k = 0; k < 3; k++) {
         highLights_[k] = ai.OBJ_MDFGet(flashLight_, kLightComponent, k);
         if (highLights_[k]) highBase_[k] = ai.MDF_Getf(highLights_[k], kMultiplier, 0);
     }
+
     for (int k = 0; k < 3; k++) {
         lowLights_[k] = ai.OBJ_MDFGet(flashLight_, kLightComponent, 4 + k);
         if (lowLights_[k]) {
@@ -61,6 +64,7 @@ void PlayableActor::flashLightCreate() {
             if (k == 0) ai.MDF_Seti(lowLights_[0], kEnable, 0, 1);  // the low spot, off in its file, on
         }
     }
+
     flashLightSetBeam(highBeam_);  // 0x100E2550: the other beam's lights to 0
     // (then the actor's own sound helper, +0xF10, on its object: 0x10039B30)
 }
@@ -101,6 +105,7 @@ void PlayableActor::flashLightSetOn(bool on, bool drain) {
         if (displayFlashLight_ && !on) playSound(kOff, list, -1, -1, 0);
         if (!displayFlashLight_ && on) playSound(kOn, list, -1, -1, 0);
     }
+
     drainWhileOff_ = drain;  // +0xECD
     displayFlashLight_ = on;
     batteryDisplay();  // 0x100E2AB0: displayBatteryEvent, the gauge up for 8 s
@@ -126,6 +131,7 @@ core::Mat4 PlayableActor::flashLightFrame() const {
         camera_->object->zd_MatrixGetM44(&m);
     else
         object->zd_MatrixGetM44(&m);
+
     return m;
 }
 
@@ -142,18 +148,22 @@ void PlayableActor::flashLightUpdate(f32 dt) {
             const core::Vec3 off = offsetPos_[view], rot = offsetRotations_[view];
             const f32 blend = blendCoef_[view];
             core::Mat4 current;
+
             flashLight_->zd_MatrixGetM44(&current);  // vt+0x3C
             core::Mat4 r = flashLightFrame();
+
             // The offset along the frame's axes, added to its position
             const f32 wx = r.m[4] * off.y + r.m[0] * off.x + r.m[8] * off.z;
             const f32 wy = r.m[5] * off.y + r.m[1] * off.x + r.m[9] * off.z;
             const f32 wz = r.m[6] * off.y + r.m[2] * off.x + r.m[10] * off.z;
+
             r.m[12] = r.m[12] + wx;
             r.m[13] = r.m[13] + wy;
             r.m[14] = r.m[14] + wz;
             rotateLocalZ(r, rot.z);
             rotateLocalX(r, rot.x);
             rotateLocalY(r, rot.y);
+
             // The rotation goes from the torch's toward the frame's by blend x dt, at most all the
             // way (at 60 fps: all of it); the position is the frame's at once
             const f32 t0 = blend * dt;
@@ -167,6 +177,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
             overrideMatrix_ = false;
             m = savedMatrix_;  // 0x10044650
         }
+
         flashLight_->zd_MatrixSetM44(&m);  // vt+0x40: its lights follow before the frame renders
 
         if (!highLights_[0]) {
@@ -204,6 +215,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                         if (b < 0.0f) b = 0.0f;
                         battery_ = b;
                     }
+
                     blinkTime_ = 0;
                     curveTime_ = 0;
                     f = 0.0f;
@@ -212,6 +224,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                 zd_MTH_tt_Curve* curve = nullptr;  // a curve mode's curve, evaluated at curveTime_ + dt
                 bool ended = false;                // a jammer or fade-out curve past its end: dark
                 bool battery = false;              // the battery's own case
+
                 if (jammerMode_ >= 0 && jammerCurves_[jammerMode_]) {
                     if (curveTime_ < ai.MTH_FloatCurveMaxXGet(jammerCurves_[jammerMode_]))
                         curve = jammerCurves_[jammerMode_];
@@ -229,6 +242,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                 } else {
                     battery = true;
                 }
+
                 if (curve) {
                     curveTime_ = curveTime_ + dt;
                     f = curveAt(curve, curveTime_);
@@ -250,22 +264,26 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                             blinkTime_ = dt + t;
                             f = curveAt(batteryBlinkCurve_, dt + t);
                         }
+
                         timeSinceOff_ = 0;
                         curveTime_ = 0;
                     } else {
                         flashLightSetOn(false, false);
                     }
                 }
+
                 // The Glitch sound (item 43, Gpe_Flashlight_Glitch) when f crosses 0.01, gated by
                 // +0xECC, which is only ever written 0: never
-                if (glitchSound_ &&
-                    ((std::fabs(glitchLast_) <= 0.01f && glitchLast_ != f) || (std::fabs(f) <= 0.01f && glitchLast_ != f))) {
+                if (glitchSound_ && ((std::fabs(glitchLast_) <= 0.01f && glitchLast_ != f) ||
+                                     (std::fabs(f) <= 0.01f && glitchLast_ != f))) {
                     glitchLast_ = f;
                     zd_SoundInstanceList list{{0}, 0};  // (FUN_1000D3F0's; [I] as SetOn's)
                     playSound(0x2B, list, -1, -1, 0);
                 }
             }
+
             flashLightFactor_ = f;
+
             // The active beam's lights: the spot, and the fill of the view (third person: the
             // third-person fill, else the first-person one), each its base x f, the other fill 0.
             // The high beam's first-person fill takes the third-person fill's base (+0xE74 for
@@ -281,6 +299,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                 if (highLights_[2]) ai.MDF_Setf(highLights_[2], kMultiplier, 0, third ? 0.0f : highBase_[1] * f);
             }
         }
+
         // The battery, rounded half away from 0 (0x10024CB0, 0x10302270), as the count of the
         // torch's slots in the GamePad's inventory (0x100E2650: application 0xC, 0x102AABF0; its
         // type on, 0x1F7, when a slot holds it, else off, 0x1F6, 0x101F6B20 forward; every slot of
@@ -300,6 +319,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
     // just-pressed test asks the set itself: the controller's +0x250 is 0 and bit 31 of that set's
     // low mask word (+0x8 + 8 × set) is set (0x101997A0: every bit of set 0).
     if (!manager_) return;
+
     if (!manager_->bindingHeldGameplay(action::Torch)) {
         if (togglePending_) {
             flashLightSetOn(false, false);
@@ -355,6 +375,7 @@ void PlayableActor::switchFlashLightMode(int mode) {
         jammerMode_ = -1;
         curveTime_ = 0;
     };
+
     if (mode == 0)
         set(false, false, -1, -1);
     else if (mode == 1)

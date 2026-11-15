@@ -58,6 +58,7 @@ void SFX_ParticuleAutoDestroy::zd_Start() {
         const i32 item = sfxType_ == 100 ? 0x1E : sfxType_ == 0x65 ? 0x1F : 0;
         sounds_.play(startSound_, item, object, 0, false, 0xFFFFFFFF, -1, -1, 0);
     }
+
     if (projected_.texture) projectorMake();
     if (systems_.empty() && projector_ < 0) {
         stateSet(kEnding);
@@ -65,6 +66,7 @@ void SFX_ParticuleAutoDestroy::zd_Start() {
         stateSet(kWaiting);
         timer_ = std::max(timeToStart_, 0.0f);
     }
+
     sounds_.init(object);           // 0x10039B30
     startSound_ = {{-1}, -1};       // 0x10039B10: untracked
 }
@@ -77,11 +79,13 @@ void SFX_ParticuleAutoDestroy::update(f32 dt) {
         ai.OBJ_ControlApplySet(object, 0);
         return;
     }
+
     timer_ = std::max(timer_ - dt, 0.0f);
     if (state_ == kWaiting && timer_ == 0.0f) {
         stateSet(kAlive);
         timer_ = std::max(lifeTime_, 0.0f);
     }
+
     if (state_ == kAlive && canBeDestroyed_) {
         // Its life out (or none): every listed system stopped once (with a life), then dead
         bool dead = true;
@@ -92,12 +96,14 @@ void SFX_ParticuleAutoDestroy::update(f32 dt) {
                 dead = true;
             }
         }
+
         for (size_t i = 0; i < systems_.size() && dead; i++) dead = ai.PAR_AreAllSubFXDead(systems_[i]) != 0;
         if (dead) {
             stateSet(kDecaying);
             timer_ = std::max(decayTime_, 0.0f);
         }
     }
+
     if (state_ == kDecaying) {
         // An impact's (m_DestroyAfterLife 0) decay waits, while the SFX manager (the AI manager's
         // +0x4C) has m_DecalImpact_DestroyAfterMaxDisplay set, until the manager retires it (+0x65):
@@ -120,12 +126,14 @@ void SFX_ParticuleAutoDestroy::update(f32 dt) {
             zd_GoreLogAdd(e);
         }
     }
+
     if (state_ == kEnding) {
         if (projector_ >= 0) {
             g_Interface->zd_Release(projector_, 0);  // vt+0x10(handle, 0)
             projectorLog(0);
             projector_ = -1;
         }
+
         const bool destroyed = ai.OBJ_IsDuplicated(object) != 0;
         if (destroyed) ai.OBJ_DestroyRequest(object);
         stateSet(kDone);
@@ -180,11 +188,13 @@ void SFX_ParticuleAutoDestroy::projectorMake() {
     const f32 size = f32(i32(g_zd_Random.step())) * (projected_.scaleMax - projected_.scaleMin) * 7.629453e-06f +
                      projected_.scaleMin;
     zd_TextureProjectorDesc d;  // 0x1011F710 (the exe's 0x523560)
+
     d.texture = projected_.texture;
     const core::Vec3 off = projected_.offsetLocal;
     const f32 len = std::sqrt(off.x * off.x + off.y * off.y + off.z * off.z);  // |m_offsetLocal|
     const core::Vec3 p = object->zd_PosGet();  // vt+0x18
     core::Vec3 origin;
+
     if (1e-07f < std::fabs(direction_.x) || 1e-07f < std::fabs(direction_.y) || 1e-07f < std::fabs(direction_.z)) {
         // A direction kept from before (+0xD4): the origin also raised by the length on z
         origin = {p.x - direction_.x * len, p.y - direction_.y * len, (p.z + len) - direction_.z * len};
@@ -194,10 +204,12 @@ void SFX_ParticuleAutoDestroy::projectorMake() {
         direction_ = {-z.x, -z.y, -z.z};
         origin = {p.x - direction_.x * len, p.y - direction_.y * len, p.z - direction_.z * len};
     }
+
     d.origin = origin;
     d.direction = {p.x - origin.x, p.y - origin.y, p.z - origin.z};
     d.width = size;
     d.height = size;
+
     // The roll: a second draw, × 2π / 131071 (4.793727e-05) − π
     d.roll = f32(i32(g_zd_Random.step())) * 4.793727e-05f - 3.1415927f;
     d.nearPlane = 0.05f;  // 0x3D4CCCCD

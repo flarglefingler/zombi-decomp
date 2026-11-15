@@ -39,6 +39,7 @@ Vec3 rotate(const Vec3& v, f32 angle, const Vec3& a) {
     const Vec3 n = {k * a.x, k * a.y, k * a.z};
     const Vec3 w = {n.z * perp.y - n.y * perp.z, n.x * perp.z - n.z * perp.x, n.y * perp.x - n.x * perp.y};
     const f32 s = crt::libm_sse2_sinf(angle);
+
     out.x = (s * w.x + out.x) + pa.x;
     out.y = (out.y + s * w.y) + pa.y;
     out.z = (out.z + s * w.z) + pa.z;
@@ -61,6 +62,7 @@ void PhysicsBody::updateRepulsiveZone() {
         const OverlapReport& report = overlapReports_[i];  // 0x799110
         if (report.state == 3) continue;
         PhysicsBody& other = *report.other;
+
         // A body that moves (vt+0xC, vt+0x100), of another object, and not one the zone's object
         // holds by a table link (its +0x58's first entry)
         if (other.isStatic() || other.keyframed()) continue;
@@ -68,33 +70,41 @@ void PhysicsBody::updateRepulsiveZone() {
         if (object == self) continue;
         const obj::GameObject* linkOwner = object && object->zd_tableLink ? object->zd_tableLink->owner : nullptr;
         if (linkOwner == self) continue;
+
         // Its box (vt+0x1C) and centre, its velocity (vt+0x24; its length, 0x478EA0, unused)
         const mot::Aabb box = other.library().proxy.aabb;
         const Vec3 c = centre(box);
         const Vec3 vb = other.linearVelocity();
+
         // The zone's box centre and velocity: its direction, its speed at most 5
         const Vec3 zc = centre(library_->proxy.aabb);
         Vec3 dir = {0.0f, 0.0f, 0.0f};
         Vec3 vz = linearVelocity();
         f32 speed = std::sqrt(len2(vz));
+
         if (0.001f < speed) {
             const f32 k = 1.0f / speed;
             dir = {vz.x * k, vz.y * k, vz.z * k};
         }
+
         if (!(5.0f - speed >= 0.0f)) speed = 5.0f;
         vz = {dir.x * speed, dir.y * speed, dir.z * speed};
+
         // The horizontal offset from the zone to the body and its direction
         Vec3 d = {c.x - zc.x, c.y - zc.y, 0.0f};
         Vec3 nrm = {0.0f, 0.0f, 0.0f};
         const f32 dist = std::sqrt(len2(d));
+
         if (0.001f < dist) {
             const f32 k = 1.0f / dist;
             nrm = {d.x * k, d.y * k, d.z * k};
         }
+
         // Behind the zone's motion: left alone, unless the zone pushes all round (flag 0x200)
         if (!(flags & 0x200) && 0.0f > (d.x * dir.x + d.y * dir.y) + d.z * dir.z) continue;
         const Vec3 cvec = {nrm.x * repulsive.centrifugal, nrm.y * repulsive.centrifugal, nrm.z * repulsive.centrifugal};
         Vec3 m = {0.0f, 0.0f, 0.0f};
+
         // The zone's velocity turned half way toward the body (about Z, 0xDB9350)
         const Vec3 up = {0.0f, 0.0f, 1.0f};
         const f32 angle = mth::vecSignedAngle(dir, nrm, up);  // 0xB6BCD0
@@ -103,16 +113,20 @@ void PhysicsBody::updateRepulsiveZone() {
         const f32 e = lr > 1e-7f ? lr : 1.0f;
         const f32 ke = 1.0f / e;
         const Vec3 u = {vr.x * ke, vr.y * ke, vr.z * ke};
+
         // ... when the body is slower along it: the difference, × the movement influence
         if (lr > (vb.x * u.x + vb.y * u.y) + vb.z * u.z)
-            m = {(vr.x - vb.x) * repulsive.movement, (vr.y - vb.y) * repulsive.movement, (vr.z - vb.z) * repulsive.movement};
+            m = {(vr.x - vb.x) * repulsive.movement, (vr.y - vb.y) * repulsive.movement,
+                 (vr.z - vb.z) * repulsive.movement};
         const Vec3 imp = {cvec.x + m.x, cvec.y + m.y, cvec.z + m.z};
+
         // The impulse: × the body's mass (vt+0x44), × the strength, × the body's sensibility (+0x90)
         const f32 mass = other.mass();
         Vec3 j = {imp.x * mass, imp.y * mass, imp.z * mass};
         j = {j.x * repulsive.strength, j.y * repulsive.strength, j.z * repulsive.strength};
         const f32 sens = other.repulsiveSensibility;
         j = {j.x * sens, j.y * sens, j.z * sens};
+
         // At the body's centre moved back toward the zone by the rotation factor × its box's
         // largest extent (x against y, then against z; a tie keeps the first)
         const Vec3 ext = {box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z};
@@ -120,10 +134,12 @@ void PhysicsBody::updateRepulsiveZone() {
         const f32 maxE = (exy - ext.z >= 0.0f) ? exy : ext.z;
         const f32 k = repulsive.rotationFactor * maxE;
         const Vec3 p = {c.x - d.x * k, c.y - d.y * k, c.z - d.z * k};
+
         // Woken when the push is above 0.2
         const bool wake = std::sqrt(len2(imp)) > 0.2f;
         other.applyImpulseAt(j, p, false, wake);  // vt+0x34
     }
+
     // A capsule following the skeleton (shape 0 a capsule, flag 0x4000): refitted between the
     // middles of bones A0, A1 and of B0, B1 in the object's space
     if (shapes_.empty() || shapes_[0]->type() != 3 || !(flags & 0x4000) || !motionBody) return;
@@ -135,9 +151,11 @@ void PhysicsBody::updateRepulsiveZone() {
         const core::Mat4 m = skeleton->bone(repulsive.bones[b]);         // 0x637F50
         pos[b] = {m.m[12], m.m[13], m.m[14]};
     }
+
     const Vec3 mid1 = {(pos[0].x + pos[1].x) * 0.5f, (pos[0].y + pos[1].y) * 0.5f, (pos[0].z + pos[1].z) * 0.5f};
     const Vec3 mid2 = {(pos[2].x + pos[3].x) * 0.5f, (pos[2].y + pos[3].y) * 0.5f, (pos[2].z + pos[3].z) * 0.5f};
     const Vec3 mid = {(mid1.x + mid2.x) * 0.5f, (mid1.y + mid2.y) * 0.5f, (mid1.z + mid2.z) * 0.5f};
+
     // 0x479410: √((dy² + dx²) + dz²)
     const f32 dx = mid1.x - mid2.x, dy = mid1.y - mid2.y, dz = mid1.z - mid2.z;
     const f32 half = std::sqrt((dy * dy + dx * dx) + dz * dz) * 0.5f;
@@ -145,6 +163,7 @@ void PhysicsBody::updateRepulsiveZone() {
     const f32 k = 1.0f / (half * 2.0f);
     const Vec3 axis = {(mid2.x - mid1.x) * k, (mid2.y - mid1.y) * k, (mid2.z - mid1.z) * k};
     core::Mat4 frame = mth::fromYAxis(axis);  // 0xB631A0
+
     frame.m[12] = mid.x, frame.m[13] = mid.y, frame.m[14] = mid.z;
     shapes_[0]->setTransform(frame);         // vt+0x1C
     shapes_[0]->setCapsuleHalfLength(half);  // vt+0xA0

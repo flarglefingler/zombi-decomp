@@ -21,8 +21,10 @@ namespace motion {
 
 struct MeshGeometry {
     std::shared_ptr<const mot::MeshData> data;
+
     // Per element, per triangle: the game-material id
     std::vector<std::vector<u16>> materialIds;
+
     // Per element: its material's slot in the .mat (the element's u16 at +4), which a hit's surface
     // reads (0x6457C0); the element's triangle count is its materialIds' size (its +0, which the
     // walk 0x6456A0 adds up)

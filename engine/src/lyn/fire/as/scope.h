@@ -29,10 +29,13 @@ public:
     // The first scope object that has the variable (on itself or its prototypes): its value and
     // the object; undefined and null if none. A scope on a removed clip stands for `removed`.
     Value resolve(Runtime& rt, const std::string& name, Object** holder, Object* removed);
+
     // SetVariable: the first scope with the variable, or the target clip; else _global
     void set(Runtime& rt, const std::string& name, const Value& value, Object* removed);
+
     // DefineLocal: this scope's object (a `with` scope's own property, else its parent's)
     void defineLocal(Runtime& rt, const std::string& name, const Value& value);
+
     // Delete2's: from the first scope that has it
     bool remove(Runtime& rt, const std::string& name);
 

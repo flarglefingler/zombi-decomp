@@ -23,6 +23,7 @@ void DRCManager::jam(zd_OBJ* source, i32 mask) {
     const core::Vec3 p = player_->actor->object->zd_PosGet();
     const bool kept = jamSource_ && g_AIFunctionTable->SCR_ObjRefResolve(jamSource_);
     const f32 d = std::sqrt((p.y - s.y) * (p.y - s.y) + (p.x - s.x) * (p.x - s.x) + (p.z - s.z) * (p.z - s.z));
+
     if (kept && jamDistance_ <= d) return;
     jamDistance_ = d;
     jamSource_ = g_AIFunctionTable->OBJ_ObjRefGet(source);  // 0x1000B810
@@ -34,6 +35,7 @@ void DRCManager::jammingUpdate() {
     const bool wasJamming = jamSound_;
     jammed_ = jamSound_ = false;
     if (fire) fire->movieElementSetVisible(2, elements_[kJam], false);  // dps_jam
+
     // Jammed: the minimap on with the mask's 1, or the scanner (0x102AAB80(0x12)) on with its 2; the jam's
     // sound with either bit
     const auto* scanner = dynamic_cast<const DRCApplication*>(application(kAim));
@@ -43,6 +45,7 @@ void DRCManager::jammingUpdate() {
         if ((minimap && minimap->on() && (jamMask_ & 1)) || (scannerOn && (jamMask_ & 2))) jammed_ = true;
         if ((jamMask_ & 1) || (jamMask_ & 2)) jamSound_ = true;
     }
+
     // Its sound: 0x23 (the tracked list) at its start, the tracked one stopped and 0x24 at its end
     if (jamSound_ && !wasJamming) {
         sounds_.playItem(0x23, true, nullptr, 0, false, i64(0xFFFFFFFFu));  // 0x1003A180
@@ -50,14 +53,17 @@ void DRCManager::jammingUpdate() {
         sounds_.trackedStop();  // 0x1003A4B0
         sounds_.playItem(0x24, true, nullptr, 0, false, i64(0xFFFFFFFFu));
     }
+
     // The source's distance as the parameter 0xB0 on the own list (0x10039E60(.., 1): the untracked list,
     // not the jam's: docs/known-bugs.md #182)
     if (jamSound_) sounds_.listParamSet(true, 0xB0, jamDistance_);
+
     // dps_jam (player 2) at (0, 0) and shown while jammed
     if (fire && fire->isMovieElementValid(2, elements_[kJam])) {
         if (jammed_) fire->movieElementSetPosXY(2, elements_[kJam], 0.0f, 0.0f);  // vt+0x64
         fire->movieElementSetVisible(2, elements_[kJam], jammed_);
     }
+
     jamMask_ = 0;
     jamSource_ = nullptr;
 }

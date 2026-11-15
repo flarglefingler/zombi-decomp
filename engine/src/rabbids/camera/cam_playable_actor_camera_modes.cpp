@@ -51,6 +51,7 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
     lastView_ = m;
     HumanPuppet* p = target_->puppet();  // the target's vt+0xC
     if (!p) return;
+
     // The puppet's action's signals: 9000 a request 3 (0x100F46A0's parameters with the mode 0,
     // the times 0 and −1, no focal), else 9001 a request 1 that blends back unless
     // m_ThirdToFirstBlendTime is 0
@@ -69,13 +70,23 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
         request_ = 1;
         requestNoBlend_ = 1e-07f <= thirdToFirstTime_;
     }
+
     switch (request_) {
-        case 1: firstPersonSet(requestNoBlend_); break;
-        case 2: thirdPersonSet(request3_.camMode); break;
-        case 3: thirdPersonSet(request3_); break;
-        default: break;
+        case 1:
+            firstPersonSet(requestNoBlend_);
+            break;
+        case 2:
+            thirdPersonSet(request3_.camMode);
+            break;
+        case 3:
+            thirdPersonSet(request3_);
+            break;
+        default:
+            break;
     }
+
     request_ = 0;
+
     // The view in the puppet's frame (0x1005F560, 0x10012790): the first person's kept in +0x164;
     // a third-person puppet's (kind 2) first moved by m_CamMode (thirdView), kept in +0x1A4
     core::Mat4 pm;
@@ -87,6 +98,7 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
         thirdView(m, *p, pm, dt);
         relThird_ = mulRows(m, inv);
     }
+
     // The mode's change: at once when there's no blend (back in the first person: the view from
     // +0x164 again, m_CamMode 0, +0x2C cleared); during a blend, +0x40 is the first person's view
     // through the puppet's matrix (toward mode 2) or +0x1A4's (back; the identity in the first
@@ -101,13 +113,16 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
             CAM_BaseCamera::contextSet(0);  // 0x10190A00
             flag1EC_ = false;
         }
+
         prevMode_ = mode_;
         return;
     }
+
     if (mode_ == 2) {
         blendFrom_ = mulRows(relFirst_, pm);
         return;
     }
+
     if (mode_ == 1) {
         blendFrom_ = mulRows(relThird_, pm);
         m = mulRows(relFirst_, pm);
@@ -116,6 +131,7 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
             blendFrom_ = m;
             m = s;
         }
+
         lastView_ = m;
         if (flag1EC_) {
             CAM_BaseCamera::contextSet(0);  // 0x10190A00
@@ -143,14 +159,29 @@ void CAM_PlayableActorCamera::thirdPersonSet(i32 camMode) {
     savedFocal_ = focaleCurrent;
     f32 f = -1.0f;
     bool lag = false;
+
     switch (camMode) {
-        case 0: f = boneFocal_; lag = true; break;
-        case 1: f = lookToAimFocal_; break;
-        case 2: f = localFocal_; break;
-        case 3: f = globalFocal_; lag = true; break;
-        case 4: lag = true; break;
-        default: break;
+        case 0:
+            f = boneFocal_;
+            lag = true;
+            break;
+        case 1:
+            f = lookToAimFocal_;
+            break;
+        case 2:
+            f = localFocal_;
+            break;
+        case 3:
+            f = globalFocal_;
+            lag = true;
+            break;
+        case 4:
+            lag = true;
+            break;
+        default:
+            break;
     }
+
     if (lag) lag_[0] = lag_[1] = 0.0f;  // DAT_1039A3BC, DAT_1039A3C0
     thirdToFirstTime_ = thirdToFirstTime0_;
     firstToThirdTime_ = firstToThirdTime0_;
@@ -170,30 +201,66 @@ void CAM_PlayableActorCamera::thirdPersonSet(const zd_CamModeParams& q) {
     if (mode_ == 2) return;
     savedFocal_ = focaleCurrent;
     f32 f = q.focal;
+
     if (f < 0.0f) {
         switch (q.camMode) {
-            case 0: f = boneFocal_; break;
-            case 1: f = lookToAimFocal_; break;
-            case 2: f = localFocal_; break;
-            case 3: f = globalFocal_; break;
-            case 4: f = objectFocal_; break;
-            case 5: f = customFocal_; break;
-            default: break;
+            case 0:
+                f = boneFocal_;
+                break;
+            case 1:
+                f = lookToAimFocal_;
+                break;
+            case 2:
+                f = localFocal_;
+                break;
+            case 3:
+                f = globalFocal_;
+                break;
+            case 4:
+                f = objectFocal_;
+                break;
+            case 5:
+                f = customFocal_;
+                break;
+            default:
+                break;
         }
     }
+
     firstToThirdTime_ = q.firstToThirdTime < 0.0f ? firstToThirdTime0_ : q.firstToThirdTime;
     thirdToFirstTime_ = q.thirdToFirstTime < 0.0f ? thirdToFirstTime0_ : q.thirdToFirstTime;
     camMode_ = q.camMode;
     bool lag = false;
+
     switch (q.camMode) {
-        case 0: boneOffset_ = q.offset; lag = true; break;
-        case 1: lookToAimOffset_ = q.offset; break;
-        case 2: localOffset_ = q.offset; localAngle_ = q.angle; break;
-        case 3: globalOffset_ = q.offset; globalAngle_ = q.angle; lag = true; break;
-        case 4: followed_ = q.object; lag = true; break;  // 0x1000B810 on +0x138
-        case 5: customSet(q); lag = true; break;
-        default: break;
+        case 0:
+            boneOffset_ = q.offset;
+            lag = true;
+            break;
+        case 1:
+            lookToAimOffset_ = q.offset;
+            break;
+        case 2:
+            localOffset_ = q.offset;
+            localAngle_ = q.angle;
+            break;
+        case 3:
+            globalOffset_ = q.offset;
+            globalAngle_ = q.angle;
+            lag = true;
+            break;
+        case 4:
+            followed_ = q.object;
+            lag = true;
+            break;  // 0x1000B810 on +0x138
+        case 5:
+            customSet(q);
+            lag = true;
+            break;
+        default:
+            break;
     }
+
     if (lag) lag_[0] = lag_[1] = 0.0f;
     blendStart(core::Mat4{}, firstToThirdTime_, f, firstToThirdCurve_);
     mode_ = 2;
@@ -229,6 +296,7 @@ void CAM_PlayableActorCamera::deadSet(bool dead) {
     } else if (PlayerManager* pm = PlayerManager::instance()) {
         pm->loadingSounds().playItem(10, false, nullptr, 0, false, i64(0xFFFFFFFFu));
     }
+
     if (MusicManager* mm = MusicManager::instance()) mm->play(music, 4000, 4000, core::Vec3{});
 }
 

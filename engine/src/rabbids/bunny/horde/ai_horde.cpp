@@ -26,6 +26,7 @@ void AI_Horde::zd_Init() {
     for (Wave& w : waves_) w.bind(modifier);
     wavesReset();
     saveMask_ = 0;
+
     // 0x10171940: the reader 0x101BE0D0 returns a boolean, so only bit zero survives in retail.
     if (save_) {
         if (Universe* universe = Universe::instance())
@@ -59,15 +60,18 @@ void AI_Horde::zd_Update(f32 dt) {
                 w.zd_started = true;
                 zd_Log(i32(i), 1, 0, "");
             }
+
             w.spawnUpdate(dt);  // 0x10171B60
             for (size_t k = 0; k < w.enemies.size(); k++)
                 for (const EnemyInWave::zd_SpawnNote& n : w.enemies[k].zd_TakeNotes()) {
                     char at[64] = {};
-                    if (n.spawned) std::snprintf(at, sizeof(at), "(%.3f, %.3f, %.3f)", n.position.x, n.position.y, n.position.z);
+                    if (n.spawned)
+                        std::snprintf(at, sizeof(at), "(%.3f, %.3f, %.3f)", n.position.x, n.position.y, n.position.z);
                     zd_Log(i32(i), 2, i32(k), at);
                 }
             w.count();  // 0x10172660
         }
+
         if (next) w.canBeRun = true;
         if (!w.canBeRun) w.canBeRun = w.test.hasMethod() && w.test.run() != 0;  // +0x30, 0x102FE8D0
         next = w.canActivateNext || w.finished;
@@ -75,9 +79,11 @@ void AI_Horde::zd_Update(f32 dt) {
             w.zd_finished = true;
             zd_Log(i32(i), 3, 0, "");
         }
+
         if (w.finished && w.exec.hasMethod()) w.exec.run();  // +0xD0: every frame it's finished
         if (w.canBeRun) lastRunOver = w.finished;
     }
+
     if (lastRunOver) {
         if (!loopAtEnd_) {
             g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
@@ -88,6 +94,7 @@ void AI_Horde::zd_Update(f32 dt) {
             zd_Log(-1, 5, 0, "");
         }
     }
+
     // 0x101719B0: save finished waves or waves which may activate their successor.
     if (save_) {
         u32 mask = 0;
@@ -95,8 +102,7 @@ void AI_Horde::zd_Update(f32 dt) {
             if (waves_[i].finished || waves_[i].canActivateNext) mask |= u32(1) << i;
         if (mask != saveMask_) {
             saveMask_ = mask;
-            if (Universe* universe = Universe::instance())
-                universe->saves().hordeWrite(object->zd_SaveKeyGet(), mask);
+            if (Universe* universe = Universe::instance()) universe->saves().hordeWrite(object->zd_SaveKeyGet(), mask);
         }
     }
 }

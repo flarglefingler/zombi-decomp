@@ -60,6 +60,7 @@ bool APPMashing::ready() {
     presses_ = 3;
     timer_ = -1.0f;
     kit_ = object ? g_AIFunctionTable->OBJ_MDFGet(object, 0x16, 0) : nullptr;
+
     return true;
 }
 
@@ -93,10 +94,12 @@ void APPMashing::activeSet(bool on) {
             if (in) in->zoneRemove(zone_);  // 0x10196BE0
             zone_ = 0x80;
         }
+
         mode_ = 0;
         presses_ = 3;
         return;
     }
+
     if (manager_) manager_->elementsShow(this);  // 0x102AF880
     started_ = false;
     timer_ = -1.0f;
@@ -105,15 +108,19 @@ void APPMashing::activeSet(bool on) {
     area_ = std::make_unique<zd_HudElement>("dps_mashing_area", kPlayer);
     area_->elementCreate();  // vt+0x14
     area_->placeRead();      // 0x101258C0: its size and place read (FIRe vt+0x94, vt+0x9C)
-    if (1 <= mode_ && mode_ <= 5 && in) zone_ = in->zoneAdd(0.29099998f, 0.36099997f, 0.73799998f, 0.60299999f);  // 0x10196AF0
+
+    // 0x10196AF0
+    if (1 <= mode_ && mode_ <= 5 && in) zone_ = in->zoneAdd(0.29099998f, 0.36099997f, 0.73799998f, 0.60299999f);
     area_->visibleSet(true);
     frameSet(*bar_, 1, false);
     bar_->visibleSet(true);
+
     // The message at frame 1, played (flags 4 and 8 set)
     if (message_->frame() != 1 || !(message_->flags() & 4)) {
         message_->flagsSet(message_->flags() | 0xC);
         message_->frameSet(1);
     }
+
     message_->visibleSet(true);
     gauge_ = keyLast_ = touchLast_ = padLast_ = 1.0f;
 }
@@ -131,6 +138,7 @@ void APPMashing::zd_Update(f32 dt) {
         if (wasOn_) wasOn_ = false;  // (0x101FFEF0: nothing)
         return;
     }
+
     if (!wasOn_) wasOn_ = true;
     PlayerManager* in = controller_;
     const bool asked = manager_ && manager_->askedIs(type_);  // 0x102ABF60
@@ -155,6 +163,7 @@ void APPMashing::zd_Update(f32 dt) {
         } else {
             const f32 before = gauge_;
             const f32 step = 50.0f / f32(f64(presses_));
+
             // Action 0x103's binding in the menus' set (the controller's +0xBC, with the pad's slot,
             // the sequence check 0x10288D60 and the set's mask), a key and pad button binding
             // (vtable 0x103194D0, made by 0x10005210): its keyboard source, the key held (vt+0x8,
@@ -165,15 +174,18 @@ void APPMashing::zd_Update(f32 dt) {
                 if (keyLast_ == gauge_) gauge_ = step + gauge_;
                 keyLast_ = gauge_;
             }
+
             if (in && in->menuPadPressed(0x103)) {
                 if (padLast_ == gauge_) gauge_ = step + gauge_;
                 padLast_ = gauge_;
             }
+
             // The touch's: pressed (+0x33A8's 8) in the area's zone (0x101CEFE0)
             if (in && (in->touchFlags() & 8) && zone_ < 0x80 && in->zonePressed(zone_)) {
                 if (touchLast_ == gauge_) gauge_ = step + gauge_;
                 touchLast_ = gauge_;
             }
+
             if (gauge_ <= before) {
                 // No rise: down by 50 / 3 a second, at least 1; the sources' last gauges with it
                 gauge_ = gauge_ - dt * 50.0f * 0.33333334f;
@@ -187,7 +199,8 @@ void APPMashing::zd_Update(f32 dt) {
                 } else {
                     // The top: the icons hidden, the gauge 50, the area at frame 0xD, the message at
                     // frame 1 and hidden, the wait started (mode 1: the manager's sound 0x28, 0x102ABF90)
-                    if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(kPlayer, "hideMashIconsEvent", 0, nullptr);
+                    if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface)
+                        fire->zd_EventCall(kPlayer, "hideMashIconsEvent", 0, nullptr);
                     gauge_ = 50.0f;
                     if (area_) frameSet(*area_, 0xD, true);
                     frameSet(*message_, 1, false);
@@ -195,6 +208,7 @@ void APPMashing::zd_Update(f32 dt) {
                     timer_ = 0.0f;
                     if (mode_ == 1 && manager_) manager_->soundPlay(0x28);
                 }
+
                 // Each rise: its kit's item by the mode at the game player's actor (SND_Play)
                 if (player_) {
                     static const i32 kItems[6] = {-1, 1, 4, 5, 3, 2};
@@ -203,11 +217,13 @@ void APPMashing::zd_Update(f32 dt) {
                         g_AIFunctionTable->SND_Play(kit_, item, player_->actor->object, 0);
                 }
             }
+
             // The bar's frame: the gauge rounded (away from 0)
             const f32 g = gauge_ <= 0.0f ? gauge_ - 0.5f : gauge_ + 0.5f;
             frameSet(*bar_, i32(g), false);
         }
     }
+
     // (LAB_1023026B) The elements' updates, then the give-up
     if (area_) area_->update(dt);
     bar_->update(dt);
@@ -220,10 +236,12 @@ void APPMashing::giveUpInput(f32 dt) {
     PlayerManager* in = controller_;
     const bool q = in && in->menuPressed(0x119);
     const bool escape = g_AIFunctionTable->IO_KeyboardKeyJustPressed(0x1B) != 0;
+
     if (q || escape) {
         result_ = 2;
         closingStart(dt);  // vt+0xA0
     }
+
     // The close button (the manager's 0x102ABEA0(0, 0): the X, zone +0x5D0, released on it)
     if (manager_ && manager_->buttonReleased(0, 0)) {
         result_ = 2;
@@ -241,14 +259,17 @@ void APPMashing::closingPhase(f32 dt) {
         zd_OBJ* target = target_ ? g_AIFunctionTable->SCR_ObjRefResolve(target_) : nullptr;
         if (ShortcutLoading* s = target ? instanceOf<ShortcutLoading>(target) : nullptr)
             s->animToPlaySet(result_ == 1 ? 0x100002A : 0x100002B);  // (vt+0xF8)
+
         return;
     }
+
     if (mode_ == 2 || mode_ == 3) {
         zd_OBJ* target = target_ ? g_AIFunctionTable->SCR_ObjRefResolve(target_) : nullptr;
         if (BunnyActor* zombie = target ? instanceOf<BunnyActor>(target) : nullptr)
             zombie->virucideExtractionResult(result_ == 1);  // 0x10096050 / 0x10096090
         return;
     }
+
     if (mode_ == 4 || mode_ == 5) {
         if (resultPointer_) *resultPointer_ = result_ == 1;
         flags_ |= 1u;

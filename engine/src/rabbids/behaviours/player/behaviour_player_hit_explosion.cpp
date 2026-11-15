@@ -44,11 +44,13 @@ i32 zd_BehaviourPlayerHitExplosion::update(f32 dt, bool abort) {
                     const core::Vec3 from = s->object->zd_PosGet();
                     const Puppet* first = owner_->puppet() ? owner_->puppet()->puppetOfKind(0) : nullptr;
                     const core::Vec3 to = first ? first->object->zd_PosGet() : core::Vec3{};
+
                     x = to.x - from.x;
                     y = to.y - from.y;
                 }
             }
         }
+
         if (1e-07f < std::fabs(x) || 1e-07f < std::fabs(y)) {
             // A relative move along it (0x1025A360) at m_Hit_MoveAnim's speed for the time left
             // (0x100DF610, 0x1025A590), the steering's maximum 20 for the frame (its +0x240),
@@ -60,8 +62,10 @@ i32 zd_BehaviourPlayerHitExplosion::update(f32 dt, bool abort) {
             if (HumanPuppet* p = actor_ ? actor_->puppet() : nullptr) p->steeringMutable().maxSpeedOverrideSet(20.0f);
             if (actor_) actor_->commandSubmit(c);
         }
+
         moveTime_ = moveTime_ - dt;
     }
+
     if (abort) r = kAborted;
     return r;
 }

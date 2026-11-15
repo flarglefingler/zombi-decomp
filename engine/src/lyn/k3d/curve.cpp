@@ -11,6 +11,7 @@ Curve parseCurve(const res::Resource& resource) {
     res::Reader r(resource.data());
     Curve c;
     u32 version = r.readU32();
+
     c.minX = r.readF32();
     c.minY = r.readF32();
     c.maxX = r.readF32();
@@ -28,11 +29,13 @@ Curve parseCurve(const res::Resource& resource) {
         u32 type = r.readU32();
         s.type = version < 2 ? u32(std::lround(std::bit_cast<f32>(type))) : type;
     }
+
     // 0xB61080 reads count packed colours after the sample array.
     if (version > 3 && count && (c.flags & 2)) {
         c.colors.reserve(count);
         for (u32 i = 0; i < count; ++i) c.colors.push_back(r.readU32());
     }
+
     return c;
 }
 
@@ -56,23 +59,39 @@ f32 Curve::sampleNormalized(f32 x) const {
                 f32 u = (t - a.x) / (b.x - a.x);
                 f32 k = 0;
                 switch (a.type & 0xFFFF) {
-                    case 1: k = u; break;
-                    case 2: k = u * u; break;
-                    case 3: k = std::sin((a.param0 * 6.2831855f + 3.1415927f) * u + 4.712389f) * 0.5f + 0.5f; break;
-                    case 4: k = (int((a.param0 * 2.0f + 1.0f) * u + 0.5f) & 1) ? 1.0f : 0.0f; break;
+                    case 1:
+                        k = u;
+                        break;
+                    case 2:
+                        k = u * u;
+                        break;
+                    case 3:
+                        k = std::sin((a.param0 * 6.2831855f + 3.1415927f) * u + 4.712389f) * 0.5f + 0.5f;
+                        break;
+                    case 4:
+                        k = (int((a.param0 * 2.0f + 1.0f) * u + 0.5f) & 1) ? 1.0f : 0.0f;
+                        break;
                     case 5: {  // cubic Hermite with the sample's two tangents (0xB618F0), clamped to 0..1
                         const f32 dx = b.x - a.x;
                         const f32 m0 = dx * a.param0, m1 = dx * a.param1;
-                        const f32 h = ((u * (m0 + m1 + (a.y - b.y) * 2.0f) + ((b.y - a.y) * 3.0f - m0 * 2.0f - m1)) * u + m0) * u + a.y;
+                        const f32 h =
+                            ((u * (m0 + m1 + (a.y - b.y) * 2.0f) + ((b.y - a.y) * 3.0f - m0 * 2.0f - m1)) * u + m0) *
+                                u +
+                            a.y;
+
                         return std::clamp(h, 0.0f, 1.0f);
                     }
-                    default: k = 0; break;
+                    default:
+                        k = 0;
+                        break;
                 }
+
                 y = (b.y - a.y) * k + a.y;
                 if (!(flags & 8)) y = std::clamp(y, 0.0f, 1.0f);
             }
         }
     }
+
     return y;
 }
 
@@ -100,6 +119,7 @@ u32 Curve::evaluateColor(f32 x) const {
         const u32 mask = (0x100u - (1u << shift)) * 0x01010101u;
         result += (selected & mask) >> shift;
     }
+
     return result;
 }
 

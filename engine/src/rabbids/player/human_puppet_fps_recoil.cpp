@@ -32,10 +32,12 @@ f32 curveInverse(zd_MTH_tt_Curve* curve, f32 y, i32 n, f32 a, f32 b) {
         a = ai.MTH_FloatCurveMinXGet(curve);
         b = ai.MTH_FloatCurveMaxXGet(curve);
     }
+
     const f32 ya = ai.MTH_FloatCurve(curve, a);
     f32 x = a;
     const f32 yb = ai.MTH_FloatCurve(curve, b);
     f32 d = yb - ya;
+
     if (d != 0.0f) {
         d = (y - ya) / d;
         if (d < 0.0f) d = 0.0f;
@@ -43,6 +45,7 @@ f32 curveInverse(zd_MTH_tt_Curve* curve, f32 y, i32 n, f32 a, f32 b) {
         x = (b - a) * d + a;
         if (0 < n) return curveInverse(curve, y, n - 1, (x + a) * 0.5f, (x + b) * 0.5f);
     }
+
     return x;
 }
 
@@ -94,6 +97,7 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
         const zd_Player* gp = pa ? pa->player() : nullptr;
         const u32 level = gp ? gp->weaponLevel(u32(weapon_->handlingCategory())) : 0;
         const zd_WeaponHandlingUpgrade& h = weapon_->handlingUpgrade(level);
+
         if (shotFeedback_) {
             // A shot (vt+0x184's +0x75C): the kick's length (+0x76C) action 40's (0x102731E0), or
             // the primary attack's skip timer when positive (0x100539B0); the gauge's rate (+0x770)
@@ -116,12 +120,14 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
             } else {
                 recoilSide_ = 0.0f;
             }
+
             if (recoilDuration_ * 1.5f < recoilTime_)
                 recoilGaugeValue_ = curveInverse(recoilVerticalOffset_, recoilOffset_, 5, 0.0f, recoilGaugeValue_);
             recoilAnimFactor_ = ai.MTH_FloatCurve(recoilVerticalAnimGaugeFactor_, recoilGaugeValue_);
             recoilGaugeAtShot_ = recoilGaugeValue_;
             recoilTime_ = 0.0f;
         }
+
         // The gauge fills along the gauge curve during the kick's length, × the gauge factor at it
         f32 inc = 0.0f;
         const f32 t = recoilTime_;
@@ -129,6 +135,7 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
             inc = ai.MTH_FloatCurve(recoilGauge_, t / recoilDuration_) * recoilRate_ * dt;
             if (0.0f < inc) inc = ai.MTH_FloatCurve(recoilGaugeFactor_, recoilGaugeValue_) * inc;
         }
+
         f32 g = inc + recoilGaugeValue_;
         if (g < 0.0f) g = 0.0f;
         if (1.0f - g < 0.0f) g = 1.0f;
@@ -141,30 +148,36 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
             // (20 dt) times the level's horizontal factor and the horizontal curve at the gauge
             recoilTime_ = recoilTime_ + dt;
             if (recoilDuration_ <= recoilTime_) {
-                f32 o = ai.MTH_FloatCurve(recoilVerticalRestoreSpeed_, recoilTime_ - recoilDuration_) * dt + recoilOffset_;
+                f32 o =
+                    ai.MTH_FloatCurve(recoilVerticalRestoreSpeed_, recoilTime_ - recoilDuration_) * dt + recoilOffset_;
                 if (o < 0.0f) o = 0.0f;
                 recoilOffset_ = o;
             } else {
                 recoilOffset_ = ai.MTH_FloatCurve(recoilVerticalOffset_, g);
             }
+
             recoilOffsetKept_ = recoilOffset_;  // +0x758
             const f32 vert = recoilOffset_ * h.recoilVerticalOffsetFactor;
             if (1e-07f < std::fabs(recoilVertical_) && std::fabs(vert) <= 1e-07f) recoilEnded_ = true;
             falling = 0.01f < recoilVertical_ - vert;
             recoilVertical_ = vert;  // +0x7B0
-            pitch = ai.MTH_FloatCurve(recoilVerticalAnim_, recoilTime_) * recoilAnimFactor_ * h.recoilShootVerticalAnimFactor +
+            pitch = ai.MTH_FloatCurve(recoilVerticalAnim_, recoilTime_) * recoilAnimFactor_ *
+                        h.recoilShootVerticalAnimFactor +
                     vert + pitch;
             f32 k = dt * 20.0f;
             if (1.0f - k < 0.0f) k = 1.0f;
             recoilSideEased_ = (recoilSide_ - recoilSideEased_) * k + recoilSideEased_;  // +0x754
             yaw = h.recoilHorizontalOffsetFactor * ai.MTH_FloatCurve(recoilHorizontalOffset_, g) * recoilSideEased_;
         }
+
         shotFeedback_ = false;
     }
+
     // The gauge at the shot decays (8 dt) while the kick comes down; once it has, 0 with the gauge's
     // copy (+0x764)
     if (!recoilEnded_) {
-        if (0.0f < recoilGaugeAtShot_ && falling) recoilGaugeAtShot_ = dt * 8.0f * -recoilGaugeAtShot_ + recoilGaugeAtShot_;
+        if (0.0f < recoilGaugeAtShot_ && falling)
+            recoilGaugeAtShot_ = dt * 8.0f * -recoilGaugeAtShot_ + recoilGaugeAtShot_;
     } else {
         recoilGaugeAtShot_ = 0.0f;
         recoilGaugeNow_ = 0.0f;

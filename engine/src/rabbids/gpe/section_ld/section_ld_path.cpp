@@ -28,6 +28,7 @@ void objectSwitch(zd_OBJ* object, bool on, u32 sectionKey, u32 key) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const int wasApply = int(ai.OBJ_IsApply(object));
     const int wasRender = int(ai.OBJ_IsRender(object));
+
     ai.OBJ_ControlApplySet(object, on ? 1 : 0);
     ai.OBJ_ControlRenderSet(object, on ? 1 : 0);
     if (trace())
@@ -64,6 +65,7 @@ void Section_LD::LD_Path::apply(bool on, u32 sectionKey) {
         const i32 lo = random.minMax[size_t(mapType)].nbMin;
         const i32 hi = random.minMax[size_t(mapType)].nbMax;
         const i32 count = i32(random.objectsList.size());
+
         // A pair that is empty, negative or bigger than the list draws nothing
         if (!(lo <= hi && 0 <= lo && 0 < hi && hi <= count)) continue;
 
@@ -83,8 +85,10 @@ void Section_LD::LD_Path::apply(bool on, u32 sectionKey) {
                 if (at == n) at = 0;
                 if (at == start) break;
             }
+
             picked[size_t(at)] = 1;
         }
+
         if (trace()) {
             std::printf("section-ld %08X random state %u count %d min %d max %d map-type %d n %d picks", sectionKey,
                         stateBefore, count, lo, hi, mapType, n);
@@ -92,6 +96,7 @@ void Section_LD::LD_Path::apply(bool on, u32 sectionKey) {
                 if (picked[size_t(i)]) std::printf(" %d", i);
             std::printf(" state-after %u\n", g_zd_Random.state);
         }
+
         for (i32 i = 0; i < count; i++) {
             if (!picked[size_t(i)]) continue;
             const u32 key = random.objectsList[size_t(i)];

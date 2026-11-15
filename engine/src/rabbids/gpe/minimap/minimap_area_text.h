@@ -17,8 +17,10 @@ public:
     static constexpr u32 kHash = 0x3E429644;
 
     explicit MiniMap_AreaText(const reflx::View& values);
+
     // 0x101F1A70: (with the players list) out of its area texts (0x101F1CD0)
     ~MiniMap_AreaText() override;
+
     // 0x101F1EA0's methods (vt+0x28): ApplyOn_CB (0x101F1A40 -> 0x101F1B20) and ApplyOff_CB
     // (0x101F1A10 -> 0x101F1AF0)
     static void methodsRegister();
@@ -30,6 +32,7 @@ public:
     // 0x101F1B20 (ApplyOn_CB) / 0x101F1AF0 (ApplyOff_CB): on, off the players list's area texts
     void applyOn();
     void applyOff();
+
     // 0x101F1B50: shown: mb_Visible; else the macro map's (application 24, 0x102AABF0(0x18)) link
     // m_MacroMapLink open (+0x6B8 + 8 × link; past 9 closed; true without the macro map) and its
     // hub (m_CCTV_Hub, whose object's scanner pickable, 0x1001B0F0) analysed (0x101E0570; true

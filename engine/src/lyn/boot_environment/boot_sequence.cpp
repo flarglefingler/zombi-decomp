@@ -4,8 +4,7 @@
 
 namespace bootEnvironment {
 
-BootSequence::BootSequence(const big::Library& library, snd::Mixer* mixer)
-    : library_(library), mixer_(mixer) {
+BootSequence::BootSequence(const big::Library& library, snd::Mixer* mixer) : library_(library), mixer_(mixer) {
     // Entry 0 (type 0, no duration) ends at once (0xBC1E10), and 0xBC1F10 opens entry 1's video
     next();
 }
@@ -29,6 +28,7 @@ void BootSequence::update(double dt) {
     if (done() || dt <= 0) return;
     entryTime_ += dt;
     const Entry& e = kTable[entry_];
+
     // 0xBC1E10: an entry with a duration ends after it (strictly), a video's when its player is
     // done (vt+0x1C)
     const bool expired = e.duration >= 0 && entryTime_ > double(e.duration);
@@ -37,6 +37,7 @@ void BootSequence::update(double dt) {
         if (expired || video_->finished()) next();
         return;
     }
+
     // 0xBC1F10, type-2 entry: the alpha changes by 15 on each draw followed by Sleep(0x21), and
     // turns to -15 once the entry is within a second of its end. Keep that cadence independent
     // of the host's display rate. [I, T114] The image's UV orientation and its fit outside 16:9
@@ -49,6 +50,7 @@ void BootSequence::update(double dt) {
         alpha_ = std::clamp(alpha_ + alphaStep_, 0, 255);
         if (alpha_ == 0 || alpha_ == 255) alphaStep_ = 0;
     }
+
     if (expired) next();
 }
 

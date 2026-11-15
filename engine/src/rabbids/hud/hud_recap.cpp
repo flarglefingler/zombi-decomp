@@ -19,18 +19,24 @@ void recapEvent(u32 player, const char* name, std::initializer_list<std::string>
 // The state's word (0x102FDC20 of it into a 0x104 buffer)
 const char* stateWord(i32 state) {
     switch (state) {
-        case 1: return "on";
-        case 2: return "off";
-        case 3: return "validate";
-        case 4: return "offToutNu";
-        default: return "";  // ([I] the original sends its buffer unwritten)
+        case 1:
+            return "on";
+        case 2:
+            return "off";
+        case 3:
+            return "validate";
+        case 4:
+            return "offToutNu";
+        default:
+            return "";  // ([I] the original sends its buffer unwritten)
     }
 }
 }  // namespace
 
 void zd_Hud::recapDisplay(i32 a, i32 b) {
     // 0x1012ECC0 (L"%d" 0x10319260, L"1" 0x10318CF8)
-    recapEvent(firePlayer_, "displayRecapEvent", {zd_FormatW(8, 7, "%d", a), "1", "MAIN MISSION", zd_FormatW(8, 7, "%d", b)});
+    recapEvent(firePlayer_, "displayRecapEvent",
+               {zd_FormatW(8, 7, "%d", a), "1", "MAIN MISSION", zd_FormatW(8, 7, "%d", b)});
 }
 
 void zd_Hud::recapHideAll(u8 v) {

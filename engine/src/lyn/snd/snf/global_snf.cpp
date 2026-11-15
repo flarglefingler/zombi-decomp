@@ -23,6 +23,7 @@ void probeSides(GlobalSnf& g, u32 layer, Field& winner, int bindIdx, const std::
     core::Vec3 points[4];
     const int n = bindShapeSidePoints(*shape, points);
     const SoundField::Bind& bindRec = winner.field.layers[layer].binds[size_t(bindIdx)];
+
     for (int i = 0; i < n; i++) {
         const core::Vec3 world = fieldToWorld(winner, points[i]);
         Candidate& entry = g.sides[layer][i];
@@ -39,10 +40,13 @@ void probeSides(GlobalSnf& g, u32 layer, Field& winner, int bindIdx, const std::
                     if (!s || !bindShapeHolds(*s, local)) continue;
                     const f32 top = fieldToWorld(*other, s->boxMax).z;
                     if (!probe || probe->world.z < top) entry = {other, top, 2, i32(L.binds[idx].uid)};
+
                     break;
                 }
             }
-            if (probe && (entry.kind == 0 || entry.z < probe->world.z)) entry = {other, probe->world.z, 1, i32(probe->area[layer])};
+
+            if (probe && (entry.kind == 0 || entry.z < probe->world.z))
+                entry = {other, probe->world.z, 1, i32(probe->area[layer])};
         }
     }
 }
@@ -83,6 +87,7 @@ void applyPick(System& system, GlobalSnf& g, u32 layer, const Candidate& best, c
             st.uid = -1;
             changed = true;
         }
+
         if (changed) layerChanged(system, *f, layer, &g);
         layerUpdate(system, *f, layer, &g);
     }
@@ -93,6 +98,7 @@ void applyPick(System& system, GlobalSnf& g, u32 layer, const Candidate& best, c
 void globalSnfUpdate(System& system, std::vector<Field*>& fields) {
     if (fields.empty()) return;
     GlobalSnf g;
+
     // 0x738400: each field's finds, the highest area (or bind top) of each layer winning; the first
     // field keeps a tie
     Candidate best[2];
@@ -100,21 +106,26 @@ void globalSnfUpdate(System& system, std::vector<Field*>& fields) {
         Candidate cand[2];
         if (!fieldCandidates(*f, cand)) continue;
         for (int l = 0; l < 2; l++) {
-            if (best[l].kind == 0) best[l] = cand[l];
-            else if (cand[l].kind != 0 && best[l].z < cand[l].z) best[l] = cand[l];
+            if (best[l].kind == 0)
+                best[l] = cand[l];
+            else if (cand[l].kind != 0 && best[l].z < cand[l].z)
+                best[l] = cand[l];
         }
     }
+
     for (u32 l = 0; l < 2; l++) {
         std::vector<Field*> list = fields;
         if (best[l].field && best[l].kind == 2) {
             Field* winner = best[l].field;
             g.winner[l] = winner;
+
             // the winner first, the field it replaces taking its place
             const auto at = std::find(list.begin(), list.end(), winner);
             if (at != list.end()) {
                 *at = list[0];
                 list[0] = winner;
             }
+
             int bind = -1;
             const auto& binds = winner->field.layers[l].binds;
             for (size_t i = 0; i < binds.size(); i++)
@@ -124,6 +135,7 @@ void globalSnfUpdate(System& system, std::vector<Field*>& fields) {
                 }
             if (bind >= 0) probeSides(g, l, *winner, bind, list);
         }
+
         applyPick(system, g, l, best[l], list);
     }
 }

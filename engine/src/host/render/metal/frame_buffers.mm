@@ -8,8 +8,10 @@ namespace render {
 
 namespace {
 
-constexpr size_t kMinCapacity = 256;               // the smallest buffer (and Metal's constant-buffer offset alignment)
-constexpr size_t kMaxPooledBytes = 96u << 20;      // what the free list holds at most; a returned buffer past it is let go
+constexpr size_t kMinCapacity = 256;  // the smallest buffer (and Metal's constant-buffer offset alignment)
+
+// what the free list holds at most; a returned buffer past it is let go
+constexpr size_t kMaxPooledBytes = 96u << 20;
 
 size_t capacityFor(size_t length) {
     size_t capacity = kMinCapacity;
@@ -39,6 +41,7 @@ struct FrameBuffers::Frame {
             shared->free[capacity].push_back(buffer);
             shared->pooledBytes += capacity;
         }
+
         used.clear();
         attached.clear();  // (the command buffers hold this frame through their handlers: the cycle ends here)
     }
@@ -47,8 +50,8 @@ struct FrameBuffers::Frame {
     std::shared_ptr<Shared> shared;
     std::vector<id<MTLBuffer>> used;  // the buffers taken: the main thread's while the frame is open
     std::vector<id<MTLCommandBuffer>> attached;
-    int pending = 0;                  // the attached command buffers not yet completed
-    bool closed = false;              // a later frame has begun: no more buffers are taken
+    int pending = 0;  // the attached command buffers not yet completed
+    bool closed = false;  // a later frame has begun: no more buffers are taken
 };
 
 FrameBuffers::FrameBuffers() : shared_(std::make_shared<Shared>()) {}
@@ -63,6 +66,7 @@ void FrameBuffers::begin(u64 frame) {
         frame_->closed = true;
         frame_->returnIfDone();
     }
+
     frame_ = std::make_shared<Frame>(frame, shared_);
 }
 
@@ -79,6 +83,7 @@ id<MTLBuffer> FrameBuffers::take(id<MTLDevice> device, u64 frame, const void* by
             shared_->pooledBytes -= capacity;
         }
     }
+
     if (buffer) {
         reused_++;
     } else {
@@ -86,11 +91,13 @@ id<MTLBuffer> FrameBuffers::take(id<MTLDevice> device, u64 frame, const void* by
         made_++;
         if (!buffer) return nil;
     }
+
     if (bytes) {
         std::memcpy(buffer.contents, bytes, length);
     } else {
         std::memset(buffer.contents, 0, length);
     }
+
     frame_->used.push_back(buffer);
     return buffer;
 }
@@ -104,10 +111,11 @@ void FrameBuffers::attach(u64 frame, id<MTLCommandBuffer> commandBuffer) {
         f->attached.push_back(commandBuffer);
         f->pending++;
     }
+
     [commandBuffer addCompletedHandler:^(id<MTLCommandBuffer>) {
-        std::lock_guard<std::mutex> lock(f->shared->mutex);
-        f->pending--;
-        f->returnIfDone();
+      std::lock_guard<std::mutex> lock(f->shared->mutex);
+      f->pending--;
+      f->returnIfDone();
     }];
 }
 

@@ -36,9 +36,11 @@ public:
 
     explicit AIManager(const reflx::View& values);
     ~AIManager() override;
+
     // vt+0x10 (0x10285070): the universe's 0x1018F7E0 (the game flow's direct start when a world
     // loads without the flow asking: rabbids/flow/universe.h)
     void zd_Reset() override;
+
     // vt+0x14 (0x10284DB0): +0x34 0, then the managers' vt+0x48 in the order +0x3C level, +0x44 game,
     // +0x38 difficulty, +0x4C SFX, +0x54 enemy, +0x50 interest, +0x60 AI director, +0x40 sound, +0x48
     // tracking, +0x58 entity, +0x5C DRC, +0x64 score, +0x68 chill, +0x6C achievements, +0x78 aiming
@@ -67,6 +69,7 @@ public:
     // game, SFX (whose update is empty), enemy, interest, sound, DRC, interactive objects', weather
     // and music managers exist here; the slots of the others are empty and skipped.
     void zd_Update(f32 dt) override;
+
     // +0x34: the updates counted so far (the paired actions start on a frame of it: 0x1025EC20,
     // 0x10091A60)
     u32 updates() const { return updates_; }
@@ -85,11 +88,13 @@ public:
     // +0x78, set by the manager's attach (its vt+0x0C, 0x102B4720) and cleared by its destructor (0x102B41D0)
     AimingHelpManager* aimingHelp() const { return aimingHelp_; }
     void aimingHelpSet(AimingHelpManager* m) { aimingHelp_ = m; }
+
     // +0x7C, set by the manager's attach (its vt+0x0C, 0x102B66E0)
     InteractiveObjectsManager* interactiveObjects() const { return interactiveObjects_; }
     void interactiveObjectsSet(InteractiveObjectsManager* m) { interactiveObjects_ = m; }
     WeatherManager* weather() const { return weather_; }  // +0x84
     void weatherSet(WeatherManager* m) { weather_ = m; }
+
     // +0x88, set by the manager's attach (its vt+0x0C, 0x102BBBB0) and cleared by its destructor
     MusicManager* music() const { return music_; }
     void musicSet(MusicManager* m) { music_ = m; }
@@ -105,28 +110,36 @@ public:
     // +0x58, set by the manager's attach (its vt+0x0C, 0x102A77A0)
     EntityManager* entities() const { return entities_; }
     void entitiesSet(EntityManager* m) { entities_ = m; }
+
     // +0x54, set by the manager's attach (0x10293B75)
     EnemyManager* enemies() const { return enemies_; }
     void enemiesSet(EnemyManager* m) { enemies_ = m; }
+
     // +0x50, set by the manager's attach
     InterestManager* interest() const { return interest_; }
     void interestSet(InterestManager* m) { interest_ = m; }
+
     // +0x4C, set by the manager's attach (its vt+0x0C, 0x1028ED80); its update (vt+0x4C) is empty
     SFXManager* sfx() const { return sfx_; }
     void sfxSet(SFXManager* m) { sfx_ = m; }
+
     // +0x5C, set by the manager's attach (its vt+0x0C, 0x102AFD00)
     DRCManager* drc() const { return drc_; }
     void drcSet(DRCManager* m) { drc_ = m; }
+
     // +0x64, set by the manager's constructor (0x102A83A0); not in the update
     ScoreManager* score() const { return score_; }
     void scoreSet(ScoreManager* m) { score_ = m; }
+
     // +0x8C, set by the manager's attach (its vt+0x0C, 0x102BD810); not in the update
     CharactersCyclingManager* characters() const { return characters_; }
     void charactersSet(CharactersCyclingManager* m) { characters_ = m; }
+
     // +0xA0, set by the manager's reset (its vt+0x10, 0x102CB690) and cleared by its destructor
     // (0x102C9CA0); not in the update (the zombies' start asks for it, 0x1009B4D0)
     ItemsDropManager* itemsDrop() const { return itemsDrop_; }
     void itemsDropSet(ItemsDropManager* m) { itemsDrop_ = m; }
+
     // +0x9C, set by the manager's reset (its vt+0x10, 0x102C4CF0) and cleared by its destructor
     // (0x102C2E00); not in the update (0x10169670 reads it)
     RessourcesManager* ressources() const { return ressources_; }

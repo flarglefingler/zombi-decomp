@@ -9,10 +9,12 @@ namespace io {
 void zd_PointerInWindow(f32 cursorX, f32 cursorY, i32 windowWidth, i32 windowHeight, f32& x, f32& y) {
     x = y = 0;
     if (windowWidth <= 0 || windowHeight <= 0) return;
+
     // 0x45EE70: DAT_00D30098 = H / 9 << 4, DAT_00D3009C = (W >> 4) * 9, each kept within the window
     const i32 width = std::min((windowHeight / 9) * 16, windowWidth);
     const i32 height = std::min((windowWidth >> 4) * 9, windowHeight);
     if (width <= 0 || height <= 0) return;
+
     // 0x45EB30: (cursor - ((window - rectangle) >> 1)) / rectangle
     x = (cursorX - f32((windowWidth - width) >> 1)) / f32(width);
     y = (cursorY - f32((windowHeight - height) >> 1)) / f32(height);
@@ -22,7 +24,7 @@ void zd_PointerInWindow(f32 cursorX, f32 cursorY, i32 windowWidth, i32 windowHei
 namespace {
 Input g_input;     // this frame's
 Input g_previous;  // the last frame's, for the just-pressed and just-released tests
-}
+}  // namespace
 
 void set(const Input& input) {
     g_previous = g_input;
@@ -64,6 +66,7 @@ i64 IO_MouseButtonJustPressed(i64 buttonMask) {
     if (buttonMask == 8) return 0 < g_input.wheel && wheelChange() < 0 ? 1 : 0;
     if (buttonMask == 0x10) return g_input.wheel < 0 && 0 < wheelChange() ? 1 : 0;
     const u32 m = u32(buttonMask);
+
     return (g_input.mouseButtons & m) != 0 && (g_previous.mouseButtons & m) == 0 ? 1 : 0;
 }
 
@@ -72,6 +75,7 @@ i64 IO_MouseButtonJustReleased(i64 buttonMask) {
     if (buttonMask == 8) return g_input.wheel == 0 && 0 < wheelChange() ? 1 : 0;
     if (buttonMask == 0x10) return g_input.wheel == 0 && wheelChange() < 0 ? 1 : 0;
     const u32 m = u32(buttonMask);
+
     return (g_input.mouseButtons & m) == 0 && (g_previous.mouseButtons & m) != 0 ? 1 : 0;
 }
 

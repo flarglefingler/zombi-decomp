@@ -15,6 +15,7 @@ f32 zd_RenderListDepth(core::Vec3 centre, core::Vec3 forward, f32 translation, b
     volatile f32 byY = forward.y * centre.y;
     volatile f32 sum = byY + byX;
     volatile f32 byZ = forward.z * centre.z;
+
     sum = sum + byZ;
     f32 depth = sum + translation;
     if (backToFront) depth = farTwice - depth;
@@ -34,6 +35,7 @@ std::vector<u32> exchangeSort(const std::vector<u32>& keys) {
             if (pairs[j].first < pairs[i].first) std::swap(pairs[i], pairs[j]);
         }
     }
+
     std::vector<u32> order(n);
     for (size_t i = 0; i < n; i++) order[i] = pairs[i].second;
     return order;
@@ -51,6 +53,7 @@ void radixPass(const std::vector<std::pair<u32, u32>>& from, std::vector<std::pa
         c = sum;
         sum += here;
     }
+
     for (const auto& e : from) to[counts[(e.first >> shift) & 0xFF]++] = e;
 }
 
@@ -66,6 +69,7 @@ std::vector<u32> radixSort(const std::vector<u32>& keys) {
     radixPass(b, a, 24);
     std::vector<u32> order(n);
     for (size_t i = 0; i < n; i++) order[i] = a[i].second;
+
     return order;
 }
 
@@ -79,6 +83,7 @@ std::vector<u32> zd_RenderListSort(const std::vector<u32>& keys) {
         for (size_t i = 0; i < order.size(); i++) order[i] = u32(i);
         return order;
     }
+
     return keys.size() < 60 ? exchangeSort(keys) : radixSort(keys);
 }
 

@@ -51,16 +51,23 @@ enum EmitterCurve {
 
 // Phase curve slots (+0x64 + 8 i), baked to 8 samples (0x4E4A40), over the normalised age.
 enum PhaseCurve {
-    kPhaseColorProgress = 0, kPhaseSizeProgress = 1, kPhaseAlphaProgress = 2,
+    kPhaseColorProgress = 0,
+    kPhaseSizeProgress = 1,
+    kPhaseAlphaProgress = 2,
     kPhaseColor = 3,      // palette index 0..7 for the colour
     kPhaseAlpha = 4,      // palette index 0..7 for the alpha
-    kPhaseSizeX = 5, kPhaseSizeY = 6, kPhaseSizeZ = 7,
+    kPhaseSizeX = 5,
+    kPhaseSizeY = 6,
+    kPhaseSizeZ = 7,
     kPhaseSpeed = 8,      // speed multiplier
     kPhaseSpeedRotate0 = 9,   // 9..11: velocity rotation (degrees)
     kPhaseAccel = 12,     // acceleration multiplier
     kPhaseAccelRotate0 = 13,  // 13..15
-    kPhaseAngularSpeed = 16, kPhaseAngularAdd = 17,
-    kPhaseOffsetX = 18, kPhaseOffsetY = 19, kPhaseOffsetZ = 20,
+    kPhaseAngularSpeed = 16,
+    kPhaseAngularAdd = 17,
+    kPhaseOffsetX = 18,
+    kPhaseOffsetY = 19,
+    kPhaseOffsetZ = 20,
     kPhaseLifetime = 21,  // lifetime distribution
     kPhaseCurveCount = 22
 };
@@ -138,7 +145,9 @@ struct EmitterDef {
     f32 accMin[3] = {}, accMax[3] = {};  // +0x14C, +0x158
     f32 mulSizeX = 1, mulSizeY = 1;   // +0x1E0, +0x1E4
     u8 oldShape = 0;                  // mu8_oldGenShapeType
-    int shape = 0, shapeMode = 0;     // FUN_00548600: 0 point, 1 box, 2 disc, 3 sphere, 4 hemisphere, 5 cylinder, 6 mesh
+
+    // FUN_00548600: 0 point, 1 box, 2 disc, 3 sphere, 4 hemisphere, 5 cylinder, 6 mesh
+    int shape = 0, shapeMode = 0;
     u8 speedType = 0;                 // +0x58
     u8 orientation = 0;               // +0x60
     u32 positionCurve = 0;            // +0x50
@@ -149,6 +158,7 @@ struct EmitterDef {
     u32 materialKey = 0;              // .mat
     std::vector<u32> meshes;          // render type 2
     u32 curveKeys[kEmitterCurveCount] = {};
+
     // Transfers
     u32 transferMode[4] = {};         // +0x70: TransferMode
     u32 inTransfer = 0;               // +0x68: 0 normal emission, 1 adopt the parent, 2 one particle per record
@@ -159,6 +169,7 @@ struct EmitterDef {
     f32 transferRate[4] = {};         // +0xA4: continuous rate (when no curve)
     u8 transferRandom[4] = {};        // +0xB4: continuous rate randomised
     u8 transferCount[4] = {};         // +0xB8: records per contact or death
+
     // Contact response (the contact handler 0x4E6B40)
     u8 contactMode = 6;               // +0x64: 2 kill, 3 kill when still, 4 stick, 5 stick then kill when still
     f32 contactLimitSpeed[3] = {};    // +0x198: stick zeroes velocity components below these
@@ -166,6 +177,7 @@ struct EmitterDef {
     f32 contactFriction[3] = {};      // +0x1A8: mt_SpeedFrictionOnContact
     f32 contactFrictionAngular = 0;   // +0x1B4
     f32 contactDeflection = 0;        // +0x1B8: random turn about world Z (radians)
+
     // Shape data (+0xC4..): point; box centre, min, max; sphere/disc/cylinder centre, radius, height
     f32 shapeCenter[3] = {};
     f32 boxMin[3] = {}, boxMax[3] = {};

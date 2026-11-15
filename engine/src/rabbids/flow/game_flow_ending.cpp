@@ -21,6 +21,7 @@ void zd_GameFlow::saveAndGoToMainMenu() {
         // return). 0x1019A960 only acts while the UbiServices session is connected (DAT_10396E44 +0x34
         // == 1), which this host doesn't provide: T128.
     }
+
     quitToMenu();  // 0x101A0760: event 0x14, so state 0x1E loads the front end
 }
 

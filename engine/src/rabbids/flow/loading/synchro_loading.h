@@ -24,8 +24,10 @@ public:
 
     // vt+0x10 (0x101B48D0): no state picked (+0xC4), the timer at -1 (+0xC8)
     void zd_Reset() override;
+
     // vt+0x14 (0x101B4780): 0x1019F8A0 with the object's name (nothing)
     void zd_Init() override;
+
     // vt+0x1C (0x101B47A0): with the timer running, a second counted, then the load; once the state
     // picked is neither wanted nor loaded by the loading manager, it's dropped and the object switched
     // off. Idle with no state picked: the trigger fired (a method and a non-zero run) starts the timer

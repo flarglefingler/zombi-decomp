@@ -15,10 +15,13 @@ struct Vec4 {
 
     Vec4 operator+(const Vec4& o) const { return {x + o.x, y + o.y, z + o.z, w + o.w}; }
     Vec4 operator-(const Vec4& o) const { return {x - o.x, y - o.y, z - o.z, w - o.w}; }
+
     // MULPS
     Vec4 operator*(const Vec4& o) const { return {x * o.x, y * o.y, z * o.z, w * o.w}; }
+
     // MULPS by a splat (0x403770 fills the four lanes with one float)
     Vec4 operator*(f32 s) const { return {x * s, y * s, z * s, w * s}; }
+
     // DIVPS
     Vec4 operator/(const Vec4& o) const { return {x / o.x, y / o.y, z / o.z, w / o.w}; }
     bool operator==(const Vec4& o) const { return x == o.x && y == o.y && z == o.z && w == o.w; }  // CMPEQPS, all lanes
@@ -57,6 +60,7 @@ inline Vec4 normalizeNewton(const Vec4& v) {
     if (!(0 < d)) return v;  // CMPLTPS 0 < d on every lane, else left as it is
     const f32 r = 1.0f / std::sqrt(d);
     const f32 s = (3.0f - r * d * r) * (0.5f * r);
+
     return v * s;
 }
 

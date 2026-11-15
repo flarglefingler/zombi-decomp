@@ -27,6 +27,7 @@ bool overlapMeshSphere(const CollisionPair& pair, const MeshOverlapFilter& filte
     const Aabb query{{bounds.min.x * inverseScale.x, bounds.min.y * inverseScale.y, bounds.min.z * inverseScale.z},
                      {bounds.max.x * inverseScale.x, bounds.max.y * inverseScale.y, bounds.max.z * inverseScale.z}};
     std::vector<u16> triangles;
+
     data.query(query, triangles);  // 0x886F40
 
     // The radius squared (MULPS 0x91CFE2)
@@ -48,6 +49,7 @@ bool overlapMeshSphere(const CollisionPair& pair, const MeshOverlapFilter& filte
             const Vec3 p = data.points()[data.index(u32(t) * 3u + k)];
             return V4{mesh.scale.x * p.x, mesh.scale.y * p.y, mesh.scale.z * p.z, 0};
         };
+
         const V4 nearest = closestPointOnTriangle(centre, point(0), point(1), point(2));  // 0x8CB7D0
 
         // 0x91D411 to 0x91D448: the centre less the point, squared and summed (y² + x²) + z², against
@@ -55,6 +57,7 @@ bool overlapMeshSphere(const CollisionPair& pair, const MeshOverlapFilter& filte
         const V4 d = centre - nearest;
         if (dot3(d, d) <= radiusSquared) return true;
     }
+
     return false;
 }
 

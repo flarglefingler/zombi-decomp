@@ -43,6 +43,7 @@ std::string DRCApplication::name() const {
     s.txtRank = 7;
     s.txdRank = nameId_;
     s.subRank = 0;
+
     return s.text();
 }
 
@@ -55,6 +56,7 @@ void DRCApplication::activeSet(bool on) {
             player_ = pm ? pm->slot(0) : nullptr;
             if (player_) controller_ = player_->controller;
         }
+
         on_ = on;
         if (!on) {
             status_ = 0;
@@ -66,7 +68,9 @@ void DRCApplication::activeSet(bool on) {
             openingStart(0);
         }
     }
+
     if (type_ == 0xB || type_ == 0x13 || type_ == 7 || type_ == 0x12) return;
+
     // The keyboard input's mouse hold flipped (DAT_1035C184: 0x10001BA0, 0x100044E0(!held)): set
     // by the manager's readiness, an application on lets the mouse go, off holds it again
     if (PlayerManager* pm = PlayerManager::instance()) pm->zd_MouseHeldSet(!pm->zd_MouseHeld());
@@ -84,6 +88,7 @@ bool DRCApplication::ready() {
         views->flags = (views->flags & ~4u) | 2;
         views->layout();
     }
+
     flags_ = (flags_ & ~0x30u) | 8;
     sounds_ = manager_ != nullptr;  // (+0x68 = the manager's +0x410)
     return true;
@@ -118,6 +123,7 @@ void DRCApplication::managerUpdate(f32 dt) {
     const bool groupOneOff = manager_ && manager_->groupOneOff();          // 0x102AFCB0
     const bool currentGroupOne = manager_ && manager_->currentGroupOne();  // 0x102ABD30
     const bool vip = false;  // (the VIP manager's vt+0x18(0): [I])
+
     if ((currentGroupOne && onTime_ < 1.0f && !groupOneOff) || type_ == 0xB || type_ == 0x13 || type_ == 7 ||
         type_ == 0x12 || vip) {
         if (player_) player_->drcDisplaySet(false);

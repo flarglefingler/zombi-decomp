@@ -12,6 +12,7 @@ void zd_Player::drcLevelSet(i32 level) {
     drcLevel = level;
     if (DRCManager* drc = DRCManager::instance())
         if (APPQuestItems* q = drc->questItems()) q->countSet(0x208, drcLevel);
+
     // 0x1019A390: with the DRC manager, the applications told: the quest items' pad (0x10210D90(0x208):
     // [I] its screen's line isn't mirrored), the scanner's levels (0x101DCFF0), the minimap's (0x101EDA10)
     if (DRCManager* drc = DRCManager::instance()) {

@@ -18,13 +18,19 @@ namespace {
 u32 nextChar(const std::string& s, size_t& i) {
     const auto* b = reinterpret_cast<const unsigned char*>(s.data());
     const unsigned char c = b[i];
-    const size_t n = c < 0x80 ? 1 : (c >= 0xC2 && c <= 0xDF) ? 2 : (c >= 0xE0 && c <= 0xEF) ? 3 : (c >= 0xF0 && c <= 0xF4) ? 4 : 0;
+    const size_t n = c < 0x80                   ? 1
+                     : (c >= 0xC2 && c <= 0xDF) ? 2
+                     : (c >= 0xE0 && c <= 0xEF) ? 3
+                     : (c >= 0xF0 && c <= 0xF4) ? 4
+                                                : 0;
     bool valid = n != 0 && i + n <= s.size();
+
     for (size_t k = 1; valid && k < n; k++) valid = (b[i + k] & 0xC0) == 0x80;
     if (!valid) {
         i++;
         return c;
     }
+
     u32 cp = n == 1 ? c : n == 2 ? (c & 0x1F) : n == 3 ? (c & 0x0F) : (c & 0x07);
     for (size_t k = 1; k < n; k++) cp = (cp << 6) | (b[i + k] & 0x3F);
     i += n;
@@ -36,10 +42,11 @@ std::vector<u32> atlasChars() {
     std::vector<u32> out;
     for (u32 c = 32; c < 127; c++) out.push_back(c);
     for (u32 c = 160; c < 256; c++) out.push_back(c);
-    for (u32 c : {0x2192u, 0x2190u, 0x2191u, 0x2193u, 0x2212u, 0x2026u, 0x2264u, 0x2265u, 0x2260u, 0x2248u, 0x221Au, 0x221Eu,
-                  0x2013u, 0x2014u, 0x2018u, 0x2019u, 0x201Cu, 0x201Du, 0x2022u, 0x03B1u, 0x03B2u, 0x03B8u, 0x03C0u, 0x0394u,
-                  0x2080u, 0x2081u, 0x2082u, 0x00B2u, 0x2070u, 0x25B2u, 0x25BCu, 0x2588u})
+    for (u32 c : {0x2192u, 0x2190u, 0x2191u, 0x2193u, 0x2212u, 0x2026u, 0x2264u, 0x2265u, 0x2260u, 0x2248u, 0x221Au,
+                  0x221Eu, 0x2013u, 0x2014u, 0x2018u, 0x2019u, 0x201Cu, 0x201Du, 0x2022u, 0x03B1u, 0x03B2u, 0x03B8u,
+                  0x03C0u, 0x0394u, 0x2080u, 0x2081u, 0x2082u, 0x00B2u, 0x2070u, 0x25B2u, 0x25BCu, 0x2588u})
         out.push_back(c);
+
     return out;
 }
 
@@ -76,6 +83,7 @@ struct Vertex {
     f32 uv[2];
     u8 color[4];
 };
+
 static_assert(sizeof(Vertex) == 20, "matches TextVertex");
 
 struct Glyph {
@@ -104,6 +112,7 @@ struct TextRenderer::Impl {
         CGGlyph glyph;
         f32 x, y;  // its cell's top left
     };
+
     std::vector<Placed> placed;
 
     bool ensurePipeline(id<MTLDevice> dev);
@@ -113,6 +122,7 @@ struct TextRenderer::Impl {
         const f32 x1 = x + w, y1 = y + h, u1 = g.u + gw, v1 = g.v + gh;
         const Vertex a{{x, y}, {g.u, g.v}, {c.r, c.g, c.b, c.a}}, b{{x1, y}, {u1, g.v}, {c.r, c.g, c.b, c.a}},
             cc{{x1, y1}, {u1, v1}, {c.r, c.g, c.b, c.a}}, d{{x, y1}, {g.u, v1}, {c.r, c.g, c.b, c.a}};
+
         vertices.insert(vertices.end(), {a, b, cc, a, cc, d});
     }
 };
@@ -127,6 +137,7 @@ bool TextRenderer::Impl::ensurePipeline(id<MTLDevice> dev) {
         LOG_ERROR("overlay: text shader: %s", error.localizedDescription.UTF8String);
         return false;
     }
+
     MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
     pd.vertexFunction = [library newFunctionWithName:@"vs_Text"];
     pd.fragmentFunction = [library newFunctionWithName:@"ps_Text"];
@@ -138,6 +149,7 @@ bool TextRenderer::Impl::ensurePipeline(id<MTLDevice> dev) {
     pd.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorOne;
     pipeline = [device newRenderPipelineStateWithDescriptor:pd error:&error];
     if (!pipeline) LOG_ERROR("overlay: text pipeline: %s", error.localizedDescription.UTF8String);
+
     return pipeline != nil;
 }
 
@@ -150,6 +162,7 @@ void TextRenderer::Impl::measure() {
     CTFontRef ct = (__bridge CTFontRef)font;
     UniChar m = 'M';
     CGGlyph mg = 0;
+
     CTFontGetGlyphsForCharacters(ct, &m, &mg, 1);
     CGSize advance{};
     CTFontGetAdvancesForGlyphs(ct, kCTFontOrientationHorizontal, &mg, &advance, 1);
@@ -175,6 +188,7 @@ void TextRenderer::Impl::measure() {
         glyphs[chars[i]] = cell;
         placed.push_back({g, cell.u, cell.v});
     }
+
     missing = glyphs.count('?') ? glyphs['?'] : solid;
 }
 
@@ -187,19 +201,25 @@ void TextRenderer::Impl::buildAtlas() {
     std::vector<u8> pixels(size_t(w) * h, 0);
     CGColorSpaceRef gray = CGColorSpaceCreateDeviceGray();
     CGContextRef ctx = CGBitmapContextCreate(pixels.data(), w, h, 8, w, gray, kCGImageAlphaNone);
+
     CGColorSpaceRelease(gray);
     CGContextSetGrayFillColor(ctx, 1, 1);
     CGContextSetShouldSmoothFonts(ctx, false);
     CGContextSetShouldAntialias(ctx, !crisp);
+
     // (CoreGraphics' y goes up from the image's last row)
     CGContextFillRect(ctx, CGRectMake(0, f32(h) - cellH, cellW, cellH));
     for (const Placed& p : placed) {
         const CGPoint at = CGPointMake(p.x, f32(h) - p.y - 1 - ascent);  // the baseline
         CTFontDrawGlyphs(ct, &p.glyph, &at, 1, ctx);
     }
+
     CGContextRelease(ctx);
-    MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR8Unorm width:w height:h
+    MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR8Unorm
+                                                                                 width:w
+                                                                                height:h
                                                                              mipmapped:NO];
+
     d.usage = MTLTextureUsageShaderRead;
     atlas = [device newTextureWithDescriptor:d];
     [atlas replaceRegion:MTLRegionMake2D(0, 0, w, h) mipmapLevel:0 withBytes:pixels.data() bytesPerRow:w];
@@ -235,8 +255,10 @@ f32 TextRenderer::text(f32 x, f32 y, const std::string& s, Color color, size_t m
             const Glyph& g = it != impl_->glyphs.end() ? it->second : impl_->missing;
             impl_->quad(x, y, impl_->cellW, impl_->cellH, g, impl_->cellW, impl_->cellH, color);
         }
+
         x += impl_->cellW;
     }
+
     return x;
 }
 
@@ -254,10 +276,13 @@ void TextRenderer::draw(void* commandBuffer, void* texture) {
     id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:p];
     enc.label = @"overlay text";
     [enc setRenderPipelineState:m.pipeline];
+
     // A buffer of its own per frame: offscreen sequences commit frames back to back without waiting
-    id<MTLBuffer> vb = [m.device newBufferWithBytes:m.vertices.data() length:m.vertices.size() * sizeof(Vertex)
+    id<MTLBuffer> vb = [m.device newBufferWithBytes:m.vertices.data()
+                                             length:m.vertices.size() * sizeof(Vertex)
                                             options:MTLResourceStorageModeShared];
     const f32 size[2] = {f32(m.width), f32(m.height)};
+
     [enc setVertexBuffer:vb offset:0 atIndex:0];
     [enc setVertexBytes:size length:sizeof(size) atIndex:1];
     [enc setFragmentTexture:m.atlas atIndex:0];

@@ -34,8 +34,10 @@ public:
     virtual ~Source() = default;
     virtual u32 channels() const = 0;
     virtual u32 sampleRate() const = 0;
+
     // Data is available (a resident wave has loaded, a stream has prefetched).
     virtual bool ready() const = 0;
+
     // Copies up to `frames` interleaved PCM16 frames; fewer (or 0) when the data ends or a
     // stream is starved.
     virtual u32 read(i16* dst, u32 frames) = 0;
@@ -60,30 +62,40 @@ public:
     // Starts a voice after `delay` seconds (counted once the source is ready). Source
     // channel c goes to output side c % 2 (mono goes to both).
     VoiceId play(std::shared_ptr<Source> source, f32 gainLeft, f32 gainRight, f32 delay = 0);
+
     // Gains per output side; changes are ramped over one render block.
     void setGain(VoiceId id, f32 left, f32 right);
+
     // Row-major [source channel][left, right] matrix, as SLib's 0x5D4A70 builds.
     void setMatrix(VoiceId id, std::span<const f32> gains);
+
     // Playback rate as a factor of the source's (SLib's per-voice frequency, 0x5D5390:
     // round(sampleRate * clamp(pitch, 0.001, 20)) Hz). Takes effect at the next render block.
     void setPitch(VoiceId id, f32 pitch);
+
     // XAudio2-style per-source low/high-pass cutoffs. 20 kHz low and 0 Hz high bypass.
     void setFilter(VoiceId id, f32 lowHz, f32 highHz, f32 oneOverQ);
     void setReverbSend(VoiceId id, f32 gain);
     void setReverb(const ReverbSettings& settings);
+
     // The second aux slot: its echo (snd/slib/echo.h) and a voice's send to it
     void setEchoSend(VoiceId id, f32 gain);
     void setEcho(const EchoSettings& settings);
+
     // Mastering voice's linear output scalar. The retail options feed
     // volume/100 to this stage (DLL 0x101A0D00 -> 0x10004820).
     void setMasterGain(f32 gain) { masterGain_.store(gain, std::memory_order_relaxed); }
+
     // Stops with a short ramp to silence (no click).
     void stop(VoiceId id);
+
     // A paused voice reads and outputs nothing (its delay waits too) until it's resumed (SLib's
     // instance flag 0x800, the gamecode's SND_InstancePause / Resume: the dialogues' voices)
     void setPaused(VoiceId id, bool paused);
+
     // False once the voice has played out, was stopped, or never existed.
     bool playing(VoiceId id) const;
+
     // The source frames a voice has consumed so far: XAudio2's SamplesPlayed for the voice (what SLib's
     // wave instance reports as its position, 0x5D4A20 -> 0x5E80E0), which advances as the audio is pulled; 0 while it
     // waits for its delay or its data, or for an id that isn't playing
@@ -101,13 +113,16 @@ private:
     };
 
     bool onAudioThread() const { return audioThread_.load(std::memory_order_relaxed); }
+
     // A change to a voice: applied now offline, queued for the next block otherwise
     void submit(const MixerCommand& command, std::span<const f32> matrix = {});
     void apply(const MixerCommand& command, std::span<const f32> matrix);
     MixerVoice* find(VoiceId id) const;
+
     // Block start and end of render(): what the game thread queued is taken, and what it reads back is left
     void takeQueued(MixerStats::Clock::duration& lockWait);
     void publish(MixerStats::Clock::duration& lockWait);
+
     // Voices that played out on the audio thread are freed here, on the game thread
     void reap();
 

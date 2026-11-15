@@ -24,6 +24,7 @@ SFX_MaterialSetup::SFX_MaterialSetup(const reflx::View& values) {
                 subs.push_back(level.byteElement("m_Sub", s).value_or(0));
             levels.push_back(std::move(subs));
         }
+
         visuals_.push_back(std::move(levels));
     }
 }
@@ -38,6 +39,7 @@ void SFX_MaterialSetup::zd_Update(f32) {
         if (!table) return;
         target = ai.TBL_ObjGetById(table, bone_, boneId_);
     }
+
     if (!target) return;
 
     for (size_t v = 0; v < visuals_.size(); v++) {

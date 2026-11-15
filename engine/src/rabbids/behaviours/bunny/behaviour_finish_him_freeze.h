@@ -11,12 +11,15 @@ namespace rabbids {
 class zd_BehaviourFinishHimFreeze final : public zd_Behaviour {
 public:
     i32 id() const override { return 0x59; }  // 0x10091450
+
     // 0x100916B0: the time 0, the slow-down 0.1 s, the speed the action plays at now (0x1025BD40:
     // the puppet's +0xFC, 1 without a puppet), at least 0.01
     void enter(bool resumed) override;
+
     // 0x100919D0: the puppet's current action's speed (0x1025BF00) from that speed down to 0.01 by
     // time / 0.1 (at most 1); 3 when aborted, else 0; the time counted after
     i32 update(f32 dt, bool abort) override;
+
     // 0x10091760: the current action's speed back
     void exit(bool aborted) override;
 

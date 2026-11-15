@@ -27,14 +27,17 @@ bool boxMeetsTriangle(const BoxQuery& q, const Vec4& v0, const Vec4& v1, const V
     const f32 h[3] = {q.half.x, q.half.y, q.half.z};
     f32 p[3][3];
     const Vec4 vs[3] = {v0, v1, v2};
+
     for (int k = 0; k < 3; k++) {
         const Vec4 d = vs[k] - q.centre;
         for (int a = 0; a < 3; a++) p[k][a] = dot(d, q.axis[a]);
     }
+
     for (int a = 0; a < 3; a++) {
         const f32 lo = std::min({p[0][a], p[1][a], p[2][a]}), hi = std::max({p[0][a], p[1][a], p[2][a]});
         if (lo > h[a] || hi < -h[a]) return false;
     }
+
     f32 e[3][3];
     for (int k = 0; k < 3; k++)
         for (int a = 0; a < 3; a++) e[k][a] = p[(k + 1) % 3][a] - p[k][a];
@@ -44,6 +47,7 @@ bool boxMeetsTriangle(const BoxQuery& q, const Vec4& v0, const Vec4& v1, const V
         for (int k = 0; k < 3; k++) d[k] = axis[0] * p[k][0] + axis[1] * p[k][1] + axis[2] * p[k][2];
         return std::min({d[0], d[1], d[2]}) > r || std::max({d[0], d[1], d[2]}) < -r;
     };
+
     const f32 n[3] = {e[0][1] * e[1][2] - e[0][2] * e[1][1], e[0][2] * e[1][0] - e[0][0] * e[1][2],
                       e[0][0] * e[1][1] - e[0][1] * e[1][0]};
     if (separated(n)) return false;
@@ -52,6 +56,7 @@ bool boxMeetsTriangle(const BoxQuery& q, const Vec4& v0, const Vec4& v1, const V
         for (const auto& axis : axes)
             if (separated(axis)) return false;
     }
+
     return true;
 }
 
@@ -69,6 +74,7 @@ bool segmentCovers(const Vec4& a, const Vec4& b, const Vec4& c, u8* count, Vec4*
         *last = a;
         return *count == 2;
     }
+
     if (0.0f > d) return false;  // behind a
     const f32 dd = dot(ab, ab);
     if (!(0.0001f < std::fabs(d - dd))) {  // c projects on b
@@ -77,6 +83,7 @@ bool segmentCovers(const Vec4& a, const Vec4& b, const Vec4& c, u8* count, Vec4*
         *last = b;
         return *count == 2;
     }
+
     if (d > dd) return false;  // beyond b
     const f32 t = d / dd;
     f32 nearEnd = t;
@@ -86,6 +93,7 @@ bool segmentCovers(const Vec4& a, const Vec4& b, const Vec4& c, u8* count, Vec4*
     if (nearlyEqual(*last, end, kEps)) return *count == 2;
     ++*count;
     *last = end;
+
     return *count == 2;
 }
 
@@ -97,6 +105,7 @@ bool segmentsOverlap(const Vec4& a, const Vec4& b, const Vec4& v0, const Vec4& v
     if (segmentCovers(a, b, v0, &count, &last, len)) return true;
     if (segmentCovers(a, b, v1, &count, &last, len)) return true;
     if (segmentCovers(v0, v1, a, &count, &last, elen)) return true;
+
     return segmentCovers(v0, v1, b, &count, &last, elen);
 }
 
@@ -109,6 +118,7 @@ bool clipEdges(const Vec4& a, const Vec4& b, const Vec4& dir, f32 len, const Vec
         const f32 elen = std::sqrt(dot(ed, ed));
         const Vec4 edir = ed / Vec4{elen, elen, elen, elen};
         const f32 along = std::fabs(dot(dir, edir));
+
         if (!(along > bits(0x3f7fd814))) {  // not along the edge: where they cross
             Vec4 hit;
             if (segmentIntersectXY(a, b, v0, v1, &hit)) {
@@ -116,6 +126,7 @@ bool clipEdges(const Vec4& a, const Vec4& b, const Vec4& dir, f32 len, const Vec
                     if (*count == 2) return true;
                     continue;
                 }
+
                 pts[*count] = hit;
                 ++*count;
             }
@@ -124,6 +135,7 @@ bool clipEdges(const Vec4& a, const Vec4& b, const Vec4& dir, f32 len, const Vec
             const f32 t = dot(a - v0, unit);
             const Vec4 onEdge = unit * t + v0;
             const Vec4 off = onEdge - a;
+
             if (dot(off, off) <= 2.5e-5f) {  // a within 5 mm of the edge's line
                 if (*count == 1) {
                     if (nearlyEqual(v0, pts[0], kEps)) {
@@ -141,6 +153,7 @@ bool clipEdges(const Vec4& a, const Vec4& b, const Vec4& dir, f32 len, const Vec
                         const Vec4& q = nearlyEqual(a, pts[0], kEps) ? b : a;
                         Vec4 c;
                         f32 s = 0;
+
                         closestOnSegment(q, v0, v1, &c, &s);
                         if (!nearlyEqual(c, q, kEps)) {
                             pts[*count] = c;
@@ -155,15 +168,17 @@ bool clipEdges(const Vec4& a, const Vec4& b, const Vec4& dir, f32 len, const Vec
                 }
             }
         }
+
         if (*count == 2) return true;
     }
+
     return false;
 }
 
 // 0x44F100: failing that, a border edge (no neighbour) within 30° of the segment that it
 // overlaps is the sub-segment
-bool borderEdge(const NavMesh& mesh, u16 tri, const Vec4 v[3], const Vec4& a, const Vec4& b, const Vec4& dir,
-                f32 len, Vec4* p0, Vec4* p1) {
+bool borderEdge(const NavMesh& mesh, u16 tri, const Vec4 v[3], const Vec4& a, const Vec4& b, const Vec4& dir, f32 len,
+                Vec4* p0, Vec4* p1) {
     for (int e = 0; e < 3; e++) {
         u16 neighbourMesh = 0xFFFF, neighbourTri = 0xFFFF;
         mesh.neighbour(tri, u32(e), &neighbourMesh, &neighbourTri);  // vt+0x70
@@ -172,6 +187,7 @@ bool borderEdge(const NavMesh& mesh, u16 tri, const Vec4 v[3], const Vec4& a, co
         const Vec4 ed = v1 - v0;
         const f32 elen = std::sqrt(dot(ed, ed));
         const Vec4 edir = ed / Vec4{elen, elen, elen, elen};
+
         if (bits(0x3f5db3d7) > std::fabs(dot(dir, edir))) continue;
         if (segmentsOverlap(a, b, v0, v1, len, elen)) {
             *p0 = v0;
@@ -179,6 +195,7 @@ bool borderEdge(const NavMesh& mesh, u16 tri, const Vec4 v[3], const Vec4& a, co
             return true;
         }
     }
+
     return false;
 }
 
@@ -190,9 +207,11 @@ void boxAxes(const Vec4& dir, Vec4 axis[3]) {
         const f32 m = 0.0f > dir.z ? bits(0x3f3504f3) : bits(0xbf3504f3);
         up = {0, m, bits(0x3f3504f3), 0};
     }
+
     const Vec4 y = normalizeNewton(dir);
     const Vec4 x = normalizeNewton(cross(y, up));
     const Vec4 z = normalizeNewton(cross(x, y));
+
     axis[0] = x;
     axis[1] = y;
     axis[2] = z;
@@ -203,6 +222,7 @@ void segmentBox(const Vec4& start, const Vec4& dir, f32 len, f32 radius, BoxQuer
     const f32 length = len > least ? len : least;
     const f32 width = radius > least ? radius : least;
     const f32 half = length * 0.5f;
+
     q->centre = dir * half + start;
     q->half = {width, half, width, 0};
     boxAxes(dir, q->axis);

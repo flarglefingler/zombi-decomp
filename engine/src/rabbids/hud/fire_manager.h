@@ -21,6 +21,7 @@ public:
     // 0x102F31B0: the listener registered (vt+0xA0) when there's an interface; the commands'
     // fields cleared. (Its reflected fields aren't read: nothing here uses them.)
     explicit FireManager(const reflx::View& values);
+
     // 0x102F33B0 -> 0x102F3300: the listener out of the interface (0x102F3370: vt+0xA4)
     ~FireManager() override;
 
@@ -43,6 +44,7 @@ private:
         FireManager& manager;
         FIRe::FIRe_Interface* iface = nullptr;  // +8
     };
+
     Listener listener_{*this};
     i32 notebookPage_ = 0;        // +0x40
     i32 notebookIsFlipping_ = 0;  // +0x44

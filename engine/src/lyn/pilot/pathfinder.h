@@ -25,6 +25,7 @@ public:
     // before it started: not reached], 3 the start isn't on a navmesh, 4 the destination isn't,
     // 7 out of nodes, 8 a path that couldn't be built. `result` holds the corridor.
     int compute(const PathRequest& req, PathResult* result);
+
     // vt+0x14 (0x4142C0): the points of the result's corridor and their length; false when a link
     // on it is unknown.
     bool extract(const PathResult& result, std::vector<PathPoint>* points, f32* length) const;

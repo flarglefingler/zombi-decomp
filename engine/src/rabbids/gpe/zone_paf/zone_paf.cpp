@@ -20,6 +20,7 @@ i32 activateZone(ai::Model* model, const reflx::zd_MethodParams* params) {
         return zone->activate(stockWord(stock, 0) != 0, stockWord(stock, 4) != 0, stockFloat(stock, 20));
     const reflx::View* values = methodParams(params);
     if (!values) return 0;
+
     return zone->activate(values->boolField("m_On").value_or(false),
                           values->boolField("m_SetLifeTimeByTrigger").value_or(false),
                           values->f32Field("m_LifeTimeActif").value_or(0));
@@ -63,6 +64,7 @@ bool GPE_ZonePaf::activate(bool on, bool setLifetime, f32 lifetime) {
     active_ = on;
     if (setLifetime) lifetime_ = lifetime;
     elapsed_ = 0;
+
     return active_;
 }
 
@@ -73,6 +75,7 @@ void GPE_ZonePaf::zd_Update(f32 dt) {
         if (lifetime_ >= 0 && elapsed_ >= lifetime_) active_ = false;
         elapsed_ += dt;
     }
+
     for (size_t i = 0; i < cooling_.size();) {
         cooling_[i].elapsed += dt;
         if (cooling_[i].elapsed < period_)
@@ -105,15 +108,17 @@ void GPE_ZonePaf::pafPass() {
             const f32 distance = std::sqrt(dy * dy + dx * dx);  // horizontal, even for stacked floors
             zd_MTH_tt_Curve* curve = player ? playerDamageRadius_ : damageRadius_;
             f32 damage = player ? playerDamage_ : damage_;
+
             if (curve) {
                 if (distance > ai.MTH_FloatCurveMaxXGet(curve)) continue;
                 damage = ai.MTH_FloatCurve(curve, distance);
             }
+
             if (!(damage > 0)) continue;
 
             // The zone's banking is the PAF direction; no weapon, sender, impulse or hit part.
-            zd_PafSend(ai.OBJ_MdfByRankGet(target, 0), 0x200, object->zd_BankingGet(), damage, 0,
-                       nullptr, origin, -1, 0, 0, zd_PafBodyPart{}, nullptr);
+            zd_PafSend(ai.OBJ_MdfByRankGet(target, 0), 0x200, object->zd_BankingGet(), damage, 0, nullptr, origin, -1,
+                       0, 0, zd_PafBodyPart{}, nullptr);
             cooling_.push_back({ai.OBJ_ObjRefGet(target), 0});
         }
     }

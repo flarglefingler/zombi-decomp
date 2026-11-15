@@ -10,6 +10,7 @@ Implementation::Implementation() : pathfinder_(meshes_) {
     meshes_.linksSet(&links_);
     meshes_.actorsSet(&actors_);
 }
+
 Implementation::~Implementation() = default;
 
 zd_Path* Implementation::zd_PathNew() {
@@ -41,8 +42,10 @@ bool Implementation::linkMake(const zd_LinkDescriptor& desc) {
             pd.ends[k + 1].pos = {x.position2.x, x.position2.y, x.position2.z, 0.0f};
             k++;
         }
+
         k++;
     }
+
     pd.kind = desc.kind;
     pd.typeLo = desc.type;
     pd.typeHi = 0;
@@ -52,6 +55,7 @@ bool Implementation::linkMake(const zd_LinkDescriptor& desc) {
     pd.state = 1;  // (the constructor's −1, then 0xB9A93A)
     if (!meshes_.linkAdd(pd, true)) return false;
     layerOf_[desc.id] = desc.layer;  // +0x30 (0xB99CC0)
+
     return true;
 }
 
@@ -69,6 +73,7 @@ bool Implementation::zd_LinkRemove(u64 id) {
     if (it == layerOf_.end()) return false;
     meshes_.linkRemove(it->second, id);  // vt+0x84
     layerOf_.erase(it);
+
     return true;
 }
 
@@ -79,6 +84,7 @@ const pilot::NavLink* Implementation::firstLink(u64 id, u8* layer) const {
     const std::vector<pilot::NavLink*>* v = meshes_.linksOf(it->second, id);
     if (!v || v->empty()) return nullptr;
     if (layer) *layer = it->second;
+
     return v->front();
 }
 
@@ -91,6 +97,7 @@ bool Implementation::zd_LinkInfoGet(u64 id, zd_LinkInfo* out) {
     out->type = l->typeLo;     // +8
     out->flag10 = l->flags & 1;  // +0x25 bit 0: one-way
     out->enabled = (l->state & 1) != 0;
+
     // The layer of side 0's mesh (0x4041C0: mesh vt+0xC, +0x1F8), 0xFF once it's gone
     const pilot::NavMesh* m = meshes_.meshOf(l->side[0].tri);
     out->layer = m ? m->layer() : 0xFF;
@@ -104,6 +111,7 @@ bool Implementation::zd_LinkEnable(u64 id, bool on) {
     const pilot::NavLink* l = firstLink(id, &layer);
     if (!l) return false;
     const u32 low = on ? ((l->state & 0xFFFF) | 1) : (l->state & 0xFFFE);
+
     return meshes_.linkStateSet(layer, id, (l->state & 0xFFFF0000) | low);
 }
 
@@ -112,6 +120,7 @@ bool Implementation::zd_LinkStateSet(u64 id, u16 state) {
     u8 layer = 0;
     const pilot::NavLink* l = firstLink(id, &layer);
     if (!l) return false;
+
     return meshes_.linkStateSet(layer, id, (l->state & 0xFFFF) | (u32(state) << 16));
 }
 
@@ -120,6 +129,7 @@ bool Implementation::zd_LinkStateGet(u64 id, u16* state) {
     const pilot::NavLink* l = firstLink(id, nullptr);
     if (!l) return false;
     *state = u16(l->state >> 16);
+
     return true;
 }
 

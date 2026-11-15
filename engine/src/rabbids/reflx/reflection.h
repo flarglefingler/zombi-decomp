@@ -28,6 +28,7 @@ public:
 
     const Node& root() const { return root_; }  // the class node
     const std::vector<u8>& data() const { return data_; }
+
     // The key the reference table gives for the key stored at `dataOffset` (a reference with
     // flag 0x10000000 whose role is that offset), else `stored`: the resource container's rule
     // (res::Resource::keyAt, which the engine's loaders resolve through).
@@ -56,46 +57,58 @@ public:
     std::optional<bool> boolField(std::string_view name) const;
     std::optional<std::string> stringField(std::string_view name) const;
     std::optional<core::Vec3> vec3Field(std::string_view name) const;
+
     // Four floats (a 16-byte vector field), into out[0..3]; false when the field is missing
     bool f32x4Field(std::string_view name, f32 out[4]) const;
+
     // A 4×4 matrix (64 bytes: the X, Y, Z rows and the translation, as the game's transform block
     // and core::Mat4 keep them)
     std::optional<core::Mat4> mat4Field(std::string_view name) const;
+
     // A key (object or curve), through the file's reference table.
     std::optional<u32> keyField(std::string_view name) const;
 
     // A struct field (the node wraps the value's class node, which this unwraps).
     View structField(std::string_view name) const;
+
     // The base class of that name: the node's direct base-class child with the name's hash (in the
     // instance and in the defaults), or this node where there's none. [I] The engine's loader applies
     // a .reflx by the registered class's chain, so a stale base node (Zombie_Actor.reflx keeps an old
     // rabbids::Actor under rabbids::BunnyActor besides its rabbids::ActorDetector) is skipped: a class
     // reads its bases' fields through this.
     View base(std::string_view className) const;
+
     // An array's length, and one element of an array of structs (the instance's element over
     // the defaults' element with the same index [I: the merge isn't traced]).
     size_t arraySize(std::string_view name) const;
     View element(std::string_view name, size_t index) const;
+
     // One packed element of a value array, as a key (keys) or raw u32.
     std::optional<u32> keyElement(std::string_view name, size_t index) const;
     std::optional<u8> byteElement(std::string_view name, size_t index) const;
+
     // The packed variable-length UTF-16 string arrays in Mng_Player.reflx.
     std::optional<std::string> stringElement(std::string_view name, size_t index) const;
+
     // One packed element of an array of vectors (12-byte elements).
     std::optional<core::Vec3> vec3Element(std::string_view name, size_t index) const;
+
     // A node tree held in a byte array field (an ai::Trigger's m_fileBuffer: the same format without
     // the KUHC header, docs/gameplay/flow/scripts.md 2): parsed from the bytes where they are in the
     // file (the instance's, else the defaults'), so its keys resolve through that file's references
     // at their offsets as any key does. An invalid view when the field is missing, empty or can't be
     // parsed.
     View buffer(std::string_view name) const;
+
     // A copy of the stored node, for the save manager's sparse reflected profile. The node may
     // contain only instance overrides; registered class defaults fill the other fields on load.
     const Node* rawNode() const { return instanceNode_ ? instanceNode_ : defaultsNode_; }
+
     // Copy the values after the class defaults and instance have both been read. Struct
     // fields retain defaults; a vector retains existing elements only when its count agrees
     // (0x61FCC0 -> 0x704790, 0xBB14C0, 0xBB2570). Resource keys are resolved in the copy.
     Node resolvedNode() const;
+
     // The byte size of a byte array field (0 without one)
     size_t bufferSize(std::string_view name) const;
 
@@ -104,7 +117,9 @@ private:
         const Node* node = nullptr;
         const File* file = nullptr;
     };
+
     Found find(std::string_view name) const;
+
     // A view made from this one's nodes, holding its buffer's tree too
     View keep(View v) const {
         v.owned_ = owned_;

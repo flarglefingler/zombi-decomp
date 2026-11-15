@@ -22,8 +22,7 @@ constexpr i64 kSkeleton = 6, kZde = 0x13;
 constexpr i64 kPushed = 5005;  // 0x138D
 }  // namespace
 
-BunnyPuppet::BunnyPuppet(const reflx::View& values)
-    : BaseEnemy_Puppet(values.base("rabbids::BaseEnemy_Puppet")) {
+BunnyPuppet::BunnyPuppet(const reflx::View& values) : BaseEnemy_Puppet(values.base("rabbids::BaseEnemy_Puppet")) {
     // 0x10085A50 (its fields m_Type, bZombie and the Wii U scales aren't read yet)
     kind_ = 0;
     hatEjectionFactor_ = values.f32Field("m_HatEjection_ImpulsionFactor").value_or(0.0f);  // +0xA4C
@@ -77,6 +76,7 @@ void BunnyPuppet::zd_Init() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     skeleton_ = ai.OBJ_MDFGet(object, kSkeleton, 0);    // +0x1FC
     zde4_ = ai.OBJ_MDFGetByID(object, kZde, 4);          // +0xA60
+
     // vt+0x18C(1) (0x1008D920): vt+0x1A8 (0x10086A60: m_CharacterVFX's m_VisualId_Normal = 100),
     // then 0x100D01A0(1): the Puppet's 0x10274510 (the category 0 (vt+0x120); the signal sounds'
     // lists (+0x1D4) stopped and forgotten, empty at the init; +0x283 cleared) and the effects'
@@ -96,6 +96,7 @@ void BunnyPuppet::zd_Start() {
     // 0x1008DEB0: (0x101FFEF0: nothing) the ragdoll's MOTION component kept (+0xB1C), the target at
     // its position, its axes the object's
     ragdollMotion_ = g_AIFunctionTable->OBJ_MDFGet(object, 0x44, 1);
+
     // BeforeDestroy_CB first (0x1000B280, id 0xDFFFF), then the target and the three callbacks
     g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
     SteeringTarget t;
@@ -106,11 +107,14 @@ void BunnyPuppet::zd_Start() {
     g_ai_EngineInterface->zd_CallbackAdd(actions_.kit(), ai::kCallbackAfterApply, modifier, &callbackAfterAnim);
     g_ai_EngineInterface->zd_CallbackAdd(dyn_, ai::kCallbackAfterApply, modifier, &callbackAfterDyna);
     g_ai_EngineInterface->zd_WorldCallbackAdd(modifier, 0, 1, &callbackAfterPhysics);
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
+    if (g_LyNUserManagerInterface)
+        g_LyNUserManagerInterface->zd_UserAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
+
     // The ragdoll's start command (0x10276080(0xE, 0): the random spawn effector, none in the
     // zombie's file). (The Wii U's head scales, with the game flags' bits 6 and 12: [I] not
     // mirrored, taken as clear)
     ragdollCommand(0xE, 0.0f);
+
     // +0xA5C, the sound kit (class 0x16), then the sound helper on the object's kits (0x10039B30)
     sounds_.init(object);
 }
@@ -124,6 +128,7 @@ bool BunnyPuppet::atRest() const {
     physics::zd_Entity* e = g_physics_Interface->zd_EntityGet(ragdollMotion_);
     if (e->zd_BodyGet(0)->zd_IsAsleep()) return true;           // vt+0x28(0) -> vt+0xD8
     if (e->zd_ContactAnalyzeGet()) return (e->zd_ContactStateGet() & 0x30) != 0;
+
     return false;
 }
 
@@ -132,6 +137,7 @@ void BunnyPuppet::zd_Update(f32 dt) {
     // sound parameter 10)
     delegateRun();
     helmetSet(soundParam10_);
+
     // vt+0x4C (0x10086180): the ground timer (vt+0x160), the movement step (vt+0x6C), the animation
     // step (vt+0x78)
     groundTimerUpdate(dt);
@@ -143,6 +149,7 @@ void BunnyPuppet::movementStep(f32 dt) {
     // 0x1008DA80
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
     // The soft collision's push (0x10012C60: its zone applies), bit 4 (the other zombies) excluded
     // while the command's root-motion blend (+0xAC, the target's +0x44) is positive
     core::Vec3 push{};
@@ -155,24 +162,29 @@ void BunnyPuppet::movementStep(f32 dt) {
         const f32 m = maxSpeed();                      // vt+0xA4
         push = {p.x * m, p.y * m, p.z * m};
     }
+
     // The obstacle avoidance while the DYN's feet sphere is on (DYN_ZDMFlagsGet bit 2)
     f32 avoid = 0.0f;
     if ((ai.DYN_ZDMFlagsGet(dyn_, 0) & 2) == 0) {
         const core::Vec3 pos = object->zd_PosGet();
         const f32 dx = target_.pos.x - pos.x, dy = target_.pos.y - pos.y, dz = target_.pos.z - pos.z;
         const f32 distance = std::sqrt(dy * dy + dx * dx + dz * dz);
+
         avoid = (1.0f - target_.blend) * avoidance_.compute(distance, target_.f48);  // 0x1026FAE0
     } else {
         avoidance_.reset();  // 0x1026FEA0
     }
+
     // The compass rose's speed (0x1026CCC0) into the current mode's maximum (0x1027E570)
     const f32 s = compassRose_.speed();
     if (0.0f < s) steering_.maxSpeedSet(s);
     steering_.update(dt, push, avoid);   // 0x1027F580
     speed_ = steering_.measuredSpeed();  // +0x264 = the steering's +0x1FC (+0x4AC)
+
     // The ragdoll's state (0x10275F30) and the repulsive zones' switch (0x10276F90), alive or not
     ragdollStateUpdate();
     repulsiveZonesUpdate();
+
     // The crawl-ahead test while the actor is alive: no leg missing (0x10266E60 on the effects' cut
     // set), and no zone of ID 14 (filter 0x10001: zones) overlapping the soft collision's zone (the
     // crawl zones under shutters and in vents, layer 3 as the soft collision's) contains the position
@@ -185,8 +197,10 @@ void BunnyPuppet::movementStep(f32 dt) {
         core::Vec3 p = object->zd_PosGet();
         if (standRoom_) {
             const core::Vec3 sight = object->zd_SightGet();
-            p = {sight.x * shouldCrawlFactor_ + p.x, sight.y * shouldCrawlFactor_ + p.y, sight.z * shouldCrawlFactor_ + p.z};
+            p = {sight.x * shouldCrawlFactor_ + p.x, sight.y * shouldCrawlFactor_ + p.y,
+                 sight.z * shouldCrawlFactor_ + p.z};
         }
+
         zd_MDF* zones[4];
         const i64 n = ai.ZDE_OverlapSnPBvBvGetAllMdf(softCol_.zone(), zones, 4);
         for (i64 i = 0; i < n; i++)
@@ -264,10 +278,12 @@ void BunnyPuppet::ropeFollow() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     constexpr i64 kNeck = i64(i32(0x8023796Du)), kRopeEnd = i64(i32(0xB09596B9u));
     core::Vec3 neck{};
+
     ai.SKL_GlobalTranslationGet(skeleton(), kNeck, &neck);
     const core::Vec3 r = rope_->zd_PosGet();  // vt+0x18
     const core::Vec3 up{r.x - neck.x, r.y - neck.y, r.z - neck.z};
     core::Vec3 sight{};
+
     ai.OBJ_SightGet(rope_, &sight);
     ai.OBJ_BankingSet(rope_, &up, &sight);
     ai.SKL_GlobalTranslationSet(ropeSkeleton_, kRopeEnd, &neck);
@@ -282,20 +298,24 @@ void BunnyPuppet::categorySet(i32 c) {
     const auto hasChildren = [&](i32 x) {  // 0x10272110
         return x >= 0 && size_t(x) < categoryHasChildren_.size() && categoryHasChildren_[size_t(x)] != 0;
     };
+
     if (hasChildren(c)) {
         // the current one kept when it's c's random leaf (0x102720B0, 0x10272110, 0x10272130)
-        const bool currentRandom = size_t(category_) < categoryRandom_.size() && categoryRandom_[size_t(category_)] != 0;
+        const bool currentRandom =
+            size_t(category_) < categoryRandom_.size() && categoryRandom_[size_t(category_)] != 0;
         if (category(c) && !hasChildren(category_) && currentRandom) return;
         if ((c == 0 || c == 0x1B) && forcedCategory_ != -1) {
             category_ = forcedCategory_;
             return;
         }
+
         // c's random children (0x10271E30), one drawn with the generator
         std::vector<i32> children;
         for (size_t i = 0; i < categoryParents_.size(); i++)
             if (categoryParents_[i] == c && categoryRandom_[i] != 0) children.push_back(i32(i));
         if (!children.empty()) c = children[size_t(i32(g_zd_Random.step()) % i32(children.size()))];
     }
+
     category_ = c;  // 0x10272100
 }
 

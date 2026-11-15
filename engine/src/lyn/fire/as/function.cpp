@@ -16,6 +16,7 @@ Value Function::construct(Runtime& rt, Args args) {
     object->define("__constructor__", Value(this), kDontEnum);
     if (rt.swfVersion() < 7) object->define("constructor", Value(this), kDontEnum);
     const Value result = callConstructor(rt, Value(object), args, 1);
+
     return nativeConstructor() ? result : Value(object);
 }
 

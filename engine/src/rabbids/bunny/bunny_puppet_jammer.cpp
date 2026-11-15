@@ -20,6 +20,7 @@ void BunnyPuppet::jammerMapSet() {
             categoryHasChildren_[c] = 0;
         }
     }
+
     // Made once (0x100D1490) as a copy of map 0 (0x100D1200) with her actions (0x100D1650): the
     // lethal bite 585 JAMMER_CRUNCH_FINISH; in Rage the detections 593..597, the turns 588..592,
     // the waits 598 / 599 and the moves 586 / 587 JAMMER_STD_RAGE; the prepare punch 600 and the
@@ -31,6 +32,7 @@ void BunnyPuppet::jammerMapSet() {
         u32 generic;
         i32 action, category;
     };
+
     constexpr R kReplaced[] = {
         {0x20000C, 0x249, 0},     {0x5000000, 0x251, 0x1B}, {0x5000002, 0x251, 0x1B}, {0x5000003, 0x252, 0x1B},
         {0x5000004, 0x253, 0x1B}, {0x5000005, 0x254, 0x1B}, {0x5000006, 0x255, 0x1B}, {0x6000000, 0x24C, 0x1B},

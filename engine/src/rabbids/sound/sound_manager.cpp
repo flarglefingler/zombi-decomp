@@ -22,9 +22,12 @@ SoundManager::SoundManager(const reflx::View& values) {
 i32 SoundManager::weaponSwitchValue(core::Vec3 point) const {
     // 0x102A46C0 (its +0x30 read as a byte)
     switch (weaponSwitchVarId_ & 0xFF) {
-        case 1: return 1;
-        case 2: return 2;
-        case 3: return 3;
+        case 1:
+            return 1;
+        case 2:
+            return 2;
+        case 3:
+            return 3;
         case 6: {
             // The first field (skipping those whose object is gone) whose layer-1 area at the point
             // (snf::Interface vt+0x24) isn't −1; that UID's class (0x102A4B90). With no field: 0; with
@@ -35,9 +38,11 @@ i32 SoundManager::weaponSwitchValue(core::Vec3 point) const {
                 uid = g_snf_Interface->zd_AreaFind(f.field, 1, &point);
                 if (uid != -1) break;
             }
+
             return areaClass(uid);
         }
-        default: return 0;
+        default:
+            return 0;
     }
 }
 
@@ -47,6 +52,7 @@ i32 SoundManager::areaPairClass(i32 first, i32 second) {
     const u32 a = u32(first), b = u32(second);
     auto in = [](u32 uid, u32 from) { return uid - from < 10; };  // (unsigned: below the range wraps)
     i32 item = -1;
+
     if ((a < 10 || in(a, 10)) && (b < 10 || in(b, 10))) item = 10;
     if ((a < 10 || in(a, 20)) && (b < 10 || in(b, 20))) item = 11;
     if ((a < 10 || in(a, 30)) && (b < 10 || in(b, 30))) item = 12;
@@ -56,6 +62,7 @@ i32 SoundManager::areaPairClass(i32 first, i32 second) {
     if ((in(a, 10) || in(a, 40)) && (in(b, 40) || in(b, 10))) item = 16;
     if ((in(a, 20) || in(a, 40)) && (in(b, 40) || in(b, 20))) item = 17;
     if ((in(a, 20) || in(a, 30)) && (in(b, 30) || in(b, 20))) return 18;
+
     return item;
 }
 
@@ -66,16 +73,20 @@ i32 SoundManager::weaponBindAreas(i32& first, i32& second) const {
     i32 sides[4] = {-1, -1, -1, -1};
     i32 count = -1;
     bool found = false;
+
     for (const Field& f : fields_) {
         if (g_snf_Interface->zd_BindCurrentGet(f.field, 1) == -1) continue;
         found = true;
+
         // (vt+0x14 returns how many of the bind's area slots are filled: the weapons need exactly the two sides)
         count = g_snf_Interface->zd_BindAreasGet(f.field, 1, sides);
         break;
     }
+
     if (!found || count != 2) return -1;
     first = sides[0];
     second = sides[1];
+
     // (the debug display, m_DEBUG_DisplayInformation_Sound: "Sound Area1: ", "Area2: ", "ToPlay": not mirrored)
     return areaPairClass(first, second);
 }
@@ -94,6 +105,7 @@ void SoundManager::zd_Init() {
     // 0x102A5770 (the managers' block has no null check)
     if (AIManager* m = AIManager::instance()) m->soundSet(this);
     fields_.clear();
+
     // 0x102A4C00's impacts
     for (int i = 0; i < kImpactCount; i++) {
         zd_OBJ* o = impactObjects_[i] ? g_ai_EngineInterface->zd_ObjectGet(impactObjects_[i]) : nullptr;
@@ -118,19 +130,34 @@ void SoundManager::impactSoundPlay(i32 material, zd_OBJ* object, i32 weaponType)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (impactBlocked_ && frameCounter_ < countTrameLimitation_ - 1) return;
     impactTime_ = ai.TIME_GetDT() + impactTime_;
+
     if (limitationPlayInCountTrame_ == -1 || impactTime_ / ai.TIME_GetDT() <= f32(limitationPlayInCountTrame_) ||
         lastMaterial_ < material) {
         lastMaterial_ = material;
         Impact k = kBullet;
         switch (weaponType) {
-            case 4: k = kArrow; break;
-            case 6: case 8: case 0x15: case 0x16: k = kMelee; break;
-            case 9: k = kBoot; break;
-            case 10: k = kTurret; break;
-            default: break;
+            case 4:
+                k = kArrow;
+                break;
+            case 6:
+            case 8:
+            case 0x15:
+            case 0x16:
+                k = kMelee;
+                break;
+            case 9:
+                k = kBoot;
+                break;
+            case 10:
+                k = kTurret;
+                break;
+            default:
+                break;
         }
+
         impactSounds_[k].play(impactLists_[k], 0, object, 0, false, 0xFFFFFFFF, 4, material, 0);
     }
+
     if (f32(limitationPlayInCountTrame_) <= impactTime_ / ai.TIME_GetDT()) impactBlocked_ = true;
 }
 
@@ -159,17 +186,20 @@ void SoundManager::update(f32 dt) {
         fieldsTraced_ = fields_.size();
         std::fprintf(stderr, "sound fields %zu\n", fieldsTraced_);
     }
+
     // 0x102A51A0: the impacts' play limits
     if (dt <= impactTime_) {
         impactTime_ = 0;
         lastMaterial_ = -1;
     }
+
     if (frameCounter_ < countTrameLimitation_) {
         frameCounter_++;
     } else {
         frameCounter_ = 0;
         impactBlocked_ = false;
     }
+
     // (The sound zones' fade with global parameter 0: not mirrored, [I] above.)
     // 0x102A5370: the first field whose layer 1 has a current bind (snf::Interface vt+0x10) gives
     // its progression (vt+0x18) to +0x84 and to global parameter 16 (slib::ai +0x88, id 0xA6); with
@@ -181,6 +211,7 @@ void SoundManager::update(f32 dt) {
         g_slib_ai->zd_InstanceParamSet(0, 0xA6, g_snf_Interface->zd_ProgressionGet(f.field, 1));
         return;
     }
+
     progression_ = 0;
 }
 

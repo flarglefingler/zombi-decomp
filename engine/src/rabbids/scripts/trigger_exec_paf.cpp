@@ -63,6 +63,7 @@ bool excluded(const Send& s, zd_OBJ* candidate) {
         const Puppet* candidatePuppet = instanceOf<Puppet>(candidate);
         if (entryPuppet && candidatePuppet && typeid(*entryPuppet) == typeid(*candidatePuppet)) return true;
     }
+
     return false;
 }
 
@@ -77,6 +78,7 @@ void targets(const Send& s, const std::vector<zd_OBJ*>& list) {
             send(s, object);
             continue;
         }
+
         if (!dynamic_cast<const HumanPuppet*>(puppet)) continue;
         PlayerManager* manager = PlayerManager::instance();
         size_t hit = 0;
@@ -99,6 +101,7 @@ void motionSphere(const Send& s, zd_OBJ* senderObject, f32 radius, i32 maxTarget
     physics::zd_QueryParams* params = physics.zd_QueryParamsNew();
     physics::zd_Sphere* sphere = physics.zd_SphereNew();
     const core::Vec3 centre = senderObject->zd_PosGet();
+
     sphere->zd_Set(&centre, radius);
     params->zd_IgnoreObject(senderObject);
     sphere->zd_Commit();
@@ -110,6 +113,7 @@ void motionSphere(const Send& s, zd_OBJ* senderObject, f32 radius, i32 maxTarget
         if (excluded(s, object)) continue;
         send(s, object);
     }
+
     if (result) physics.zd_ResultRelease(result);
     physics.zd_QueryParamsRelease(params);
     physics.zd_SphereRelease(sphere);
@@ -172,6 +176,7 @@ i32 sendPaf(ai::Model*, const reflx::zd_MethodParams* p) {
         default:
             break;
     }
+
     return 0;
 }
 

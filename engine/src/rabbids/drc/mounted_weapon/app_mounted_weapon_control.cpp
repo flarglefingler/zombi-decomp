@@ -22,6 +22,7 @@ void AppMountedWeapon::puppetVisibility(bool visible) {
         const u32 mask = current->viewportMask();
         actor->viewportSet(visible ? mask | 1 : mask & ~1u, 0xF);
     }
+
     puppetHidden_ = !visible;
 }
 
@@ -40,8 +41,8 @@ void AppMountedWeapon::inputUpdate() {
     }
 
     const Inventory* inventory = player_->actor ? player_->actor->inventory() : nullptr;
-    if (controller_->held(20) && !reloading_ && weapon_->ammunition_ < weapon_->magazineSize_ &&
-        inventory && inventory->has(110)) {
+    if (controller_->held(20) && !reloading_ && weapon_->ammunition_ < weapon_->magazineSize_ && inventory &&
+        inventory->has(110)) {
         firing_ = idle_ = false;
         reload_ = true;
     }
@@ -61,9 +62,11 @@ void AppMountedWeapon::reloadUpdate() {
     const Inventory* inventory = player_->actor ? player_->actor->inventory() : nullptr;
     if (!reloading_ && weapon_->ammunition_ < weapon_->magazineSize_ && inventory && inventory->has(110)) {
         if (puppetHidden_) puppetVisibility(true);
+
         // 0x1015B170
         weapon_->reloadRequested_ = weapon_->reloading_ = weapon_->reloadCamera_ = true;
     }
+
     reloading_ = weapon_->reloading_;
     if (!reloading_) {
         hudDirty_ = true;

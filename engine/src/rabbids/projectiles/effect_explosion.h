@@ -24,31 +24,38 @@ public:
 
     // vt+0x10 (0x100423A0)
     void zd_Reset() override;
+
     // vt+0x7C (0x100414A0): +0x214 = m_Explosion_WaitBeforeExplode; positive, waiting (+0x218,
     // +0x21C 0) and event 6 queued (the wait, 7); else event 7 (8, at once)
     void start() override;
+
     // vt+0x80 (0x10043320): event 8 queued (the end)
     void finish();
+
     // Tools only (ZOMBI --headless --explosions)
     void zd_StateGet(zd_ExplosionState* out) const;
 
 private:
     // vt+0x4C (0x1003EDC0): the timers (0x100414F0), then the zone's tick
     void tick(f32 dt) override;
+
     // 0x100414F0: the persistent duration (+0x168) counted while started (+0x164); while the
     // paf timer runs (+0x170) each object's cool-down (+0x19C) counted and dropped past
     // m_ExploDuration_TimerEachPaf, and that timer's own (+0x174)
     void timersUpdate(f32 dt);
+
     // vt+0x54 (0x100413E0): not from an explosive zombie, the water test (0x10040A00); the base's
     // effects (0x1003BBE0); on water (and not weapon types 0x52 / 0x55), the base effect's copy
     // moved to the surface + 0.025 up
     void effectsMake() override;
+
     // 0x10040A00: two rays in query context 2, from 15 m above down 30 m (mask 0x40000) and from
     // 0.25 m above down 0.5 m (mask 1), the projectile left out: a water surface (sound id 0x12,
     // 0x13, 0x14) the first finds, not under what the second finds, puts the effect on the water
     // (+0x254, the surface +0x258) with a water splash for its base effect (0x4B9000AC on 0x14,
     // else 0x4BD038BC)
     void waterTest();
+
     // The states: the molotov's falling fire, the spreading zone, its end.
     void state7Enter() override;         // 0x1003FE70
     void state7Update(f32 dt) override;  // 0x1003F000
@@ -56,12 +63,14 @@ private:
     void state8Update(f32 dt) override;  // vt+0x70 (0x1003EE70)
     void state9Enter() override;       // vt+0x74 (0x1003F220)
     void state9Update(f32 dt) override;  // vt+0x78 (0x1003EDF0)
+
     // 0x10040E50: the base effect's copy and each persistent copy snapped to the ground: a ray from
     // 0.1 m above down 5 m each (query context 2, the default mask without 0x6000, one hit) whose
     // hit on a static body moves the copy there and turns its Z to the hit's normal (vt+0x38; the
     // base's to up on water)
     void groundSnap();
     void physicsImpulse();  // 0x100407A0, the world-0 sphere overlap (at most 16 shapes)
+
     // 0x10041610: the pafs to the objects the zone overlaps (ZDE_OverlapSnPBvBvGetAllObj, through
     // the filters 0x10001 / 0x13 and 0x90001 / 0xD, at most 16) not cooling down and in sight
     // (0x801, 4 hits from the zone + 0.5 up to their centre: a static or keyframed body whose game
@@ -83,22 +92,30 @@ private:
     i32 detection_ = 0;             // +0x154 m_Explosion_Detection
     i32 zoneType_ = 0;              // +0x158 m_Explosion_ZoneEffect_Type
     f32 speedDeployement_ = 0;      // +0x15C m_Explosion_SpeedDeployement
+
     // rabbids::EffectZone_Timer {m_EffectZone_Duration, m_EffectZone_Start, m_EffectZone_CurrentTimer}
     struct Timer {
         f32 duration = 0;
         bool start = false;
         f32 current = 0;
     };
+
     Timer persistant_;              // +0x160 m_ExploDuration_PersistantDuration
     Timer eachPaf_;                 // +0x16C m_ExploDuration_TimerEachPaf
+
     // rabbids::SfxZonePersistante (0x18 bytes)
     struct Persistant {
         core::Vec3 offset;          // m_Offset
         bool oriented = false;      // m_OrientionZObject
         u32 sfx = 0;                // m_Sfx
     };
+
     std::vector<Persistant> persistants_;  // +0x178 m_ListSfxZonePersistante
-    struct ShakeCam { f32 radius; i32 action; };
+    struct ShakeCam {
+        f32 radius;
+        i32 action;
+    };
+
     std::vector<ShakeCam> shakeCams_;  // +0x188 m_ShakeCams
 
     // State
@@ -106,6 +123,7 @@ private:
         zd_OBJ* object = nullptr;   // its reference
         f32 time = 0;
     };
+
     std::vector<Cooling> cooling_;  // +0x19C
     zd_SoundKitPlayer sounds_;      // (0x10039B30)
     zd_SoundInstanceList oneShots_; // +0x1EC (untracked)

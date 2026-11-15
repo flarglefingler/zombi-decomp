@@ -16,6 +16,7 @@ class ShapeMesh;
 
 // 0x8C6AF0: a sphere of `radius` at `centre` swept along the record's sphere descriptor
 bool sweepSphereShape(const QueryRecord& q, const Shape& s, V4 centre, f32 radius, ShapeHits* hits);
+
 // 0x8C6D50: a capsule (its axis' ends p0, p1 and its radius) swept along the record's capsule
 // descriptor
 bool sweepCapsuleShape(const QueryRecord& q, const Shape& s, V4 p0, V4 p1, f32 radius, ShapeHits* hits);

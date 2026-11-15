@@ -14,6 +14,7 @@ bool Crossable_Gen::linkEnableSet(bool on) {
     // enables the link by that value again.
     constexpr u64 kNoClient = 0xFFFFFFFFull;
     if (clientId_ == kNoClient || !g_navigation_Interface) return false;
+
     return g_navigation_Interface->zd_LinkEnable(clientId_, on);
 }
 
@@ -32,6 +33,7 @@ i32 navLinkEnable(ai::Model* instance, const reflx::zd_MethodParams* p) {
         if (!v) return 0;
         enable = v->boolField("isEnable").value_or(v->i32Field("isEnable").value_or(0) != 0);
     }
+
     return l && l->linkEnableSet(enable) ? 1 : 0;
 }
 
@@ -48,6 +50,7 @@ i32 changeLinkType(ai::Model* instance, const reflx::zd_MethodParams* p) {
         if (!v) return 0;
         type = v->i32Field("newType").value_or(0);
     }
+
     if (l) l->typeSet(type);  // 0x1014BA20
     return 1;
 }

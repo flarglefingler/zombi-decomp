@@ -14,6 +14,7 @@ bool segmentsCross(const Vec4& a, const Vec4& b, const Vec4& c, const Vec4& d, f
     const Vec4 s = d - c, r = b - a;
     const f32 denom = r.x * s.y - r.y * s.x;
     const f32 absDenom = std::fabs(denom);
+
     if (kEps > absDenom) return false;
     const Vec4 q = a - c;
     const f32 num1 = q.y * s.x - q.x * s.y;  // (C − A) × s
@@ -24,6 +25,7 @@ bool segmentsCross(const Vec4& a, const Vec4& b, const Vec4& c, const Vec4& d, f
     if (std::fabs(num2) > absDenom) return false;
     *t = num1 / denom;
     *u = num2 / denom;
+
     return true;
 }
 
@@ -36,6 +38,7 @@ bool rayTriangle(const Vec4& origin, const Vec4& dir, const Vec4& v0, const Vec4
     const f32 t = (dot(n, v0) - dot(n, origin)) / dn;
     *tOut = t;
     if (0.0f > t) return false;
+
     // the dominant axis of the normal; the two others project the triangle
     const f32 ax = std::fabs(n.x), ay = std::fabs(n.y), az = std::fabs(n.z);
     int i1, i2;
@@ -49,6 +52,7 @@ bool rayTriangle(const Vec4& origin, const Vec4& dir, const Vec4& v0, const Vec4
         i1 = 0;
         i2 = 1;
     }
+
     auto lane = [](const Vec4& v, int i) { return i == 0 ? v.x : i == 1 ? v.y : v.z; };
     const f32 u0 = (lane(dir, i1) * t + lane(origin, i1)) - lane(v0, i1);
     const f32 w0 = (lane(dir, i2) * t + lane(origin, i2)) - lane(v0, i2);
@@ -57,6 +61,7 @@ bool rayTriangle(const Vec4& origin, const Vec4& dir, const Vec4& v0, const Vec4
     const f32 u2 = lane(v2, i1) - lane(v0, i1);
     const f32 w2 = lane(v2, i2) - lane(v0, i2);
     f32 alpha, beta;
+
     if (kNegEps > u1 || u1 > kEps) {
         beta = (u1 * w0 - w1 * u0) / (w2 * u1 - u2 * w1);
         if (0.0f > beta || beta > 1.0f) return false;
@@ -66,6 +71,7 @@ bool rayTriangle(const Vec4& origin, const Vec4& dir, const Vec4& v0, const Vec4
         if (0.0f > beta || beta > 1.0f) return false;
         alpha = (w0 - beta * w2) / w1;
     }
+
     if (0.0f > alpha) return false;
     if (alpha + beta > 1.0f) return false;
     return true;
@@ -79,12 +85,14 @@ f32 closestOnSegment(const Vec4& p, const Vec4& a, const Vec4& b, Vec4* out) {
         *out = a;
         return dot(pa, pa);
     }
+
     const f32 l = dot(ba, ba);
     if (!(d < l)) {
         *out = b;
         const Vec4 e = pa - ba;
         return dot(e, e);
     }
+
     const Vec4 q = ba * (d / l);
     *out = a + q;
     const Vec4 e = pa - q;
@@ -100,16 +108,19 @@ f32 closestOnSegment(const Vec4& p, const Vec4& a, const Vec4& b, Vec4* out, f32
         *out = a;
         return dot(pa, pa);
     }
+
     const f32 l = dot(ba, ba);
     if (!(d < l)) {
         *out = b;
         const Vec4 e = pa - ba;
         return dot(e, e);
     }
+
     *t = d / l;
     const Vec4 q = ba * *t;
     *out = a + q;
     const Vec4 e = pa - q;
+
     return dot(e, e);
 }
 
@@ -118,10 +129,12 @@ bool segmentIntersectXY(const Vec4& a, const Vec4& b, const Vec4& c, const Vec4&
     const Vec4 r = b - a, s = d - c, q = c - a;
     const f32 denom = s.x * r.y - s.y * r.x;
     const f32 rr = r.x * r.x + r.y * r.y, ss = s.x * s.x + s.y * s.y;
+
     if (!((rr * kEps) * ss < denom * denom)) return false;
     const f32 inv = 1.0f / denom;
     const f32 t = (q.y * s.x - q.x * s.y) * inv;
     const f32 u = (q.y * r.x - q.x * r.y) * inv;
+
     if (1.0f < t || t < 0.0f || 1.0f < u || u < 0.0f) return false;
     *out = r * t + a;
     return true;
@@ -132,10 +145,12 @@ bool pointInTriangle(const Vec4& v0, const Vec4& v1, const Vec4& v2, const Vec4&
     const Vec4 ab = v1 - v0, ac = v2 - v0, ap = p - v0;
     const f32 d11 = dot(ac, ac), d01 = dot(ab, ac), d21 = dot(ap, ac), d00 = dot(ab, ab), d20 = dot(ap, ab);
     const f32 denom = d11 * d00 - d01 * d01;
+
     if (!(kEps < std::fabs(denom))) return false;
     const f32 inv = 1.0f / denom;
     const f32 b3 = (d21 * d00 - d20 * d01) * inv;
     const f32 b2 = (d20 * d11 - d21 * d01) * inv;
+
     if (!(eps > 0.0f - b3)) return false;
     if (!(eps > 0.0f - b2)) return false;
     return eps > (b2 + b3) - 1.0f;
@@ -151,6 +166,7 @@ f32 segmentDistanceSq(const Vec4& p, const Vec4& a, const Vec4& b) {
         const Vec4 e = pa - ba;
         return dot(e, e);
     }
+
     const Vec4 e = pa - ba * (d / l);
     return dot(e, e);
 }
@@ -161,34 +177,62 @@ f32 triangleDistanceSq(const Vec4& p, const Vec4& v0, const Vec4& v1, const Vec4
     const f32 a = dot(e0, e0), b = dot(e0, e1), c = dot(e1, e1);
     const f32 d = dot(e0, diff), e = dot(e1, diff), f = dot(diff, diff);
     const f32 det = std::fabs(a * c - b * b);
+
     if (std::fabs(a) <= kEps || std::fabs(c) <= kEps || det <= kEps) return -3.40282347e+38f;
     f32 s = b * e - c * d;
     f32 t = b * d - a * e;
     f32 sq;
+
     if (s + t <= det) {
         if (s < 0) {
             if (t < 0) {  // region 4
                 if (d < 0) {
                     t = 0;
-                    if (-d >= a) { s = 1; sq = a + 2 * d + f; }
-                    else { s = -d / a; sq = d * s + f; }
+                    if (-d >= a) {
+                        s = 1;
+                        sq = a + 2 * d + f;
+                    } else {
+                        s = -d / a;
+                        sq = d * s + f;
+                    }
                 } else {
                     s = 0;
-                    if (e >= 0) { t = 0; sq = f; }
-                    else if (-e >= c) { t = 1; sq = c + 2 * e + f; }
-                    else { t = -e / c; sq = e * t + f; }
+                    if (e >= 0) {
+                        t = 0;
+                        sq = f;
+                    } else if (-e >= c) {
+                        t = 1;
+                        sq = c + 2 * e + f;
+                    } else {
+                        t = -e / c;
+                        sq = e * t + f;
+                    }
                 }
             } else {  // region 3
                 s = 0;
-                if (e >= 0) { t = 0; sq = f; }
-                else if (-e >= c) { t = 1; sq = c + 2 * e + f; }
-                else { t = -e / c; sq = e * t + f; }
+                if (e >= 0) {
+                    t = 0;
+                    sq = f;
+                } else if (-e >= c) {
+                    t = 1;
+                    sq = c + 2 * e + f;
+                } else {
+                    t = -e / c;
+                    sq = e * t + f;
+                }
             }
         } else if (t < 0) {  // region 5
             t = 0;
-            if (d >= 0) { s = 0; sq = f; }
-            else if (-d >= a) { s = 1; sq = a + 2 * d + f; }
-            else { s = -d / a; sq = d * s + f; }
+            if (d >= 0) {
+                s = 0;
+                sq = f;
+            } else if (-d >= a) {
+                s = 1;
+                sq = a + 2 * d + f;
+            } else {
+                s = -d / a;
+                sq = d * s + f;
+            }
         } else {  // region 0
             const f32 inv = 1 / det;
             s *= inv;
@@ -200,36 +244,75 @@ f32 triangleDistanceSq(const Vec4& p, const Vec4& v0, const Vec4& v1, const Vec4
             const f32 tmp0 = b + d, tmp1 = c + e;
             if (tmp1 > tmp0) {
                 const f32 numer = tmp1 - tmp0, denom = a - 2 * b + c;
-                if (numer >= denom) { s = 1; t = 0; sq = a + 2 * d + f; }
-                else { s = numer / denom; t = 1 - s; sq = s * (a * s + b * t + 2 * d) + t * (b * s + c * t + 2 * e) + f; }
+                if (numer >= denom) {
+                    s = 1;
+                    t = 0;
+                    sq = a + 2 * d + f;
+                } else {
+                    s = numer / denom;
+                    t = 1 - s;
+                    sq = s * (a * s + b * t + 2 * d) + t * (b * s + c * t + 2 * e) + f;
+                }
             } else {
                 s = 0;
-                if (tmp1 <= 0) { t = 1; sq = c + 2 * e + f; }
-                else if (e >= 0) { t = 0; sq = f; }
-                else { t = -e / c; sq = e * t + f; }
+                if (tmp1 <= 0) {
+                    t = 1;
+                    sq = c + 2 * e + f;
+                } else if (e >= 0) {
+                    t = 0;
+                    sq = f;
+                } else {
+                    t = -e / c;
+                    sq = e * t + f;
+                }
             }
         } else if (t < 0) {  // region 6
             const f32 tmp0 = b + e, tmp1 = a + d;
             if (tmp1 > tmp0) {
                 const f32 numer = tmp1 - tmp0, denom = a - 2 * b + c;
-                if (numer >= denom) { t = 1; s = 0; sq = c + 2 * e + f; }
-                else { t = numer / denom; s = 1 - t; sq = s * (a * s + b * t + 2 * d) + t * (b * s + c * t + 2 * e) + f; }
+                if (numer >= denom) {
+                    t = 1;
+                    s = 0;
+                    sq = c + 2 * e + f;
+                } else {
+                    t = numer / denom;
+                    s = 1 - t;
+                    sq = s * (a * s + b * t + 2 * d) + t * (b * s + c * t + 2 * e) + f;
+                }
             } else {
                 t = 0;
-                if (tmp1 <= 0) { s = 1; sq = a + 2 * d + f; }
-                else if (d >= 0) { s = 0; sq = f; }
-                else { s = -d / a; sq = d * s + f; }
+                if (tmp1 <= 0) {
+                    s = 1;
+                    sq = a + 2 * d + f;
+                } else if (d >= 0) {
+                    s = 0;
+                    sq = f;
+                } else {
+                    s = -d / a;
+                    sq = d * s + f;
+                }
             }
         } else {  // region 1
             const f32 numer = c + e - b - d;
-            if (numer <= 0) { s = 0; t = 1; sq = c + 2 * e + f; }
-            else {
+            if (numer <= 0) {
+                s = 0;
+                t = 1;
+                sq = c + 2 * e + f;
+            } else {
                 const f32 denom = a - 2 * b + c;
-                if (numer >= denom) { s = 1; t = 0; sq = a + 2 * d + f; }
-                else { s = numer / denom; t = 1 - s; sq = s * (a * s + b * t + 2 * d) + t * (b * s + c * t + 2 * e) + f; }
+                if (numer >= denom) {
+                    s = 1;
+                    t = 0;
+                    sq = a + 2 * d + f;
+                } else {
+                    s = numer / denom;
+                    t = 1 - s;
+                    sq = s * (a * s + b * t + 2 * d) + t * (b * s + c * t + 2 * e) + f;
+                }
             }
         }
     }
+
     return std::fabs(sq);
 }
 

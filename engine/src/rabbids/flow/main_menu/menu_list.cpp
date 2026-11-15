@@ -32,8 +32,8 @@ constexpr bool kButtonsSwapped = false;
 std::string zd_MenuText(i32 rank) {
     const PlayerManager* pm = PlayerManager::instance();
     const u32 bank = pm ? pm->localizationMenuBank() : 0;
-    return StringStruct::textOf(bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr,
-                                5, rank, 0);
+    return StringStruct::textOf(bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr, 5,
+                                rank, 0);
 }
 
 const char* zd_MenuBackground() {
@@ -107,20 +107,25 @@ void zd_MenuList::show(i32 selection, i32 start, bool keymapping, bool highlight
     a[2] = transition_ ? "1" : "0";
     a[3] = zd_MenuBackground();
     a[4] = "0";  // 0x102DC9D0(0): the online (Uplay) menu skin, never unlocked on this host
+
     // The list's description, else the selected row's (the row's slot read as it is, [I] empty past
     // the count where the DLL reads its stack list's leftovers)
-    if (!description_.empty()) a[5] = description_;
-    else if (selection >= 0 && u32(selection) < count_) a[5] = descriptions_[size_t(selection)];
+    if (!description_.empty())
+        a[5] = description_;
+    else if (selection >= 0 && u32(selection) < count_)
+        a[5] = descriptions_[size_t(selection)];
     for (i32 j = 0; j < 8; ++j) {
         const i32 row = start + j;
         if (row >= 0 && u32(row) < count_) a[size_t(6 + j)] = labels_[size_t(row)];
     }
+
     for (size_t j = 0; j < 3; ++j) {
         i32 style = buttonStyles_[j];
         if (kButtonsSwapped) style = style == 5 ? 4 : style == 4 ? 5 : style;
         a[14 + 2 * j] = styleString(style);
         a[15 + 2 * j] = buttonRanks_[j] ? zd_MenuText(buttonRanks_[j]) : std::string();
     }
+
     std::array<const char*, 21> argv{};
     for (size_t j = 0; j < a.size(); ++j) argv[j] = a[j].c_str();
     if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->zd_EventCall(8, "displaySoloMultiEvent", 21, argv.data());
@@ -134,10 +139,12 @@ void zd_MenuList::show(i32 selection, i32 start, bool keymapping, bool highlight
             const i32 row = start + j;
             if (row >= 0 && u32(row) < count_) k[size_t(1 + j)] = keys_[size_t(row)];
         }
+
         std::array<const char*, 9> kv{};
         for (size_t j = 0; j < k.size(); ++j) kv[j] = k[j].c_str();
         if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->zd_EventCall(8, "displayKeymappingEvent", 9, kv.data());
     }
+
     const bool more = u32(start) < count_ - 8 && count_ > 8;
     zd_MenuEvent(8, "displayScrollEvent", {start != 0 ? "1" : "0", more ? "1" : "0"});
 }
@@ -150,8 +157,9 @@ void zd_MenuTransitionShow(i32 selection) {
     // and the menu's +0xE0: never on this host)
     const std::string row = std::to_string(selection == -1 ? 0 : selection + 1);
     const char* background = zd_MenuBackground();
-    std::array<const char*, 21> a{"1", row.c_str(), "1", background, "0", "", "", "", "", "", "", "", "", "",
-                                  "10", "", "10", "", "10", "", ""};
+    std::array<const char*, 21> a{"1", row.c_str(), "1", background, "0", "",   "", "",   "", "", "",
+                                  "",  "",          "",  "10",       "",  "10", "", "10", "", ""};
+
     if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->zd_EventCall(8, "displaySoloMultiEvent", 21, a.data());
     zd_MenuEvent(7, "displaySoloMultiDRCEvent", {"1", background});
     zd_MenuEvent(8, "hideMultiplayerElementsEvent", {});
@@ -188,8 +196,8 @@ void zd_MenuGammaShow(bool on) {
     zd_MenuEvent(8, "displaySoloMultiGammaPicEvent", {on ? "1" : "0", "1"});
 }
 
-void zd_MenuPopupShow(const std::string& title, const std::string& first, const std::string& second,
-                      i32 choice, bool flag) {
+void zd_MenuPopupShow(const std::string& title, const std::string& first, const std::string& second, i32 choice,
+                      bool flag) {
     const std::string c = std::to_string(choice);
     zd_MenuEvent(8, "SetMainMenuPopupEvent",
                  {"1", title.c_str(), first.c_str(), second.c_str(), c.c_str(), "0", flag ? "1" : "0", "0", ""});

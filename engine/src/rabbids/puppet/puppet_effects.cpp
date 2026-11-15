@@ -30,9 +30,12 @@ zd_OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matr
     if (!model) return nullptr;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* o = ai.OBJ_Duplicate(model);
+
     // An effect object's "can be destroyed" (0x1003E560: its SFX_ParticuleAutoDestroy; 0x1011FDF0
     // without the stop)
-    if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(o)) fx->canBeDestroyedSet(canBeDestroyed, false);
+    if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(o))
+        fx->canBeDestroyedSet(canBeDestroyed, false);
+
     // The place (local_88): the matrix, or the puppet's object's (vt+0x3C)
     core::Mat4 place;
     if (matrix) {
@@ -40,6 +43,7 @@ zd_OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matr
     } else {
         object->zd_MatrixGetM44(&place);
     }
+
     if (bone == 0) {
         o->zd_MatrixSetM44(&place);  // vt+0x40
     } else {
@@ -62,15 +66,19 @@ zd_OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matr
                 offset.m[r * 4 + 2] = rows[r].z;
                 offset.m[r * 4 + 3] = 0;
             }
+
             offset.m[12] = offset.m[13] = offset.m[14] = 0;
             offset.m[15] = 1;
         }
+
         o->zd_MatrixSetM44(&place);
         const i64 link = ai.TBL_LinkCreate(table_, i64(u64(bone)), o);
         ai.TBL_LinkOffsetSet(table_, link, &offset);
     }
+
     ai.OBJ_ControlApplySet(o, 1);
     ai.OBJ_ControlRenderSet(o, 1);
+
     // Every .mtn of it activated: physics::Interface vt+0x2C (the modifier's MOTION entity) and its
     // vt+0x40 (0x72CD10, the bodies each placed on their target, the pendulums' and the debris')
     const i64 bodies = ai.OBJ_MdfCountGetByType(o, kMotion);
@@ -78,7 +86,9 @@ zd_OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matr
         zd_MDF* motion = ai.OBJ_MDFGet(o, kMotion, i);
         if (physics::zd_Entity* entity = g_physics_Interface->zd_EntityGet(motion)) entity->zd_ResetBodiesToTargets();
     }
+
     zd_OBJRef* ref = ai.OBJ_ObjRefGet(o);
+
     // (tools: the spawn recorded for ZOMBI --headless --gore, rabbids/vfx/gore_log.h)
     zd_GoreEvent e;
     e.kind = zd_GoreEvent::kSpawn;
@@ -93,6 +103,7 @@ zd_OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matr
     e.axisY = {m.m[4], m.m[5], m.m[6]};
     e.axisZ = {m.m[8], m.m[9], m.m[10]};
     zd_GoreLogAdd(e);
+
     return ref;
 }
 
@@ -105,6 +116,7 @@ void Puppet::effectDestroy(zd_OBJRef*& ref) {
         else
             ai.OBJ_DestroyRequest(o);
     }
+
     ref = nullptr;
 }
 

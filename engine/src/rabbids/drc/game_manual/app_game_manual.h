@@ -38,28 +38,35 @@ public:
         i32 templateId = 0;           // +0x1C m_Template: the page's movie frame (0x10234380)
         bool acquired = false;        // +0x20 m_Pageacquired
     };
+
     enum List { kControl, kSurvivalRules, kPrepperPad, kBackpack, kSafehouse, kLists };
     using Saved = std::array<std::vector<std::pair<i32, u32>>, kLists>;
 
     // 0x10233AE0 with the reflected lists and speeds (0x10235EA0)
     explicit APPGameManual(const reflx::View& values);
     ~APPGameManual() override;
+
     // Exec_AddNewGameManualPage (0x10233AB0 -> 0x10234180 {_PageId})
     static void methodsRegister();
 
     // vt+0x10 (0x10235E00): the six touch zones' indices none (0x80, not freed), the base's reset,
     // not ready (+0x134)
     void zd_Reset() override;
+
     // vt+0x1C (0x102351A0, app_game_manual_update.cpp)
     void zd_Update(f32 dt) override;
+
     // vt+0x64 (0x10235030): the key guide
     void iconsUpdate() override;
+
     // vt+0x70 (0x102346D0, app_game_manual_screen.cpp): on, the book made; off, put away
     void activeSet(bool on) override;
+
     // vt+0x80 (0x102343F0): the base's (0x101CF0B0), the game player's actor with an inventory, the
     // HUD's GamePad part (+0x138) and the DRC manager (+0x94): the summary's and the five entries'
     // elements made (vt+0x14), the profile's game manual restored (0x101BE080), the page (+0x184) 0
     bool ready() override;
+
     // vt+0x8C (0x101E3410): the shown phase at once (vt+0x98)
     void openingPhase(f32 dt) override { shownStart(dt); }
 
@@ -83,21 +90,27 @@ private:
     // 0x10234100(name): a page of the book without content (addGuidebookPagesEvent(name, "" × 11)),
     // the page count (+0x180) + 1
     void pageAdd(const std::string& name);
+
     // 0x10233FF0(page): a section's page, addGuidebookPagesEvent(its template's frame, its title,
     // its first ten paragraphs, "" past them), the page count + 1
     void pageAdd(const Page& page);
+
     // 0x10235120(section, list): the entry's first page (+0x144 + 0xC × section) the book's next,
     // the list's acquired pages, a blank one ("guidpage_base") to make the count even; −1 without
     void sectionAdd(i32 section, const std::vector<Page>& list);
+
     // 0x10235570(page, speed): the page asked (+0x18C), gotoPageNotebookEvent(page, speed "%.2f");
     // to the summary (0, 1): the selection 0, the first entry's frame 2, the others' 1
     void gotoPage(i32 page, f32 speed);
+
     // 0x10234D90: setSummaryEntriesEvent with the four sections' titles (the application object's
     // text file 0 entries 0x1B, 0x42, 0x4B, 0x6B), "" for one without pages, then two ""
     void summarySend() const;
+
     // 0x10234F10: UpdateNotebookEvent with the touch's place (while held, its window-normalised
     // position +0x2C68) on 854 × 480 from the centre, "%.2f"
     void pointerSend() const;
+
     // app_game_manual_update.cpp
     // 0x10235940: the stick, the keys and the touch: the selection, a section opened, the pages
     // turned, back to the summary
@@ -116,6 +129,7 @@ private:
         u32 zone = 0x80;     // +4
         std::unique_ptr<zd_HudElement> element;  // +8 dps_notebook_entry_<n>
     };
+
     std::array<Entry, 5> entries_;            // +0x144
     i32 pageCount_ = 0;                       // +0x180
     i32 page_ = 0;                            // +0x184: FIRe's NotebookPage

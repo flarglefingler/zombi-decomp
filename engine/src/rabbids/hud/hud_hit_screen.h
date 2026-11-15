@@ -13,15 +13,20 @@ class zd_HudHitScreen {
 public:
     // 0x1012C5F0: alpha 100, hidden
     zd_HudHitScreen(const std::string& dpsId, i32 frame, u32 player);
+
     // 0x1012C640: its element removed while its player is active
     ~zd_HudHitScreen();
+
     // 0x1012C6D0: the alpha (FIRe refuses its default 100: outside 0-1), shown with flag 1, the
     // frame stopped
     void update();
+
     // 0x1012C740: its movie element made
     void elementCreate();
+
     // 0x1012C690: the alpha the next updates send
     void alphaSet(f32 a) { alpha_ = a; }
+
     // 0x1012C6B0: shown or not (bit 1)
     void visibleSet(bool v) { bits_ = (bits_ & ~1u) | (v ? 1u : 0u); }
 

@@ -61,6 +61,7 @@ u32 EnemyInWave::reset(const std::vector<u32>& points, zd_OBJ* hordePoint) {
         totalToAll_ += m.spawnCount;
         total += m.spawnCount;
     }
+
     if (delay_ <= 0.06f) delay_ = kMinDelay;
     return total;
 }
@@ -71,6 +72,7 @@ u32 EnemyInWave::resetFiltered(const std::vector<u32>& points, zd_OBJ* hordePoin
     const u32 total = reset(points, hordePoint);
     filterType_ = 1;
     if (delay_ <= 0.06f) delay_ = kMinDelay;
+
     return total;
 }
 
@@ -80,6 +82,7 @@ u32 EnemyInWave::resetScripted(const std::vector<u32>& points, zd_OBJ* hordePoin
     searchMax_ = radiusMax;
     filterType_ = 2;
     searchMin_ = radiusMin;
+
     // The points the engine's object list 0 (LST_ObjectNbGet(0, 0), LST_ObjectGet(0, 0, i, 0)), each
     // as a reference
     points_.clear();
@@ -88,6 +91,7 @@ u32 EnemyInWave::resetScripted(const std::vector<u32>& points, zd_OBJ* hordePoin
     for (i64 i = 0, n = ai.LST_ObjectNbGet(0, 0); i < n; i++)
         if (zd_OBJ* o = ai.LST_ObjectGet(0, 0, i, 0)) scriptedPoints_.push_back(ai.OBJ_ObjRefGet(o));
     if (delay_ <= 0.06f) delay_ = kMinDelay;
+
     return total;
 }
 
@@ -108,10 +112,13 @@ void EnemyInWave::update(f32 dt) {
                 delayTimer_ = delay_;
             }
         }
+
         delayTimer_ = delayTimer_ - dt;
     }
+
     waitTimer_ = dt + waitTimer_;
     if (spawned_ == 0 || spawned_ < countAtStart_) return;
+
     // The first micro wave not done ((0x101EE850, 0x101EDAF0: a copy of the spawned list, unused)
     MicroWave* m = nullptr;
     for (MicroWave& c : micro_)
@@ -125,6 +132,7 @@ void EnemyInWave::update(f32 dt) {
             m->done = true;
             countAtStart_ += m->spawnCount;
         }
+
         m->timer = m->timer + dt;
     }
 }
@@ -138,6 +146,7 @@ void EnemyInWave::prune() {
             i++;
             continue;
         }
+
         list_.erase(list_.begin() + i);  // (0x100930D0 / 0x1009B6D0)
         if (persistent_) {
             zd_OBJ* model = model_ ? ai.OBJ_IsLoaded(model_) : nullptr;
@@ -169,6 +178,7 @@ void EnemyInWave::kill() {
             ai.OBJ_DestroyRequest(o);
         }
     }
+
     list_.clear();
 }
 
@@ -178,8 +188,10 @@ size_t EnemyInWave::pointCount() const { return filterType_ == 2 ? scriptedPoint
 
 zd_OBJ* EnemyInWave::point(size_t i) const {
     if (filterType_ == 2)
-        return i < scriptedPoints_.size() && scriptedPoints_[i] ? g_AIFunctionTable->SCR_ObjRefResolve(scriptedPoints_[i])
-                                                               : nullptr;
+        return i < scriptedPoints_.size() && scriptedPoints_[i]
+                   ? g_AIFunctionTable->SCR_ObjRefResolve(scriptedPoints_[i])
+                   : nullptr;
+
     return i < points_.size() && points_[i] ? g_AIFunctionTable->OBJ_IsLoaded(points_[i]) : nullptr;
 }
 

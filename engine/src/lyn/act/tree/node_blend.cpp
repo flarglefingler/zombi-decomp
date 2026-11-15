@@ -26,6 +26,7 @@ f32 NodeBlend::totalPlayTime() {
                 cachedTotal = t0 < 0.0f ? t0 * r + (1.0f - r) * t1 : t0;
         }
     }
+
     flags &= ~kTotalDirty;
     return cachedTotal;
 }
@@ -44,6 +45,7 @@ void NodeBlend::magicBoxCombine() {
     const core::Mat4& a = children[0]->mb;
     const core::Mat4& b = children[1]->mb;
     const f32 u = 1.0f - r;
+
     mb = mth::matrixInterp(a, b, u);
     for (int k = 0; k < 4; k++) mb.m[12 + k] = u * (b.m[12 + k] - a.m[12 + k]) + a.m[12 + k];
 }
@@ -58,6 +60,7 @@ f32 NodeBlend::goForward(f32 dt, u32 goFlags) {
     if (dt != 0.0f) flagsSet(kAllDirty);
     weightsVisit();
     if ((blendFlags & kInStep) && !(blendFlags & (kOldFrozen | kNewFrozen))) return goForwardInStep(dt, goFlags);
+
     return goForwardApart(dt, goFlags);
 }
 
@@ -70,6 +73,7 @@ f32 NodeBlend::goForwardApart(f32 dt, u32 goFlags) {
         left = children[0]->goForward(dt, goFlags);
         ratio = children[0]->ratio;
     }
+
     if (!(blendFlags & kOldFrozen)) {
         const f32 l = children[1]->goForward(dt, goFlags);
         if (newFrozen) {
@@ -77,6 +81,7 @@ f32 NodeBlend::goForwardApart(f32 dt, u32 goFlags) {
             left = l;
         }
     }
+
     magicBoxCombine();
     return left;
 }
@@ -88,6 +93,7 @@ f32 NodeBlend::goForwardInStep(f32 dt, u32 goFlags) {
     const f32 t1 = children[1]->totalPlayTime();
     const f32 d1 = t1 < 0.0f ? -1.0f : dt / t1;
     f32 d;
+
     if (d0 == -1.0f)
         d = d1 < 0.0f ? -1.0f : d1;
     else
@@ -98,6 +104,7 @@ f32 NodeBlend::goForwardInStep(f32 dt, u32 goFlags) {
         ratio = children[0]->ratio;
         children[1]->goForwardRatio(d, goFlags);
     }
+
     magicBoxCombine();
     return totalPlayTime() * left;
 }
@@ -112,6 +119,7 @@ f32 NodeBlend::goForwardRatio(f32 dRatio, u32 goFlags) {
     ratio = children[0]->ratio;
     children[1]->goForwardRatio(dRatio, goFlags);
     magicBoxCombine();
+
     return 0.0f;
 }
 
@@ -135,6 +143,7 @@ u16 NodeBlend::generateEdgeTree() {
     if (rr == 0) return 0;
     tree->branches[b].left = l;
     tree->branches[b].right = rr;
+
     return u16(b | edge::kBranch);
 }
 

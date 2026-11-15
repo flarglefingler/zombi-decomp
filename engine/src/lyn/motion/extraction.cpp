@@ -46,6 +46,7 @@ bool worldRayHits(physics::Interface& q, core::Vec3 origin, core::Vec3 delta, u3
     q.zd_ResultRelease(r);
     q.zd_QueryParamsRelease(params);
     q.zd_RayRelease(ray);
+
     return hit;
 }
 
@@ -62,6 +63,7 @@ bool bodyRayHit(PhysicsBody& b, core::Vec3 origin, core::Vec3 delta, core::Vec3&
         const mot::Transform f = e.transformIn(frame);
         core::Vec3 q0 = f.t, q1 = f.t;
         f32 reach = 0;
+
         if (e.shape->type() == mot::Shape::Sphere) {
             reach = static_cast<const mot::ShapeSphere&>(*e.shape).radius;
         } else if (e.shape->type() == mot::Shape::Capsule) {
@@ -72,11 +74,13 @@ bool bodyRayHit(PhysicsBody& b, core::Vec3 origin, core::Vec3 delta, core::Vec3&
         } else {
             continue;
         }
+
         physics::zd_CapsuleContact k;
         if (!physics::zd_RaySegment(origin, delta, q0, q1, reach, k)) continue;
         hit = k.onCapsule;
         any = true;
     }
+
     return any;
 }
 
@@ -112,12 +116,14 @@ void PhysicsEntity::extractFrom(u32 index, bool clear, core::Vec3 ref, f32 facto
     const Body* data = b.motionBody ? &b.motionBody->data() : nullptr;
     const u32 n = data ? u32(data->children.size()) : 0;  // vt+0x158 (0x7256F0)
     physics::Interface* q = Physics::instance() ? Physics::instance()->queries : nullptr;
+
     for (u32 i = 0; i < n; i++) {
         const u32 childIndex = data->children[i];  // vt+0x15C (0x725690)
         if (childIndex >= bodies_.size()) continue;
         PhysicsBody& ch = *bodies_[childIndex];
         const core::Vec3 cc = centreOf(ch.library().proxy.aabb);
         bool ok = clear;
+
         if (clear && !ch.isStatic() && !ch.keyframed() && q) {
             const core::Vec3 off{cc.x - c.x, cc.y - c.y, cc.z - c.z};
             const f32 dist = norm3(off);
@@ -126,15 +132,19 @@ void PhysicsEntity::extractFrom(u32 index, bool clear, core::Vec3 ref, f32 facto
                 if (0.0f < factor) {
                     // The child's half diagonal (0x72DEE0) along the offset, from its centre
                     const mot::Aabb& box = ch.library().proxy.aabb;
-                    const f32 half = norm3({box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z}) * 0.5f;
+                    const f32 half =
+                        norm3({box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z}) * 0.5f;
                     const f32 k = half / dist;
                     const core::Vec3 dir{off.x * k, off.y * k, off.z * k};
                     core::Vec3 hit;
+
                     if (bodyRayHit(ch, cc, dir, hit))
                         push = {(hit.x - cc.x) * factor, (hit.y - cc.y) * factor, (hit.z - cc.z) * factor};
                 }
+
                 const core::Vec3 end{cc.x + push.x, cc.y + push.y, cc.z + push.z};
                 const core::Vec3 d{end.x - c.x, end.y - c.y, end.z - c.z};
+
                 // The world from this body's centre to the child's (mask 2: the LD surfaces); both
                 // ways agreeing, or one way clear
                 const bool there = worldRayHits(*q, c, d, 2);
@@ -146,11 +156,13 @@ void PhysicsEntity::extractFrom(u32 index, bool clear, core::Vec3 ref, f32 facto
                 }
             }
         }
+
         if (!ok) {
             // Moved by the offset from its centre to the reference (vt+0x84, vt+0x80)
             const core::Vec3 p = ch.position();
             ch.setPosition({p.x + (ref.x - cc.x), p.y + (ref.y - cc.y), p.z + (ref.z - cc.z)});
         }
+
         extractFrom(childIndex, ok, ref, factor, twoWay);
     }
 }

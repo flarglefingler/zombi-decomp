@@ -25,6 +25,7 @@ struct ContactAnalysis {
     f32 persistence = 0.5f;          // +0x54
     ContactReport held;              // +0x58: the contact kept while the persistence lasts
     f32 persistenceTimer = 0;        // +0xD4
+
     // +0xD8: 1 / 2 no contact (was none / was one), 4 / 8 a contact (new / kept), 0x10 / 0x20 not
     // moving (was not / was), 0x40 / 0x80 moving (new / kept), 0x100 an impact
     u32 state = 0x22;
@@ -35,6 +36,7 @@ struct ContactAnalysis {
 
     // 0x72F470 (post-frame, list +0x2C)
     void analyze(PhysicsEntity& entity, f32 dt);
+
     // 0x72FCF0 (post-frame, list +0x3C)
     void playSounds(PhysicsEntity& entity);
 };

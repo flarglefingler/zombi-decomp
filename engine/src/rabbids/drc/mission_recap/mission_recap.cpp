@@ -32,6 +32,7 @@ void MissionRecap::zd_Reset() {
     flags_ &= ~2u;
     field18C_ = 0;
     field130_ = 0;
+
     // (the counts 0: the items' elements and the zones are left as they are)
     for (auto& item : items_) (void)item.release();
     items_.clear();
@@ -60,6 +61,7 @@ bool MissionRecap::ready() {
     lines_ = 0;
     scrollDrag_ = false;
     scrollbar_->elementCreate();    // vt+0x14
+
     description_->elementCreate();
     description_->placeRead();      // 0x101258C0
     description_->placeKnow();      // 0x101253C0
@@ -72,8 +74,10 @@ bool MissionRecap::ready() {
     if (hud->drcPart()) {
         // 0x1012B220(1)
         const char* argv[3] = {"1", "PRIMARY MISSIONS", ""};
-        if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(kPlayer, "switchMissionTypeEvent", 3, argv);
+        if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface)
+            fire->zd_EventCall(kPlayer, "switchMissionTypeEvent", 3, argv);
     }
+
     return true;
 }
 
@@ -87,9 +91,12 @@ void MissionRecap::activeSet(bool on) {
             if (c) c->zoneRemove(scrollbarZone_);  // 0x10196BE0
             scrollbarZone_ = 0x80;
         }
+
         return;
     }
+
     remake_ = false;
+
     // (the DRC manager's +0x6D8 cleared: the tutorials' state's, [I] not mirrored, docs/deviations.md T160)
     if (manager_) manager_->elementsShow(this);  // 0x102AF880
     description_->visibleSet(true);  // (inline)
@@ -100,10 +107,12 @@ void MissionRecap::activeSet(bool on) {
     const f32 y0 = (((scrollbar_->y() + 46.0f) - 45.5f) + 120.0f) / 720.0f;  // 0x101CF2E0(…, 2)
     const f32 x1 = (scrollbar_->x() + 2.0f + 18.0f + 213.0f) / 1280.0f;
     const f32 y1 = (scrollbar_->y() + 46.0f + 45.5f + 120.0f) / 720.0f;
+
     if (c) {
         if (scrollbarZone_ != 0x80) c->zoneRemove(scrollbarZone_);
         scrollbarZone_ = c->zoneAdd(x0, y0, x1, y1);  // 0x10196AF0
     }
+
     scrollFrame_ = 1;
     scrollDrag_ = false;
     descriptionY_ = 164.0f;

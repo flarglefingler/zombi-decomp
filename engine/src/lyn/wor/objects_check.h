@@ -19,6 +19,7 @@ class Objects;
 class ObjectsCheck {
 public:
     static bool enabled();
+
     // `got`: the modifiers a sweep visited and kept, in order; `expected`: what the original sweep visits
     static void compare(const char* sweep, const std::vector<const obj::Modifier*>& got,
                         const std::vector<const obj::Modifier*>& expected);
@@ -28,6 +29,7 @@ public:
     static std::vector<const obj::Modifier*> registeredEffects(const Objects& world);
     static std::vector<const obj::Modifier*> registeredLights(const Objects& world);
     static std::vector<const obj::Modifier*> renderUpdates(const Objects& world);
+
     // The level objects with a skeleton: the skeleton, then the scene-drawn visuals
     static std::vector<const obj::Modifier*> levelSkeletons(const Objects& world);
     static std::vector<eve::EventVideoFrame> videoFrames(const Objects& world);

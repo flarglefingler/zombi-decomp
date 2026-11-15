@@ -21,6 +21,7 @@ struct SceneMix {
     struct ReverbPreset {
         bool defined = false;
         u32 type = 1;
+
         // Type 1, EA55 version 3 (0x5F8C30): the 13 native parameter words read by the PC
         // executable. Word 0 is the wet level in millibels; 1 is reflections delay in ms;
         // words 2..4 pack 12 byte parameters; 5..12 are room filter, gains, decay, density
@@ -40,14 +41,17 @@ struct SceneMix {
         f32 density() const;
         f32 roomSize() const;
     };
+
     std::array<ReverbPreset, 4> reverb;  // aux slots, tag 3 / type 1
     std::array<u32, 4> auxTypes{};       // tag 3: the effect class of each slot, its type + 1 (0: none) [tools]
+
     // A group-level insert (factory 0x5F24D0; each class's Load at its vtable + 4).
     struct GroupInsert {
         u32 type = 0;          // 0: 6 floats (defaults 1, 1, -1, -1, 1, 1), 1: one u32 (5000 by
         u32 version = 0;       // default; 1000 in the heartbeat snapshot), 2: 4 x u32, 3: a
         std::vector<u32> data; // nested object. None is applied.
     };
+
     struct Group {
         struct AuxSend {
             bool present = false;
@@ -55,6 +59,7 @@ struct SceneMix {
             Millibel level = kSilence;
             u32 curveKey = 0;
         };
+
         bool defined = false;
         u32 id = 0;             // mapo_GroupDef[u]->mu_GroupId
         u32 output = 0;         // mu_OutputId: the parent group; >= 0x80000000 = the device
@@ -65,8 +70,10 @@ struct SceneMix {
         std::array<AuxSend, 4> auxSends;  // 0x5F6EA0, one send per aux slot
         std::string name;       // tag 10's name table, when the walk gets there
     };
+
     u16 version = 0;
     std::vector<Group> groups;  // by group index
+
     // Snapshot fields (the resource's offsets; constructor 0x5D6640 gives the defaults).
     u32 fadeInCurve = 0;        // tag 4 (+0x18), over mf_InTime (+0x2C)
     u32 fadeOutCurve = 0;       // tag 5 (+0x1C), over mf_OutTime (+0x30)
@@ -80,19 +87,24 @@ struct SceneMix {
     u32 excludedFiles = 0;      // tag 14 mu_ExcludedFileCount (+0x50)
     std::vector<u32> excludedKeys;  // its keys (+0x54): the sets this snapshot's group levels do not touch
     u32 mixFiles = 0;           // tag 17 mu_MixFileCount (+0x58)
+
     // The per-file levels (0x5E04B0): the keys (+0x5C) and the levels (+0x60)
     struct MixFile {
         u32 key = 0;
         Millibel level = 0;
     };
+
     std::vector<MixFile> mixFileLevels;
     u32 overriding = 0;         // tag 18 mb_MixIsOverriding (+0x64): the per-file levels replace instead of add
+
     // Tag 19 (+0x68; object 0x5EABC0, loader 0x5F7250): a curve of one of the game's values (time, an instance
     // parameter or a global parameter) whose y, in dB, is added to the snapshot's volume while it lives.
     // The exe gives the object no name; zd_ParamVolume is ours.
     struct zd_ParamVolume {
         bool present = false;
-        u32 mode = 2;      // +0x00 beyond the curve's x range: 0 wraps, 1 holds the end, 3 moves to `target`, else clamps
+
+        // +0x00 beyond the curve's x range: 0 wraps, 1 holds the end, 3 moves to `target`, else clamps
+        u32 mode = 2;
         u32 mute = 0;      // +0x04 not 0: the curve is followed but the volume is not changed
         u32 source = 1;    // +0x08 0 time, 1..16 instance parameter, 0x11..0x30 global parameter
         f32 smooth = 1;    // +0x0C how far the smoothed x moves toward the source each update
@@ -100,9 +112,10 @@ struct SceneMix {
         f32 rate = 0;      // +0x14 mode 3: the time that move takes
         u32 curveKey = 0;  // +0x18
     };
+
     zd_ParamVolume paramVolume;
-    u32 autoDucking = 0;        // tag 20 m_autoExclusiveDucking.on (+0x6C): 0x5D68F0 caps the weights (mix_ducking.h)
-    bool complete = false;      // the walk reached the end tag (else a class-sized payload stopped it)
+    u32 autoDucking = 0;  // tag 20 m_autoExclusiveDucking.on (+0x6C): 0x5D68F0 caps the weights (mix_ducking.h)
+    bool complete = false;  // the walk reached the end tag (else a class-sized payload stopped it)
 
     // The sum of the levels from `group` up to the master (a bus's effective level).
     Millibel chainLevel(u32 group) const;

@@ -19,10 +19,11 @@ namespace fire {
 // 0xB0E700 (the SWF's blend byte to FIRe's) then 0xC3C4E0 (FIRe's to the device's index)
 BlendMode blendModeOf(u8 swf) {
     static constexpr BlendMode kModes[15] = {
-        BlendMode::Normal,     BlendMode::Normal,    BlendMode::Layer,   BlendMode::Multiply, BlendMode::Screen,
-        BlendMode::Lighten,    BlendMode::Darken,    BlendMode::Difference, BlendMode::Add,    BlendMode::Subtract,
-        BlendMode::Invert,     BlendMode::Alpha,     BlendMode::Erase,   BlendMode::Overlay,  BlendMode::Hardlight,
+        BlendMode::Normal,  BlendMode::Normal, BlendMode::Layer,      BlendMode::Multiply, BlendMode::Screen,
+        BlendMode::Lighten, BlendMode::Darken, BlendMode::Difference, BlendMode::Add,      BlendMode::Subtract,
+        BlendMode::Invert,  BlendMode::Alpha,  BlendMode::Erase,      BlendMode::Overlay,  BlendMode::Hardlight,
     };
+
     return swf < 15 ? kModes[swf] : BlendMode::Normal;
 }
 
@@ -40,12 +41,14 @@ struct VertexXYUV {
 struct Context {
     Player& player;
     RenderDevice& device;
+
     // The masks in force, outermost first, with their matrices: submitted as a chain each time it
     // changes (0xAD8050)
     struct Mask {
         const DisplayObject* object;
         Matrix parent;  // its parent's matrix to the display
     };
+
     std::vector<Mask> masks;
     bool submittingMask = false;
     Matrix stage;  // the stage's matrix to the display (0xADF8F0), under every object
@@ -53,7 +56,8 @@ struct Context {
 
 void warnOnce(const char* what, u32 value) {
     static std::unordered_set<u64> seen;
-    if (seen.insert(u64(reinterpret_cast<uintptr_t>(what)) << 32 | value).second) LOG_WARN("fire: %s %#x not drawn", what, value);
+    if (seen.insert(u64(reinterpret_cast<uintptr_t>(what)) << 32 | value).second)
+        LOG_WARN("fire: %s %#x not drawn", what, value);
 }
 
 // The draw's colour constants from the colour and the colour transform (FIRe's state flush
@@ -71,6 +75,7 @@ void colorConstants(const ColorTransform& cx, const Rgba& c, bool premultiply, D
             s.color[i] = bytes[i] / 255.0f;
             s.mult[i] = f32(cx.mult[i]) / 256.0f;
         }
+
         s.add[i] = f32(cx.add[i]) / 255.0f;
     }
 }
@@ -85,12 +90,14 @@ Affine floatInverse(const Matrix& m) {
     const f32 tx = f32(m.tx), ty = f32(m.ty);
     const f32 det = a * d - b * c;
     Affine r;
+
     if (det == 0) {
         r.a = r.d = 0;
         r.tx = -tx;
         r.ty = -ty;
         return r;
     }
+
     const f32 inv = 1.0f / det;
     r.a = d * inv;
     r.b = -b * inv;
@@ -98,6 +105,7 @@ Affine floatInverse(const Matrix& m) {
     r.d = a * inv;
     r.tx = -(r.a * tx + r.c * ty);
     r.ty = -(r.b * tx + r.d * ty);
+
     return r;
 }
 
@@ -115,6 +123,7 @@ void drawGradientFill(Context& ctx, const FillStyle& f, const ColorTransform& cx
         colorConstants(cx, count ? stops[0].color : Rgba{0, 0, 0, 255}, true, s);
         return;
     }
+
     GradientKey key;
     key.count = u8(count);
     key.mode = f.type == FillStyle::kLinearGradient ? 0 : f.type == FillStyle::kRadialGradient ? 1 : 2;
@@ -125,6 +134,7 @@ void drawGradientFill(Context& ctx, const FillStyle& f, const ColorTransform& cx
         key.rgba[i][2] = stops[i].color.b;
         key.rgba[i][3] = stops[i].color.a;
     }
+
     colorConstants(cx, Rgba{255, 255, 255, 255}, true, s);
     s.ramp = &ctx.player.ramp(key);
     s.repeat = true;
@@ -159,6 +169,7 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
                 warnOnce("a line style's fill", l.fill.type);
                 continue;
             }
+
             colorConstants(cx, l.color, true, s);
         } else {
             const FillStyle& f = shape.fills[b.style];
@@ -170,20 +181,24 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
                     warnOnce("bitmap fill with character", f.bitmapId);
                     continue;
                 }
+
                 // a loaded texture's colour is white (0xC39CF0)
                 colorConstants(cx, Rgba{255, 255, 255, 255}, true, s);
                 s.texture = bm->textureKey;
+
                 // the UVs (0xB3BE40): scale(1 / w, 1 / h) x the fill matrix's inverse, w and h
                 // the bitmap's [I: the tag's size; the texture's isn't read on the player's side]
                 const Affine inverse = floatInverse(f.matrix);
                 const f32 scaleX = bm->width ? 1.0f / bm->width : 0.0f;
                 const f32 scaleY = bm->height ? 1.0f / bm->height : 0.0f;
+
                 uv.a = scaleX * inverse.a;
                 uv.b = scaleY * inverse.b;
                 uv.c = scaleX * inverse.c;
                 uv.d = scaleY * inverse.d;
                 uv.tx = scaleX * inverse.tx;
                 uv.ty = scaleY * inverse.ty;
+
                 // fill + 0x70: bit 0 clipped (clamp), bit 1 not smoothed [I: the type - 0x40]; the
                 // device smooths every bitmap anyway (0x4BF700, the players' flag 4)
                 s.repeat = !((f.type - FillStyle::kRepeatingBitmap) & 1);
@@ -195,7 +210,9 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
                 continue;
             }
         }
+
         s.uvMatrix = uv;
+
         // a stroke's vertices are in quarter pixels with the matrix applied: drawn with its translation
         // alone (0xB3DD30)
         const f32 unit = b.line ? 1.0f : mesh->toTwips;
@@ -205,6 +222,7 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
             s.matrix.tx = f32(m.tx) / f32(1 << kSubPixelShift);
             s.matrix.ty = f32(m.ty) / f32(1 << kSubPixelShift);
         }
+
         verts.resize(b.xy.size() / 2);
         for (size_t i = 0; i < verts.size(); i++) {
             const f32 x = b.xy[i * 2] * unit, y = b.xy[i * 2 + 1] * unit;
@@ -212,6 +230,7 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
             uv.apply(x, y, u, v);
             verts[i] = {x, y, u, v};
         }
+
         ctx.device.drawTriangles(s, VertexFormat::XYUV, verts.data(), u32(verts.size()));
     }
 }
@@ -228,23 +247,28 @@ void drawText(Context& ctx, const TextField& field, const Matrix& m, const Color
         size_t j = i;
         for (; j < layout.quads.size(); j++) {
             const GlyphQuad& q = layout.quads[j];
-            if (q.font != first.font || q.page != first.page || q.color.r != first.color.r || q.color.g != first.color.g ||
-                q.color.b != first.color.b)
+            if (q.font != first.font || q.page != first.page || q.color.r != first.color.r ||
+                q.color.g != first.color.g || q.color.b != first.color.b)
                 break;
+
             // 0xC3DD70: (x0 y0 u0 v0) (x1 y0 u1 v0) (x0 y1 u0 v1), (x1 y0 u1 v0) (x1 y1 u1 v1)
             // (x0 y1 u0 v1); a turned glyph's top-right is (u0, v1) and bottom-left (u1, v0)
             const VertexXYUV tl{q.x0, q.y0, q.u0, q.v0}, br{q.x1, q.y1, q.u1, q.v1};
             const VertexXYUV tr = q.rotated ? VertexXYUV{q.x1, q.y0, q.u0, q.v1} : VertexXYUV{q.x1, q.y0, q.u1, q.v0};
             const VertexXYUV bl = q.rotated ? VertexXYUV{q.x0, q.y1, q.u1, q.v0} : VertexXYUV{q.x0, q.y1, q.u0, q.v1};
+
             for (const VertexXYUV& v : {tl, tr, bl, tr, br, bl}) verts.push_back(v);
         }
+
         if (first.page >= first.font->pages().size()) {
             i = j;
             continue;
         }
+
         DrawState s;
         s.matrix = deviceMatrix(m);
         s.blend = blend;
+
         // [I] state +0x2F is the font's +0x4E (0xAD28D0), whose value isn't known: taken as 0, so
         // the colour is premultiplied like a shape's
         colorConstants(cx, first.color, true, s);
@@ -256,7 +280,8 @@ void drawText(Context& ctx, const TextField& field, const Matrix& m, const Color
     }
 }
 
-void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, const ColorTransform& parentCx, BlendMode blend);
+void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, const ColorTransform& parentCx,
+                BlendMode blend);
 
 // The chain of masks in force, submitted again (0xAD8050): the first through BeginSubmitMask, the
 // others through NextNestedMask, then EndSubmitMask; none left, DisableMask
@@ -265,6 +290,7 @@ void submitMasks(Context& ctx) {
         ctx.device.disableMask();
         return;
     }
+
     ctx.submittingMask = true;
     for (size_t i = 0; i < ctx.masks.size(); i++) {
         if (i == 0)
@@ -274,6 +300,7 @@ void submitMasks(Context& ctx) {
         const Context::Mask& mk = ctx.masks[i];
         drawObject(ctx, *mk.object, mk.parent, ColorTransform{}, BlendMode::Normal);
     }
+
     ctx.submittingMask = false;
     ctx.device.endSubmitMask();
 }
@@ -316,6 +343,7 @@ void drawChildren(Context& ctx, const MovieClip& clip, const Matrix& m, const Co
         ctx.masks.pop_back();
         submitMasks(ctx);
     };
+
     for (const auto& [depth, child] : clip.children()) {
         while (!clipDepths.empty() && depth > clipDepths.back()) popMask();
         if (depth > emptyUntil) emptyUntil = 0;
@@ -326,14 +354,17 @@ void drawChildren(Context& ctx, const MovieClip& clip, const Matrix& m, const Co
             maskCoverage().count[size_t(content)]++;
             if (content == MaskContent::NoRecord) continue;  // docs/deviations.md T169: resolved, the exe does the same
             if (content == MaskContent::Empty) {
-                emptyUntil = std::max(emptyUntil, child->clipDepth());  // [I] what the refused chain stops is only these siblings
+                // [I] what the refused chain stops is only these siblings
+                emptyUntil = std::max(emptyUntil, child->clipDepth());
                 continue;
             }
+
             clipDepths.push_back(child->clipDepth());
             ctx.masks.push_back({child.get(), m});
             submitMasks(ctx);
             continue;
         }
+
         if (emptyUntil) continue;
         drawObject(ctx, *child, m, cx, blend);
     }
@@ -347,6 +378,7 @@ Matrix worldOfParent(const Context& ctx, const DisplayObject& obj) {
     for (const DisplayObject* p = obj.parent(); p; p = p->parent()) chain.push_back(p);
     Matrix m = ctx.stage;
     for (size_t i = chain.size(); i-- > 0;) m = m * chain[i]->matrix();
+
     return m;
 }
 
@@ -361,17 +393,22 @@ struct MaskScope {
     }
 };
 
-void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, const ColorTransform& parentCx, BlendMode blend) {
+void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, const ColorTransform& parentCx,
+                BlendMode blend) {
     if (!obj.visible() && !ctx.submittingMask) return;  // [I] +0xDC bit 3 as _visible
+
     // a script mask (MovieClip.setMask, flag +0xDC & 0x40) isn't drawn itself (0xB0B440)
     if (obj.isScriptMask() && !ctx.submittingMask) return;
     const Matrix m = parent * obj.matrix();
     const ColorTransform cx = parentCx * obj.colorTransform();
+
     // a subtree whose alpha comes to nothing isn't drawn (0xB0B440: a colour transform that isn't
     // the identity with alpha mult + alpha add <= 0)
     if (!ctx.submittingMask && !cx.isIdentity() && cx.mult[3] + cx.add[3] <= 0) return;
+
     // [I] the object's own blend mode, else the one it's drawn in (+0xDA, else +0xDB)
     if (obj.blendMode() > 1) blend = blendModeOf(obj.blendMode());
+
     // A masked node (+0xA4 set, 0xB0BE10): the mask's record is made from its subtree under its own
     // global matrix (0xB08D40 with no parent matrix: 0xB0CDF0) and masks this node and everything
     // under it, on top of the masks the ancestors put in force. A mask with nothing to draw masks
@@ -382,6 +419,7 @@ void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, co
         ctx.masks.push_back({scriptMask, worldOfParent(ctx, *scriptMask)});
         submitMasks(ctx);
     }
+
     const MaskScope maskScope{ctx, scriptMask != nullptr};
     switch (obj.kind()) {
         case DisplayObject::Kind::Shape:
@@ -410,6 +448,7 @@ Matrix stageMatrix(const Rect& stage, u32 width, u32 height) {
     // (the sub-pixel shift +0xC80, 2); the player's own matrix (+0x124) is the identity
     const StageRect twips{stage.xMin, stage.xMax, stage.yMin, stage.yMax};
     const StageRect display{0, i32(width), 0, i32(height)};
+
     return computeStageMatrix(twips, display, kSubPixelShift, 0, Matrix::identity());
 }
 
@@ -418,12 +457,24 @@ Affine stageFit(const Rect& stage, u32 width, u32 height) { return deviceMatrix(
 void zd_FireDisplaySize(u32 ratio, u32 viewportWidth, u32 viewportHeight, u32 targetWidth, u32 targetHeight, u32& width,
                         u32& height) {
     switch (ratio) {
-        case 0: width = viewportWidth, height = viewportHeight; break;
-        case 1: width = 800, height = 600; break;
-        case 3: width = 800, height = 450; break;
-        case 4: width = 800, height = 500; break;
-        case 6: width = targetWidth, height = targetHeight; break;
-        default: width = 512, height = 512; break;
+        case 0:
+            width = viewportWidth, height = viewportHeight;
+            break;
+        case 1:
+            width = 800, height = 600;
+            break;
+        case 3:
+            width = 800, height = 450;
+            break;
+        case 4:
+            width = 800, height = 500;
+            break;
+        case 6:
+            width = targetWidth, height = targetHeight;
+            break;
+        default:
+            width = 512, height = 512;
+            break;
     }
 }
 

@@ -36,6 +36,7 @@ i32 SlibAi::zd_Play(const zd_SLIB_Sound* sound, u32 flags, zd_MDF* owner) {
         params.positioned = true;
         params.position = kit->owner()->zd_PosGet();
     }
+
     const System::InstanceId id = system_->play(item->key, item->type, params);
     if (id) started_.push_back(id);
     return i32(id);
@@ -53,8 +54,10 @@ void SlibAi::zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32
     if (!system_ || !object || !instance || !position) return;
     if (obj::GameObject::from(object)->destroyed) return;  // (+0x18 & 2: the exe reports it, 0xE)
     system_->trackObject(System::InstanceId(instance), obj::GameObject::from(object));
-    system_->followObject(System::InstanceId(instance), obj::GameObject::from(object), obj::GameObject::from(object)->ref(),
-                          u32(mode), position != 0);  // the instance's +0x84 (vt+0x2C's first argument)
+    system_->followObject(System::InstanceId(instance), obj::GameObject::from(object),
+                          obj::GameObject::from(object)->ref(), u32(mode),
+                          position != 0);  // the instance's +0x84 (vt+0x2C's first argument)
+
     // (the instance's position object and bone, 0x5D5700: the object when the position is not asked for, or the bone)
     following_.push_back({System::InstanceId(instance), obj::GameObject::from(object)->ref(), u32(mode)});
 }
@@ -108,9 +111,11 @@ const zd_SNK_Bank* SlibAi::zd_BankMerge(const zd_SNK_Bank* target, const zd_SNK_
     auto merged = std::make_unique<Bank>(*t);
     for (size_t i = 0; i < s->items.size(); i++) {
         if (s->items[i].key == 0) continue;
+
         // Bit 0 set: the source's item wins; clear: only where the target has none
         if ((flags & 1) != 0 || merged->items[i].key == 0) merged->items[i] = s->items[i];
     }
+
     mergedBanks_.push_back(std::move(merged));
     return reinterpret_cast<const zd_SNK_Bank*>(mergedBanks_.back().get());
 }
@@ -134,6 +139,7 @@ i32 SlibAi::zd_SwitchVariableGet(const zd_SLIB_Sound* sound) const {
     const auto* item = reinterpret_cast<const Bank::Item*>(sound);
     if (!system_ || !item || item->type != 7) return -1;
     const std::shared_ptr<const MultiPlayer> mp = system_->multiPlayer(item->key);
+
     return mp ? i32(mp->variable) : -1;
 }
 
@@ -164,6 +170,7 @@ void SlibAi::update() {
                                         return !system_->playing(f.instance) || !obj::GameObject::resolve(f.object);
                                     }),
                      following_.end());
+
     // 0x5D6220: the place of the instance's position object (0x5CD8E0: its bone's, when it has the bone)
     for (const Following& f : following_) {
         core::Vec3 where;

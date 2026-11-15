@@ -9,6 +9,7 @@ namespace snd {
 namespace {
 // The scale of a 16-bit sample
 constexpr f32 kPcmScale = 1.0f / 32768.0f;
+
 // A stopping voice's gains fade by this scale at least (so a gain that is nearly zero still ends)
 constexpr f32 kStopFloor = 1e-3f;
 }  // namespace
@@ -38,6 +39,7 @@ MixerVoice::MixerVoice(std::shared_ptr<Source> source, f32 gainLeft, f32 gainRig
         for (u32 c = 0; c < channels_; c++)
             gain_[size_t(c) * 2 + (c & 1)] = target[size_t(c) * 2 + (c & 1)] = (c & 1) ? gainRight : gainLeft;
     }
+
     delayFrames_ = std::max(0.0, f64(delay) * outputRate);
     kernel_ = &mixerKernelForStep(step_);
 }
@@ -45,6 +47,7 @@ MixerVoice::MixerVoice(std::shared_ptr<Source> source, f32 gainLeft, f32 gainRig
 void MixerVoice::applyPitch(f32 newPitch, u32 outputRate) {
     if (pitch == newPitch) return;
     pitch = newPitch;
+
     // The voice's frequency in whole Hz, like SLib's (+0x12C).
     const f64 hz = std::floor(f64(rate_) * pitch + 0.5);
     step_ = std::max(1.0, hz) / outputRate;
@@ -72,6 +75,7 @@ bool MixerVoice::fill() {
             bufFrames_ += room;
             break;
         }
+
         const u32 n = source_->read(pcm_.data(), room);
         f32* dst = buf_.data() + size_t(bufFrames_) * channels_;
         for (size_t s = 0; s < size_t(n) * channels_; s++) dst[s] = f32(pcm_[s]) * kPcmScale;
@@ -81,6 +85,7 @@ bool MixerVoice::fill() {
             end_ = f64(bufFrames_);
         }
     }
+
     return true;
 }
 
@@ -90,6 +95,7 @@ void MixerVoice::render(const MixerBlock& block) {
         done = true;
         return;
     }
+
     if (paused) return;
     if (!source_->ready()) return;
     u32 first = 0;
@@ -98,15 +104,23 @@ void MixerVoice::render(const MixerBlock& block) {
             delayFrames_ -= block.frames;
             return;
         }
+
         first = u32(delayFrames_);
         delayFrames_ = 0;
         started_ = true;
     }
+
     const u32 n = block.frames - first;
     switch (channels_) {
-        case 1: mix<1>(block, first, n); break;
-        case 2: mix<2>(block, first, n); break;
-        default: mix<0>(block, first, n); break;  // the channel count is known only now
+        case 1:
+            mix<1>(block, first, n);
+            break;
+        case 2:
+            mix<2>(block, first, n);
+            break;
+        default:
+            mix<0>(block, first, n);
+            break;  // the channel count is known only now
     }
 }
 
@@ -128,6 +142,7 @@ void MixerVoice::mix(const MixerBlock& block, u32 first, u32 n) {
     f32* const band = fixed ? bandLocal : band_.data();
     f32* const highLow = fixed ? highLowLocal : highLow_.data();
     f32* const highBand = fixed ? highBandLocal : highBand_.data();
+
     if (fixed) {
         for (u32 c = 0; c < ch; c++) {
             low[c] = low_[c];
@@ -167,11 +182,13 @@ void MixerVoice::mix(const MixerBlock& block, u32 first, u32 n) {
             done = true;
             break;
         }
+
         if (!fill()) break;  // starved stream: silence for the rest of the block
         if (pos_ >= end_) {
             done = true;
             break;
         }
+
         const i64 i = i64(pos_);
         const f64 frac = (pos_ - f64(i)) * kPhases;
         const int p = std::min(int(frac), kPhases - 1);
@@ -206,6 +223,7 @@ void MixerVoice::mix(const MixerBlock& block, u32 first, u32 n) {
                 band[c] = 0.0f;
             }
         }
+
         if (highpass) {
             for (u32 c = 0; c < ch; c++) {
                 const f32 high = (source[c] - highLow[c] - highDamping * highBand[c]) / highDenominator;
@@ -231,18 +249,23 @@ void MixerVoice::mix(const MixerBlock& block, u32 first, u32 n) {
         for (u32 c = 0; c < ch; c++) {
             o[0] += source[c] * g[size_t(c) * 2];
             o[1] += source[c] * g[size_t(c) * 2 + 1];
-            if (ch == 1) reverb[0] = reverb[1] = source[c];
-            else reverb[c & 1] += source[c];
+            if (ch == 1)
+                reverb[0] = reverb[1] = source[c];
+            else
+                reverb[c & 1] += source[c];
         }
+
         const size_t dst = size_t(first + f) * 2;
         if (sendsReverb) {
             block.reverbSends[dst] += reverb[0] * reverbGain;
             block.reverbSends[dst + 1] += reverb[1] * reverbGain;
         }
+
         if (sendsEcho) {
             block.echoSends[dst] += reverb[0] * echoGain;
             block.echoSends[dst + 1] += reverb[1] * echoGain;
         }
+
         pos_ += step;
         if (fading && std::all_of(g, g + gains, [](f32 value) { return value <= 0; })) {
             done = true;
@@ -258,11 +281,13 @@ void MixerVoice::mix(const MixerBlock& block, u32 first, u32 n) {
             highBand_[c] = highBand[c];
         }
     }
+
     if (stopping) {
         for (size_t s = 0; s < gains; s++) gain_[s] = g[s];
     } else {
         gain_ = target;
     }
+
     if (stopping && std::all_of(gain_.begin(), gain_.end(), [](f32 value) { return value <= 0; })) done = true;
 }
 

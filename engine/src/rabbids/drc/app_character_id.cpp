@@ -39,6 +39,7 @@ bool APPCharacterID::ready() {
     hudDrc_ = hud->drcPart();  // (+0xD8)
     if (!hudDrc_) return false;
     manager_ = DRCManager::instance();  // (the AI manager's +0x5C)
+
     return manager_ != nullptr;
 }
 
@@ -51,12 +52,14 @@ void APPCharacterID::cardSend(const std::string& name, const std::string& job, c
         first = name.substr(0, space);
         last = name.substr(space + 1);
     }
+
     const std::string scoreText = zd_FormatW(8, 7, "%d", i32(score));
     const std::string killsText = zd_FormatW(8, 7, "%d", i32(kills));
     const std::string survivor = zd_FormatW(8, 7, "%d", i32(deaths + 1));
     const std::string bestText = zd_FormatW(0x20, 0x1F, "%d", i32(best));
-    const char* argv[9] = {first.c_str(), last.c_str(), job.c_str(),        age.c_str(),     sex.c_str(),
+    const char* argv[9] = {first.c_str(),     last.c_str(),      job.c_str(),      age.c_str(),     sex.c_str(),
                            scoreText.c_str(), killsText.c_str(), survivor.c_str(), bestText.c_str()};
+
     if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(kPlayer, "setCharacterIDEvent", 9, argv);
 }
 
@@ -67,15 +70,17 @@ void APPCharacterID::activeSet(bool on) {
     const Universe* universe = Universe::instance();
     const PlayerManager* pm = PlayerManager::instance();  // (DAT_103952F4)
     if (!universe || !pm) return;
+
     // The profile's best score (the universe's +0xC70: its player's stats.highScore) and the game
     // player's score (0x1019A170: +0x458), the greater the best
     const u32 high = universe->saves().profileHighScore();
     const u32 score = player_->score;
+
     // The game player's identity (+0x3D0, 0x101BE800's copy of the save's PlayerDna): its name
     // (0x102DA810), job (0x102DA720), age (0x102DA650) and sex (0x102DA680)
     const reflx::View dna = player_->dna();
-    cardSend(pm->survivorName(dna), pm->survivorJob(dna), PlayerManager::survivorAge(dna), pm->survivorSex(dna),
-             score, player_->kills, player_->deaths, score < high ? high : score);
+    cardSend(pm->survivorName(dna), pm->survivorJob(dna), PlayerManager::survivorAge(dna), pm->survivorSex(dna), score,
+             player_->kills, player_->deaths, score < high ? high : score);
     if (manager_) manager_->elementsShow(this);  // 0x102AF880
 }
 
@@ -85,12 +90,15 @@ void APPCharacterID::zd_Update(f32 dt) {
         ready_ = ready();  // vt+0x80
         if (!ready_) return;
     }
+
     iconsUpdate();  // vt+0x64 (the base's, 0x101CF600)
     if (!on_ && !(manager_ && manager_->askedIs(type_))) return;  // 0x102ABF60
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (!fire || !manager_) return;
+
     // The carousel's slide (0x102AAF80: 1): dps_character_id (the manager's +0x6B8) at 0
     fire->movieElementSetPosXY(kPlayer, manager_->characterIdElement(), 0.0f, (1.0f - 1.0f) * 480.0f);
+
     // The time survived (the game player's +0x448, truncated): dps_time_survived (+0x6BC)
     const i32 s = player_ ? i32(player_->playTime) : 0;
     const std::string time = zd_FormatW(0x10, 0xF, "%02d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);

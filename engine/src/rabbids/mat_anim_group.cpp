@@ -30,12 +30,15 @@ i32 zd_MatAnimGroupApply(zd_OBJ* object, i64 index, i64 group, const std::vector
                 matched++;
                 if (first) stop = true;
             }
+
             if (stop) break;
         }
+
         if (index >= 0) break;  // one visual
         mdf = ai.OBJ_MDFGet(object, kComponentVisual, ++visual);
         if (stop) break;
     }
+
     return matched;
 }
 
@@ -50,7 +53,8 @@ zd_MatAnimCall zd_MatAnimSetIntCall(i64 param, i32 value) {
 }
 
 zd_MatAnimCall zd_MatAnimSetFloatCall(i64 param, f32 value) {
-    return [param, value](i64 inst, i64 level) { g_AIFunctionTable->MATANIM_SetFloat(inst, level, param, value); };  // 0x1005CBF0
+    // 0x1005CBF0
+    return [param, value](i64 inst, i64 level) { g_AIFunctionTable->MATANIM_SetFloat(inst, level, param, value); };
 }
 
 }  // namespace rabbids

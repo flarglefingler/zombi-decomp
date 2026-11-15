@@ -16,6 +16,7 @@ const TextFile* DialogSdk::file(u32 key) {
     } catch (const std::exception& e) {
         LOG_WARN("text file %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
     }
+
     return files_.emplace(key, std::move(f)).first->second.get();
 }
 
@@ -29,6 +30,7 @@ const Line* DialogSdk::line(u32 key) {
     } catch (const std::exception& e) {
         LOG_WARN("line %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
     }
+
     return lines_.emplace(key, std::move(l)).first->second.get();
 }
 
@@ -41,6 +43,7 @@ const TextFile::Entry* DialogSdk::entry(zd_MDF* txt, i32 txtRank, i32 txdRank, i
     const TextFile* f = file(m->files()[size_t(txtRank)]);
     const TextFile::Entry* e = f ? f->byRank(u32(txdRank)) : nullptr;
     if (e && u32(sub) < e->variants.size()) return f->byId(e->variants[u32(sub)]);
+
     return e;
 }
 
@@ -51,11 +54,14 @@ i32 DialogSdk::languageMap(i32 language, bool audio) {
         case 3:
         case 4:
         case 5:
-        case 0x1A: return language;
+        case 0x1A:
+            return language;
         case 6:
         case 7:
-        case 0xB: return audio ? 0 : language;
-        default: return 0;
+        case 0xB:
+            return audio ? 0 : language;
+        default:
+            return 0;
     }
 }
 
@@ -64,6 +70,7 @@ const char* DialogSdk::zd_LineGet(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub
     const TextFile::Entry* e = entry(txt, txtRank, txdRank, sub);
     const Line* l = e ? line(e->lineKey) : nullptr;
     const size_t language = size_t(zd_TextLanguageGet());
+
     return l && language < l->languages.size() ? l->languages[language].text.c_str() : nullptr;
 }
 
@@ -83,10 +90,12 @@ const TextFile::Entry* DialogSdk::resolve(TeXTs::zd_TextCursor& c) {
         c.entry = 0xFFFFFFFFu;
         return nullptr;
     }
+
     const TextFile::Entry* e = f->byRank(u32(c.txdRank));
     if (!e) return nullptr;
     if (u32(c.sub) < e->variants.size()) e = f->byId(e->variants[u32(c.sub)]);
     c.entry = e ? e->id : 0xFFFFFFFFu;
+
     return e;
 }
 
@@ -100,6 +109,7 @@ bool DialogSdk::zd_FileGet(zd_MDF* txt, i32 rank, TeXTs::zd_TextCursor* cursor) 
     cursor->sub = -1;
     cursor->file = f;
     cursor->txt = txt;
+
     return f && resolve(*cursor);
 }
 
@@ -128,6 +138,7 @@ u32 DialogSdk::zd_EntryLinesGet(const TeXTs::zd_TextCursor* cursor, u32* lines) 
     u32 n = 0;
     for (u32 i = 0; i < 4; i++) lines[i] = e->lines[i];
     while (n < 4 && e->lines[n]) n++;
+
     return n;
 }
 
@@ -137,6 +148,7 @@ const char* DialogSdk::zd_LineTextGet(u32 key) {
     const Line* l = key ? line(key) : nullptr;
     if (!l) return "NotLoaded";
     const size_t i = size_t(zd_TextLanguageGet());
+
     return i < l->languages.size() ? l->languages[i].text.c_str() : nullptr;
 }
 
@@ -154,6 +166,7 @@ const zd_SLIB_Sound* DialogSdk::zd_LineVoiceGet(u32 key) {
     if (!l || i >= l->languages.size()) return nullptr;
     const u32 voice = l->languages[i].voice;
     if (voice == 0 || voice == 0xFFFFFFFFu) return nullptr;
+
     // (every line's voice in the data is a .set, SLib type 3)
     auto it = voices_.try_emplace(voice, snd::Bank::Item{voice, u32(snd::SlibType::Set)}).first;
     return reinterpret_cast<const zd_SLIB_Sound*>(&it->second);

@@ -13,8 +13,8 @@ using namespace save_detail;
 
 void SaveManager::globalDefaults() {
     // 0x101BCE20 -> 0x1018E490(-1) / 0x1018E740: reset all six categories.
-    for (const char* name : {"isInvertedYaxis", "isLeftHanded", "noVibration", "noAimingAssist",
-                             "invertMouse", "noCrosshair", "antialiasing", "VSync", "HasEnteredMenuOnce"})
+    for (const char* name : {"isInvertedYaxis", "isLeftHanded", "noVibration", "noAimingAssist", "invertMouse",
+                             "noCrosshair", "antialiasing", "VSync", "HasEnteredMenuOnce"})
         optionBoolSet(name, false);
     optionIntSet("PCControllerIconsHelp", 0);
     optionIntSet("padSensitivity", 50);
@@ -30,12 +30,13 @@ void SaveManager::globalDefaults() {
             optionIntSet("resolutionH", i32(modes.front().second));
         }
     }
+
     optionIntSet("soundOutput", 0);
     optionIntSet("volume", 100);
     optionBoolSet("fullscreen", true);
     optionBoolSet("PS4PrepperOnController", true);
-    const bool sameLanguage = !g_TeXTs_DialogSDK_Interface ||
-        g_TeXTs_DialogSDK_Interface->zd_AudioLanguageGet() == g_TeXTs_DialogSDK_Interface->zd_TextLanguageGet();
+    const bool sameLanguage = !g_TeXTs_DialogSDK_Interface || g_TeXTs_DialogSDK_Interface->zd_AudioLanguageGet() ==
+                                                                  g_TeXTs_DialogSDK_Interface->zd_TextLanguageGet();
     optionBoolSet("noSubtitles", sameLanguage);
     optionIntSet("languageAudio", -1);
     optionIntSet("languageText", -1);
@@ -47,11 +48,16 @@ void SaveManager::optionsCapture() {
     // two words are the signature 0x5F434D44 and version 2, followed by six values.
     Node& options = objectField(global_, "options", "rabbids_save::Options");
     const auto source = viewOf(options);
-    const u32 words[] = {0x5F434D44, 2, u32(optionBool("fullscreen", true)),
-                         u32(optionInt("resolutionW", 1280)), u32(optionInt("resolutionH", 720)),
+    const u32 words[] = {0x5F434D44,
+                         2,
+                         u32(optionBool("fullscreen", true)),
+                         u32(optionInt("resolutionW", 1280)),
+                         u32(optionInt("resolutionH", 720)),
                          source.u32Field("languageText").value_or(0),
-                         source.u32Field("languageAudio").value_or(0), u32(optionBool("VSync", false))};
+                         source.u32Field("languageAudio").value_or(0),
+                         u32(optionBool("VSync", false))};
     std::vector<u8> bytes(sizeof(words));
+
     for (size_t i = 0; i < std::size(words); ++i)
         for (u32 byte = 0; byte < 4; ++byte) bytes[i * 4 + byte] = u8(words[i] >> (byte * 8));
     Node& commandLine = field(options, "commandLineSave", 2, 0x10);
@@ -74,8 +80,8 @@ void SaveManager::globalApply() {
     progressionMasks_[2] = g.u32Field("progressionMaskSurvival").value_or(0);
     optionsApply();
     if (g_lynutils_DisplayInterface)
-        g_lynutils_DisplayInterface->zd_PresentationSet(
-            u32(running_.width), u32(running_.height), running_.fullscreen, running_.vsync);
+        g_lynutils_DisplayInterface->zd_PresentationSet(u32(running_.width), u32(running_.height), running_.fullscreen,
+                                                        running_.vsync);
 }
 
 std::vector<i32> SaveManager::optionsSnapshot() const {
@@ -83,23 +89,23 @@ std::vector<i32> SaveManager::optionsSnapshot() const {
     // +0xC, +0x1D, +0x24, +0x20, +0x10, +0x2C, +7, +0x28, +0x34, +0x30, +8, +0x51), by their save names
     // (0x1018E740's copy, 0x101B52D0's registration)
     std::vector<i32> v;
-    for (const char* name : {"isInvertedYaxis", "isLeftHanded", "noVibration", "noAimingAssist", "noCrosshair",
-                             "noSubtitles"})
+    for (const char* name :
+         {"isInvertedYaxis", "isLeftHanded", "noVibration", "noAimingAssist", "noCrosshair", "noSubtitles"})
         v.push_back(optionBool(name, false));
     for (const char* name : {"padSensitivity", "brightness", "soundOutput"}) v.push_back(optionInt(name, 0));
     for (const char* name : {"uplayalreadyasked", "uplayaccepted"}) v.push_back(optionBool(name, false));
     v.push_back(optionInt("FOV", 0));
     for (const char* name : {"antialiasing", "invertMouse", "VSync"}) v.push_back(optionBool(name, false));
-    for (const char* name : {"resolutionH", "resolutionW", "mouseSensitivity", "volume"}) v.push_back(optionInt(name, 0));
+    for (const char* name : {"resolutionH", "resolutionW", "mouseSensitivity", "volume"})
+        v.push_back(optionInt(name, 0));
     for (const char* name : {"PS4PrepperOnController", "fullscreen"}) v.push_back(optionBool(name, false));
     for (const char* name : {"languageAudio", "languageText", "PCControllerIconsHelp"}) v.push_back(optionInt(name, 0));
     v.push_back(optionBool("HasEnteredMenuOnce", false));
+
     return v;
 }
 
-u32 SaveManager::survivorHighScore() const {
-    return viewOf(global_).u32Field("survivorHighScore").value_or(0);
-}
+u32 SaveManager::survivorHighScore() const { return viewOf(global_).u32Field("survivorHighScore").value_or(0); }
 
 void SaveManager::progressionMaskSet(u32 mode, u32 mask) {
     if (mode < 3) {
@@ -122,9 +128,9 @@ bool SaveManager::optionBool(const char* name, bool fallback) const {
 i32 SaveManager::optionInt(const char* name, i32 fallback) const {
     const auto options = viewOf(global_).structField("options");
     const i32 value = options.i32Field(name).value_or(fallback);
+
     // 0x1018E2C0: the saved default language -1 becomes English (0) in the live block.
-    if (value == -1 && (std::strcmp(name, "languageAudio") == 0 || std::strcmp(name, "languageText") == 0))
-        return 0;
+    if (value == -1 && (std::strcmp(name, "languageAudio") == 0 || std::strcmp(name, "languageText") == 0)) return 0;
     return value;
 }
 
@@ -148,16 +154,19 @@ std::vector<i32> SaveManager::keyBindings() const {
         if (!word) return {};
         slots.push_back(i32(*word));
     }
+
     // Older host saves wrote the reflection default's zero-filled array
     // without calling the retail table copier. Do not interpret all 132
     // zeroes as 132 deliberate bindings to Esc (T115).
     if (std::all_of(slots.begin(), slots.end(), [](i32 v) { return v == 0; })) return {};
+
     return slots;
 }
 
 void SaveManager::keyBindingsSet(const std::vector<i32>& slots) {
     if (slots.size() != 0x84) return;
     Node& options = objectField(global_, "options", "rabbids_save::Options");
+
     // 0x101B4D30: a fixed array of 165 u32, not a vector of 132 i32.
     // 0x10001E60 changes only the 132 active PC slots; retain the other entries.
     constexpr size_t savedSlots = 165;
@@ -188,23 +197,24 @@ void SaveManager::optionsApply() {
         pm->options.leftHanded = optionBool("isLeftHanded", false);
         pm->options.controllerIcons = optionInt("PCControllerIconsHelp", 0);
         pm->options.invertMouse = optionBool("invertMouse", false);
-        if (const auto slots = keyBindings(); !slots.empty()) pm->keyBindingsLoad(slots);
+        if (const auto slots = keyBindings(); !slots.empty())
+            pm->keyBindingsLoad(slots);
         else if (const auto defaults = pm->keyBindingsSave(); defaults.size() == 0x84)
             keyBindingsSet(defaults);
     }
-    if (Universe* universe = Universe::instance())
-        universe->subtitlesOffSet(optionBool("noSubtitles", true));
+
+    if (Universe* universe = Universe::instance()) universe->subtitlesOffSet(optionBool("noSubtitles", true));
     if (g_TeXTs_DialogSDK_Interface)
-        g_TeXTs_DialogSDK_Interface->zd_LanguagesSet(optionInt("languageAudio", 0),
-                                                      optionInt("languageText", 0));
+        g_TeXTs_DialogSDK_Interface->zd_LanguagesSet(optionInt("languageAudio", 0), optionInt("languageText", 0));
     soundOutputApply();
+
     // 0x101A0D00: game-flow update sends volume / 100 to the output voice.
     if (g_slib_ai) g_slib_ai->zd_OutputVolumeSet(std::clamp(optionInt("volume", 100), 0, 100) * 0.01f);
     if (g_lynutils_DisplayInterface) {
         const f32 min = g_lynutils_DisplayInterface->zd_GammaMinGet();
         const f32 max = g_lynutils_DisplayInterface->zd_GammaMaxGet();
-        g_lynutils_DisplayInterface->zd_GammaSet(
-            min + (max - min) * std::clamp(optionInt("brightness", 60), 0, 100) * 0.01f);
+        g_lynutils_DisplayInterface->zd_GammaSet(min +
+                                                 (max - min) * std::clamp(optionInt("brightness", 60), 0, 100) * 0.01f);
     }
 }
 
@@ -215,8 +225,7 @@ void SaveManager::soundOutputApply() {
     i32 index = -1;
     if (output == 0) index = 1;
     if (output == 2) index = 0;
-    if (output >= 0 && output <= 2 && g_slib_ai)
-        g_slib_ai->zd_OutputMuteSet(output == 2);
+    if (output >= 0 && output <= 2 && g_slib_ai) g_slib_ai->zd_OutputMuteSet(output == 2);
     if (index == soundSnapshotIndex_) return;
 
     const auto& ai = *g_AIFunctionTable;
@@ -224,13 +233,13 @@ void SaveManager::soundOutputApply() {
         ai.SND_InstanceStop(soundSnapshotInstance_);
         soundSnapshotInstance_ = -1;
     }
+
     soundSnapshotIndex_ = index;
     if (index == -1) return;
 
     zd_OBJ* owner = g_ai_EngineInterface->zd_ObjectGet(0xC2D04172);
     if (owner) {
-        if (zd_MDF* kit = ai.OBJ_MDFGet(owner, 0x16, 0))
-            soundSnapshotInstance_ = ai.SND_InstanceRqPlay(kit, index);
+        if (zd_MDF* kit = ai.OBJ_MDFGet(owner, 0x16, 0)) soundSnapshotInstance_ = ai.SND_InstanceRqPlay(kit, index);
     }
 }
 

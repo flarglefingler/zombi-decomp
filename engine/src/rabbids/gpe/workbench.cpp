@@ -40,9 +40,12 @@ void GPE_Workbench::zd_Update(f32 dt) {
     callback_->promptShow(on_);
     if (!ended_) {
         const DRCManager* drc = DRCManager::instance();
-        const auto* app = drc ? dynamic_cast<const APPWorkbench*>(drc->applicationAt(DRCManager::kWorkbenchApplication)) : nullptr;
+        const auto* app =
+            drc ? dynamic_cast<const APPWorkbench*>(drc->applicationAt(DRCManager::kWorkbenchApplication)) : nullptr;
+
         if (app && app->closeAsked()) callback_->genericActionSet(kExit);
     }
+
     // vt+0x50 (0x101832C0): the callback's base position the object's (vt+0x18 into cb+0x228) and the
     // callback enabled (cb+0xA1)
     if (object) callback_->basePositionSet(object->zd_PosGet());

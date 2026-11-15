@@ -41,6 +41,7 @@ void MtnEffector::trigger(f32 f) {
         apply();  // 0x7A14A0
         return;
     }
+
     PhysicsWorld::listAdd(world.effectors, this);  // 0x7A10F0
     if (data_.applyOnTimer) {
         if (!data_.applyOnTimerRandomDeadline)
@@ -48,6 +49,7 @@ void MtnEffector::trigger(f32 f) {
         else
             timer = (f - 0.0f) * core::randomTable().next() + 0.0f;  // DAT_00DB9360[DAT_00DBB360++ & 0x7FF]
     }
+
     if (data_.applyOnContact) contactFlagsSet(true);
 }
 
@@ -60,6 +62,7 @@ void MtnEffector::update(f32 dt) {
         timer = t;
         if (timer == 0.0f) fire = true;
     }
+
     if (data_.applyOnContact) {
         for (u32 i : data_.applyOnContactBodies) {
             MotionBody* b = bodyAt(owner_, i);
@@ -68,8 +71,10 @@ void MtnEffector::update(f32 dt) {
                 break;
             }
         }
+
         if (fire) contactFlagsSet(false);
     }
+
     if (!fire) return;
     apply();
     if (PhysicsEntity* e = owner_.entity()) PhysicsWorld::listRemove(e->managerWorld().effectors, this);  // 0x7315F0
@@ -96,8 +101,10 @@ void applyConfiguration(const Configuration& c, MotionBody& body) {
             if (body.data().parentBodyIndex == -1 && mode == 2) mode = 0;
             w->setMoveMode(u32(mode));  // vt+0x148
         }
+
         if (c.immediateCollisionGroupChange) w->setGroup(c.immediateCollisionGroup, true);  // vt+0x88
     }
+
     if (c.evolutionType == 0)
         body.startPoseBlend(1.0f / std::fabs(c.evolutionDuration));  // 0x73F4B0
     else if (c.evolutionType == 1)

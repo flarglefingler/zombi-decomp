@@ -13,11 +13,13 @@ void zd_Player::cameraSet(u32 slot, CAM_BaseCamera* camera) {
         old->object->zd_ControlApplySet(false);   // vt+0x6C
         old->object->zd_ControlRenderSet(false);  // vt+0x74
     }
+
     cameras[slot] = camera;
     if (camera) {
         camera->object->zd_ControlApplySet(true);
         camera->object->zd_ControlRenderSet(true);
     }
+
     if (ViewportManager* views = ViewportManager::instance()) views->layout();
 }
 

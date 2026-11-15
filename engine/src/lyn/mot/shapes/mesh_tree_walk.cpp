@@ -35,6 +35,7 @@ void childBoxes(const MeshTreeNode& node, const Slot& s, Child& first, Child& se
         const f32 lower = (f32(node.low[k]) * kScale) * s.size[k] + s.origin[k];
         const f32 upper = max - (f32(node.high[k]) * kScale) * s.size[k];
         const bool firstHigher = (node.flags & (4 << k)) != 0, firstLower = (node.flags & (0x20 << k)) != 0;
+
         first.lo[k] = firstHigher ? lower : s.origin[k];
         second.lo[k] = firstHigher ? s.origin[k] : lower;
         first.hi[k] = firstLower ? upper : max;
@@ -59,6 +60,7 @@ u32 walk(const std::vector<MeshTreeNode>& nodes, const f32 size[3], const f32 or
     u32 fetched = 0;
     Slot held[2];
     int have = 1;  // EDI: the nodes in hand
+
     for (int k = 0; k < 3; k++) held[0].size[k] = size[k], held[0].origin[k] = origin[k];
     held[0].node = 0;
     u32 count = 0;
@@ -112,11 +114,14 @@ u32 walk(const std::vector<MeshTreeNode>& nodes, const f32 size[3], const f32 or
                         queue.push_back(s);
                 }
             }
+
             held[0] = next[0];
             held[1] = next[1];
         }
+
         if (!(fetched < queue.size() || have != 0)) break;
     }
+
     return count;
 }
 
@@ -145,17 +150,21 @@ struct SegmentTest {
             m[k] = mid[k] - centre[k];
             h[k] = std::fabs(half[k]);
         }
+
         for (int k = 0; k < 3; k++)
             if ((h[k] + reach[k]) - std::fabs(m[k]) < 0.0f) return true;
         f32 tolerance[3];
         for (int k = 0; k < 3; k++) tolerance[k] = reach[k] * 0.0001f + h[k];
+
         // (m x half) against (T.yzx * R.zxy + T.zxy * R.yzx)
-        const f32 cross[3] = {half[2] * m[1] - half[1] * m[2], half[0] * m[2] - half[2] * m[0], half[1] * m[0] - half[0] * m[1]};
+        const f32 cross[3] = {half[2] * m[1] - half[1] * m[2], half[0] * m[2] - half[2] * m[0],
+                              half[1] * m[0] - half[0] * m[1]};
         for (int k = 0; k < 3; k++) {
             const int a = (k + 1) % 3, b = (k + 2) % 3;
             const f32 sum = tolerance[a] * reach[b] + tolerance[b] * reach[a];
             if (sum - std::fabs(cross[k]) < 0.0f) return true;
         }
+
         return false;
     }
 };
@@ -173,6 +182,7 @@ u32 MeshTree::querySegment(Vec3 origin, Vec3 dir, f32 length, Vec3 extents, Vec3
     const f32 size[3] = {scale.x * size_.x, size_.y * scale.y, size_.z * scale.z};
     const f32 start[3] = {scale.x * origin_.x, origin_.y * scale.y, origin_.z * scale.z};
     const f32 d[3] = {dir.x * length, dir.y * length, dir.z * length};
+
     // Along an axis (two of the direction's components at most 1e-4: 1e-4 − |c| is not below 0): the
     // box of the segment grown by the extents, through the box walk (0x8844D0)
     int flat = 0;
@@ -185,11 +195,14 @@ u32 MeshTree::querySegment(Vec3 origin, Vec3 dir, f32 length, Vec3 extents, Vec3
             const f32 end = o[k] + d[k];
             const f32 lo = (end - o[k] < 0.0f || std::isnan(end - o[k])) ? end : o[k];
             const f32 hi = (end - o[k] < 0.0f || std::isnan(end - o[k])) ? o[k] : end;
+
             test.lo[k] = lo - e[k];
             test.hi[k] = e[k] + hi;
         }
+
         return walk(nodes_, size, start, maxCount, out, test);
     }
+
     // Else the segment's test: the middle and half of the displacement (the half the displacement
     // times 0.5)
     SegmentTest test;
@@ -198,6 +211,7 @@ u32 MeshTree::querySegment(Vec3 origin, Vec3 dir, f32 length, Vec3 extents, Vec3
         test.half[k] = d[k] * 0.5f;
         test.mid[k] = o[k] + test.half[k];
     }
+
     test.extent[0] = extents.x, test.extent[1] = extents.y, test.extent[2] = extents.z;
     return walk(nodes_, size, start, maxCount, out, test);
 }

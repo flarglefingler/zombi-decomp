@@ -26,6 +26,7 @@ void BunnyActor::pushNeighbours(i32 id) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const core::Vec3 v = velocity();  // vt+0x70: the puppet's velocity (vt+0xB0)
     const core::Vec3 at = p->object->zd_PosGet();
+
     // The zones of class 0x13 and ID 11 (the other bodies' soft collision zones) the zone overlaps
     ai.SCR_AddFilter(0x10001, kZde, 0, 0, 0);
     ai.SCR_AddFilter(0x90001, kSoftColZone, 0, 0, 0);
@@ -44,13 +45,16 @@ void BunnyActor::pushNeighbours(i32 id) {
                 break;
             }
         if (done) continue;
+
         // The direction to it; front when the velocity along it is above 0.9 (m/s)
         const core::Vec3 o = other->zd_PosGet();
         const f32 dx = o.x - at.x, dy = o.y - at.y, dz = o.z - at.z;
         const f32 inv = 1.0f / std::sqrt((dy * dy + dx * dx) + dz * dz);
         const core::Vec3 dir{inv * dx, inv * dy, inv * dz};
         const bool front = 0.9f < (v.y * dir.y + v.x * dir.x) + v.z * dir.z;
+
         pushed_.push_back(ai.OBJ_ObjRefGet(other));  // (0x10006150)
+
         // 0x10010780: to its rank-0 modifier, 0x8002 in the id-1 part going at it, else 0x8004;
         // damage 1, no impulse, from this zombie, at its body's position, weapon type 9, one empty
         // record (0x1001D380(0))

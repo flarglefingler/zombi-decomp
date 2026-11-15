@@ -20,6 +20,7 @@ using namespace ModifierKind;
 
 u32 ObjectLists::kindsOf(const obj::Modifier& modifier) {
     if (const u32 known = modifier.zd_kinds()) return known;
+
     // The classes the sweeps asked for, each as the dynamic_cast they did (every one is a final class: no class is
     // two kinds, but the sweeps' else-if chains are kept where they were, in the lists' building)
     u32 kinds = kKnown;
@@ -34,6 +35,7 @@ u32 ObjectLists::kindsOf(const obj::Modifier& modifier) {
     if (dynamic_cast<const rdp::Modifier*>(&modifier)) kinds |= kRenderParams;
     if (dynamic_cast<const skl::Modifier*>(&modifier)) kinds |= kSkeleton;
     modifier.zd_kindsSet(kinds);
+
     return kinds;
 }
 
@@ -69,6 +71,7 @@ void ObjectLists::update(const std::vector<std::unique_ptr<obj::GameObject>>& ob
                 auto* event = static_cast<eve::EventModifier*>(modifier);
                 if (event->hasVideos()) videoEvents_.push_back({object, event});
             }
+
             if (kinds & kLight) lights_.push_back({object, static_cast<k3d::LightModifier*>(modifier)});
             if (kinds & kRenderUpdate)
                 renderUpdates_.push_back(
@@ -85,6 +88,7 @@ void ObjectLists::update(const std::vector<std::unique_ptr<obj::GameObject>>& ob
         for (const auto& m : object->modifiers()) {
             const u32 kinds = kindsOf(*m);
             obj::Modifier* modifier = m.get();
+
             // (placements() asked light, then lens flare, then render parameters of each modifier: the first that fits)
             if (kinds & kLight)
                 levelLights_.push_back(static_cast<k3d::LightModifier*>(modifier));
@@ -95,6 +99,7 @@ void ObjectLists::update(const std::vector<std::unique_ptr<obj::GameObject>>& ob
             if (kinds & kVisual) levelVisuals_.push_back(static_cast<k3d::VisualModifier*>(modifier));
             if (kinds & kSkeleton) entry.skeleton = static_cast<skl::Modifier*>(modifier);  // (the last one)
         }
+
         entry.lights[1] = u32(levelLights_.size());
         entry.flares[1] = u32(levelFlares_.size());
         entry.visuals[1] = u32(levelVisuals_.size());
@@ -102,6 +107,7 @@ void ObjectLists::update(const std::vector<std::unique_ptr<obj::GameObject>>& ob
         levelKeys_.emplace_back(object->key(), object);
         level_.push_back(entry);
     }
+
     std::stable_sort(levelKeys_.begin(), levelKeys_.end(),
                      [](const auto& a, const auto& b) { return a.first < b.first; });
     valid_ = true;
@@ -112,6 +118,7 @@ const obj::GameObject* ObjectLists::levelObjectByKey(u32 key) const {
                                [](const auto& entry, u32 k) { return entry.first < k; });
     for (; it != levelKeys_.end() && it->first == key; ++it)
         if (!it->second->destroyed) return it->second;
+
     return nullptr;
 }
 

@@ -19,6 +19,7 @@ Config configRead(const big::Library& library) {
             std::istringstream in(std::string(reinterpret_cast<const char*>(d.data()), d.size()));
             Config c;
             std::string line;
+
             auto trim = [](std::string s) {
                 s.erase(0, s.find_first_not_of(" \t\r"));
                 s.erase(s.find_last_not_of(" \t\r") + 1);
@@ -31,6 +32,7 @@ Config configRead(const big::Library& library) {
                 if (key == "AI_LibrariesList") c.library = value.substr(0, value.find(';'));
                 if (key == "AI_UniverseData") c.universe = u32(std::strtoul(value.c_str(), nullptr, 0));
             }
+
             return c;
         }
     throw core::LoadError("no default.cfg");

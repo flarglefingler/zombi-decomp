@@ -57,11 +57,13 @@ core::Vec3 Zone::randomPoint(const mth::TrMatrix& t, core::Vec3 draw) const {
             } else {
                 centre = mulBlock(t.r, this->center);
             }
+
             centre = {centre.x + t.t.x, centre.y + t.t.y, centre.z + t.t.z};
             constexpr f32 kTwoPi = 6.2831855f;  // 0x00CA6EB0
             const f32 a = draw.x * kTwoPi;
             const f32 b = draw.y * kTwoPi;
             const f32 r = draw.z * reach;
+
             // (0xAA2080 is sinf and 0xAA20CC cosf: the exe calls sinf(a), cosf(b), cosf(a), cosf(b), sinf(b))
             const f32 sinA = std::sin(a);
             const f32 cosB = std::cos(b);
@@ -71,6 +73,7 @@ core::Vec3 Zone::randomPoint(const mth::TrMatrix& t, core::Vec3 draw) const {
             const f32 y = r * cosA * cosB2;
             const f32 sinB = std::sin(b);
             const f32 z = r * sinB;
+
             return {x + centre.x, y + centre.y, z + centre.z};
         }
         case 1:
@@ -78,11 +81,13 @@ core::Vec3 Zone::randomPoint(const mth::TrMatrix& t, core::Vec3 draw) const {
             core::Vec3 a, b;
             boxCorners(*this, scales, t, a, b);
             const core::Vec3 p = between(draw, a, b);
+
             // The zone's block: the owner's for shape 1; shape 3 keeps its own, [I] the identity from the constructor
             // (0x75C8A0). Flag 1 takes the unscaled axes, else the scaled ones.
             static constexpr f32 kIdentity[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
             const f32* block = shape == 3 ? kIdentity : (flags & 1) ? t.r : t.m;
             const core::Vec3 v = mulBlock(block, p);
+
             return {v.x + t.t.x, v.y + t.t.y, v.z + t.t.z};
         }
         case 2: {
@@ -91,9 +96,11 @@ core::Vec3 Zone::randomPoint(const mth::TrMatrix& t, core::Vec3 draw) const {
             boxCorners(*this, scales, t, a, b);
             a = {a.x + t.t.x, a.y + t.t.y, a.z + t.t.z};
             b = {b.x + t.t.x, b.y + t.t.y, b.z + t.t.z};
+
             return between(draw, a, b);
         }
-        default: return {};  // the exe's switch has no other case
+        default:
+            return {};  // the exe's switch has no other case
     }
 }
 

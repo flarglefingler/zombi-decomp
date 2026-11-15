@@ -37,11 +37,13 @@ void APPGameManual::zd_Update(f32 dt) {
         ready_ = ready();  // vt+0x80
         if (!ready_) return;
     }
+
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     PlayerManager* c = controller_;
     if (on_ || (manager_ && manager_->askedIs(type_))) {  // 0x102ABF60
         // The carousel's slide (0x102AAF80: 1): dps_notebook_application (the manager's +0x6B0) at 0
-        if (fire && manager_) fire->movieElementSetPosXY(kPlayer, manager_->notebookElement(), 0.0f, (1.0f - 1.0f) * 384.0f);
+        if (fire && manager_)
+            fire->movieElementSetPosXY(kPlayer, manager_->notebookElement(), 0.0f, (1.0f - 1.0f) * 384.0f);
         if (command("NotebookPage") == 0 && command("NotebookIsFlipping") == 0 && gotoPage_ == -1) {
             // On the summary: the entries of the sections with pages shown with their touch zones
             summary_->visibleSet(true);
@@ -50,6 +52,7 @@ void APPGameManual::zd_Update(f32 dt) {
                     e.element->visibleSet(false);
                     continue;
                 }
+
                 e.element->visibleSet(true);
                 if (e.zone != 0x80 || !c) continue;
                 e.element->placeRead();  // 0x101258C0
@@ -58,8 +61,10 @@ void APPGameManual::zd_Update(f32 dt) {
                 const f32 y0 = (e.element->y() + 120.0f) / 720.0f;   // 0x101CF2E0(…, 2)
                 const f32 x1 = (e.element->width() + e.element->x() + 213.0f) / 1280.0f;
                 const f32 y1 = (e.element->height() + e.element->y() + 120.0f) / 720.0f;
+
                 e.zone = c->zoneAdd(x0, y0, x1, y1);  // 0x10196AF0
             }
+
             summarySend();  // 0x10234D90
         } else {
             summary_->visibleSet(false);
@@ -71,8 +76,10 @@ void APPGameManual::zd_Update(f32 dt) {
                 }
             }
         }
+
         input();  // 0x10235940
     }
+
     if (command("NotebookPage") == 0)
         for (Entry& e : entries_) e.element->update(dt);  // vt+0x10
     const i32 page = command("NotebookPage");
@@ -81,12 +88,14 @@ void APPGameManual::zd_Update(f32 dt) {
         if (page == gotoPage_) gotoPage_ = -1;
         if (manager_) manager_->soundPlay(0x1E);  // 0x102ABF90
     }
+
     summary_->update(dt);
 }
 
 void APPGameManual::input() {
     // 0x10235940
     PlayerManager* c = controller_;
+
     // Action 0x110's vector in the menus' set (the left stick, W / S / D / A over it)
     core::Vec3 stick{};
     if (c) c->menuStick(&stick);
@@ -108,9 +117,11 @@ void APPGameManual::input() {
                         const i32 before = summarySelection_;
                         if (-0.5f < stick.y) {
                             if (0.5f <= stick.y && lastStick_.y < 0.5f && before != 0) summarySelection_ = before - 1;
-                        } else if (-0.5f < lastStick_.y && u32(before) < 4 && entries_[size_t(before) + 1].firstPage != -1) {
+                        } else if (-0.5f < lastStick_.y && u32(before) < 4 &&
+                                   entries_[size_t(before) + 1].firstPage != -1) {
                             summarySelection_ = before + 1;
                         }
+
                         if (before != summarySelection_) {
                             entries_[size_t(before)].element->framePlaySet(1, false);             // 0x10096440
                             entries_[size_t(summarySelection_)].element->framePlaySet(2, false);
@@ -125,6 +136,7 @@ void APPGameManual::input() {
         } else {
             // The touch released (on PC the mouse's button)
             const f32 d = c->zd_TouchLast().x - c->zd_TouchStart().x;  // +0x3380 − +0x3374
+
             if (std::fabs(d) <= distanceToSlide_) {
                 // A tap on a summary entry: its section
                 if (page_ == 0 || page_ == 1)
@@ -140,8 +152,10 @@ void APPGameManual::input() {
                 // To the left, begun on the right page: the next spread
                 target += 2;
             }
+
             flipLeft_ = flipRight_ = false;
         }
+
         if (target != page_) {
             if (target < 0)
                 target = 0;
@@ -150,6 +164,7 @@ void APPGameManual::input() {
             if (target != page_) gotoPage(target, speed);  // 0x10235570
         }
     }
+
     lastStick_ = stick;
     pointerSend();  // 0x10234F10
     if (gotoPage_ != -1 || !c) return;
@@ -163,13 +178,16 @@ void APPGameManual::input() {
             flipLeft_ = true;
             flipRight_ = false;
         }
+
         if (rightZone_ < 0x80 && c->zonePressed(rightZone_)) {
             flipLeft_ = false;
             flipRight_ = true;
         }
+
         if (0x7F < summaryZone_) return;
         back = c->zonePressed(summaryZone_);
     }
+
     if (back && page_ != 0 && page_ != 1) gotoPage(0, gotoPageSpeed_);
 }
 

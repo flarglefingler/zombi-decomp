@@ -34,17 +34,20 @@ bool HumanPuppetFPS::headroomBlocked() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 c = head_.radius + 0.05f;
     core::Vec3 a{0.0f, 0.0f, c};
+
     ai.OBJ_VecLocalToGlobal(object, &a, &a);
     const core::Vec3 p = position();
     a = {a.x + p.x, p.y + a.y, p.z + a.z};
     core::Vec3 b = head_.centre;
     ai.OBJ_VecLocalToGlobal(object, &b, &b);
     b = {b.x + p.x, p.y + b.y, p.z + b.z};
-    if (std::fabs(b.x - a.x) <= 1e-07f && std::fabs(b.y - a.y) <= 1e-07f && std::fabs(b.z - a.z) <= 1e-07f) return false;
+    if (std::fabs(b.x - a.x) <= 1e-07f && std::fabs(b.y - a.y) <= 1e-07f && std::fabs(b.z - a.z) <= 1e-07f)
+        return false;
     physics::Interface& physics = *g_physics_Interface;
     physics::zd_QueryParams* params = physics.zd_QueryParamsNew();
     physics::zd_SphereSweep* sweep = physics.zd_SphereSweepNew();
     const core::Vec3 delta{b.x - a.x, b.y - a.y, b.z - a.z};
+
     sweep->zd_Set(head_.radius, &a, &delta);
     params->zd_IgnoreObject(object);
     params->zd_QueryMaskSet(2, 0);  // +0x10 = 2, +0x14 = 0
@@ -56,15 +59,18 @@ bool HumanPuppetFPS::headroomBlocked() {
     bool blocked = false;
     if (result && result->zd_CountGet() != 0) {
         const physics::zd_CastHit* hit = result->zd_HitGet(0);
+
         // 0.9 of the local length: sqrt((−C.x)² + (−C.y)² + (c − C.z)²), 1.0 for the player
         const core::Vec3 cc = head_.centre;
         const f32 limit = std::sqrt(-cc.y * -cc.y + -cc.x * -cc.x + (c - cc.z) * (c - cc.z)) * 0.9f;
         if (hit && hit->distance < limit) blocked = true;
     }
+
     // 0x10062630
     if (result) physics.zd_ResultRelease(result);
     physics.zd_QueryParamsRelease(params);
     physics.zd_SphereSweepRelease(sweep);
+
     return blocked;
 }
 
@@ -93,6 +99,7 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
                 remapped = true;
             }
         }
+
         if (!remapped) crouchT_ = 0.0f;
         crouchApplied_ = crouchRequested_;
     } else {
@@ -112,17 +119,20 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
                     remapped = true;
                 }
             }
+
             if (!remapped) crouchT_ = 0.0f;
             crouchApplied_ = crouchRequested_;
         }
         // (blocked: still crouched, the request pending, tested again next frame)
     }
+
     const f32 t = crouchT_;
     auto add = [&](zd_MTH_tt_Curve* curve, core::Vec3 axis) {
         if (!curve) return;
         const f32 v = curveAt(curve, t);
         hips = {v * axis.x + hips.x, v * axis.y + hips.y, v * axis.z + hips.z};
     };
+
     if (!crouchApplied_) {
         // Standing, or rising: the Up hips curves and the spheres sliding back up over 0.5 s, while
         // a stand-up's test is on and passed
@@ -132,6 +142,7 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
                 add(upHips_[1], kY);
                 add(upHips_[2], kZ);
             }
+
             f32 k = t * 2.0f;
             if (1.0f - k < 0.0f) k = 1.0f;
             f32 f = k < 0.0f ? 0.0f : k;
@@ -150,18 +161,22 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
             add(downHips_[1], kY);
             add(downHips_[2], kZ);
         }
+
         if (1.0f < t * 2.0f) {
             ai.DYN_ZDMFlagsSet(dyn_, head_.index, 2, 0);
             ai.DYN_ZDMFlagsSet(dyn_, torso_.index, 2, 0);
         }
+
         auto lerpDown = [&](const Zdm& z) {
             f32 k = t * 2.0f;
             if (1.0f - k < 0.0f) k = 1.0f;
             f32 f = k < 0.0f ? 0.0f : k;
             if (1.0f - k < 0.0f) f = 1.0f;
-            const core::Vec3 v{-z.centre.x * f + z.centre.x, -z.centre.y * f + z.centre.y, (c - z.centre.z) * f + z.centre.z};
+            const core::Vec3 v{-z.centre.x * f + z.centre.x, -z.centre.y * f + z.centre.y,
+                               (c - z.centre.z) * f + z.centre.z};
             ai.DYN_ZDMLocalPosSet(dyn_, z.index, &v);
         };
+
         lerpDown(head_);
         lerpDown(torso_);
     }
@@ -183,6 +198,7 @@ void HumanPuppetFPS::crouchClock(f32 dt, core::Vec3& armsOffset) {
             armsOffset = {armsOffset.x - v * axis.x, armsOffset.y - v * axis.y, armsOffset.z - v * axis.z};
         }
     }
+
     crouchT_ = crouchT_ + dt;
 }
 

@@ -19,10 +19,13 @@ public:
     // Events 4 and 8, either side of the world's reinit (wor::Objects::worldFrameEnd; 0x463490 / 0x4639E0).
     void worldReinitBegin();
     void worldReinitEnd();
+
     // Event 0x2000, at the end of the object pass (wor::Objects::pass; 0x4632E0).
     void objectPassEnd();
+
     // Event 0x1000000, at the end of the frame's preparation (wor::Objects::prepare; 0x463950).
     void prepareEnd();
+
     // Event 0x8000000, a modifier destroyed (wor::Objects::flush's deletions; 0x63E9F0 -> 0x463F10).
     void modifierDestroyed(zd_MDF* modifier);
 

@@ -20,12 +20,14 @@ void BunnyPuppet::superMapSet() {
         u32 generic;
         i32 action, category;
     };
+
     constexpr R kReplaced[] = {
         {0x20057, 0x25B, 0x1B}, {0x2004F, 0x25C, 0x1B}, {0x20058, 0x25B, 0x1B},
         {0x20057, 0x25B, 0x26}, {0x2004F, 0x25C, 0x26}, {0x20058, 0x25B, 0x26},
         {0x20057, 0x25D, 0x27}, {0x2004F, 0x25E, 0x27}, {0x20058, 0x25D, 0x27},
     };
     for (const R& r : kReplaced) map.replace(kit, r.generic, r.action, r.category, false);
+
     // Category 40 (RageC) cut out of the tree (+0x138's entry 40: parent −1, random 0, no
     // children). Only here, where the map is made: the first super zombie's puppet alone
     // (known-bugs.md #95)

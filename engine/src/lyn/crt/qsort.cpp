@@ -31,12 +31,14 @@ void shortSort(char* lo, char* hi, size_t width, int (*compare)(const void*, con
 
 void qsort(void* base, size_t num, size_t width, int (*compare)(const void*, const void*)) {
     if (num < 2) return;
+
     // The pending partitions (8 * sizeof(void*) - 2 deep in the CRT; a 32-bit size never needs more)
     char* loStack[62];
     char* hiStack[62];
     int depth = 0;
     char* lo = static_cast<char*>(base);
     char* hi = lo + width * (num - 1);
+
     for (;;) {
         const size_t size = size_t(hi - lo) / width + 1;
         if (size <= kCutoff) {
@@ -49,6 +51,7 @@ void qsort(void* base, size_t num, size_t width, int (*compare)(const void*, con
             if (compare(mid, hi) > 0) swapBytes(mid, hi, width);
             char* loGuy = lo;
             char* hiGuy = hi;
+
             // Partition round the element at mid (which moves when it's swapped)
             for (;;) {
                 if (mid > loGuy) {
@@ -56,11 +59,13 @@ void qsort(void* base, size_t num, size_t width, int (*compare)(const void*, con
                         loGuy += width;
                     } while (loGuy < mid && compare(loGuy, mid) <= 0);
                 }
+
                 if (mid <= loGuy) {
                     do {
                         loGuy += width;
                     } while (loGuy <= hi && compare(loGuy, mid) <= 0);
                 }
+
                 do {
                     hiGuy -= width;
                 } while (hiGuy > mid && compare(hiGuy, mid) > 0);
@@ -68,6 +73,7 @@ void qsort(void* base, size_t num, size_t width, int (*compare)(const void*, con
                 swapBytes(loGuy, hiGuy, width);
                 if (mid == hiGuy) mid = loGuy;
             }
+
             // The elements equal to the pivot next to it are left out of both halves
             hiGuy += width;
             if (mid < hiGuy) {
@@ -75,11 +81,13 @@ void qsort(void* base, size_t num, size_t width, int (*compare)(const void*, con
                     hiGuy -= width;
                 } while (hiGuy > mid && compare(hiGuy, mid) == 0);
             }
+
             if (mid >= hiGuy) {
                 do {
                     hiGuy -= width;
                 } while (hiGuy > lo && compare(hiGuy, mid) == 0);
             }
+
             // The smaller half next, the larger one pushed
             if (hiGuy - lo >= hi - loGuy) {
                 if (lo < hiGuy) {
@@ -87,6 +95,7 @@ void qsort(void* base, size_t num, size_t width, int (*compare)(const void*, con
                     hiStack[depth] = hiGuy;
                     ++depth;
                 }
+
                 if (loGuy < hi) {
                     lo = loGuy;
                     continue;
@@ -97,12 +106,14 @@ void qsort(void* base, size_t num, size_t width, int (*compare)(const void*, con
                     hiStack[depth] = hi;
                     ++depth;
                 }
+
                 if (lo < hiGuy) {
                     hi = hiGuy;
                     continue;
                 }
             }
         }
+
         if (--depth < 0) return;
         lo = loStack[depth];
         hi = hiStack[depth];

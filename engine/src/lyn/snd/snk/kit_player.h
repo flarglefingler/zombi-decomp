@@ -12,8 +12,12 @@
 #include "snd/snk/kit.h"
 #include "zde/zone.h"
 
-namespace obj { class GameObject; }
-namespace zde { class Modifier; }
+namespace obj {
+class GameObject;
+}
+namespace zde {
+class Modifier;
+}
 
 // A sound kit's player: the data at the kit component's +0x48 (created by the loader 0x80B8B0, reset by 0x813BE0)
 // that the per-frame update 0x6E0240 (the modifier's vt+0x38) steps. The scene's sound objects keep theirs in
@@ -40,15 +44,19 @@ struct KitPlayer {
     u16 stopCount = 0;                // +0x72
     u32 signals = 0;                  // +0x54: 1/4 activation, 2/8 deactivation
     std::vector<System::InstanceId> instances;  // +0x5C list
+
     // The instance list's nodes (0x14 bytes) also keep, for localizer mode 1, the offset of the sound from the object
     // (+4..+0xC): where the zone's random point lay against the object when the sound started.
     std::unordered_map<System::InstanceId, core::Vec3> offsets;
+
     // The object that carries the kit when it is a run-time object's (null for the scene's sound objects, whose
     // transform is the scene's placement): its triggers run on it, and its matrix places the sound
     obj::GameObject* owner = nullptr;
+
     // Whose switch values its instances read (SLib's instance +0x14C): a run-time kit's is its modifier (what the
     // gamecode's SND_SwitchSet names, snd/slib/modifier_owner.h), the scene's the player itself; 0: the player's address
     Owner switchOwner = 0;
+
     // The scene's sound objects the gamecode doesn't run (no AI instance, so no engine object): the object pass's
     // activity test for them (0x602FE0, SoundWorld::sectorsPass). The object's sectors (0x63E1E0) and its control
     // (0x40000: active whatever its sectors, from the file's 0x20000); `sectorOff` is the object's inactive bit

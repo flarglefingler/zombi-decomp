@@ -39,6 +39,7 @@ struct Site {
     u64 count = 0, bytes = 0;
     uintptr_t frames[kDepth] = {};
 };
+
 Site* gSites = nullptr;
 bool gSitesOn = false;
 pthread_key_t gGuard;
@@ -56,10 +57,12 @@ void record(uintptr_t size) {
         frames[n++] = reinterpret_cast<uintptr_t>(fp[1]) & 0x7fffffffffffull;
         fp = next;
     }
+
     if (n <= 3) return;
     const size_t skip = 3;
     u64 h = 1469598103934665603ull;
     const size_t used = std::min(n - skip, kDepth);
+
     for (size_t i = 0; i < used; ++i) h = (h ^ frames[skip + i]) * 1099511628211ull;
     for (size_t probe = 0; probe < 64; ++probe) {
         Site& s = gSites[(h + probe) & (kTable - 1)];
@@ -69,6 +72,7 @@ void record(uintptr_t size) {
         } else if (s.hash != h) {
             continue;
         }
+
         s.count++;
         s.bytes += size;
         return;
@@ -82,11 +86,13 @@ struct Live {
     u64 size = 0;
     u32 group = 0;
 };
+
 struct Group {
     u64 hash = 0;
     u64 liveBytes = 0, liveBlocks = 0;
     uintptr_t frames[kDepth] = {};
 };
+
 Live* gLive = nullptr;
 Group* gGroups = nullptr;
 bool gLargeOn = false;
@@ -103,8 +109,10 @@ u32 groupOf(const uintptr_t* frames, size_t used) {
         } else if (g.hash != (h | 1)) {
             continue;
         }
+
         return u32(at);
     }
+
     return 0;
 }
 
@@ -118,6 +126,7 @@ size_t frameStack(uintptr_t* frames, size_t capacity) {
         frames[n++] = reinterpret_cast<uintptr_t>(fp[1]) & 0x7fffffffffffull;
         fp = next;
     }
+
     return n;
 }
 
@@ -168,12 +177,15 @@ void hook(uint32_t type, uintptr_t arg1, uintptr_t arg2, uintptr_t arg3, uintptr
         gFrees.fetch_add(1, std::memory_order_relaxed);
         if (main) gMainFrees.fetch_add(1, std::memory_order_relaxed);
     }
+
     if (gLargeOn && pthread_getspecific(gGuard) == nullptr) {
         pthread_setspecific(gGuard, reinterpret_cast<void*>(1));
         if (dealloc) trackFree(arg2);
-        if (alloc && result && (alloc && dealloc ? arg3 : arg2) >= kLargeMin) trackAlloc(result, alloc && dealloc ? arg3 : arg2);
+        if (alloc && result && (alloc && dealloc ? arg3 : arg2) >= kLargeMin)
+            trackAlloc(result, alloc && dealloc ? arg3 : arg2);
         pthread_setspecific(gGuard, nullptr);
     }
+
     if (gSitesOn && main && alloc) {
         if (pthread_getspecific(gGuard) == nullptr) {
             pthread_setspecific(gGuard, reinterpret_cast<void*>(1));
@@ -190,12 +202,16 @@ std::string symbolName(uintptr_t address) {
         std::snprintf(buffer, sizeof(buffer), "0x%lx", static_cast<unsigned long>(address));
         return buffer;
     }
+
     int status = 0;
     char* demangled = abi::__cxa_demangle(info.dli_sname, nullptr, nullptr, &status);
     std::string name = status == 0 && demangled ? demangled : info.dli_sname;
+
     std::free(demangled);
+
     // (the argument list only makes the line long)
     if (const size_t paren = name.find('('); paren != std::string::npos) name.resize(paren);
+
     // ZD_BENCH_SITE_ADDRESSES=1: the frame's offset in its image after the name, for `atos` (a function without
     // an exported name shows as the exported symbol before it)
     static const bool addresses = std::getenv("ZD_BENCH_SITE_ADDRESSES") != nullptr;
@@ -205,6 +221,7 @@ std::string symbolName(uintptr_t address) {
         std::snprintf(buffer, sizeof(buffer), "@0x%lx", static_cast<unsigned long>(address - base));
         name += buffer;
     }
+
     return name;
 }
 
@@ -225,8 +242,10 @@ ProcessStats processStats() {
         s.peakFootprintBytes = info.ri_lifetime_max_phys_footprint;
         mach_timebase_info_data_t timebase{};
         mach_timebase_info(&timebase);
-        s.ageSeconds = f64(mach_absolute_time() - info.ri_proc_start_abstime) * f64(timebase.numer) / f64(timebase.denom) * 1e-9;
+        s.ageSeconds =
+            f64(mach_absolute_time() - info.ri_proc_start_abstime) * f64(timebase.numer) / f64(timebase.denom) * 1e-9;
     }
+
     task_vm_info_data_t vm{};
     mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
     if (task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&vm), &count) == KERN_SUCCESS) {
@@ -234,6 +253,7 @@ ProcessStats processStats() {
         s.footprintBytes = vm.phys_footprint;
         s.compressedBytes = vm.compressed;
     }
+
     return s;
 }
 
@@ -241,6 +261,7 @@ std::vector<ThreadCpu> threadCpu() {
     std::vector<ThreadCpu> out;
     thread_act_array_t threads = nullptr;
     mach_msg_type_number_t n = 0;
+
     if (task_threads(mach_task_self(), &threads, &n) != KERN_SUCCESS) return out;
     for (mach_msg_type_number_t i = 0; i < n; ++i) {
         thread_basic_info_data_t basic{};
@@ -253,11 +274,13 @@ std::vector<ThreadCpu> threadCpu() {
         char name[64] = {};
         if (pthread_t p = pthread_from_mach_thread_np(threads[i])) pthread_getname_np(p, name, sizeof(name));
         t.name = name[0] ? name : "thread " + std::to_string(i);
-        if (pthread_t p = pthread_from_mach_thread_np(threads[i]); p && pthread_main_np() && pthread_equal(p, pthread_self()))
+        if (pthread_t p = pthread_from_mach_thread_np(threads[i]);
+            p && pthread_main_np() && pthread_equal(p, pthread_self()))
             t.name = "main";
         out.push_back(std::move(t));
         mach_port_deallocate(mach_task_self(), threads[i]);
     }
+
     vm_deallocate(mach_task_self(), reinterpret_cast<vm_address_t>(threads), n * sizeof(*threads));
     return out;
 }
@@ -282,9 +305,11 @@ std::vector<std::string> largeSites(size_t count) {
     malloc_logger = nullptr;
     for (size_t i = 0; i < used.size() && i < count; ++i) {
         std::string line = std::to_string(used[i]->liveBytes) + " " + std::to_string(used[i]->liveBlocks);
-        for (size_t f = 0; f < kDepth && used[i]->frames[f]; ++f) line += (f ? " < " : " ") + symbolName(used[i]->frames[f]);
+        for (size_t f = 0; f < kDepth && used[i]->frames[f]; ++f)
+            line += (f ? " < " : " ") + symbolName(used[i]->frames[f]);
         lines.push_back(std::move(line));
     }
+
     malloc_logger = saved;
     return lines;
 }
@@ -295,6 +320,7 @@ void startAllocCounting(bool sites) {
         pthread_key_create(&gGuard, nullptr);
         gSitesOn = true;
     }
+
     resetAllocCounts();
     malloc_logger = hook;
 }
@@ -314,6 +340,7 @@ AllocCounts allocCounts() {
     c.mainAllocs = gMainAllocs;
     c.mainFrees = gMainFrees;
     c.mainBytes = gMainBytes;
+
     return c;
 }
 
@@ -324,14 +351,17 @@ std::vector<std::string> allocSites(size_t count) {
     for (size_t i = 0; i < kTable; ++i)
         if (gSites[i].count) used.push_back(&gSites[i]);
     std::sort(used.begin(), used.end(), [](const Site* a, const Site* b) { return a->count > b->count; });
+
     // (the hook off while symbolising: dladdr and the demangler allocate)
     MallocLogger* saved = malloc_logger;
     malloc_logger = nullptr;
     for (size_t i = 0; i < used.size() && i < count; ++i) {
         std::string line = std::to_string(used[i]->count) + " " + std::to_string(used[i]->bytes);
-        for (size_t f = 0; f < kDepth && used[i]->frames[f]; ++f) line += (f ? " < " : " ") + symbolName(used[i]->frames[f]);
+        for (size_t f = 0; f < kDepth && used[i]->frames[f]; ++f)
+            line += (f ? " < " : " ") + symbolName(used[i]->frames[f]);
         lines.push_back(std::move(line));
     }
+
     malloc_logger = saved;
     return lines;
 }

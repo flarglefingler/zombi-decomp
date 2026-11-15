@@ -15,12 +15,16 @@ namespace rabbids {
 class zd_BehaviourPush final : public zd_Behaviour {
 public:
     i32 id() const override { return 0x2B; }
+
     // 0x10105F80: the hits found at the press (+0x1C list)
     void init(const zd_WeaponHits& hits) { hits_ = hits; }
+
     // 0x100F7B50
     void enter(bool resumed) override;
+
     // 0x101001D0
     i32 update(f32 dt, bool abort) override;
+
     // 0x100F97A0 (the stop is the base's 0x1000E700)
     void exit(bool aborted) override;
 
