@@ -18,6 +18,7 @@ zd_ZombiTunning zd_ZombiTunning::read(const reflx::View& v) {
     t.animation = v.i32Field("Animation").value_or(-1);
     t.ragdoll = v.boolField("m_Ragdoll").value_or(false);
     t.scriptedPhase = v.i32Field("m_ScriptedPhase").value_or(0);
+
     for (size_t i = 0, n = v.arraySize("m_SciptedPhasesList"); i < n; i++) {
         const reflx::View phase = v.element("m_SciptedPhasesList", i);
         ScriptedPhase p;
@@ -50,6 +51,7 @@ zd_ZombiTunning zd_ZombiTunning::read(const reflx::View& v) {
     t.stuckZombie = v.i32Field("m_StuckZombie").value_or(0) != 0;
     t.stuckType = v.i32Field("m_StuckZombie_Type").value_or(0);
     t.screamer = v.i32Field("m_Screamer").value_or(0) != 0;
+
     for (size_t i = 0, n = v.arraySize("m_ScreamerListToSpawn"); i < n; i++)
         if (auto k = v.keyElement("m_ScreamerListToSpawn", i)) t.screamerList.push_back(*k);
     t.screamerMax = v.u32Field("m_Screamer_MaxNbZombie").value_or(6);

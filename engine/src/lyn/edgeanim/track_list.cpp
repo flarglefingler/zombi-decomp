@@ -12,6 +12,7 @@ TrackList TrackList::load(const res::Resource& resource) {
     TrackList t;
     t.flags_ = r.readU32();
     t.frameDelay_ = r.readF32();
+
     if (t.flags_ & 2) {
         // The signals (0x797730): u16 dummy_default (0xC0DE: a u32 version follows), u32 the list
         // count, then per list (0x7977E0) u32 m_id, u32 len and len signals (0x835A80): f32 m_time,

@@ -19,6 +19,7 @@ u8 windowsKey(SDL_Scancode code) {
     if (code >= SDL_SCANCODE_1 && code <= SDL_SCANCODE_9) return u8('1' + (code - SDL_SCANCODE_1));
     if (code >= SDL_SCANCODE_F1 && code <= SDL_SCANCODE_F12) return u8(0x70 + (code - SDL_SCANCODE_F1));
     if (code >= SDL_SCANCODE_KP_1 && code <= SDL_SCANCODE_KP_9) return u8(0x61 + (code - SDL_SCANCODE_KP_1));
+
     switch (code) {
         case SDL_SCANCODE_0:
             return '0';

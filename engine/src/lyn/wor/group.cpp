@@ -148,6 +148,7 @@ const std::vector<u32>& worldObjects(const big::Library& lib, u32 worldKey) {
         if (!bytes) return std::nullopt;
         return res::Resource(std::move(*bytes));
     };
+
     try {
         auto wr = read(worldKey);
         if (!wr) return out;

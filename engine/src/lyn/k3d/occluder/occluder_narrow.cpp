@@ -69,6 +69,7 @@ bool Occluder::narrowBy(const Occluder& other) {
         local_38 = 1.0f / ((1.0f / L[3] - fVar9) * fVar13 + fVar9);
         local_58[0] = fVar17;
         local_58[1] = local_38;
+
         if (fVar8 < L[0]) {
             if (OL[2] - kEps <= fVar17) {
                 local_1c[0] = local_58[0];
@@ -210,6 +211,7 @@ right_half:
         fVar16 = R[0];
         local_60[0] = fVar11;
         local_60[1] = fVar15;
+
         if (fVar16 < fVar11) {
             local_2c[0] = local_58[0];
             local_2c[1] = local_58[1];

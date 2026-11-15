@@ -276,6 +276,7 @@ void DRCManager::entryFill(i32 type) {
     if (!listed || !listed->object) return;
     zd_Entry& e = entries_[size_t(type)];
     e.group = listed->group;
+
     if (e.group == 1) {
         switch (type) {
             case 0xC:
@@ -321,6 +322,7 @@ void DRCManager::entryFill(i32 type) {
     // "4", the quest items (0x14) "9", the macro map (0x18) "6", 0x19 "7", 0x16 "8", 0x20 "10", any
     // other "2"
     if (e.group != 1) return;
+
     switch (e.type) {
         case 0xC:
             e.icon = "1";

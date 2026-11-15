@@ -89,6 +89,7 @@ void Modifier::zd_Setf(u64 key, f32 value) {
             break;      // +0x320
         case 0x3F0:
             settings_.post.dofFar[1] = value;
+
             break;      // +0x324
         case 0x4B1:
             settings_.post.vignetteStrength = value;
@@ -124,6 +125,7 @@ void Modifier::zd_Setf(u64 key, f32 value) {
             break;       // +0x2B0 (and +0x2B4 := 0, unmodelled)
         case 0x612:
             settings_.post.fogSaturation = value;
+
             break;     // +0x2E0
         case 0x613:
             settings_.post.fogDepth[0] = value;
@@ -156,6 +158,7 @@ void Modifier::zd_Seti(u64 key, i64 value) {
     // 0x7AB580: the parameter in the key's low 16 bits, the index (0 only) above
     if ((key >> 16) != 0) return;
     const u32 v = u32(value);
+
     switch (key & 0xFFFF) {
         case 1:
             block_.priority = settings_.priority = u8(v);

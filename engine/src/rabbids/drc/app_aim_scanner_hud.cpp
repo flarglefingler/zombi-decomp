@@ -501,6 +501,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
     zd_OBJ* obj = t->object();
     icon = iconOf(*t, count);  // 0x101DAB00
     const i32 type = p->type();
+
     if (!analysing_) {
         // Not analysed at this level: detected / being detected
         line1 = texts_[11];
@@ -553,6 +554,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
         line1 = type == ScannerPickable::kDoorHack ? texts_[6] : texts_[3];
         line2 = texts_[13];
         lineIcon = 1;
+
         if (!p->scanKnown()) {
             if (p->scanning()) {
                 text = type == ScannerPickable::kDoorHack ? texts_[7] : texts_[4];
@@ -581,6 +583,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
         }
     } else if (type == ScannerPickable::kZombie || APPAim::containerType(type)) {
         line1 = texts_[3];
+
         line2 = texts_[5];
         if (p->scanKnown()) {
             contentsShow(*t, count);  // 0x101DA1B0
@@ -749,6 +752,7 @@ i32 APPAim::iconOf(const Target& t, i32 count) {
     if (APPAim::itemType(type)) return 0xC;
     if (type == 0x21) return 0xF;
     if (APPAim::containerType(type)) return 4;
+
     switch (type) {
         case ScannerPickable::kZombie:
             return variant == 2 ? 6 : variant == 1 ? 5 : 7;

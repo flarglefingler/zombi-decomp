@@ -265,6 +265,7 @@ void PlayableActor::ammoDisplay() {
     if (!ammo) return;
     bool shown = false;
     i32 icon = 0;
+
     if (weaponInUse_) {
         const i32 t = weaponInUse_->weaponType();
         const bool fireArm = u32(t - 1) < 0x16u && t != 6 && t != 0x15 && t != 0x16;

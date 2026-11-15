@@ -234,6 +234,7 @@ int fireTessCheck(const char* file) {
         {"capsOpen", v.capsOpen},
         {"pathsClosed", v.pathsClosed},
     };
+
     for (const auto& r : required) {
         if (r.count == 0) {
             std::printf("FAIL the movies reach %s and no case does\n", r.name);

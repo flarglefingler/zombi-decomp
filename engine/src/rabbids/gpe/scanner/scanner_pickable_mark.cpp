@@ -76,6 +76,7 @@ void ScannerPickable::mark(zd_OBJ* marked, i32 contents, zd_OBJ* target, i32 flo
                 case 0x4B:
                 case 0x4D:
                     kind = 0x12;
+
                     break;
                 case 0x4C:
                     kind = 0x13;

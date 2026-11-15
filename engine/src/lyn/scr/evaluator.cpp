@@ -528,6 +528,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 }
                 case 0x0A490000: {  // 0x6F8B20: signed integer greater-than
                     const i32 b = i32(load(pop())), a = i32(load(pop()));
+
                     pushWord(a > b);
                     ++ip;
                     break;
@@ -540,6 +541,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 }
                 case 0x0A4B0000: {  // 0x6F8D20: signed integer less-than
                     const i32 b = i32(load(pop())), a = i32(load(pop()));
+
                     pushWord(a < b);
                     ++ip;
                     break;

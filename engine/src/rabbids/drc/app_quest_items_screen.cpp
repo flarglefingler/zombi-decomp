@@ -163,6 +163,7 @@ void APPQuestItems::zd_Update(f32 dt) {
     if (fire && manager_)  // dps_quest_items (the manager's +0x6A4) at the carousel's slide (0x102AAF80: 1)
         fire->movieElementSetPosXY(kPlayer, manager_->questItemsElement(), 0.0f, (1.0f - 1.0f) * 480.0f);
     PlayerManager* c = controller_;
+
     if (c && (!(c->touchFlags() & 8) || (manager_ && manager_->askedIs(type_)))) {
         // The menus' stick (action 0x110 in set 1), past 0.8 and the clock past 20: right, left, up,
         // down through the 5 × 3 grid, the notice 8

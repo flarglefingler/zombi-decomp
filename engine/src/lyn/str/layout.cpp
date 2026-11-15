@@ -142,6 +142,7 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
         if (end == std::u16string::npos) break;
         const char16_t tag = entry.text[i + 1];
         const std::u16string_view arg(entry.text.data() + i + 2, end - i - 2);
+
         switch (tag) {  // 0x516350's slash commands
             case u'/':
                 draw(u'/');
@@ -217,6 +218,7 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
                 break;
             case u'c':
                 nextColor = hex(arg) & 0xffffff;
+
                 break;
             case u'A':
                 nextAlpha = permanentAlpha = hex(arg) & 0xff;

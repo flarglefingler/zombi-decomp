@@ -47,6 +47,7 @@ Propagation::Config Propagation::parse(std::span<const u8> d) {
     c.pathWeight = real(d, 0x24);             // +0x28
     c.offset = real(d, 0x28);                 // +0x2C
     c.twoPathRatio = real(d, 0x2C);           // +0x30
+
     c.turnMin = real(d, 0x30);                // +0x34
     c.turnHard = real(d, 0x34);               // +0x38
     c.turnLimit = word(d, 0x38);              // +0x3C
@@ -121,6 +122,7 @@ Propagation::Probe::Path Propagation::findPath(core::Vec3 from, core::Vec3 to, f
     const bool startOk = path->zd_Project(&projection, &start);
     projection.pos = to;
     const bool destOk = startOk && path->zd_Project(&projection, &dest);
+
     if (destOk) {
         navigation::zd_PathRequest request;
         request.start = start;

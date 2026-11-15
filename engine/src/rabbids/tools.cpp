@@ -303,6 +303,7 @@ public:
         s.groundTimer = p.groundTimer();
         s.airTime = f ? f->airTime() : 0.0f;
         s.landingTime = f ? f->landingTime() : 0.0f;
+
         {
             const zd_PlayerController& c = a.controller();
             s.lookYaw = c.look().x;
@@ -377,6 +378,7 @@ public:
         s.heartbeatItem = actor.heartbeatSounds().item;
         s.aiming = actor.aiming();
         s.actionSpeed = p.actions().speed();
+
         auto weapon = [&](const Weapon_Entity* w, zd_OBJ*& o, i32& state, i32& action, u32& shots, u32& reached) {
             if (!w) return;
             o = w->object;
@@ -407,6 +409,7 @@ public:
                 s.weaponCartridgeLeftShown = wp->zd_LeftShown();
                 s.weaponCartridgeRightShown = wp->zd_RightShown();
             }
+
         if (const Weapon_Entity* w = actor.weaponInUse(); w && w->computePafOnShoot()) {
             s.weaponFireArm = true;
             s.weaponClip = w->clip();
@@ -774,6 +777,7 @@ public:
         const PlayerManager* m = PlayerManager::instance();
         if (!m) return 0;
         i32 n = 0;
+
         for (const Door* d : m->doors()) {
             if (n >= max) break;
             zd_DoorState& s = out[n++];
@@ -1512,6 +1516,7 @@ public:
             s.category = p->categoryCurrent();
             s.groundTimer = p->groundTimer();
             s.speed = p->animationSpeed();
+
             if (const Shape_Manager* m = instanceOf<Shape_Manager>(p->object)) {
                 s.family = m->family();
                 s.outfit = m->outfit();
@@ -1546,6 +1551,7 @@ public:
                 entries[i][1] = s.count;
                 entries[i][2] = s.countMax;
             }
+
         i32 n = 0;
         for (const AI_InteractiveObjectCallback* c : AI_InteractiveObjectCallback::zd_All()) {
             if (n >= max) break;

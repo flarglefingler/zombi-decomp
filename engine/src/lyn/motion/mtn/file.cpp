@@ -84,6 +84,7 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
     b.mass = r.readF32();
     b.density = r.readF32();
     b.localCenterOfMass = readVec3(r);
+
     b.shootSensibility = r.readF32();
     b.floatingZonesSensibility = r.readF32();
     b.repulsiveZonesSensibility = r.readF32();

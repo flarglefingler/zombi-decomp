@@ -277,6 +277,7 @@ private:
         if (dist == 0 || dist > size_t(op_ - out_) || size_t(opEnd_ - op_) < len) return false;
         const u8* src = op_ - dist;
         const size_t room = size_t(opEnd_ - op_);
+
         if (dist >= 16 && room >= len + 16) {
             u8* dst = op_;
             u8* const end = op_ + len;

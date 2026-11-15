@@ -53,6 +53,7 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
     MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
     p.depthAttachment.texture = depthRT;
     p.depthAttachment.loadAction = MTLLoadActionLoad;
+
     p.depthAttachment.storeAction = MTLStoreActionDontCare;
     id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:p];
     MTLDepthStencilDescriptor* dd = [MTLDepthStencilDescriptor new];

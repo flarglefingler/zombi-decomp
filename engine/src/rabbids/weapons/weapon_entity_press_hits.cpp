@@ -166,6 +166,7 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
         phys.zd_QueriesRun(0);
         i32 count = result ? result->zd_CountGet() : 0;
         press_.rayHits = count;
+
         if (count < 1) {
             // A miss: a record {0xFF, 100 m along d, up, order 1} for the first hit entry without an
             // entity, or a new one

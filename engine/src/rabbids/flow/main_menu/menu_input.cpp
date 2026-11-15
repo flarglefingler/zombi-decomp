@@ -123,6 +123,7 @@ bool pads(Record& r) {
             r.code = kMenuDelete;
         else if (pressed(4))
             r.code = kMenuPadX;
+
         if (r.code == 0) continue;
         r.pad = pad;
         r.cursor = false;

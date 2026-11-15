@@ -211,6 +211,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     warmedScene = nullptr;
     sweepScene = nullptr;
     sweepArmed = true;  // the earlier states' resources go some frames from now (sweepStep)
+
     sweepFrames = 0;
     LOG_INFO(
         "renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend "
@@ -1466,6 +1467,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
         [enc setFragmentTexture:zReadRT atIndex:0];  // GBufferZRead
         const Frustum view(vp);
+
         for (const DrawItem& d : smogItems) {
             if (!visible(view, d)) continue;
             struct {
@@ -1599,6 +1601,7 @@ bool Renderer::Impl::renderSequenceToPngs(const std::vector<Camera>& cams, u32 w
     cd.storageMode = MTLStorageModePrivate;
     std::vector<id<MTLBuffer>> readbacks;
     id<MTLCommandBuffer> last = nil;
+
     for (size_t i = 0; i < cams.size(); i++) {
         const Camera& cam = cams[i];
         if (beforeFrame) beforeFrame(i);

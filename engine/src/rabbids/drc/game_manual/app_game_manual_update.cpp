@@ -136,6 +136,7 @@ void APPGameManual::input() {
         } else {
             // The touch released (on PC the mouse's button)
             const f32 d = c->zd_TouchLast().x - c->zd_TouchStart().x;  // +0x3380 − +0x3374
+
             if (std::fabs(d) <= distanceToSlide_) {
                 // A tap on a summary entry: its section
                 if (page_ == 0 || page_ == 1)

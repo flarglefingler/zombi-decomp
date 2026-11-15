@@ -297,6 +297,7 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     [enc setFragmentTexture:hasMask ? postProcessMaskRT : white atIndex:10];
     [enc setFragmentTexture:remanenceOn ? remanenceAccum[std::min(viewIndex, 3u)] : white atIndex:11];
     [enc setFragmentSamplerState:pointWrapSampler atIndex:0];
+
     [enc setFragmentSamplerState:clampSampler atIndex:1];
     [enc setFragmentSamplerState:linearWrapSampler atIndex:2];
     [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];

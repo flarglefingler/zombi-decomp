@@ -89,6 +89,7 @@ void Renderer::Impl::addEnvLight(const k3d::SceneLight& sl, k3d::Assets& assets)
     g.position[1] = sl.position.y;
     g.position[2] = sl.position.z;
     g.normalAtt[0] = l.env.twist;  // the intensity is the view's (FrameUniforms.lighting.y)
+
     if (l.type == k3d::LightType::BoxEnv) {
         const core::Vec3 nearE = l.boxNear, farE = l.boxFar;
         g.info[0] = std::min(nearE.x, farE.x - 0.001f);
@@ -575,6 +576,7 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
     lightMaskOf.clear();
     lightBounds.clear();
     lightSectors.clear();
+
     lightViewports.clear();
     lightObjects.clear();
     lightSources.clear();
@@ -695,6 +697,7 @@ void Renderer::Impl::collectLightItems() {
     lightSectors.resize(sceneLights.lights);
     lightViewports.resize(sceneLights.lights);
     lightObjects.resize(sceneLights.lights);
+
     lightSources.resize(sceneLights.lights);
     shadowJobs.resize(sceneLights.shadowJobs);
     spotMasks.resize(sceneLights.spotMasks);
@@ -875,6 +878,7 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
     std::vector<GpuLight> captureLights = lights;
     for (const EnvLight& other : envLights) captureLights[other.light].misc[2] = 0;
     swapSceneTargets(captureTargets);
+
     for (u32 face = 0; face < 6; face++) {
         core::Vec3 right, up, forward;
         envFaceAxes(face, right, up, forward);

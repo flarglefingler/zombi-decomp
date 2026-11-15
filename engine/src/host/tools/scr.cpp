@@ -102,6 +102,7 @@ int vmCheck() {
         0x00150000, std::bit_cast<u32>(0.5f),  // wait duration
         0x081C0000, 0,
     };
+
     const scr::EvalResult result = evaluator.run(stream);
     u32 bits = 0;
     std::memcpy(&bits, evaluator.locals().data(), sizeof(bits));
@@ -232,6 +233,7 @@ int vmCheck() {
     structVars.entries[0].size = 4;
     structVars.entries[1].position = 4;
     structVars.entries[1].index = 1;
+
     structVars.entries[1].size = 140;
     std::memcpy(structVars.initial.data() + 4 + 40, &itemValue, 4);
     scr::Evaluator fieldEvaluator(structVars);
@@ -502,6 +504,7 @@ int vmCheck() {
         0x0BBA0000, 0,   // local return value
         0x0C300000, 4, 0, // returnpp
     };
+
     callProgram.libraries.back().second.procedures.push_back(std::move(echo));
     scr::Procedure byRef;
     byRef.name = "ByRef";
@@ -516,6 +519,7 @@ int vmCheck() {
     scr::Variables callGlobals;
     callGlobals.bufferSize = 24;
     scr::Evaluator callEvaluator(variables, &callGlobals, &callProgram);
+
     const u32 callStream[] = {
         0x08230000,             // inprocstack
         0x00140000, 42,         // argument
@@ -558,6 +562,7 @@ int vmCheck() {
     waitEcho.name = "WaitEcho";
     waitEcho.variables.bufferSize = 4;
     waitEcho.variables.entries.push_back(value);
+
     waitEcho.nodes = {
         0x08210000, 4,
         0,                         // popproc: retain caller's value
@@ -575,6 +580,7 @@ int vmCheck() {
         0x08230000, 0x00140000, 77, 0x08220000, 0xFFFFFFFF, 2, 0x74696157, 0x6F686345, // WaitEcho
         0x09F60000, 0,
     };
+
     const auto waitingCall = waitCallEvaluator.run(waitCallStream);
     if (waitingCall.status != scr::EvalResult::Waiting || waitingCall.nextWord != 5 || waitingCall.waitSeconds != 0.5f)
         throw std::runtime_error("SCR procedure wait did not yield to the parent");
@@ -591,6 +597,7 @@ int vmCheck() {
         0x08230000,                               // preserve outer call frame
         0x0BBA0000, 0, 0x08220000, 0xFFFFFFFF, 2, 0x74696157, 0x6F686345, 0x0C300000, 4, 0,  // return WaitEcho's result
     };
+
     callProgram.libraries.back().second.procedures.push_back(std::move(outerWait));
     scr::Evaluator nestedWaitEvaluator(variables, &callGlobals, &callProgram);
     const u32 nestedWaitStream[] = {
@@ -690,6 +697,7 @@ int vmCheck() {
     destroyProgram.libraries.back().second.procedures.push_back(std::move(destroyMe));
     destroyProgram.rules.emplace_back();
     scr::Rule laterRule;
+
     laterRule.name = "Later";  // file order 0: runs after "Destroyer" (0x639A40)
     laterRule.sectionApply = 0xFFFF;
     laterRule.execution = {0x0C1E0000, 0, 4, 0x00140000, 7, 0x09F60000, 0};
@@ -968,6 +976,7 @@ int main(int argc, char** argv) {
         textCaller.bufferSize = 140;
         scr::Variable textStock;
         textStock.size = 140;
+
         textCaller.entries.push_back(textStock);
         std::vector<u32> textCode = {
             0x0BBA0000, 0,

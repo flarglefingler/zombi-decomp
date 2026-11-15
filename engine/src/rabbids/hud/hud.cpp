@@ -311,6 +311,7 @@ i32 zd_Hud::icon(i32 type, i32 action, i32 press) {
     const PlayerManager* pm = PlayerManager::instance();
     if (!pm) return 0;
     const i32 g = pm->padGroup(type, action);
+
     if (type == 4) {
         switch (g) {
             case 0:

@@ -75,6 +75,7 @@ EmitterDef parseEmitter(const res::Resource& resource) {
         for (f32& f : e.angleOther) f = r.readF32();
     e.angleInitMin = r.readF32();
     e.angleInitMax = r.readF32();
+
     if (v > 8) {
         e.physAxial[0] = r.readF32();
         e.physAxial[1] = r.readF32();

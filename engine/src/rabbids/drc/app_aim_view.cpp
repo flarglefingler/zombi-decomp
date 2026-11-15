@@ -79,6 +79,7 @@ void APPAim::viewUpdate(f32 dt) {
     else
         viewPitch_ = (pitch < 0.0f ? -1.0f : 1.0f) * pitchLimit;
     viewTurnPitch(m, pitch);
+
     recoilKick(dt, m);  // 0x101DCDE0
     if (currentType_ == 3) {
         // The scanner's at the actor's puppet's head (vt+0x94(0)'s vt+0xF0; without one the base's

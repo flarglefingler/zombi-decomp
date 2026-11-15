@@ -176,6 +176,7 @@ int main(int argc, char** argv) {
         } else if (a == "--project") {
             core::Vec3 p;
             if (!parseVec3(value(), &p)) return 2;
+
             projections.push_back(p);
         } else if (a == "--layer") {
             layer = std::atoi(value().c_str());

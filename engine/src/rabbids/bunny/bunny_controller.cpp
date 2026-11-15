@@ -91,6 +91,7 @@ void zd_BunnyController::init() {
     m.transitionAdd(0x1A, 0x1B, 0x1B);
     m.transitionAdd(0x1A, 0x1B, 0x1C);
     m.transitionAdd(0x1B, 0x13, 0x14);
+
     m.transitionAdd(4, 9, 0xA);
     m.transitionAdd(4, 8, 9);
     m.transitionAdd(4, 7, 8);

@@ -111,6 +111,7 @@ MainMenu::MainMenu() {
     m.transitionAdd(kController, kOptions, 7);
     m.stateAdd(kControls, kOptionsRoot, h(&MainMenu::controlsEnter), h(&MainMenu::controlsExit),
                h(&MainMenu::controlsUpdate));
+
     m.transitionAdd(kControls, kOptions, 7);
     m.stateAdd(kKeyboardMouse, kOptionsRoot, h(&MainMenu::keyboardMouseEnter), {}, h(&MainMenu::keyboardMouseUpdate));
     m.transitionAdd(kKeyboardMouse, kOptions, 7);
@@ -338,6 +339,7 @@ void MainMenu::startScreenUpdate() {
     // (0x101A0000..0x101B1000) sets it, so it stays 0 on PC. With the memory notice up, a confirm
     // or back closes it and goes on
     const i32 code = zd_MenuInputRead(&selection_, 0, &timer_, false, 0xFFFF);
+
     if (!popup_) {
         switch (code) {
             case kMenuConfirm:

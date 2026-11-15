@@ -89,6 +89,7 @@ std::string CheatMenu::value(i32 item) const {
     // 0x10124BE0
     const CheatModes* c = modes();
     if (!c) return "";
+
     switch (item) {
         case 0:
             return onOff(zd_CheatProtected(firstPersonPuppet()));  // 0x101242B0
@@ -160,6 +161,7 @@ void CheatMenu::change(i32 item) {
     // 0x101250B0
     CheatModes* c = modes();
     if (!c) return;
+
     switch (item) {
         case 0:
             c->god = !zd_CheatProtected(firstPersonPuppet());

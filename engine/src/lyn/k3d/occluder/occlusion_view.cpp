@@ -194,6 +194,7 @@ OcclusionView makeOcclusionView(const DeviceCamera& dev, const f32 nearPlane[4],
     Pn[8] = P[8];
     Pn[9] = P[9];
     Pn[11] = P[11];
+
     Pn[12] = P[12];
     Pn[13] = P[13];
     Pn[15] = P[15];

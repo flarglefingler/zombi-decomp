@@ -202,6 +202,7 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     for (size_t i = 0, n = values.arraySize("m_Dispersion_Offset"); i < n; i++)
         dispersionOffsets_.push_back(values.vec3Element("m_Dispersion_Offset", i).value_or(core::Vec3{}));
     crosshairX_ = t.f("m_Crosshair_RatioScreenPosition_X");
+
     crosshairY_ = t.f("m_Crosshair_RatioScreenPosition_Y");
     crosshairId_ = t.i("m_Crosshair_Id");
     crosshairFrameScaleMin_ = t.i("m_Crosshair_FrameScaleMin");
@@ -436,6 +437,7 @@ void Weapon_Entity::armingEnter() {
     // docs/gameplay/inventory.md 4.1). Type 0xF, last: its puppet's shells made (0x1005DA00(2)),
     // +0x380 set and +0x374 too unless the clip is full (0x1005D3E0), all hidden (0x1005E5E0(0))
     puppetsSetup();
+
     throwableShown_ = true;  // 0x10052CC0
     autoRefireArmed_ = false;
     continuousInstance_ = -1;

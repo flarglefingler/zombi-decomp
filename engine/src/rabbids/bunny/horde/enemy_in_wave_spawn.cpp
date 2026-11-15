@@ -52,6 +52,7 @@ zd_OBJ* EnemyInWave::pick() {
         if (n < index) index = 0xFFFFFFFFu;
         return index;
     };
+
     switch (filterType_) {
         case 0: {
             const u32 index = u32(ai.MTH_IntRandSeed(0, i64(n)));

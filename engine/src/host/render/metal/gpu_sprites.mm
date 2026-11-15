@@ -109,6 +109,7 @@ bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, core::Vec3 right
     else
         u.fadeInOut[1] = -1.0f / g.fadeOut, u.fadeInOut[3] = -u.fadeInOut[1];
     u32 f = 0;
+
     if (g.flags & F::kTexAnim) {
         const u32 cols = g.animTiles[0], rows = g.animTiles[1];
         u.extrusionDir1Anim[3] = 1.0f / f32(i32(cols * rows));          // +0xEC

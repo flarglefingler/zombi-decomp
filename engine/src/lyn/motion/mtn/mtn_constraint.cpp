@@ -83,6 +83,7 @@ void MtnConstraint::createJoint() {
     if (base == attached || (base->isStatic() && attached->isStatic())) return;
     mot::Body& b = base->library();
     mot::Body& a = attached->library();
+
     switch (info.type) {
         case Constraint::Hinge: {
             // 0x7C3610 -> 0x72B030: the base's parts as A; ±10000 without limits; the info's motor

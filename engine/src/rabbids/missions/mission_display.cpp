@@ -118,6 +118,7 @@ bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool mer
     else if (off)
         state = kOffAll;
     const bool line = e.line || state != kOn;
+
     if (e.send) {
         std::string text;
         bool have = false;

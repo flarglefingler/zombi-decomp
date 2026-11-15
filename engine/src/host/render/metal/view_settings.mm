@@ -49,6 +49,7 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
     std::copy(pp.bloomThreshold, pp.bloomThreshold + 4, v.bloomThreshold);
     v.bloomWeight = pp.bloomWeight;
     v.bloomAlphaWeight = pp.bloomAlphaWeight;
+
     v.bloomAspect = pp.bloomAspect;
     v.chromaticAberration = pp.chromaticAberration;
     v.refractionFlags = pp.refractionFlags;
@@ -63,6 +64,7 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
     b.fogSaturation = pp.fogSaturation;
     b.mergeScale = pp.bloomMergeScale;
     b.fogDensity = pp.fogDensity;
+
     b.fogDepth[0] = pp.fogDepth[0];
     b.fogDepth[1] = pp.fogDepth[1];
     b.fogStrength = pp.fogStrength;
@@ -77,6 +79,7 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
     v.fog.smogPower = rs.fog.smogPower;
     v.fullscreenColor = pp.fullscreenColor;
     v.fullscreenFlags = pp.fullscreenFlags;
+
     v.fullscreenMaskDefault = pp.fullscreenMaskDefault;
     v.remapMaskDefault = pp.remapMaskDefault;
     v.boxBlurMaskDefault = pp.boxBlurMaskDefault;

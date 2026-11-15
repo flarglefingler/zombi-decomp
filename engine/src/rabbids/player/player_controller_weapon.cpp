@@ -442,6 +442,7 @@ void zd_PlayerController::reloadControl(bool drcReload) {
     PlayableActor& a = actor_;
     const PlayerManager* in = a.manager();
     if (!in) return;
+
     HumanPuppet* p = a.puppet();
     u32 set = 0, clear = 0;
     if (p && p->zd_InDeepWater())

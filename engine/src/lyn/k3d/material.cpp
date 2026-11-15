@@ -59,6 +59,7 @@ bool readUvModifier(res::Reader& r, const std::string& name, UvModifier& m) {
     for (const auto& t : kTypes)
         if (name == t.name) m.type = t.type;
     if (!m.type) return false;
+
     r.skip(8);  // base class (0x549B70): u32, u32
     const u32 v = m.version = r.readU32();
     switch (m.type) {
@@ -459,6 +460,7 @@ bool readBasicOpaque(res::Reader& r, MaterialLayer& l) {
     auto asFloat = [](u32 bits) { return std::bit_cast<f32>(bits); };
     p.color[0] = asFloat(diffuse[7]) * asFloat(diffuse[8]);
     p.color[1] = asFloat(diffuse[6]) * asFloat(diffuse[8]);
+
     p.color[2] = asFloat(diffuse[5]) * asFloat(diffuse[8]);
     p.color[3] = asFloat(diffuse[4]) * asFloat(diffuse[8]);
     if (!readUvMapper(r, p.uv[0])) return false;
@@ -520,6 +522,7 @@ bool readGpuSprite(res::Reader& r, MaterialLayer& l) {
     g.selfIllum = r.readF32();                  // +0x7C
     g.nearFade = r.readF32();                   // +0x84
     g.extrusion = r.readU32();                  // +0x88
+
     g.subSprites[0] = r.readU32();              // +0x8C
     g.subSprites[1] = r.readU32();              // +0x90
     g.animTiles[0] = r.readU32();               // +0x94
@@ -862,6 +865,7 @@ Material parseMaterial(const res::Resource& resource) {
         r.skip(4);                    // +0x18
         bool complete = false;  // class data read to its end, so the next layer can be read
         bool decoded = true;    // the layer's fields are usable
+
         if (l.className == "BasicRabbids") {
             readBasicRabbids(r, l);
             complete = true;

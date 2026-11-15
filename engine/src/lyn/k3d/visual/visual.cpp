@@ -656,6 +656,7 @@ VisualInstance parseVisualInstance(const res::Resource& resource) {
     if (version > 0x23) vi.viewportVisibility = r.readU32();  // viewportVisibilityFlags (+0x88)
     if (version < 0x19) r.skip(8);
     if (r.readU32() != 0) r.skip(4);  // u32_LightmapVersion
+
     r.skip(12);                      // f32_Value, mf32_LMMul, mu32_SpecFlags
     if (r.readU32() != 0) r.skip(25);  // useSortingPlane: position, normal, priority
     if (r.readU32() != 0) {          // sdw

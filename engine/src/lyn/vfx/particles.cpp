@@ -133,6 +133,7 @@ ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKe
     sys.globalSize = def.globalSize;
     sys.zList = def.zList;
     sys.drawMask = def.drawMask;
+
     for (size_t ei = 0; ei < def.elements.size(); ei++) {
         const ParticleElement& el = def.elements[ei];
         if ((emittingOnly && !(el.flags & ElementFlags::kEmitting)) || !el.pamKey) continue;
@@ -416,6 +417,7 @@ void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt) {
     } else {
         e.age += dt;
         const f32 delay = d.delay * e.element.delayFactor;
+
         if (e.age >= delay) {
             // FUN_004DF7C0: the rate (the rate-vs-speed curve at the emitter's speed, 0 here)
             f32 rate = d.nbPerSec * e.element.freqFactor;

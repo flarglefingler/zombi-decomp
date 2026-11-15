@@ -125,6 +125,7 @@ Door::Door(const reflx::View& values) : Entity(values, kClassName) {
     rotationAngle_ = t.f("m_RotationAngle");
     translateCurve_ = curveGet(t.key("m_TranslateCurveSpeed"));
     translateDirection_ = t.i("m_TranslateDirection");
+
     translateMove_ = t.f("m_TranslateMove");
     smashDelay_ = t.f("m_SmashDelay");
     smashRotationType_ = t.i("m_SmashRotationType");
@@ -176,6 +177,7 @@ void Door::machineBuild() {
     m.stateAdd(kWaitLoading, kClosed, {}, [this](f32) { waitLoadingExit(); }, [this](f32) { waitLoadingUpdate(); });
     m.transitionAdd(kWaitLoading, kOpening, kTick, [this] { return gateOk(); });
     m.transitionAdd(kWaitLoading, kClosedIdle, kTick, [this] { return waitDone(); });
+
     m.stateAdd(kMoving, kRoot, [this](f32) { movingEnter(); }, [this](f32) { movingExit(); });
     m.transitionAdd(kMoving, kClosed, kIsClosed);
     m.transitionAdd(kMoving, kOpened, kIsOpened);
@@ -981,6 +983,7 @@ void Door::fieldDoorUpdate(bool open) {
     // 0x10156F50: on a change of the open state, or while the door's bind isn't found (0x8000)
     const bool was = (flags_ & kFlagFieldDoorOpen) != 0;
     if (was == open && !(flags_ & kFlagFieldDoorUnknown)) return;
+
     if (flags_ & kFlagFieldDoorUnknown) {
         // Every field of the sound manager (the AI manager's +0x40, its list +0x74, no null checks:
         // [I] a session without it searches nothing) whose object is still there: the bind of each

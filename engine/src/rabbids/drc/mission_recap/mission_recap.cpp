@@ -61,6 +61,7 @@ bool MissionRecap::ready() {
     lines_ = 0;
     scrollDrag_ = false;
     scrollbar_->elementCreate();    // vt+0x14
+
     description_->elementCreate();
     description_->placeRead();      // 0x101258C0
     description_->placeKnow();      // 0x101253C0

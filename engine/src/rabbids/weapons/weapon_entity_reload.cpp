@@ -206,6 +206,7 @@ void Weapon_Entity::reloadEnter() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     reloadTransferred_ = false;
     reloadTransferNow_ = false;
+
     reloadBarrelRoundIn_ = false;
     reloadFromAim_ = false;
     reloadEjectTimer_ = 0.0f;

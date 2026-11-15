@@ -86,6 +86,7 @@ void APPNotebook::zd_Update(f32 dt) {
         if (c) c->menuStick(&stick);
         const u32 touch = c ? c->touchFlags() : 0;  // +0x33A8
         i32 target = page_;
+
         if (gotoPage_ == -1) {
             f32 speed = flipSpeed_;
             bool apply = true;
@@ -158,6 +159,7 @@ void APPNotebook::zd_Update(f32 dt) {
             } else {
                 // The touch released (on PC the mouse's button)
                 bool tail = true;
+
                 if (!popup_) {
                     if (!scrollDrag_) {
                         const f32 d = c->zd_TouchLast().x - c->zd_TouchStart().x;  // +0x3380 − +0x3374

@@ -98,6 +98,7 @@ void APPMacroMap::input(f32 dt) {
     if ((touch & kTouchPressed) && bottom) bottomPress_ = true;
     if (bottomPress_ && (touch & kTouchReleased)) bottomPress_ = false;
     bool used = false;
+
     if (travel_ && 0.1f < now - lastTap_ && in->zonePressed(zone_)) {
         zonePressed_ = true;
         if (!popup_) {

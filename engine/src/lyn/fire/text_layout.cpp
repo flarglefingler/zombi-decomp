@@ -159,6 +159,7 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
                                                                     if (style.indent) format.indent = *style.indent;
                                                                 })
                                                 : plainText(field.text(), base);
+
     for (TextParagraph& p : paragraphs) {  // over the text there is (setTextFormat, textColor)
         applyFormat(p.format, field.currentFormat());
         for (TextRun& r : p.runs) applyFormat(r.format, field.currentFormat());

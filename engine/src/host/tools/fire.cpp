@@ -228,6 +228,7 @@ void printMasks(const big::Library& lib, u32 key) {
         }
         return memo[id] = k;
     };
+
     auto walk = [&](const fire::SpriteDef& sp) {
         for (const auto& frame : sp.frames)
             for (const fire::ControlTag& tag : frame)

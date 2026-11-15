@@ -160,6 +160,7 @@ bool PlayableActor::zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve) {
     zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(entityKey);
     if (!model || !inventory_ || !inventory_->application()) return false;
     i32 type = -1;
+
     for (i64 i = 0; type == -1; i++) {
         zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
         if (!m) break;

@@ -58,6 +58,7 @@ void sweepEntries(QueryRecord& q, f32& length, Body& b, QueryHits& hits, bool& h
                   Sweep&& sweep) {
     bool any = false;
     const std::vector<ShapeEntry>& entries = b.entries();
+
     for (u32 i = 0; i < entries.size(); i++) {
         if (!go) break;
         if (i != 0 && hits.count() != 0 && hits.count() == q.maxHits) length = hits.farthest();

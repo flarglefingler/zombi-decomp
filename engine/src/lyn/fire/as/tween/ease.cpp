@@ -24,6 +24,7 @@ double tweenEase(unsigned ease, double time, double begin, double change, double
     // 0xAC3FF0 dispatches the table 0xD2150C to these fourteen equations.
     double x = time / duration;
     double y = 0;
+
     switch (ease) {
         case 0:
             y = x;

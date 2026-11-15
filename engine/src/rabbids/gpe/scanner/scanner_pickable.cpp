@@ -45,6 +45,7 @@ ScannerPickable::ScannerPickable(const reflx::View& values) {
     cctvCameraHub_ = t.key("m_CCTVCameraHub");
     fakeCctvCameraHub_ = t.key("m_FakeCCTVCameraHub");
     cctvHubRelatedCameras_ = keys(values, "m_CCTVHubRelatedCameras");
+
     cctvHubRelatedMiniMaps_ = keys(values, "m_CCTVHubRelatedMiniMaps");
     useSpecificFloor_ = t.b("m_Use_Specific_MiniMap_Floor");
     floor_ = t.i("m_Specific_MiniMap_Floor_ID");

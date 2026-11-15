@@ -159,6 +159,7 @@ void CAM_PlayableActorCamera::thirdPersonSet(i32 camMode) {
     savedFocal_ = focaleCurrent;
     f32 f = -1.0f;
     bool lag = false;
+
     switch (camMode) {
         case 0:
             f = boneFocal_;
@@ -200,6 +201,7 @@ void CAM_PlayableActorCamera::thirdPersonSet(const zd_CamModeParams& q) {
     if (mode_ == 2) return;
     savedFocal_ = focaleCurrent;
     f32 f = q.focal;
+
     if (f < 0.0f) {
         switch (q.camMode) {
             case 0:
@@ -229,6 +231,7 @@ void CAM_PlayableActorCamera::thirdPersonSet(const zd_CamModeParams& q) {
     thirdToFirstTime_ = q.thirdToFirstTime < 0.0f ? thirdToFirstTime0_ : q.thirdToFirstTime;
     camMode_ = q.camMode;
     bool lag = false;
+
     switch (q.camMode) {
         case 0:
             boneOffset_ = q.offset;

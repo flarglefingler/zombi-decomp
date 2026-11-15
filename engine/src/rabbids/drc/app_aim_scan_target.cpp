@@ -195,6 +195,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
                     if (Puppet* k = pp->puppetOfKind(kind); k && k->object) q->zd_IgnoreObject(k->object);
         physics::zd_World* w = phys.zd_WorldGet(0);
         r->zd_Commit();
+
         q->zd_Commit();
         physics::zd_Result* res = phys.zd_CastRayWorld(0, w, r, 10, q);  // vt+0x84
         phys.zd_QueriesRun(0);                                          // vt+0xFC(0)

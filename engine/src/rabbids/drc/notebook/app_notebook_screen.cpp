@@ -275,6 +275,7 @@ void APPNotebook::iconsUpdate() {
     // 0x1021B3D0: the key guide while on
     if (!on_) return;
     i32 a0 = 0, a1 = 0, a2 = 0;
+
     if (page_ != 0) {
         if (1 < page_) {
             if (!popup_ && !scrollDrag_) {

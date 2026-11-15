@@ -142,6 +142,7 @@ void Mixer::apply(const MixerCommand& command, std::span<const f32> matrix) {
             break;
         case MixerCommand::Kind::ReverbSend:
             v->reverbSend = command.a;
+
             break;
         case MixerCommand::Kind::EchoSend:
             v->echoSend = command.a;

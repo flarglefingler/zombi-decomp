@@ -359,6 +359,7 @@ void ItemsDropManager::deal(const NeedData& need, i32 count) {
     if (!(0.0f < sum)) return;
     normalise(categories, sum);
     f32 left = 1.0f;
+
     for (i32 k = 0; k < items; k++) {
         const f32 r = g_zd_RandomTable.next();
         f32 cum = 0;

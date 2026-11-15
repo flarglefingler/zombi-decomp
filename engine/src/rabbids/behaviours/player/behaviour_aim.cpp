@@ -28,6 +28,7 @@ void zd_BehaviourAim::enter(bool resumed) {
     HumanPuppet* p = pa->puppet();
     hud_ = false;
     pa->aimSet(true);
+
     if (Weapon_Entity* w = pa->weaponInHand()) w->aimingSet(true);
     const i32 current = p ? p->actions().action() : -1;
     i32 a = kNeutreToAim;

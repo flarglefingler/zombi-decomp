@@ -130,6 +130,7 @@ void SoundManager::impactSoundPlay(i32 material, zd_OBJ* object, i32 weaponType)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (impactBlocked_ && frameCounter_ < countTrameLimitation_ - 1) return;
     impactTime_ = ai.TIME_GetDT() + impactTime_;
+
     if (limitationPlayInCountTrame_ == -1 || impactTime_ / ai.TIME_GetDT() <= f32(limitationPlayInCountTrame_) ||
         lastMaterial_ < material) {
         lastMaterial_ = material;

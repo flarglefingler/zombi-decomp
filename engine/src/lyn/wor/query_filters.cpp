@@ -22,6 +22,7 @@ bool QueryFilters::objectPasses(const obj::GameObject& object) const {
     // the exe: a filter's object values are its handle's low word here.
     const u32 self = u32(reinterpret_cast<uintptr_t>(static_cast<const zd_OBJ*>(&object)));
     auto has = [&](u32 c) { return object.modifierCount(c & 0xFFFF) != 0; };
+
     for (const Filter& f : lists_[0]) {
         switch (f.id) {
             case 0x10000:  // has a modifier of class a

@@ -206,6 +206,7 @@ void hookRenderEncoder(Class cls) {
                  n, it, b, off, i);
            };
          });
+
     wrap(cls,
          @selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:
                    baseInstance:),
@@ -494,6 +495,7 @@ Renderer::ResourceStats Renderer::resourceStats() const {
     target("scene", r.sceneRT);
     target("aa", r.aaRT);
     target("post", r.postRT);
+
     target("half", r.halfRT);
     target("dof", r.dofRT);
     target("dofTemp", r.dofTempRT);

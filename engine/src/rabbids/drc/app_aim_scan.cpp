@@ -309,6 +309,7 @@ void APPAim::scanUpdate(f32 dt) {
                 std::string infoName, infoDetails;
                 i32 contents = 0, infoIcon = 0;
                 targetInfo(target, &infoName, &infoDetails, &contents, -1, &infoIcon);
+
                 p->stateSet(analysing_ ? ScannerPickable::kAnalysing : ScannerPickable::kDetecting, true);
                 const f32 duration = scanDuration(p);
                 progressDuration_ = duration;

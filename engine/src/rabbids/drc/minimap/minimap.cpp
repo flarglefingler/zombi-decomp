@@ -74,6 +74,7 @@ MiniMap::MiniMap(const reflx::View& values) : DRCApplication(values) {
     otherZMin_ = t.f("m_Floor_Delta_Z_min_Other");
     objectiveCircleScale_ = t.f("m_UI_ObjectiveCircleScale");
     objectiveOtherFloorAlpha_ = t.f("m_UI_ObjectiveOtherFloorAlpha");
+
     dangerCircleScale_ = t.f("m_UI_DangerCircleScale");
     iconDisplayMode_ = t.i("m_IconDisplayMode");
     newIconScaleCurve_ = curveGet(t.key("m_crvNewIconScale"));

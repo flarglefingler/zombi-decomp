@@ -76,6 +76,7 @@ id<MTLRenderPipelineState> Renderer::Impl::makeDecalPipeline(id<MTLFunction> vs,
     pd.vertexDescriptor = vd;
     const MTLPixelFormat formats[4] = {kAlbedoFormat, kNormalFormat, kPrecompFormat, kLightParamsFormat};
     const u32 targetBit[4] = {1, 4, 0, 2};  // albedo, normal, precomputed lighting, light params
+
     for (int i = 0; i < 4; i++) {
         auto* c = pd.colorAttachments[i];
         c.pixelFormat = formats[i];
@@ -277,6 +278,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     bloomBlur = makePipeline(quad, fn("postprocess/postprocess_utils", "PS_LogBlur"), {kLdrFormat}, noDepth, nil);
     zoomBlurPass =
         makePipeline(quad, fn("postprocess/postprocess_main", "PS_ComputeZoomBlur"), {kLdrFormat}, noDepth, nil);
+
     dofFirst = makePipeline(quad, fn("postprocess/postprocess_main", "PS_DOF_FirstPass"), {kLdrFormat}, noDepth, nil);
     {
         // PS_RemanenceCopy into the accumulation buffer (0x5202E0): opaque the frame the buffer is made (blend state 0),
@@ -345,6 +347,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         makePipeline(quad, fn("zd/core/gamma", "ps_DisplayGamma"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
     viewportPass =
         makePipeline(quad, fn("zd/core/gamma", "ps_DisplayViewport"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
+
     {
         // Blend state 14 (0x4ABA00): SrcAlpha / One, into the A8R8G8B8 lens flare buffer (lensRT).
         // A fixed-point target takes the pixel shader's colour and alpha clamped to 0..1 before
@@ -438,6 +441,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
                                {MTLPixelFormatR8Unorm}, noDepth, nil);
     shadowSfxPass = makePipeline(fn("rabbids/SfxMat", "ZOnly_vs_Main"), fn("rabbids/SfxMat", "ZOnly_ps_Main"), {},
                                  kShadowFormat, vd);
+
     {
         // The skinned draws (visual_items.mm, include/OpGeom.h): k3d::Vertex, then the blend
         // stream (k3d::BlendVertex) in buffer 5, the palette in buffer 6
@@ -576,6 +580,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     dd.depthCompareFunction = MTLCompareFunctionAlways;
     depthOff = [device newDepthStencilStateWithDescriptor:dd];
     dd.depthWriteEnabled = YES;
+
     depthAlwaysWrite = [device newDepthStencilStateWithDescriptor:dd];
     {
         // The G-buffer's draws (the list's begin 0x4BCD00, depth-stencil states 2 and 3 of 0x4ABA00's
@@ -700,6 +705,7 @@ void Renderer::Impl::ensureTargets(u32 w, u32 h) {
     shaftRT = makeTarget(MTLPixelFormatRGB10A2Unorm, std::max(w / 4, 1u), std::max(h / 4, 1u));
     shaftTempRT = makeTarget(MTLPixelFormatRGBA8Unorm, std::max(w / 4, 1u), std::max(h / 4, 1u));
     sceneDepthRT = makeTarget(MTLPixelFormat(kDepthFormat), w, h);
+
     sceneRT = makeTarget(kHdrFormat, w, h);
     aaRT = makeTarget(kHdrFormat, w, h);
     postRT = makeTarget(kHdrFormat, w, h);

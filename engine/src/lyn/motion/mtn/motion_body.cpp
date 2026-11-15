@@ -38,6 +38,7 @@ void MotionBody::create(PhysicsEntity& entity) {
     else
         body = std::make_unique<mot::RigidBody>();
     PhysicsBody& w = entity.addBody(std::move(body));
+
     switch (data_.type) {
         case Body::Floating:  // 0x724F70: a phantom (0x878C80), overlaps (0x79BAC0), floating (0x7291A0)
             w.library().proxy.flags |= mot::Proxy::Phantom;

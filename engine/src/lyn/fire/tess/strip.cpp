@@ -123,6 +123,7 @@ struct Zipper {
     int run() {
         if (!flag[s0] && !flag[s1]) return 0;
         int n = 0;
+
         do {
             bool both = true;  // then both sides step (0xB532E2)
             const int a = s0, b = s1;

@@ -305,6 +305,7 @@ u32 IslandManager::components(Island& island, std::vector<Island*>& labels) {
     // the island itself first, then new active islands)
     labels.assign(island.bodies.size(), nullptr);
     u32 count = 0;
+
     auto link = [&](Body* a, Body* b, bool& seedNeeded, bool& changed) {
         if (!b || !b->proxy.movable()) return;
         Island*& la = labels[a->islandSlot];

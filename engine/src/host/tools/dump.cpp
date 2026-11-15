@@ -88,6 +88,7 @@ static int checkLights(const big::Library& lib) {
     // changed as the gamecode does (MDF_Setf 1, MDF_Seti 3), then init(), must read as the file's
     size_t keeps = 0, restoreFailed = 0;
     std::map<unsigned, size_t> types;
+
     for (const auto& archive : lib.archives()) {
         for (const big::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".lig") != 0) continue;
@@ -266,6 +267,7 @@ static int checkMaterials(const big::Library& lib) {
 static int checkWorlds(const big::Library& lib) {
     std::unordered_set<u32> seen;
     size_t worlds = 0, withBlock = 0, withSectors = 0, sectors = 0, portals = 0, failed = 0;
+
     for (const auto& archive : lib.archives()) {
         for (const big::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".wor") != 0) continue;
@@ -709,6 +711,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[2], "--check-particle-volume") == 0 && argc > 3) return tools::particleVolumeCheck(argv[3]);
     if (std::strcmp(argv[2], "--check-lights") == 0) return checkLights(lib);
     if (std::strcmp(argv[2], "--check-materials") == 0) return checkMaterials(lib);
+
     if (std::strcmp(argv[2], "--check-particle-follow") == 0) return tools::particleFollowCheck();
     if (std::strcmp(argv[2], "--check-str-timed") == 0) return tools::strTimedCheck();
     if (std::strcmp(argv[2], "--check-vfx") == 0) return checkVfx(lib);

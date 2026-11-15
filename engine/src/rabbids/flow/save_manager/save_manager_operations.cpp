@@ -327,6 +327,7 @@ void SaveManager::jobsUpdate() {
     // 0x101C02E0: start at most one job, finish it, dispatch success/error, then
     // dispatch queue-empty. A completion callback may append more jobs.
     auto& files = *g_savegame_SaveInterface;
+
     if (!currentJob_ && !jobs_.empty()) {
         currentJob_ = std::move(jobs_.front());
         jobs_.pop_front();

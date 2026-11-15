@@ -96,6 +96,7 @@ void printFile(const big::Library& lib, const motion::File& f) {
         if (f.sounds[i].key)
             std::printf("  sound %d: %s (type %u)\n", i, keyName(lib, f.sounds[i].key).c_str(), f.sounds[i].fileType);
     std::printf("%zu bodies\n", f.bodies.size());
+
     for (size_t i = 0; i < f.bodies.size(); i++) {
         const motion::Body& b = f.bodies[i];
         std::printf("  body %zu: %s, flags %#x, linked %u bone %08X parent %d children [", i, bodyType(b.type), b.flags,

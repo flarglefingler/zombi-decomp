@@ -97,6 +97,7 @@ i64 Modifier::zd_Geti(u64 key) const {
     if (def_->slotCount == 0) return 0;
     const u32 param = u32(key & 0xFFFF);
     const u32 index = u32(key >> 16) & 0xFF;  // (a byte)
+
     switch (param) {
         case 0x32:
             return def_->slotCount;  // +0x198

@@ -174,6 +174,7 @@ void Run::finish(u32 width, u32 height) {
                 f64(draws.draws) / n, f64(draws.triangles) / n, f64(draws.dispatches) / n,
                 f64(draws.pipelineStates) / n, f64(draws.depthStencilStates) / n, f64(draws.textureBinds) / n,
                 f64(draws.bufferBinds) / n, f64(draws.bytesBinds) / n, f64(draws.samplerBinds) / n);
+
     std::printf(
         "ZD_BENCH redundant_per_frame pipeline_sets=%.1f depth_stencil_sets=%.1f texture_binds=%.1f buffer_binds=%.1f\n",
         f64(draws.pipelineRedundant) / n, f64(draws.depthStencilRedundant) / n, f64(draws.textureRedundant) / n,

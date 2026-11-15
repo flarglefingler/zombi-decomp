@@ -282,6 +282,7 @@ void AppInventory::hotkeyWordSet(i32 i, i32 value) {
     // are the screen's own members (the offsets above; a float's bits, a flag's low byte)
     if (i < 0) return;
     const auto bits = [](i32 v) { return std::bit_cast<f32>(v); };
+
     switch (i) {
         case 0:
         case 1:

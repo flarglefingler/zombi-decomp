@@ -17,6 +17,7 @@ void ViewportManager::displayModeSet(zd_View& v, u32 mode) {
         displays = 0x200;
     else if (v.kind == 2)
         displays = mode == 6 ? 0x400 : 0x200;
+
     if (mode <= 7) {
         // The flags (CAM_ViewFlagsSet's set and clear) by the kind and the manager's +0x8C & 6: mode
         // 0 always (0x80, 0x800); the others (0x80, 0x800) for the TV's with +0x8C & 6 of 4 and the

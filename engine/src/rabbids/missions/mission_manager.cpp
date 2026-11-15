@@ -108,6 +108,7 @@ void MissionManager::saveRestore(const std::vector<SaveMission>& saved) {
     if (saved.empty() || restoring_) return;
     restoring_ = true;
     stateReset();
+
     for (const SaveMission& record : saved) {
         s_mission* m = mission(record.id);
         if (!m) continue;

@@ -114,6 +114,7 @@ void AppMountedWeapon::openingPhase(f32 dt) {
     exit_ = false;
     idleTime_ = horizontalTime_ = accelerationTime_ = 0;
     firing_ = reload_ = false;
+
     idle_ = true;
     shotDelay_ = 0;
     cartridge_ = nullptr;

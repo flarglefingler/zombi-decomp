@@ -155,6 +155,7 @@ void SFXManager::impact(zd_OBJ* object, core::Vec3 position, core::Vec3 normal, 
     if (object && (ai.OBJ_CustomBitsGet(object) & 0x40000000)) return;
     const WeaponSFX* table = &generic_;
     bool melee = false;
+
     switch (weaponType) {
         case 1:
         case 0xD:

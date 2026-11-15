@@ -420,6 +420,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                              : mat->alpha == k3d::AlphaMode::Mask ? "G-buffer, alpha-tested"
                                                                   : "G-buffer, opaque",
                              shadowRoute);
+
                 if (gbuffer) {
                     (mat->alpha == k3d::AlphaMode::Mask ? itemMask : itemOpaque).push_back(item);
                     itemDepthRange |= maxZ < 1.0f;

@@ -81,6 +81,7 @@ ParticleVolumeData particleVolumeData(const big::Library& library, u32 parKey) {
     data.modifierFlags = def.modifierFlags;
     data.slots = def.slotCount;
     std::vector<VolumeEmitter> emitters;
+
     for (const ParticleElement& el : def.elements) {
         if (!el.pamKey) continue;  // the sub-system's +0x10 is null: no entry in the item's list (0x7598A0)
         auto pamBytes = library.read(el.pamKey);

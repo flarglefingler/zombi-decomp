@@ -584,6 +584,7 @@ void Queries::libraryCast(const Cast& c) {
     f.flags = c.flags;
     const u32 maxHits = u32(std::max(0, c.maxHits));
     mot::QueryResult r;
+
     if (c.kind == Cast::Ray)
         r = mot::castRayWorld(world, c.origin, c.dir, c.length, maxHits, f);
     else if (c.kind == Cast::Sphere)

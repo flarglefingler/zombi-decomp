@@ -139,6 +139,7 @@ size_t checkRow(const Tokens& t, size_t line) {
     c.setupRows(jc);
     size_t bad = 0;
     std::vector<u32> got;
+
     if (bMoves) {
         const mot::NormalRow2& r = rows.ccd2.front();
         got = {u32(r.body) | (u32(r.other) << 16), r.slot, 0, 0};

@@ -111,6 +111,7 @@ zd_PickableValues pickableValues(zd_OBJ* model) {
 bool weaponCapacity(u32 weaponKey, const zd_Player* gp, i32* out) {
     zd_OBJ* model = weaponKey ? g_ai_EngineInterface->zd_ObjectGet(weaponKey) : nullptr;
     if (!model) return false;
+
     for (i64 i = 0;; i++) {
         zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
         if (!m) break;

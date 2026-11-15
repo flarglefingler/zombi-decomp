@@ -639,6 +639,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             placedObject.sectoMask = o.sectoMask;
             placedObject.sectoExceptions = o.sectoExceptions;
             placedObject.renderedAtLoad = !((!showHidden || !hideNames.empty()) && !rendered(li));
+
             if (o.component(obj::kComponentAi))
                 scene.aiObjects.push_back(placedObject);
             else if (o.component(obj::kComponentZone))
@@ -677,6 +678,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // secto mask, from its components' volume, or its position when they give none
             // (k3d/object_volume.h)
             SectorList sectors;
+
             if (!scene.sectors.empty() || !o.sectoExceptions.empty()) {
                 const SectorPlacement placed =
                     placeObject(scene.sectors, volume, o.controlFlags, o.sectoMask, o.sectoExceptions, world);

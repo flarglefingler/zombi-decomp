@@ -40,6 +40,7 @@ void readBindShape(res::Reader& r, SoundField::Bind& b) {
         throw core::LoadError(core::format("bind shape version %u not supported", version));
     b.hasShape = true;
     b.aslotVersion = version;
+
     for (;;) {
         const u8 tag = r.readU8();
         if (tag == 0xFF) break;

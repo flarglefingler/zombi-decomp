@@ -132,6 +132,7 @@ public:
         for (Entry* e = first_; e; e = e->next) count = e->id;
         std::vector<FillPaths> out;
         out.resize(size_t(count));
+
         for (Entry* e = first_; e; e = e->next) {
             FillPaths& rec = out[size_t(e->id - 1)];
             rec.flags = e->flags;

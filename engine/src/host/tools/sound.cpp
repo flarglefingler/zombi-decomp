@@ -1385,6 +1385,7 @@ int scanCensus(const big::Library& lib, snd::System& system) {
                 }
             } else if (ext(entry.name, ".smp")) {
                 const auto smp = system.multiPlayer(entry.key);
+
                 if (!smp) continue;
                 multiPlayers++;
                 if (smp->mode == snd::MultiPlayer::Random) histories[smp->history]++;
@@ -1832,6 +1833,7 @@ int main(int argc, char** argv) {
     if (scanModes) return scanPlayModes(lib, system);
     if (scanLimits) return scanPlayLimits(lib, system);
     if (scanVoiceSlots_) return scanVoiceSlots(lib, system);
+
     if (scanAux) return scanAuxSends(lib, system);
     if (scanCensus_) return scanCensus(lib, system);
     if (scanPan) {

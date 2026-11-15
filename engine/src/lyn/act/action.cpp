@@ -12,6 +12,7 @@ namespace {
 // u32 key, u32 type (0 i32, 1 f32, 2 vec3), the value (0x77A010).
 TreeData readTree(res::Reader& r, u32 version) {
     TreeData t;
+
     u32 toGo = r.readU32();
     while (toGo) {
         toGo--;

@@ -91,6 +91,7 @@ void zd_PlayerController::reset() {
     springYawVelocity_ = 0;
     springPitch_ = 1;
     springPitchVelocity_ = 0;
+
     snapOn_ = false;
     snapTimer_ = 0;
     snapTarget_ = nullptr;

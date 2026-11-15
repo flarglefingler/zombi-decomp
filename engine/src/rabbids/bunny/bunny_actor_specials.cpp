@@ -36,6 +36,7 @@ void BunnyActor::specialsRead(const reflx::View& values) {
     explosifStopSound_ = t.f("m_Explosif_DistanceToStopSound");            // +0x4E4
     jammerReappear_[0] = t.f("m_JammerTimeBeforeReappearing");
     jammerReappear_[1] = t.f("m_JammerTimeBeforeReappearingMaxRand");
+
     jammerReattack_[0] = t.f("m_JammerTimeBeforeReAttaquing");
     jammerReattack_[1] = t.f("m_JammerTimeBeforeReAttaquingMaxRand");
     jammerFlick_[0] = t.f("m_JammerTimeBetween2Flick");
@@ -104,6 +105,7 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
     jammerRadius_ = t.jamRadius;
     jammer_ = t.radarJammer;
     jammerType_ = t.jammerType;
+
     if (jammer_) {
         // The radar jammer: the stats, its combo thresholds ×3 (+0x1D4..+0x1DC), +0xCC4 =
         // m_Jammer_NeedBooh; her body: its map 2 (0x10086BF0), not dismemberable (+0x601, its
@@ -186,6 +188,7 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
     superZombieSet(t.superZombie);
     stuckSet(t.stuckZombie, t.stuckType);  // 0x10099340, the stuck zombie
     screamer_ = t.screamer;  // +0xCEC
+
     if (screamer_) {
         // The screamer: the stats, walking, the scream's clock and its next time (a draw), his
         // copies forgotten (+0xD0C), the spawners he copies (+0xCF8) and his maximum (+0xD20);

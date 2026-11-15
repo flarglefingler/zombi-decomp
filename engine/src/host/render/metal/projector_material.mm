@@ -20,6 +20,7 @@ void Renderer::Impl::setupProjector(GpuMaterial& gm, const k3d::MaterialLayer& l
     namespace F = k3d::ProjectorFlags;
     const u32 flags = m.p.flags;
     u32& f = m.features;
+
     if (flags & F::kDistFade) f |= Proj::kDistFade;
     if (flags & F::kAngularFade) f |= Proj::kAngularFade;
     if (flags & F::kForce) f |= Proj::kForce;

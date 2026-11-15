@@ -55,6 +55,7 @@ i32 zd_BehaviourScream::update(f32, bool abort) {
     if (!target) return kFailed;
     i32 result = kRunning;
     bool signal = false;
+
     if (phase_ == 0) {
         if (sub_.ended()) {  // 0x100A14D0
             if (sub_.succeeded()) {  // 0x100A1460

@@ -74,6 +74,7 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         table.add(0x04, nullptr, 2, 0x03, 0x03);
         table.add(0x05, nullptr, 3, 0x08, 0x08);
         table.add(0x23, &make<zd_BehaviourScriptedMove>, 3, 0x03, 0x02);  // a scripted phase's move
+
         table.add(0x11, &make<zd_BehaviourPathMove>, 2, 0x03, 0x02);      // the path move
         table.add(0x17, &make<zd_BehaviourMoveAndPlay>, 2, 0x13, 0x12);   // a move, then a generic action
         table.add(0x1D, &make<zd_BehaviourChase>, 3, 0x0B, 0x0B);         // the chase

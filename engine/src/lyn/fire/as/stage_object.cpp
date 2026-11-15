@@ -225,6 +225,7 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
             break;
         case 5:
             out = clip ? Value(f64(clip->frameCount())) : Value();
+
             break;
         case 6:
             out = Value(f64(d.colorTransform().mult[3]) / 256.0 * 100.0);
@@ -269,6 +270,7 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
             break;  // [I] the movie's URL: FIRe's movies have none
         case 16:
             out = Value(1);
+
             break;
         case 17:
             out = Value(true);

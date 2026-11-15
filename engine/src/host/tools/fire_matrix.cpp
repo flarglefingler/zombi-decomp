@@ -137,6 +137,7 @@ int fireMatrixCheck(const char* file) {
         } else if (kind == "script") {
             int pc = 0, prop = 0;
             std::string xs, ys, rot, value;
+
             rq >> pc >> prop >> xs >> ys >> rot;
             fire::ScaleRotation s;
             s.xscale = doubleOf(xs);

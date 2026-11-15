@@ -193,6 +193,7 @@ void zd_BehaviourPathMove::linkStart() {
     if (info.type == 0x200) g_navigation_Interface->zd_LinkStateGet(cur_.linkClientId, &state);
     if (walkable(info.type, state)) return;
     const u32 t = info.type;
+
     if (t == 0x200) {
         linkType_ = 0x200;
         linkStep_ = 0;

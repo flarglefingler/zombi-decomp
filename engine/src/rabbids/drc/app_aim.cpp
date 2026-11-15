@@ -79,6 +79,7 @@ APPAim::APPAim(const reflx::View& values) : DRCApplication(values) {
     padCoefScanner_ = tu.f("m_Pad_CoefRotationFromAimView_Scanner");
     padCoefZoom2_ = tu.f("m_Pad_CoefRotationFromAimView_SniperInZoom2");
     padCoefZoom4_ = tu.f("m_Pad_CoefRotationFromAimView_SniperInZoom4");
+
     distanceDetection_ = tu.f("m_scannerDistanceDetection");
     scannerEnabled_ = tu.b("m_ScannerEnabled");
     rangeShort_ = tu.f("m_ScannerRangeShort");

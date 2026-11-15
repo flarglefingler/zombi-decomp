@@ -231,6 +231,7 @@ void installArrayClass(Runtime& rt, Object* global) {
         for (i32 i = 0; i < n; i++) setArrayElement(rt, o, i, items[i]);
         return Value(o);
     };
+
     rt.defineMethod(proto, "sort", [sortImpl](Runtime& rt, const Value& thisVal, Args args) -> Value {
         Object* o = self(rt, thisVal);
         if (arg(args, 0).isObject()) return sortImpl(rt, o, args[0], rt.toInt32(arg(args, 1)), "");

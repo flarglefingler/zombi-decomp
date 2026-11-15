@@ -23,6 +23,7 @@ i32 zd_BehaviourBurn::update(f32 dt, bool abort) {
     duration_ = std::max(0.0f, duration_ - dt);
     damageClock_ = std::max(0.0f, damageClock_ - dt);
     const bool dead = owner_->healthOf(false) <= 0;
+
     if (dead)
         afterDeath_ = std::max(0.0f, afterDeath_ - dt);
     else if (damageClock_ == 0) {

@@ -127,6 +127,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
                                    const std::vector<GpuSpriteDraw>& spriteDraws, id<MTLBuffer> spriteVertices,
                                    FrameStats& stats) {
     frameBuffers.attach(shFrameStamp, cb);  // the buffers this frame made are free again once it completes
+
     struct Entry {
         const DrawItem* item;
         const ParticleDraw* particles;

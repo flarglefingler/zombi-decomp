@@ -200,6 +200,7 @@ void ObjectsCheck::compareVideoFrames(const std::vector<eve::EventVideoFrame>& g
 std::vector<k3d::ObjectPlacement> ObjectsCheck::placements(const Objects& w) {
     std::vector<k3d::ObjectPlacement> out;
     std::unordered_map<u32, const obj::GameObject*> live;
+
     for (const obj::GameObject* o : w.level_) {
         if (o->destroyed) continue;
         live.emplace(o->key(), o);

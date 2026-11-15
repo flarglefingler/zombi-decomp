@@ -105,6 +105,7 @@ void System::sequenceStart(SetPlay& sp) {
 void System::sequenceAdvance(SetPlay& sp) {
     const SoundSet& s = *sp.set;
     sp.tracks.clear();
+
     if (s.playMode == 5) {
         // 0x5E3E60: the slot after it, the region repeated loopCount times
         i64 slot = sp.seqSlot;

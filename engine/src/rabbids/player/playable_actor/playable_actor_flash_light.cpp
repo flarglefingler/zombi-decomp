@@ -319,6 +319,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
     // just-pressed test asks the set itself: the controller's +0x250 is 0 and bit 31 of that set's
     // low mask word (+0x8 + 8 × set) is set (0x101997A0: every bit of set 0).
     if (!manager_) return;
+
     if (!manager_->bindingHeldGameplay(action::Torch)) {
         if (togglePending_) {
             flashLightSetOn(false, false);

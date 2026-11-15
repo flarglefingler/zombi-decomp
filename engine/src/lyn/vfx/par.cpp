@@ -19,6 +19,7 @@ ParticleSystemDef parseParticleSystem(const res::Resource& resource) {
     def.modifierFlags = modifierFlags;
     const u32 count = r.readU32();
     if (count > 128) throw core::LoadError(core::format("%u sub-systems", count));
+
     def.slotCount = count;
     for (u32 i = 0; i < count; i++) {
         if (r.readU32() == 0) continue;  // subExist

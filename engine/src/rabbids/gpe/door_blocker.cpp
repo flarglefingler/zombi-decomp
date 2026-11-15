@@ -74,6 +74,7 @@ void DoorBlocker::init(zd_MDF* owner) {
     succeeded_ = false;  // +0x3D5
     used_ = false;       // +0x3E0 (u16, with +0x3E1)
     f3E3_ = false;       // +0x3E3 (u16 0x100: +0x3E4 set)
+
     placePending_ = true;
     usedOnce_ = false;  // +0x3E5
     onPosition_ = offPosition_ = core::Vec3{};
@@ -490,6 +491,7 @@ void DoorBlocker::activation() {
     user_ = callback_->user();  // +0x3DC = the callback's +0xA8
     used_ = true;               // (u16 +0x3E1 = 1)
     f3E2_ = false;
+
     switch (lockType_) {
         case 3:
         case 9: {
@@ -532,6 +534,7 @@ void DoorBlocker::activation() {
             callback_->cancelledSet(false);  // cb+0xA3
             const DRCManager* drc = DRCManager::instance();
             AppInventory* inv = drc ? drc->inventory() : nullptr;  // 0x102AABF0(0xC)
+
             if (!on_) {
                 // Nailing: (the AI director's statistic 0x102E1280(0x18): [I] not mirrored) a plank taken
                 // (0x101F4450(0x207, 1)), the planks shown (0x1016CE60), succeeded, the generic action

@@ -151,6 +151,7 @@ GPE_Destructible_Gen::GPE_Destructible_Gen(const reflx::View& v)
     firstTriggers_ = triggers(v, "trigger_OnFirstPaf");
     reactType_ = t.i("m_ReactPafType");
     excluded_ = ints(v, "m_ExcludedReactPafType");
+
     idleSound_ = t.i("Sound_Idle");
     idleEffect_ = t.key("m_VFX_Idle");
     impactEffect_ = t.key("m_VFX_IdleAtImpact");

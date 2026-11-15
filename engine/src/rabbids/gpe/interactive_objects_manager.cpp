@@ -307,6 +307,7 @@ void InteractiveObjectsManager::pick(const Candidate& e, int p) {
     zd_Player* pl = pm ? pm->slot(p) : nullptr;
     if (!pl || !pl->actor) return;  // FUN_1019A350
     Candidate& cur = selections_[size_t(p)];
+
     if (cur.templates == e.templates) {
         cur.angle = e.angle;
         cur.distance = e.distance;

@@ -49,6 +49,7 @@ i32 zd_BehaviourSpit::update(f32, bool abort) {
     Entity* target = zd_EntityOfRef(target_);  // SCR_ObjRefResolve, OBJ_MDFGet 0x45, vt+0x2C
     if (!target) return kFailed;
     i32 result = kRunning;
+
     if (phase_ == 1) {
         if (sub_.ended()) {  // 0x100A14D0
             if (sub_.succeeded()) {  // 0x100A1460

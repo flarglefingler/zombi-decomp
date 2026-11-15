@@ -68,6 +68,7 @@ BunnyActor::BunnyActor(const reflx::View& values) : ActorDetector(values.base("r
     punchCurve_ = curveGet(t.key("m_CurveToPunchFromPlayerHealth"));
     punchCurveEasy_ = curveGet(t.key("m_CurveToPunchFromPlayerHealth_Easy"));
     punchCurveSurvivor_ = curveGet(t.key("m_CurveToPunchFromPlayerHealth_Survivor"));
+
     distanceFarSee_ = t.f("m_DistanceFarSee");
     habituationTime_ = t.f("m_TimeBeforeDecrementProba");
     habituationRate_ = t.f("m_ProbaDecrementation");

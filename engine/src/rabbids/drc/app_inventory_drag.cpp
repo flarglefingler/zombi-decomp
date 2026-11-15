@@ -353,6 +353,7 @@ bool AppInventory::dropElsewhere() {
                 hotkeyClear(dragged_);
                 break;
             }
+
     bool cleared = false;  // (LAB_101fea9d: +0x854 -1)
     if (intoBag_) {
         // Taken when it fits (0x101F8620): added (0x101F3720), its instance (0x10249EC0(type, 1)),

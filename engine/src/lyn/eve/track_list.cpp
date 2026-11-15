@@ -81,6 +81,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
         track.param2 = core::readU32(data.data() + start + 23);
         pos += 27;
         u32 frame = 0;
+
         for (u16 i = 0; i < count; ++i) {
             if (pos + 4 > data.size()) return {};  // 0x839230 flags and delay
             const u16 flags = core::readU16(data.data() + pos);

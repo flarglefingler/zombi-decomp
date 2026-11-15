@@ -405,6 +405,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                     item.lodLevel = lodLevel;
                     item.sectors = sectors;
                     item.boxVolume = !mesh->render.volume.sphere;
+
                     if (item.boxVolume)
                         volumeWorldBox(inst.transform, mesh->render.volume, item.boundsMin, item.boundsMax);
                     item.viewDistance = viewDistance;

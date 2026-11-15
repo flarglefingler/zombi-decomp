@@ -72,6 +72,7 @@ void CharacterVFX::decayStart() {
     puppet_->channelSet(0xD, false, 0x7F);
     puppet_->channelSet(0xB, true, 0x7F);
     puppet_->channelFloatSet(0xB, 0x1C, 0);
+
     decayFirstUpdate_ = true;
     decayHidden_ = false;
     const auto& ai = *g_AIFunctionTable;

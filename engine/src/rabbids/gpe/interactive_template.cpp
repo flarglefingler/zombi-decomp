@@ -37,6 +37,7 @@ InteractiveTemplate::InteractiveTemplate(const reflx::View& values, const char* 
     c.pivotDefaultOffset = values.vec3Field("m_CameraPivotDefaultOffset").value_or(core::Vec3{});
     c.blendInDefault = values.f32Field("m_CameraBlendInTimeDefault").value_or(0.0f);
     c.blendOutDefault = values.f32Field("m_CameraBlendOutTimeDefault").value_or(0.0f);
+
     c.collisionDefault = values.boolField("m_CameraCollisionDefault").value_or(true);
     c.mode = values.i32Field("m_CameraMode").value_or(-1);
     c.pivot = values.keyField("m_CameraPivot").value_or(0);

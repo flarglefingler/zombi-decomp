@@ -24,6 +24,7 @@ std::string Coverage::describe() const {
     line("bandsExtended", bandsExtended);
     line("bandsContinued", bandsContinued);
     line("regionsNew", regionsNew);
+
     s += "triangles (0xB3D420, 0xB52FA0, 0xB3E2B0)\n";
     line("fillsSharedEdge", fillsSharedEdge);
     line("fillsWinding", fillsWinding);

@@ -260,6 +260,7 @@ Object* Activation::resolveTargetPath(Object* start, std::string path, bool firs
     if (path.empty()) return start;
     Object* object = start;
     bool slash = false;
+
     if (path[0] == '/') {
         path.erase(0, 1);
         firstElement = false;
@@ -727,18 +728,21 @@ Value Activation::run(std::span<const u8> code) {
             }
             case 0x50:  // Increment
                 push(Value(arith::add(rt_.toNumber(pop()), 1.0)));
+
                 break;
             case 0x51:  // Decrement
                 push(Value(arith::subtract(rt_.toNumber(pop()), 1.0)));
                 break;
             case 0x4A:  // ToNumber
                 push(Value(rt_.toNumber(pop())));
+
                 break;
             case 0x4B:  // ToString
                 push(Value(rt_.toString(pop())));
                 break;
             case 0x18:  // ToInteger
                 push(Value(rt_.toInt32(pop())));
+
                 break;
             case 0x60: {  // BitAnd
                 const i32 a = rt_.toInt32(pop()), b = rt_.toInt32(pop());
@@ -798,6 +802,7 @@ Value Activation::run(std::span<const u8> code) {
             }
             case 0x12:  // Not
                 push(Value(!rt_.toBoolean(pop())));
+
                 break;
             case 0x49: {  // Equals2
                 const Value a = pop(), b = pop();
@@ -838,6 +843,7 @@ Value Activation::run(std::span<const u8> code) {
             }
             case 0x21: {  // StringAdd
                 const std::string a = rt_.toString(pop()), b = rt_.toString(pop());
+
                 push(Value(b + a));
                 break;
             }

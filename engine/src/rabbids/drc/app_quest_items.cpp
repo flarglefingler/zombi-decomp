@@ -170,6 +170,7 @@ void APPQuestItems::savedAdd(i32 type, i32 count) {
     // 0x10211230's body
     if (type == -1) return;
     i32 i = 0;
+
     switch (type) {
         case 0x1F9:
         case 0x1FA:
@@ -278,6 +279,7 @@ void APPQuestItems::remove(i32 type) {
     // 0x10210F00
     i32* counter = &taken_;
     i32 base = 0;
+
     switch (type) {
         case 0x1F9:
         case 0x1FA:

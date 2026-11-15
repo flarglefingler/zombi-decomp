@@ -94,6 +94,7 @@ std::unique_ptr<Movie> Movie::fromResource(const res::Resource& resource) {
 // (PlaceObject2/3 0xAEABB0, RemoveObject 0xAEBF60, DoAction 0xAEB520, frame labels, ShowFrame).
 void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
     sprite.frames.assign(1, {});
+
     for (const RawTag& t : readTags(tags)) {
         tagCount_++;
         auto define = [&](u16 id, CharacterType type, u32 index) { characters_[id] = {type, index}; };
@@ -213,6 +214,7 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
                 break;
             case 28:  // RemoveObject2: u16 depth
                 sprite.frames.back().push_back(RemoveObject{TagReader(t.data).u16_()});
+
                 break;
             case 12:
                 sprite.frames.back().push_back(DoAction{t.data});

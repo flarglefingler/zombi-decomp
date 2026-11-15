@@ -125,6 +125,7 @@ void zd_BehaviourPathMove::request() {
     release();  // 0x100A7D10
     if (!path_ && g_navigation_Interface) path_ = g_navigation_Interface->zd_PathNew();  // vt+0xC
     complete_ = false;
+
     if (path_) {
         request_.radius = 0.5f;  // +0x1D4
         const i32 r = path_->zd_Compute(&request_);
@@ -386,6 +387,7 @@ void zd_BehaviourPathMove::command() {
         out = {out.x * k, out.y * k, out.z * k};
         core::Vec3 s = vecSlerp(in, out, 0.5f, true);
         core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
+
         if (crossing_ == 4 && netNodes_.size() >= 2) {
             // 0x100A8BA0: wall and ladder NETs exchange which axis follows the incoming
             // segment. The direction bit was set by the entry leg (0x100A84D1 / 0x100A84E9).

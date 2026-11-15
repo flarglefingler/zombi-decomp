@@ -96,6 +96,7 @@ std::shared_ptr<const std::vector<u32>> loadSurfaceSounds(const big::Library& li
         sounds[mta] = id;
         return id;
     };
+
     std::shared_ptr<std::vector<u32>> list;
     try {
         auto bytes = library.read(matKey);

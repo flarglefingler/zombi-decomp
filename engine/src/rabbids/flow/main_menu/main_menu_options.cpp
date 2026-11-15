@@ -296,6 +296,7 @@ void MainMenu::controllerValueShow() {
     // 0x101A9030
     const SaveManager* s = saves();
     if (!s) return;
+
     switch (zd_MenuListAction(selection_)) {
         case 0:
             zd_MenuChoiceShow(selection_, !s->optionBool("isLeftHanded", false), 0x2F, 0x30);

@@ -59,6 +59,7 @@ void zd_MatAnimCommands::run() {
     std::vector<Message> messages = std::move(spare_);
     messages.clear();
     messages.swap(pending_);
+
     for (Message& m : messages) {
         switch (m.kind) {
             case Message::Kind::Call:

@@ -269,6 +269,7 @@ void MiniMap::sonarUpdate(f32 dt) {
     } else {
         // The automatic sonar (level 3 on): the button and gauge hidden; a sonar each cycle
         button->visibleSet(false);
+
         gauge->visibleSet(false);
         if (!(state_ & 0x800)) {
             if (cycle < sonarTime_) sonarStart();

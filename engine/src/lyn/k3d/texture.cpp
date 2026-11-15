@@ -68,6 +68,7 @@ TextureDesc parseTex(const res::Resource& resource) {
     d.height = r.readU16();
     d.format = r.readU8();
     r.skip(1 + 1 + 1);  // u8, skipped byte, skipped byte (version > 12)
+
     d.addressU = r.readU8();  // +0x4E
     d.addressV = r.readU8();  // +0x4F
     r.skip(4 + 4 + 2);  // optional key (callback 0x54EFF0), u32, u16

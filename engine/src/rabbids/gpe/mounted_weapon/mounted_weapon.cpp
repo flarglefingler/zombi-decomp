@@ -27,6 +27,7 @@ MountedWeapon::MountedWeapon(const reflx::View& values)
     magazineSize_ = t.i("m_ProjectileInMagazine");
     ammunitionAtStart_ = t.i("m_ProjectileInMagazineAtStart");
     damage_ = t.f("m_DamageNormal");
+
     dispersionCurve_ = curveGet(t.key("m_Curve_Dispersion"));
     damageRangeCurve_ = curveGet(t.key("m_Curve_DamageCoefByRange"));
     overheatingCurve_ = curveGet(t.key("m_Curve_Overheating"));

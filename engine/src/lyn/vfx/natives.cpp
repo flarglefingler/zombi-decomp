@@ -56,6 +56,7 @@ i64 subFxGeti(const Emitter& e, u32 param, i64 index) {
     (void)index;
     const EmitterDef& d = *e.def;
     const u32 flags = e.element.flags;
+
     switch (param) {
         case 1:
             return d.speedType;

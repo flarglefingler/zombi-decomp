@@ -53,6 +53,7 @@ InteractiveObjects::InteractiveObjects(const reflx::View& values)
     mode_ = t.i("m_Mode");
     button_ = t.i("m_Button");
     animation_ = t.i("m_PlayerInteractionAnimation");
+
     reachPosition_ = t.b("m_Reach_Position");
     reachOrientation_ = t.b("m_Reach_Orientation");
     waypoint_ = t.key("m_Reach_Waypoint");

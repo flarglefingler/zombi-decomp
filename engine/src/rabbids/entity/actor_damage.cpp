@@ -98,6 +98,7 @@ void Actor::pafsDispatch() {
     std::sort(pafs_.begin(), pafs_.end(), [](const zd_Paf& a, const zd_Paf& b) { return a.damage < b.damage; });
     const std::vector<zd_Paf> queue = std::move(pafs_);
     pafs_.clear();
+
     for (zd_Paf p : queue) {
         pafFrame_ = true;
         if (pafMax_ - p.damage < 0.0f) pafMax_ = p.damage;
@@ -203,6 +204,7 @@ void Actor::pafDispatch(const zd_Paf& paf) {
     // 0x10255510
     const u32 t = paf.type;
     std::unique_ptr<zd_Behaviour> b;
+
     if (t & 0x1000) {
         // An explosion: behaviour 0xF, the table's (when its factory is set) or the same class
         // made in its place (0x98 bytes, 0x1025FD60 under vtable 0x103244AC), with the paf
@@ -339,6 +341,7 @@ i32 Actor::comboGrade(f32 damage, bool fatal, bool& down, bool& animate) {
     animate = animate && (down || noAnimTime_ == 0.0f);
     const i32 cur = comboLevel_;
     i32 r = level;
+
     if (cur < level) {
         comboCount_ = 1;
         comboLevel_ = level;

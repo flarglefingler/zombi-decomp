@@ -30,6 +30,7 @@ Actor::Actor(const reflx::View& values, const char* className)
     burnDurationAfterDeath_ = values.f32Field("m_BurnDurationAfterDeath").value_or(0.0f);
     burnDamageTimer_ = values.f32Field("m_BurnDamageTimer").value_or(0.0f);
     burnDuration_ = values.f32Field("m_BurnDuration").value_or(0.0f);
+
     burnDamageAmount_ = values.f32Field("m_BurnDamageAmount").value_or(0.0f);
     headshotMultiplier_ = values.f32Field("m_Damage_HeadshotMultiplier").value_or(0.0f);
     legFallProbability_ = values.f32Field("m_DamageHitLegFallProbability").value_or(0.0f);

@@ -384,6 +384,7 @@ void APP_CCTV::popupListsAnimate() {
     // shipped popup list is ever wider than its limit isn't measured (docs/deviations.md T286)
     constexpr f32 kOffsetX = (854.0f - 684.0f) * 0.5f, kOffsetY = (480.0f - 384.0f) * 0.5f;
     constexpr f32 kStep = 1.6f, kLimit = 442.4f, kRight = kOffsetX + 154.4f, kLeft = 150.4f;
+
     for (size_t i = 0; i < 4; ++i) {
         zd_HudElement& list = clips_[PopupGuns + i];
         list.sizeForget();  // 0x10125420

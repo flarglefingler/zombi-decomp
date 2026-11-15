@@ -131,6 +131,7 @@ void Player::advance(f32 dt) {
     if (!nextFrameMs_) nextFrameMs_ = period;
     clockUs_ += u64(std::llround(f64(dt) * 1e6));
     const u32 now = u32(clockUs_ / 1000);
+
     if (now - lastFrameMs_ >= nextFrameMs_ - lastFrameMs_) {
         lastFrameMs_ = now - nextFrameMs_ > period ? now : nextFrameMs_;
         nextFrameMs_ = lastFrameMs_ + period;

@@ -19,6 +19,7 @@ SectorBlock readSectors(res::Reader& r, core::Vec3 offset) {
     b.version = r.readU32();
     if (b.version < 0xC) throw core::LoadError(core::format("sector block version %u not supported", b.version));
     const u32 count = r.readU32();  // u_NbrUsedSector
+
     for (u32 i = 0; i < count; i++) {
         Sector s;
         s.index = r.readU16();  // u_SectorIndex

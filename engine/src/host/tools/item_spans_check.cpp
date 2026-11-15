@@ -26,6 +26,7 @@ int itemSpansCheck(const big::Library& lib) {
         }
         return it->second.get();
     };
+
     size_t items = 0, withByte = 0, sub = 0, failures = 0;
     for (const auto& archive : lib.archives()) {
         for (const big::Entry& entry : archive->entries()) {

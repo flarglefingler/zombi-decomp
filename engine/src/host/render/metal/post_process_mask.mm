@@ -51,6 +51,7 @@ void Renderer::Impl::setupPostProcessMask(GpuMaterial& gm, const k3d::MaterialLa
 bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniforms& fu, const Frustum& frustum,
                                            const ViewSettings& vs, u32 w, u32 h) {
     if (!(vs.effects & 0x8210)) return false;
+
     std::vector<const DrawItem*> items;
     for (const std::vector<DrawItem>* list : {&postProcessMaskItems, &itemPostProcessMask})
         for (const DrawItem& d : *list)
@@ -122,6 +123,7 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
     [enc setDepthStencilState:depthDecal];  // LESSEQUAL, no writes (depth state 1)
     [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
     [enc setFragmentSamplerState:sampler atIndex:0];
+
     for (const DrawItem* d : items) {
         const PostProcessMaskMaterial& m = *d->material->postProcessMask;
         PostProcessMaskUniforms u{};

@@ -148,6 +148,7 @@ id<MTLSamplerState> Renderer::Impl::textureSampler(u32 texKey, k3d::Assets& asse
     if (u == 1 && v == 1) return nil;
     const u32 key = u32(u) << 8 | v;
     auto it = addressSamplers.find(key);
+
     if (it == addressSamplers.end()) {
         auto mode = [](u8 m) {
             switch (m) {

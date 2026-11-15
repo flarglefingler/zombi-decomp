@@ -242,6 +242,7 @@ SoundSet parseSet(const res::Resource& resource) {
             }
             case 6:
                 s.fileCount = r.readU32();
+
                 break;
             case 7:
                 s.playMode = r.readU32();
@@ -255,6 +256,7 @@ SoundSet parseSet(const res::Resource& resource) {
                 break;
             case 10:
                 s.loopCount = i32(r.readU32());
+
                 break;
             case 11:
                 s.modeFlags = r.readU32();
@@ -270,6 +272,7 @@ SoundSet parseSet(const res::Resource& resource) {
                 break;
             case 15:
                 s.priority = r.readU16();
+
                 break;
             case 16:
                 s.playingMax = r.readU16();
@@ -325,6 +328,7 @@ SoundSet parseSet(const res::Resource& resource) {
                 break;
             case 25:
                 s.xfade = r.readU32();
+
                 break;
             case 26:
                 s.curveKey = r.readU32();

@@ -39,11 +39,13 @@ void Renderer::Impl::setupLdrBloom(GpuMaterial& gm, const k3d::MaterialLayer& l,
 bool Renderer::Impl::encodeLdrBloomBatch(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum,
                                          const ViewSettings& vs) {
     const f32 v = vs.bloomBlend;
+
     const f32 bloomMul = v * v * v * v;  // 0x4CB390: v squared, then two more mulss
     if (!(bloomMul > 0)) return false;
     std::vector<const DrawItem*> items;
     for (const DrawItem& d : ldrBloomItems)
         if (visible(frustum, d)) items.push_back(&d);
+
     if (items.empty()) return false;
     MTLRenderPassDescriptor* rp = [MTLRenderPassDescriptor renderPassDescriptor];
     rp.colorAttachments[0].texture = ldrBloomRT;
@@ -57,6 +59,7 @@ bool Renderer::Impl::encodeLdrBloomBatch(id<MTLCommandBuffer> cb, const FrameUni
     id<MTLRenderCommandEncoder> enc = beginPass(cb, rp, "bloom: LDR bloom batch");
     [enc setRenderPipelineState:ldrBloomDraw];
     [enc setDepthStencilState:depthDecal];  // LESSEQUAL, no writes
+
     [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
     [enc setFragmentSamplerState:sampler atIndex:0];
     for (const DrawItem* d : items) {

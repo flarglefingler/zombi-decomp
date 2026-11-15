@@ -47,6 +47,7 @@ void hide(zd_HudElement& e) {
 // the guns (1..4, 0xB..0x14, 0x54) and the torches (0x1F6, 0x1F7)
 bool countAlwaysShown(i32 type) {
     if (u32(type - 100) <= 10) return true;
+
     if ((0 <= type && type <= 0x55) || type == 0x12E || type == 0x12F) {
         switch (type) {
             case 1:
@@ -581,6 +582,7 @@ void AppInventory::screenBackpackUpdate() {
         // 0xC..0xF 0x7A..0x7D; else (and without a container) 0x31
         const AI_InteractiveObjectCallback* c = lootContainer();  // 0x101F6CA0
         i32 picto = 2, entry = 0x31;
+
         if (c) {
             picto = c->lootPicto();
             switch (picto) {

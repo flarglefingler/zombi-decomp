@@ -20,6 +20,7 @@ const XInputPad* state(const Input& in, i32 pad) {
 u8 value(const XInputPad* p, u32 mask) {
     if (!p) return 0;
     u16 bit = 0;
+
     switch (mask) {
         case 0x1:
             bit = 0x1000;

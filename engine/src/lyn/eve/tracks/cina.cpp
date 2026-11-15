@@ -59,6 +59,7 @@ void CinaTrack::applyChild(Nested& nested, obj::GameObject& target, size_t track
         const auto next = eventNextKey(track, cueIndex);
         if (next) b = bytes.data() + track.cues[*next].payload;
         const f32 t = std::clamp(fraction, 0.0f, 1.0f);
+
         if (track.type == 2) {
             // 0x83DD10: the cue's three floats interpolate linearly. The
             // owning world's offset is zero for the playable WOG placements

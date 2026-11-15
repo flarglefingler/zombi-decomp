@@ -280,6 +280,7 @@ void SaveManager::treeRead() {
         hasHealth_ = true;
     } else
         hasHealth_ = false;
+
     resumeWog_ = state.keyField("loadedWog").value_or(0);
     resumeMapId_ = state.structField("loadedMapId").i32Field("m_value").value_or(0);
     const reflx::View layout = state.structField("inventoryLayout");

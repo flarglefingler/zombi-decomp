@@ -212,6 +212,7 @@ void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObje
         powered ? "powered (the hips held, the limbs' motors on)" : "limp", drop.x, drop.y, drop.z);
     std::printf("steps of %g s\n", dt * 0.5f);
     int quiet = -1;
+
     for (int f = 0; f < frames; f++) {
         world.step(dt * 0.5f);
         world.step(dt * 0.5f);

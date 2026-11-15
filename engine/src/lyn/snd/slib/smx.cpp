@@ -252,6 +252,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 break;
             case 7:
                 mix.blendCurve = key();
+
                 break;
             case 8:  // group definition
                 if (!readGroup(r, resource, group(r.readU32()))) walking = false;
@@ -282,6 +283,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 break;
             case 14:  // the keys go through the reference table (0x5E62B0)
                 mix.excludedFiles = r.readU32();
+
                 for (u32 i = 0; i < mix.excludedFiles; i++) mix.excludedKeys.push_back(key());
                 break;
             case 15:

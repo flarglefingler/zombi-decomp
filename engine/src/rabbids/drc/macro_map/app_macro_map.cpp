@@ -131,6 +131,7 @@ bool APPMacroMap::regionVisited(i32 region) const {
     // 0x102141D0: the levels' visited flags (+0x1B4) into a vector, then 0x10214860 by the region: 1
     // levels 1, 2; 2 levels 3..5; 3 levels 6, 7; ... 9 levels 18, 19; another (0) always
     auto v = [this](i32 l) { return levels_[size_t(l)].visited; };
+
     switch (region) {
         case 1:
             return v(1) || v(2);

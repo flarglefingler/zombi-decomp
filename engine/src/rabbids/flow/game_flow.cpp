@@ -71,6 +71,7 @@ zd_GameFlow::zd_GameFlow() {
             if (Universe* u = Universe::instance())
                 if (u->loading().isLoaded(u->loading().outgameWog()) && !u->saves().busy()) u->gameFlow().post(7);
         });
+
     m.transitionAdd(kOutgameLoad, kUserWait, 7);
     state(
         kUserWait, kBootScreens,
@@ -136,6 +137,7 @@ zd_GameFlow::zd_GameFlow() {
         kLoadingCine, kLoading, [this](f32) { loadingCineEnter(); }, [this](f32) { loadingCineExit(); },
         [this](f32) { loadingCineUpdate(); });
     m.transitionAdd(kLoadingCine, kLoadingEnd, 0x19);
+
     state(
         kSetUp, kSessionSetUp, [this](f32) { setUpEnter(); }, [this](f32) { setUpExit(); },
         [this](f32 dt) { setUpUpdate(dt); });
@@ -157,6 +159,7 @@ zd_GameFlow::zd_GameFlow() {
     m.transitionAdd(kPlay, kInGameMenu, 0xF);
     m.transitionAdd(kPlay, kOverlay, 0x12);
     m.transitionAdd(kPlay, kFrontEndLoad, 0x14);  // [I] the action 0x1019F3C0
+
     state(
         kPause, kInSession, [this](f32) { pauseEnter(); }, [this](f32) { pauseExit(); },
         [this](f32 dt) { pauseUpdate(dt); });
@@ -176,6 +179,7 @@ zd_GameFlow::zd_GameFlow() {
     m.transitionAdd(kState18, kFrontEndLoad, 0x14);
     m.transitionAdd(kInSession, kState18, 0x11);
     state(kOverlay, kInSession, {}, {}, {});  // [I] 0x1019F6C0 / 0x1019F6F0 / 0x1019F680
+
     m.transitionAdd(kOverlay, kPlay, 0x13);
     m.transitionAdd(kOverlay, kMainMenu, 0x1C);
     m.transitionAdd(kOverlay, kPause, 0xD);

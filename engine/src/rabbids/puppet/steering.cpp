@@ -106,6 +106,7 @@ void Steering::load(const reflx::View& s) {
     sightSpeedMax_ = t.f("SIGHT_SPEED_MAX");
     sightImmediate_ = t.b("m_bSight_ForceImmediate");
     frictionGround_ = t.v("Cv_DYNAMIC_FrictionGround");
+
     minSpeed_ = t.f("Cf_DYNAMIC_MinSpeed");
     minTraction_ = t.f("Cf_DYNAMIC_MinTraction");
     maxStep_ = t.f("Cf_DYNAMIC_MaxStep");
@@ -425,6 +426,7 @@ f32 Steering::maxSpeed() const {
     // mirrored: [I] not traced.)
     const SpeedBlock& b = block();
     f32 m;
+
     if (0.0f <= maxOverride_) {
         m = maxOverride_;
     } else if (puppet_ && puppet_->category(3)) {

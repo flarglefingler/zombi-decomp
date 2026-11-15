@@ -46,6 +46,7 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     spitterArm_ = v.keyField("m_Spitter_SFXTemplate_Arm").value_or(0);
     shoulderRain_ = v.keyField("m_ShoulderRain_SFXTemplate").value_or(0);
     headRain_ = v.keyField("m_HeadRain_SFXTemplate").value_or(0);
+
     headCurtain_ = v.keyField("m_HeadUnderWaterCurtain_SFXTemplate").value_or(0);
     shoulderCurtain_ = v.keyField("m_ShoulderUnderWaterCurtain_SFXTemplate").value_or(0);
     canGetHoles_ = v.boolField("m_bCanGetHoles").value_or(false);

@@ -143,6 +143,7 @@ std::string describeCoverage() {
                 out += core::format("    %-15s %s  %llu  %llu  %llu\n", what, names[p], (unsigned long long)n->total[p],
                                     (unsigned long long)n->differFromDouble[p],
                                     (unsigned long long)n->differFromExtended[p]);
+
     out += "natives called:\n";
     for (const auto& [path, n] : c.natives)
         if (n) out += core::format("    %-48s %llu\n", path.c_str(), (unsigned long long)n);

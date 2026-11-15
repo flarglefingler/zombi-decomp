@@ -50,6 +50,7 @@ Object* makeTextFormat(Runtime& rt, const TextField& field, bool current) {
     fmt.leading = d.leading / 20.0f;
     fmt.bold = fmt.italic = fmt.underline = false;
     fmt.merge(field.newFormat());
+
     if (current) fmt.merge(field.currentFormat());
     o->define("font", Value(*fmt.font));
     o->define("size", Value(f64(*fmt.size)));

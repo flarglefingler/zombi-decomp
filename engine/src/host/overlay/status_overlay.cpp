@@ -65,6 +65,7 @@ std::vector<std::string> StatusOverlay::lines() {
     out.push_back("level: " + level_);
     tools::PlayerSession* player = source_.player;
     const bool playing = source_.playing && source_.playing() && player && player->spawned();
+
     if (playing) {
         const core::Mat4& m = player->puppetMatrix();
         const zd_PlayerState s = player->state();

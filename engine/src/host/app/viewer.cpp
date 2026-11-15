@@ -582,6 +582,7 @@ public:
             frontEndFrameSeen_ = true;
             playing_ = play_.player->spawned();
             camera_ = pcPlayerCamera(*play_.player);
+
             if (!hud_) renderer_.setFire(pcPlayerFire(*play_.player));
             renderer_.setDisplays(pcPlayerDisplays(*play_.player));
         } else {
@@ -1065,6 +1066,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     bool playOpening = false;  // --play-opening: keep the M01 opening with a --play-start
     bool playGenerator = false;  // --play-generator: a direct start past M01's generator
     std::string playOmniscient;  // --play-omniscient NAME (the headless mode's --omniscient)
+
     std::string playCameraArg;  // --play-camera x,y,z,yawDeg,pitchDeg: the play's end from a free camera
     std::vector<std::string> playZpaf;  // --play-zpaf (the headless mode's --zpaf; any number)
     std::vector<std::string> playZplace;  // --play-zplace (the headless mode's --zplace)
@@ -1560,6 +1562,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     playState.generator = playGenerator;
     playState.zplace = playZplace;
     playState.continueSlot = playContinue;
+
     playState.zevolved = playZevolved;
     playState.zapply = playZapply;
     playState.objApply = playObjApply;
@@ -2159,6 +2162,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     if (retailBoot && playState.player)
         viewer.setRetailBoot(library, soundSystem ? &soundSystem->mixer() : nullptr,
                              frontEndPlay.empty() || frontEndPlayLogos);
+
     if (!frontEndPlay.empty()) {
         // --front-end-play: the live loop's frames (Viewer::update) at 60 Hz with the script's input,
         // the audio pulled and dropped; the flow's states and the window's view printed as they change

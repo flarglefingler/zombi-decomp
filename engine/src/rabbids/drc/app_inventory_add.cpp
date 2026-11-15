@@ -126,6 +126,7 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
         // (0x10210D10), its add (0x10210870: 0x204 with the count asked at most, a map piece as
         // 0x218 with it, any other with the count); none or full: 0
         const DRCManager* drc = DRCManager::instance();
+
         APPQuestItems* q = drc ? drc->questItems() : nullptr;
         if (!q || !q->fits()) {
             placed = 0;

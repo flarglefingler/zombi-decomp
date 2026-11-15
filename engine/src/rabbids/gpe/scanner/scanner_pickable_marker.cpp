@@ -149,6 +149,7 @@ bool ScannerPickable::worldMarkerDraw() {
         // A raven (+0xDC: its own scan point, 0x10181990) or the other destructible (+0xE4): 0.2 m
         // up, blue for type 0x50 else the light green
         colour = type_ == 0x50 ? kBlue : kLight;
+
         if (destructible_)
             if (GPE_Raven* raven = instanceOf<GPE_Raven>(object)) at = raven->scanPoint();
         at.z = at.z + 0.2f;

@@ -158,6 +158,7 @@ void EntityManager::update(f32) {
     // the same update when the budget allows); one with ready entities runs their callbacks, and
     // goes once its count is done.
     i32 budget = 5;
+
     auto it = requests_.begin();
     while (it != requests_.end()) {
         if (budget < 1) break;

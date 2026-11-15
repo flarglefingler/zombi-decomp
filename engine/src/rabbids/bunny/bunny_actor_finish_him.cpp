@@ -188,6 +188,7 @@ void BunnyActor::finishHimEnd() {
     if (PlayerManager* pm = PlayerManager::instance())
         for (int i = 0; i < 4 && !sender; i++)
             if (zd_Player* pl = pm->slot(i); pl && pl->state == 0 && pl->actor) sender = pl->actor;
+
     if (sender && p) {
         zd_Paf paf;
         paf.target = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0);

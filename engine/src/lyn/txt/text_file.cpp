@@ -30,6 +30,7 @@ TextFile parseTextFile(const res::Resource& resource) {
     if (version < 10) throw core::LoadError(core::format(".txd: version %u", version));
     res::Reader r(data);  // (a short file: core::LoadError)
     const u32 count = r.readU32();  // itemCount
+
     for (u32 i = 0; i < count; i++) {
         // 0x70A190
         TextFile::Entry e;

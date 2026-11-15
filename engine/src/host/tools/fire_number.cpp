@@ -130,6 +130,7 @@ int fireNumberCheck(const char* file) {
         } else if (kind == "scale") {
             int n = 0;
             std::string bits;
+
             rq >> n >> bits;
             u8 ext[10];
             fire::as::scale10(n, doubleOf(bits)).toBytes(ext);

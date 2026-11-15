@@ -118,6 +118,7 @@ void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::v
     for (const vfx::ParticleItem& item : runtimeParticles) runtime.push_back(item.system);
     vfx::meshesBuild(runtime, list);
     std::unordered_map<const vfx::ParticleSystem*, bool> itemSeen;
+
     for (const vfx::MeshParticle& m : list) {
         const EmitterGpu* gpu = emitterGpuFind(m.emitter);
         if (!gpu || m.mesh >= gpu->meshItems.size()) continue;

@@ -179,6 +179,7 @@ bool PlayableActor::reloadDone() const {
     if (!w) return true;
     const HumanPuppet* p = puppet();
     const i32 a = p ? p->actions().action() : -1;
+
     switch (a) {
         case kReload:
         case kReloadFromAim:

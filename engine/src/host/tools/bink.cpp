@@ -830,6 +830,7 @@ void cinaUsers(const big::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("CINA list not found: " + std::string(name));
     std::unordered_set<u32> seen;
+
     for (const auto& archive : lib.archives())
         for (const auto& entry : archive->entries()) {
             if (!seen.insert(entry.key).second || entry.name.size() < 4 ||

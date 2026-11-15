@@ -352,6 +352,7 @@ int headlessMain(int argc, char** argv) {
     bool corpseAttachments = false;  // --corpse-attachments: retained bolts and hanging rope
     bool corpseBehaviours = false;  // --corpse-behaviours: the dead actors' behaviour lists and brain states
     bool corpseRows = false;  // --corpses: actors retained after their spawners report death
+
     bool ragdollBodiesToo = false;  // --ragdoll-bodies: --ragdoll-slots with every counted body's speed
     bool ragdollSlots = false;  // --ragdoll-slots: the enemy manager's ragdoll count, each ragdoll's bodies asleep
     bool c4Rows = false;
@@ -650,6 +651,7 @@ int headlessMain(int argc, char** argv) {
             scannerLog = true;
         } else if (a == "--scanner-channels") {
             scannerLog = true;
+
             scannerChannels = true;
         } else if (a == "--minimap") {
             minimapLog = true;
@@ -675,6 +677,7 @@ int headlessMain(int argc, char** argv) {
             shakeLog = true;
         } else if (a == "--sound-watch") {
             soundWatch = value();
+
             withSound = true;
         } else if (a == "--sound-spans") {
             std::string list = value();
@@ -876,6 +879,7 @@ int headlessMain(int argc, char** argv) {
             objectStateFilter = value();
         } else if (a == "--object-activity") {
             objectActivity = true;
+
             objectStateFilter = value();
         } else if (a == "--object-dyn") {
             objectDyn = true;
@@ -892,6 +896,7 @@ int headlessMain(int argc, char** argv) {
             gamerTag = true;
         } else if (a == "--loot" && i + 1 < argc) {
             loot = true;
+
             lootFilter = argv[++i];
         } else if (a == "--pickups" && i + 1 < argc) {
             pickups = true;
@@ -922,6 +927,7 @@ int headlessMain(int argc, char** argv) {
             zombies = outfits = true;
         } else if (a == "--zombie") {
             zombies = true;
+
             zombieFilter = value();
         } else if (a == "--omniscient") {
             omniscientFilter = value();
@@ -937,6 +943,7 @@ int headlessMain(int argc, char** argv) {
             gore = true;
         } else if (a == "--motion-support") {
             motionSupportRows = true;
+
             if (i + 1 < argc && argv[i + 1][0] != '-') motionSupportFilter = argv[++i];
         } else if (a == "--mounted") {
             mountedRows = true;
@@ -1111,6 +1118,7 @@ int headlessMain(int argc, char** argv) {
             generator = true;
         } else if (a == "--seq-done") {
             const std::string v = value();
+
             const size_t comma = v.find(',');
             if (comma == std::string::npos || !std::atoi(v.c_str())) {
                 std::fprintf(stderr, "--seq-done needs MAP,OBJECT[,SEQUENCE]\n");
@@ -1157,6 +1165,7 @@ int headlessMain(int argc, char** argv) {
             drcLog = true;
         } else if (a == "--drc-level") {
             ItemGive g;
+
             std::sscanf(value().c_str(), "%d,%u", &g.type, &g.frame);
             drcLevels.push_back(g);
         } else if (a == "--shortcut") {
@@ -1172,6 +1181,7 @@ int headlessMain(int argc, char** argv) {
         } else if (a == "--give-item") {
             ItemGive g;
             std::sscanf(value().c_str(), "%d,%d,%u,%d", &g.type, &g.count, &g.frame, &g.countMax);
+
             itemGives.push_back(g);
         } else if (a == "--render-params-blend") {
             renderParamsBlend = u32(std::strtoul(value().c_str(), nullptr, 0));
@@ -1263,6 +1273,7 @@ int headlessMain(int argc, char** argv) {
             frontEndFrames = 440;
         } else if (a == "--front-end-mouse-probe") {
             frontEndProbe = true;
+
             frontEndMouseProbe = true;
         } else if (a == "--front-end-skip-probe") {
             frontEndProbe = true;
@@ -1974,6 +1985,7 @@ int headlessMain(int argc, char** argv) {
         i32 state = -1, current = -2, next = -2;
         snd::System::InstanceId currSound = 0, nextSound = 0, xtraSound = 0;
     } musicSeen;
+
     auto musicCheck = [&](u32 frame, bool row) {
         const snd::SnlModifier* m = player.music();
         if (!m || !sound) return;
@@ -2972,6 +2984,7 @@ int headlessMain(int argc, char** argv) {
                     firstParts += core::format("%s%08X/%u=%s:%08X", firstParts.empty() ? "" : ",", channel, id,
                                                lib.nameOf(o.key()).c_str(), v ? v->item().instanceColor : 0u);
                 });
+
         char line[2000];
         std::snprintf(
             line, sizeof line,
@@ -3077,6 +3090,7 @@ int headlessMain(int argc, char** argv) {
         state("corpse", s.corpse);
         state("corpseHead", s.corpseHead);
         state("corpseAccessory", s.corpseAccessory);
+
         if (s.cine) {
             // The cinematic survivor's modifiers in their order (component classes; a copy the
             // preview inserted, 0x631CF0's flag 0x10, isn't marked), its head and its backpack
@@ -3831,6 +3845,7 @@ int headlessMain(int argc, char** argv) {
                             std::printf("%6u %7.3f sound filter %s: p10 %.0f, user low-pass %u Hz, low-pass %u Hz\n",
                                         frame, frame * dt, lib.nameOf(v.setKey).c_str(), sound->instanceParam(id, 10),
                                         v.userLowCut, v.lowpass);
+
             if (soundMute) {
                 // A set whose filter insert asks for propagation starts muted (-10000 mB) until its probe has a cutoff
                 for (snd::System::InstanceId id : started) {
@@ -4269,6 +4284,7 @@ int headlessMain(int argc, char** argv) {
                                     frame, frame * dt, lib.nameOf(p.objectKey).c_str(), p.objectKey,
                                     p.transform.at(0, 3), p.transform.at(1, 3), p.transform.at(2, 3),
                                     p.transform.at(0, 1), p.transform.at(1, 1), p.sectors.count);
+
             if (mountedRows) {
                 for (const auto& object : player.objects().all()) {
                     zd_MountedWeaponState gun;
@@ -4549,6 +4565,7 @@ int headlessMain(int argc, char** argv) {
                     std::printf("%6u %7.3f custom bits %s +0x%X -0x%X%s\n", frame, frame * dt, c.name.c_str(), c.set,
                                 c.clear, done ? "" : " (no object)");
                 }
+
             for (const BedUse& b : bedUses)
                 if (frame == u32(std::lround(b.start / dt))) {
                     const u32 key = lib.keyByName(b.name + ".obj");

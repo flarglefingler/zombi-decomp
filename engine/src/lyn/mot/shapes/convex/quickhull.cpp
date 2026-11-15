@@ -396,6 +396,7 @@ void QuickHull::addHorizonFaces(u16 eye) {
                 faces_[nf].n[1] = u16(i);
                 faces_[i].n[k] = nf;
             }
+
     const u32 now = u32(faces_.size());
     u32 n = u32(pending_.size());
     for (u32 i = 0; i < n;) {

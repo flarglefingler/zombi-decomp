@@ -408,6 +408,7 @@ int run(const char* title, u32 width, u32 height, void* device, AppHandler& hand
         gWindow = nullptr;
         gLayer = nullptr;
     }  // (the gamepads closed before SDL goes)
+
     SDL_Metal_DestroyView(view);
     SDL_DestroyWindow(window);
     SDL_Quit();

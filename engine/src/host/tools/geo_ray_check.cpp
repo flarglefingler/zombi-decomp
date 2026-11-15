@@ -48,6 +48,7 @@ int geoRayCheck(const char* file) {
     u32 current = 0;
     size_t pointsExpected = 0;
     int cases = 0, hits = 0, bad = 0;
+
     std::string line;
     while (std::getline(in, line)) {
         const std::vector<std::string> t = tokens(line);
@@ -124,6 +125,7 @@ int geoRayCheck(const char* file) {
             matrix.t = {asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2])};
             i += 3;
             matrix.flags = u32(std::stoul(t[i++]));
+
             i++;  // |
             const bool wantHit = t[i++] == "1";
             const u32 want[11] = {asBits(t[i]),

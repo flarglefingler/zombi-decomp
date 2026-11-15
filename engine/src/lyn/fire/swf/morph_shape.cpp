@@ -8,6 +8,7 @@ namespace {
 MorphFillStyle readMorphFill(TagReader& r) {
     MorphFillStyle f;
     f.type = r.u8_();
+
     if (f.type == FillStyle::kSolid) {
         f.startColor = r.rgba();
         f.endColor = r.rgba();

@@ -76,6 +76,7 @@ i64 DYN_ReportGetI(zd_MDF* m, i64 n, i64 typeMask, i64 field) {
     const Dyn* d = of(m);
     const Dyn::Report* r = d && n >= 0 ? d->report(u32(n), u32(typeMask)) : nullptr;
     if (!r || field < 0 || field >= 0xD0) return 0;
+
     switch (field) {
         case 200:
             return i64(r->flags);

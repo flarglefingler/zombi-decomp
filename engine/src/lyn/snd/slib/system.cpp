@@ -1664,6 +1664,7 @@ void System::updateUsers(Instance& inst, SetPlay& sp, int event) {
     if (!sp.set) return;
     if (event == 0) sp.pitchDraws.clear();
     size_t userIndex = 0, pitchIndex = 0;
+
     for (const Insert& in : sp.set->inserts) {
         // 0x5C81A0 dispatches in resource order. Type 1 accepts only events 0/1
         // (0x5F6AA0 flags 3); 0x5F6B90 stores once, then multiplies and clamps.
@@ -1757,6 +1758,7 @@ void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
         const f32 y = fadeCurve(*it->second, s.t, duration, done) * 100.0f;
         return 0.0f < y ? i32(y + 0.5f) : i32(y - 0.5f);
     };
+
     bool ending = false;
     switch (s.state) {
         case 1:
@@ -1901,6 +1903,7 @@ void System::applyGains(Instance& inst) {
                 sp.userSendMb[slot];
             return mbToLinear(clampMb(level));
         };
+
         const f32 wetSend = auxSend(0, reverbBus_);
         const f32 echoSend = auxSend(1, echoBus_);
         sp.wetSend = wetSend;
@@ -2382,6 +2385,7 @@ std::vector<System::VoiceInfo> System::voices(InstanceId id) const {
     std::vector<VoiceInfo> out;
     const Instance* inst = find(id);
     if (!inst) return out;
+
     for (const SetPlay& sp : inst->sets) {
         if (!sp.admitted) continue;
         for (const Track& t : sp.tracks) {

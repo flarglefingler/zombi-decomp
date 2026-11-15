@@ -25,6 +25,7 @@ CheatModes CheatModes::make(const reflx::View& values) {
     flag("m_CheatMode_AdrenalinUnlimited", c.adrenalinUnlimited);
     flag("m_CheatMode_DoubleSpeed", c.doubleSpeed);
     flag("m_CheatMode_StaminaUnlimited", c.staminaUnlimited);
+
     c.weaponXPLevel = values.i32Field("m_CheatMode_WeaponXPLevel").value_or(c.weaponXPLevel);
     c.drcUpgradeLevel = values.i32Field("m_CheatMode_DRCUpgradeLevel").value_or(c.drcUpgradeLevel);
     flag("m_DebugMode_EnemyCount", c.enemyCount);

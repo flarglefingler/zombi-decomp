@@ -276,6 +276,7 @@ int AStarWithFanning::expandStart(AStarNode* node, const NavMesh& mesh, const Ve
             exit = i32(i);
     const u32 exitA = exit >= 0 ? tri.v[u32(exit)] : 0xFFFFFFFF;
     const u32 exitB = exit >= 0 ? tri.v[(u32(exit) + 1) % 3] : 0xFFFFFFFF;
+
     for (u32 c = 0; c < 3; c++) {
         u16 nbMesh, nbTri;
         mesh.neighbour(triIndex, c, &nbMesh, &nbTri);

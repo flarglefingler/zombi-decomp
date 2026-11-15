@@ -74,6 +74,7 @@ void LightModifier::init() {
     multiplier_ = current_->multiplier = initial_->multiplier;
     current_->color = initial_->color;
     current_->lightMask = initial_->lightMask;
+
     switch (current_->type) {
         case LightType::Omni:
         case LightType::Direct:

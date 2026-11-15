@@ -761,6 +761,7 @@ void Dyn::collideSphereTriangle(u32 j, u32 e, u32 t, Vec3 faceNormal, u32& colFl
     dist = dist - kSkin;
     u32 local = 0;
     Report rep;
+
     if (f32(quantity) == 666.0f) {
         local |= 1;
         const Vec3 p = points[0];
