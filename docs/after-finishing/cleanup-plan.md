@@ -436,7 +436,7 @@ This is what the code is brought to, by the waves; nothing in it is new relative
 | N10 top level (D4) | `engine/` becomes `lyn/`, `core/` becomes `gear/`, `rabbids` becomes `rabbids/`, `rabbids/reflx` becomes `rabbids/reflx/`, `abi/` and `host/` stay; the system folders inside `engine/` are flattened to one folder per LyN module and the grouping moves to `docs/architecture.md` |
 | N11 provenance (D1) | no `zd_` prefix on identifiers or shader entry points; build targets and tool names (`zd_dump`, `zd_sound`) keep it until a separate, later step; provenance is `docs/names.csv` (`source`: `dll-string`, `exe-string`, `reflx-field`, `abi-map`, `data-name`, `lyn-jd4`, `lyn-wiiu`, `docs`, `invented`) plus the "Original:" line of the class header comment (4.4) |
 | N12 frozen | the `ZD_*` environment variable names, the launch options, `tools/regress.sh` case names and baselines, the printed lines the check scripts match (`output-contract.md`), the AI table's names and indices, `data/*.csv`, addresses and `[V]`/`[I]` markers in comments |
-| N13 formatting (D7) | clang-format with a committed `.clang-format`, run once as the last pass; approved in principle, not installed: the install is a download that needs the user's separate yes |
+| N13 formatting (D7) | clang-format 23 (installed with the user's yes) with the committed `.clang-format`; `tools/format.sh` formats the files you changed, `--check` for CI and `regress.sh`; the whole tree was formatted in wave 1b (done: section 12), the shaders are not (clang-format does not know Metal) |
 | N14 order (D8) | tool separation (section 6) comes before the gamecode readability waves (wave 3 before wave 4) |
 
 The wave-0 tooling (`docs/after-finishing/facelift-tools.md`) enforces N1 to N7, N9 and N12 mechanically (`tools/cleanup_names.py validate`); the rest is review.
@@ -791,3 +791,74 @@ engine/src/
 #### Full regress at the end of the wave
 
 `ZD_BIN=engine/build ZD_SAVE_DIR=<scratch> ZD_CONFIG_DIR=<scratch> tools/regress.sh -j 2` against `out/regress/base` (never `--update`), on the branch's last code commit: 901 cases (texts and renders), 891 identical, 10 reported as differing. The 10 are the cases whose baseline already holds a Python traceback (an assertion in the check script fails in the baseline too: `circus_campaign`, `corpse_attachments`, `crossbow_head_attachment`, `data_census`, `grab_counter`, `nav_moving_lift`, `player_idle_variation`, `player_shove_turn`, `ragdoll_slots`, `zombie_outfit_materials`); their only difference is the checkout path printed in the traceback's file lines (`.../zdecomp/tools/...` against `.../worktrees/<agent>/tools/...`), and after replacing that path the outputs are identical, line for line, to the baseline. They are an open item of their own (a failing check recorded as a baseline), not a wave 1 effect. `tools/cleanup_output_contract.py check --logs out/regress/new --against out/regress/base`: 304 regexes matched the baseline logs and all 304 still match (0 drifted); static 0 new. The regress case names (901) and the `ZD_*` names in `engine/src` (187) are unchanged.
+
+### Wave 1b (2026-11-14): formatting and paragraphing: done, merged-ready (full regress result below)
+
+The user's complaint after wave 1: the code is crammed, with barely any new lines. Wave 1b is mechanical and changes no behaviour: `clang-format` with a committed `.clang-format` (part A) and a script that inserts blank lines by seven safe rules (part B, `tools/cleanup_paragraph.py`). The branch holds the tools commit, the generator marker, pass 0, part A and the six paragraphing commits, then this status and the blame-ignore list; the eight commits that change sources are in `.git-blame-ignore-revs`.
+
+| commit | what | lines in `engine/src` | blank share | runs of 40+ non-blank lines |
+|---|---|---|---|---|
+| (wave 1's tip) | | 267,707 | 8.3% | 1,095 |
+| tools, then `abi_table.py` | `tools/cleanup_density.py`, `tools/cleanup_paragraph.py` with its tests; the generator writes `// clang-format off` into `ai_function_table.h` | | | |
+| pass 0 `trailing` | 162 trailing comments that would push a line past 120 columns move to the line above | 267,872 | 8.3% | 1,097 |
+| part A | `.clang-format`, `tools/format.sh`, the whole tree formatted (789 files, 11,453 lines removed, 17,984 added) | 274,403 | 8.1% | 1,158 |
+| 1 `comment` | blank line before a comment block that follows a finished statement (8,184) | 282,587 | 10.8% | 701 |
+| 2 `decls` | between a run of 3+ local declarations and the first statement after it (2,246) | 284,833 | 11.5% | 500 |
+| 3 `after-block` | after the `}` of an if/for/while/switch/try/lambda block (7,372) | 292,205 | 13.7% | 155 |
+| 4 `before-jump` | before a `return`/`break`/`continue`/`throw` that ends a block of 4+ lines (1,512) | 293,717 | 14.2% | 132 |
+| 5 `members` | after a function's or class's closing brace, and before access sections (731) | 294,448 | 14.4% | 122 |
+| 6 `split` | runs of more than 25 lines in a function body cut at the statement boundary nearest the middle (290) | 294,738 | 14.5% | 81 |
+
+#### Density, before and after (`tools/cleanup_density.py`, same definitions on both trees)
+
+| area | lines | blank | runs of 40+ | lines with 2+ statements | lines over 120 |
+|---|---|---|---|---|---|
+| abi | 3,430 to 3,747 | 6.5% to 14.1% | 15 to 3 | 1 to 0 | 210 to 207 (the generated table) |
+| gear | 909 to 1,008 | 15.4% to 17.7% | 1 to 0 | 5 to 1 | 18 to 1 |
+| lyn | 103,453 to 112,914 | 9.9% to 15.6% | 376 to 15 | 503 to 101 | 534 to 89 |
+| rabbids | 121,310 to 133,625 | 8.1% to 14.3% | 490 to 42 | 489 to 109 | 551 to 17 |
+| host | 38,605 to 43,444 | 4.9% to 12.0% | 213 to 21 | 166 to 60 | 1,161 to 149 |
+| total | 267,707 to 294,738 (+10.1%) | 8.3% to 14.5% | 1,095 to 81 | 1,164 to 271 | 2,474 to 463 |
+
+(The wave's brief quoted 9.0% blank, 1,060 runs and 1,515 two-statement lines from an earlier script; the numbers here come from the committed script, which counts a `;` outside parentheses, so a `for (;;)` header does not count and a `{ return x; }` lambda body counts as the declaration's second statement. The lines that still hold two statements are those one-line function and lambda bodies. One-line `if (x) return;` forms are not counted there: there are 10,005 of them, kept on purpose, see the decisions.) What the 81 remaining long runs are: else-if chains (the command-line dispatch of the tool mains), switch bodies, tables, include lists, class member lists and the generated table.
+
+#### What I decided (the brief left it open)
+
+1. **The style is the one the code had.** The candidates were measured on a sixth of the tree (322 files) by lines changed: clang-format's LLVM defaults with 4 spaces changed 12.9% of the lines; indented case labels, two spaces before trailing comments and template heads on their own line 7.4%; leaving trailing-comment alignment as written 4.3%; the other knobs moved that by under 10%. The whole-tree format changed 4.3% of the lines. The numbers per candidate are in the part A commit message.
+2. **Case labels are split (`AllowShortCaseLabelsOnASingleLine: false`).** This is the one place the config is not the smallest diff: it costs about 1,200 more changed lines, and it is what takes the lines holding two or more statements from 1,164 to 271 (`case K: x = 1; break;` is most of them). The price is that a lookup `switch` of one-line cases (`case 4: return 0x68;`) doubles its length, like `Inventory::ammunitionTypeOf`. To undo it: set the option to `true` in `.clang-format`, run `tools/format.sh --all`; the multi-statement count goes back to about 900.
+3. **`if (x) return;` stays on one line** (`AllowShortIfStatementsOnASingleLine: WithoutElse`, loops too). The other setting would add about 10,000 lines (3.7%) and split every guard clause in two; it is a decision for the user.
+4. **Comments are never touched by clang-format** (`ReflowComments: Never`, trailing alignment left as written), **string literals are never split, includes are never sorted.** About 380 lines have a trailing comment that alone pushes them past 120 columns (about 200 of them in the generated table); clang-format would have wrapped the code around the comment (`bool x =` / `false;  // ...`), so the `trailing` pass moves the comment to the line above first (162 lines; not table rows, macro lines, lines in the middle of an expression, or a comment that goes on over the next line).
+5. **The shaders are not formatted.** clang-format does not know Metal (12% churn in a trial, `[[attributes]]` at risk); `engine/shaders` stays as it is.
+6. **The generated header carries `// clang-format off`, written by `tools/abi_table.py`** (the generator is its formatter); the regenerated header differs from the committed one by those three lines only.
+7. **Tables with a trailing comma are exploded one entry a line** (`kKeyNames`, the navigation table, `kLanguages`): that is clang-format's rule for a braced list that ends in a comma; they got longer, not harder to read. A table whose layout carries meaning can be fenced with `// clang-format off`/`on` (docs/conventions.md section 7); none was found that needs it.
+8. **`before-jump` includes `break`** (166 of its 1,512 blank lines; `return` is 1,321, `continue` 24, `throw` 1), as the brief said. A first run of the rule counted the lines of a multi-line `if (...)` condition as part of the block and put a blank line between the two statements of a short block (15 places; one showed in the sample of 30, caught by eye); the rule now counts inside the block only and has a test, and the commits were redone from that rule on.
+9. **Line citations moved with the lines.** The docs, the comments and the tools cite `file.cpp:123` about 1,200 times (the open traces, `marker-sweep.md`, the sound-audit tables). `tools/cleanup_line_refs.py` maps them through the diff of each commit: 61, 514, 759, 411, 562, 445, 184 and 146 citations rewritten per commit (in 10 to 16 files); 36 are left alone because the bare name exists in more than one folder (`modifier.cpp`); none points past a file's end. It must run once per commit, before committing (afterwards the docs hold the new numbers).
+10. **A tool learned the moved comments.** `tools/cleanup_symbol_census.py` read a member's reflected `// +0x.. m_Name` comment on the member's own line only; 11 of the moved comments are those, so it reads the line above too when that comment carries a `+0x` offset.
+11. **`tools/regress.sh` now runs `tools/format.sh --check`** on the files changed since HEAD (skipping with a note when clang-format is not installed), after the include-boundary check.
+
+#### The 10 files to spot-check
+
+1. `.clang-format` and `tools/format.sh` (the style and how to run it); `docs/conventions.md` section 7.
+2. `engine/src/lyn/mot/solver/island_manager.cpp` lines 73 to 130: the paragraphing at its most typical (declarations, blocks, a return).
+3. `engine/src/rabbids/player/playable_actor/playable_actor.cpp` lines 1 to 120: a long constructor, cut by the passes.
+4. `engine/src/lyn/fire/as/builtins/math.cpp` lines 20 to 80 and `engine/src/rabbids/inventory/inventory.cpp` lines 15 to 60: the case-label decision (2) at its most visible.
+5. `engine/src/rabbids/player/player_manager_keys.cpp` lines 15 to 60 and `engine/src/rabbids/flow/main_menu/main_menu_options.cpp` lines 35 to 80: tables written one entry a line (7).
+6. `engine/src/host/render/metal/lights.mm` lines 15 to 60: Objective-C++ after clang-format (wrapped calls, a nested conditional).
+7. `engine/src/host/tools/player.cpp` lines 285 to 340: the options struct whose long trailing comments moved up a line (4).
+8. `engine/src/rabbids/weapons/weapon_entity.h` (a class header): comment blocks as paragraphs, access sections.
+9. `engine/src/abi/ai_function_table.h` lines 1 to 12: the clang-format off marker, the only change.
+10. `tools/cleanup_paragraph.py` (the rules in its header, then `rule_before_jump`) and the `Paragraph` test class in `tools/test_cleanup_tools.py`.
+
+#### Gates, per commit
+
+| gate | pass 0 | part A | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|---|---|
+| full build, new warnings | none | none | none | none | none | none | none | none |
+| object-code fingerprint against the pre-wave snapshot (1,092 objects, 29,123 functions) | IDENTICAL | IDENTICAL | IDENTICAL | IDENTICAL | IDENTICAL | IDENTICAL | IDENTICAL | IDENTICAL |
+| comment preservation (`--docs`) | nothing lost | nothing lost | nothing lost | nothing lost | nothing lost | nothing lost | nothing lost | nothing lost |
+| doc paths (119 accepted misses) | 0 new | 0 new | 0 new | 0 new | 0 new | 0 new | 0 new | 0 new |
+| `tools/format.sh --check --all` (1,935 files) | no config yet | clean | clean | clean | clean | clean | clean | clean |
+| include boundary | ok | ok | ok | ok | ok | ok | ok | ok |
+| regress subset (12 text cases, 3 render cases) | identical | identical | identical | identical | identical | identical | identical | identical |
+
+The fingerprint is the strong gate here: a formatting or blank-line change compiles to the same instructions, and the tool said so for all 1,092 objects after every commit (the two objects that hold the build stamp, `build_info.cpp` and `status_overlay.cpp`, are ignored by the tool as before). The comment-preservation markers rose by 2, from the new doc text. A pass also checks itself before it writes a file: the sorted stripped lines of the file are equal before and after (for `trailing`: code and comment parts apart) and the braces still balance.
