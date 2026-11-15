@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/behaviours/behaviour.h"
 
 // Behaviour 0x4C (vtable 0x1031AD20, 0x60 bytes, made by 0x100D8890 -> constructor 0x1000CE00;

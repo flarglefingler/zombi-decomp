@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "mot/math.h"
 
 // The box round a run of points as the hull's code walks it (quickhull's bounds 0x8F42F0, the

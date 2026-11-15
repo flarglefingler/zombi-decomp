@@ -1,6 +1,6 @@
 #include "snd/snk/kit_modifier.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "obj/game_object.h"
 #include "snd/world.h"
 

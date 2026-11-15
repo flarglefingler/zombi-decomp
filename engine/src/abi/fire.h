@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // FIRe::FIRe_Interface: the HUD's Flash player as the gamecode drives it (the exe's
 // FIRe::FIRe_Implementation, constructor 0x6E4340, vtable 0xC9D7C8 of 42 entries, registered as

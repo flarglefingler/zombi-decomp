@@ -4,7 +4,7 @@
 #include <optional>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "mot/math.h"
 #include "mot/shapes/mesh_tree.h"
 

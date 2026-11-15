@@ -5,7 +5,7 @@
 
 #include "abi/handles.h"
 #include "rabbids/sound/sound_kit_player.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/vfx/dismemberment.h"
 #include "rabbids/vfx/hit_entry.h"
 #include "reflx/reflection.h"

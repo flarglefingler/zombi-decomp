@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "mot/collision/contact.h"
 #include "mot/collision/manifold.h"
 

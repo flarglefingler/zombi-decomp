@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "mot/math.h"
 
 // A library body (base 0x877E10, vtable 0xCB22A0; docs/formats/motion_library.md 8.1): its

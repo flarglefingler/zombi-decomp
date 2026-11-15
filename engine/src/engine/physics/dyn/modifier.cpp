@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "cob/cob.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "mth/matrix.h"
 #include "obj/game_object.h"
 #include "wor/objects.h"

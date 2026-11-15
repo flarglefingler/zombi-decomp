@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // FIRe's matrix (docs/formats/fire.md 8.13): six 32-bit integers, 24 bytes: a, b, c, d in 16.16 fixed
 // point and the translation tx, ty in whole units (twips in a node's own matrix; the stage's matrix

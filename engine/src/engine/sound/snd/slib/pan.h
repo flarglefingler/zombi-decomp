@@ -2,7 +2,7 @@
 
 #include <array>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "snd/slib/set.h"
 
 namespace snd {

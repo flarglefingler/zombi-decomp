@@ -14,14 +14,14 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 
 # The base code both sides compile in (the DLL imports only system DLLs, so LyN's base code is
 # linked into it as well): types, byte readers, math, logging, the random table.
-add_library(zd_core STATIC src/core/log.cpp src/core/random.cpp src/core/fatal.cpp src/core/debug_switches.cpp)
+add_library(zd_core STATIC src/gear/log.cpp src/gear/random.cpp src/gear/fatal.cpp src/gear/debug_switches.cpp)
 
-# The gamecode's include root: only src/abi, src/core, src/gamecode/reflx and src/gamecode/rabbids,
+# The gamecode's include root: only src/abi, src/gear, src/gamecode/reflx and src/gamecode/rabbids,
 # so the gamecode and its reflection reader can't include an engine or host module
 # (docs/conventions.md, 2). Symlinks into src/, made at configure time.
 set(ZD_GAMECODE_INCLUDE ${CMAKE_BINARY_DIR}/gamecode_include)
 file(MAKE_DIRECTORY ${ZD_GAMECODE_INCLUDE})
-foreach(dir abi core gamecode/reflx gamecode/rabbids)
+foreach(dir abi gear gamecode/reflx gamecode/rabbids)
   get_filename_component(name ${dir} NAME)
   file(CREATE_LINK ${CMAKE_SOURCE_DIR}/src/${dir} ${ZD_GAMECODE_INCLUDE}/${name} SYMBOLIC)
 endforeach()
@@ -505,7 +505,7 @@ add_library(zd_engine STATIC
   src/engine/ui/fire/as/builtins/sound.cpp
   src/engine/ui/fire/as/builtins/fire_globals.cpp
 )
-# Includes are module-relative ("mot/body.h"): src for abi/ and core/, and one root per system
+# Includes are module-relative ("mot/body.h"): src for abi/ and gear/, and one root per system
 # folder of src/engine (docs/engine.md, Layout). The host's root (src/host) isn't among them.
 set(ZD_ENGINE_SYSTEMS ai animation base data graphics navigation physics sound ui video world)
 target_include_directories(zd_engine PUBLIC src)
@@ -589,7 +589,7 @@ set_source_files_properties(src/engine/navigation/pilot/nav_mesh.cpp src/engine/
 # The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib in
 # ZOMBI.app's Contents/Frameworks (src/host/app/zombi_app.cmake), which ZOMBI loads at start-up
 # (ai/library.h). Its includes reach only src/abi,
-# src/core, src/gamecode/reflx and src/gamecode/rabbids (docs/conventions.md, 2); it exports
+# src/gear, src/gamecode/reflx and src/gamecode/rabbids (docs/conventions.md, 2); it exports
 # rabbids_Library_start and the tools' zd_rabbids_ToolsGet.
 add_library(rabbids SHARED
   src/gamecode/rabbids/library.cpp

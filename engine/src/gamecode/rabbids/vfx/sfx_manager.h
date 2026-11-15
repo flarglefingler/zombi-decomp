@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "abi/ai_model.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/sound/sound_kit_player.h"
 #include "rabbids/vfx/fade_params.h"
 #include "reflx/reflection.h"

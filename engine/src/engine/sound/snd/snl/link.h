@@ -3,7 +3,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "res/resource.h"
 
 // The music's description (SNL_Link, the .sld resource, tag ".sld" version 6; its load callback

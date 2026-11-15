@@ -6,7 +6,7 @@
 #include <unordered_set>
 
 #include "ai/instance.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "obj/object.h"
 #include "tbl/group.h"
 #include "tbl/modifier.h"

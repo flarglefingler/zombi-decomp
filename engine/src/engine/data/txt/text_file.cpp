@@ -1,6 +1,6 @@
 #include "txt/text_file.h"
 
-#include "core/bytes.h"
+#include "gear/bytes.h"
 
 namespace txt {
 

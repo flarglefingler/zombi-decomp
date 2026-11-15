@@ -1,6 +1,6 @@
 #include "wor/world.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace wor {
 

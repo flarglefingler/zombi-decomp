@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "app/bench_stats.h"
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace render {
 class Renderer;

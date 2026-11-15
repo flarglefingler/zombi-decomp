@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "core/random.h"
+#include "gear/random.h"
 
 namespace mth {
 

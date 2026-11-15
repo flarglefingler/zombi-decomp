@@ -4,7 +4,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/entity/entity_handle.h"
 
 // The paf: the gamecode's damage message (0x58 bytes, constructor 0x10010500). Whoever hurts an

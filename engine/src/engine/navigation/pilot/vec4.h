@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "core/math.h"
+#include "gear/math.h"
 
 // Pilot's four-lane vector (an SSE register in the exe: every position Pilot keeps is a vec4 whose
 // w is 0, vertices included, 0x450C5E). The helpers mirror the exe's lane arithmetic operation by

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "mot/material.h"
 #include "mot/math.h"
 #include "mot/queries/query_record.h"

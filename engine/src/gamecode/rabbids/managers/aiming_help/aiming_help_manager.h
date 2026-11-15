@@ -4,7 +4,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 // rabbids::AimingHelpManager (Mng_AimingHelp.obj in _kit_interne; hash 0x915A2BEA, size 0x68,

@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "edge/skeleton.h"
 #include "res/resource.h"
 

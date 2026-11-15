@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "pilot/nav_mesh_manager.h"
 #include "res/resource.h"
 

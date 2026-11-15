@@ -5,7 +5,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 // rabbids::Inventory (hash 0xC8BAFFAE, size 0x590, registration 0x1024A8A0, constructor 0x10249D80,

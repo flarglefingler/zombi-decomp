@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <cstdlib>
 
-#include "core/bytes.h"
-#include "core/log.h"
+#include "gear/bytes.h"
+#include "gear/log.h"
 #include "res/resource.h"
 
 namespace fire {

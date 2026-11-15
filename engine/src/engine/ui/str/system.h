@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "str/font_data.h"
 
 // LyN's STR text store, separate from FIRe. ZOMBI.exe 0x517590/0x517C30 allocate and

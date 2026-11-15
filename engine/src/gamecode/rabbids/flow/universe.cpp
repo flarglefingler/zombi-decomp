@@ -1,6 +1,6 @@
 #include "rabbids/flow/universe.h"
 
-#include "core/debug_switches.h"
+#include "gear/debug_switches.h"
 #include "rabbids/flow/developer_menus/debug_input.h"
 #include "rabbids/flow/developer_menus/debug_text.h"
 #include <cmath>

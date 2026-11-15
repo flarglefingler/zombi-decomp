@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 
 // The SKL_* natives of the AI function table (abi/ai_function_table.h), on a skeleton modifier
 // (skl/modifier.h). The joint is a bone name's hash (the DLL pushes it sign-extended to 64 bits);

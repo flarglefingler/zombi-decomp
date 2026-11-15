@@ -6,7 +6,7 @@
 
 #include "abi/ai_engine_interface.h"
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "k3d/object_volume.h"
 
 namespace skl {

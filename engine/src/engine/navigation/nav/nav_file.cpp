@@ -1,6 +1,6 @@
 #include "nav/nav_file.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace nav {
 

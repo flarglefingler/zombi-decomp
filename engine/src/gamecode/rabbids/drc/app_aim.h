@@ -5,7 +5,7 @@
 #include <vector>
 #include <memory>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/drc/drc_application.h"
 #include "rabbids/sound/sound_kit_player.h"
 #include "reflx/reflection.h"

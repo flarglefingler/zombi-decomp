@@ -6,7 +6,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // Waves (.son, tag SON, version 0; SLib type 10): the 0x20-byte resource header followed by a
 // complete RIFF/WAVE file of little-endian PCM16. Chunks: "LySE" (export settings, no reader

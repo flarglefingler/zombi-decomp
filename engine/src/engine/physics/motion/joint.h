@@ -3,8 +3,8 @@
 #include <memory>
 
 #include "abi/physics.h"
-#include "core/math.h"
-#include "core/types.h"
+#include "gear/math.h"
+#include "gear/types.h"
 
 namespace mot {
 struct Constraint;

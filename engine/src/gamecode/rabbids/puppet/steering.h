@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 // rabbids::Steering (the puppet's m_Steering, registration in 0x1007BC20; runtime fields from

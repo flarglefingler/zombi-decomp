@@ -4,7 +4,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "fire/as/coverage.h"
 #include "fire/movie.h"
 #include "fire/script_host.h"

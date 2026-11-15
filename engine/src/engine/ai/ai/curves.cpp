@@ -1,6 +1,6 @@
 #include "ai/curves.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "res/resource.h"
 
 namespace ai {

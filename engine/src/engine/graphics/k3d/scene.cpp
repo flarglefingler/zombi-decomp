@@ -7,7 +7,7 @@
 #include <functional>
 #include <cstring>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "k3d/object_volume.h"
 #include "eve/event_modifier.h"
 #include "obj/group.h"

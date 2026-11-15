@@ -1,6 +1,6 @@
 #include "fire/tess/coverage.h"
 
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace fire::tess {
 

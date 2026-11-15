@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/behaviours/behaviour.h"
 
 // Behaviour 0x34 (vtable 0x1031AB78, 0x60 bytes, made by 0x100D8980; prio 5, channels 0x13,

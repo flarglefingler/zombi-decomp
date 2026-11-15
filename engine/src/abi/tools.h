@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 
 // Tools only, not the game's: what ZOMBI's headless mode and window need from the gamecode library to show
 // the gamecode's state, and their test switches. The original DLL has no such export

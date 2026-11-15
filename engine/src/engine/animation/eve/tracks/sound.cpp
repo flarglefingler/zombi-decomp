@@ -4,7 +4,7 @@
 #include <cstdlib>
 #include <optional>
 
-#include "core/log.h"
+#include "gear/log.h"
 
 #include "eve/event_modifier.h"
 #include "obj/game_object.h"

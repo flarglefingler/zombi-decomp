@@ -7,7 +7,7 @@
 #include "abi/reflx.h"
 #include "ai/class_registrator.h"
 #include "ai/modifier.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "obj/game_object.h"
 #include "scr/environment.h"
 #include "scr/evaluator.h"

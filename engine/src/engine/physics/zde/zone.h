@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "res/resource.h"
 
 namespace mth {

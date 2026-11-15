@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "fire/as/action_queue.h"
 #include "fire/as/array_object.h"
 #include "fire/as/builtins/builtins.h"

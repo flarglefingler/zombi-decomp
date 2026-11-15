@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/gpe/interactive_callback.h"
 #include "rabbids/gpe/ressource_spawner.h"
 #include "rabbids/sound/sound_kit_player.h"

@@ -3,7 +3,7 @@
 #include <cmath>
 #include <cstdlib>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "fire/as/stage_object.h"
 #include "fire/display_list/movie_clip.h"
 #include "fire/display_list/text_field.h"

@@ -1,8 +1,8 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
-#include "core/types.h"
+#include "gear/math.h"
+#include "gear/types.h"
 
 // The WOR_* natives of the AI function table (abi/ai_function_table.h) the game flow calls: the
 // world's pause and its reinit. Like the exe's, they act on the world (PTR_DAT_00D32724): the

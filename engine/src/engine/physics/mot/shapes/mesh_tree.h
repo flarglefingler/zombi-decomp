@@ -3,7 +3,7 @@
 #include <array>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "mot/math.h"
 
 // A triangle mesh's quantised AABB tree (0x889880 -> 0x886A30 -> the build 0x884FB0; the box walk

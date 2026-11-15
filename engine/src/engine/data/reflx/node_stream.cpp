@@ -2,8 +2,8 @@
 
 #include <algorithm>
 
-#include "core/bytes.h"
-#include "core/log.h"
+#include "gear/bytes.h"
+#include "gear/log.h"
 
 namespace reflx {
 namespace {

@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "abi/ai_model.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 // rabbids::InteractiveTemplate (hash 0x75865BC3, size 0xD0, registration 0x10161ED0, constructor

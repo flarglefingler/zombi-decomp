@@ -4,7 +4,7 @@
 // docs/formats/material.md, Material animation instances.
 #include <algorithm>
 
-#include "core/inline_vec.h"
+#include "gear/inline_vec.h"
 #include "k3d/material_anim/material_anim_commands.h"
 #include "k3d/visual/visual_modifier.h"
 #include "obj/game_object.h"

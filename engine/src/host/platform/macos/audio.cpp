@@ -6,7 +6,7 @@
 
 #include <AudioToolbox/AudioToolbox.h>
 
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace platform {
 

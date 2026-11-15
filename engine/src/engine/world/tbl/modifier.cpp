@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <utility>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "mth/matrix.h"
 #include "obj/game_object.h"
 #include "k3d/visual/visual_modifier.h"

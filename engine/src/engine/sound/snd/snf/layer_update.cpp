@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "snd/snf/area_ray.h"
 #include "snd/snf/bind_shape.h"
 #include "snd/snf/field_runtime.h"

@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "big/archive.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "motion/collision_group.h"
 #include "motion/mtn/file.h"
 #include "res/resource.h"

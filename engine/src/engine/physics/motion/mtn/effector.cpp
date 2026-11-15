@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "core/random.h"
+#include "gear/random.h"
 #include "motion/mtn/file.h"
 #include "motion/mtn/modifier.h"
 #include "motion/mtn/motion_body.h"

@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "abi/physics.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "mot/body_contacts.h"
 #include "mot/body_overlaps.h"
 #include "motion/contact_report.h"

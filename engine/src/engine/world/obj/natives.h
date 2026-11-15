@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 
 // The OBJ_* and MDF_* natives of the AI function table (abi/ai_function_table.h), on game
 // objects (obj/game_object.h) and their modifiers (obj/modifier.h). A null object or modifier

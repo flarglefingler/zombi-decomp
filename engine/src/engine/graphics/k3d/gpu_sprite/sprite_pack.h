@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "k3d/material.h"
 
 // K3D_SpritePack ("Sprite pack visual"; the item 0x4EB580, vtable 0xC6CFC0, 0x140 bytes, and its

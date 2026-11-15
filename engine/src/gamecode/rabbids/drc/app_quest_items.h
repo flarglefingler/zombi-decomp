@@ -4,7 +4,7 @@
 #include <memory>
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/drc/drc_application.h"
 #include "reflx/reflection.h"
 

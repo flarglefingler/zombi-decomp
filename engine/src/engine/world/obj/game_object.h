@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "k3d/object_volume.h"
 #include "k3d/visibility.h"
 #include "obj/modifier.h"

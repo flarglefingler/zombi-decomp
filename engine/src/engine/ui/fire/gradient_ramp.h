@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // The image FIRe's resource host makes of a gradient (docs/formats/fire.md 8.9): the stops of a
 // DefineShape gradient fill (up to 16: a ratio byte and an RGBA colour each) and its kind become a

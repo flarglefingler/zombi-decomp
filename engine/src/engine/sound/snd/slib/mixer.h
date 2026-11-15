@@ -7,7 +7,7 @@
 #include <span>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "snd/slib/echo.h"
 #include "snd/slib/mixer/commands.h"
 #include "snd/slib/mixer/stats.h"

@@ -5,7 +5,7 @@
 // are the start, the corners and the end; the length is the sum of their distances.
 #include <cmath>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "pilot/nav_mesh_manager.h"
 #include "pilot/pathfinder.h"
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 
 // The ACT_* natives of the AI function table (abi/ai_function_table.h), on an action kit modifier
 // (act/modifier.h). As the DLL pushes them: `tree` is 0 for the component's own tree (+0xFF0,

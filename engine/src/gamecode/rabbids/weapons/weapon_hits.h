@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/entity/entity_handle.h"
 #include "rabbids/paf.h"
 

@@ -2,7 +2,7 @@
 
 #include <cstdlib>
 
-#include "core/bytes.h"
+#include "gear/bytes.h"
 #include "fire/swf/records.h"
 #include "res/resource.h"
 

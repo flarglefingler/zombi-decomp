@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "motion/mtn/file.h"
 #include "snd/slib/smp.h"
 

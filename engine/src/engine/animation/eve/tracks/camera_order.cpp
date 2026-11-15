@@ -4,7 +4,7 @@
 #include <cmath>
 
 #include "cam/modifier.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "eve/event_modifier.h"
 #include "mth/matrix.h"
 #include "obj/game_object.h"

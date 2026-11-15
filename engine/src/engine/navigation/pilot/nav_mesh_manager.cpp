@@ -1,6 +1,6 @@
 #include "pilot/nav_mesh_manager.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "pilot/actor_manager.h"
 #include "res/resource.h"
 

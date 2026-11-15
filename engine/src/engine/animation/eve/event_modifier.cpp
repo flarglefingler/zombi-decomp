@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "eve/tracks/track.h"
 #include "obj/game_object.h"
 #include "obj/modifier_header.h"

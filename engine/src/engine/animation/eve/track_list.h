@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "big/archive.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "res/resource.h"
 
 // Object event tracks: an object's .eve component (role 13) points at a track list (.tre, tag

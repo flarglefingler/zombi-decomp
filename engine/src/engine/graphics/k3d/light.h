@@ -4,7 +4,7 @@
 #include <optional>
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "res/resource.h"
 
 // Lights (.lig, tag LIG). Loader: the light component's load callback (0x7E7530) reads the

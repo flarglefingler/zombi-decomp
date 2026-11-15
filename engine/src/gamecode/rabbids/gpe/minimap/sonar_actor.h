@@ -1,8 +1,8 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
-#include "core/types.h"
+#include "gear/math.h"
+#include "gear/types.h"
 
 // What the minimap's sonar finds (0x1C bytes, no vtable or RTTI, so zd_; constructor 0x101F0F30,
 // reset 0x101F12E0): a sonar-visible thing's entry, embedded in what it marks (a

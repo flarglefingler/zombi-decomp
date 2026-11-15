@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "rabbids/curves.h"
 #include "rabbids/entity/entity.h"
 #include "rabbids/interfaces.h"

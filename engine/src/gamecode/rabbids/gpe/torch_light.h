@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/ai_model.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 namespace rabbids {

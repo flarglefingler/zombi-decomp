@@ -1,6 +1,6 @@
 #include "scr/environment.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "k3d/material_anim/material_anim.h"
 #include "obj/game_object.h"
 #include "obj/modifier.h"

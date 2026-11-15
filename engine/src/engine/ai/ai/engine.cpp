@@ -3,7 +3,7 @@
 #include "ai/function_table.h"
 #include "ai/modifier.h"
 #include "ai/reflection_files.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "io/input.h"
 #include "obj/game_object.h"
 #include "wor/objects.h"

@@ -3,7 +3,7 @@
 #include <array>
 
 #include "abi/io.h"
-#include "core/math.h"
+#include "gear/math.h"
 
 // IO: the input the game reads this frame, which the platform (or a scripted input) sets before
 // the frame, and the IO_* natives that read it (abi/ai_function_table.h). The game reads the

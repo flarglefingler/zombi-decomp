@@ -4,7 +4,7 @@
 #include <cstdio>
 
 #include "abi/tools.h"
-#include "core/debug_switches.h"
+#include "gear/debug_switches.h"
 #include "overlay/text_renderer.h"
 #include "k3d/display_viewport.h"
 #include "k3d/natives.h"

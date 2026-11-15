@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // The retail game's own developer features, which ZOMBI turns on by environment variable and
 // otherwise leaves exactly as retail has them (off): docs/debug_features.md lists every feature, its

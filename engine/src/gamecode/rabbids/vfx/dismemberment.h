@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "reflx/reflection.h"
 
 // rabbids::Dismemberment (hash 0xAC1FF0F9, size 0x18, registration 0x1026C810): a stump or a flesh

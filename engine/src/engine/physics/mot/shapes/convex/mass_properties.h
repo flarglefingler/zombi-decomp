@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "mot/math.h"
 #include "mot/shapes/convex/quickhull.h"
 

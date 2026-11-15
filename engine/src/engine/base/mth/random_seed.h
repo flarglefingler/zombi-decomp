@@ -2,7 +2,7 @@
 
 #include <array>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // mth::RandomSeedInterface (DAT_00D91EB8, made with the engine's other interfaces by 0x607F40 and
 // handed to the gamecode under that name; vtable 0xD0FE0C, constructor 0xB928A0): a Mersenne

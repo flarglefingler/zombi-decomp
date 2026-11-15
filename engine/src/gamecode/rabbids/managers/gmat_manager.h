@@ -5,7 +5,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 // rabbids::GMatManager (Mng_GMat.obj's AI, in the kit world _kit_interne; registration

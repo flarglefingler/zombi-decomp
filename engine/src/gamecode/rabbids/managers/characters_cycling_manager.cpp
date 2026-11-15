@@ -1,6 +1,6 @@
 #include "rabbids/managers/characters_cycling_manager.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "rabbids/entity/actor.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/class_registration.h"

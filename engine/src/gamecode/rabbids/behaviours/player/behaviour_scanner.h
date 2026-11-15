@@ -3,7 +3,7 @@
 #include <memory>
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/behaviours/behaviour.h"
 
 // Behaviour 0x47 (vtable 0x1031AA3C, 0x24 bytes, factory 0x1000E020 in 0x1000CF80's table: prio 4,

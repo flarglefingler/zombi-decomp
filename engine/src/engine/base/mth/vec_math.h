@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/math.h"
+#include "gear/math.h"
 
 // MTH's vector natives of the AI function table (abi/ai_function_table.h).
 namespace mth {

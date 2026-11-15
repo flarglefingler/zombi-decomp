@@ -4,7 +4,7 @@
 #include <bit>
 #include <cmath>
 
-#include "core/nan_trace.h"
+#include "gear/nan_trace.h"
 #include "crt/libm.h"
 #include "mot/entity.h"
 #include "mot/joints/joint_hinge.h"

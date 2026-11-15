@@ -10,7 +10,7 @@
 #include <cstring>
 #include <utility>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "fire/draw.h"
 #include "fire/player.h"
 #include "k3d/natives.h"

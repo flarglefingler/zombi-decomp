@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // .bfz archives (magic "ABE"). Format notes: tools/zombi/bfz.py.
 // Files are identified by 32-bit keys, never by name (names aren't unique).

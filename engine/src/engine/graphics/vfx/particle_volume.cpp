@@ -3,7 +3,7 @@
 #include <bit>
 #include <memory>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "vfx/pam.h"
 #include "vfx/par.h"
 

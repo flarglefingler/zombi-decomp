@@ -2,7 +2,7 @@
 
 #include <bit>
 
-#include "core/random.h"
+#include "gear/random.h"
 
 // The gamecode's random numbers: the DLL links the base code's generator in, with its own state
 // (DAT_1035C010, 0x2A in .data; stepped inline at 185 sites: the actions' variation pick

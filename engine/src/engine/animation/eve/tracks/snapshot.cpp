@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstring>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "eve/event_modifier.h"
 #include "mth/matrix.h"
 #include "mth/quaternion.h"

@@ -4,7 +4,7 @@
 #include <bit>
 #include <cmath>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/behaviours/bunny/behaviour_delayed_action.h"
 #include "rabbids/behaviours/behaviour_table.h"

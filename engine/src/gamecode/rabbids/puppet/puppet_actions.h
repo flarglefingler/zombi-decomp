@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 
 // The puppets' actions (rabbids::Puppet, the base of HumanPuppetFPS; constructor 0x102708B0;
 // docs/formats/animation.md 5): the action node the puppet plays on its object's action kit, the

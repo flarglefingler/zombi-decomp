@@ -4,7 +4,7 @@
 #include <memory>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "snd/slib/mixer.h"
 #include "snd/slib/mixer/kernel.h"
 

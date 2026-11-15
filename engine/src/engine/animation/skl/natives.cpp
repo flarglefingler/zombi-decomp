@@ -1,6 +1,6 @@
 #include "skl/natives.h"
 
-#include "core/nan_trace.h"
+#include "gear/nan_trace.h"
 #include "obj/game_object.h"
 #include "skl/modifier.h"
 

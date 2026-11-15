@@ -3,7 +3,7 @@
 #include <optional>
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "res/resource.h"
 
 // MOTION, the rigid-body engine: its modifier file (.mtn, tag MOTI version 56, object reference

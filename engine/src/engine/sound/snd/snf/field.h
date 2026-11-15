@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "k3d/visual/visual.h"
 #include "res/resource.h"
 

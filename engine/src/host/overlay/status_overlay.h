@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "overlay/text_renderer.h"
 
 namespace big {

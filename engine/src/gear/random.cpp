@@ -1,6 +1,6 @@
-#include "core/random.h"
+#include "gear/random.h"
 
-#include "core/crt_rand.h"
+#include "gear/crt_rand.h"
 
 namespace core {
 

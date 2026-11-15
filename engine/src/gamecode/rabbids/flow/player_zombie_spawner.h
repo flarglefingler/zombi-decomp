@@ -4,7 +4,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/handles.h"
-#include "core/types.h"
+#include "gear/types.h"
 #include "reflx/reflection.h"
 
 namespace rabbids {

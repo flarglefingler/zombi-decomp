@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "res/resource.h"
 
 // Particle systems (.par, tag PAR, resource version 53): an object's component class 10 (the

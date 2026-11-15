@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 
 // The ZDE_* natives of the AI function table (abi/ai_function_table.h), on ZDE modifiers
 // (zde/modifier.h). A null or non-ZDE modifier reads as outside.

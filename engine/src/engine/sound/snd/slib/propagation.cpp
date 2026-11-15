@@ -7,7 +7,7 @@
 
 #include "abi/navigation.h"
 #include "abi/physics.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "snd/slib/volume.h"
 
 namespace snd {

@@ -1,6 +1,6 @@
 #include "fire/as/extended_events.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "fire/as/action_queue.h"
 #include "fire/as/function.h"
 #include "fire/as/runtime.h"

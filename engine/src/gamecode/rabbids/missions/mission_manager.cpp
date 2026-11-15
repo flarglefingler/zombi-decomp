@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cstdio>
 
-#include "core/debug_switches.h"
+#include "gear/debug_switches.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/save_manager/save_manager.h"

@@ -78,9 +78,9 @@
 #include "nav/modifier.h"
 #include "navigation/editor_implementation.h"
 #include "navigation/implementation.h"
-#include "core/debug_switches.h"
-#include "core/log.h"
-#include "core/perf.h"
+#include "gear/debug_switches.h"
+#include "gear/log.h"
+#include "gear/perf.h"
 #include "debugfeatures/debug_features.h"  // the retail game's own developer features (ZD_DEBUG)
 #include "overlay/status_overlay.h"  // ZD_OVERLAY: build, frame rate, level and player text over the frame
 #include "dyn/dyn.h"

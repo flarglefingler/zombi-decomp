@@ -1,7 +1,7 @@
 #include "fire/manager.h"
 
 #include "big/archive.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "fire/movie.h"
 #include "fire/player.h"
 #include "res/resource.h"

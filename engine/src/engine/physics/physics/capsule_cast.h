@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/math.h"
+#include "gear/math.h"
 
 // [I] The extraction's ray against a body's spheres and capsules (motion/extraction.cpp: the
 // library's ray against an entity, physics::Interface vt+0x80 with the flags' 0x2, the hits from

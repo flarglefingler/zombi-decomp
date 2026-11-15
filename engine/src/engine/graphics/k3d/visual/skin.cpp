@@ -1,6 +1,6 @@
 #include "k3d/visual/skin.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace k3d {
 

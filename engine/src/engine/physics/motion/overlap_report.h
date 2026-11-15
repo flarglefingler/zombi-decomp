@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // A body's overlap report (0x10 bytes, vtable 0xCA8220, made by 0x798FE0 and 0x846EC0 from the
 // library's entry, mot/body_overlaps.h; docs/formats/motion.md 4.8): the overlap's state (+4: 0

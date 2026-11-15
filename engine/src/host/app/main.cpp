@@ -17,7 +17,7 @@
 
 #include "app/data_folder.h"
 #include "app/viewer.h"
-#include "core/fatal.h"
+#include "gear/fatal.h"
 #include "tools/player.h"
 
 namespace {

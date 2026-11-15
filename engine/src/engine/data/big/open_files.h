@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace big {
 

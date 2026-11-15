@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 
 // The engine's viewports (CAM_View*: the exe's 0x615560 gives one by index; the gamecode's camera
 // manager updates viewports 0..3, 0x102E0A60 / 0x102E0C10). What the renderer's view is made of:

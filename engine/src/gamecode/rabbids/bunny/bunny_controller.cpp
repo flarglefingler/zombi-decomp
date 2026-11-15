@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/behaviours/behaviour.h"
 #include "rabbids/bunny/bunny_actor.h"

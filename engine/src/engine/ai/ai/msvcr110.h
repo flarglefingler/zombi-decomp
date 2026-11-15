@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/msvcr110.h"
-#include "core/crt_rand.h"
+#include "gear/crt_rand.h"
 
 // The C runtime's rand() as the gamecode gets it (abi/msvcr110.h): the engine's one game-thread
 // state, the sequence the exe's own callers draw from too.

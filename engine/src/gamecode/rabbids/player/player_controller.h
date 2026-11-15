@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/behaviours/behaviour_manager.h"
 #include "rabbids/state_machine.h"
 

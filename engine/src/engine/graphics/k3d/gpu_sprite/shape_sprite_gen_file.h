@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "res/resource.h"
 
 // The .ssg file (tag SSG, resource version 1): a K3D_ShapeSpriteGen, "Shape Sprite Generator",

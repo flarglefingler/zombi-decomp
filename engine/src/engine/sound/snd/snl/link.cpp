@@ -1,6 +1,6 @@
 #include "snd/snl/link.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace snd {
 

@@ -4,7 +4,7 @@
 #include <chrono>
 #include <fstream>
 
-#include "core/thread_qos.h"
+#include "gear/thread_qos.h"
 
 namespace savegame {
 namespace {

@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <sstream>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "res/resource.h"
 
 namespace ai {

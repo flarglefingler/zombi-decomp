@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "big/archive.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "eve/track_list.h"
 #include "k3d/asset_cache.h"
 #include "k3d/curve.h"

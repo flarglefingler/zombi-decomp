@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/math.h"
+#include "gear/math.h"
 
 // MTH's 4x4 matrices as the skeleton uses them (JD4 MTH_tt_Matrix): rows X, Y, Z (the axes) and T
 // (the translation), row vectors, which is core::Mat4's storage (m[0..3] X, m[12..15] T). The

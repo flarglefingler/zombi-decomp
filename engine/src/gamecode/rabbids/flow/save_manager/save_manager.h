@@ -8,8 +8,8 @@
 #include <optional>
 #include <vector>
 
-#include "core/types.h"
-#include "core/math.h"
+#include "gear/types.h"
+#include "gear/math.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/flow/macromap_state.h"
 #include "rabbids/missions/mission_manager.h"

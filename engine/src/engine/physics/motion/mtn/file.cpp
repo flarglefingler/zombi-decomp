@@ -1,6 +1,6 @@
 #include "motion/mtn/file.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "obj/modifier_header.h"
 
 namespace motion {

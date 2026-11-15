@@ -1,6 +1,6 @@
 #include "rabbids/scripts/activator_event.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/save_manager/save_manager.h"

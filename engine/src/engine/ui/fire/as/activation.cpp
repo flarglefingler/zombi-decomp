@@ -3,7 +3,7 @@
 #include <cmath>
 #include <cstring>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "fire/as/coverage.h"
 #include "fire/as/action_names.h"
 #include "fire/as/arithmetic.h"

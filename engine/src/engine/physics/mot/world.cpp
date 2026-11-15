@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "core/nan_trace.h"
+#include "gear/nan_trace.h"
 #include "mot/body.h"
 #include "mot/ccd/ccd_pass.h"
 #include "mot/joints/constraint.h"

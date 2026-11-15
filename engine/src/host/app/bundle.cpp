@@ -2,7 +2,7 @@
 
 #include <mach-o/dyld.h>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace app {
 

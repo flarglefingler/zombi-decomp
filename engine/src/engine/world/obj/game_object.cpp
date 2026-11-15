@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 
-#include "core/nan_trace.h"
+#include "gear/nan_trace.h"
 #include "mth/matrix.h"
 #include "wor/objects.h"
 

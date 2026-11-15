@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "eve/event_modifier.h"
 #include "eve/tracks/camera_order.h"
 #include "eve/tracks/transform.h"

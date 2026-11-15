@@ -6,7 +6,7 @@
 #include <unordered_map>
 
 #include "big/archive.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "k3d/light.h"  // readModifierHeader
 #include "k3d/scene.h"
 

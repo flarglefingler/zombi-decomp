@@ -166,7 +166,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-10. Particle and effect runtime: step timing, random generators, spawn flags, speed types, generator parameters
 
 - **Rows:** OT-0082, OT-0083, OT-0084, OT-0111, OT-0146, OT-0134, OT-0138, OT-0139, OT-0142, OT-0157, OT-0158, OT-0159, OT-0160, OT-0161, OT-0162, OT-0163, OT-0165, OT-0112, OT-0113 (S 11, M 7, L 1)
-- **Where:** engine/graphics/vfx (particles.cpp, pam.cpp, modifier.h), engine/graphics/k3d/gpu_sprite, core/random.h
+- **Where:** engine/graphics/vfx (particles.cpp, pam.cpp, modifier.h), engine/graphics/k3d/gpu_sprite, gear/random.h
 - **Visible or audible?** visible, subtle: where the exe steps only the items its render reaches, the engine steps every registered applied system; the particles draw their own per-emitter generator instead of the shared 17-bit and four-lane ones; velocity inheritance (PAMFlags 0x40000), speed 0xF and orientations 5, 6, 0x10 fall to defaults.
 - **Start from:** 0x538420 -> 0x538480 (steps), prewarm; particle spawn 0x4E60A0 draws the four-lane generator DAT_00D91CB0 and the per-particle draws DAT_00D91CC0 (17-bit), table DAT_00DB9360 (the SLib draws already share it: OT-0181 done); subFxSeti: generator restart 0x490420 (command 0x100C01 type 0, type 6, param 0x3C), param 3 0x4D36F0, generator parameters 0x48FB50; mesh emitter angles 0xB62440; GPUSprite packs 0x4FB450 -> 0x499320, 0x499280. OT-0134 is the umbrella of the effect-runtime limits (T42, T43, T47, T38).
 

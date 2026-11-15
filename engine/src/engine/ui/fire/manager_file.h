@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace res {
 class Resource;

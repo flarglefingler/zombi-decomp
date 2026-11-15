@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 // rabbids::EnemyInWave (0x98 bytes, the wave's m_Wave_ListEnemyInWave): one kind of zombie a horde's

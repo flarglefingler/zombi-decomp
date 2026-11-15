@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/texture_projector.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "k3d/visibility.h"
 
 // A texture projector (the K3D item 0x522330, 0x160 bytes, vtable 0xC6F860, type 0x8000000): a

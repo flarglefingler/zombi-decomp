@@ -7,7 +7,7 @@
 
 #include "act/magic_box.h"
 #include "anim/track_list.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "edge/blend.h"
 #include "eve/event_modifier.h"
 #include "mth/matrix.h"

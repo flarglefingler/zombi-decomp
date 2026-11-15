@@ -3,7 +3,7 @@
 #include <memory>
 #include <unordered_map>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "eve/tracks/track.h"
 
 namespace anim { class TrackList; struct Signal; }

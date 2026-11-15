@@ -1,7 +1,7 @@
 #include "rabbids/player/player_manager.h"
 #include "rabbids/gpe/minimap/sonar_actor.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/managers/characters_cycling_manager.h"
 #include "rabbids/class_registration.h"

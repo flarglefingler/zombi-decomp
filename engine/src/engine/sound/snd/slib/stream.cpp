@@ -4,8 +4,8 @@
 #include <atomic>
 #include <cstring>
 
-#include "core/log.h"
-#include "core/thread_qos.h"
+#include "gear/log.h"
+#include "gear/thread_qos.h"
 
 namespace snd {
 

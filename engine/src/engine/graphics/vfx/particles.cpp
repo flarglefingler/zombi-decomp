@@ -5,7 +5,7 @@
 #include <bit>
 #include <cmath>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "k3d/scene.h"
 #include "mth/matrix.h"
 

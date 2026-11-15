@@ -6,7 +6,7 @@
 #include <set>
 #include <unistd.h>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "fire/as/action_names.h"
 #include "fire/as/function.h"
 #include "fire/as/object.h"

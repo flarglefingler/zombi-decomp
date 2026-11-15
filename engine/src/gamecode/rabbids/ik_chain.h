@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/matrix.h"
 
 // The DLL's chain solver (0x10011F70): cyclic coordinate descent on a chain of joints' matrices in

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/behaviours/behaviour.h"
 
 // Behaviour 0x3D, the paired action (0xB0 bytes, base constructor 0x1000C9A0, vtable 0x1031A318;

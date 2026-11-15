@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "edge/blend.h"
 #include "obj/game_object.h"
 #include "act/tree/node_action.h"

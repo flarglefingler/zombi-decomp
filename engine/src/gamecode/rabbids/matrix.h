@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "core/math.h"
+#include "gear/math.h"
 
 // The DLL's matrix and quaternion helpers (the torch's placement, the finishing blow's), with the DLL's single-
 // precision operation order (the files that use them are built with -ffp-contract=off). A matrix

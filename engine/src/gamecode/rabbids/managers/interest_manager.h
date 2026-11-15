@@ -6,7 +6,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 // rabbids::InterestManager (Mng_Interest.obj in _kit_interne; hash 0x454D80E2, size 0x60,

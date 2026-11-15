@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // Where FIRe may break a line of text (docs/formats/fire.md 4): the character-pair classes of the
 // exe's line breaker, 0xB50840 (the first look for a break), 0xB509F0 (every later one), with the

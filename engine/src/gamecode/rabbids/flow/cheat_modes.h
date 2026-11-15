@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "reflx/reflection.h"
 
 namespace rabbids {
@@ -10,7 +10,7 @@ namespace rabbids {
 // (rabbids/flow/developer_menus) flip them; retail never sets them (the class defaults,
 // rabbids_Universe.rflxi, are all off, m_CheatMode_WeaponXPLevel and _DRCUpgradeLevel -1, and the
 // instance only sets m_DebugMode_DisplayedMapping to 0xFF), so a normal run keeps every one off.
-// ZD_CHEATS and ZD_DEBUG_DISPLAYS (core/debug_switches.h) switch them on from the start.
+// ZD_CHEATS and ZD_DEBUG_DISPLAYS (gear/debug_switches.h) switch them on from the start.
 //
 // Which of them the DLL reads outside the menus is traced in docs/debug_features.md: God and Buddha,
 // m_CheatMode_AmmoUnlimited and _StaminaUnlimited, _Fly (the key combination's test only) and, of the

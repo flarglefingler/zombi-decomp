@@ -1,7 +1,7 @@
 // The post chain: downscale, DOF, bloom and postprocess_main.fx, and its noise texture.
 #include "render/metal/renderer_impl.h"
 
-#include "core/random.h"
+#include "gear/random.h"
 
 namespace render {
 

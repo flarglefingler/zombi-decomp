@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "abi/ai_model.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 // rabbids::InteractiveObjectsManager (hash 0xAA513631, size 0x118, registration 0x102B69D0,

@@ -4,7 +4,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 // rabbids::EnemyManager (Mng_Enemy.obj in _kit_interne; hash 0x0D0E422E, size 0x2A0, registration

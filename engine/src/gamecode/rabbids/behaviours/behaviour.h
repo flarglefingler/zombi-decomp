@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/math.h"
+#include "gear/math.h"
 
 // A behaviour of a rabbids::Entity (the player's: walk, run, the arms' action, the interactions;
 // vtables 0x1031A3xx..0x1031ACxx): what the behaviour manager (rabbids/behaviours/behaviour_manager.h)

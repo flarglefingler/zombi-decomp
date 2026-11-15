@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace bink { struct Frame; }
 

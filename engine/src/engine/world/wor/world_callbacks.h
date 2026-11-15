@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "abi/ai_engine_interface.h"
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace obj {
 class Modifier;

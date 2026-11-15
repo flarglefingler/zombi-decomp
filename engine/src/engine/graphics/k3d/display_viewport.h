@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // The game's viewport in the window: the display object's (DAT_00D93F68) screen ratio and the
 // rectangle it lays the 3D view, the post chain, FIRe and every menu into (docs/formats/postprocess.md,

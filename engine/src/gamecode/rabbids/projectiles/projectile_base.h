@@ -4,7 +4,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/state_machine.h"
 #include "rabbids/sound/sound_kit_player.h"
 #include "rabbids/weapons/weapon_hits.h"

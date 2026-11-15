@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/ai_model.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/entity/entity_command.h"
 #include "rabbids/entity/entity_handle.h"
 #include "rabbids/sound/sound_kit_player.h"

@@ -5,7 +5,7 @@
 #include "abi/ai_model.h"
 #include "abi/handles.h"
 #include "abi/lyn_user_manager.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 // rabbids::AimingHelper (hash 0xE417C8FB, size 0x128, registration 0x102B3B80 over rabbids::AIBasic,

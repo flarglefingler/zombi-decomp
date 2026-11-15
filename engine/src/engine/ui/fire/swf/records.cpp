@@ -1,6 +1,6 @@
 #include "fire/swf/records.h"
 
-#include "core/bytes.h"
+#include "gear/bytes.h"
 
 namespace fire {
 

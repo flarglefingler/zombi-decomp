@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "res/resource.h"
 
 // The skin of a skinned mesh: the Skin mesh modifier (id 2 in a .geo's modifier list, the class

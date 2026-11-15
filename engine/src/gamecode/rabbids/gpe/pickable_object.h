@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/entity/entity.h"
 #include "rabbids/gpe/interactive_callback.h"
 #include "rabbids/scripts/trigger.h"

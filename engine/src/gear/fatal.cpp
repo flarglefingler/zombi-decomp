@@ -1,4 +1,4 @@
-#include "core/fatal.h"
+#include "gear/fatal.h"
 
 #include <cstdio>
 #include <cstdlib>

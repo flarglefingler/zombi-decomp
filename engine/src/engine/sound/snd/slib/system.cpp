@@ -9,7 +9,7 @@
 #include <cstring>
 #include <sstream>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "snd/slib/attenuation.h"
 #include "snd/slib/random_draws.h"
 #include "snd/slib/system_state.h"

@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/game_manager.h"

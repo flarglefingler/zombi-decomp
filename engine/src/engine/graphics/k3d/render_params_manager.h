@@ -4,8 +4,8 @@
 #include <memory>
 #include <vector>
 
-#include "core/math.h"
-#include "core/types.h"
+#include "gear/math.h"
+#include "gear/types.h"
 
 // K3D_RenderParamsManager (constructor 0x6A6690, the K3D context's +0x417C; docs/formats/postprocess.md,
 // Timed cross-fades): the render settings' sources and, per view, which source each parameter

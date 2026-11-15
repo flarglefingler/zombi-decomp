@@ -2,7 +2,7 @@
 
 #include <functional>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "snd/snf/field.h"
 
 // A sound field's bind shapes (the classes 0x835C40 makes by m_loadedBindType; base 0x779210,

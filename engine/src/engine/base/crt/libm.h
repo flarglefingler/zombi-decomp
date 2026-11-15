@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // The C runtime's maths the exe imports from MSVCR110 (the SSE2 entry points __libm_sse2_powf,
 // _sinf, _cosf, _asinf, _acosf and the double _atan2, called through the thunks at 0xAA20AE, 0xAA2080,

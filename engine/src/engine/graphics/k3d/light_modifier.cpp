@@ -6,7 +6,7 @@
 #include <string>
 #include <utility>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "obj/game_object.h"
 
 namespace k3d {

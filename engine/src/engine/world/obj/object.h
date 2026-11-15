@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "res/resource.h"
 
 // Game objects (.obj, tag OBJ_, version 12). Field order follows the engine's loader

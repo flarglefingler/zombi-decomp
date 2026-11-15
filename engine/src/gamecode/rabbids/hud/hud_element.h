@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // A HUD element: a clip of a FIRe movie the gamecode changes through the interface's movie
 // element (0x3C bytes, vtable 0x1032C9D0, constructor 0x101252B0 -> 0x10125900; no RTTI, so zd_).

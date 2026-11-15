@@ -8,8 +8,8 @@
 #include "big/chunk_cache.h"
 #include "big/lzo.h"
 #include "big/open_files.h"
-#include "core/bytes.h"
-#include "core/log.h"
+#include "gear/bytes.h"
+#include "gear/log.h"
 
 namespace big {
 namespace {

@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "res/resource.h"
 #include "wor/objects.h"
 

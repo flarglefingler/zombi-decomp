@@ -1,6 +1,6 @@
 #include "pilot/astar_node_hash_map.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace pilot {
 

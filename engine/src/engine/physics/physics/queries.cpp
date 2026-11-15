@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "core/debug_switches.h"
+#include "gear/debug_switches.h"
 #include "mot/body.h"
 #include "mot/queries/world_query.h"
 #include "motion/collision_group.h"

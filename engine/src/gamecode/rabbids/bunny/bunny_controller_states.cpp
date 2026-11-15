@@ -1,7 +1,7 @@
 #include <cmath>
 #include <limits>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/behaviours/bunny/behaviour_environment_grab.h"
 #include "rabbids/behaviours/bunny/behaviour_grab.h"

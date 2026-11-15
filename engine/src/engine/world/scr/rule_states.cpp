@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "scr/program.h"
 
 namespace scr {

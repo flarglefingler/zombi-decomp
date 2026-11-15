@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "mot/collision/polytope.h"
 #include "mot/math.h"
 #include "mot/shapes/convex/quickhull.h"

@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 
-#include "core/bytes.h"
-#include "core/types.h"
+#include "gear/bytes.h"
+#include "gear/types.h"
 
 // The container every resource file uses: 0x20-byte header, section 1 (data),
 // section 2 (reference table). Format notes: tools/zombi/resource.py.

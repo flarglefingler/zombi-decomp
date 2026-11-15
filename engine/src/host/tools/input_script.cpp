@@ -7,7 +7,7 @@
 #include <fstream>
 #include <sstream>
 
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace tools {
 

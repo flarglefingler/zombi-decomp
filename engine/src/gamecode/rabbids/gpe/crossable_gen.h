@@ -5,7 +5,7 @@
 #include "abi/ai_model.h"
 #include "abi/handles.h"
 #include "abi/navigation.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 // rabbids::Crossable_Gen (hash 0x6C64BE19, size 0x108, registration 0x1014CA40, constructor

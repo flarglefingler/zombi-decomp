@@ -7,7 +7,7 @@
 #include <cstring>
 #include <utility>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "pilot/edge_link_geometry.h"
 #include "pilot/geometry.h"
 #include "pilot/nav_link_id.h"

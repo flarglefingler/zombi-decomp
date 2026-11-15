@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "k3d/curve.h"
 #include "k3d/object_volume.h"
 #include "k3d/visibility.h"

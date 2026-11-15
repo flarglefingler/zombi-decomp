@@ -5,7 +5,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "fire/swf/edit_text.h"
 #include "fire/font.h"
 #include "fire/movie.h"

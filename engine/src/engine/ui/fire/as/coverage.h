@@ -3,7 +3,7 @@
 #include <map>
 #include <string>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "fire/as/value.h"
 #include "fire/as/function.h"
 

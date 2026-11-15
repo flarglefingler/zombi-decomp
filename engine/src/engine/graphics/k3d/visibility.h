@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 
-#include "core/inline_vec.h"
-#include "core/math.h"
+#include "gear/inline_vec.h"
+#include "gear/math.h"
 #include "k3d/occluder/occluder_select.h"
 #include "wor/world.h"
 

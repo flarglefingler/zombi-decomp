@@ -1,8 +1,8 @@
 #pragma once
 
 #include "abi/physics.h"
-#include "core/math.h"
-#include "core/types.h"
+#include "gear/math.h"
+#include "gear/types.h"
 
 // A body's contact report (0x7C bytes, vtable 0xCA2274, filled by 0x7A0990 from the library's
 // contact, mot/body_contacts.h; docs/formats/motion.md 4.7): its entity and body (+4, +8), shape

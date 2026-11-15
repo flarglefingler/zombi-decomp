@@ -3,8 +3,8 @@
 #include <span>
 #include <vector>
 
-#include "core/math.h"
-#include "core/types.h"
+#include "gear/math.h"
+#include "gear/types.h"
 #include "k3d/curve.h"
 #include "snd/slib/volume.h"
 

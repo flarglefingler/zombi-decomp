@@ -3,7 +3,7 @@
 #include <array>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace snd {
 

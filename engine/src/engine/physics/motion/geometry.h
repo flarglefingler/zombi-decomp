@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace big {
 class Library;

@@ -4,7 +4,7 @@
 #include <utility>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // The script heap: objects, functions and scopes reference each other in cycles (a prototype and
 // its constructor, a closure and the scope that holds it), so they're collected by marking from

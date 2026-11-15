@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // MTH's scalar natives of the AI function table (abi/ai_function_table.h).
 namespace mth {

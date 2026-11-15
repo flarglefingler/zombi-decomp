@@ -3,7 +3,7 @@
 #include <bit>
 #include <cmath>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // The SSE approximations the exe's maths refines with a Newton step: rcpps (1/x to 12 bits) and
 // rsqrtps (1/√x to 12 bits). Their results differ between CPU vendors (and models), so the

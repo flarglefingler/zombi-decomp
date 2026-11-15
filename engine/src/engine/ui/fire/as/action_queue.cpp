@@ -2,7 +2,7 @@
 
 #include <cstdlib>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "fire/as/activation.h"
 #include "fire/as/function.h"
 #include "fire/as/runtime.h"

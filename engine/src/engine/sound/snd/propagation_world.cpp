@@ -1,6 +1,6 @@
 #include "snd/propagation_world.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "motion/mtn/modifier.h"
 #include "nav/modifier.h"
 

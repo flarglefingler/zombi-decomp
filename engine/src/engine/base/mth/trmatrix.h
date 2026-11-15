@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/math.h"
+#include "gear/math.h"
 
 // MTH: the LyN transform block and the vector helpers the physics code calls, with the exe's
 // operation order so that results match bit for bit (the exe does these in SSE single precision;

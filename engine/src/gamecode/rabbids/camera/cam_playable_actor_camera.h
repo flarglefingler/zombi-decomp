@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/camera/cam_base_camera.h"
 #include "rabbids/camera/cam_mode_params.h"
 #include "reflx/reflection.h"

@@ -4,7 +4,7 @@
 #include <cmath>
 
 #include "act/tree/tree.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "mth/matrix_interp.h"
 
 namespace act {

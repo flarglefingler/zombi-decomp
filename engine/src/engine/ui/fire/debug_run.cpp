@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <vector>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "fire/movie_element.h"
 #include "fire/player.h"
 

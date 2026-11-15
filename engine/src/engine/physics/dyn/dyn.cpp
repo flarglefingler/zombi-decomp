@@ -9,7 +9,7 @@
 
 #include "cob/cob.h"
 #include "cob/reaper.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "mth/wml.h"
 
 namespace dyn {

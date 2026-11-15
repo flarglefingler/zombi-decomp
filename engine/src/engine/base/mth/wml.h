@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/math.h"
+#include "gear/math.h"
 
 // The swept-sphere intersection routines the exe links from Wild Magic 2 (Eberly's Wml, template
 // code built without optimisation), as they are in ZOMBI.exe: with LyN's changes (the 666 and 667

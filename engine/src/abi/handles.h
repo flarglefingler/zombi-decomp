@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/math.h"
+#include "gear/math.h"
 
 // The engine's things as the gamecode holds them. The original passes plain pointers to the
 // engine's structures; the type names are the JD4 ELF's (OBJ, MDF, MTH_tt_Curve), with zd_

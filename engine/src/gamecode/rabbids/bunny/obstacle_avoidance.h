@@ -2,7 +2,7 @@
 
 #include "abi/handles.h"
 #include "abi/physics.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 // rabbids::ObstacleAvoidance (registration 0x1026FF60; a BaseEnemy_Puppet's m_ObstacleAvoidance,

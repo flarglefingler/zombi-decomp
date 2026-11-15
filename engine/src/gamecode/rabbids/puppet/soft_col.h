@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 // sharedLib::SoftCol (0x24 bytes, constructor 0x100131B0; the puppets' m_SoftCol: the player's

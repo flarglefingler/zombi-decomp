@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // A .mtn effector at run time (0x7A0D70; docs/formats/motion.md 4.5): its data (motion/mtn/file.h,
 // +4 .. +0x38) and its modifier (+0), its timer (+0x18). A command (0x7A0DA0) triggers it: it

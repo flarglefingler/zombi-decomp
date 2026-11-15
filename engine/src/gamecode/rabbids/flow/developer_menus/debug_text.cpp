@@ -1,6 +1,6 @@
 #include "rabbids/flow/developer_menus/debug_text.h"
 
-#include "core/debug_switches.h"
+#include "gear/debug_switches.h"
 
 namespace rabbids {
 

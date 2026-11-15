@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "mot/math.h"
 
 // A body's contact points as the library reports them (0x8789D0 -> 0x8E7160, 0x108 bytes each,

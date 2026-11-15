@@ -2,8 +2,8 @@
 
 #include <cmath>
 
-#include "core/bytes.h"
-#include "core/log.h"
+#include "gear/bytes.h"
+#include "gear/log.h"
 #include "edge/quaternion.h"
 
 namespace edge {

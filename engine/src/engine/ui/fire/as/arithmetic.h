@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // The dispatcher's number operations (0xB201F0's Add 0xB23500, Subtract 0xB24A00, Multiply
 // 0xB247B0, Divide 0xB23D30, Modulo 0xB244F0, Increment 0xB241D0, Decrement 0xB23C60, Add2's

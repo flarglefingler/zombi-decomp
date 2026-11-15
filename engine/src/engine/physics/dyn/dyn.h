@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "mth/trmatrix.h"
 #include "res/resource.h"
 

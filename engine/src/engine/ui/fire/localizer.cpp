@@ -4,7 +4,7 @@
 #include "ai/class_registrator.h"
 #include "ai/config.h"
 #include "ai/reflection_files.h"
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace fire {
 

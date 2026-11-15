@@ -3,7 +3,7 @@
 #include <span>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "edge/quaternion.h"
 
 // The Edge skeleton ('ES03', the PC copy kept in the .skn, skn+0x74; docs/formats/animation.md

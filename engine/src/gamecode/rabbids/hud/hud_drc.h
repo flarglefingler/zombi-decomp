@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // The HUD's GamePad part (the HUD's +0xD8: 0xEC bytes, constructor 0x10128A30, destructor
 // 0x10128F90; no vtable or RTTI, so zd_): the commander's HUD elements on the GamePad's movies

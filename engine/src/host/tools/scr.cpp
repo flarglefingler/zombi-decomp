@@ -9,7 +9,7 @@
 #include <limits>
 #include <string>
 
-#include "core/fatal.h"
+#include "gear/fatal.h"
 #include "big/archive.h"
 #include "ai/class_registrator.h"
 #include "ai/modifier.h"

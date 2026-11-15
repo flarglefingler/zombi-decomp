@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "big/archive.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "k3d/object_volume.h"
 
 // The particle system's volume (component class 10, the PAR modifier's vt+0x4C, 0x7E9BE0: the

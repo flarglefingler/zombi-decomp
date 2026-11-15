@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <bit>
 
-#include "core/random.h"
+#include "gear/random.h"
 #include "k3d/gpu_sprite/sprite_pack_manager.h"
 #include "k3d/scene.h"
 

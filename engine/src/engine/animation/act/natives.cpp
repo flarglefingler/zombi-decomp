@@ -6,7 +6,7 @@
 #include "act/modifier.h"
 #include "act/tree/node_action.h"
 #include "act/tree/node_item.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "obj/game_object.h"
 #include "skl/modifier.h"
 

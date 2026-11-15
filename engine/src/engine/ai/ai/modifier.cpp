@@ -2,7 +2,7 @@
 
 #include "ai/class_registrator.h"
 #include "ai/reflection_files.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "obj/game_object.h"
 #include "wor/objects.h"
 

@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 struct zd_MTH_tt_Curve;

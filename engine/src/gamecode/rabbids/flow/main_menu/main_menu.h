@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "abi/handles.h"
-#include "core/types.h"
+#include "gear/types.h"
 #include "rabbids/state_machine.h"
 
 namespace rabbids {

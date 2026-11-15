@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "res/resource.h"
 
 // A table's shapes (.shp, tag SHP_; loader 0x73BCA0 -> 0x73BB40, through the .tbl's "shape"

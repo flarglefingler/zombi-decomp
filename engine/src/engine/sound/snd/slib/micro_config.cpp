@@ -1,6 +1,6 @@
 #include "snd/slib/micro_config.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace snd {
 

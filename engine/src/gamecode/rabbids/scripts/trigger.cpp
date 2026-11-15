@@ -6,7 +6,7 @@
 #include <cstring>
 
 #include "rabbids/interfaces.h"
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace ai {
 

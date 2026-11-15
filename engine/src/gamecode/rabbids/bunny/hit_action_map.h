@@ -3,7 +3,7 @@
 #include <map>
 #include <tuple>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // The hit reactions' map (the global 0x10273EF0, which an enemy puppet keeps at +0x94C; zd_: its
 // class's name isn't known): a generic action by the hit's {severity, from behind, bone, dead,

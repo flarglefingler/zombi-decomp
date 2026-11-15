@@ -1,6 +1,6 @@
 #include "scr/format.h"
 
-#include "core/bytes.h"
+#include "gear/bytes.h"
 
 namespace scr {
 namespace {

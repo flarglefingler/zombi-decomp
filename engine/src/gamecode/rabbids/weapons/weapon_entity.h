@@ -3,7 +3,7 @@
 #include <array>
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/weapons/attack_type.h"
 #include "rabbids/entity/entity.h"
 #include "rabbids/state_machine.h"

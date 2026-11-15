@@ -18,7 +18,7 @@
 #include "ai/msvcr110.h"
 #include "ai/universe.h"
 #include "big/archive.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "fire/interface.h"
 #include "fire/localizer.h"
 #include "fire/manager.h"

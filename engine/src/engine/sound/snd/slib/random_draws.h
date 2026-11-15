@@ -2,8 +2,8 @@
 
 #include <vector>
 
-#include "core/random.h"
-#include "core/types.h"
+#include "gear/random.h"
+#include "gear/types.h"
 #include "snd/slib/set.h"
 
 // SLib's random draws. Every one of them reads the engine's shared random table and moves its one

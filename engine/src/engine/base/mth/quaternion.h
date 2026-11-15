@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/math.h"
+#include "gear/math.h"
 
 // MTH's scalar quaternions, as the event tracks, the snapshots and the animation blend use them
 // (0xBB5xxx). The SSE ones of the action tree's magic box are matrix_interp.h's.

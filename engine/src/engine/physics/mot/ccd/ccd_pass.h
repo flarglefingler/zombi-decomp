@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // The library's CCD pass in a world's solve (0x891B50: the context on the stack, 0x90E300, then
 // 0x90F150 = 0x90E760 + the queries' run + 0x90E4F0, and after the islands' solve 0x90E700;

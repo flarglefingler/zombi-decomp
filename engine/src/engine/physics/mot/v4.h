@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "mot/math.h"
 
 // The library's packed four-lane vectors (an XMM register: MULPS, ADDPS, SHUFPS...). Each operation

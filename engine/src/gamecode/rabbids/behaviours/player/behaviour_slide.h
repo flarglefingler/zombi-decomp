@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/behaviours/behaviour.h"
 
 // Behaviour 0x49 (vtable 0x1031A6FC, 0x1C bytes, made by 0x100D88D0; prio 5, channels 0x13,

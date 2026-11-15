@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "fire/dps_registry.h"
 #include "fire/manager_file.h"
 

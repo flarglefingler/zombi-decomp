@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <stdexcept>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "scr/registry.h"
 
 namespace scr {

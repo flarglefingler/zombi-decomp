@@ -5,7 +5,7 @@
 #include <span>
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "eve/tracks/track.h"
 #include "mth/trmatrix.h"
 

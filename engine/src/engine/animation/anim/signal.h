@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // A track list's signals (the .trl's signal block, 0x797730; docs/formats/animation.md 1.4 and
 // 3.6): moments of the animation, in lists by id (2000 sounds, 1002 footsteps, 6000...), that

@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // Volumes in SLib are integer millibels (mB = 100 x dB = 2000 x log10(gain)), clamped to
 // [-10000, +600]; -10000 means silence. Everything is added in mB and only converted to a

@@ -3,7 +3,7 @@
 #include <unordered_map>
 
 #include "big/archive.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "k3d/visual/visual.h"
 #include "mot/shapes/mesh_data.h"
 #include "res/resource.h"

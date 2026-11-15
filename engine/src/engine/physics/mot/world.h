@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "mot/collision/broadphase.h"
 #include "mot/solver/island_manager.h"
 #include "mot/collision/narrowphase.h"

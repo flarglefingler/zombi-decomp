@@ -1,7 +1,7 @@
 #pragma once
 
 #include "act/cur_signals.h"
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace obj { class GameObject; }
 

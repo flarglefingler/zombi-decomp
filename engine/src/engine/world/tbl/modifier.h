@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "big/archive.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "obj/modifier.h"
 #include "tbl/group.h"
 #include "tbl/shape.h"

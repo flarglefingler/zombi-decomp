@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "fire/as/action_queue.h"
 #include "fire/as/activation.h"
 #include "fire/as/runtime.h"

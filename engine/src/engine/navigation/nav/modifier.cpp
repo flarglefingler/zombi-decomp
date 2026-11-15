@@ -1,7 +1,7 @@
 #include "nav/modifier.h"
 
 #include "big/archive.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "navigation/editor_implementation.h"
 #include "obj/object.h"
 #include "wor/world.h"

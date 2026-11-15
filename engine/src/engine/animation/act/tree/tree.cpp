@@ -7,7 +7,7 @@
 #include "act/tree/node_blend.h"
 #include "act/tree/node_item.h"
 #include "act/tree/node_mix.h"
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace act {
 

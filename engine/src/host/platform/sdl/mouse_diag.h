@@ -17,7 +17,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace platform::sdl {
 

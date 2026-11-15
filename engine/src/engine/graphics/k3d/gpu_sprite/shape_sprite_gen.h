@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "k3d/gpu_sprite/shape_sprite_gen_file.h"
 #include "k3d/material.h"
 

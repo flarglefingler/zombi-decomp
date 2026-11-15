@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/types.h"
+#include "gear/types.h"
 
 // LyNUserManagerInterface (the name the DLL asks the registry for, string 0x10319E90; the exe's
 // LyNUserManagerImplementation, constructor 0x463110, vtable 0xC652DC): the frame's listeners

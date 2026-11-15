@@ -2,7 +2,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 // rabbids::CAM_BaseCamera (hash 0x53CAB952, size 0x8C, registration 0x10190EF0, constructor

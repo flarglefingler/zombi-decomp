@@ -1,6 +1,6 @@
 #include "tbl/shape.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace tbl {
 

@@ -4,7 +4,7 @@
 #include <string_view>
 
 #include "abi/handles.h"
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace ai { class ClassRegistrator; }
 namespace obj { class GameObject; }

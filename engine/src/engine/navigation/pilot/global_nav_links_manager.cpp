@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace pilot {
 

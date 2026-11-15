@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "mot/math.h"
 
 // A contact point as the pair routines write it (0x30 bytes, docs/formats/motion_library.md 8.4):

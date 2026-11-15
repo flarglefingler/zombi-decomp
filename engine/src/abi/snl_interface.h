@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 
 // snl::Interface: the music's interface (the name the DLL asks the registry for; the exe's
 // snl::Implementation, made by 0x60A2F0, vtable 0xC8FFA4, kept in DAT_00DAC930; the DLL keeps it in

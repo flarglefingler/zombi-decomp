@@ -3,7 +3,7 @@
 #include <memory>
 
 #include "big/archive.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "obj/modifier.h"
 #include "snd/slib/system.h"
 #include "snd/snl/link.h"

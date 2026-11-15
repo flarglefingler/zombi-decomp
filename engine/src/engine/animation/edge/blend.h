@@ -4,7 +4,7 @@
 #include <span>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "edge/animation.h"
 #include "edge/skeleton.h"
 

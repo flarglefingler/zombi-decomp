@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "abi/ai_model.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/puppet/puppet_actions.h"
 #include "rabbids/sound/sound_kit_player.h"
 #include "rabbids/puppet/steering.h"

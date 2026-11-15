@@ -5,7 +5,7 @@
 #include <vector>
 #include <cstdio>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "str/font_data.h"
 #include "str/layout.h"
 #include "str/natives.h"

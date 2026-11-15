@@ -4,7 +4,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/reflx_identifiable.h"
-#include "core/types.h"
+#include "gear/types.h"
 
 // Reflection across the engine / gamecode boundary (docs/formats/reflection.md).
 //

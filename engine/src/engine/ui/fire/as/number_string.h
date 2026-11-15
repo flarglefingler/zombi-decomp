@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "fire/as/x87.h"
 
 // The two routines of the number conversions that the checks reach directly (number_string.cpp).

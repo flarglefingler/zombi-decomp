@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "core/math.h"
+#include "gear/math.h"
 
 // The vector helpers the gamecode's controller uses, with their exact conventions.
 namespace rabbids {

@@ -4,7 +4,7 @@
 #include <map>
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 
 // The gamecode's hierarchical state machine (the controllers' machine, 0x18 bytes, constructor
 // 0x100134A0; its states 0x10013500, vtable 0x1031B064; its transitions 0x10013F90): states with a

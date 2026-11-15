@@ -2,7 +2,7 @@
 
 #include "act/modifier.h"
 #include "act/tree/node_action.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "eve/event_modifier.h"
 
 namespace eve {

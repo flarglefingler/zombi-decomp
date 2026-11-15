@@ -3,8 +3,8 @@
 #include <algorithm>
 
 #include "ai/class_registrator.h"
-#include "core/bytes.h"
-#include "core/log.h"
+#include "gear/bytes.h"
+#include "gear/log.h"
 #include "reflx/node_stream.h"
 
 namespace reflx {

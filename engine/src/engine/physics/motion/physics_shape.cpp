@@ -1,6 +1,6 @@
 #include "motion/physics_shape.h"
 
-#include "core/nan_trace.h"
+#include "gear/nan_trace.h"
 #include "mot/body.h"
 #include "mot/shapes/shape_box.h"
 #include "mot/shapes/shape_capsule.h"

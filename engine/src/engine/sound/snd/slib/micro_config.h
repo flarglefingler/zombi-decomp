@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "res/resource.h"
 
 // The micros' configuration (`_Mic_Config.mic`, tag MIC_, SND_MicroConfig; reader 0x5EAC20, version 0x1008). A micro

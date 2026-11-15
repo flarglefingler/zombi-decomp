@@ -8,7 +8,7 @@
 
 #include "abi/handles.h"
 #include "abi/lyn_user_manager.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/player/pad_rumble.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/entity/actor.h"

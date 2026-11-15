@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "abi/lyn_user_manager.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/puppet/human_puppet.h"
 #include "rabbids/puppet/soft_col.h"
 #include "rabbids/puppet/steering.h"

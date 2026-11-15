@@ -6,7 +6,7 @@
 #include <string>
 
 #include "big/archive.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "k3d/scene.h"
 #include "mot/body.h"
 #include "mot/collision/contact_record.h"

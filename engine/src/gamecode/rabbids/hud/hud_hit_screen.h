@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // The HUD's hit screen (its +0x48: 0x18 bytes, no vtable, constructor 0x1012C5F0 with
 // "hitScreen" and frame 2; no RTTI, so zd_): the clip of that _fireDPSId, which every update sends

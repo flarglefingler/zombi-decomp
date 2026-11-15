@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "core/inline_vec.h"
+#include "gear/inline_vec.h"
 #include "crt/qsort.h"
 
 namespace k3d {

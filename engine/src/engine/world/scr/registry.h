@@ -4,7 +4,7 @@
 #include <string>
 #include <unordered_map>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // The SCR interpreter's natives: the handlers 0x63A5F0 calls for the words that aren't its own
 // keywords (the base types of 0x618F30 and the SCR_eval_KEYWORD_* of 0x657520, evaluator.cpp).

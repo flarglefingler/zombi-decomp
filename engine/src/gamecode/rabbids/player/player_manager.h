@@ -8,7 +8,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/sound/sound_kit_player.h"

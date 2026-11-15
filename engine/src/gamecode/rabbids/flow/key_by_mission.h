@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "reflx/reflection.h"
 
 // rabbids::KeyByMission: a table of level states by mission progression, which every object that

@@ -3,7 +3,7 @@
 #include <cstring>
 #include <bit>
 
-#include "core/bytes.h"
+#include "gear/bytes.h"
 
 namespace snd {
 

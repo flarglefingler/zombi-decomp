@@ -6,8 +6,8 @@
 #include <map>
 
 #include "ai/class_registrator.h"
-#include "core/log.h"
-#include "core/random.h"
+#include "gear/log.h"
+#include "gear/random.h"
 #include "obj/game_object.h"
 #include "wor/objects.h"
 #include "k3d/visual/visual.h"

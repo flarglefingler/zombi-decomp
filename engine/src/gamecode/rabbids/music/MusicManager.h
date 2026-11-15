@@ -2,7 +2,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 // rabbids::MusicManager (hash 0x84447411, size 0x40, base rabbids::AIMng; registration 0x102BBC10,

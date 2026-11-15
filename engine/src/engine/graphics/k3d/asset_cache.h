@@ -3,7 +3,7 @@
 #include <memory>
 #include <unordered_map>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace k3d {
 

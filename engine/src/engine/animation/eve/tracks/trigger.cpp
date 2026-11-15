@@ -3,7 +3,7 @@
 #include <cstring>
 
 #include "ai/class_registrator.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "eve/event_modifier.h"
 #include "obj/game_object.h"
 #include "wor/objects.h"

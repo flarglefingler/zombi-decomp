@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/behaviours/behaviour.h"
 
 // The U-turn, behaviour 0x2F (vtable 0x1031A660, made by 0x1000E160, 0x20 bytes; prio 4, channels

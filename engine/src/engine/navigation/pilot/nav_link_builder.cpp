@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "pilot/edge_link_builder.h"
 #include "pilot/nav_link_id.h"
 #include "pilot/nav_mesh_manager.h"

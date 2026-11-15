@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 
 // The convex polygon the occluders and the portals are made of (the base library's 0xB72F10, called
 // by 0x7607B0, 0x4A5640 and the portal registration 0x50BA70) and its helpers (0xB72850, 0x4A..).

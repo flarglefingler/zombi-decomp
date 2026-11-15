@@ -4,7 +4,7 @@
 #include <cstring>
 #include <utility>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "k3d/material_anim/material_anim_commands.h"
 #include "obj/game_object.h"
 #include "skl/modifier.h"

@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "cob/gmat.h"
-#include "core/types.h"
+#include "gear/types.h"
 #include "mot/material.h"
 
 namespace big {

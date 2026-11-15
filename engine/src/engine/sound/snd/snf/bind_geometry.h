@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "snd/snf/field.h"
 
 // The plane geometry the sound field's bind shapes share (the SNF classes 0x835C40 makes,

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 
 // The TBL_* natives of the AI function table (abi/ai_function_table.h), on a table modifier
 // (tbl/modifier.h). A handle that isn't a table does nothing (reads give 0 or null).

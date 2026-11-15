@@ -4,8 +4,8 @@
 #include <cmath>
 #include <unordered_map>
 
-#include "core/log.h"
-#include "core/random.h"
+#include "gear/log.h"
+#include "gear/random.h"
 #include "mot/body.h"
 #include "motion/mtn/effector.h"
 #include "motion/game_materials.h"

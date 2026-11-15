@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "k3d/light.h"
 #include "k3d/object_volume.h"
 #include "res/resource.h"

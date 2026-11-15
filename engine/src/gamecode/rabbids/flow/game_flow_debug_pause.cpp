@@ -2,7 +2,7 @@
 // rabbids::BasicGlobal's pause menu (rabbids/flow/developer_menus) runs in. Its transitions are
 // (play 0x14 or pause 0x15, event 0xE) -> 0x16, (0x16, 0x13) -> 0x14 and (0x16, 0x14) -> 0x1E.
 // Nothing in the shipped DLL posts event 0xE; ZD_DEBUG=menu does, from the window's F10.
-#include "core/debug_switches.h"
+#include "gear/debug_switches.h"
 #include "rabbids/flow/basic_global.h"
 #include "rabbids/flow/developer_menus/debug_input.h"
 #include "rabbids/flow/game_flow.h"

@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/drc/drc_application.h"
 
 namespace rabbids {

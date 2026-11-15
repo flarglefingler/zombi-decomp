@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "act/magic_box.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "edge/blend.h"
 #include "mth/matrix.h"
 #include "obj/game_object.h"

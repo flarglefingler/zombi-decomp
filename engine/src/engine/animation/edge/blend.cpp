@@ -4,7 +4,7 @@
 #include <bit>
 #include <cmath>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "edge/quaternion.h"
 
 namespace edge {

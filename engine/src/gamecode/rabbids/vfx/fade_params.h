@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "reflx/reflection.h"
 
 // rabbids::FadeParams (hash 0x64711F29, 0x10 bytes, registration 0x1028EF50, an empty constructor

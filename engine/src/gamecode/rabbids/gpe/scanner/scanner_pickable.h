@@ -4,7 +4,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "reflx/reflection.h"
 
 // rabbids::ScannerPickable (hash 0x6BCC1851, size 0xF0, registration 0x101E1900 over 0x282D6BD5,

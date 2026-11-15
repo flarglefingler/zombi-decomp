@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "res/resource.h"
 
 // A world's sectors and portals: the block after the render settings in a .wor's section 1

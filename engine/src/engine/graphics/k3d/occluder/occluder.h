@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "k3d/occluder/occlusion_view.h"
 
 // An occluder as the visibility manager keeps it (K3D, the 0xB4-byte entry made by 0x4A3910 ->

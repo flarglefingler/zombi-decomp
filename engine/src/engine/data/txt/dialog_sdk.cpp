@@ -1,6 +1,6 @@
 #include "txt/dialog_sdk.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "snd/slib/set.h"
 #include "txt/modifier.h"
 

@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 
 // The parameters of the player camera's switch to a third-person mode by request 3 (0x10193610;
 // rabbids::CAM_PlayableActorCamera, cam_playable_actor_camera.h): the block 0x100F46A0 makes (these

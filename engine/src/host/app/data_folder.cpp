@@ -5,7 +5,7 @@
 #include <fstream>
 
 #include "app/bundle.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "platform/folder_dialog.h"
 
 namespace app {

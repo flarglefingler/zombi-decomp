@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "mot/collision/collision_filter.h"
 #include "mot/collision/contact.h"
 #include "mot/queries/query_record.h"

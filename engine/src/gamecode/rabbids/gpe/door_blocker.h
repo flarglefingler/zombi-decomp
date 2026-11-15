@@ -3,7 +3,7 @@
 #include <memory>
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/gpe/interactive_callback.h"
 #include "rabbids/scripts/trigger.h"
 #include "rabbids/string_struct.h"

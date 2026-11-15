@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <span>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "eve/event_modifier.h"
 #include "obj/game_object.h"
 #include "scr/environment.h"

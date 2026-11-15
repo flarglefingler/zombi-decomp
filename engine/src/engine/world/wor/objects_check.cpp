@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "eve/event_modifier.h"
 #include "k3d/effect_modifier.h"
 #include "k3d/gpu_sprite/shape_sprite_gen_modifier.h"

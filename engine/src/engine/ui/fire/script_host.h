@@ -2,7 +2,7 @@
 
 #include <span>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // What a timeline asks of the ActionScript of the player it runs in (docs/formats/fire.md 8.5;
 // as::TimelineScripts implements it). A player without scripts (the static views of stages 1-2)

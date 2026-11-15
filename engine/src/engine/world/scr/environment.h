@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 namespace k3d { class MatAnimInstance; }
 namespace obj { class GameObject; class Modifier; }

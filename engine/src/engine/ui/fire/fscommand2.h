@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // FIRe's fscommand2 (action 0x2D, 0xB1EC10 -> 0xB00FC0): Flash Lite's commands by name. The name is
 // looked up in a sorted table of 58 (0xD05E28, 26 bytes each: `escape` ... `unescape`), compared

@@ -1,6 +1,6 @@
 #include "ai/instance.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "obj/object.h"
 
 namespace ai {

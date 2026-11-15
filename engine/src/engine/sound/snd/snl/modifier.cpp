@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "k3d/curve.h"
 #include "k3d/light.h"  // readModifierHeader
 #include "obj/game_object.h"

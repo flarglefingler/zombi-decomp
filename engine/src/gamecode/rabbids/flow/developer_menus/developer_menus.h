@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // The three developer menus of rabbids::BasicGlobal (_global.obj's AI, 0x1018DB00): the pause menu
 // (+0x3C, vtable 0x1032C3EC, ctor 0x10122B20), the Debug pages (+0x38, vtable 0x1032C03C, ctor

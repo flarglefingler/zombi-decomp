@@ -3,7 +3,7 @@
 #include <cstddef>
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 
 // The AI function table (docs/recon.md, Engine <-> gamecode contract): the engine's functions the
 // gamecode calls, at the indices of AIFunctionsMapping.txt (data/abi_map.csv). The DLL gets it from

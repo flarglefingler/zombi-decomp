@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/interest_manager.h"
 #include "rabbids/class_registration.h"

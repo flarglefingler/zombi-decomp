@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "rabbids/interfaces.h"
 #include "reflx/reflection.h"
 

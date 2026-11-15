@@ -59,9 +59,9 @@
 #include <string>
 #include <vector>
 
-#include "core/fatal.h"
+#include "gear/fatal.h"
 #include "cob/cob.h"
-#include "core/log.h"
+#include "gear/log.h"
 #include "dyn/dyn.h"
 #include "k3d/scene.h"
 #include "tools/cob_census.h"

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "snd/snf/bind_shape.h"
 #include "snd/snf/field.h"
 

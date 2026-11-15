@@ -22,7 +22,7 @@
 #include <unordered_set>
 #include <vector>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "bink/player.h"
 #include "k3d/texture_projector.h"
 #include "k3d/gpu_sprite/sprite_pack_manager.h"

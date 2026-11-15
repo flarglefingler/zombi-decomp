@@ -12,8 +12,8 @@
 #import <Metal/Metal.h>
 #import <QuartzCore/QuartzCore.h>
 
-#include "core/log.h"
-#include "core/perf.h"
+#include "gear/log.h"
+#include "gear/perf.h"
 #include "io/input.h"
 #include "platform/sdl/gamepad.h"
 #include "platform/sdl/keyboard.h"

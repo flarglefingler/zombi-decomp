@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "abi/reflx.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "res/resource.h"
 
 // Sound kits (.skm, tag SNK, version 17): object component class 22, the emitter. It names a

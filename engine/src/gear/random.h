@@ -2,7 +2,7 @@
 
 #include <bit>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // The engine's shared random numbers (MTH): a 17-bit generator and a table of 2,048 floats
 // filled from it once at start.

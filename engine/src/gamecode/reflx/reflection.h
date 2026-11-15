@@ -9,7 +9,7 @@
 
 #include "abi/reflx.h"
 #include "abi/reflx_value.h"
-#include "core/math.h"
+#include "gear/math.h"
 
 // Reflection data: the gamecode's tuning values, as fields of reflected classes. A `.reflx`
 // holds an instance's values, a `.rflxi` its class's defaults; the instance lists only what it

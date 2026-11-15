@@ -3,7 +3,7 @@
 #include <span>
 #include <vector>
 
-#include "core/types.h"
+#include "gear/types.h"
 #include "edge/skeleton.h"
 
 // An Edge animation ('EA05', the blob a track list carries; docs/formats/animation.md 1.5 and

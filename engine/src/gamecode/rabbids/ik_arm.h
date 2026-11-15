@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/matrix.h"
 
 // The DLL's three-joint arm solver (0x10011820), which the first-person hands' IK runs (0x10077BB0,

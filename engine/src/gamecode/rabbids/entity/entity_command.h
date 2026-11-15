@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "rabbids/puppet/steering.h"
 
 // The move command of a rabbids::Entity (the actor's +0xC0, 0xC8 bytes; built by 0x1000CBA0 /

@@ -2,7 +2,7 @@
 
 #include <utility>
 
-#include "core/log.h"
+#include "gear/log.h"
 #include "obj/game_object.h"
 #include "vfx/natives.h"
 #include "wor/objects.h"

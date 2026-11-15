@@ -5,7 +5,7 @@
 #include <deque>
 #include <thread>
 
-#include "core/thread_qos.h"
+#include "gear/thread_qos.h"
 
 namespace big {
 namespace {

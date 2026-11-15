@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // What the occluder code reads of a view: the visibility manager's matrices (made at the start of
 // a view by 0x4A5860 from the render device's camera, DAT_00D93CB0), the device's, and the view's

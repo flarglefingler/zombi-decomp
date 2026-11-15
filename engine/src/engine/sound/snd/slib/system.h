@@ -10,7 +10,7 @@
 #include <vector>
 
 #include "big/archive.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "k3d/curve.h"
 #include "snd/snk/kit.h"
 #include "snd/slib/aux_bus.h"

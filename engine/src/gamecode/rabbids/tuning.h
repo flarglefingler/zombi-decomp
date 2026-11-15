@@ -4,8 +4,8 @@
 #include <string_view>
 
 #include "reflx/reflection.h"
-#include "core/log.h"
-#include "core/math.h"
+#include "gear/log.h"
+#include "gear/math.h"
 
 // Reads the gamecode's reflected fields for the rabbids:: classes. Every tuning value comes from
 // the data (the instance over its class defaults); a field that is missing from both is an error

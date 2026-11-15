@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "abi/reflx.h"
-#include "core/math.h"
+#include "gear/math.h"
 #include "k3d/visibility.h"
 #include "snd/slib/system.h"
 #include "snd/snk/kit.h"

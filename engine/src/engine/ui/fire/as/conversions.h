@@ -2,7 +2,7 @@
 
 #include <string>
 
-#include "core/types.h"
+#include "gear/types.h"
 
 // The conversions between numbers and strings that need no objects, and ActionScript's UTF-16
 // strings over the engine's UTF-8 ones. The number conversions are FIRe's own x87 routines,

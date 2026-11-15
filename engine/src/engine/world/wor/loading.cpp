@@ -1,6 +1,6 @@
 #include "wor/loading.h"
 
-#include "core/log.h"
+#include "gear/log.h"
 
 namespace wor {
 

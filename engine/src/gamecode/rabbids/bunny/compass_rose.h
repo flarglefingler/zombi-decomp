@@ -1,7 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
-#include "core/math.h"
+#include "gear/math.h"
 
 // rabbids::CompassRose (hash 0x590BC77F, 0x14 bytes, registration 0x1026CE70; a BaseEnemy_Puppet's
 // m_CompassRose, +0x4F4): picks a zombie's locomotion action and its speed. While the body has a
