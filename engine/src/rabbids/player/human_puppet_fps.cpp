@@ -480,7 +480,8 @@ void HumanPuppetFPS::ik(f32 dt) {
         const bool force = armsOffset(dt, arms);
         const f32 b = viewMode_ == 1 ? viewBlend_ : 1.0f - viewBlend_;
         const f32 yaw = freeLookYawIk_ * b, pitch = freeLookPitchIk_ * b;
-        const bool offset = std::fabs(arms.x) > 0.001f || std::fabs(arms.y) > 0.001f || std::fabs(arms.z) > 0.001f;  // MTH_VecNullToler
+        // MTH_VecNullToler
+        const bool offset = std::fabs(arms.x) > 0.001f || std::fabs(arms.y) > 0.001f || std::fabs(arms.z) > 0.001f;
         if (force || offset || 1e-07f < std::fabs(yaw) || 1e-07f < std::fabs(pitch)) {
             core::Vec3 o;
             ai.OBJ_VecGlobalToLocal(object, &arms, &o);

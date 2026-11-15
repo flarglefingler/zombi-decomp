@@ -56,7 +56,8 @@ struct Config {
     u32 variables = 0;                           // SND_SoundVariablesFile: Variables_SWITCH.sva
     u32 categories = 0;                          // SND_Category: Categories.sca
     u32 microConfig = 0;                         // SND_MicroConfig: _Mic_Config.mic
-    Millibel emulationThreshold = -9000;         // SND_EmulationThreshold (SLib +0x38): the exe's default without the key
+    // SND_EmulationThreshold (SLib +0x38): the exe's default without the key
+    Millibel emulationThreshold = -9000;
     // SND_VirtualizationTime (SLib +0x34, hundredths in the file, 1 s without the key): how long a set stays below the
     // threshold before it is emulated (0x5C8CC0)
     f32 virtualizationTime = 1.0f;
@@ -68,7 +69,8 @@ struct Config {
     // SND_PolyphonyThreshold[PC] (SLib +0x1820 object's +4): the channels of waves the platform voices can hold at once
     // (0x5D18B0); 96 without the key, the file has 90
     u32 polyphonyThreshold = 96;
-    u32 maxStreams = 8;                          // SND_MaxStream[PC] (SLib +0x17F8, 0x5C2AE0): 8 without the key, the file has 10
+    // SND_MaxStream[PC] (SLib +0x17F8, 0x5C2AE0): 8 without the key, the file has 10
+    u32 maxStreams = 8;
     u32 memorySizeTotal = 0xA00000;              // SND_MemorySize[Total][PC] (0x5C2A90)
     u32 memorySizePrefetch = 0x400000;           // SND_MemorySize[Prefetch][PC]
     f32 rolloff = 1.0f;                          // SND_Rolloff (hundredths; SLib +0x24)
@@ -81,7 +83,8 @@ struct Config {
     u32 occlusionInitFreq = 800;
     u32 occlusionInitUpdatePeriod = 20;
     f32 filterResonanceFactor = 1.0f;            // SND_FilterResonanceFactor (hundredths), clamped to 0.7..10
-    u32 autoSwitchCurveKey = 0;                  // SND_AutoSwitchCurveKey: the curve of the output speakers 2..5 (0x5C4E60)
+    // SND_AutoSwitchCurveKey: the curve of the output speakers 2..5 (0x5C4E60)
+    u32 autoSwitchCurveKey = 0;
     // SND_FadeInCurve[Pauselevel<l>] / SND_FadeOutCurve[Pauselevel<l>] (0x5D0C70: the config's +0xC..
     // +0x14 and +0x18..+0x20): the world pause's fades, SLib's +0x50[l] and +0x50[l + 3]
     u32 pauseFadeIn[3] = {};
@@ -205,7 +208,8 @@ public:
         Destroyed = 0xE,        // the object is deleted (OBJ_DestroyRequest, the flush): flag 0x100 stops
         Deactivated = 0xF,      // its apply (control 0x400) went off: flag 0x400 holds, else 0x200 stops
         Activated = 0x10,       // ... and on: flag 0x400 resumes
-        SectorInactive = 0x11,  // its sector stopped being active (0x630A10 with the flag): 0x1000 holds, else 0x800 stops
+        // its sector stopped being active (0x630A10 with the flag): 0x1000 holds, else 0x800 stops
+        SectorInactive = 0x11,
         SectorActive = 0x12,    // ... and active again: 0x1000 resumes
     };
     void trackObject(InstanceId id, const void* object);
@@ -225,7 +229,8 @@ public:
     const Propagation::Config& propagationConfig() const { return propagation_.config(); }  // tools
     size_t keyedGraceCount() const;
     bool probeFollowsKeyed(InstanceId id) const;  // tools: one of the instance's sets follows a keyed probe
-    bool stopRequested(InstanceId id) const;      // tools: SND_InstanceStop (or an object event) has been asked of the instance
+    // tools: SND_InstanceStop (or an object event) has been asked of the instance
+    bool stopRequested(InstanceId id) const;
     u32 instancePauseFlags(InstanceId id) const;  // tools: the pause flags (+0x18) of the instance's sets, 0 for none
     void objectEvent(ObjectEvent code, const void* object);
     // slib::ai vt+0x34 (0xC323A0): a resource's duration in seconds, its wave's frames over its rate
@@ -415,12 +420,15 @@ private:
     void probeSources();                          // 0x5D0790
     void probeFollowers();                        // 0x5CDCA0
     void probeListRemove(Propagation::Probe* probe, std::vector<Propagation::Probe*>& list);
-    void probeStepsOff(Propagation::Probe* probe);  // 0x5CFE20: a probe off the list of those that step, its followers freed
+    // 0x5CFE20: a probe off the list of those that step, its followers freed
+    void probeStepsOff(Propagation::Probe* probe);
     // The position a set instance has (+0x3C, 0x5D5CE0): its probe's perceived point once it has one, else the instance's
     core::Vec3 soundPosition(const Instance& inst, const SetPlay& sp) const;
     bool admitSet(Instance& inst, SetPlay& sp);  // 0x5C9030: per-set and category limits
-    void urgentStop(SetPlay& sp);                // 0x5C8500: the set stolen by a limit fades out over 2^SND_UrgentFadeOutFrames updates
-    void urgentUpdate(SetPlay& sp);              // 0x5C8A20's end: the step added to the level, doubled; the set ends at -10000
+    // 0x5C8500: the set stolen by a limit fades out over 2^SND_UrgentFadeOutFrames updates
+    void urgentStop(SetPlay& sp);
+    // 0x5C8A20's end: the step added to the level, doubled; the set ends at -10000
+    void urgentUpdate(SetPlay& sp);
     void virtualise(SetPlay& sp);                // 0x5C8CC0: a quiet set is emulated, a loud one wakes up
     // 0x5D18B0 / 0x5E7AE0: the channels the platform voices hold (the budget SND_PolyphonyThreshold[PC] caps); a set that is
     // emulated, stolen or over holds none
@@ -486,8 +494,10 @@ private:
     // timer (+0x118) is not initialised in the exe's object that has been read: [I] 0, so it draws at the first update
     std::vector<Propagation::Probe*> probes_, followers_, leaders_;
     f32 leaderTimer_ = 0;
-    size_t instanceProbes_ = 0;  // +0xAC: the instance probes live (0x5CD310 does nothing with this and the keyed count at 0)
-    std::shared_ptr<const k3d::Curve> micCurves_[4];  // micro 0's type 1 insert: vol / filter by angle, then by distance
+    // +0xAC: the instance probes live (0x5CD310 does nothing with this and the keyed count at 0)
+    size_t instanceProbes_ = 0;
+    // micro 0's type 1 insert: vol / filter by angle, then by distance
+    std::shared_ptr<const k3d::Curve> micCurves_[4];
     Propagation propagation_{Propagation::Config{}};
     std::function<u32(core::Vec3)> occlusion_;
     SignalTracks signals_;  // 0xD9C8F0

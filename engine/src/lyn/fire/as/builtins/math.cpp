@@ -48,7 +48,8 @@ void installMath(Runtime& rt, Object* global) {
                     case Exp: return Value(std::exp(x));
                     case Log: return Value(std::log(x));
                     case Sqrt: return Value(std::sqrt(x));
-                    case Round: return Value(arith::made(std::floor(arith::add(x, 0.5))));  // 0xB32D90: x + 0.5 in the registers
+                    // 0xB32D90: x + 0.5 in the registers
+                    case Round: return Value(arith::made(std::floor(arith::add(x, 0.5))));
                     case Random: return Value(f64(rt.random()) / 2147483648.0);
                     case Floor: return Value(std::floor(x));
                     case Ceil: return Value(std::ceil(x));

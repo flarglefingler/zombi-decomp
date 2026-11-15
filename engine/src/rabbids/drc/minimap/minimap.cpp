@@ -292,7 +292,8 @@ void MiniMap::iconsForget() {
     if (player_)
         if (zd_HudDrc* hud = hudDrc()) {
             for (u32 i = u32(markerIcons_.size()); i != 0; i--) zd_HudDrc::itemRemove(i - 1);         // 0x1012AE60
-            for (u32 i = u32(objectiveIcons_.size()); i != 0; i--) zd_HudDrc::objectiveRemove(i - 1, false);  // 0x1012AEB0
+            // 0x1012AEB0
+            for (u32 i = u32(objectiveIcons_.size()); i != 0; i--) zd_HudDrc::objectiveRemove(i - 1, false);
             for (u32 i = u32(arrowIcons_.size()); i != 0; i--) zd_HudDrc::objectiveRemove(i - 1, true);
             for (zd_HudElement* e : {hud->buttonSonar(), hud->buttonSonarGauge()}) {
                 if (!e) continue;

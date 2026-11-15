@@ -160,7 +160,8 @@ void APPGameManual::activeSet(bool on) {
         zoneFree(rightZone_);
         rightZone_ = c->zoneAdd(0.5f, 0.229f, 0.927f, 0.966f);
         zoneFree(summaryZone_);
-        summaryZone_ = c->zoneAdd(307.0f / 1280.0f, 213.0f / 720.0f, 349.0f / 1280.0f, 299.0f / 720.0f);  // 0x101CF2A0 / 0x101CF2E0 (…, 2)
+        // 0x101CF2A0 / 0x101CF2E0 (…, 2)
+        summaryZone_ = c->zoneAdd(307.0f / 1280.0f, 213.0f / 720.0f, 349.0f / 1280.0f, 299.0f / 720.0f);
     }
     // The menus' stick as the input reads it (action 0x110's vector in set 1)
     lastStick_ = {};

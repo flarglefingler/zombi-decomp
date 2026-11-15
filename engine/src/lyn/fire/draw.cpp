@@ -326,7 +326,8 @@ void drawChildren(Context& ctx, const MovieClip& clip, const Matrix& m, const Co
             maskCoverage().count[size_t(content)]++;
             if (content == MaskContent::NoRecord) continue;  // docs/deviations.md T169: resolved, the exe does the same
             if (content == MaskContent::Empty) {
-                emptyUntil = std::max(emptyUntil, child->clipDepth());  // [I] what the refused chain stops is only these siblings
+                // [I] what the refused chain stops is only these siblings
+                emptyUntil = std::max(emptyUntil, child->clipDepth());
                 continue;
             }
             clipDepths.push_back(child->clipDepth());

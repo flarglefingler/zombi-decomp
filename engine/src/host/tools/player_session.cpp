@@ -91,7 +91,8 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision,
     loading_.setRequested([this](u32 state) {
         if (state_ && state != state_) sessionStateAsked_ = true;
     });
-    if (std::getenv("ZD_ASYNC_LOADING")) enableAsyncLoading();  // headless loader check; live viewer enables it directly
+    // headless loader check; live viewer enables it directly
+    if (std::getenv("ZD_ASYNC_LOADING")) enableAsyncLoading();
     registry_.add("ai::EngineInterface", static_cast<ai::EngineInterface*>(&engine_));
     registry_.add("io::Interface", static_cast<io::Interface*>(&pads_));
     registry_.add("physics::Interface", static_cast<physics::Interface*>(&physics_));

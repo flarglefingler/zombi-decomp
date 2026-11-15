@@ -21,7 +21,8 @@ struct SteeringTarget {
     core::Vec3 delta;          // +0x30: the actor's offset from where the puppet was, taken off pos
     f32 speed = 0;             // +0x3C: the speed to arrive at
     f32 cruiseSpeed = 0;       // +0x40: the speed on the way, further than the acceleration distance
-    f32 blend = 0;             // +0x44: the command's +0xC0 (the steering's share of the move against the root motion's)
+    // +0x44: the command's +0xC0 (the steering's share of the move against the root motion's)
+    f32 blend = 0;
     f32 f48 = 0;               // +0x48: the command's +0xC4
     i32 i4C = -1;              // +0x4C: the actor's +0x14C, its command's look type (the look-at runs for 1 to 3)
     bool sightExact = false;   // +0x50: face the sight at once (the command's +0x80)

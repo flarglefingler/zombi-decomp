@@ -256,8 +256,10 @@ public:
     core::Vec3 rawLook() const { return rawLook_; }
     // The rotation tweaks (+0x4C0, element 0), the view tweaks' curves and the assist's numbers 0x100EFA70 reads
     const RotationTweakData& rotationTweak() const { return rotationTweak_; }
-    zd_MTH_tt_Curve* viewCalibration() const { return viewCalibration_; }      // m_ViewTweaks[0].CalibrationCurve (+0x6F4)
-    zd_MTH_tt_Curve* aimingHelperSnapSpeed() const { return aimingHelperSnapSpeed_; }  // ...aimingHelperSnapSpeed (+0x6E4)
+    // m_ViewTweaks[0].CalibrationCurve (+0x6F4)
+    zd_MTH_tt_Curve* viewCalibration() const { return viewCalibration_; }
+    // ...aimingHelperSnapSpeed (+0x6E4)
+    zd_MTH_tt_Curve* aimingHelperSnapSpeed() const { return aimingHelperSnapSpeed_; }
     f32 aimingHelperBlendSpeed() const { return aimingHelperBlendSpeed_; }            // +0x8AC
     f32 noAimingHelperBlendSpeed() const { return noAimingHelperBlendSpeed_; }        // +0x8B0
     f32 aimingHelperNoAimRotationFactor() const { return noAimRotationFactor_; }      // +0x8B4
@@ -868,7 +870,8 @@ private:
     // +0xDE8: the reasons the weapon can't be used (docs/gameplay/firearms.md 6.5: 1 no reserve, 4
     // crouched, 8 deep water, 0x10 reloading, 0x40 the clip full, 0x100 no weapon, 0x200 a ladder)
     u32 weaponDisabled_ = 0;               // +0xDE8
-    i32 weaponState_ = 0;                  // +0xE0C: the weapon in use's handling level (0x100E5E00), 4 once lowered (0x100E62B0)
+    // +0xE0C: the weapon in use's handling level (0x100E5E00), 4 once lowered (0x100E62B0)
+    i32 weaponState_ = 0;
 
     // Controller state
     core::Vec3 rawStick_;           // +0x174
@@ -877,7 +880,8 @@ private:
     f32 blendX_ = 0, blendY_ = 0;   // +0xAC, +0xB0: the stick blended toward the input
     f32 timerSinceMoved_ = 0;       // +0x44
     std::vector<f32> speedModifiers_;  // the controller's +0x78: per-frame move factors (the push's)
-    std::vector<f32> rotationModifiers_;  // the controller's +0x68: per-frame turn factors (the push's; the pad's look reads them)
+    // the controller's +0x68: per-frame turn factors (the push's; the pad's look reads them)
+    std::vector<f32> rotationModifiers_;
     // The weapons
     void weaponAimUpdate(f32 dt);    // 0x100E6DF0
     void reloadRequestUpdate(f32 dt);  // 0x100E6DF0's reload part

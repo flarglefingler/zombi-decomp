@@ -363,7 +363,8 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
     std::string name, line1, line2, details, text;
     i32 icon = 0, count = 0, lineIcon = 0;
     bool flag = false;
-    auto send = [&]() { part->scannerDisplay(shown, progress, name, line1, line2, icon, levelClass_, last); };  // 0x1012A650
+    // 0x1012A650
+    auto send = [&]() { part->scannerDisplay(shown, progress, name, line1, line2, icon, levelClass_, last); };
     if (!shown || !t) return send();
     targetInfo(*t, &name, &details, &count, 0, &lineIcon);  // 0x101DA670
     if (!t->pickable) return send();

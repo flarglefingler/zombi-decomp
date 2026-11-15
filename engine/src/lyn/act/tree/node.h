@@ -40,7 +40,8 @@ public:
     virtual void setRatio(f32 ratio);                     // +0x24 (base 0x77A7C0: clamped, the children too)
     virtual f32 goForward(f32 dt, u32 flags) = 0;         // +0x28: returns the time left over
     virtual f32 goForwardRatio(f32 dRatio, u32 flags) = 0;  // +0x2C: returns the ratio left over
-    virtual u16 generateEdgeTree() = 0;                   // +0x30: a leaf (0x8000 |) or branch (0x4000 |) of the tree's lists, 0 none
+    // +0x30: a leaf (0x8000 |) or branch (0x4000 |) of the tree's lists, 0 none
+    virtual u16 generateEdgeTree() = 0;
     // +0x04 (accept) with the weight visitor (0xC9DC70, from the tree's 0x6E9290): the node hands
     // its children their share of the pose (+0x90), then they do the same. The base visits the
     // children.

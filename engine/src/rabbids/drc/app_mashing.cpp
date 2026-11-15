@@ -105,7 +105,8 @@ void APPMashing::activeSet(bool on) {
     area_ = std::make_unique<zd_HudElement>("dps_mashing_area", kPlayer);
     area_->elementCreate();  // vt+0x14
     area_->placeRead();      // 0x101258C0: its size and place read (FIRe vt+0x94, vt+0x9C)
-    if (1 <= mode_ && mode_ <= 5 && in) zone_ = in->zoneAdd(0.29099998f, 0.36099997f, 0.73799998f, 0.60299999f);  // 0x10196AF0
+    // 0x10196AF0
+    if (1 <= mode_ && mode_ <= 5 && in) zone_ = in->zoneAdd(0.29099998f, 0.36099997f, 0.73799998f, 0.60299999f);
     area_->visibleSet(true);
     frameSet(*bar_, 1, false);
     bar_->visibleSet(true);

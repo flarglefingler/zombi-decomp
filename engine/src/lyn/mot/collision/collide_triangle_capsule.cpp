@@ -4,7 +4,8 @@ namespace mot {
 
 namespace {
 
-constexpr f32 kInsideTolerance = 9.9999997e-06f;  // 0xCB28A0: the triangle's edges' tolerance, and the parallel test's factor
+// 0xCB28A0: the triangle's edges' tolerance, and the parallel test's factor
+constexpr f32 kInsideTolerance = 9.9999997e-06f;
 constexpr f32 kTinyNormal = 9.9999997e-07f;        // 0xD251B0
 constexpr f32 kFar = 3.4028235e38f;                // 0xCB2290
 

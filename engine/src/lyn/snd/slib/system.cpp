@@ -1662,7 +1662,8 @@ Millibel System::setBusLevel(u32 group, u32 setKey) const {
 
 void System::applyGains(Instance& inst) {
     for (SetPlay& sp : inst.sets) {
-        const core::Vec3 where = soundPosition(inst, sp);  // +0x3C: the probe's perceived point once it has one (0x5D5CE0)
+        // +0x3C: the probe's perceived point once it has one (0x5D5CE0)
+        const core::Vec3 where = soundPosition(inst, sp);
         const Insert* v3 = sp.set ? sp.set->insert(Insert::kVolume3d) : nullptr;
         const Insert* panInsert = sp.set ? sp.set->insert(Insert::kPan) : nullptr;
         const Insert* filter = sp.set ? sp.set->insert(Insert::kFilter) : nullptr;
@@ -2049,7 +2050,8 @@ void System::update(f32 dt, f32 wallDt) {
         for (SetPlay& sp : inst->sets)
             if (sp.finished || inst->ended) {
                 signalsEnd(sp);
-                probeRelease(sp);  // 0x5C72C9 / 0x5C74E8 -> 0x5D0630: the instance's probe goes, a keyed one is let go of
+                // 0x5C72C9 / 0x5C74E8 -> 0x5D0630: the instance's probe goes, a keyed one is let go of
+                probeRelease(sp);
             }
     instances_.erase(std::remove_if(instances_.begin(), instances_.end(), [](const auto& i) { return i->ended; }),
                      instances_.end());
@@ -2078,7 +2080,8 @@ void System::commitGroupStates() {
 bool System::customLimitHolds(u32 kitKey, u16 playCount, u16 playLimit) {
     u32 total = playCount;
     if (const auto it = customLimits_.find(kitKey); it != customLimits_.end()) total += it->second;  // 0x00B7E870
-    customLimits_[kitKey] = total;                                                                      // 0x6E1690's register
+    // 0x6E1690's register
+    customLimits_[kitKey] = total;
     return total <= playLimit;
 }
 

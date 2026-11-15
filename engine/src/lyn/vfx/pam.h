@@ -138,7 +138,8 @@ struct EmitterDef {
     f32 accMin[3] = {}, accMax[3] = {};  // +0x14C, +0x158
     f32 mulSizeX = 1, mulSizeY = 1;   // +0x1E0, +0x1E4
     u8 oldShape = 0;                  // mu8_oldGenShapeType
-    int shape = 0, shapeMode = 0;     // FUN_00548600: 0 point, 1 box, 2 disc, 3 sphere, 4 hemisphere, 5 cylinder, 6 mesh
+    // FUN_00548600: 0 point, 1 box, 2 disc, 3 sphere, 4 hemisphere, 5 cylinder, 6 mesh
+    int shape = 0, shapeMode = 0;
     u8 speedType = 0;                 // +0x58
     u8 orientation = 0;               // +0x60
     u32 positionCurve = 0;            // +0x50

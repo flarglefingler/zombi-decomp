@@ -329,13 +329,18 @@ private:
 
     bool shotFeedback_ = false;  // +0x75C
     // The recoil (human_puppet_fps_recoil.cpp; the constructor 0x10073C30 zeroes them, +0x744 −1)
-    zd_MTH_tt_Curve* recoilVerticalOffsetDefault_ = nullptr;           // +0x608 m_IK_ShootRecoil_VerticalOffsetCurve_Default
-    zd_MTH_tt_Curve* recoilHorizontalOffset_ = nullptr;                // +0x610 m_IK_ShootRecoil_HorizontalOffsetCurve_Default
+    // +0x608 m_IK_ShootRecoil_VerticalOffsetCurve_Default
+    zd_MTH_tt_Curve* recoilVerticalOffsetDefault_ = nullptr;
+    // +0x610 m_IK_ShootRecoil_HorizontalOffsetCurve_Default
+    zd_MTH_tt_Curve* recoilHorizontalOffset_ = nullptr;
     zd_MTH_tt_Curve* recoilGaugeDefault_ = nullptr;                    // +0x618 m_IK_ShootRecoil_GaugeCurve_Default
     zd_MTH_tt_Curve* recoilGaugeFactorDefault_ = nullptr;              // +0x620 m_IK_ShootRecoil_GaugeFactor_Default
-    zd_MTH_tt_Curve* recoilVerticalAnimDefault_ = nullptr;             // +0x628 m_IK_ShootRecoil_VerticalAnimCurve_Default
-    zd_MTH_tt_Curve* recoilVerticalAnimGaugeFactorDefault_ = nullptr;  // +0x630 m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default
-    zd_MTH_tt_Curve* recoilVerticalRestoreSpeedDefault_ = nullptr;     // +0x638 m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default
+    // +0x628 m_IK_ShootRecoil_VerticalAnimCurve_Default
+    zd_MTH_tt_Curve* recoilVerticalAnimDefault_ = nullptr;
+    // +0x630 m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default
+    zd_MTH_tt_Curve* recoilVerticalAnimGaugeFactorDefault_ = nullptr;
+    // +0x638 m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default
+    zd_MTH_tt_Curve* recoilVerticalRestoreSpeedDefault_ = nullptr;
     f32 recoilTime_ = -1;          // +0x744: since the last shot, −1 before any
     f32 recoilSide_ = 0;           // +0x74C
     f32 recoilOffset_ = 0;         // +0x750

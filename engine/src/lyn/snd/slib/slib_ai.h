@@ -29,10 +29,12 @@ public:
     void zd_InstancePause(i32 instance) override;                                        // 0xC32950
     void zd_InstanceResume(i32 instance) override;                                       // 0xC32A10
     void zd_InstanceParamSet(i32 instance, u32 id, f32 value) override;                  // 0xC32B90
-    void zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32 orientation, i32 mode) override;  // 0xC32AF0
+    // 0xC32AF0
+    void zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32 orientation, i32 mode) override;
     void zd_InstancePosSet(i32 instance, const core::Vec3* position) override;           // 0xC32C10
     const zd_SLIB_Sound* zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) override;    // 0xC33180
-    const zd_SNK_Bank* zd_BankMerge(const zd_SNK_Bank* target, const zd_SNK_Bank* source, u32 flags) override;  // 0xC33120
+    // 0xC33120
+    const zd_SNK_Bank* zd_BankMerge(const zd_SNK_Bank* target, const zd_SNK_Bank* source, u32 flags) override;
     // The listeners' objects and positions, kept. [I] What SLib makes of them isn't mirrored: the
     // host's listener is view 0's camera (docs/deviations.md T82)
     bool zd_SoundSignalTest(u32 trackMask, i32 id) override { return system_ && system_->signalTest(trackMask, u32(id)); }  // 0xC32380

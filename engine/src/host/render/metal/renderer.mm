@@ -461,8 +461,10 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
         [be copyFromTexture:frame toTexture:tvViewCopy];
         [be endEncoding];
     }
-    if (debug.collision && ensureCollision()) encodeCollision(cb, frameOutput, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
-    if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, frameOutput, cam, w, h);        // ZD_SHOW_NAVMESH (debug.mm)
+    // ZD_SHOW_COLLISION (debug.mm)
+    if (debug.collision && ensureCollision()) encodeCollision(cb, frameOutput, cam, w, h);
+    // ZD_SHOW_NAVMESH (debug.mm)
+    if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, frameOutput, cam, w, h);
     { core::perf::Scope scope(core::perf::FireEncode);
       if (!firePlayers.empty()) encodeFire(cb, frameOutput, w, h, firePlayers, kFullRect); }  // the HUD (fire.mm)
     // 0x4802C0 -> 0x47F5E0 -> 0x48E550(1,...,0): 2D STR is queued before
@@ -929,7 +931,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     for (const std::vector<DrawItem>* list : {&opaque, &meshOpaque, &mask, &meshMask})
         for (const DrawItem& d : *list)
             if (visible(frustum, d)) addDraw(GEntry::Basic, d);
-    for (int k = 0; k < 2; k++) {  // the run-time objects' visuals (visual_items.mm): the first-person body's parts, skinned
+    // the run-time objects' visuals (visual_items.mm): the first-person body's parts, skinned
+    for (int k = 0; k < 2; k++) {
         for (const DrawItem& d : k == 0 ? itemOpaque : itemMask) {
             if (!capture) logItemDraw(d, k == 0 ? "opaque" : "alpha-tested", frustum);
             if (visible(frustum, d)) addDraw(k == 0 ? GEntry::Visual : GEntry::VisualMask, d);
@@ -1271,7 +1274,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         sp.colorAttachments[0].texture = smogRT;
         sp.colorAttachments[0].loadAction = MTLLoadActionClear;
         sp.colorAttachments[0].storeAction = MTLStoreActionStore;
-        sp.colorAttachments[0].clearColor = MTLClearColorMake(0, -vs.camera.far, 0, 0);  // (0, -settings +0xD4, 0, 0), 0x4BE2E0
+        // (0, -settings +0xD4, 0, 0), 0x4BE2E0
+        sp.colorAttachments[0].clearColor = MTLClearColorMake(0, -vs.camera.far, 0, 0);
         enc = beginPass(cb, sp, "smog objects");
         [enc setRenderPipelineState:smogObjectsPass];
         [enc setCullMode:MTLCullModeNone];

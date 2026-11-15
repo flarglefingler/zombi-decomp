@@ -106,7 +106,8 @@ private:
 struct DrawInstance {
     u32 objectKey = 0;
     u32 viiKey = 0;        // visual instance
-    u32 lightmapKey = 0;   // lightmap .tex from the world's .lml, 0 if none or dynamic (0x5297C0); an RNM entry's slot 1
+    // lightmap .tex from the world's .lml, 0 if none or dynamic (0x5297C0); an RNM entry's slot 1
+    u32 lightmapKey = 0;
     u32 lightmapRnmKeys[2] = {};  // an RNM entry's slots 2 and 3 (stages 10 and 11); 0 for a plain lightmap
     bool hasSh = false;    // 0x4D04E0: dynamic and unlightmapped uses SH even when no cloud hits
     u8 dynamicState = 0;   // the object's mu8_DynamicState: 3 or more takes SH (0x529FF0)
@@ -126,7 +127,8 @@ struct DrawInstance {
     u8 lightMask = 0xFF;   // the .vii's mu8_LightMask: a forward light needs a bit in common (0x4CF280)
     u32 drawMask = 0;      // the .vii's fileDrawMask: 0x400000 casts shadows (0x4D0AB0), 0x4 back-face culled
     u32 viewportVisibility = 0;  // the .vii's viewportVisibilityFlags (+0x88)
-    f32 farCullFactor = 1;       // the .vii's mf32_AutoFarCullDistFactor (+0xA8): the item's view distance (cullDistance)
+    // the .vii's mf32_AutoFarCullDistFactor (+0xA8): the item's view distance (cullDistance)
+    f32 farCullFactor = 1;
     u32 instanceFlags = 0; // the .vii's instanceFlags: bits 1, 2, 4 mirror an axis (each flips the culling)
     SectorList sectors;    // its object's sectors (0x63E1E0): drawn only when a view reaches one of them
     // A LOD set with more than one level (.lod): each level's mesh and materials, level 0 being
@@ -201,7 +203,8 @@ struct VisualItem {
     u32 volumeBone = 0;
     // The skin binding (vi +0xB0, 0x4D3200), when a skeleton bound the mesh's skin
     bool skinned = false;
-    core::Mat4 skinTransform;    // +0x00: the skeleton's object's world matrix, the skinned draw's (0x529FF0 -> 0x51A490)
+    // +0x00: the skeleton's object's world matrix, the skinned draw's (0x529FF0 -> 0x51A490)
+    core::Mat4 skinTransform;
     core::Vec3 skinPosition;     // +0x40: its Hips' world position, where the SH are sampled (0x4D04E0)
     std::vector<f32> palette;    // this frame's matrices, 3 float4 per skin bone (0x5199A0)
     // Its material animation instances (vi +0xD4, k3d/material_anim/material_anim.h): a part whose .mat entry has
@@ -248,7 +251,8 @@ struct SceneSoundObject {
     u32 controlFlags = 0;        // mu32_ControlFlags: bit 0x4 = applied (active) at load
     core::Mat4 transform;        // world transform (rows = axes)
     std::vector<res::Ref> refs;  // the object's references; component class in the role
-    SectorList sectors;          // its object's sectors (0x63E1E0): the object pass applies it only while one is active (0x602FE0)
+    // its object's sectors (0x63E1E0): the object pass applies it only while one is active (0x602FE0)
+    SectorList sectors;
 };
 
 // Where a level object stands at load and whether it is requested active (control flag 0x8, from the file's 0x4:
@@ -421,7 +425,8 @@ struct Scene {
     size_t groups = 0, groupMembers = 0;   // prefab groups followed, and their members
     size_t hierarchyChildren = 0, fatherlessChildren = 0;
     size_t helperMeshes = 0;               // sector boxes and material-less meshes, not drawn
-    size_t hiddenObjects = 0;              // not rendered at load (control flag 0x10 clear, here or up the father chain)
+    // not rendered at load (control flag 0x10 clear, here or up the father chain)
+    size_t hiddenObjects = 0;
     size_t objectsFailed = 0;
     size_t lightmapLists = 0;
     size_t instancesWithLightmap = 0;

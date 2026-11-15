@@ -19,7 +19,8 @@ struct zd_WaterState {
 };
 
 struct zd_PlayerState {
-    i32 behaviour = 0;       // the actor controller's leaf state (0xD / 0xE idle, 0xF walk, 0x10 run, 0x11 crouch-in, 8 locked)
+    // the actor controller's leaf state (0xD / 0xE idle, 0xF walk, 0x10 run, 0x11 crouch-in, 8 locked)
+    i32 behaviour = 0;
     i32 gait = 0;            // the puppet's gait (+0x2B0, 1 running)
     f32 pitch = 0;           // the puppet's view pitch (+0x6A0, rad)
     f32 stamina = 0;         // the actor's stamina (+0xC34, 0..1)

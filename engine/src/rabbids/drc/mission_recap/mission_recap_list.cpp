@@ -141,8 +141,10 @@ void MissionRecap::listUpdate(f32 dt) {
                         if (o.validated) line(MissionManager::text(o.oasisRankText), true);
                     }
                 }
-                const std::string name = m ? MissionManager::text(m->oasisRankName) : std::string{};         // 0x102E6C80
-                const std::string description = m ? MissionManager::text(m->oasisRankDescription) : std::string{};  // 0x102E6A60
+                // 0x102E6C80
+                const std::string name = m ? MissionManager::text(m->oasisRankName) : std::string{};
+                // 0x102E6A60
+                const std::string description = m ? MissionManager::text(m->oasisRankDescription) : std::string{};
                 event("updateMissionDescriptionEvent", {name, text, description, "1"});  // 0x1012BDB0
             }
             item.update(dt);  // vt+0x10

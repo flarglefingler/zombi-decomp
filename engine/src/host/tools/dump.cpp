@@ -166,7 +166,8 @@ static int checkMaterials(const big::Library& lib) {
                         maskModes[core::format("modes %u %u %u, version %u, group %u, %s", l.postProcessMask.mode178,
                                                l.postProcessMask.mode174, l.postProcessMask.mode17C, l.classVersion, l.groupId,
                                                l.inactive ? "inactive at load" : "active at load")]++;
-                    if (m.castsSpotShadow() && l.classDecoded) {  // how each layer reaches the spot shadow maps (0x5A8A00)
+                    // how each layer reaches the spot shadow maps (0x5A8A00)
+                    if (m.castsSpotShadow() && l.classDecoded) {
                         const bool test = (l.classFlags & 0x40) || (l.isClass("SplashRabbids") && (l.splash.flags & 0x40));
                         std::string kind = l.className;
                         if (l.isClass("SplashRabbids")) {

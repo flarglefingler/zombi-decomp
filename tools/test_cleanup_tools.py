@@ -29,6 +29,7 @@ import cleanup_output_contract as oc  # noqa: E402
 import check_doc_paths  # noqa: E402
 import cleanup_paragraph as pg  # noqa: E402
 import cleanup_density  # noqa: E402
+import cleanup_line_refs as lr  # noqa: E402
 
 
 def sh(cmd, cwd):
@@ -786,6 +787,17 @@ class Paragraph(unittest.TestCase):
         self.assertEqual(cols[0], 11)
         self.assertIsNone(cols[1])
         self.assertEqual(multi, [False, False, False, True, False, True, False])
+
+    def test_line_refs_map_old_lines_to_new(self):
+        # one blank line inserted after old line 10; old lines 20-21 rewrapped into 3; old line 30 deleted
+        hunks = [(10, 0, 11, 1), (20, 2, 21, 3), (30, 1, 33, 0)]
+        self.assertEqual(lr.map_line(hunks, 5), 5)
+        self.assertEqual(lr.map_line(hunks, 10), 10)
+        self.assertEqual(lr.map_line(hunks, 11), 12)
+        self.assertEqual(lr.map_line(hunks, 20), 21)   # the first line of a rewritten block
+        self.assertEqual(lr.map_line(hunks, 22), 24)   # after it: shifted by +2 so far
+        self.assertEqual(lr.map_line(hunks, 31), 32)   # after a deletion
+        self.assertEqual(lr.RX_REF.findall("see lyn/k3d/light.cpp:120-130 and a.h:9")[0][:3], ("lyn/k3d/light.cpp", "120", "130"))
 
     def test_density_counts(self):
         r = Repo({"engine/src/lyn/m/a.cpp": "void f() {\n    a(); b();\n    if (x) return;\n\n    c();\n}\n"})

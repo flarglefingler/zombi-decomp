@@ -139,7 +139,8 @@ void Renderer::Impl::updateShadowCasters() {
         if (!s.resolution || !shadowLightCollected(s)) continue;
         k3d::SectorView view;
         if (sectors) sectorSystem->traverse(k3d::SectorCamera::fromViewProj(s.viewProj, s.position, s.zNear, s.zFar), view);
-        u64 h = 0xcbf29ce484222325ull;  // FNV-1a over the kept casters' positions in their lists, and their LOD levels shown
+        // FNV-1a over the kept casters' positions in their lists, and their LOD levels shown
+        u64 h = 0xcbf29ce484222325ull;
         auto add = [&](u64 v) { h = (h ^ v) * 0x100000001b3ull; };
         // A kept caster that a level object's placement moved since this map last looked (a door, an animated
         // prop) is drawn somewhere else: the map redraws; one that is not kept changes nothing in it

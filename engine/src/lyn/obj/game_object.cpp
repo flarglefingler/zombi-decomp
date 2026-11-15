@@ -369,7 +369,8 @@ void GameObject::volumeUpdate() {
             case 10:  // particle system (0x7E9BE0: +0xD0)
             case 18:  // effect (0x818E30: +0xF0)
             case 83:  // lens flare (0x76D370)
-                if (asBefore && (m->type() == 10 || m->type() == 18)) {  // ZD_NO_PARTICLE_VOLUMES=1: no volume, as before 2026-11-13
+                // ZD_NO_PARTICLE_VOLUMES=1: no volume, as before 2026-11-13
+                if (asBefore && (m->type() == 10 || m->type() == 18)) {
                     volume.reset();
                     volumeShared_ = nullptr;
                     return;

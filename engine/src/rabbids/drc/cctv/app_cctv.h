@@ -65,7 +65,8 @@ private:
     i32 category_ = -1; // +0x158: all (the summary), or 0 guns, 1 ammunition, 2 supplies, 4 the Letters of Dee
     bool closeAsked_ = false; // +0x155
     bool lettersUnlocked_ = false; // +0x1C9
-    std::array<bool, 4> listBack_{{true, true, true, true}};  // +0x1C4..+0x1C7 (the constructor, 0x10228B5E): moving back
+    // +0x1C4..+0x1C7 (the constructor, 0x10228B5E): moving back
+    std::array<bool, 4> listBack_{{true, true, true, true}};
     zd_SoundKitPlayer audio_;
 };
 

@@ -334,7 +334,8 @@ public:
     f32 prepareGrabCoolDown() const { return prepareGrabCoolDown_; }        // +0xB74 m_PrepareGrabCoolDownTime
     f32 repelCoolDown() const { return repelCoolDown_; }                    // +0xB78 m_PrepareGrab_RepelCooldown
     f32 biteDamage() const { return biteDamage_; }                          // +0x59C m_DamageFirstattack
-    zd_MTH_tt_Curve* prepareTurnCurve() const { return prepareTurnCurve_; }  // +0xBA0 m_PrepareGrab_RotationSpeedCoeffCurve
+    // +0xBA0 m_PrepareGrab_RotationSpeedCoeffCurve
+    zd_MTH_tt_Curve* prepareTurnCurve() const { return prepareTurnCurve_; }
     f32 jammerPunchDamage() const { return jammerPunchDamage_; }            // +0x49C m_JammerDamageFirstattack_Punch
     bool jammer() const { return jammer_; }                                  // +0x478 m_RadarJammer_Enabled
     // 0x10054120: an explosive, radar jammer, armoured, spitter, screamer or super zombie (+0xD26,
@@ -580,7 +581,8 @@ private:
     AI_InteractiveObjectCallback* loot_ = nullptr;  // +0xE5C
     bool screamerSpawned_ = false;  // +0xD18
     bool registered_ = false;
-    std::vector<zd_ScriptPhase> phases_;  // +0x5C4: the data's own list (m_ScriptPhases) from the creation; the take replaces it
+    // +0x5C4: the data's own list (m_ScriptPhases) from the creation; the take replaces it
+    std::vector<zd_ScriptPhase> phases_;
     zd_ZombiTunning tuning_;     // +0xD30: the spawner's, copied (0x10094350)
     // The special types' values (0x1009BF30): health, headshot multiplier, punch
     struct zd_SpecialStats {
@@ -640,7 +642,8 @@ private:
     bool screamForced_ = false;      // +0xCED
     f32 screamClock_ = 0;            // +0xCF0
     f32 screamIn_ = 0;               // +0xCF4: m_Screamer_TimerToScream + a draw × RandMax
-    std::vector<u32> screamerList_;  // +0xCF8..+0xD04: the spawners it copies (a tag, begin, size, capacity; the tuning's)
+    // +0xCF8..+0xD04: the spawners it copies (a tag, begin, size, capacity; the tuning's)
+    std::vector<u32> screamerList_;
     u32 screamerMax_ = 0;            // +0xD20
     f32 screamerVfxIn_ = -1;         // +0xD1C: the aura's time left, −1 for good
     std::vector<zd_OBJRef*> screamerCopies_;  // +0xD0C: his spawners' copies
@@ -687,7 +690,8 @@ private:
     StringStruct serumText_;
     StringStruct eyeText_;  // m_Text_ExtractDoctorEye
     std::unique_ptr<InteractiveCallback> finishHim_;  // +0x660 m_finishHimCallback
-    std::vector<zd_OBJRef*> pushed_;  // +0xE64..+0xE70: the objects a push window has pushed (a tag, begin, size, capacity)
+    // +0xE64..+0xE70: the objects a push window has pushed (a tag, begin, size, capacity)
+    std::vector<zd_OBJRef*> pushed_;
 
     // The offsets of the class that ours holds no member for, each with its proof in
     // docs/gameplay/zombie_actor_fields.md (the DLL's reader or writer, and why nothing in the shipped data reaches it):

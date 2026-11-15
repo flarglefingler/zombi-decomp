@@ -145,7 +145,8 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             if (!visible(frustum, d)) continue;
             Entry e{&d, nullptr, nullptr, nullptr, nullptr, d.zList};
             e.centre = d.center;
-            if (d.system) {  // a mesh particle: its emitter's mesh item (0x490470), a child of its system's item (0x4DCAA0)
+            // a mesh particle: its emitter's mesh item (0x490470), a child of its system's item (0x4DCAA0)
+            if (d.system) {
                 const vfx::Emitter& emitter = d.system->emitters[d.emitterIndex];
                 e.group = kMeshItem | (u64(reinterpret_cast<uintptr_t>(&emitter)) << 8) | d.meshItem;
                 e.centre = vfx::meshItemCentre(*d.system, emitter);  // its volume through its matrix (0x4D10D0)
@@ -211,7 +212,8 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         std::vector<Entry> sorted;
         sorted.reserve(entries.size());
         static const bool collectionOrder = std::getenv("ZD_LIST_COLLECTION_ORDER") && std::strchr(std::getenv("ZD_LIST_COLLECTION_ORDER"), 'f');
-        if (collectionOrder) {  // diagnostic: this engine's old order, a stable sort of the draws by ZList and exact depth
+        // diagnostic: this engine's old order, a stable sort of the draws by ZList and exact depth
+        if (collectionOrder) {
             std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
                 return a.zList != b.zList ? a.zList < b.zList : a.depth > b.depth;
             });
@@ -349,7 +351,8 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             else if (litForward(d))
                 setForwardLights(d.uniforms, pickForwardLightsFor(d),
                                  d.material->forwardFlags & k3d::BasicRabbidsFlags::kBoxEnv);
-            for (int k = 0; k < 2; k++) st().fragmentTexture(forwardEnvMap(d.uniforms.forwardCounts[2 + k]), 8 + k);  // BOX_ENV0/1
+            // BOX_ENV0/1
+            for (int k = 0; k < 2; k++) st().fragmentTexture(forwardEnvMap(d.uniforms.forwardCounts[2 + k]), 8 + k);
             // a run-time item's: its depth range and its skinning (drawVisualItem); the scene's
             // draws have neither
             drawVisualItem(enc, d, stats, true, u32(hdrRT.width), u32(hdrRT.height));
@@ -360,7 +363,8 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         ForwardLights fl;
         if (m.lit && en.item)
             fl = pickForwardLightsFor(*en.item);
-        if (m.lit && en.particles) fl = pickForwardLights(en.particles->batch->center, en.particles->gpu->radius, 0xFF);  // the system's mask isn't traced
+        // the system's mask isn't traced
+        if (m.lit && en.particles) fl = pickForwardLights(en.particles->batch->center, en.particles->gpu->radius, 0xFF);
         SfxUniforms u = en.item ? sfxUniforms(m, en.item->uniforms, fl, viewFog, precompFactor(*en.item))
                                 : sfxUniforms(m, en.particles->gpu->uniforms, fl, viewFog);
         if (en.item && en.item->matAnim) {

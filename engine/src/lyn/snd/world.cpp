@@ -563,7 +563,8 @@ void SoundWorld::playKit(Emitter& e) {
         if (const auto place = localizerPlace(e)) p.position = *place;
     }
     for (int i = 0; i < 3; i++) p.axes[i] = e.axes[i];
-    p.owner = e.switchOwner ? e.switchOwner : Owner(reinterpret_cast<uintptr_t>(&e));  // the kit is its instances' switch owner
+    // the kit is its instances' switch owner
+    p.owner = e.switchOwner ? e.switchOwner : Owner(reinterpret_cast<uintptr_t>(&e));
     auto start = [&](u32 key, u32 type) {
         if (System::InstanceId id = system_.play(key, type, p)) {
             // 0x6E0D70 gives every instance its kit's object to follow (vt+0x2C), which the object system's events

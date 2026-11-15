@@ -164,7 +164,8 @@ public:
     void setApplied(bool on);
     // 0x729D10
     void updateActive();
-    void setFlag4(bool on);                  // vt+0xE4 (0x79BA40): the .mtn body flag 0x2 (contact analysis, read in updateLists)
+    // vt+0xE4 (0x79BA40): the .mtn body flag 0x2 (contact analysis, read in updateLists)
+    void setFlag4(bool on);
     void setContactReports(bool on);         // vt+0xEC (0x79B930): flag 8
     bool contactReports() const { return flags & 8; }  // vt+0xF0
     void setEffectorOnContact(bool on);      // 0x79B9B0: flag 0x10
@@ -335,7 +336,8 @@ public:
     void zd_WorldCenterOfMassGet(core::Vec3* out) const override;
     void zd_LocalCenterOfMassGet(core::Vec3* out) const override { *out = localCenterOfMass(); }
     void zd_MatrixGet(core::Mat4* out) const override { *out = matrix(); }      // vt+0x7C
-    void zd_ImpulseApply(const core::Vec3* j, bool shot, bool wake) override { applyImpulse(*j, shot, wake); }  // vt+0x30
+    // vt+0x30
+    void zd_ImpulseApply(const core::Vec3* j, bool shot, bool wake) override { applyImpulse(*j, shot, wake); }
     void zd_ImpulseApplyAt(const core::Vec3* j, const core::Vec3* p, bool shot, bool pointShot, bool wake) override {
         applyImpulseAt(*j, pointShot ? shotPoint(*p) : *p, shot, wake);  // vt+0x34
     }

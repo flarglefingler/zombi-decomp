@@ -135,7 +135,8 @@ struct MaterialLayer {
     std::string className;  // e.g. "BasicRabbids" -> K3D_material_BasicRabbids
     std::string name;
     u32 headerFlags = 0;    // layer +0x08 (bit 0: inactive)
-    u32 groupId = 0;        // layer +0x14: 1 LightRain, 2 HeavyRain, 11 Putrefaction, 12 Burning, ... (MAT_ActivateMaterialMask)
+    // layer +0x14: 1 LightRain, 2 HeavyRain, 11 Putrefaction, 12 Burning, ... (MAT_ActivateMaterialMask)
+    u32 groupId = 0;
     u32 subMaterialKey = 0;
     u32 classVersion = 0;
     u32 classFlags = 0;
@@ -321,7 +322,8 @@ struct MaterialLayer {
     // Texture slot 0 (+0xD8) is the alpha-clipped mask (used when +0x1C8, which the loader never
     // sets, is non-zero).
     struct PostProcessMask {
-        u32 mode178 = 0;            // +0x178: the mask constant's x: 1 -> 1.0, 2 -> 0.0, else 0.5 (version 2 derives it)
+        // +0x178: the mask constant's x: 1 -> 1.0, 2 -> 0.0, else 0.5 (version 2 derives it)
+        u32 mode178 = 0;
         u32 mode174 = 0;             // +0x174: its y, the same way
         u32 mode17C = 0;              // +0x17C (version > 3): its z / w: 1..4, read by the draw setup
         u32 enabled = 1;              // +0x180: 1 by the constructor (0x4F3BC0), the loader doesn't read it; MATANIM_SetInt
@@ -335,7 +337,8 @@ struct MaterialLayer {
     // (+0x17C == 4) that draws with its own state at +0x1C4: blend DestColor / InvDestColor, B only.
     // `active`: the layer's header flag +0x08 bit 0 clear.
     struct MaskDraw {
-        f32 params[4] = {0.5f, 0.5f, 0.5f, 0.5f};  // x: R (colour remap), y: G (box blur), z: B (fullscreen colour), w: A
+        // x: R (colour remap), y: G (box blur), z: B (fullscreen colour), w: A
+        f32 params[4] = {0.5f, 0.5f, 0.5f, 0.5f};
         u32 writeBits = 0;
         bool destColorBlend = false;               // +0x17C == 4 (the state at +0x1C4)
     };

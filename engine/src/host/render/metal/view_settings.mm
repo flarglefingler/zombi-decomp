@@ -314,7 +314,8 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
     case Group::kCamera:  // instant: the ten fields +0xD4..+0xF8 copied
         out.camera = to.camera;
         break;
-    case Group::kVignette: {  // 0x6A5010: the effect off on both sides, nothing runs (the output keeps its old texture); else 0x6A94F0
+    // 0x6A5010: the effect off on both sides, nothing runs (the output keeps its old texture); else 0x6A94F0
+    case Group::kVignette: {
         const ViewSettings &f = side(from, 0x4000), &t = side(to, 0x4000);
         const bool blends = ((from.effects | to.effects) & 0x4000) != 0;
         if (blends) {
@@ -679,7 +680,8 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) {
         s.effects |= 0x8;
         s.refractionFlags = u32(std::strtoul(f, nullptr, 0));
     }
-    if (const char* f = std::getenv("ZD_FORCE_FULLSCREEN_COLOR")) {  // debug: the fullscreen colour "r,g,b,a[,mask default]" in 0..255
+    // debug: the fullscreen colour "r,g,b,a[,mask default]" in 0..255
+    if (const char* f = std::getenv("ZD_FORCE_FULLSCREEN_COLOR")) {
         f32 c[5] = {0, 0, 0, 174, 255};
         std::sscanf(f, "%f,%f,%f,%f,%f", &c[0], &c[1], &c[2], &c[3], &c[4]);
         s.effects |= 0x8000;

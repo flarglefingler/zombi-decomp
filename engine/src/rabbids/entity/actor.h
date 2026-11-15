@@ -321,7 +321,8 @@ protected:
     f32 minFallSpeed_ = 0;            // +0x27C MIN_FALL_SPEED
     f32 ignoreImpactTimer_ = 0;       // +0x300
     f32 fallReference_ = 0;           // +0x304: the object's height when last on the ground or rising
-    bool damageable_ = false;         // +0x2F8: the constructors of the player (0x100DA147) and the zombie (0x10093625) set it
+    // +0x2F8: the constructors of the player (0x100DA147) and the zombie (0x10093625) set it
+    bool damageable_ = false;
     bool keepCadaver_ = false;        // +0x234 m_KeepCadaver (the zombies' tuning sets it too)
     // Behaviour 10; the armoured zombie's take overrides duration and damage.
     zd_BehaviourHandle burn_;        // +0x314

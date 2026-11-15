@@ -38,12 +38,14 @@ void zd_BunnyController::init() {
     m.stateAdd(0x11, 4, [this](f32) { activeEnterExit(); }, [this](f32) { activeEnterExit(); },
                [this](f32 dt) { activeUpdate(dt); });
     m.stateAdd(0x19, 0x11, {}, {}, [this](f32) { hubUpdate(); });
-    m.stateAdd(0x1C, 0x11, [this](f32) { teleportEnter(); }, {}, [this](f32) { teleportUpdate(); });  // the jammer's teleport (beh 0x50)
+    // the jammer's teleport (beh 0x50)
+    m.stateAdd(0x1C, 0x11, [this](f32) { teleportEnter(); }, {}, [this](f32) { teleportUpdate(); });
     m.stateAdd(0x1E, 0x11, [this](f32) { screamEnter(); }, [this](f32) { screamExit(); },
                [this](f32) { screamUpdate(); });  // the screamer's scream (beh 0x5A)
     m.stateAdd(0xA, 0x11, [this](f32) { phaseEnter(); }, [this](f32) { phaseExit(); }, [this](f32) { phaseUpdate(); });
     m.stateAdd(6, 0x11, [this](f32) { goToEnter(); }, [this](f32) { goToExit(); }, [this](f32) { goToUpdate(); });
-    m.stateAdd(5, 0x11, [this](f32) { engageEnter(); }, {}, [this](f32) { engageUpdate(); });  // (exit vt+0x20: nothing)
+    // (exit vt+0x20: nothing)
+    m.stateAdd(5, 0x11, [this](f32) { engageEnter(); }, {}, [this](f32) { engageUpdate(); });
     m.stateAdd(0xC, 0x11, [this](f32) { backOffEnter(); }, [this](f32) { actor_.alwaysLookingAtTargetSet(true); },
                [this](f32) { backOffUpdate(); });  // (exit 0x100B6890)
     m.stateAdd(0xE, 0x11, [this](f32) { reactEnter(); }, {}, [this](f32) { reactUpdate(); });

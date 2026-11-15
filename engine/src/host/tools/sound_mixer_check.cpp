@@ -553,7 +553,8 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
             const auto id = system.play(choir, setType);
             frames(system, 2);
             const f32 early = system.voices(id).front().wetSend;
-            const int count = 300;  // 5 s: the insert's clock starts at the curve's first x (0x5CC160 clamps it) and runs on
+            // 5 s: the insert's clock starts at the curve's first x (0x5CC160 clamps it) and runs on
+            const int count = 300;
             f32 t = 0;
             for (int i = 2; i < count; i++) {
                 system.update(kFrame);

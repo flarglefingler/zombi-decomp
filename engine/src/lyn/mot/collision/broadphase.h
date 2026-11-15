@@ -62,7 +62,8 @@ private:
     std::vector<Body*> proxies_;
     std::vector<PairEntry> current_, old_, added_, removed_;
     std::vector<std::pair<u32, u32>> excluded_;  // sorted (serial A, serial B)
-    std::vector<u32> gone_;                      // +0x6EC: the serials of the bodies removed since the last update, sorted
+    // +0x6EC: the serials of the bodies removed since the last update, sorted
+    std::vector<u32> gone_;
 };
 
 }  // namespace mot

@@ -72,14 +72,16 @@ struct DebugSettings {
     bool noParticles = false;    // ZD_NO_PARTICLES=1 skips the particle draws
     bool noRefraction = false;   // ZD_NO_REFRACTION=1 skips the refraction post effect
     bool noRemanence = false;    // ZD_NO_REMANENCE=1 skips the remanence post effect
-    bool noVignetteBlend = false;  // ZD_NO_VIGNETTE_BLEND=1 draws the vignette with its new texture alone (before the cross-fade was mirrored)
+    // ZD_NO_VIGNETTE_BLEND=1 draws the vignette with its new texture alone (before the cross-fade was mirrored)
+    bool noVignetteBlend = false;
     bool lightCulling = true;    // ZD_NO_LIGHT_CULL=1 clears it: every light on every pixel
     bool frustumCulling = true;  // ZD_NO_FRUSTUM_CULL=1 clears it: everything drawn
     bool sectors = true;         // ZD_NO_SECTORS=1 clears it: no sector visibility
     bool occluders = true;       // ZD_NO_OCCLUDERS=1 clears it: the sectors' occluders hide nothing
     bool viewDistances = true;   // ZD_NO_VIEW_DISTANCE=1 clears it: the items' own view distances aren't applied
     bool logSectors = false;     // ZD_LOG_SECTORS: the camera's sectors and what it sees, when they change
-    bool logFlareVolumes = false;  // ZD_LOG_FLARE_VOLUMES: a flare its oriented volume and the world box decide differently
+    // ZD_LOG_FLARE_VOLUMES: a flare its oriented volume and the world box decide differently
+    bool logFlareVolumes = false;
     std::string logItems;        // ZD_LOG_ITEMS: "1" every run-time item, or those whose object's name contains it
     f32 smogScale = 1;           // ZD_SMOG_SCALE: PS_Smog3D.f4_Params.y, which the game never sets (known-bugs.md #14)
     u32 collision = 0;           // ZD_SHOW_COLLISION: the collision objects (setCollision's), 1 depth-tested, 2 through

@@ -128,7 +128,8 @@ bool ScannerPickable::worldMarkerDraw() {
                         colour = kBlue;
                         break;
                     default:
-                        colour = APPAim::itemType(type_) || APPAim::containerType(type_) ? kLight : kBlack;  // 0x101DA530 / 0x101DA4B0
+                        // 0x101DA530 / 0x101DA4B0
+                        colour = APPAim::itemType(type_) || APPAim::containerType(type_) ? kLight : kBlack;
                         break;
                 }
             }

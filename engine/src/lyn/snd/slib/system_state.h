@@ -142,7 +142,8 @@ struct System::Snapshot {
     Millibel fade = 0;  // +0x158 (in) or +0x15C (out)
     f32 weight = 0;     // the linear gain its levels are scaled by
     ParamVolumeState paramVolume;  // +0x168: tag 19's state, made at the start (0x5DC280)
-    bool stopRequested = false;    // +0x14 = 2: the timer asked for the stop (0x5D5560), SLib runs it at the next update
+    // +0x14 = 2: the timer asked for the stop (0x5D5560), SLib runs it at the next update
+    bool stopRequested = false;
 };
 
 struct System::Instance {

@@ -318,7 +318,8 @@ void PlayableActor::setGait(int gait) {
         }
     } else if (puppet.gait() == 1) {
         // The zoom out starts where the zoom in got to
-        const f32 done = zoomCurve_ ? zoomT_ / g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) : 1.0f;  // FUN_100DCDC0
+        // FUN_100DCDC0
+        const f32 done = zoomCurve_ ? zoomT_ / g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) : 1.0f;
         if (zoomOut_ != zoomCurve_) {
             zoomCurve_ = zoomOut_;
             zoomT_ = 0;

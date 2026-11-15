@@ -538,7 +538,8 @@ protected:
     zd_SoundInstanceList tailSound_{{0}, 0};     // +0x634: the burst's tail (item 3)
     zd_SoundInstanceList continuousSound_{{0}, 0};  // +0x648: the looped shot (item 0)
     i32 continuousInstance_ = -1;                // +0x65C: the last continuous play's instance (0x1005EDB0)
-    i32 bindInstances_[2] = {-1, -1};            // +0x660 / +0x664: a shot in a door's bind, the second and the first side's
+    // +0x660 / +0x664: a shot in a door's bind, the second and the first side's
+    i32 bindInstances_[2] = {-1, -1};
     zd_SoundInstanceList heldFireSound_{{0}, 0};  // +0x668: Molotov's fire loop, item 10
     zd_SoundInstanceList heldFireTail_{{0}, 0};   // +0x67C: ignition / extinguish, item 11
     bool heldFireArmed_ = false;                // +0x690

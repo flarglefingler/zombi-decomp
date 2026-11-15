@@ -10,7 +10,8 @@
 namespace k3d {
 
 struct LightmapEntry {
-    u32 textureKey = 0;  // slot 0 (plain) or slot 1 (RNM1): its m_colorScaleAndOffset is the shader's PS_LMScale/PS_LMOffset
+    // slot 0 (plain) or slot 1 (RNM1): its m_colorScaleAndOffset is the shader's PS_LMScale/PS_LMOffset
+    u32 textureKey = 0;
     u16 type = 0;        // number of textures: 1 plain lightmap (USE_LIGHTMAP), 3 RNM (USE_RNM)
     u16 width = 0;
     u16 height = 0;

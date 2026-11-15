@@ -74,7 +74,8 @@ public:
     zd_HudElement* sonarWave() const { return elements_[0].get(); }
     zd_HudElement* playerArrow() const { return elements_[1].get(); }
     zd_HudElement* playerIcon() const { return elements_[2].get(); }
-    zd_HudElement* healthBar() const { return elements_[3].get(); }  // +0x14 dps_healthBar (the macro map's travel hides it)
+    // +0x14 dps_healthBar (the macro map's travel hides it)
+    zd_HudElement* healthBar() const { return elements_[3].get(); }
     zd_HudElement* buttonSonar() const { return elements_[6].get(); }
     zd_HudElement* buttonSonarGauge() const { return elements_[7].get(); }
     zd_HudElement* minimapPopup() const { return elements_[16].get(); }

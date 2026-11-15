@@ -292,7 +292,8 @@ int headlessMain(int argc, char** argv) {
     bool soundFilters = false;  // --sound-filters
     bool soundMute = false;     // --sound-mute
     bool soundBuses = false;    // --sound-buses: compare the live SFX and voice routes
-    bool soundMix = false;      // --sound-mix: the buses the dialogue ducking (SMX_DIALOG_Ducking) lowers, and its trigger
+    // --sound-mix: the buses the dialogue ducking (SMX_DIALOG_Ducking) lowers, and its trigger
+    bool soundMix = false;
     std::string soundWav;      // --sound-wav: the frame audio, outside the repository
     std::string soundProbeSet; // --sound-probe SET,x,y,z: repeat a positioned source for door checks
     core::Vec3 soundProbePosition;
@@ -314,7 +315,8 @@ int headlessMain(int argc, char** argv) {
     std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
     bool objectTransform = false;  // --object-transform NAME adds matrix axis lengths
     bool objectDyn = false;        // --object-dyn NAME adds the DYN's flags (+0x308)
-    bool objectActivity = false;   // --object-activity NAME adds the object pass's activity (0x602FE0): control bit 0x40000, +0x10000, its sectors
+    // --object-activity NAME adds the object pass's activity (0x602FE0): control bit 0x40000, +0x10000, its sectors
+    bool objectActivity = false;
     bool objectMatrix = false;     // --object-matrix NAME adds the matching objects' X axis, sight and banking
     std::string objectStateFilter;  // --object-state NAME[,NAME...]: effective apply/render state of live objects
     std::string faunaFilter;        // --fauna NAME: the animals' (rabbids::GPE_Raven) action, signals and position
@@ -328,7 +330,8 @@ int headlessMain(int argc, char** argv) {
     bool fields = false;
     bool soundSources = false;
     bool soundVoices = false;   // --sound-voices: every live instance and its voices, each --every frames
-    bool soundKeyed = false;    // --sound-keyed: a line whenever the propagation's keyed probes (or those waiting) change in number
+    // --sound-keyed: a line whenever the propagation's keyed probes (or those waiting) change in number
+    bool soundKeyed = false;
     bool zombies = false;
     bool outfits = false;  // --outfits
     bool lookRows = false;
@@ -353,7 +356,8 @@ int headlessMain(int argc, char** argv) {
     u32 pafType = 0;
     f32 pafDamage = 0, pafPeriod = 0;
     i32 pafF2C = 0;                 // --paf's optional 4th: the paf's +0x2C (the vomit screen)
-    f32 pafFrom = NAN;              // --paf's optional 5th: where it comes from, degrees (0 front, 90 right, 180 behind)
+    // --paf's optional 5th: where it comes from, degrees (0 front, 90 right, 180 behind)
+    f32 pafFrom = NAN;
     u32 pafCount = 0;  // --paf-count N: stop after N scripted player hits (0: unlimited)
     // --zplace name,x,y,z,yawDeg (any number): spawners moved before they spawn
     struct ZPlace {
@@ -381,7 +385,8 @@ int headlessMain(int argc, char** argv) {
         i32 weapon = -1, part = -1, count = 0;
     };
     std::vector<ZPaf> zpafs;
-    std::vector<f32> zresets;  // --zreset START: the nearest zombie's reset at START s, its flags before and after printed
+    // --zreset START: the nearest zombie's reset at START s, its flags before and after printed
+    std::vector<f32> zresets;
     // --opaf NAME,type,damage,weaponType,start: a paf to the first live object of that name (or key)
     struct OPaf {
         std::string name;
@@ -424,7 +429,8 @@ int headlessMain(int argc, char** argv) {
     bool chicken = false;    // --chicken: the menu's Chicken (Easy) difficulty choice
     bool opening = false;    // --opening: the run keeps the M01 opening
     bool generator = false;  // --generator: the direct start begins past M01's generator too
-    std::vector<std::tuple<i32, std::string, u32>> sequencersDone;  // --seq-done MAP,NAME[,SEQUENCE]: a sequencer's record complete (or a sequence's bit)
+    // --seq-done MAP,NAME[,SEQUENCE]: a sequencer's record complete (or a sequence's bit)
+    std::vector<std::tuple<i32, std::string, u32>> sequencersDone;
     struct BedUse { std::string name; f32 start = 0; };
     std::vector<BedUse> bedUses;
     std::vector<f32> zombieLootTimes;  // --loot-zombie T: corpse callback's item handover
@@ -457,8 +463,10 @@ int headlessMain(int argc, char** argv) {
     bool seqLog = false;   // --seq: the level scripts' sequences as they complete
     bool missionLog = false;  // --missions: the missions' changes and the HUD's recap banners
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
-    bool scannerLog = false;  // --scanner: the scanner's opening and closing, its focus, the pickables' states, the hacks
-    bool scannerChannels = false;  // --scanner-channels: which list each Virucide-lit zombie came from, at the open and close
+    // --scanner: the scanner's opening and closing, its focus, the pickables' states, the hacks
+    bool scannerLog = false;
+    // --scanner-channels: which list each Virucide-lit zombie came from, at the open and close
+    bool scannerChannels = false;
     bool musicLog = false;    // --music: the music's requests, its changes and its voices (implies --sound)
     bool minimapLog = false;  // --minimap: the minimap's floors, the ghosts it renders and its lists
     bool dropLog = false;     // --drops: the zombies' items' drop (registrations, decisions, items given)
@@ -1212,7 +1220,8 @@ int headlessMain(int argc, char** argv) {
     // --music alone plays the sounds without printing the gamecode's (their Material column reads a
     // switch by an owner's address, which a run can reuse)
     const bool soundStarts = withSound;
-    std::vector<std::pair<snd::System::InstanceId, std::string>> soundStartLines;  // the starts waiting to be named (SA-035)
+    // the starts waiting to be named (SA-035)
+    std::vector<std::pair<snd::System::InstanceId, std::string>> soundStartLines;
     withSound = withSound || musicLog;
     // --sound: the gamecode's sounds play in a sound system without a device (the torch's On / Off)
     if (withSound) {
@@ -1935,7 +1944,8 @@ int headlessMain(int argc, char** argv) {
                          int(d.mouseHeld), int(player.cursorCentredTake()), d.touchFlags, int(d.touchDown), d.touchX, d.touchY,
                          int(d.pointerShown), d.selection, d.dragged, d.draggedLoot ? "L" : "", int(d.trashShown), d.hotkeys[0],
                          d.hotkeys[1], d.hotkeys[2], d.hotkeys[3]);
-        if (mouseZones) line += core::format(" | zones %u", d.zonesUsed);  // --mouse-zones: of 128 (all taken: no UI answers)
+        // --mouse-zones: of 128 (all taken: no UI answers)
+        if (mouseZones) line += core::format(" | zones %u", d.zonesUsed);
         if (line == mouseLast) return;
         mouseLast = line;
         std::printf("%6u %7.3f mouse %s\n", frame, frame * dt, line.c_str());
@@ -3115,7 +3125,8 @@ int headlessMain(int argc, char** argv) {
                 if (z.ragdollCommands[0])
                     std::printf("%6u %7.3f slots cmd #%u %s awake %u/%u: %s\n", frame, frame * dt, index,
                                 objName(z.puppet).c_str(), awake, cap, z.ragdollCommands);
-                if (!z.ragdollCountedMask && (z.ragdollFlags & 2)) continue;  // (idle with no ragdoll body: nothing to say)
+                // (idle with no ragdoll body: nothing to say)
+                if (!z.ragdollCountedMask && (z.ragdollFlags & 2)) continue;
                 char one[200];
                 std::snprintf(one, sizeof one, " [#%u %s fl%02X c%03X s%03X e%03X v%.2f w%.2f d%.2f p%.2f,%.2f,%.2f]", index, objName(z.puppet).c_str(),
                               z.ragdollFlags, z.ragdollCountedMask, z.ragdollAsleepMask, z.ragdollEnabledMask,

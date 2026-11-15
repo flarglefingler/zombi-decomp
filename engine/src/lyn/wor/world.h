@@ -60,7 +60,8 @@ struct PostProcessSettings {
     f32 dofBlurSpread = 2;          // +0x108: blur pass tap spread
     f32 dofBorder = 4;              // +0x10C: border pass tap distance, DOF texels
     f32 chromaticAberration = 0;    // +0x2F4: green / blue scaled by 1 - 0.01s / 1 - 0.02s about the centre
-    f32 remapMaskDefault = 0;       // +0x128: what the PostProcessMask texture holds in r where no mask object draws (0x4B8950)
+    // +0x128: what the PostProcessMask texture holds in r where no mask object draws (0x4B8950)
+    f32 remapMaskDefault = 0;
     f32 boxBlurMaskDefault = 1;     // +0x1E8: the same, in g, for the box blur
     bool remapEnabled = false;      // the colour remap switch (effects bit 4)
     u32 remapCurves[4] = {};        // +0x138: .crv for red, green, blue, then a master curve
@@ -122,7 +123,8 @@ struct RenderSettings {
         f32 far = 10000;               // +0xD4: the far clip plane (0x4A0910; only when > 0)
         f32 near = 0.05f;              // +0xD8 (v > 2): the near clip plane, kept in [far x 5e-6, far x 0.999]
         f32 dc = 1;                    // +0xDC (v > 3): camera +0x120 (0x4A0C50)
-        f32 distanceScale = 100;       // +0xE0: the objects' own view distances, in percent (view +0x2F0 = / 100, 0x47C7B0)
+        // +0xE0: the objects' own view distances, in percent (view +0x2F0 = / 100, 0x47C7B0)
+        f32 distanceScale = 100;
         f32 objectDistance = 100000;   // +0xE4: nothing beyond this view depth is collected (view +0x358, 0x476EC0)
     } camera;
     // Fog and smog (0x47A650, settings +0xFC; group 0x4). Every shipped block is version 7.

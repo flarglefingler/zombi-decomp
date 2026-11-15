@@ -753,7 +753,8 @@ void MainMenu::displayUpdate() {
     switch (action) {
     case 0: s->optionBoolSet("noCrosshair", !s->optionBool("noCrosshair", false)); break;
     case 1: s->optionIntSet("FOV", std::clamp(s->optionInt("FOV", 60) + (up ? 5 : -5), 40, 60)); break;  // 0x1018E8E0
-    case 2: s->optionIntSet("brightness", std::clamp(s->optionInt("brightness", 60) + (up ? 5 : -5), 0, 100)); break;  // 0x1018E860
+    // 0x1018E860
+    case 2: s->optionIntSet("brightness", std::clamp(s->optionInt("brightness", 60) + (up ? 5 : -5), 0, 100)); break;
     case 3:
         // The adapter's modes (vt+0x34): the current one's neighbour, the first when it isn't listed
         if (g_lynutils_DisplayInterface) {

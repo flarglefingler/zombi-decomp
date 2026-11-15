@@ -86,7 +86,8 @@ MainMenu::MainMenu() {
     m.transitionAdd(kDebugList, kDebugPage, 6);
     m.transitionAdd(kDebugList, kTop, 6);
     m.stateAdd(kDebugPage, kDebug);
-    m.stateAdd(kOptionsRoot, kRoot, h(&MainMenu::optionsRootEnter), [this](f32) { optionsSnapshot_.clear(); });  // 0x101AAA90
+    // 0x101AAA90
+    m.stateAdd(kOptionsRoot, kRoot, h(&MainMenu::optionsRootEnter), [this](f32) { optionsSnapshot_.clear(); });
     m.stateAdd(kOptions, kOptionsRoot, h(&MainMenu::optionsEnter), {}, h(&MainMenu::optionsUpdate));
     // 0x101A6CA0 / 0x101A6CC0: back to the pause in session, else to the top menu
     m.transitionAdd(kOptions, kPause, 7, [] { return inSession(); });

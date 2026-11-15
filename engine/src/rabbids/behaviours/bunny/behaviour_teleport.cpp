@@ -23,7 +23,8 @@ constexpr i32 kHitTeleport = 0x8002F;  // 602 HIT_TELEPORT
 Entity* livingEntity(zd_OBJRef* ref) {
     Entity* e = zd_EntityOfRef(ref);
     if (!e) return nullptr;
-    if (const auto* a = dynamic_cast<const Actor*>(e->zd_ActorGet()); a && a->health() <= 0.0f) return nullptr;  // vt+0xAC
+    // vt+0xAC
+    if (const auto* a = dynamic_cast<const Actor*>(e->zd_ActorGet()); a && a->health() <= 0.0f) return nullptr;
     return e;
 }
 

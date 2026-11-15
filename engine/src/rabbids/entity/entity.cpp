@@ -317,7 +317,8 @@ void Entity::puppetRelease() {
     // 0x1025C270
     if (!puppet_) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(puppet_->object)) shapes->release();  // 0x100717C0, 0x1027AF40
+    // 0x100717C0, 0x1027AF40
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(puppet_->object)) shapes->release();
     puppet_->stop();            // vt+0x68
     puppet_->setActor(nullptr);  // 0x10274B00(0)
     ai.OBJ_DestroyRequest(puppet_->object);

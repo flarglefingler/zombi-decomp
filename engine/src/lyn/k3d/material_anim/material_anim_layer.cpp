@@ -141,7 +141,8 @@ void MatAnimLayer::update(f32 dt, const VisualModifier* renderInstance) {
         projector_->update((source().projector.flags & ProjectorFlags::kForce) != 0, renderInstance);
         return;
     }
-    if (!splash_) return;  // [I] the other classes' updates set up their draws (BasicRabbids 0x4EDA10): nothing kept here
+    // [I] the other classes' updates set up their draws (BasicRabbids 0x4EDA10): nothing kept here
+    if (!splash_) return;
     // 0x503580
     namespace F = SplashFlags;
     const SplashParams& p = source().splash;

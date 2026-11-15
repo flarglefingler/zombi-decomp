@@ -236,7 +236,8 @@ void Propagation::clearLine(Probe& p) const {
 // line; 5 reads them and picks the point and cutoff they give; 6 blends them in. The engine's paths are computed where the
 // exe's are submitted and read on the next update, as it does.
 void Propagation::step(Probe& p, core::Vec3 listener, f32 dt, std::vector<Probe*>& leaders) {
-    if (!physics_ || !navigation_ || config_.probeInterval <= 0) return;  // (no world to cast in: the probe never completes)
+    // (no world to cast in: the probe never completes)
+    if (!physics_ || !navigation_ || config_.probeInterval <= 0) return;
     switch (p.state) {
         case 1: {
             p.timer = dt + p.timer;

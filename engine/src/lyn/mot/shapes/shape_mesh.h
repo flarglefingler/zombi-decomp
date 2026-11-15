@@ -16,7 +16,8 @@ class ShapeMesh final : public Shape {
 public:
     explicit ShapeMesh(std::shared_ptr<const MeshData> data) : Shape(TriMesh), data(std::move(data)) {}
     Aabb aabb(const Transform& world) const override;  // 0x8F38B0
-    bool castRay(const QueryRecord& q, ShapeHits& hits) const override;  // 0x8F3B30 -> 0x8881A0 (mot/queries/ray_mesh.cpp)
+    // 0x8F3B30 -> 0x8881A0 (mot/queries/ray_mesh.cpp)
+    bool castRay(const QueryRecord& q, ShapeHits& hits) const override;
     bool anyRayHit(const QueryRecord& q) const override;                 // 0x8F3B10 -> 0x8883A0
 
     std::shared_ptr<const MeshData> data;  // +0x18

@@ -211,7 +211,8 @@ void Projectile_SentFromHand::impactEnter() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     Projectile_Base::impactEnter();  // 0x10044910: the impact effect, the projectile destroyed
     bool drop = false;  // bVar4: the idle effect goes
-    const BunnyActor* spitter = owner_ && owner_->object ? instanceOf<BunnyActor>(owner_->object) : nullptr;  // 0x10049490
+    // 0x10049490
+    const BunnyActor* spitter = owner_ && owner_->object ? instanceOf<BunnyActor>(owner_->object) : nullptr;
     if (touchedObject_ && spitter && spitter->spitter()) {
         if (idleFx_) {
             // The idle effect dropped to the ground: a ray from 0.1 × the launch velocity back,

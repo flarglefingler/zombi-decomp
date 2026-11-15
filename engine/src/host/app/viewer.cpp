@@ -615,7 +615,8 @@ public:
             renderer_.setRenderParams(play_.player->renderParams());  // the settings' sources and fades
             const auto& placements = play_.player->placements();
             particles_.placeObjects(placements);
-            particles_.prepare(play_.player->sectorGate());  // the object pass's preparation (0x63B9C0), before the render
+            // the object pass's preparation (0x63B9C0), before the render
+            particles_.prepare(play_.player->sectorGate());
             renderer_.setObjectPlacements(placements);  // the doors and their children
         }
         if (in.key('p') && !captureHeld_ && captureLeft_ == 0) startCapture();
@@ -627,7 +628,8 @@ public:
         dt_ = dt;
         clock_ += std::min(dt, 1.0f / 6.0f);  // the renderer's clamp
         { core::perf::Scope scope(core::perf::SceneUpdate); renderer_.advance(dt); }
-        { core::perf::Scope scope(core::perf::Particles); particles_.update(std::min(dt, 1.0f / 6.0f)); }  // TIME's clamp
+        // TIME's clamp
+        { core::perf::Scope scope(core::perf::Particles); particles_.update(std::min(dt, 1.0f / 6.0f)); }
         { core::perf::Scope scope(core::perf::Sound);
           if (snd::SoundWorld* const sound = sound_.get()) {
               // SLib's clocks (0x5C1EC0): the frame time is the game's (0x469930's cap), the wall-clock time between its updates the
@@ -894,8 +896,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     bool frontEndPlaySounds = false;    // --front-end-play-sounds: the sounds the gamecode starts
     std::vector<snd::System::InstanceId> frontEndPlayUnnamed;  // those whose start has not come yet
     bool frontEndPlayFire = false;      // --front-end-play-fire: the FIRe events the gamecode sends
-    bool frontEndPlayWallDt = false;    // --front-end-play-wall-dt: each frame's time from the wall clock, as the window's
-    bool frontEndPlayFlow = false;      // --front-end-play-flow: the sequences and the missions (headless --seq, --missions)
+    // --front-end-play-wall-dt: each frame's time from the wall clock, as the window's
+    bool frontEndPlayWallDt = false;
+    // --front-end-play-flow: the sequences and the missions (headless --seq, --missions)
+    bool frontEndPlayFlow = false;
     bool frontEndPlayPuppet = false;    // --front-end-play-puppet: the player's puppet's kind and views as they change
     bool frontEndPlayLive = false;      // --front-end-play-live-sounds: the sound instances alive at each state change
     // --front-end-play-until <text>: after the script, its last step's input again until a line the run
@@ -922,7 +926,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (the headless mode's --start)
     struct PlayTeleport { f32 time, x, y, z, yaw; bool camera = false; };
     struct PlayLoad { f32 time; std::string state; };
-    std::vector<PlayLoad> playLoads;  // --play-load T,state: a level state loaded at T s (the loops of the memory checks)
+    // --play-load T,state: a level state loaded at T s (the loops of the memory checks)
+    std::vector<PlayLoad> playLoads;
     // --front-end-play-area-change FRAME,STATE,MAP: the headless mode's --area-change in the window's frames: the
     // snapshot and the game flow's level change an airlock or the macro map makes (zd_TestAreaChange), at that frame
     // of the script; --front-end-play-bed FRAME,OBJECT: a bed's use (--bed-use), the save it makes included

@@ -22,7 +22,7 @@ address,size,SND natives called,interfaces used,status,evidence (first citation)
 0x1007aec0,0x350,SND_InstanceParamSetx1,,MIRRORED,engine/src/rabbids/puppet/steering.h:20,
 0x100db340,0xe20,SND_InstanceParamSetx1,,MIRRORED,engine/src/rabbids/managers/gmat_manager.h:13,
 0x100dc1f0,0x2c0,,slib::ai,MIRRORED,engine/src/rabbids/entity/actor.h:176,
-0x100e09f0,0x160,,slib::ai,MIRRORED,engine/src/rabbids/player/playable_actor/playable_actor.cpp:324,
+0x100e09f0,0x160,,slib::ai,MIRRORED,engine/src/rabbids/player/playable_actor/playable_actor.cpp:325,
 0x100f9e30,0x390,SND_InstanceStopx1,,MIRRORED,engine/src/rabbids/behaviours/player/behaviour_commode.cpp:283,
 0x10101a60,0xd40,"SND_InstanceStopx1,SND_Playx2",,MIRRORED,engine/src/rabbids/behaviours/player/behaviour_commode.cpp:49,
 0x1010a8e0,0x80,"SND_InstanceIsPlayingx1,SND_Playx1",,UNREACHABLE,,King of Zombies multiplayer classes (constructors 0x10116380 .. 0x1011C310): the data holds no instance (census.md 2.1)
@@ -41,14 +41,14 @@ address,size,SND natives called,interfaces used,status,evidence (first citation)
 0x1018e2c0,0x1d0,,slib::ai,MIRRORED,engine/src/rabbids/flow/save_manager/save_manager_options.cpp:125,
 0x1018e490,0x2b0,"SND_InstanceIsPlayingx1,SND_InstanceRqPlayx1,SND_InstanceStopx1",slib::ai,MIRRORED,engine/src/rabbids/player/player_manager.h:45,
 0x1018e950,0x30,,slib::ai,MIRRORED,,options menu 0x101AE530: output mode 2 mutes the four outputs; mirrored by save_manager_options.cpp:219 (zd_OutputMuteSet)
-0x1018e9a0,0x140,"SND_InstanceIsPlayingx1,SND_InstanceRqPlayx1,SND_InstanceStopx1",slib::ai,MIRRORED,engine/src/rabbids/flow/main_menu/main_menu_options.cpp:872,
+0x1018e9a0,0x140,"SND_InstanceIsPlayingx1,SND_InstanceRqPlayx1,SND_InstanceStopx1",slib::ai,MIRRORED,engine/src/rabbids/flow/main_menu/main_menu_options.cpp:873,
 0x101a8580,0x80,,slib::ai,MIRRORED,engine/src/rabbids/flow/main_menu/main_menu_slots.cpp:57,
 0x101aaa30,0x60,,slib::ai,MIRRORED,engine/src/rabbids/flow/main_menu/main_menu_options.cpp:103,
-0x101ab600,0x140,"SND_InstanceIsPlayingx1,SND_Playx1,SND_Stopx1",,MIRRORED,engine/src/rabbids/flow/main_menu/main_menu_options.cpp:958,
+0x101ab600,0x140,"SND_InstanceIsPlayingx1,SND_Playx1,SND_Stopx1",,MIRRORED,engine/src/rabbids/flow/main_menu/main_menu_options.cpp:959,
 0x101acad0,0x160,,slib::ai,MIRRORED,engine/src/rabbids/flow/main_menu/main_menu_slots.cpp:57,
-0x101ae230,0x80,,slib::ai,MIRRORED,engine/src/rabbids/flow/main_menu/main_menu.cpp:362,
+0x101ae230,0x80,,slib::ai,MIRRORED,engine/src/rabbids/flow/main_menu/main_menu.cpp:363,
 0x101aeb30,0x650,,slib::ai,MIRRORED,engine/src/rabbids/flow/game_flow.cpp:85,
-0x101af840,0x1e0,"SND_InstanceIsPlayingx2,SND_InstanceStopx1,SND_Playx1,SND_Stopx2",,MIRRORED,engine/src/rabbids/flow/main_menu/main_menu.cpp:235,
+0x101af840,0x1e0,"SND_InstanceIsPlayingx2,SND_InstanceStopx1,SND_Playx1,SND_Stopx2",,MIRRORED,engine/src/rabbids/flow/main_menu/main_menu.cpp:236,
 0x101d1870,0x150,,slib::ai,NOT-A-USER,,"byte-pattern false positive (a constructor, no sound call in its body)"
 0x101d3290,0xa0,,slib::ai,NOT-A-USER,,byte-pattern false positive (a constructor)
 0x101d3560,0x200,,slib::ai,MIRRORED,engine/src/rabbids/drc/workbench/app_workbench_carousel.cpp:331,
@@ -57,7 +57,7 @@ address,size,SND natives called,interfaces used,status,evidence (first citation)
 0x101ec270,0x130,COB_GMATGetSoundx1,,MIRRORED,engine/src/rabbids/drc/minimap/minimap_markers.cpp:32,
 0x101ed8f0,0x120,SND_Playx1,,MIRRORED,engine/src/rabbids/drc/minimap/minimap_sonar.cpp:259,
 0x101edf30,0x670,COB_GMATGetSoundx5,,MIRRORED,engine/src/rabbids/drc/minimap/minimap.h:55,
-0x1022fb10,0x810,SND_Playx1,,MIRRORED,engine/src/rabbids/drc/app_mashing.cpp:127,
+0x1022fb10,0x810,SND_Playx1,,MIRRORED,engine/src/rabbids/drc/app_mashing.cpp:128,
 0x1023a470,0x100,SND_Playx1,,NOT-A-USER,,byte-pattern false positive (a copy loop)
 0x1023d390,0x400,,"slib::ai,snk::Interface",MIRRORED,engine/src/rabbids/bunny/ai_spawner_template.h:13,
 0x10243bc0,0x430,,slib::ai,MIRRORED,engine/src/rabbids/flow/map_overwriter.h:35,

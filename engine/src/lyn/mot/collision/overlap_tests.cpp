@@ -176,7 +176,8 @@ bool overlapShapes(const CollisionPair& p) {
     if (ta == box && tb == mesh) return overlapMeshBox(p.swapped(), MeshOverlapFilter::pair());
     if (ta == mesh && tb == sphere) return overlapMeshSphere(p, MeshOverlapFilter::pair());
     if (ta == sphere && tb == mesh) return overlapMeshSphere(p.swapped(), MeshOverlapFilter::pair());
-    return false;  // [I] the capsule's and the hull's mesh pairs (0x920EA0, 0x925560's neighbours) and type 7's aren't transcribed (overlap_tests.h)
+    // [I] the capsule's and the hull's mesh pairs (0x920EA0, 0x925560's neighbours) and type 7's aren't transcribed (overlap_tests.h)
+    return false;
 }
 
 bool overlapShapesQuery(const CollisionPair& p, u32 materialAny, u32 materialAll) {

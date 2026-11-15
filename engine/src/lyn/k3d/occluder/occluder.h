@@ -19,7 +19,8 @@ struct Occluder {
     u32 stamp = 0;             // +0x08: the manager's pass count when it was last gathered (0x4A1E60)
     f32 center[3] = {};        // +0x0C: the box about the points, 1000 deeper than the lowest point (0x4A5640)
     f32 half[3] = {};          // +0x18
-    f32 plane[4][4] = {};      // +0x24, +0x34, +0x44, +0x54: through the extremes; the camera and the left one; the camera and the right one; the polygon
+    // +0x24, +0x34, +0x44, +0x54: through the extremes; the camera and the left one; the camera and the right one; the polygon
+    f32 plane[4][4] = {};
     u8 planeCount = 0;         // +0x64
     f32 key = 0;               // +0x68: the largest -z of the projected points (the nearest), the gather's order
     f32 area = 0;              // +0x6C: the polygon's visible screen area (0x4A3A40), the pruning's order

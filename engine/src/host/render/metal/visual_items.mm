@@ -307,7 +307,8 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                     itemPostProcessMask.push_back(item);
                     continue;
                 }
-                if (dl.shadowOnly) {  // pass mask 2 only (0x4FB2E0): the shadow pass's shader, solid or through the texture (flags 1)
+                // pass mask 2 only (0x4FB2E0): the shadow pass's shader, solid or through the texture (flags 1)
+                if (dl.shadowOnly) {
                     if (castsShadow) {
                         item.spotShadow = 2;
                         (mat->shadowMask ? itemShadowMasked : itemShadowSolid).push_back(item);

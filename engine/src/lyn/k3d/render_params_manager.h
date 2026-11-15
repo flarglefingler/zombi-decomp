@@ -57,7 +57,8 @@ public:
     // over an origin at the factor it had reached (`from` null: the defaults). A cross-fade that had gone all the way
     // is its block alone; one that had shown nothing of its block is its origin.
     struct Origin {
-        u32 key = 0;                         // the block's render-parameter file (0: the defaults, kCompositeKey: the volumes')
+        // the block's render-parameter file (0: the defaults, kCompositeKey: the volumes')
+        u32 key = 0;
         std::vector<Share> shares;           // the composite's, for this group, when it was the block
         std::shared_ptr<const Origin> from;  // set: the block faded in over this origin to `b`
         f32 b = 1;
@@ -77,7 +78,8 @@ public:
         u32 key = 0;  // its object
         u8 priority = 0, layer = 0, viewports = 0xFF;
         u32 groups = 0;
-        u32 effects = 0;  // the post-process object's effect mask (+0x518): the bloom and the grade count with theirs on
+        // the post-process object's effect mask (+0x518): the bloom and the grade count with theirs on
+        u32 effects = 0;
         core::Mat4 worldToLocal;
         f32 nearBox[3] = {}, farBox[3] = {};
     };

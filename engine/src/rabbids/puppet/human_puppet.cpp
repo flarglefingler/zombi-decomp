@@ -100,7 +100,8 @@ void HumanPuppet::controlSet(bool apply, bool render) {
     if (syringe_ && syringe_->zd_ControlRenderGet() != render)  // vt+0x70
         syringe_->zd_ControlRenderSet(syringeShown_ && render);
     if (other_) other_->controlSet(apply, render);
-    if (Shape_Manager* s = object ? instanceOf<Shape_Manager>(object) : nullptr) s->zd_PartsControlSet(apply, render);  // 0x10278EB0
+    // 0x10278EB0
+    if (Shape_Manager* s = object ? instanceOf<Shape_Manager>(object) : nullptr) s->zd_PartsControlSet(apply, render);
 }
 
 Puppet* HumanPuppet::puppetOfKind(int kind) {

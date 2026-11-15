@@ -239,8 +239,10 @@ void AppInventory::screenUpdate(f32 dt) {
     event("setSlotPositionEvent", {position});
     // The drop notices' latches cleared once their zones aren't held (the second tests the bag's
     // zone's 0x80 with the chest's held, as the DLL does)
-    if (bagZoneTop_ == 0x80 || !(controller_ && controller_->zoneHeld(bagZoneTop_))) bagDropNoticed_ = false;      // +0xA00
-    if (bagZoneTop_ == 0x80 || !(controller_ && controller_->zoneHeld(bagZoneBottom_))) chestDropNoticed_ = false;  // +0xA04
+    // +0xA00
+    if (bagZoneTop_ == 0x80 || !(controller_ && controller_->zoneHeld(bagZoneTop_))) bagDropNoticed_ = false;
+    // +0xA04
+    if (bagZoneTop_ == 0x80 || !(controller_ && controller_->zoneHeld(bagZoneBottom_))) chestDropNoticed_ = false;
     // The holsters' (m_NbHolster: 0 in the data, so none)
     DRCManager* drc = manager_;
     const bool asked = drc && drc->askedIs(type_);  // 0x102ABF60(+0xC8)

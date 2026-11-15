@@ -161,7 +161,8 @@ i32 matAnimCustomBits(const std::vector<u32>& mat, u32 sub, i64 level, Assets& a
     if (!mta) return 0;
     i32 l = i32(level);
     const i32 own = i32(mta->layers.size());
-    if (l < own) return l >= 0 ? i32(mta->layers[size_t(l)].groupId) : 0;  // (unsigned: a negative level is past the last)
+    // (unsigned: a negative level is past the last)
+    if (l < own) return l >= 0 ? i32(mta->layers[size_t(l)].groupId) : 0;
     l -= own;
     for (const MaterialLayer& base : mta->layers) {
         if (!base.subMaterialKey) continue;

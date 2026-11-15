@@ -206,7 +206,8 @@ bool zeroSegment(const SoundField::Bind& s, const V3& p, V3& a, V3& b) {
     std::vector<Key> keys;
     for (size_t i = 0; i < pairs; i++) {
         const V3 m = mid(i);
-        keys.push_back({(p.y - m.y) * (p.y - m.y) + (p.x - m.x) * (p.x - m.x) + (p.z - m.z) * (p.z - m.z), i});  // 0x499390
+        // 0x499390
+        keys.push_back({(p.y - m.y) * (p.y - m.y) + (p.x - m.x) * (p.x - m.x) + (p.z - m.z) * (p.z - m.z), i});
     }
     // qsort with 0x84CAA0 (within 1e-7: equal). [I] MSVC's qsort isn't stable: equal keys keep
     // their order here

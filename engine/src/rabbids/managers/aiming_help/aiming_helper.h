@@ -74,7 +74,8 @@ public:
     // The record (this+0xF4 in the original, the manager reads it through them)
     f32 score() const { return score_; }                // +0x108
     f32 distance() const { return distance_; }          // +0x10C: from the view's position
-    f32 ratio() const { return ratio_; }                // +0x110: the point's distance to the centre over the shape's radius
+    // +0x110: the point's distance to the centre over the shape's radius
+    f32 ratio() const { return ratio_; }
     f32 snapScore() const { return snapScore_; }        // +0x114
     f32 snapRatio() const { return snapRatio_; }        // +0x118
     core::Vec3 aimPoint() const { return aimPoint_; }   // +0xF4

@@ -50,7 +50,8 @@ zd_MatAnimCall zd_MatAnimSetIntCall(i64 param, i32 value) {
 }
 
 zd_MatAnimCall zd_MatAnimSetFloatCall(i64 param, f32 value) {
-    return [param, value](i64 inst, i64 level) { g_AIFunctionTable->MATANIM_SetFloat(inst, level, param, value); };  // 0x1005CBF0
+    // 0x1005CBF0
+    return [param, value](i64 inst, i64 level) { g_AIFunctionTable->MATANIM_SetFloat(inst, level, param, value); };
 }
 
 }  // namespace rabbids

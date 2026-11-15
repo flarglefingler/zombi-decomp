@@ -14,7 +14,8 @@ struct DeviceCamera {
     f32 projection[16] = {};     // device +0xA0: the active projection (D3D: P00 = P11 / aspect, P11 = 1 / tan(fovY / 2),
                                  // P22 = zf / (zf - zn), P23 = 1, P32 = -zn zf / (zf - zn))
     f32 cameraToWorld[16] = {};  // device +0x120: the inverse of the view: rows right, up, forward, position
-    f32 viewProj[16] = {};       // device +0x1A0: the view's clip matrix (x, y in -1..1, z in 0..1 for the x/w, y/w, z/w)
+    // device +0x1A0: the view's clip matrix (x, y in -1..1, z in 0..1 for the x/w, y/w, z/w)
+    f32 viewProj[16] = {};
 };
 
 struct OcclusionView {

@@ -794,7 +794,8 @@ int main(int argc, char** argv) {
             std::shared_ptr<const fire::Movie> movie = loadMovie(lib, key);
             fire::Player player(movie, lib);
             player.root().gotoFrame(frame - 1);
-            for (f32 t = 0; t + 1e-6f < advance; t += 1.0f / 60.0f) player.advance(1.0f / 60.0f);  // 60 engine frames a second
+            // 60 engine frames a second
+            for (f32 t = 0; t + 1e-6f < advance; t += 1.0f / 60.0f) player.advance(1.0f / 60.0f);
             if (!setArg.empty()) fire::applyElementSettings(player.root(), setArg);
             if (tree) printTree(*movie, player.root(), fire::Matrix::identity(), 0);
             if (draws) {

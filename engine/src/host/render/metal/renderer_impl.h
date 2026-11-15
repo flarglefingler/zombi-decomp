@@ -46,7 +46,8 @@ struct FrameUniforms {
     f32 lighting[4];        // x: world light factor, y: environment intensity, z: AO switch, w: AO contrast
     f32 post[4];            // x: saturation, y, z: f4_NoiseParams.xy, w: 1 = colour remap
     f32 noiseTransform[4];  // noise UV scale xy, offset zw
-    f32 vignette[4];        // f4_VignettingParams: x the blend factor between the two textures, y z the alpha window, w the strength (0 = off)
+    // f4_VignettingParams: x the blend factor between the two textures, y z the alpha window, w the strength (0 = off)
+    f32 vignette[4];
     f32 bloom[4];           // x: 1 = ENABLE_BLOOM, y: 1 = ENABLE_LENSFLARE, z: 1 = ENABLE_BLOOM_DEPTH_FOG
     f32 chromatic[4];       // chromaticAberrationParams.f4_Param0: x green scale, y blue scale; w: 1 = on
     f32 cameraForward[4];   // xyz: for view depth (GBufferZRead)
@@ -180,16 +181,20 @@ constexpr MTLPixelFormat kShadowFormat = MTLPixelFormatDepth32Float;
 // depth: the G-buffer's draws mark it (DrawItem::stencil) and the texture projectors test it
 constexpr MTLPixelFormat kStencilFormat = MTLPixelFormatStencil8;
 constexpr u32 kShadowSize = 1024;
-constexpr u32 kMaxEnvMaps = 10;  // shaders/lighting/deferredLight.metal: the environment lights drawn per frame (0x4B1980)
+// shaders/lighting/deferredLight.metal: the environment lights drawn per frame (0x4B1980)
+constexpr u32 kMaxEnvMaps = 10;
 constexpr u32 kEnvCaptureSize = 128;  // RenderTargetID_EnvLight's first level (0x4B2C90)
 constexpr u32 kMaxSpotMasks = 8;  // shaders/include/Shadows.h
 constexpr u32 kWiiUVignetteStandIn = 0x68061C0F;  // vignette_DA.tex (RDP_FrontGates), the game's one non-blank vignette
 
 // Deliberate differences from the PC build, each logged in docs/deviations.md.
 struct RenderOptions {
-    bool restoreVignette = false;  // replace the PC build's blank LGT_vignette with vignette_DA (the Wii U look): ZD_RESTORE_VIGNETTE=1; off by default, as retail PC (deviation #1 retired 2026-11-14)
-    bool normalMaps = true;       // use normal maps in the G-buffer like the Wii U (ZD_PC_NORMALS=1 for the PC's vertex normals)
-    bool restoreLensDirt = false;  // enhancement, off: stretch the PC's faint lens dirt texture (ZD_RESTORE_LENS_DIRT=1)
+    // replace the PC build's blank LGT_vignette with vignette_DA (the Wii U look): ZD_RESTORE_VIGNETTE=1; off by default, as retail PC (deviation #1 retired 2026-11-14)
+    bool restoreVignette = false;
+    // use normal maps in the G-buffer like the Wii U (ZD_PC_NORMALS=1 for the PC's vertex normals)
+    bool normalMaps = true;
+    // enhancement, off: stretch the PC's faint lens dirt texture (ZD_RESTORE_LENS_DIRT=1)
+    bool restoreLensDirt = false;
     f32 lensDirtStrength = 1;      // multiplies the restored dirt (ZD_LENS_DIRT_STRENGTH)
 };
 // shaders/postprocess/postprocess.h BloomPass
@@ -361,7 +366,8 @@ struct SettingsSource {
     u32 groups = 0;            // wor::RenderSettings::groups
     bool volume = false;
     u32 objectKey = 0;         // volumes: the object whose render-parameter modifier it is (setObjectPlacements)
-    u32 sceneIndex = 0;        // volumes: the place of its block in k3d::Scene::renderParams (k3d::RenderParamsManager::Volume)
+    // volumes: the place of its block in k3d::Scene::renderParams (k3d::RenderParamsManager::Volume)
+    u32 sceneIndex = 0;
     core::Mat4 worldToLocal;   // volumes: the object's inverse transform (the boxes are in its scaled space)
     f32 nearBox[3] = {}, farBox[3] = {};
 };
@@ -479,9 +485,11 @@ struct LdrBloomMaterial {
 // A K3D_material_PostProcessMask layer (postprocess/LDRBloom_3DPass.metal tech_RenderMask): what its draw setup
 // (0x4F3C20) derives from its class data. It draws only into the post chain's mask texture (post_process_mask.mm).
 struct PostProcessMaskMaterial {
-    id<MTLTexture> texture;  // samp_PostProcessMaskTex: +0xD8 when +0x1C8 is set (the loader never sets it), else the white default
+    // samp_PostProcessMaskTex: +0xD8 when +0x1C8 is set (the loader never sets it), else the white default
+    id<MTLTexture> texture;
     k3d::MaterialLayer::MaskDraw draw;  // f4_PostProcessMaskParams, the channels written, the blend state's choice
-    k3d::MaterialLayer::PostProcessMask classData;  // for the refresh (view80+8): the modes, MaterialLayer::maskViewBits
+    // for the refresh (view80+8): the modes, MaterialLayer::maskViewBits
+    k3d::MaterialLayer::PostProcessMask classData;
 };
 
 // shaders/postprocess/LDRBloom_3DPass.metal PostProcessMaskUniforms
@@ -562,7 +570,8 @@ struct GpuMaterial {
     id<MTLTexture> normalMap;  // nil: vertex normal
     k3d::AlphaMode alpha = k3d::AlphaMode::Opaque;
     u32 blendMode = 1;                   // forward BasicRabbids: +0x58, blend states 0x25..0x28
-    u32 forwardFlags = 0;                // forward BasicRabbids: the +0x50 flags FW_ps_Main reads (DrawUniforms.forward.x)
+    // forward BasicRabbids: the +0x50 flags FW_ps_Main reads (DrawUniforms.forward.x)
+    u32 forwardFlags = 0;
     f32 alphaThreshold = 0.5f;
     bool shadowMask = false;  // the spot shadow maps alpha-test it (flag 0x40 and a diffuse; 0x4FF6A0, 0x500D50)
     f32 diffuseMultiplier[4] = {1, 1, 1, 1};
@@ -860,7 +869,8 @@ struct Renderer::Impl {
     // The LDR bloom list (view80+0x12D0, pass bit 0x100000): the K3D_material_LDRBloom layers, drawn by the
     // bloom pass (0x4BAC30) into "po_TempBloomTex", the batch buffer (ldr_bloom.mm)
     std::vector<DrawItem> ldrBloomItems;
-    id<MTLRenderPipelineState> ldrBloomDraw, ldrBloomComposite;  // LDRBloom_3DPass.fx tech_RenderBloom3D; tech_Copy added
+    // LDRBloom_3DPass.fx tech_RenderBloom3D; tech_Copy added
+    id<MTLRenderPipelineState> ldrBloomDraw, ldrBloomComposite;
     id<MTLTexture> ldrBloomRT;       // po_TempBloomTex as the batch buffer (A8R8G8B8, the view's size)
     // The post-process mask list (view80+0x12E8, pass bit 0x80000): the K3D_material_PostProcessMask layers (the scene's
     // here, a run-time item's in itemPostProcessMask), drawn by 0x4B8950 into "PostProcessMaskTex" (post_process_mask.mm).
@@ -868,7 +878,8 @@ struct Renderer::Impl {
     std::vector<DrawItem> postProcessMaskItems;
     id<MTLRenderPipelineState> postProcessMaskDraw[2][17];
     id<MTLTexture> postProcessMaskRT;  // PostProcessMaskTex (A8R8G8B8, the scene's size)
-    u32 postProcessMaskBits = 0;       // view80+8: the channels the mask layers write, set by their refreshes (0x4F42C0)
+    // view80+8: the channels the mask layers write, set by their refreshes (0x4F42C0)
+    u32 postProcessMaskBits = 0;
     // Spot shadow-map casters (pass 2, 0x5A6580): solid, and alpha-tested
     std::vector<DrawItem> shadowSolid, shadowMasked;
     // SplashRabbids casters with alpha test or noise (rabbids/SfxMat.metal ZOnly_vs_Main): mode 0
@@ -1040,7 +1051,8 @@ struct Renderer::Impl {
     std::vector<i32> volumeSources;
     id<MTLTexture> noiseTexture;
     u32 frameIndex = 0;
-    u64 shFrameStamp = 0;  // [I] T21: render-frame stand-in for 0x529FF0's update frame stamp (also the frame of frameBuffers)
+    // [I] T21: render-frame stand-in for 0x529FF0's update frame stamp (also the frame of frameBuffers)
+    u64 shFrameStamp = 0;
     // The buffers the frame makes for itself (palettes, particle, trail, effect and sprite vertices), recycled
     FrameBuffers frameBuffers;
     // The view's precomputed-light factors this frame (its settings' +0xB0..+0xBC, 0x480D30), which
@@ -1099,7 +1111,8 @@ struct Renderer::Impl {
     // Volumetric shafts (lighting/lightShaft.metal): per spot with flags 0x240 and a shadow map
     struct ShaftJob {
         f32 world[16], lightProj[16], lightPos[4], distFade[4], color[4];  // lightPos.w: the shadow map's resolution
-        f32 modParam[4];  // f4_ModParam: x the speed modulator (x the shaft clock at draw time), y the scale modulator x 4
+        // f4_ModParam: x the speed modulator (x the shaft clock at draw time), y the scale modulator x 4
+        f32 modParam[4];
         u32 misc[4];
     };
     std::vector<ShaftJob> shaftJobs;
@@ -1116,7 +1129,8 @@ struct Renderer::Impl {
     bool shaftsThisFrame = false;
     id<MTLRenderPipelineState> smogObjectsPass, smogFinalPass;
     std::vector<DrawItem> smogItems;  // SmogRabbids volumes (their thickness scale: debug.smogScale)
-    id<MTLTexture> sceneDepthRT;     // the opaque scene's depth for soft edges (GBufferZRead), before the forward pass writes any
+    // the opaque scene's depth for soft edges (GBufferZRead), before the forward pass writes any
+    id<MTLTexture> sceneDepthRT;
     // The depth the post chain reads: the G-buffer's (GBufferZRead), without the forward pass's
     // writes (refraction copies write depth): sceneDepthRT when it was copied this frame
     id<MTLTexture> postDepth;
@@ -1141,7 +1155,8 @@ struct Renderer::Impl {
     int bloomResult = 0;             // which bloomRT holds the finished bloom
     bool bloomFeedbackPrev = false;  // feedback was on last frame (0x4BAC30 kept its bloom)
     id<MTLSamplerState> linearWrapSampler;
-    bool srgbAllGammaTextures = false;  // ZD_SRGB_COLOR_MAPS=1 also decodes the colour maps (the Wii U / gamma-pipeline look)
+    // ZD_SRGB_COLOR_MAPS=1 also decodes the colour maps (the Wii U / gamma-pipeline look)
+    bool srgbAllGammaTextures = false;
     bool firstLayerOnly = false;     // ZD_FIRST_LAYER=1 draws only the first active layer of each material (debug)
     u32 targetWidth = 0, targetHeight = 0;
     // Sector visibility (k3d/visibility.h, the view traversal 0x47DDD0): each frame the sectors

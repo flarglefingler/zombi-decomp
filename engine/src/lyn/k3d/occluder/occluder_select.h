@@ -22,7 +22,8 @@ struct VolumePlanes {
     u8 skip = 0;
 };
 
-constexpr size_t kMaxGathered = 25;   // 0x4A1E60: the list holds at most 25 (the test is for fewer than 0x19 before gathering)
+// 0x4A1E60: the list holds at most 25 (the test is for fewer than 0x19 before gathering)
+constexpr size_t kMaxGathered = 25;
 constexpr size_t kMaxKept = 15;       // 0x4A52E0 keeps at most 15
 constexpr size_t kMaxGroups = 3;      // 0x4A1FE0 hands 3 to the volume
 

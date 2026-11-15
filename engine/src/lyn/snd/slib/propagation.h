@@ -23,7 +23,8 @@ public:
         u32 layer = 0;
         f32 listenerHeight = 0;                // +0x0C: added to the listener's height for the rays
         f32 probeInterval = 0, maxDistance = 0, blendStart = 0, sampleSpacing = 0;
-        f32 perceivedAngle = 0;                // +0x20: the share of the angle to the target the perceived point keeps (0x5D0310)
+        // +0x20: the share of the angle to the target the perceived point keeps (0x5D0310)
+        f32 perceivedAngle = 0;
         f32 perceivedDistance = 0;             // +0x24: the share of the distance change it takes
         f32 pathWeight = 0, offset = 0, twoPathRatio = 0, turnMin = 0, turnHard = 0;
         u32 turnLimit = 0;

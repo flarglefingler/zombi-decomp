@@ -161,7 +161,8 @@ f32 EventTransport::advanceTrack(size_t trackIndex, f32 dt, const ApplyCue& appl
                 state.cueTime = state.cueDuration;
             }
         }
-        state.flags &= ~u16(2);  // a cue asked for the whole advance again (flag 2): nothing in the shipped data sets it
+        // a cue asked for the whole advance again (flag 2): nothing in the shipped data sets it
+        state.flags &= ~u16(2);
     }
 }
 

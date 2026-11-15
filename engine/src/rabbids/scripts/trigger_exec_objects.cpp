@@ -187,7 +187,8 @@ i32 duplicateObj(ai::Model*, const reflx::zd_MethodParams* p) {
             const bool on = v->i32Field("m_how").value_or(0) != 0;
             g_AIFunctionTable->OBJ_ControlRenderSet(made, on ? 1 : 0);
             g_AIFunctionTable->OBJ_ControlApplySet(made, on ? 1 : 0);
-            if (v->i32Field("m_hierarchyWithWhere").value_or(0) != 0) g_AIFunctionTable->OBJ_HieSetFather(made, where);  // (an int)
+            // (an int)
+            if (v->i32Field("m_hierarchyWithWhere").value_or(0) != 0) g_AIFunctionTable->OBJ_HieSetFather(made, where);
         }
     }
     return made ? 1 : 0;

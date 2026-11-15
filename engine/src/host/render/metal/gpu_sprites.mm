@@ -34,7 +34,8 @@ bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, core::Vec3 right
                         GpuSpriteUniforms& u) {
     namespace F = k3d::GpuSpriteFlags;
     u = {};  // memset(+0xD0, 0, 0xC0)
-    set4(u.fades, 1.0f / g.nearFade, 0.0f, g.animSpeed, 0.0f);  // +0xD0: the clock +0xD4 only the no-extrusion path reads
+    // +0xD0: the clock +0xD4 only the no-extrusion path reads
+    set4(u.fades, 1.0f / g.nearFade, 0.0f, g.animSpeed, 0.0f);
     // 0x4FBAF5: the extrusion mode (+0x88) -> USE_EXTRUSION_BIT0/1 and f4_ExtCoefOp
     set4(u.extCoefOp, 1.0f, 1.0f, 0.0f, 0.0f);  // +0x120
     u32 bits = 1;

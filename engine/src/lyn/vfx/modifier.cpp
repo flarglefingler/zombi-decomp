@@ -75,7 +75,8 @@ void Modifier::prepare() {
     if (!data) return;
     boxed_ = true;
     volume_ = boxVolume(data->box);  // 0x538730, then 0x538C70's vt+4 (0xB6FCC0)
-    if (system_) system_->volume = volume_;  // the item's volume object, which its sort and cull read, and its mesh items'
+    // the item's volume object, which its sort and cull read, and its mesh items'
+    if (system_) system_->volume = volume_;
     o->zd_ModifierVolumeChanged(*this);
 }
 

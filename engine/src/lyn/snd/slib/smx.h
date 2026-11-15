@@ -92,7 +92,8 @@ struct SceneMix {
     // The exe gives the object no name; zd_ParamVolume is ours.
     struct zd_ParamVolume {
         bool present = false;
-        u32 mode = 2;      // +0x00 beyond the curve's x range: 0 wraps, 1 holds the end, 3 moves to `target`, else clamps
+        // +0x00 beyond the curve's x range: 0 wraps, 1 holds the end, 3 moves to `target`, else clamps
+        u32 mode = 2;
         u32 mute = 0;      // +0x04 not 0: the curve is followed but the volume is not changed
         u32 source = 1;    // +0x08 0 time, 1..16 instance parameter, 0x11..0x30 global parameter
         f32 smooth = 1;    // +0x0C how far the smoothed x moves toward the source each update
