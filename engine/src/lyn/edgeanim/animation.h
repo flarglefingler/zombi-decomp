@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "gear/types.h"
-#include "edge/skeleton.h"
+#include "edgeanim/skeleton.h"
 
 // An Edge animation ('EA05', the blob a track list carries; docs/formats/animation.md 1.5 and
 // 2.1): constant channels, and frame sets of key-reduced samples at 30 Hz interpolated linearly
@@ -26,7 +26,7 @@ public:
     // pointer at +0x2C is a run-time field, 0 in the files): `MC1_FGH_W01_STD_Select_In` and
     // `MC1_FGH_W02_STD_Select_In`, the first-person take-in animations, have them. The job copies
     // them raw into the leaf's pose (0xC34750), per joint of the skeleton; the blend (0xC35410) and
-    // the joint matrices (0xC2E3A0) go by them (edge/blend.h).
+    // the joint matrices (0xC2E3A0) go by them (edgeanim/blend.h).
     bool hasJointWeights() const { return weightsSize_ != 0; }
     std::span<const u8> jointWeights() const { return {blob_.data() + weightsAt_, weightsSize_}; }
 

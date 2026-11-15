@@ -11,7 +11,7 @@
 #include "big/archive.h"
 #include "gear/log.h"
 #include "ai/class_registrator.h"
-#include "anim/track_list.h"
+#include "edgeanim/track_list.h"
 #include "bink/stream.h"
 #include "boot_environment/boot_sequence.h"
 #include "eve/event_modifier.h"

@@ -69,10 +69,10 @@ add_library(zd_engine STATIC
   src/lyn/ai/interface_registry.cpp
   src/lyn/ai/library.cpp
   src/lyn/ai/universe.cpp
-  src/lyn/anim/track_list.cpp
-  src/lyn/edge/skeleton.cpp
-  src/lyn/edge/animation.cpp
-  src/lyn/edge/blend.cpp
+  src/lyn/edgeanim/track_list.cpp
+  src/lyn/edgeanim/skeleton.cpp
+  src/lyn/edgeanim/animation.cpp
+  src/lyn/edgeanim/blend.cpp
   src/lyn/act/action.cpp
   src/lyn/act/kit.cpp
   src/lyn/act/tree/node.cpp
@@ -518,7 +518,7 @@ set_source_files_properties(src/lyn/mth/trmatrix.cpp src/lyn/mth/wml.cpp src/lyn
                             src/lyn/dyn/dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # So do the animation job (Edge's SSE code), the action tree's timing and the skeleton's matrices
 # (docs/formats/animation.md).
-set_source_files_properties(src/lyn/edge/animation.cpp src/lyn/edge/blend.cpp src/lyn/act/tree/node_action.cpp src/lyn/act/tree/node_item.cpp
+set_source_files_properties(src/lyn/edgeanim/animation.cpp src/lyn/edgeanim/blend.cpp src/lyn/act/tree/node_action.cpp src/lyn/act/tree/node_item.cpp
                             src/lyn/act/tree/node_anim.cpp src/lyn/act/tree/node_mix.cpp src/lyn/act/tree/node_blend.cpp src/lyn/act/tree/node.cpp
                             src/lyn/act/tree/tree.cpp src/lyn/act/modifier.cpp src/lyn/act/cur_signals.cpp src/lyn/act/magic_box.cpp src/lyn/ani/modifier.cpp src/lyn/mth/matrix.cpp
                             src/lyn/mth/matrix_interp.cpp src/lyn/mth/vec_angle.cpp src/lyn/skl/modifier.cpp

@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "gear/math.h"
-#include "edge/skeleton.h"
+#include "edgeanim/skeleton.h"
 #include "res/resource.h"
 
 // Skeletons (.skn, tag SKN_, version 21, loader 0x635D20): the bones of a skinned character, as

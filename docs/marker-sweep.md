@@ -487,7 +487,7 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 | `gamecode/rabbids/player/playable_actor/playable_actor.cpp:50` | the move CalibrationCurve (FUN_100E3290) isn't implemented | B: OT-0238 (all 0); the rest of the pad look is A-23 |
 | `lyn/pilot/edge_link_builder.cpp:264, pathfinder_corners.cpp:203` | segment navlink edge mode 1/2, hinge frame 0x41B160 isn't transcribed | B: OT-0474, OT-0576 (0x401EE0 sets mode 0) |
 | `lyn/act/tree/node_mix.cpp:23, tree.cpp:35` | ACT mix mode by the lead 0x77F600 / node types layer, speed mix aren't implemented | B: OT-0579, OT-0581 (0 nodes of those types in 1,695 .act) |
-| `lyn/edge/blend.cpp:21, animation.cpp:34` | edgeAnim: a path isn't implemented / bit-packed channels throw | B: OT-0580 (census: 0) |
+| `lyn/edgeanim/blend.cpp:21, animation.cpp:34` | edgeAnim: a path isn't implemented / bit-packed channels throw | B: OT-0580 (census: 0) |
 | `lyn/snd/snl/modifier.cpp:139` | music: transition mode stop %u isn't mirrored: changed at once | B: OT-0565, OT-0567, OT-0587, OT-0591 (none of 42 transitions) |
 | `lyn/dyn/dyn.cpp:46, 673, 816` | DYN flag 2, box/ellipsoid shapes, off-axis contact turn aren't implemented | B: OT-0051, OT-0052, OT-0471, OT-0477, OT-0478 (11 .dyn files, all sphere) |
 | `lyn/k3d/light_modifier.cpp:19` | light modifier parameter isn't implemented | B: OT-0502 (no shipped user) |

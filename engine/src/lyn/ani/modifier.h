@@ -3,7 +3,7 @@
 #include <array>
 #include <memory>
 
-#include "anim/track_list.h"
+#include "edgeanim/track_list.h"
 #include "big/archive.h"
 #include "obj/modifier.h"
 

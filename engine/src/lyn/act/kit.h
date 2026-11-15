@@ -5,7 +5,7 @@
 #include <unordered_map>
 
 #include "act/action.h"
-#include "anim/track_list.h"
+#include "edgeanim/track_list.h"
 #include "big/archive.h"
 
 // An action kit (.ack, tag ACK, version 5; loader 0x806BA0; docs/formats/animation.md 1.2): the

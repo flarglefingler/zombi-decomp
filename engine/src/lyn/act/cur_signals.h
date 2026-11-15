@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include "anim/signal.h"
+#include "edgeanim/signal.h"
 #include "gear/types.h"
 
 // The signals an action kit component's anims crossed (the component's +0x10A4, a hash of list

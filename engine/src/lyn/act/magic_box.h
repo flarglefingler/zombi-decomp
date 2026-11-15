@@ -1,8 +1,8 @@
 #pragma once
 
 #include "gear/math.h"
-#include "edge/animation.h"
-#include "edge/skeleton.h"
+#include "edgeanim/animation.h"
+#include "edgeanim/skeleton.h"
 
 // The magic box (root motion; docs/formats/animation.md 3.7): the skeleton's joint 0, MagicBox,
 // sampled alone from an anim's Edge animation. Every node keeps the magic box's move of its last

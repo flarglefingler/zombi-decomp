@@ -1,11 +1,11 @@
-#include "edge/blend.h"
+#include "edgeanim/blend.h"
 
 #include <algorithm>
 #include <bit>
 #include <cmath>
 
 #include "gear/log.h"
-#include "edge/quaternion.h"
+#include "edgeanim/quaternion.h"
 
 namespace edge {
 

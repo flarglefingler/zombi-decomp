@@ -6,9 +6,9 @@
 #include <vector>
 
 #include "act/magic_box.h"
-#include "anim/track_list.h"
+#include "edgeanim/track_list.h"
 #include "gear/log.h"
-#include "edge/blend.h"
+#include "edgeanim/blend.h"
 #include "eve/event_modifier.h"
 #include "mth/matrix.h"
 #include "mth/quaternion.h"

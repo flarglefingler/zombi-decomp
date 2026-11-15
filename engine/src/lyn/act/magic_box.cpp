@@ -1,6 +1,6 @@
 #include "act/magic_box.h"
 
-#include "edge/quaternion.h"
+#include "edgeanim/quaternion.h"
 #include "mth/matrix.h"
 
 namespace act {

@@ -1,4 +1,4 @@
-#include "edge/skeleton.h"
+#include "edgeanim/skeleton.h"
 
 #include "gear/bytes.h"
 #include "gear/log.h"

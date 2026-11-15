@@ -474,7 +474,7 @@ The system grouping (physics, graphics...) moves to `docs/architecture.md`. Incl
 |---|---|---|
 | `core/` | `gear/` | Gear is LyN's real base library |
 | `engine/<system>/<module>/` | `lyn/<module>/` | flatten; the system lists go to `architecture.md` |
-| `lyn/anim` + `edge` | `lyn/edgeanim/` | `.trl` track lists: `AnimationTrackList` |
+| the `anim` and `edge` modules (done in wave 1) | `lyn/edgeanim/` | `.trl` track lists: `AnimationTrackList` |
 | `gamecode/rabbids/` | `rabbids/` | |
 | `gamecode/reflx/` | `rabbids/reflx/` | gamecode-side reflection reader |
 | `rabbids/tools.cpp`, `abi/tools.h` | `host/inspect/`, `abi/inspect/` | section 6 |

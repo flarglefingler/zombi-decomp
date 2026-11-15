@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "gear/types.h"
-#include "edge/quaternion.h"
+#include "edgeanim/quaternion.h"
 
 // The Edge skeleton ('ES03', the PC copy kept in the .skn, skn+0x74; docs/formats/animation.md
 // 1.6): the joints the animation job poses, their bind pose and their name hashes. The joint

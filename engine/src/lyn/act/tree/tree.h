@@ -6,7 +6,7 @@
 
 #include "act/action.h"
 #include "act/tree/node.h"
-#include "edge/blend.h"
+#include "edgeanim/blend.h"
 
 // An action tree (ACT_Tree, constructor 0x6E6E80; docs/formats/animation.md 3): the nodes an
 // action kit component plays (the component's own at +0xFF0, and one inside each item node),

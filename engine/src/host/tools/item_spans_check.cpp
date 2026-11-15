@@ -6,7 +6,7 @@
 #include <memory>
 
 #include "act/action.h"
-#include "anim/track_list.h"
+#include "edgeanim/track_list.h"
 #include "res/resource.h"
 
 namespace tools {

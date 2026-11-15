@@ -5,8 +5,8 @@
 #include <vector>
 
 #include "gear/types.h"
-#include "edge/animation.h"
-#include "edge/skeleton.h"
+#include "edgeanim/animation.h"
+#include "edgeanim/skeleton.h"
 
 // The animation job (docs/formats/animation.md 2.2 and 2.3): a blend tree, given as the lists of
 // branches and leaves an ACT tree generates, turned into a command list (0xC34F70 -> 0xC34E40),

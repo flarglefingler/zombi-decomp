@@ -4,7 +4,7 @@
 #include <utility>
 #include <vector>
 
-#include "anim/track_list.h"
+#include "edgeanim/track_list.h"
 #include "res/resource.h"
 
 // An action (.act, tag ACT, version 60; loader 0x807260, ACT_tt_Action; docs/formats/animation.md

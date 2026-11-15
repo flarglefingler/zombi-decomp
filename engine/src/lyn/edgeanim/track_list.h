@@ -2,13 +2,13 @@
 
 #include <vector>
 
-#include "anim/signal.h"
-#include "edge/animation.h"
+#include "edgeanim/signal.h"
+#include "edgeanim/animation.h"
 #include "res/resource.h"
 
 // A track list (.trl, tag TRL_, version 34; loader 0x837100; docs/formats/animation.md 1.4): an
 // animation as the ACT plays it, the Edge animation it carries (kept 16-aligned at trl+0x14) with
-// its signal lists (trl+0x1C, anim/signal.h).
+// its signal lists (trl+0x1C, edgeanim/signal.h).
 namespace anim {
 
 class TrackList {

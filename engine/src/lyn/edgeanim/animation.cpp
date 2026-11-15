@@ -1,10 +1,10 @@
-#include "edge/animation.h"
+#include "edgeanim/animation.h"
 
 #include <cmath>
 
 #include "gear/bytes.h"
 #include "gear/log.h"
-#include "edge/quaternion.h"
+#include "edgeanim/quaternion.h"
 
 namespace edge {
 

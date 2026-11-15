@@ -6,8 +6,8 @@
 #include <cstdio>
 #include <vector>
 
-#include "anim/track_list.h"
-#include "edge/blend.h"
+#include "edgeanim/track_list.h"
+#include "edgeanim/blend.h"
 #include "res/resource.h"
 #include "skl/skeleton.h"
 
