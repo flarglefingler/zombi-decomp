@@ -27,7 +27,7 @@ Approved already: PascalCase types, camelCase functions and variables, descripti
 | D1 | The `zd_` prefix: CLAUDE.md says borrowed or invented names get `zd_`. The user wants it gone. | Remove it from identifiers (1,083 names, 15,601 uses) and shaders (2 entry points). Track provenance in a committed names register (`docs/names.csv`: our name, original name, source, evidence) and in the header comment of each class (section 4.9). Keep `zd_` only in build target and tool names (`zd_dump`, `zd_sound`: they are command names the docs, `regress.sh` and the check scripts call; rename them in a later, separate step if wanted). Change the CLAUDE.md and conventions.md rule in the wave that removes the prefix. | It overturns a hard rule in CLAUDE.md. The prefix's job (telling an invented name from an original one) does not go away, it moves to the register. 28 of the 236 `zd_` types and 111 of the 648 `zd_` functions have a bare-name twin (`zd_Update` and `update`): those need a scope-aware rename and a few judgement calls, nothing else. | APPROVED 2026-11-14 |
 | D2 | Data members. | `m_Name` (the DLL's exact spelling) for a member that mirrors a reflected game field; `name_` (trailing underscore, as now) for runtime state we recovered; plain `name` for fields of plain structs. The two markers tell the reader which state the game defines. | Today the game's field names live only in comments (2,950 comments cite an `m_` name; the members are `reload`, `ellipseList_`...). Adopting `m_` for reflected fields is what the user suggested and what makes Ghidra, the data docs and the code line up. It adds underscores to names (`m_speedRatio_Reload`): that is the game's spelling, so it is an exception to "no long snake_case". | APPROVED 2026-11-14 |
 | D3 | File and folder names. | Files named after the class they hold, PascalCase, with the topic after it for split files (`HumanPuppetFPS.cpp`); the topic files of a split class go in a class folder named after it (`HumanPuppetFPS/Crouch.cpp`), where LyN itself would write `Module_subject.cpp`. Folders: LyN module tags and the game's family names stay lowercase (`k3d`, `gpe`, `drc`), class folders take the class name (`PlayableActor/`). | `foo_bar.cpp` is 72% of file names today and the user dislikes it. Case-only renames are a trap on macOS and Windows (case-insensitive file systems): the plan never renames `mth` to `MTH`; a class folder is always a new name. | APPROVED 2026-11-14 |
-| D4 | The top-level names. | `engine/` becomes `lyn/` (the engine's real name; the exe's source paths read `g:\zombiu\proj\lyn\...`), `core/` becomes `gear/` (Gear is LyN's base library in the same paths: `extern\gear\inc\gear\core`, `memory`, `string`, `math`, `logging`), `gamecode/rabbids` becomes `rabbids/`, `abi/` and `host/` stay. The system folders inside `engine/` (`physics`, `graphics`...) are our grouping, not LyN's: flatten to one folder per LyN module (about 40) and put the grouping in `docs/architecture.md`. | LyN's own tree is flat per module (JD4's 1,790 source file names are `K3D_*`, `SLib_*`, `ACT_*`...). It overturns the conventions.md text that groups modules by system. Ask before the biggest move wave. | APPROVED 2026-11-14 |
+| D4 | The top-level names. | `engine/` becomes `lyn/` (the engine's real name; the exe's source paths read `g:\zombiu\proj\lyn\...`), `core/` becomes `gear/` (Gear is LyN's base library in the same paths: `extern\gear\inc\gear\core`, `memory`, `string`, `math`, `logging`), `rabbids` becomes `rabbids/`, `abi/` and `host/` stay. The system folders inside `engine/` (`physics`, `graphics`...) are our grouping, not LyN's: flatten to one folder per LyN module (about 40) and put the grouping in `docs/architecture.md`. | LyN's own tree is flat per module (JD4's 1,790 source file names are `K3D_*`, `SLib_*`, `ACT_*`...). It overturns the conventions.md text that groups modules by system. Ask before the biggest move wave. | APPROVED 2026-11-14 |
 | D5 | Constants and enumerators. | Constants `kName` (1,163 already do), enumerators of an `enum class` PascalCase (`State::Loading`), unscoped enumerators `kName`. Today enumerators are 51% `kName` and 46% PascalCase. | Pure taste, but it must be one rule. | APPROVED 2026-11-14 |
 | D6 | Names that are the game's own but not in our style (`AI_Spawner_Template`, `CAM_PlayableActorCamera`, `Weapon_Entity`, 52 such types). | Keep the game's exact spelling for a class the DLL registers; it is the key to the data, Ghidra and the docs. A rename map row says `source=dll-string` so nobody "fixes" it. | It is a deliberate exception to the PascalCase rule. | APPROVED 2026-11-14 |
 | D7 | Formatting tool. | Install clang-format (`brew install clang-format`; this machine has none: Apple's toolchain ships clang, clangd and libclang but not clang-format, clang-rename or clang-tidy). Needed only for the final formatting pass; the facelift does not depend on it. | A download. | approved in principle 2026-11-14; the install needs the user's separate yes |
@@ -44,7 +44,7 @@ All numbers are for `engine/src` at commit `cb744c66` (2026-11-14): 1,935 files 
 | `abi/` | 25 | 3,430 | 56 | 360 | 7 | table |
 | `core/` | 16 | 909 | 43 | 130 | 7 | 52 |
 | `engine/` (the exe) | 908 | 103,443 | 64 | 250 | 243 | 680 `Activation::run` |
-| `gamecode/` (the DLL) | 827 | 121,310 | 89 | 327 | 161 | 603 `zd_ProfileRecordsRegister` (a data table) |
+| `gamecode` (the DLL) | 827 | 121,310 | 89 | 327 | 161 | 603 `zd_ProfileRecordsRegister` (a data table) |
 | `host/` | 159 | 38,430 | 92 | 633 | 52 | 3,772 `headlessMain` |
 | total | 1,935 | 267,522 | 75 | 303 | 470 (24%) | |
 
@@ -146,8 +146,8 @@ So the code is far less snake_case than the brief feared: identifiers are camelC
 ### 1.7 Duplication and dead code
 
 - Near-duplicate code (8 consecutive normalised lines occurring more than once): 7.7% of code lines (15,756). Mostly legitimate (parallel registrations, the `abi/` table, mirrored DLL functions); the clusters worth a look are `save/records_*.cpp` (34 + 27 + 26 repeated windows between the three files: the record registration), `drc/game_manual/*` against `drc/notebook/*` (24 + 16 + 12: the two GamePad apps are the same pages with different data), `mot/collision/collide_triangle_hull.cpp` against `polytope_contacts.cpp` (14), `gpe/crouch_area.h` against `slide_area.h` (11), `gpe/minimap/minimap_area_text.cpp` against `minimap_danger.cpp` (12).
-- Functions with no mention anywhere else (so no caller): 241 in `engine/` (4,754 lines), 240 in `gamecode/` (1,459 lines), 2 in `core/`, 135 in `host/` (by name; a virtual override or a table entry can be a false positive, so every one needs a look before it is deleted). The biggest: `readInsert` (`lyn/snd/slib/set.cpp:11`, 156 lines), `wrapLine` (`lyn/fire/text_lines.cpp:81`, 124), `findLineCapsule` (`lyn/mth/wml.cpp:39`, 100).
-- Production functions that only the tools mention: 175 in `engine/`, 76 in `gamecode/`, 5 in `core/` (see section 6).
+- Functions with no mention anywhere else (so no caller): 241 in `engine/` (4,754 lines), 240 in `gamecode` (1,459 lines), 2 in `core/`, 135 in `host/` (by name; a virtual override or a table entry can be a false positive, so every one needs a look before it is deleted). The biggest: `readInsert` (`lyn/snd/slib/set.cpp:11`, 156 lines), `wrapLine` (`lyn/fire/text_lines.cpp:81`, 124), `findLineCapsule` (`lyn/mth/wml.cpp:39`, 100).
+- Production functions that only the tools mention: 175 in `engine/`, 76 in `gamecode`, 5 in `core/` (see section 6).
 - Every `.cpp` is named in a CMake file (0 orphans): CMake lists all 1,103 sources by hand, so every move or rename edits `engine/CMakeLists.txt` (1,299 lines).
 
 ### 1.8 Language habits
@@ -169,8 +169,8 @@ So the code is far less snake_case than the brief feared: identifiers are camelC
 
 ### 1.9 Tool entanglement (section 6 has the discussion)
 
-- 58 distinct `ZD_*` environment variables are read by `core/`, `engine/` and `gamecode/` code (core 19, engine 27 in 26 files, gamecode 13 in 14 files); `host/` reads 108. Total: 163 distinct names.
-- `abi/tools.h` (1,014 lines, 42 types) and `gamecode/rabbids/tools.cpp` (1,451 lines, 67 game-class includes) exist for the tools; `host/tools/` is 87 files and 20,431 lines (9% of the size of engine + gamecode + abi + core).
+- 58 distinct `ZD_*` environment variables are read by `core/`, `engine/` and `gamecode` code (core 19, engine 27 in 26 files, gamecode 13 in 14 files); `host/` reads 108. Total: 163 distinct names.
+- `abi/tools.h` (1,014 lines, 42 types) and `rabbids/tools.cpp` (1,451 lines, 67 game-class includes) exist for the tools; `host/tools/` is 87 files and 20,431 lines (9% of the size of engine + gamecode + abi + core).
 - 345 comment mentions of tools, tests, dumps, probes, census or command-line options inside production files (abi 62, engine 167, gamecode 116); 33 diagnostic-named functions with 134 uses in production code (`debugTraces` 22, `zd_DebugSerialGet` 18, `zd_LootTrace` 11, `zd_TestSurvivalSet`, `zd_TestChickenSet`, `zd_TestSequenceDone`...).
 - `tools/*.py`: 226 scripts; 132 run the app, 102 of those parse its output with regular expressions, 122 name doc paths, 4 name source paths. The app's printed lines are an interface.
 
@@ -183,7 +183,7 @@ Ranked by how much they cost a reader who has to understand the code, with the e
 35% of identifier uses are 1 to 3 characters. In a function the reader meets `a`, `b`, `c`, `p`, `m` and has to track them. Examples:
 
 ```cpp
-// engine/src/gamecode/rabbids/player/human_puppet_fps_crouch.cpp:28-44 (a 40-line function, 7 locals named a, b, c, p, cc ...)
+// engine/src/rabbids/player/human_puppet_fps_crouch.cpp:28-44 (a 40-line function, 7 locals named a, b, c, p, cc ...)
 bool HumanPuppetFPS::headroomBlocked() {
     // 0x10077E10: from 0.4 m (the head sphere's radius + 0.05) over the feet to the head sphere's
     ...
@@ -200,7 +200,7 @@ bool HumanPuppetFPS::headroomBlocked() {
 `c` is the sweep's start height, `a` and `b` its two ends, `1e-07f` is the zero-length test: all findable in the comment above, none in the code.
 
 ```cpp
-// gamecode/rabbids/gpe/interactive_objects_manager.cpp:96-107
+// rabbids/gpe/interactive_objects_manager.cpp:96-107
 void InteractiveObjectsManager::update(f32) {
     if (templates_.empty()) return;
     playerCount_ = 0;
@@ -218,7 +218,7 @@ The census (`tools/cleanup_symbol_census.py`) lists 360 function names and 49 me
 
 ### P2. Folders mix concepts, and the structure is ours, not the game's
 
-`gamecode/rabbids/puppet/` holds `Puppet` and `HumanPuppet` (6 files for the first), but also `Steering` (863 lines, a movement controller), `SoftCol` (the characters' push-apart zone) and `GenericActionMap` (the actions' lookup table); `bunny/` has 60 files: `BunnyActor` (19 files), `BunnyController` (7), `BunnyPuppet` (8), `BaseEnemy_Puppet`, `CompassRose`, `ObstacleAvoidance`, `AI_Spawner_Template`, `ZombiTunning`, `HitActionMap` and `horde/`. The actors' base (`Actor`, `ActorDetector`, 9 files) sits in `entity/`. Section 5.3 has the worked reorganisation. The same pattern: `drc/` has 35 files at its root next to 10 class folders; `gpe/` 55 files at its root; `managers/` 69; `behaviours/bunny` 48.
+`rabbids/puppet/` holds `Puppet` and `HumanPuppet` (6 files for the first), but also `Steering` (863 lines, a movement controller), `SoftCol` (the characters' push-apart zone) and `GenericActionMap` (the actions' lookup table); `bunny/` has 60 files: `BunnyActor` (19 files), `BunnyController` (7), `BunnyPuppet` (8), `BaseEnemy_Puppet`, `CompassRose`, `ObstacleAvoidance`, `AI_Spawner_Template`, `ZombiTunning`, `HitActionMap` and `horde/`. The actors' base (`Actor`, `ActorDetector`, 9 files) sits in `entity/`. Section 5.3 has the worked reorganisation. The same pattern: `drc/` has 35 files at its root next to 10 class folders; `gpe/` 55 files at its root; `managers/` 69; `behaviours/bunny` 48.
 
 At the top, `engine/src/engine/<system>/<module>` is our grouping; LyN's is flat by module. And `engine/` is not called LyN.
 
@@ -227,7 +227,7 @@ At the top, `engine/src/engine/<system>/<module>` is our grouping; LyN's is flat
 `behaviours/`: 143 files, median 44 lines, 62 under 40; every behaviour is a header and a `.cpp`, and the `.cpp` is often a stub:
 
 ```cpp
-// gamecode/rabbids/behaviours/bunny/behaviour_wait_upright.cpp (24 lines in total)
+// rabbids/behaviours/bunny/behaviour_wait_upright.cpp (24 lines in total)
 void zd_BehaviourWaitUpright::enter(bool resumed) {
     // 0x10263520: the enemy puppet (vt+0xA4); the idle's generic (0x10000) becomes 0, then ...
     auto* body = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet());
@@ -259,7 +259,7 @@ Also the opposite: 14 headers over 500 lines (`playable_actor.h` 1,051, `player_
 ```
 
 - Magic hex with no name (9,268 of them): `(actions_.customFlags() & 0x40u) == 0 && actions_.action() != kGrabCrouchEscape` (`human_puppet_fps_crouch.cpp:23`: what is custom flag `0x40`?), `generic_ == 0x10000`, `interactive template state == 1`, `0x1779` named only because someone did it. The game's flag names exist in reflection and docs for many of these.
-- Registration written as code, 603 lines of `{"type", reflx::hashName("type"), 0x00200405, 0x00000000, 0}` (`gamecode/rabbids/save/records_profile.cpp:6-20`): a table that should be data (a `constexpr` array of descriptors with named flag bits).
+- Registration written as code, 603 lines of `{"type", reflx::hashName("type"), 0x00200405, 0x00000000, 0}` (`rabbids/save/records_profile.cpp:6-20`): a table that should be data (a `constexpr` array of descriptors with named flag bits).
 - Offsets, vtable slots and addresses as the only explanation: `vt+0xA4`, `+0x283 = +0x284 = 0`. Correct and necessary, but a reader needs the word next to it (`ragdollFlagsSet(false, false)` does carry one; many others do not).
 - No explanation of intent: 22% of functions uncommented and 445 files with no header comment.
 
@@ -270,7 +270,7 @@ Also the opposite: 14 headers over 500 lines (`playable_actor.h` 1,051, `player_
 ### P6. Tools woven into the game (section 6)
 
 ```cpp
-// gamecode/rabbids/drc/app_aim_scanner.cpp:315 and managers/interest_manager.cpp:116
+// rabbids/drc/app_aim_scanner.cpp:315 and managers/interest_manager.cpp:116
 const char* pcCorpses = std::getenv("ZD_PC_SCANNER_CORPSES");
 ...
 static const bool trace = std::getenv("ZD_INTEREST_TRACE") != nullptr;  // tools: each stimulus added
@@ -433,7 +433,7 @@ This is what the code is brought to, by the waves; nothing in it is new relative
 | N7 macros | UPPER_SNAKE; there are 4 and none are added |
 | N8 globals | `g_` plus the camelCase of what it is, the module not doubled (`g_engineInterface`, `g_firInterface`) |
 | N9 files and folders (D3) | a file is named after the class it holds, PascalCase (`HumanPuppetFPS.cpp`), a split class's topic files in a PascalCase class folder (`HumanPuppetFPS/Crouch.cpp`); LyN module tags and the game's family names are lowercase folders (`k3d`, `gpe`, `drc`); no case-only renames (the file systems are case-insensitive), a class folder is always a new name; the lowercase one-word file is allowed with a warning (a module's `natives`) |
-| N10 top level (D4) | `engine/` becomes `lyn/`, `core/` becomes `gear/`, `gamecode/rabbids` becomes `rabbids/`, `gamecode/reflx` becomes `rabbids/reflx/`, `abi/` and `host/` stay; the system folders inside `engine/` are flattened to one folder per LyN module and the grouping moves to `docs/architecture.md` |
+| N10 top level (D4) | `engine/` becomes `lyn/`, `core/` becomes `gear/`, `rabbids` becomes `rabbids/`, `rabbids/reflx` becomes `rabbids/reflx/`, `abi/` and `host/` stay; the system folders inside `engine/` are flattened to one folder per LyN module and the grouping moves to `docs/architecture.md` |
 | N11 provenance (D1) | no `zd_` prefix on identifiers or shader entry points; build targets and tool names (`zd_dump`, `zd_sound`) keep it until a separate, later step; provenance is `docs/names.csv` (`source`: `dll-string`, `exe-string`, `reflx-field`, `abi-map`, `data-name`, `lyn-jd4`, `lyn-wiiu`, `docs`, `invented`) plus the "Original:" line of the class header comment (4.4) |
 | N12 frozen | the `ZD_*` environment variable names, the launch options, `tools/regress.sh` case names and baselines, the printed lines the check scripts match (`output-contract.md`), the AI table's names and indices, `data/*.csv`, addresses and `[V]`/`[I]` markers in comments |
 | N13 formatting (D7) | clang-format with a committed `.clang-format`, run once as the last pass; approved in principle, not installed: the install is a download that needs the user's separate yes |
@@ -460,7 +460,7 @@ engine/src/
     big/ res/ txt/ reflx/ savegame/      data
     io/ lyn/ mth/ crt/ time/ ...         base
     bink/                                video
-  rabbids/          the game (was gamecode/rabbids; the DLL's namespace)
+  rabbids/          the game (was rabbids; the DLL's namespace)
     reflx/          the gamecode's reflection reader
     ...             section 5.3
   host/             platform, Metal, the app, tools (stays)
@@ -475,8 +475,8 @@ The system grouping (physics, graphics...) moves to `docs/architecture.md`. Incl
 | `core/` | `gear/` | Gear is LyN's real base library |
 | `engine/<system>/<module>/` | `lyn/<module>/` | flatten; the system lists go to `architecture.md` |
 | the `anim` and `edge` modules (done in wave 1) | `lyn/edgeanim/` | `.trl` track lists: `AnimationTrackList` |
-| `gamecode/rabbids/` | `rabbids/` | |
-| `gamecode/reflx/` | `rabbids/reflx/` | gamecode-side reflection reader |
+| `rabbids/` | `rabbids/` | |
+| `rabbids/reflx/` | `rabbids/reflx/` | gamecode-side reflection reader |
 | `rabbids/tools.cpp`, `abi/tools.h` | `host/inspect/`, `abi/inspect/` | section 6 |
 | `engine/shaders/zd/` | `engine/shaders/port/` | the shaders with no `.fx` counterpart; the original layout stays |
 | `rabbids/behaviours/` | `rabbids/behaviours/` split by family (6.3) | |
@@ -487,7 +487,7 @@ The system grouping (physics, graphics...) moves to `docs/architecture.md`. Incl
 
 ### 5.3 Worked example: `puppet/`, `bunny/` and `entity/`
 
-Today (`gamecode/rabbids/`): `puppet/` (16 files: `Puppet` and 6 topic files, `HumanPuppet`, `Steering`, `SoftCol`, `GenericActionMap`), `bunny/` (60 files, mixed), `entity/` (15 files: `Entity`, `Actor` in 7, `ActorDetector` in 3, `EntityCommand`).
+Today (`rabbids/`): `puppet/` (16 files: `Puppet` and 6 topic files, `HumanPuppet`, `Steering`, `SoftCol`, `GenericActionMap`), `bunny/` (60 files, mixed), `entity/` (15 files: `Entity`, `Actor` in 7, `ActorDetector` in 3, `EntityCommand`).
 
 Proposed (class folders; each class's header and its topic files together):
 
@@ -600,7 +600,7 @@ One CSV, `docs/names.csv` (committed, it is also the names register):
 | the regress suite | `tools/regress.sh` complete (renders and texts) identical, never `--update`; run once per wave at `-j 2`, plus the part a wave touches after each batch inside the wave | every wave |
 | doc paths | a link checker over the docs for repo paths and `file.cpp` names (3,169 citations in 60 files today), run in the same commit as a move; fix by the map | waves 1 to 7 |
 | environment and case names | a script diffs the sorted set of `ZD_*` names and `regress.sh` case names against the baseline; both must be unchanged | every wave |
-| build | zero new warnings; the engine and the dylib link; `tools/regress.sh` boundary check passes (it reads `engine/src/gamecode`: its paths are updated in the wave that moves them) | every wave |
+| build | zero new warnings; the engine and the dylib link; `tools/regress.sh` boundary check passes (it reads `engine/src/rabbids`: its paths are updated in the wave that moves them) | every wave |
 | generated header | `tools/abi_table.py` run; `abi/ai_function_table.h` byte-identical or changed only as the rename map says | waves 1, 2 |
 
 ### 7.4 What was prototyped (committed under `tools/`)
@@ -618,7 +618,7 @@ Rules: waves run one after another with one writer at a time (a rename touches e
 | wave | work | sessions | verification | risk |
 |---|---|---|---|---|
 | 0 | tooling: the clangd applier, the object fingerprint, the doc link checker, the output-format list, the names register seed; baseline snapshots (regress baselines are never rewritten; comment snapshot; census; both measure scripts); one end-to-end rename of a leaf symbol | 2 | the tools reproduce an identity run (rename a symbol, then back; everything compares equal) | tools disagree with the build; keep them read-only until proven |
-| 1 | mechanical moves: `core/` to `gear/`, `engine/` to `lyn/` flat, `gamecode/rabbids` to `rabbids/`, `tools.cpp`/`abi/tools.h` untouched; CMake lists and include roots regenerated; `regress.sh`'s boundary patterns, `abi_table.py`'s output path and the 7 other `engine/src` mentions in `tools/` (5 files) updated; the docs' paths fixed from the move map | 2 | `git diff -M` pure renames; object fingerprint identical; regress identical; link check clean | biggest blast radius: do it in 4 or 5 commits by top folder, never a mixed commit; macOS is case-insensitive: no case-only renames |
+| 1 | mechanical moves: `core/` to `gear/`, `engine/` to `lyn/` flat, `rabbids` to `rabbids/`, `tools.cpp`/`abi/tools.h` untouched; CMake lists and include roots regenerated; `regress.sh`'s boundary patterns, `abi_table.py`'s output path and the 7 other `engine/src` mentions in `tools/` (5 files) updated; the docs' paths fixed from the move map | 2 | `git diff -M` pure renames; object fingerprint identical; regress identical; link check clean | biggest blast radius: do it in 4 or 5 commits by top folder, never a mixed commit; macOS is case-insensitive: no case-only renames |
 | 2 | names of types, functions, members, constants, enumerators, namespaces, globals: engine and abi first (1,100 `zd_` there), then gamecode; `zd_` removed; register filled | 4 | census diff equals the map; object fingerprint identical (function names masked); regress identical | `zd_Update` against `update` style collisions; ABI renamed on both sides in one commit; generated header |
 | 3 | tool separation (section 6): switch layer, trace layer, inspectors, fixtures | 3 | regress texts byte-identical (the printed lines are the contract); every `tools/check_*.py` still passes; the `ZD_*` list unchanged | every class with a getter is touched; do the gamecode folder by folder |
 | 4 | the gamecode, folder by folder (below): local names, magic numbers, comments, merges and splits, file and folder names per D3, the class folders | 18 to 22 | each folder: build clean, regress texts for gameplay folders and renders for visual ones, comment check, spot-check list | the largest wave; behaviour must not change, merges can change inlining (regress is the check); every folder commit is reviewable alone |

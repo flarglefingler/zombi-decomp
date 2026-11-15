@@ -50,14 +50,14 @@ done
 OUT=out/regress/$MODE
 mkdir -p $OUT
 
-# The engine / gamecode boundary (docs/conventions.md, 2): the gamecode and its reflection reader
-# (every file under src/gamecode, its folders included) include only abi/, gear/, reflx/ and
+# The engine / gamecode boundary (docs/conventions.md, 2): the gamecode (every file under src/rabbids,
+# its reflection reader src/rabbids/reflx and its folders included) includes only abi/, gear/ and
 # rabbids/ (and system headers), the ABI only abi/ and gear/.
 INCLUDE='^[[:space:]]*#[[:space:]]*include[[:space:]]*"'
-BAD=$(grep -HnE $INCLUDE engine/src/gamecode/**/*(.) | grep -vE '#[[:space:]]*include[[:space:]]*"(abi|gear|reflx|rabbids)/[^".]+\.h"')
+BAD=$(grep -HnE $INCLUDE engine/src/rabbids/**/*(.) | grep -vE '#[[:space:]]*include[[:space:]]*"(abi|gear|rabbids)/[^".]+\.h"')
 BAD+=$(grep -HnE $INCLUDE engine/src/abi/**/*(.) | grep -vE '#[[:space:]]*include[[:space:]]*"(abi|gear)/[^".]+\.h"')
 if [[ -n $BAD ]]; then
-  echo "FAIL  the gamecode reaches past src/abi, src/gear, src/gamecode/reflx, src/gamecode/rabbids:"
+  echo "FAIL  the gamecode reaches past src/abi, src/gear, src/rabbids:"
   echo $BAD
   exit 1
 fi

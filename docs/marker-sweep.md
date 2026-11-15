@@ -43,14 +43,14 @@ Next five if the ten move: OT-0178 (global parameter 0 fade in the ID-5 sound zo
 
 | Lane | Area | Items | Files | Conflicts |
 |---|---|---|---|---|
-| L1 | gamecode flow | OT-1207 (and OT-1209, OT-1210 afterwards) | gamecode/rabbids/flow or gpe (a new file), library.cpp registration; lyn/act only for OT-1209 | disjoint from every other lane |
-| L2 | post chain | OT-0147, OT-0151, OT-0150, OT-0101 | host/render/metal effects.mm, view_settings.mm, post shaders; gamecode/rabbids/vfx/sfx_manager for OT-0101 | shares view_settings.mm with L7: run L2 before L7 or give both to one agent |
+| L1 | gamecode flow | OT-1207 (and OT-1209, OT-1210 afterwards) | rabbids/flow or gpe (a new file), library.cpp registration; lyn/act only for OT-1209 | disjoint from every other lane |
+| L2 | post chain | OT-0147, OT-0151, OT-0150, OT-0101 | host/render/metal effects.mm, view_settings.mm, post shaders; rabbids/vfx/sfx_manager for OT-0101 | shares view_settings.mm with L7: run L2 before L7 or give both to one agent |
 | L3 | lighting shaders | OT-0132 (done 2026-11-14), OT-0131 (done 2026-11-14) | host/render/metal basic.metal, SfxMat.metal, GPUSprite.metal, lightmap code, smog.h; lyn/k3d light parser | shares renderer_impl.h with L2 and L7: small header edits, merge main often |
 | L4 | materials | OT-0144 (done 2026-11-13) | lyn/k3d/material.cpp, host/render/metal/resources.mm | disjoint from L2/L3 apart from resources.mm comments |
 | L5 | world volumes | OT-0010, OT-0066, OT-0073, OT-0081 (+ A-03 chain only if time) | lyn/wor, lyn/vfx/modifier, k3d/object_volume.h, k3d/scene.cpp | disjoint from L4 (material.cpp) if the scene's hidden-instance code is left to this lane |
 | L6 | physics queries | OT-0047, OT-0050 | lyn/mot/collision/overlap_tests.cpp, mot/queries, physics/motion/extraction.cpp, physics/capsule_cast.cpp | disjoint from everything above; full physics regress (--texts and `zd_physics`) |
 | L7 | render parameters | OT-0097, OT-0098, OT-0099, OT-0152 | lyn/k3d/render_params_manager, lyn/rdp, view_settings.mm | after L2 (view_settings.mm) |
-| L8 | zombies | OT-0325, OT-0350 | gamecode/rabbids/bunny | disjoint from every other lane; `--texts` regress. **Done 2026-11-13** |
+| L8 | zombies | OT-0325, OT-0350 | rabbids/bunny | disjoint from every other lane; `--texts` regress. **Done 2026-11-13** |
 
 Lanes L1, L4, L5, L6 and L8 touch disjoint files and can start the same day. L2, L3 and L7 all end in `host/render/metal` and share `renderer_impl.h` or `view_settings.mm`: start L2 and L3 together (small header edits, merge `main` often) and L7 after L2. The full-suite rounds (A-01, A-02's OT-0028, A-05) move baselines: never in parallel with another lane that is merging; do them one at a time at a quiet point. Nothing in L1 to L8 needs a retail answer first, except OT-0137 (A-16), which waits for C-07.
 
@@ -90,12 +90,12 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 | A-20 | EVE: class-13 optional binding records, type-21/22 trigger stock, the one-cue track, the running-sound branch | 5 | 4/1/0 | lyn/eve |
 | A-21 | Host side: loader tables, manager reset order, boot quad, console cheats (removed), kit worlds | 5 | 3/1/1 | host/tools |
 | A-22 | FIRe: ActionScript semantics, timelines, text, gradients, natives without exe code | 12 | 7/4/1 | lyn/fire |
-| A-23 | Player, pad and camera: look assist, run roll, input order, outfit swap, cinematic cameras | 7 | 1/5/1 | gamecode/rabbids/player |
-| A-24 | BunnyActor's remaining branches: pushed list, special timers, damage-type lists (the 167 unnamed field offsets) | 2 | 0/2/0 | gamecode/rabbids/bunny |
-| A-25 | Zombie details: sound transitions, former survivor's HUD tag, grab counter input, voice-kit rank | 5 | 5/0/0 | gamecode/rabbids/bunny |
-| A-26 | Weapons, puppets and projectiles: viewport masks, machine build call site, weapon puppet step, crosshair stick, projectile sound kits, crosshair for a hostile target | 6 | 6/0/0 | gamecode/rabbids/weapons |
-| A-27 | Zombie timing gate, water-ray order and the virucide extraction approach | 3 | 3/0/0 | gamecode/rabbids/entity |
-| A-28 | Flow and lifecycle items found by round 5: Section_LD, the hanged ragdoll's double 0x3D, the C4 ghost's leak | 3 | 2/1/0 | gamecode/rabbids/flow or gpe |
+| A-23 | Player, pad and camera: look assist, run roll, input order, outfit swap, cinematic cameras | 7 | 1/5/1 | rabbids/player |
+| A-24 | BunnyActor's remaining branches: pushed list, special timers, damage-type lists (the 167 unnamed field offsets) | 2 | 0/2/0 | rabbids/bunny |
+| A-25 | Zombie details: sound transitions, former survivor's HUD tag, grab counter input, voice-kit rank | 5 | 5/0/0 | rabbids/bunny |
+| A-26 | Weapons, puppets and projectiles: viewport masks, machine build call site, weapon puppet step, crosshair stick, projectile sound kits, crosshair for a hostile target | 6 | 6/0/0 | rabbids/weapons |
+| A-27 | Zombie timing gate, water-ray order and the virucide extraction approach | 3 | 3/0/0 | rabbids/entity |
+| A-28 | Flow and lifecycle items found by round 5: Section_LD, the hanged ragdoll's double 0x3D, the C4 ghost's leak | 3 | 2/1/0 | rabbids/flow or gpe |
 
 #### A-01. MOTION broadphase k-d tree, the proxies' serial order and the DYN's sweep-and-prune pairs
 
@@ -152,9 +152,9 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-08. Reflection on the engine side and the .rflxi / .reflx loaders
 
 - **Rows:** OT-0003, OT-0068, OT-0213, OT-0214 (S 2, M 1, L 1)
-- **Where:** engine/ai/reflx (new home) + gamecode/reflx
+- **Where:** engine/ai/reflx (new home) + rabbids/reflx
 - **Visible or audible?** structural; OT-0213/0214 settle what a .reflx lacking a field or carrying an unregistered hash does (111 such hashes in PC_Actor.reflx).
-- **Start from:** `ClassRegistrator` and the apply of .reflx over .rflxi move from gamecode/reflx into the engine, keeping the key lookups as the gamecode's interface; AI re-init 0x7032B0 (applies the .reflx again: 0x704790, 0x7043D0); the RFXI loader is not traced.
+- **Start from:** `ClassRegistrator` and the apply of .reflx over .rflxi move from rabbids/reflx into the engine, keeping the key lookups as the gamecode's interface; AI re-init 0x7032B0 (applies the .reflx again: 0x704790, 0x7043D0); the RFXI loader is not traced.
 
 #### A-09. Render collection, update-list and light-pick order
 
@@ -194,14 +194,14 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-14. Post-process chain: scanner mask objects, remanence, vignette blend, the SFX manager's fades
 
 - **Rows:** OT-0147, OT-0150, OT-0151, OT-0101, OT-0148 (S 3, M 2, L 0)
-- **Where:** host/render/metal (effects.mm, view_settings.mm), lyn/k3d, gamecode/rabbids/vfx (sfx_manager), drc/macro_map
+- **Where:** host/render/metal (effects.mm, view_settings.mm), lyn/k3d, rabbids/vfx (sfx_manager), drc/macro_map
 - **Visible or audible?** visible: PostProcessMask objects (K3D_material_PostProcessMask, 68 materials: the scanner-highlighted pickups) are not drawn into the mask texture, so the colour remap, box blur and fullscreen colour cover the whole screen (known-bugs #6); remanence (2 .rdp: Eye and _kit_PC_character_Blood) and a vignette blend between two textures (66 settings have vignette textures) are absent.
 - **Start from:** OT-0147: mask texture 0x4B8950 / 0x4B9120 (bug 0x4B9604); OT-0151: post slot 6, mask bit 6, group 0x1000, fields +0x190 / +0x194 / +0x1A0, half-size accumulation buffer; OT-0150: `ENABLE_VIGNETTING_BLEND`, old texture +0x2D0, factor +0x2D4, group blend 0x6A94F0; OT-0101: `Exec_FadeToBlack/White` 0x1028DBC0 / 0x1028DBF0 (1 s) and the GamePad map's fades 0x10216770 are not registered.
 
 #### A-15. Materials and material animation: undecoded layer classes, instance updates, hidden instances
 
 - **Rows:** OT-0080, OT-0086, OT-0087, OT-0088, OT-0092, OT-0093, OT-0096, OT-0121, OT-0122, OT-0135, OT-0136, OT-0144, OT-0168 (S 7, M 5, L 1)
-- **Where:** lyn/k3d (material.cpp, material_anim/, scene), host/render/metal (resources.mm, visual_items.mm), gamecode/rabbids/vfx
+- **Where:** lyn/k3d (material.cpp, material_anim/, scene), host/render/metal (resources.mm, visual_items.mm), rabbids/vfx
 - **Visible or audible?** OT-0144 (closed 2026-11-13) was visible in two places only: the Front Swamp and Thames shelters' lamp (its LDRBloom base layer was a white stand-in, its BasicRabbids layer hidden) and the Safe House manhole plate's glow; the other 89 materials draw as before; OT-0093 draws level visuals with a material animation as run-time items; OT-0087 only SplashRabbids' and the Projector's layer parameters are mirrored.
 - **Start from:** material anim instance update 0x529FF0 -> 0x52A470; UV mappers 0x4ECB50 / 0x4EC900 (SplashRabbids), 0x4FF5E0 / 0x4FFA20 (BasicRabbids); SfxMat skinned tech_ZOnly (spot shadow of splash layers, 0x499AA0); 0x63DAC0 (skinned binding hand-over, OT-0122); OT-0121 `SFX_MaterialSetup` 0x1011ECE0 is mirrored but no shipped run applies it (reachability to confirm, may move to B).
 
@@ -222,7 +222,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-18. Sound: obstruction path timing, the zones' global fade, the interrupted-voice gate, the multi-player flattening, stop timing
 
 - **Rows:** OT-0182, OT-0178, OT-0180, OT-0198, OT-0223, OT-0224 (S 5, M 1, L 0)
-- **Where:** lyn/snd/slib (propagation.cpp, system.cpp, smp.cpp), gamecode/rabbids/sound
+- **Where:** lyn/snd/slib (propagation.cpp, system.cpp, smp.cpp), rabbids/sound
 - **Visible or audible?** audible and subtle. OT-0178 is the largest: `SoundManager::update` (0x102A51A0) does not fade global parameter 0 (+0x254) by whether the listeners are inside ID-5 sound zones (count the shipped zones before sizing it); OT-0223/0224 move a stop or a missing child by one update.
 - **Start from:** OT-0182: the two path requests 0x5CF760 read on the next update unless pending (status 2); OT-0180: the gate 0x5C2940; OT-0198: the instance loop flag +0xC; OT-0223: children created at 0x5DAED0 -> 0x5DB5A0; OT-0224: request 0x5D5560(2) and the stop 0x5D5500 (re-baseline the sound goldens in one commit). Sound-audit rows SA-010, SA-014, SA-027 relate (no shipped data reaches SA-014 and SA-027 per the audit).
 
@@ -243,7 +243,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-21. Host side: loader tables, manager reset order, boot quad, console cheats (removed), kit worlds
 
 - **Rows:** OT-0170, OT-0190, OT-0191, OT-0192, OT-0207 (S 3, M 1, L 1)
-- **Where:** host/tools (player_session, player_session_level), host/devconsole (removed 2026-11-14), gamecode/rabbids/tools.cpp, boot_sequence
+- **Where:** host/tools (player_session, player_session_level), host/devconsole (removed 2026-11-14), rabbids/tools.cpp, boot_sequence
 - **Visible or audible?** none in play (tools and load ordering); OT-0207 is the console's `god` / `notarget`: `god` is the DLL's m_CheatMode_God (Universe +0x106B, 0x101242B0), `notarget` has no DLL counterpart.
 - **Start from:** 0x610FD0 / 0x601880 / 0x102E0D30 (manager reset and camera unregistration at the commit); 0x480D90 / 0x48DB00 (the launch screen quad; 0x48E770 already traced for STR); the kit worlds' remaining objects (OT-0170: the jingle's sequencer `SND_Seq_ActivateUpgradeWeapon` was not seen to evaluate its tests headless).
 
@@ -259,14 +259,14 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 - **Status (2026-11-14):** OT-0274 closed (the third-person puppet is made by `SetupPuppets` when a view wants it; T100 retired) and the pad look's leftovers done (serializer masks, the snap vector and view projections checked under Unicorn, `aim_snap`): [open-traces/a-player-ui.md](open-traces/a-player-ui.md), Round 7. OT-0261, OT-0309, OT-0237, OT-0254, OT-0290 and OT-0304 are as before.
 
 - **Rows:** OT-0261, OT-0309, OT-0237, OT-0254, OT-0274, OT-0290, OT-0304 (S 1, M 5, L 1)
-- **Where:** gamecode/rabbids/player (playable_actor_explore.cpp, human_puppet_fps_arms.cpp, player_manager*), gamecode/rabbids/camera
+- **Where:** rabbids/player (playable_actor_explore.cpp, human_puppet_fps_arms.cpp, player_manager*), rabbids/camera
 - **Visible or audible?** OT-0261 / OT-0309 is the pad's look: `lookInput` is a different (blend-rate) model from 0x100EFA70 (springs, ramp timers, 90-degree timers, aim assist via the aiming-help manager 0x102B4280 and `rabbids::AimingHelper` 0x102B2050 on the zombie bodies, and the keyboard's strafe tracking); the PC options page has a `noAimingAssist` switch (+0x10D3), so the retail PC game has an assist. Visible on a gamepad. About 900 decompiled lines; the calibration-curve half is B (all 0).
 - **Start from:** 0x100EFA70 as a whole, with the offsets and data in firearms.md 7.4; OT-0237: the run roll sets Spine2 through SKL_OwnerRotationSet 0x10078E90 and reads CamProp1 after it; OT-0254: outfit by the save's shape 0x1026D7E0 / 0x1026E7C0 / 0x1027B0D0, rain channels; OT-0274: tried and reverted (the survivor third-person puppet's creation order and its generator draws 0x102BD180); OT-0290: one-frame input order (a full-suite round); OT-0304: the four cinematic-camera callers besides the two mirrored setters (0x102E07D0 / 0x102E0890).
 
 #### A-24. BunnyActor's remaining branches: pushed list, special timers, damage-type lists (the 167 unnamed field offsets)
 
 - **Rows:** OT-0325, OT-0350 (S 0, M 2, L 0)
-- **Where:** gamecode/rabbids/bunny
+- **Where:** rabbids/bunny
 - **Visible or audible?** possible gameplay difference in zombies' reaction timers and damage handling; unknown until the diff is done.
 - **Start from:** a displacement scan of 0x10093000-0x100AF000 lists 167 field offsets in +0x360..+0xF40 that no actor source names (writers: 0x100933C0, 0x10093820, 0x10093C00, 0x100994A0, 0x1009B940, 0x1009A930; readers: 0x1009FDF0, 0x10097A20, 0x1009EA40, 0x1009EC70, 0x100A0B90, 0x100AEF50). The work is the function-by-function diff of those readers against BunnyActor.
 - **Done 2026-11-13 (lane L8)** [V]: [gameplay/zombie_actor_fields.md](gameplay/zombie_actor_fields.md) accounts for every offset of `0x468..0xEF8` (the 167 were mostly other classes' offsets, the behaviour table's rows, the embedded callbacks' members and the second words of 8-byte fields; the six listed readers are: `0x1009FDF0` the attack base's default hit, of behaviour `0x1F`, which nothing makes; `0x10097A20` the player's jammer-flicker curve test inside the actor's vt+`0x50` tail, already mirrored; `0x1009EA40`, `0x1009EC70` and `0x100AEF50` the `BunnyActorShield` class's update and attack, of which the data has no object; `0x100A0B90` the chase's update, already mirrored). Mirrored: the reset's every clear, `m_ScriptPhases` from the data (the infected former survivor keeps it), the take's hanged-body generics and `m_Offset`, the start's loot modifier, and vt+`0xBC`'s deactivation (a dead zombie is destroyed when its object stops applying; `zombie_type_stuck` and `horde_m03` change). Left: the unreachable paths, each with its proof. Follow-up 2026-11-13: the former survivor's name tag (A-25's OT-0351 / OT-0354) is mirrored (the HUD's tag list and events, the actor's positioning and removal; no shipped HUD movie has a listener or the clip, so nothing is drawn: zombie_actor_fields.md 6.7), `+0x18`'s gate is proved null (6.8; OT-0668), the sector activity behind the two output changes is verified (6.9), and `--loot-callbacks`, `--gamertag` and `--object-activity` with `check_zombie_actor_fields.py` / `check_infected_survivor.py` check the rest. Check: `tools/check_zombie_actor_fields.py`.
@@ -274,21 +274,21 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-25. Zombie details: sound transitions, former survivor's HUD tag, grab counter input, voice-kit rank
 
 - **Rows:** OT-0326, OT-0351, OT-0354, OT-0352, OT-0353 (S 5, M 0, L 0)
-- **Where:** gamecode/rabbids/bunny, behaviours/bunny
+- **Where:** rabbids/bunny, behaviours/bunny
 - **Visible or audible?** small (the gamertag tag of a former survivor, +0xE7A, 0x10094640 tail, FIRe event gamerTagAdderEvent: **done 2026-11-13**, invisible in the shipped data): the voice-kit component rank used by each zombie sound item, the parameter-10 sound transitions and m_Type / bZombie reads (0x10085A50).
 - **Start from:** OT-0351 / OT-0354 are one item (the same row twice); OT-0352: +0x2D1C..+0x2D24 are written only by 0x101989F0 (a smoothed high-pass of io::Interface vt+0x7C when a pad is attached) and read by 0x100A20A0, 0x100D2D..; OT-0353: every call in the gamecode passes rank 0, the exe's callers are the Entity wrappers 0x1025C000 / 0x1025C020 / 0x1025C040 (vtable slots).
 
 #### A-26. Weapons, puppets and projectiles: viewport masks, machine build call site, weapon puppet step, crosshair stick, projectile sound kits, crosshair for a hostile target
 
 - **Rows:** OT-0327, OT-0329, OT-0330, OT-0332, OT-0335, OT-0356 (S 6, M 0, L 0)
-- **Where:** gamecode/rabbids/weapons, puppet, projectiles
+- **Where:** rabbids/weapons, puppet, projectiles
 - **Visible or audible?** order or presentation only; OT-0356 (the crosshair frames for a hostile target, weapon vt+0x140 -> 0x10052C60, the HUD crosshair's vt+0x1C call) is the one that could be seen.
 - **Start from:** weapon vt+0xA0 (masks), vt+0xC machine build 0x100514A0, puppet movement step 0x102751C0 (vt+0x70, 0x10274320, vt+0x74), crosshair stick vs the input map device (+0x6C vt+0x18), projectile vt+0x64 / 0x74 / 0x84 and the machine's vt+0x54.
 
 #### A-27. Zombie timing gate, water-ray order and the virucide extraction approach
 
 - **Rows:** OT-0340, OT-0341, OT-0342 (S 3, M 0, L 0)
-- **Where:** gamecode/rabbids/entity, bunny, behaviours/player (behaviour_interaction.cpp)
+- **Where:** rabbids/entity, bunny, behaviours/player (behaviour_interaction.cpp)
 - **Visible or audible?** OT-0340 moves only the tools' pre-session window (the main session decides; needs re-stored zombie baselines); OT-0341 decides a footstep-signal / water-ray order; OT-0342: the extraction's direct teleport does not use the host's shared reach sweeps (see C-02 for the retail check).
 - **Start from:** game flow flags_ bit 0 set / bit 4 clear (0x10288E70); Callback_AfterPhysics_Update 0x10085A20 -> 0x100867A0 -> 0x102754D0 against AfterPhysics_CB; behaviour 0x56: 0x100F7460 / 0x100FE650 / 0x100F94D0 (the walk-in of 0x101049C0 is done since OT-0402).
 
@@ -297,7 +297,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 - **Rows:** OT-1207, OT-1209, OT-1210 (S 2, M 1, L 0)
 - **Status (2026-11-14):** OT-1207's leftovers done: what applies the 14 sections that wait is traced ([gameplay/flow/scripts.md](gameplay/flow/scripts.md), Section_LD) and `Test_Section_LD_PathChosen` is registered; `section_ld` lets the scripts apply the Circus's, the Nurse's and the Speciaux section.
 - **Status (2026-11-13):** OT-1207 done (`Section_LD` registered and mirrored, `rabbids/gpe/section_ld/`, `section_ld`) and OT-1209 closed as faithful (the exe's own signal arithmetic, known-bugs 250, T336 retired): [open-traces/a-flow-gpe.md](open-traces/a-flow-gpe.md), Round 6. OT-1210 is open.
-- **Where:** gamecode/rabbids/flow or gpe (new `Section_LD` class), gamecode/rabbids/puppet + lyn/act, wor + gpe/c4_wall
+- **Where:** rabbids/flow or gpe (new `Section_LD` class), rabbids/puppet + lyn/act, wor + gpe/c4_wall
 - **Visible or audible?** OT-1207 is the biggest gameplay piece: `rabbids::Section_LD` (hash 0xC363BD6E, size 0x150) is unregistered but its start is not inert, 62 objects in 193 level states (the Revisit worlds: MBrkLnCh_Revisit_DAYNIGHT_LD 12, MBrkLnRF_Revisit_DAY_LD 11, MThaToBe_Revisit_DAYNIGHT_LD 10, MBrkLnSM_Revisit 7, Front_Revisit_LD 6, MBukPaPa_Revisit_DAYNIGHT_LD 4, BrkLnGS_A_Revisit_NIGHT_LD 3, BrkLnNur_Revisit_LD 2; and the story worlds MBrkLnRF_M08_RavensFlat_LD 3, MBrkLnCh_M13_SaveTheGirl_LD 2, MThaTo_M10_CallForEvac_LD 2); OT-1209 changes nothing visible (the mode set is the same); OT-1210 leaks one object (4 KB heap, 0.14 to 0.38 MiB GPU) per load of the Supermarket.
 - **Start from:** OT-1207: registration 0x10247710, vtable 0x10344618, start 0x10247250 -> 0x10246DE0 (picks one path: Choice 1 `MTH_IntRandSeed` among the paths whose id list holds the AI director's dataset id, Choice 3 `Path_Forced_Id`), 0x10246F10 (apply or unapply its objects, run trigger lists 0x102FE8D0, draw random objects with the gamecode's 17-bit generator), update 0x10247260. OT-1209: `ZOMBI --headless --ragdoll-slots --every 1` on the supermarket (`tools/check_hanged_scare.py`), `NodeAnim::signalsCross` 0x776E50, `startDirect` 0x10253F60 / 0x10263860. OT-1210: C4_Wall::stateApply 0x10183C90, destructor 0x10183B60; `perf_bench --scene load_loop`.
 
@@ -307,23 +307,23 @@ Found by reading every code comment and `LOG_WARN` that says not mirrored, not t
 
 | Ref | Where | Missing piece | Size, area, effect |
 |---|---|---|---|
-| N-A-01 | actor_damage.cpp:37, actor.h:288 | slib::ai vt+0x140 with the puppet's object after Callback_Paf (Actor vt+0xB8 0x102553C0 -> 0x100106E0; vt+0xBC 0x10255420) is not mirrored | S; gamecode/rabbids/entity; possibly audible (the sound environment's emitter registration) |
-| N-A-02 | actor_damage.cpp:159, actor.h:270 | the Actor update's effects' timers (0x10255AC0) are not mirrored | S; gamecode/rabbids/entity |
-| N-A-03 | bunny_actor.cpp:282, bunny_actor.h:421 | the puppet's CharacterVFX at a zombie's death (0x10266250) and a screamer's aura and burst let go (0x10269D90, 0x10269D20), the hanged one's rope (0x10098600) are not mirrored | S; gamecode/rabbids/bunny, vfx; visible if the effects are authored |
-| N-A-04 | drc_manager.h:231 | the macro map's 0x102ACCF0 is not mirrored (macro_map.md names it) | S; gamecode/rabbids/managers, drc |
+| N-A-01 | actor_damage.cpp:37, actor.h:288 | slib::ai vt+0x140 with the puppet's object after Callback_Paf (Actor vt+0xB8 0x102553C0 -> 0x100106E0; vt+0xBC 0x10255420) is not mirrored | S; rabbids/entity; possibly audible (the sound environment's emitter registration) |
+| N-A-02 | actor_damage.cpp:159, actor.h:270 | the Actor update's effects' timers (0x10255AC0) are not mirrored | S; rabbids/entity |
+| N-A-03 | bunny_actor.cpp:282, bunny_actor.h:421 | the puppet's CharacterVFX at a zombie's death (0x10266250) and a screamer's aura and burst let go (0x10269D90, 0x10269D20), the hanged one's rope (0x10098600) are not mirrored | S; rabbids/bunny, vfx; visible if the effects are authored |
+| N-A-04 | drc_manager.h:231 | the macro map's 0x102ACCF0 is not mirrored (macro_map.md names it) | S; rabbids/managers, drc |
 | N-A-05 | bunny_controller.cpp:65 | the transitions' actions of the four other grab states besides the grab-bite (0x100B0510) and their behaviours are not mirrored | S; census of which grab states the data reaches first |
-| N-A-06 | behaviour_after_raise.cpp:38 | StartDirect of 0x32 (the aim) from 0x100EB600 after a raise is not mirrored | S; gamecode/rabbids/behaviours/player; visible if a weapon raise ends in the aim |
-| N-A-07 | weapon_entity.h:362, :373 | the weapon puppet's water test (0x10273F90 into +0x6A8), the upgrades' visuals, the game flow's sequence and the holster state's exit (0x10053D30) are not mirrored | S to M; gamecode/rabbids/weapons |
-| N-A-08 | projectile_ray.cpp:34 | an SFX_ParticuleAutoDestroy trail (0x1011FDF0) class is not mirrored | S; gamecode/rabbids/projectiles, vfx; trail visible if a projectile uses it |
+| N-A-06 | behaviour_after_raise.cpp:38 | StartDirect of 0x32 (the aim) from 0x100EB600 after a raise is not mirrored | S; rabbids/behaviours/player; visible if a weapon raise ends in the aim |
+| N-A-07 | weapon_entity.h:362, :373 | the weapon puppet's water test (0x10273F90 into +0x6A8), the upgrades' visuals, the game flow's sequence and the holster state's exit (0x10053D30) are not mirrored | S to M; rabbids/weapons |
+| N-A-08 | projectile_ray.cpp:34 | an SFX_ParticuleAutoDestroy trail (0x1011FDF0) class is not mirrored | S; rabbids/projectiles, vfx; trail visible if a projectile uses it |
 | N-A-09 | puppet.h:507, projectile_sent_from_hand.cpp:41, playable_actor.h:98, :138 | the writer of Puppet +0x1F0 (0x10272BF0), the thrown projectile's destructor 0x10049880, the rest of PlayableActor's init after 0x100E00A0 and the writer of +0xCDC (0x100E2810) are untraced | S each; gamecode |
-| N-A-10 | steering.h:54, :86 | the speed variations' re-rolls (0x102824B0) drive nothing here (only the table cursor moves) and climbing's GoTo (0x10281FF0) is not mirrored | S to M; gamecode/rabbids/puppet; zombie climbing and speed variation |
-| N-A-11 | human_puppet_fps.cpp:237 | OBJ_ZoomSet(object, +0x3C) before the sight steering (0x1007AEC0) is not mirrored | S; gamecode/rabbids/player |
+| N-A-10 | steering.h:54, :86 | the speed variations' re-rolls (0x102824B0) drive nothing here (only the table cursor moves) and climbing's GoTo (0x10281FF0) is not mirrored | S to M; rabbids/puppet; zombie climbing and speed variation |
+| N-A-11 | human_puppet_fps.cpp:237 | OBJ_ZoomSet(object, +0x3C) before the sight steering (0x1007AEC0) is not mirrored | S; rabbids/player |
 | N-A-12 | game_object.cpp:231, objects.cpp:1235, game_object.h:165 | a hierarchy child's kept local position (+0xC, 0x62F7F0 / 0x62F540) and what flag 0x300 does in the exe are untraced | S; lyn/obj |
 | N-A-13 | node_action.h:46 | the action number that follows a tree variable (+0xB0, 0x77BD30) is not mirrored (nothing the engine runs sets it) | S, probably B after a data check; lyn/act |
 | N-A-14 | slib/play_modes.cpp:463, snl/link.cpp:60 | a stop that lets the queued files play out (mode flag 0x100, no shipped chain has it) and the registry's insert 0xB7E6E0 are untraced | S; mostly B (no shipped chain) |
 | N-A-15 | ray_capsule.cpp, ray_sphere.cpp, ray_box.cpp, ray_hull.cpp, sweep_shapes.h:10, sweep_convex.h:13, query_filter.h:38, contact_query.cpp:26 | the library queries' flag 0x2 (hits from inside, the exit and the reverse cast 0x8C3250 / 0x8C3BF0) and the tree's segment test are not transcribed; OT-0050 is the one consumer named | M; lyn/mot/queries; part of A-02 |
 | N-A-16 | T333 (3), T327 (1), T334 (3) | the object pass's sector gate on the scene's sound fields and zones (all fields applied at load and left running), EventTransport's tracks whose bound object did not resolve (0x770770, 0x6FFBF0) and the instance events of a probe's death (0x5E69D0) are not mirrored | S each; lyn/snd, lyn/eve; audible only in rare cases |
-| N-A-17 | known-bugs.md #102 | what the HUD movie does with `DisplayLogLootEvent("2")` (the loot log never sends it) is untraced | S; gamecode/rabbids/hud + FIRe script |
+| N-A-17 | known-bugs.md #102 | what the HUD movie does with `DisplayLogLootEvent("2")` (the loot log never sends it) is untraced | S; rabbids/hud + FIRe script |
 | N-A-18 | lyn/skl/skeleton.cpp:48, tools/zombi/skeleton.py:123 | `.skn` morph targets (b_HasMorph, 0x636950) are not read and the file throws: no census over all shipped .skn exists (the player's skeleton has none) | S: census first; 0 means B |
 | N-A-19 | T324 (1), T331 (3) | the Doppler (0x5F44E0) and cone (0x5F5AD0) inserts run for positioned instances only (the exe reads the instance position whatever it is), and SND_Play's other flags (a loop, the instance kept after its end) are not mirrored: the game's calls pass only the two that matter [I] | S each; lyn/snd/slib; audible only if a shipped call or set reaches them (count first) |
 
@@ -481,10 +481,10 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 
 | Site | The warning | Bucket and rows |
 |---|---|---|
-| `gamecode/rabbids/bunny/bunny_controller_states.cpp:290` | zombie: a scripted phase's punch (0x4000008) isn't mirrored | B: OT-0654, OT-0661 (no phase in the data waits 0x4000008) |
-| `gamecode/rabbids/bunny/bunny_controller_states.cpp:1071` | zombie: brain state 0x%X isn't mirrored (0x16 and 0x17, the wolf trap's states) | B: OT-0686, OT-0685 (no AI_WolfTrap instance in the data; eat-the-dead is cut content) |
-| `gamecode/rabbids/puppet/steering.cpp:93` | STEERING_SPEED_MAX_RUN_CURVE isn't implemented | B: OT-0355 (0 in every puppet) |
-| `gamecode/rabbids/player/playable_actor/playable_actor.cpp:50` | the move CalibrationCurve (FUN_100E3290) isn't implemented | B: OT-0238 (all 0); the rest of the pad look is A-23 |
+| `rabbids/bunny/bunny_controller_states.cpp:290` | zombie: a scripted phase's punch (0x4000008) isn't mirrored | B: OT-0654, OT-0661 (no phase in the data waits 0x4000008) |
+| `rabbids/bunny/bunny_controller_states.cpp:1071` | zombie: brain state 0x%X isn't mirrored (0x16 and 0x17, the wolf trap's states) | B: OT-0686, OT-0685 (no AI_WolfTrap instance in the data; eat-the-dead is cut content) |
+| `rabbids/puppet/steering.cpp:93` | STEERING_SPEED_MAX_RUN_CURVE isn't implemented | B: OT-0355 (0 in every puppet) |
+| `rabbids/player/playable_actor/playable_actor.cpp:50` | the move CalibrationCurve (FUN_100E3290) isn't implemented | B: OT-0238 (all 0); the rest of the pad look is A-23 |
 | `lyn/pilot/edge_link_builder.cpp:264, pathfinder_corners.cpp:203` | segment navlink edge mode 1/2, hinge frame 0x41B160 isn't transcribed | B: OT-0474, OT-0576 (0x401EE0 sets mode 0) |
 | `lyn/act/tree/node_mix.cpp:23, tree.cpp:35` | ACT mix mode by the lead 0x77F600 / node types layer, speed mix aren't implemented | B: OT-0579, OT-0581 (0 nodes of those types in 1,695 .act) |
 | `lyn/edgeanim/blend.cpp:21, animation.cpp:34` | edgeAnim: a path isn't implemented / bit-packed channels throw | B: OT-0580 (census: 0) |
@@ -545,14 +545,14 @@ The 207 rows of [open-traces/c.md](open-traces/c.md), with the three already ret
 - [ ] **Rows:** OT-0832, OT-0835, OT-0836, OT-0851, OT-0857, OT-0885, OT-1201, OT-0297, OT-0849, OT-0847, OT-0837, OT-0307, OT-0862
 - **Do:** With the bat or nothing in hand hold the left mouse for a second, then tap it in front of a zombie (the shove). Hold the right mouse (aim) and add Left Shift, then release it. Look through the sniper scope with the pad and note the rotation per frame at zoom 2 and 4. Check the field of view at a known display setting, vault landing at the Safe House sofa, mouse sensitivity, camera shake on explosions in first person, the camera height during the backpack kneel, the torch's shadow of a raised weapon and the scripted torch modes. Walk up to the virucide extraction (behaviour 0x56) and watch the approach.
 - **Look for:** when the shove starts (the trigger's short press, one frame late); whether the aim survives running; first-person height during the kneel; pad rotation per frame; whether FIRe player 5 draws anything; whether the weapon casts into the torch's beam.
-- **Outcome:** Same: delete the rows. Different: OT-0297 / OT-1201 become A rows in gamecode/rabbids/player; the sniper and kneel notes feed A-19 (OT-0205) and A-23 (OT-0261 / OT-0309); the extraction approach feeds A-27 (OT-0342).
+- **Outcome:** Same: delete the rows. Different: OT-0297 / OT-1201 become A rows in rabbids/player; the sniper and kneel notes feed A-19 (OT-0205) and A-23 (OT-0261 / OT-0309); the extraction approach feeds A-27 (OT-0342).
 
 #### C-03. Safe House subway zombies (M01; 20 min)
 
 - [ ] **Rows:** OT-0872, OT-0873, OT-0874, OT-0875, OT-0876, OT-0879, OT-0880, OT-0882, OT-0404, OT-0898, OT-0936, OT-0745, OT-0863
 - **Do:** Let a subway roamer see you, then walk (not run) round a pillar and into the south corridor; run past a zombie's back at 6 to 8 m, then walk past; lead one to the vent north of the hall (crawl), shoot a shin off; let two reach you together; walk past a zombie chasing across its path; die in the subway and watch the idle zombie; look at a zombie through the blinking InfoPanel; climb a ladder with a zombie behind you and note where you leave the ladder; at the M16 escape note where the scripted horde appears.
 - **Look for:** the zombie keeps coming about 1 s, walks to where you were, stands 5 to 10 s, wanders within 2 m (4 m smell radius); running turns it at 8 m, walking does not; the vent crawl takes about 10 s; one attacker at a time; head turn ahead of the body up to about 70 degrees; the dead player's zombie waits at the zone's object in an AI_NoRespawn zone; sight line through the panel; only evolved or super zombies climbing a ladder, and only upward.
-- **Outcome:** Same: delete the zombies.md 5.x retail lines and rows. Different: A rows in gamecode/rabbids/bunny (A-24 is where an unexplained timer would show up) and OT-0404 / OT-0936 decide whether a spawner or a never-run sequence is missing.
+- **Outcome:** Same: delete the zombies.md 5.x retail lines and rows. Different: A rows in rabbids/bunny (A-24 is where an unexplained timer would show up) and OT-0404 / OT-0936 decide whether a spawner or a never-run sequence is missing.
 
 #### C-04. Bodies, ragdolls and thrown things (Safe House and any level; 20 min)
 
@@ -714,10 +714,10 @@ Rows only partly stale (keep the rest as A): OT-0164 (its 'sorts each mesh parti
 |---|---|---|---|
 | OT-0952 | `engine/src/lyn/vfx/par.h:49-50` | `globalColor` / `globalSize` still say `(use not traced)`; they are used (particles.cpp:124-125, :198, :912-915, modifier.cpp:107) | **fixed 2026-11-14**: `par.h` says what the fields do (the draw, 0x492859; the quad generators' scale, 0x4E6D60) |
 | OT-1014 | `engine/src/lyn/skl/modifier.cpp:277-278, modifier.h:82, :90` | '+0x65 ... [I] read by the job, not mirrored': `Modifier::prepare()` reads it (0x637560) | **fixed 2026-11-14**: the three comments say `prepare()` reads +0x65 |
-| OT-1057 | `engine/src/gamecode/rabbids/bunny/bunny_actor.cpp:149-150` | 'only the tuning's armoured zombie sets them, 0x100994A0, [I] not mirrored': `armouredTake` sets them (bunny_actor_specials.cpp:68-70) | **fixed 2026-11-13 (L8)**: the comment is the reset's full list now |
-| OT-1058 | `engine/src/gamecode/rabbids/bunny/bunny_actor.h:22-23, bunny_actor.cpp:250-251` | 'Its loot and serum callbacks and the auto-injector aren't mirrored' and 'the loot's callback ... isn't mirrored': mirrored (bunny_actor_loot.cpp, bunny_actor_virucide.cpp, serum_->beforeDestroy at bunny_actor.cpp:172) | **fixed 2026-11-13 (L8)**: `bunny_actor.h` and `bunny_actor.cpp` say what is mirrored |
+| OT-1057 | `engine/src/rabbids/bunny/bunny_actor.cpp:149-150` | 'only the tuning's armoured zombie sets them, 0x100994A0, [I] not mirrored': `armouredTake` sets them (bunny_actor_specials.cpp:68-70) | **fixed 2026-11-13 (L8)**: the comment is the reset's full list now |
+| OT-1058 | `engine/src/rabbids/bunny/bunny_actor.h:22-23, bunny_actor.cpp:250-251` | 'Its loot and serum callbacks and the auto-injector aren't mirrored' and 'the loot's callback ... isn't mirrored': mirrored (bunny_actor_loot.cpp, bunny_actor_virucide.cpp, serum_->beforeDestroy at bunny_actor.cpp:172) | **fixed 2026-11-13 (L8)**: `bunny_actor.h` and `bunny_actor.cpp` say what is mirrored |
 | new | `engine/src/lyn/wor/objects.cpp:1363` | '(the physics steps, 0xB690A0 / 0xB68FA0 / 0xB68CA0: MOTION isn't implemented)': MOTION is implemented (motion::Modifier at objects.cpp:27, :357-359; roadmap MOTION packages 1-7); the comment can say which step runs where | **fixed 2026-11-14**: it says the physics steps run once a frame in the host's frame, `Physics::update`, 0x647E00(1) |
-| new | `engine/src/gamecode/rabbids/player/playable_actor/playable_actor_interaction.cpp:131` | 'behaviours 0x3D and 0x43 aren't mirrored': 0x3D is `zd_BehaviourPairedPlayer` (behaviour_table.cpp:89) and 0x43 is `zd_BehaviourBackpack` (behaviour_backpack.h:8) | **fixed 2026-11-14**: it names the two behaviours' classes |
+| new | `engine/src/rabbids/player/playable_actor/playable_actor_interaction.cpp:131` | 'behaviours 0x3D and 0x43 aren't mirrored': 0x3D is `zd_BehaviourPairedPlayer` (behaviour_table.cpp:89) and 0x43 is `zd_BehaviourBackpack` (behaviour_backpack.h:8) | **fixed 2026-11-14**: it names the two behaviours' classes |
 | new | `docs/deviations.md T45 (6)` | 'of the player manager's init (0x102DD2B0) only the sound helper on m_LoadingSoundBank': OT-0258 mirrored it whole in `PlayerManager::zd_Init` (2026-11-12) | **fixed 2026-11-14**: struck through, `PlayerManager::zd_Init` mirrors the init whole |
 
 ### 5.3 `d.md`: the 166 rows

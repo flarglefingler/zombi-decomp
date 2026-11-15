@@ -546,7 +546,7 @@ Nursery's hack door answer E ("OPEN", opens) or refuse ("Locked Door") from the 
 
 ## 12. Implementation and checks
 
-The gamecode lives in `engine/src/gamecode/rabbids/gpe/door*.{h,cpp}`:
+The gamecode lives in `engine/src/rabbids/gpe/door*.{h,cpp}`:
 `door.cpp` owns the lifecycle, locks and movement; `door_states.cpp` the state
 machine; `door_blocker.cpp` the blocker interactions and saves;
 `door_methods.cpp` the script bindings; `door_zombies.cpp` the bash response.

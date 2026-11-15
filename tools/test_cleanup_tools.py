@@ -155,7 +155,7 @@ class Names(unittest.TestCase):
         self.assertTrue(any("collision" in e for e in self.check(two)[0]))
 
     def test_proposals_on_a_repo(self):
-        r = Repo({"engine/src/gamecode/rabbids/foo/foo_bar.h": """
+        r = Repo({"engine/src/rabbids/foo/foo_bar.h": """
             #pragma once
             namespace rabbids {
             class FooBar {
@@ -166,7 +166,7 @@ class Names(unittest.TestCase):
             };
             enum Mode { Fast, Slow };
             }
-            """, "engine/src/gamecode/rabbids/foo/foo_bar.cpp": """
+            """, "engine/src/rabbids/foo/foo_bar.cpp": """
             #include "rabbids/foo/foo_bar.h"
             namespace rabbids {
             void FooBar::zd_Init() { count_ = 1; }
@@ -187,18 +187,18 @@ class Names(unittest.TestCase):
 
 
 class Mover(unittest.TestCase):
-    D = "engine/src/gamecode/rabbids/pet/"  # a made-up folder: the real tree's paths would be rewritten by the tools
+    D = "engine/src/rabbids/pet/"  # a made-up folder: the real tree's paths would be rewritten by the tools
 
     def setUp(self):
         D = self.D
         self.repo = Repo({
-            "engine/CMakeLists.txt": "add_library(x STATIC\n  src/gamecode/rabbids/pet/pet_toy.cpp\n  src/gamecode/rabbids/pet/other.cpp)\n",
+            "engine/CMakeLists.txt": "add_library(x STATIC\n  src/rabbids/pet/pet_toy.cpp\n  src/rabbids/pet/other.cpp)\n",
             D + "pet_toy.h": '#pragma once\n// see rabbids/pet/pet_toy.h\nint f();\n',
             D + "pet_toy.cpp": '#include "rabbids/pet/pet_toy.h"\n#include "pet_toy.h"\nint f() { return 1; }\n',
             D + "other.cpp": '#include "rabbids/pet/pet_toy.h"\nint g() { return f(); }\n',
-            "engine/src/gamecode/rabbids/ai.cpp": '#include "rabbids/pet/pet_toy.h"\n',
-            "tools/regress.sh": "grep engine/src/gamecode/rabbids/pet/pet_toy.cpp\n",
-            "docs/a.md": "The file `engine/src/gamecode/rabbids/pet/pet_toy.cpp` and pet_toy.h and [link](../engine/src/gamecode/rabbids/pet/pet_toy.h).\n",
+            "engine/src/rabbids/ai.cpp": '#include "rabbids/pet/pet_toy.h"\n',
+            "tools/regress.sh": "grep engine/src/rabbids/pet/pet_toy.cpp\n",
+            "docs/a.md": "The file `engine/src/rabbids/pet/pet_toy.cpp` and pet_toy.h and [link](../engine/src/rabbids/pet/pet_toy.h).\n",
         })
 
     def tearDown(self):
@@ -225,25 +225,25 @@ class Mover(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(r.dir, D + "pet_toy.h")))
         self.assertIn('#include "rabbids/pet/PetToy.h"', r.read(D + "PetToy.cpp"))
         self.assertIn('#include "PetToy.h"', r.read(D + "PetToy.cpp"))  # a relative include stays relative
-        self.assertIn('"rabbids/pet/PetToy.h"', r.read("engine/src/gamecode/rabbids/ai.cpp"))
+        self.assertIn('"rabbids/pet/PetToy.h"', r.read("engine/src/rabbids/ai.cpp"))
         self.assertIn("rabbids/pet/PetToy.h", r.read(D + "PetToy.h"))  # a comment
-        self.assertIn("src/gamecode/rabbids/pet/PetToy.cpp", r.read("engine/CMakeLists.txt"))
-        self.assertIn("src/gamecode/rabbids/pet/other.cpp", r.read("engine/CMakeLists.txt"))
-        self.assertIn("engine/src/gamecode/rabbids/pet/PetToy.cpp", r.read("tools/regress.sh"))
+        self.assertIn("src/rabbids/pet/PetToy.cpp", r.read("engine/CMakeLists.txt"))
+        self.assertIn("src/rabbids/pet/other.cpp", r.read("engine/CMakeLists.txt"))
+        self.assertIn("engine/src/rabbids/pet/PetToy.cpp", r.read("tools/regress.sh"))
         self.assertIn("PetToy.h", r.read("docs/a.md"))
         self.assertRegex(self.status(), r"(?m)^R")
 
     def test_folder_move_and_refusals(self):
-        rc, out = self.run_move("--apply", "--map", "/nonexistent", "--move", "engine/src/gamecode/rabbids", "engine/src/rabbids")
+        rc, out = self.run_move("--apply", "--map", "/nonexistent", "--move", "engine/src/rabbids", "engine/src/game")
         self.assertEqual(rc, 0, out)
         r = self.repo
-        self.assertTrue(os.path.exists(os.path.join(r.dir, "engine/src/rabbids/pet/other.cpp")))
-        self.assertIn("src/rabbids/pet/other.cpp", r.read("engine/CMakeLists.txt"))
-        self.assertIn('#include "rabbids/pet/pet_toy.h"', r.read("engine/src/rabbids/ai.cpp"))  # the alias root moved with it
-        rc, out = self.run_move("--dry-run", "--map", "/nonexistent", "--move", "engine/src/rabbids/ai.cpp", "engine/src/rabbids/AI.cpp")
+        self.assertTrue(os.path.exists(os.path.join(r.dir, "engine/src/game/pet/other.cpp")))
+        self.assertIn("src/game/pet/other.cpp", r.read("engine/CMakeLists.txt"))
+        self.assertIn('#include "game/pet/pet_toy.h"', r.read("engine/src/game/ai.cpp"))  # resolved through the engine/src root, so spelled from it
+        rc, out = self.run_move("--dry-run", "--map", "/nonexistent", "--move", "engine/src/game/ai.cpp", "engine/src/game/AI.cpp")
         self.assertEqual(rc, 1)
         self.assertIn("case-only", out)
-        rc, out = self.run_move("--dry-run", "--map", "/nonexistent", "--move", "engine/src/rabbids/ai.cpp", "engine/src/rabbids/pet/other.cpp")
+        rc, out = self.run_move("--dry-run", "--map", "/nonexistent", "--move", "engine/src/game/ai.cpp", "engine/src/game/pet/other.cpp")
         self.assertEqual(rc, 1)
         self.assertIn("exists", out)
 

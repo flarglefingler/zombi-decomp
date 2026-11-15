@@ -245,7 +245,7 @@
 #include "str/system.h"
 #include "snd/world.h"
 #include "savegame/files.h"
-#include "reflx/reflection.h"
+#include "rabbids/reflx/reflection.h"
 #include "tools/input_script.h"
 #include "tools/player_session.h"
 #include "tools/navigation_listing.h"

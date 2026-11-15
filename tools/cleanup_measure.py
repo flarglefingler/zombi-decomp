@@ -265,17 +265,37 @@ def collect():
     return files
 
 
+# The tree's top folders were gear/ lyn/ rabbids/ from wave 1 of the facelift (core/ engine/ gamecode/ before); the
+# tables keep the old side names so numbers compare across the move, and the LyN modules their old system grouping
+# (docs/engine.md, Layout).
+SIDE_NAME = {"gear": "core", "lyn": "engine", "rabbids": "gamecode"}
+SYSTEM_OF = {}
+for _system, _modules in {"ai": "ai", "animation": "act ani edgeanim eve skl", "base": "boot_environment crt io lyn mth time",
+                          "data": "big reflx res savegame txt", "graphics": "cam k3d rdp vfx",
+                          "navigation": "nav navigation net pilot", "physics": "cob dyn mot motion physics zde",
+                          "sound": "snd", "ui": "fire str", "video": "bink", "world": "obj scr tbl wor"}.items():
+    for _m in _modules.split():
+        SYSTEM_OF[_m] = _system
+
+
+def side_of(rel):
+    """The side of the engine/gamecode/abi/core/host rule a source path belongs to."""
+    top = rel.split("/")[0]
+    return SIDE_NAME.get(top, top)
+
+
 def area_of(rel, deep):
     parts = rel.split("/")
-    if parts[0] == "gamecode" and parts[1:2] == ["rabbids"]:
-        if len(parts) == 3:
+    if parts[0] == "rabbids":
+        if parts[1:2] == ["reflx"]:
+            return "gamecode/reflx"
+        if len(parts) == 2:
             return "gamecode/rabbids (root files)"
-        return "gamecode/rabbids/" + parts[2]
-    if parts[0] == "gamecode":
-        return "gamecode/" + parts[1]
-    if parts[0] == "engine" and len(parts) > 2:
-        return "engine/" + parts[1] if not deep else "engine/%s/%s" % (parts[1], parts[2] if len(parts) > 3 else "(root)")
-    return parts[0] if len(parts) > 1 else "(root)"
+        return "gamecode/rabbids/" + parts[1]
+    if parts[0] == "lyn" and len(parts) > 2:
+        system = SYSTEM_OF.get(parts[1], "other")
+        return "engine/" + system if not deep else "engine/%s/%s" % (system, parts[1] if len(parts) > 3 else "(root)")
+    return SIDE_NAME.get(parts[0], parts[0]) if len(parts) > 1 else "(root)"
 
 
 def pct(vals, p):
@@ -446,7 +466,7 @@ def main():
     out.append(table([[ln, "%s:%d" % (r, a), nm] for ln, r, nm, a in topall], ["lines", "where", "function"]))
     if args.area == "all":
         for top in ("gamecode", "engine", "host", "abi", "core"):
-            sub = sorted(((ln, r, nm, a) for r in sel if r.split("/")[0] == top
+            sub = sorted(((ln, r, nm, a) for r in sel if side_of(r) == top
                           for nm, a, b, ln in sel[r]["funcs"]), reverse=True)[:20]
             out.append("\n#### Longest 20 functions in `%s`\n" % top)
             out.append(table([[ln, "%s:%d" % (r, a), nm] for ln, r, nm, a in sub], ["lines", "where", "function"]))
@@ -582,10 +602,10 @@ def main():
     bad = collections.Counter()
     ex = {}
     for r, outs in graph.items():
-        side = r.split("/")[0]
+        side = side_of(r)
         sub = r.split("/")[1] if "/" in r else ""
         for b in outs:
-            bs = b.split("/")[0]
+            bs = side_of(b)
             if side == "gamecode" and bs not in ("gamecode", "abi", "core"):
                 bad["gamecode -> " + bs] += 1
                 ex.setdefault("gamecode -> " + bs, (r, b))

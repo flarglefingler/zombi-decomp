@@ -131,7 +131,7 @@ Five DRC objects no list names (`DRC_AppBM` `BonjourMadame`, `DRC_AppControlTune
 
 ## 4. Zone queries (`ZDE_Overlap*`)
 
-The gamecode's callers (`grep ZDE_Overlap` in `engine/src/gamecode`): 13 sites of `ZDE_OverlapSnPBvBvGetAllObj` / `…GetAllMdf` / `…SnPBvPosGetAllObj` and 8 of `ZDE_OverlapBvPos` (the DLL's own call sites, counted in [physics](physics.md) 5.1: 12, 8 and 15 for the Obj, Mdf and BvPos functions, include inlined copies of these).
+The gamecode's callers (`grep ZDE_Overlap` in `engine/src/rabbids`): 13 sites of `ZDE_OverlapSnPBvBvGetAllObj` / `…GetAllMdf` / `…SnPBvPosGetAllObj` and 8 of `ZDE_OverlapBvPos` (the DLL's own call sites, counted in [physics](physics.md) 5.1: 12, 8 and 15 for the Obj, Mdf and BvPos functions, include inlined copies of these).
 
 | Caller | Query | Maximum | Filters queued |
 |---|---|---|---|

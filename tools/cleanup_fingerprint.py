@@ -266,7 +266,7 @@ def snapshot(build_dir, jobs, deps, only, progress=True, order=None):
 
 
 def key_source(key):
-    """'rabbids:src/gamecode/rabbids/music/music_player.cpp' -> 'engine/src/gamecode/...'"""
+    """'rabbids:src/rabbids/music/music_player.cpp' -> 'engine/src/rabbids/...'"""
     target, _, rest = key.partition(":")
     return "engine/" + rest if rest.startswith("src/") else rest
 
