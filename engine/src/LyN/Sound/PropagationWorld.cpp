@@ -12,7 +12,7 @@ PropagationWorld::PropagationWorld(const LyN::BigFile::Library& library, const L
     LyN::Motion::Physics::setInstance(&physics_);
     physics_.queries = &queries_;
     for (u32 w : worlds)
-        for (auto& m : nav::Modifier::loadWorld(library, w, editor_)) nav_.push_back(std::move(m));
+        for (auto& m : LyN::NavigationModifier::Modifier::loadWorld(library, w, editor_)) nav_.push_back(std::move(m));
     for (const LyN::K3D::SceneMotionObject& o : scene.motionObjects) {
         try {
             bodies_.push_back(LyN::Motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform));

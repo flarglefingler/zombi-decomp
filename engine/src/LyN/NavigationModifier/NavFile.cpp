@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace nav {
+namespace LyN::NavigationModifier {
 
 namespace {
 
@@ -93,4 +93,4 @@ NavFile parse(const res::Resource& resource) {
     return f;
 }
 
-}  // namespace nav
+}  // namespace LyN::NavigationModifier

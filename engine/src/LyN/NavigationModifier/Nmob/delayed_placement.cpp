@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace nav {
+namespace LyN::NavigationModifier {
 
 void DelayedPlacement::reset(const Gear::Mat4& frame) {
     // 0x76C850 / 0x76C700: clocks reset to zero, second matrix takes the owner.
@@ -42,4 +42,4 @@ bool DelayedPlacement::take(const Gear::Mat4& frame, f32 now, const Nmob& tuning
     return true;
 }
 
-}  // namespace nav
+}  // namespace LyN::NavigationModifier

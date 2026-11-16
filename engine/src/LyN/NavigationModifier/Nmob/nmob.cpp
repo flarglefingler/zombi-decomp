@@ -1,6 +1,6 @@
 #include "NavigationModifier/Nmob/nmob.h"
 
-namespace nav {
+namespace LyN::NavigationModifier {
 
 Nmob parseNmob(const res::Resource& resource) {
     resource.expectTag("NMOB");
@@ -18,4 +18,4 @@ Nmob parseNmob(const res::Resource& resource) {
     return n;
 }
 
-}  // namespace nav
+}  // namespace LyN::NavigationModifier

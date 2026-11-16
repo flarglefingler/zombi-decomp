@@ -11,7 +11,7 @@
 #include "Time/Time.h"
 #include "World/Objects.h"
 
-namespace nav {
+namespace LyN::NavigationModifier {
 namespace {
 const auto kSystemStart = std::chrono::steady_clock::now();
 bool g_stepped = false;
@@ -110,4 +110,4 @@ void NmobModifier::applyChanged(bool on, bool) {
         active_ = false;
 }
 
-}  // namespace nav
+}  // namespace LyN::NavigationModifier

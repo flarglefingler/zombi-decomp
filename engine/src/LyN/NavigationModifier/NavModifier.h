@@ -18,7 +18,7 @@ class EditorImplementation;
 // the navmeshes at once (one per generated layer); when the world has loaded, a non-master .nav
 // destroys its meshes again, so a level state's navigation is its master .navs' meshes
 // (docs/formats/nav.md 3).
-namespace nav {
+namespace LyN::NavigationModifier {
 
 constexpr u16 kClass = 0x50;
 
@@ -69,4 +69,4 @@ private:
     bool loaded_ = false;   // +0xA8
 };
 
-}  // namespace nav
+}  // namespace LyN::NavigationModifier

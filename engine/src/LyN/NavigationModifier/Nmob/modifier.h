@@ -11,7 +11,7 @@ namespace navigation {
 class EditorImplementation;
 }
 
-namespace nav {
+namespace LyN::NavigationModifier {
 
 // [I] Test-only: the clock the NMOB's delayed placement reads (0x462670, QueryPerformanceCounter
 // seconds since start-up) follows the game clock (TIME_Get) rather than the wall clock, so that a
@@ -42,4 +42,4 @@ private:
     bool hasMeshes_ = false;
 };
 
-}  // namespace nav
+}  // namespace LyN::NavigationModifier

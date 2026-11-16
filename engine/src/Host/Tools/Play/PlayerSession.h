@@ -817,7 +817,7 @@ private:
     navigation::Implementation navigation_;
     LyN::K3D::TextureProjectorManager projectors_;
     navigation::EditorImplementation navEditor_{navigation_};
-    std::vector<std::unique_ptr<nav::Modifier>> navModifiers_;
+    std::vector<std::unique_ptr<LyN::NavigationModifier::Modifier>> navModifiers_;
     std::vector<u32> navWorlds_;  // each navigation modifier's world
     wor::WorldCallbacks callbacks_;
     ai::Engine engine_;

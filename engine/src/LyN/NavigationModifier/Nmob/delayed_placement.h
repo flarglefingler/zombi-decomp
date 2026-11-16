@@ -3,7 +3,7 @@
 #include "Gear/Math/Math.h"
 #include "NavigationModifier/Nmob/nmob.h"
 
-namespace nav {
+namespace LyN::NavigationModifier {
 
 // NMOB's second matrix (+0x88) and its two check clocks (+0xC8/+0xCC).
 class DelayedPlacement {
@@ -18,4 +18,4 @@ private:
     f32 lastPlacement_ = 0;
 };
 
-}  // namespace nav
+}  // namespace LyN::NavigationModifier

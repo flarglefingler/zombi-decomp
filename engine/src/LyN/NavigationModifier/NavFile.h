@@ -10,7 +10,7 @@
 // names are read and thrown away; what's kept is the owner object, the LyN navlinks, the master
 // flag, the dynamic update's time slice and, when the navmesh was built, the Pilot blob, which
 // navigation::EditorImplementation loads (NavigationModifier/NavModifier.h).
-namespace nav {
+namespace LyN::NavigationModifier {
 
 struct NavFile {
     u16 version = 0;          // the resource's (+0xA)
@@ -25,4 +25,4 @@ struct NavFile {
 // Throws core::LoadError (a version below 6: older layouts, none shipped).
 NavFile parse(const res::Resource& resource);
 
-}  // namespace nav
+}  // namespace LyN::NavigationModifier

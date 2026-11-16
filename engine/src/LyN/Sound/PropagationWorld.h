@@ -15,7 +15,7 @@ class Library;
 namespace LyN::Motion {
 class Modifier;
 }
-namespace nav {
+namespace LyN::NavigationModifier {
 class Modifier;
 }
 
@@ -38,6 +38,6 @@ private:
     navigation::EditorImplementation editor_{navigation_};
     LyN::Motion::Physics* previous_ = nullptr;
     std::vector<std::unique_ptr<LyN::Motion::Modifier>> bodies_;
-    std::vector<std::unique_ptr<nav::Modifier>> nav_;
+    std::vector<std::unique_ptr<LyN::NavigationModifier::Modifier>> nav_;
 };
 }  // namespace snd

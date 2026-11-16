@@ -1502,11 +1502,12 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     // behaviour's retry: radius 0.5, partial) (debug.mm)
     navigation::Implementation navigation;
     navigation::EditorImplementation navEditor(navigation);
-    std::vector<std::unique_ptr<nav::Modifier>> navModifiers;
+    std::vector<std::unique_ptr<LyN::NavigationModifier::Modifier>> navModifiers;
 
     if (const char* layerText = std::getenv("ZD_SHOW_NAVMESH")) {
         for (u32 w : worlds)
-            for (auto& m : nav::Modifier::loadWorld(library, w, navEditor)) navModifiers.push_back(std::move(m));
+            for (auto& m : LyN::NavigationModifier::Modifier::loadWorld(library, w, navEditor))
+                navModifiers.push_back(std::move(m));
         std::vector<Gear::Vec3> pathPoints;
         if (const char* spec = std::getenv("ZD_NAV_PATH")) {
             navigation::PathRequest req;

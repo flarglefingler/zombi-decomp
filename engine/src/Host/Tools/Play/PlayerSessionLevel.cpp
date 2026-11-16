@@ -261,7 +261,7 @@ bool PlayerSession::levelSwap(u32 state) {
     // their own modifiers, initialised (as the boot's load, after the objects)
     for (u32 w : load) {
         if (!added.count(w)) continue;
-        for (auto& m : nav::Modifier::loadWorld(library, w, navEditor_, true)) {
+        for (auto& m : LyN::NavigationModifier::Modifier::loadWorld(library, w, navEditor_, true)) {
             navModifiers_.push_back(std::move(m));
             navWorlds_.push_back(w);
         }

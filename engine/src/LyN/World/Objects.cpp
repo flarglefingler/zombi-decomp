@@ -257,9 +257,9 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                 }
 
                 break;
-            case nav::kNmobClass:
+            case LyN::NavigationModifier::kNmobClass:
                 try {
-                    o->modifierAdd(nav::NmobModifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::NavigationModifier::NmobModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));

@@ -46,7 +46,7 @@ namespace tools {
 
 void PlayerSession::setDeterministicRun(bool on) {
     deterministicSaveJobs_ = on;
-    nav::nmobClockStepped(on);
+    LyN::NavigationModifier::nmobClockStepped(on);
 }
 
 void PlayerSession::setSoundWorld(snd::SoundWorld* world) {
@@ -797,7 +797,7 @@ void PlayerSession::setLevelMotion(const LyN::BigFile::Library& library,
 void PlayerSession::loadNavigation(const std::vector<u32>& worldKeys) {
     const LyN::BigFile::Library& library = objects_.library();
     for (u32 w : worldKeys)
-        for (auto& m : nav::Modifier::loadWorld(library, w, navEditor_, true)) {
+        for (auto& m : LyN::NavigationModifier::Modifier::loadWorld(library, w, navEditor_, true)) {
             navModifiers_.push_back(std::move(m));
             navWorlds_.push_back(w);
         }

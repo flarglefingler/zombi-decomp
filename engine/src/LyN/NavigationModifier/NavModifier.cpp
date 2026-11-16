@@ -6,7 +6,7 @@
 #include "Objects/Object.h"
 #include "World/World.h"
 
-namespace nav {
+namespace LyN::NavigationModifier {
 
 std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 key,
                                          navigation::EditorImplementation& editor) {
@@ -105,4 +105,4 @@ void Modifier::unload() {
     ids_.clear();
 }
 
-}  // namespace nav
+}  // namespace LyN::NavigationModifier

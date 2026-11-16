@@ -8,7 +8,7 @@
 // Flat elevator's two in BrickLane_CommonRavensFlat.nav; docs/formats/nav.md 4). At AfterLoading
 // (0x76C700) it makes the actor (EditorInterface vt+0x28) and pushes its object's matrix (vt+0x3C).
 // The live modifier and its delayed spatial refresh are in NavigationModifier/Nmob/.
-namespace nav {
+namespace LyN::NavigationModifier {
 
 constexpr u16 kNmobClass = 0x51;
 
@@ -23,4 +23,4 @@ struct Nmob {
 // Throws core::LoadError.
 Nmob parseNmob(const res::Resource& resource);
 
-}  // namespace nav
+}  // namespace LyN::NavigationModifier

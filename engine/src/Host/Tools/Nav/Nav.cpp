@@ -80,7 +80,7 @@ int check(const LyN::BigFile::Library& lib) {
                 auto bytes = lib.read(e.key);
                 const res::Resource r(std::move(*bytes));
                 if (isNmo) {
-                    const nav::Nmob n = nav::parseNmob(r);
+                    const LyN::NavigationModifier::Nmob n = LyN::NavigationModifier::parseNmob(r);
                     std::printf("nmo %08X %s: actor %u, delays %g %g %g, layers %#x\n", e.key, e.name.c_str(), n.id,
                                 n.minimumDelayToCheck, n.maxAllowedError, n.minimumDelayToApply, n.affectedLayerMask);
                     nmobs++;
@@ -91,7 +91,7 @@ int check(const LyN::BigFile::Library& lib) {
                 // each file into its own manager, as nav.py reads them one by one
                 navigation::Implementation nav;
                 navigation::EditorImplementation editor(nav);
-                const nav::NavFile f = nav::parse(r);
+                const LyN::NavigationModifier::NavFile f = LyN::NavigationModifier::parse(r);
                 std::vector<u64> ids;
 
                 if (f.available) {
@@ -218,10 +218,10 @@ int main(int argc, char** argv) {
 
     navigation::Implementation navigation;
     navigation::EditorImplementation editor(navigation);
-    std::vector<std::unique_ptr<nav::Modifier>> modifiers;
+    std::vector<std::unique_ptr<LyN::NavigationModifier::Modifier>> modifiers;
 
     for (u32 w : worlds) {
-        auto mods = nav::Modifier::loadWorld(lib, w, editor);
+        auto mods = LyN::NavigationModifier::Modifier::loadWorld(lib, w, editor);
         for (auto& m : mods) {
             size_t alive = 0;
             for (u64 id : m->meshIds()) alive += navigation.meshes().mesh(id) != nullptr;
