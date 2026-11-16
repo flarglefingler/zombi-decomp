@@ -415,16 +415,16 @@ std::unique_ptr<LyN::Objects::GameObject> Objects::read(u32 key, bool inWorld) {
                 }
 
                 break;
-            case rdp::Modifier::kType:
+            case LyN::RenderParams::Modifier::kType:
                 // A render-parameter volume (0x7ABCA0): its block, which events set parameters of
                 // (0x83C3F0); not one of the frame's global sources (the volumes' list, 0x747380)
                 try {
                     auto bytes = library_.read(ref.key);
                     if (!bytes) throw Gear::LoadError("not in the archives");
                     const LyN::Resource::Resource r(std::move(*bytes));
-                    o->modifierAdd(std::make_unique<rdp::Modifier>(ref.key, key,
-                                                                   LyN::Objects::readModifierHeader(r).flags,
-                                                                   LyN::World::parseRenderParams(r).settings, nullptr));
+                    o->modifierAdd(std::make_unique<LyN::RenderParams::Modifier>(
+                        ref.key, key, LyN::Objects::readModifierHeader(r).flags,
+                        LyN::World::parseRenderParams(r).settings, nullptr));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
@@ -985,7 +985,7 @@ const std::vector<LyN::K3D::ObjectPlacement>& Objects::placements() const {
             p.lensFlares.push_back({f->fileKey(), f->registered(), f->intensity()});
         }
 
-        if (const rdp::Modifier* r = e.renderParams)
+        if (const LyN::RenderParams::Modifier* r = e.renderParams)
             p.precompGroups = std::array<f32, 4>{r->settings().precompGroups[0], r->settings().precompGroups[1],
                                                  r->settings().precompGroups[2], r->settings().precompGroups[3]};
 
@@ -1098,7 +1098,7 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
                     if (renderParamsMade) continue;
                     try {
                         const LyN::World::RenderParams params = LyN::World::parseRenderParams(r);
-                        auto rdp = std::make_unique<rdp::Modifier>(
+                        auto rdp = std::make_unique<LyN::RenderParams::Modifier>(
                             m.key, worldKey, LyN::Objects::readModifierHeader(r).flags, params.settings, renderParams_);
 
                         rdp->setId(modifierId(library_, m.key));

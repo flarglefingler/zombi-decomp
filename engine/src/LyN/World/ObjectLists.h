@@ -20,7 +20,7 @@ class VisualModifier;
 namespace LyN::Events {
 class EventModifier;
 }
-namespace rdp {
+namespace LyN::RenderParams {
 class Modifier;
 }
 namespace LyN::Skeleton {
@@ -76,7 +76,7 @@ public:
     // A level object's modifiers by kind, as placements() reads them: [begin, end) into the flat lists
     struct LevelEntry {
         LyN::Objects::GameObject* object;
-        rdp::Modifier* renderParams;  // its last render-parameter modifier, null for none
+        LyN::RenderParams::Modifier* renderParams;  // its last render-parameter modifier, null for none
         LyN::Skeleton::Modifier* skeleton;  // its last skeleton, null for none
         u32 lights[2], flares[2], visuals[2];
     };

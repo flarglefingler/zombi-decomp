@@ -414,7 +414,7 @@ void cinaPlaybackCheck(const LyN::BigFile::Library& lib, const std::filesystem::
         if (!paramsWorld.empty()) {
             std::unordered_set<u32> shown;
             for (size_t i = 0; i < event->component().timeline.tracks.size(); ++i) {
-                auto* params = dynamic_cast<rdp::Modifier*>(event->linkedModifier(i));
+                auto* params = dynamic_cast<LyN::RenderParams::Modifier*>(event->linkedModifier(i));
                 if (!params || !shown.insert(params->fileKey()).second) continue;
                 const auto& post = params->settings().post;
                 std::cout << name << " frame " << frames << " params " << lib.nameOf(params->fileKey()) << " applied "

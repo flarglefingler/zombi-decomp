@@ -14,7 +14,7 @@
 // too, which events set parameters of (the generator's lights, 0x83C3F0); [I] its volume's place
 // among the view's sources stays the scene's, the renderer taking its live parameters from the
 // object's placement (deviations.md T165, T170).
-namespace rdp {
+namespace LyN::RenderParams {
 
 class Modifier final : public LyN::Objects::Modifier {
 public:
@@ -59,4 +59,4 @@ private:
     LyN::K3D::RenderParamsManager* manager_ = nullptr;
 };
 
-}  // namespace rdp
+}  // namespace LyN::RenderParams

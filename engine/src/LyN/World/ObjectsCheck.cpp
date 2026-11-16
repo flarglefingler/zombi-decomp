@@ -216,7 +216,7 @@ std::vector<LyN::K3D::ObjectPlacement> ObjectsCheck::placements(const Objects& w
                 p.lightMultipliers.emplace_back(l->fileKey(), l->multiplier());
             else if (const auto* f = dynamic_cast<const LyN::K3D::LensFlareModifier*>(m.get()))
                 p.lensFlares.push_back({f->fileKey(), f->registered(), f->intensity()});
-            else if (const auto* r = dynamic_cast<const rdp::Modifier*>(m.get()))
+            else if (const auto* r = dynamic_cast<const LyN::RenderParams::Modifier*>(m.get()))
                 p.precompGroups = std::array<f32, 4>{r->settings().precompGroups[0], r->settings().precompGroups[1],
                                                      r->settings().precompGroups[2], r->settings().precompGroups[3]};
         for (const auto& m : o->modifiers())

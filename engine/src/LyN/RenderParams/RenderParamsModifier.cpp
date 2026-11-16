@@ -1,6 +1,6 @@
 #include "RenderParams/RenderParamsModifier.h"
 
-namespace rdp {
+namespace LyN::RenderParams {
 
 Modifier::Modifier(u32 fileKey, u32 worldKey, u32 headerFlags, const LyN::World::RenderSettings& settings,
                    LyN::K3D::RenderParamsManager* manager)
@@ -248,4 +248,4 @@ void Modifier::reinit() {
     appliedSet((headerFlags_ & 1) != 0);
 }
 
-}  // namespace rdp
+}  // namespace LyN::RenderParams
