@@ -86,7 +86,7 @@ bool AppDoorPicking::ready() {
     feedbackPlaying_ = false;
     if (OBJ* background = g_ai_EngineInterface->levelObjectGet(backgroundKey_))
         g_AIFunctionTable->OBJ_SetViewportVisibility(background, 0x100010, 0x300070);
-    if (auto* flow = zd_GameFlow::instance()) {
+    if (auto* flow = GameFlow::instance()) {
         savedPlayers_ = flow->firePlayers();
         if (!displayReticule_) flow->firePlayersSet(0xA7);
     }
@@ -96,8 +96,8 @@ bool AppDoorPicking::ready() {
 
 void AppDoorPicking::restoreDisplay() {
     if (!displayReticule_) {
-        if (auto* flow = zd_GameFlow::instance()) flow->firePlayersSet(savedPlayers_);
-    } else if (auto* hud = zd_GameHud(); hud && hud->drcPart()) {
+        if (auto* flow = GameFlow::instance()) flow->firePlayersSet(savedPlayers_);
+    } else if (auto* hud = gameHud(); hud && hud->drcPart()) {
         hud->drcPart()->element(3)->visibleSet(true);
         hud->drcPart()->element(5)->visibleSet(false);
     }
@@ -118,7 +118,7 @@ void AppDoorPicking::activeSet(bool on) {
     if (OBJ* background = g_ai_EngineInterface->levelObjectGet(backgroundKey_))
         g_AIFunctionTable->OBJ_ControlRenderSet(background, !on);
     if (on && displayReticule_) {
-        if (auto* hud = zd_GameHud(); hud && hud->drcPart()) {
+        if (auto* hud = gameHud(); hud && hud->drcPart()) {
             hud->drcPart()->element(3)->visibleSet(false);
             hud->drcPart()->element(5)->visibleSet(true);
         }

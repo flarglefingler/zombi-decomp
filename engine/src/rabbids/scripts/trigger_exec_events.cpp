@@ -19,11 +19,11 @@ namespace sharedLib::exec {
 namespace {
 // Tools only (the flow log, deviations.md #7): the game flow's cinematic camera bit as a script
 // left it
-void cameraBitNote(const rabbids::zd_GameFlow& flow) {
+void cameraBitNote(const rabbids::GameFlow& flow) {
     FlowEvent e{FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "cinematic camera bit %s (flags %X)",
-                  (flow.flags() & rabbids::zd_GameFlow::kFlagCinematicCamera) ? "on" : "off", flow.flags());
-    rabbids::zd_FlowLogAdd(e);
+                  (flow.flags() & rabbids::GameFlow::kFlagCinematicCamera) ? "on" : "off", flow.flags());
+    rabbids::flowLogAdd(e);
 }
 
 // 0x1001ADD0 looks for the target object's class-0x45 modifier whose
@@ -120,8 +120,8 @@ i32 setGameInPause(ai::Model*, const reflx::MethodParams* params) {
     if (!view) return 0;
     if (view->boolField("m_on").value_or(false))
         rabbids::g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
-    else if (const rabbids::zd_GameFlow* flow = rabbids::zd_GameFlow::instance();
-             !flow || !(flow->flags() & rabbids::zd_GameFlow::kFlagLoading))
+    else if (const rabbids::GameFlow* flow = rabbids::GameFlow::instance();
+             !flow || !(flow->flags() & rabbids::GameFlow::kFlagLoading))
         rabbids::g_AIFunctionTable->WOR_UnPauseApply(0, 0, 1, 0);
 
     return 0;
@@ -129,21 +129,21 @@ i32 setGameInPause(ai::Model*, const reflx::MethodParams* params) {
 
 i32 launchCredits(ai::Model*, const reflx::MethodParams*) {
     // 0x1001B8E0 -> 0x10020F00: no parameters, returns 1.
-    if (auto* flow = rabbids::zd_GameFlow::instance()) flow->launchCredits();
+    if (auto* flow = rabbids::GameFlow::instance()) flow->launchCredits();
     return 1;
 }
 
 i32 saveAndGoToMainMenu(ai::Model*, const reflx::MethodParams*) {
     // 0x1001BBB0 -> 0x10022080: no parameters, returns 1 (CineEVT_Outro_EvacFinal's and
     // CineEVT_BK_FinalEVAC_EndVideo's stop lists).
-    if (auto* flow = rabbids::zd_GameFlow::instance()) flow->saveAndGoToMainMenu();
+    if (auto* flow = rabbids::GameFlow::instance()) flow->saveAndGoToMainMenu();
     return 1;
 }
 
 i32 startRebirthLoading(ai::Model*, const reflx::MethodParams*) {
     // 0x1001BD90 -> 0x10022E70 calls GameFlow::rebirthLoad at 0x101A0C70
     // with no stock and returns 1. FailedEvacHd_Death's cue reaches it.
-    if (auto* flow = rabbids::zd_GameFlow::instance()) flow->rebirthLoad();
+    if (auto* flow = rabbids::GameFlow::instance()) flow->rebirthLoad();
     return 1;
 }
 
@@ -177,7 +177,7 @@ i32 displayRebirthMessage(ai::Model*, const reflx::MethodParams* params) {
         time = view->f32Field("m_Time").value_or(0.0f);
     }
 
-    if (rabbids::Hud* hud = rabbids::zd_GameHud()) hud->rebirthMessageSet(display, time);
+    if (rabbids::Hud* hud = rabbids::gameHud()) hud->rebirthMessageSet(display, time);
     return 1;
 }
 
@@ -193,8 +193,8 @@ i32 startCinematicCamera(ai::Model*, const reflx::MethodParams* params) {
     auto* views = rabbids::ViewportManager::instance();
 
     if (!object || !views) return 0;
-    if (auto* flow = rabbids::zd_GameFlow::instance()) {
-        flow->flagsSet(rabbids::zd_GameFlow::kFlagCinematicCamera, true);
+    if (auto* flow = rabbids::GameFlow::instance()) {
+        flow->flagsSet(rabbids::GameFlow::kFlagCinematicCamera, true);
         cameraBitNote(*flow);
     }
 
@@ -217,8 +217,8 @@ i32 stopCinematicCamera(ai::Model*, const reflx::MethodParams* params) {
     auto* views = rabbids::ViewportManager::instance();
 
     if (!object || !views) return 0;
-    if (auto* flow = rabbids::zd_GameFlow::instance()) {
-        flow->flagsSet(rabbids::zd_GameFlow::kFlagCinematicCamera, false);
+    if (auto* flow = rabbids::GameFlow::instance()) {
+        flow->flagsSet(rabbids::GameFlow::kFlagCinematicCamera, false);
         cameraBitNote(*flow);
     }
 

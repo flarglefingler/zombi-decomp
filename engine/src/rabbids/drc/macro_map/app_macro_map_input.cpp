@@ -24,7 +24,7 @@ constexpr u32 kTouchPressed = 8, kTouchHeld = 0x10, kTouchReleased = 0x20;
 // 0x10288D60 with the game manager: a cinematic doesn't lock the inputs
 bool inputsAllowed() {
     const GameManager* gm = GameManager::instance();
-    return !gm || gm->zd_StickRead();
+    return !gm || gm->stickRead();
 }
 
 }  // namespace

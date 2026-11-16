@@ -45,7 +45,7 @@ i32 apply(ai::Model* instance, const reflx::MethodParams* params) {
     if (!instance) return 0;
     if (const auto* values = methodParams(params))
         g_AIFunctionTable->OBJ_ControlApplySet(instance->object, values->boolField("apply").value_or(false) ? 1 : 0);
-    if (Hud* hud = zd_GameHud()) hud->activeTextSet(false, "", -1);
+    if (Hud* hud = gameHud()) hud->activeTextSet(false, "", -1);
 
     return 0;
 }

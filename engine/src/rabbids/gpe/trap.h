@@ -25,7 +25,7 @@ protected:
     virtual void triggeredEnter() {}
     virtual void triggeredUpdate(f32) {}
     bool activeAtInit_ = false; // +0x648
-    zd_StateMachine machine_; // +0x64C
+    StateMachine machine_; // +0x64C
     f32 dt_ = 0; // +0x650
 };
 } // namespace rabbids

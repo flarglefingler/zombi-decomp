@@ -22,7 +22,7 @@ i32 missionIsActive(ai::Model*, const reflx::MethodParams* p) {
     MissionManager* mm = MissionManager::instance();
     if (!v || !mm) return 0;
 
-    return mm->missionActive(zd_EnumValue(*v, "m_mission")) ? 1 : 0;
+    return mm->missionActive(enumValue(*v, "m_mission")) ? 1 : 0;
 }
 
 i32 missionIsValidated(ai::Model*, const reflx::MethodParams* p) {
@@ -31,7 +31,7 @@ i32 missionIsValidated(ai::Model*, const reflx::MethodParams* p) {
     MissionManager* mm = MissionManager::instance();
     if (!v || !mm) return 0;
 
-    return mm->missionValidated(zd_EnumValue(*v, "m_mission")) ? 1 : 0;
+    return mm->missionValidated(enumValue(*v, "m_mission")) ? 1 : 0;
 }
 
 i32 missionObjectiveIsActive(ai::Model*, const reflx::MethodParams* p) {
@@ -43,7 +43,7 @@ i32 missionObjectiveIsActive(ai::Model*, const reflx::MethodParams* p) {
     const reflx::View* v = methodParams(p);
     if (!v || !mm) return 0;
 
-    return mm->objectiveActive(zd_EnumValue(*v, "m_mission"), zd_EnumValue(*v, "m_objective")) ? 1 : 0;
+    return mm->objectiveActive(enumValue(*v, "m_mission"), enumValue(*v, "m_objective")) ? 1 : 0;
 }
 
 i32 missionObjectiveIsValidated(ai::Model*, const reflx::MethodParams* p) {
@@ -52,12 +52,12 @@ i32 missionObjectiveIsValidated(ai::Model*, const reflx::MethodParams* p) {
     MissionManager* mm = MissionManager::instance();
     if (!v || !mm) return 0;
 
-    return mm->objectiveValidated(zd_EnumValue(*v, "m_mission"), zd_EnumValue(*v, "m_objective")) ? 1 : 0;
+    return mm->objectiveValidated(enumValue(*v, "m_mission"), enumValue(*v, "m_objective")) ? 1 : 0;
 }
 
 i32 gameflowOutro(ai::Model*, const reflx::MethodParams*) {
     // 0x10030C20: only GameFlow +0x84 bit 3; the trigger's m_Invert is not read.
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     return flow && (flow->flags() & 8u) ? 1 : 0;
 }
 
@@ -89,7 +89,7 @@ i32 playerRebirth(ai::Model*, const reflx::MethodParams* p) {
         invert = v->boolField("m_Invert").value_or(false);
     else
         return 0;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
 
     return ((flow && flow->mode() == 2) != invert) ? 1 : 0;
 }
@@ -104,14 +104,14 @@ i32 playerComeFromShortcut(ai::Model*, const reflx::MethodParams* p) {
         invert = v->boolField("m_Invert").value_or(false);
     else
         return 0;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
 
     return ((flow && flow->mode() == 3) != invert) ? 1 : 0;
 }
 
 i32 playerResumeSavedGame(ai::Model*, const reflx::MethodParams*) {
     // 0x1002E9D0 -> 0x10033AA0 reads only flow +0xDC.
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     return flow && flow->mode() == 1 ? 1 : 0;
 }
 

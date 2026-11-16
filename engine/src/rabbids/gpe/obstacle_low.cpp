@@ -140,7 +140,7 @@ void ObstacleLow::promptShow(bool show) {
     if (!s) return;
     const std::string text = s->text();
     if (text.empty()) return;
-    zd_PromptToHud(*this, show, text);  // with its icon
+    promptToHud(*this, show, text);  // with its icon
 }
 
 }  // namespace rabbids

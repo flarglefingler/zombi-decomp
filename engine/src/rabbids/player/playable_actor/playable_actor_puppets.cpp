@@ -216,7 +216,7 @@ void PlayableActor::setupPuppets() {
             // old puppet's object, the kind 1 or 2, the game flags' bit 6 [I] 0), its picks back into
             // the actor's (0x1027B930)
             shapes->spawnDataSet(survivorLook_);
-            shapes->zd_PuppetSetup(oldMain ? oldMain->object : nullptr, main->object, main->kind() == 2 ? 2 : 1, false);
+            shapes->puppetSetup(oldMain ? oldMain->object : nullptr, main->object, main->kind() == 2 ? 2 : 1, false);
 
             // 0x1027B930(+0xFB4): the set-up's picks (a third person's skin set and colour when the
             // DNA had none) back into the actor's DNA, which the next puppet's set-up reads
@@ -279,8 +279,8 @@ void PlayableActor::backpackShow() {
     const i32 size = q ? q->backpack() : -1;
 
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object)) {
-        shapes->zd_PartsShow(8, size >= 0);
-        if (size >= 0) shapes->zd_PartMaterialLevelSet(8, 0, size);
+        shapes->partsShow(8, size >= 0);
+        if (size >= 0) shapes->partMaterialLevelSet(8, 0, size);
     }
 
     if (size < 0) return;

@@ -54,7 +54,7 @@ void dropLog(i32 a, OBJ* object, i32 b, i32 c) {
     e.b = b;
     e.c = c;
     e.object = object;
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 
 }  // namespace

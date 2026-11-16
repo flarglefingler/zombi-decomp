@@ -52,7 +52,7 @@ bool APPMashing::ready() {
     if (!DRCApplication::ready()) return false;  // 0x101CF0B0
     const PlayableActor* actor = player_ ? player_->actor : nullptr;
     if (!actor || !actor->inventory()) return false;  // (vt+0x12C's +0xDB0)
-    Hud* hud = zd_GameHud();                        // 0x100241F0 (the game manager's HUD, +0x508)
+    Hud* hud = gameHud();                        // 0x100241F0 (the game manager's HUD, +0x508)
     hudDrc_ = hud ? hud->drcPart() : nullptr;          // (its +0xD8)
     if (!hudDrc_) return false;
     bar_->elementCreate();      // vt+0x14

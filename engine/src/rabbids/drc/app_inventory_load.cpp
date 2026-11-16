@@ -24,7 +24,7 @@ bool takeOut(PlayableActor* a, i32 type) {
 }
 }  // namespace
 
-void AppInventory::load(const zd_InventoryLayout& layout) {
+void AppInventory::load(const InventoryLayout& layout) {
     // 0x101F9610. (+0x98, +0xA0, +0x90C: the game player, its pad and the Inventory, set once: the
     // Inventory's here, Inventory::playerSet)
     PlayerManager* manager = PlayerManager::instance();
@@ -50,7 +50,7 @@ void AppInventory::load(const zd_InventoryLayout& layout) {
     emptyCount();  // 0x101F91E0
 }
 
-void AppInventory::slotsLoad(const zd_InventoryLayout& layout) {
+void AppInventory::slotsLoad(const InventoryLayout& layout) {
     PlayerManager* manager = PlayerManager::instance();
     PlayableActor* actor = manager ? manager->actor() : nullptr;
     if (layout.items.empty()) {
@@ -67,7 +67,7 @@ void AppInventory::slotsLoad(const zd_InventoryLayout& layout) {
     }
 }
 
-void AppInventory::slotLoad(i32 i, const zd_InventoryLayout::Item& item, PlayableActor* actor) {
+void AppInventory::slotLoad(i32 i, const InventoryLayout::Item& item, PlayableActor* actor) {
     // 0x101F9610's loop, slot i
     Slot& s = slots_[size_t(i)];
     s.type = item.type;
@@ -102,7 +102,7 @@ void AppInventory::slotLoad(i32 i, const zd_InventoryLayout::Item& item, Playabl
     if (inventory_) inventory_->itemInstance(s.type, false);  // 0x10249EC0(type, 0)
 }
 
-bool AppInventory::zd_SlotPut(i32 type, i32 count) {
+bool AppInventory::slotPut(i32 type, i32 count) {
     // Tools only (docs/deviations.md 7): the first free slot in use loaded with {type, count} as the
     // load loads a slot
     PlayerManager* manager = PlayerManager::instance();

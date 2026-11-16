@@ -26,7 +26,7 @@ constexpr i32 kTorchOn = 0x1F7, kTorchOff = 0x1F6;  // the torch's inventory typ
 
 // The game flags (the universe's game flow, DAT_10379E8C +0x10CC, its +0x84); 0 without a flow
 u32 gameFlags() {
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     return flow ? flow->flags() : 0;
 }
 }  // namespace
@@ -101,7 +101,7 @@ void PlayableActor::flashLightSetOn(bool on, bool drain) {
     // 0), which goes when it returns: the sound plays on, nothing keeps it
     constexpr i32 kOn = 0x28, kOff = 0x29;
     SoundInstanceList list{{0}, 0};
-    if (!(gameFlags() & zd_GameFlow::kFlagMultiplayer) && puppet_) {
+    if (!(gameFlags() & GameFlow::kFlagMultiplayer) && puppet_) {
         if (displayFlashLight_ && !on) playSound(kOff, list, -1, -1, 0);
         if (!displayFlashLight_ && on) playSound(kOn, list, -1, -1, 0);
     }

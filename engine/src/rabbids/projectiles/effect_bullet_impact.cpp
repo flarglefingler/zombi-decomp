@@ -148,7 +148,8 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
     // the impulse, the owner, the point, the weapon type (+0x60), +0x74
     // 0x1003C787 passes Effect_Base+0x6C, the shot's projectile reference. CharacterVFX uses
     // it to attach a crossbow arrow to the zombie's hit bone (0x10260BAF -> 0x10269250).
-    zd_PafSend(mdf, type, offset, damage, impulse, owner_, pos, weaponType_, pafFlag2C, 0, record_.part, projectile_);
+    pafMessageSend(mdf, type, offset, damage, impulse, owner_, pos, weaponType_, pafFlag2C, 0, record_.part,
+                   projectile_);
 }
 
 }  // namespace rabbids

@@ -22,7 +22,7 @@ void ScannerPickable::markAdd(i32 kind, OBJ* marked, OBJ* target, i32 floor, i32
     if (!gm) return;
     if (!marked) marked = object;
     gm->markerRemove(marked, target);
-    GameManager::zd_Marker m;
+    GameManager::Marker m;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     m.object = ai.OBJ_ObjRefGet(marked);
     m.kind = kind;

@@ -64,7 +64,7 @@ void BunnyActor::virucideRoll() {
     // A carrier when the chance is above the random table's next value; the count starts again
     virucide_ = g_zd_RandomTable.next() < chance;
     if (virucide_ && em) em->registrationsReset();
-    if (virucide_) zd_ScannerLog(8, object, 0);  // (tools)
+    if (virucide_) scannerLog(8, object, 0);  // (tools)
 }
 
 void BunnyActor::virucideCallbackReset() {

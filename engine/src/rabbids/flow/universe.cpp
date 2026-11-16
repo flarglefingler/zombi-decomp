@@ -39,7 +39,7 @@ Universe::Universe(const reflx::View& values) {
     // as 1), so japanVersion_ stays false, unless the exe's /Region:JP sets it to 2 (0x5FEA10 -> vt+0x14):
     // ZD_REGION=JP
     japanVersion_ = core::debugRegion() == 2;
-    gameFlow_ = std::make_unique<zd_GameFlow>();  // +0x10CC, 0x1019B040 (0x128 bytes)
+    gameFlow_ = std::make_unique<GameFlow>();  // +0x10CC, 0x1019B040 (0x128 bytes)
 }
 
 Universe::~Universe() {

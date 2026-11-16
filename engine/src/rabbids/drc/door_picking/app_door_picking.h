@@ -27,11 +27,11 @@ public:
     i32 unlockLevel() const { return unlockLevel_; }
     OBJ* lockTarget() const { return lockTarget_; }
 
-    size_t zd_Pin() const { return pin_; }
-    f32 zd_Goal() const { return pin_ < goals_.size() ? goals_[pin_].centre : 0; }
-    f32 zd_Angle() const { return angle_; }
-    f32 zd_Tolerance() const { return pin_ < goals_.size() ? goals_[pin_].high - goals_[pin_].centre : 0; }
-    f32 zd_Blend() const { return pointerBlend_; }
+    size_t pin() const { return pin_; }
+    f32 goal() const { return pin_ < goals_.size() ? goals_[pin_].centre : 0; }
+    f32 angle() const { return angle_; }
+    f32 tolerance() const { return pin_ < goals_.size() ? goals_[pin_].high - goals_[pin_].centre : 0; }
+    f32 blend() const { return pointerBlend_; }
 
 private:
     struct Sequence {

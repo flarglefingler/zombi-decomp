@@ -38,7 +38,7 @@ bool APPMacroMap::ready() {
     if (!DRCApplication::ready()) return false;  // 0x101CF0B0
     const PlayableActor* actor = player_ ? player_->actor : nullptr;
     if (!actor || !actor->inventory()) return false;  // (vt+0x12C's +0xDB0)
-    Hud* hud = zd_GameHud();                        // 0x100241F0
+    Hud* hud = gameHud();                        // 0x100241F0
     if (!hud) return false;
 
     // (0x102DB5C0: the first game player of state 1 with an actor, unused)

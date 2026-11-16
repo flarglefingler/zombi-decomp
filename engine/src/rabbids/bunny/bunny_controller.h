@@ -60,7 +60,7 @@ public:
     bool sleeperWake();
 
     // Tools
-    const zd_StateMachine& machine() const { return machine_; }
+    const StateMachine& machine() const { return machine_; }
     const BehaviourHandle& handle() const { return handle_; }
 
     // 0x100B0480: the target's entity (+0x5C); with `alive`, none for a dead playable one
@@ -177,7 +177,7 @@ private:
     void finishHimEnter();      // 8: 0x100B7BA0 (rabbids/bunny/bunny_controller_finish_him.cpp)
 
     BunnyActor& actor_;              // +4, +0x48
-    zd_StateMachine machine_;        // +8
+    StateMachine machine_;        // +8
     core::Vec3 home_;                // +0x4C
     BehaviourHandle handle_;      // +0x58
     OBJRef* target_ = nullptr;    // +0x5C

@@ -38,18 +38,18 @@ SaveManager* saveManager() {
 }
 }  // namespace
 
-void zd_GameFlow::sessionSetUpEnter() {
+void GameFlow::sessionSetUpEnter() {
     // 0x1019E490
     flags_ |= kFlagSessionSetUp;
     sessionReset();  // 0x1019CA30
 }
 
-void zd_GameFlow::sessionSetUpExit() {
+void GameFlow::sessionSetUpExit() {
     // 0x1019E4A0
     flags_ &= ~kFlagSessionSetUp;
 }
 
-void zd_GameFlow::sessionReset() {
+void GameFlow::sessionReset() {
     // 0x1019CA30: +0xD4 = 0, the rebirth state (+0xBC, 0x1001D840; +0xB4) cleared, +0x14 = 0, the
     // rule 0x6F, the death's triggers (+0xE8, 0x80 bytes each, their vt+0) destroyed
     priority_ = 0;
@@ -60,7 +60,7 @@ void zd_GameFlow::sessionReset() {
     rule_ = 0x6F;
 }
 
-void zd_GameFlow::directStartEnter() {
+void GameFlow::directStartEnter() {
     // 0x1019CF30
     firePlayersOff();  // 0x1019F8E0
 
@@ -75,7 +75,7 @@ void zd_GameFlow::directStartEnter() {
     playersMake();  // 0x1019CDE0
 }
 
-void zd_GameFlow::playersMake() {
+void GameFlow::playersMake() {
     // 0x1019CDE0: single player (+0x84 bit 6 clear): +0x84 & ~0x1000, the controller's pad
     // (0x10196F80(1): io::Interface vt+0x20, the Xbox pad's index, -1 without a pad) and player 0 on
     // it, type 1 with the flag that becomes the game player's +0x25 (0x102DC630(0, pad, 1, 1)). (The
@@ -85,7 +85,7 @@ void zd_GameFlow::playersMake() {
     if (PlayerManager* pm = PlayerManager::instance()) pm->playerAdd(0, pad, 1, true);
 }
 
-void zd_GameFlow::directStartUpdate() {
+void GameFlow::directStartUpdate() {
     // 0x1019CEC0: the loaded state (loading::Interface vt+0x20(0)) to load, +0xD8/+0xD9 cleared and
     // +0xDC (the mode) 0, the map (+0xA8) the null one, event 9 dispatched (-> 0xD), the dialogues
     // ended (0x10298CC0: their subtitles, voice and cinematic line), +0xD8 put back after it
@@ -103,7 +103,7 @@ void zd_GameFlow::directStartUpdate() {
     loadFlagD8_ = d8;
 }
 
-void zd_GameFlow::loadingEnter() {
+void GameFlow::loadingEnter() {
     // 0x1019E040: +0x84 | 0x100, +0xD9 = 0, the world paused now (WOR_PauseApply(0, 0, 1, 0)), (the
     // async downloads' 0x102EDAB0 with the map, [I] not mirrored), +0 and +1 cleared, the state
     // preloaded with mode 3 (0x101B23C0)
@@ -114,13 +114,13 @@ void zd_GameFlow::loadingEnter() {
     if (LoadingManager* lm = loadingManager()) lm->preload(stateToLoad_, 3);
 }
 
-void zd_GameFlow::loadingExit() {
+void GameFlow::loadingExit() {
     // 0x1019E0B0: the world unpaused (now when +0xD8), +0x84 & ~0x100
     g_AIFunctionTable->WOR_UnPauseApply(0, 0, loadFlagD8_ ? 1 : 0, 0);
     flags_ &= ~kFlagLoading;
 }
 
-void zd_GameFlow::loadingUpdate() {
+void GameFlow::loadingUpdate() {
     // 0x1019DB90
     LoadingManager* lm = loadingManager();
     if (!lm) return;
@@ -190,7 +190,7 @@ void zd_GameFlow::loadingUpdate() {
                 std::snprintf(e.text, sizeof(e.text),
                               "loading: the session's kits %08X %08X (the voice kit's index %d)", kits[0], kits[1],
                               voiceIndex);
-                zd_FlowLogAdd(e);
+                flowLogAdd(e);
             }
 
             lm->kitsSet(kits);                     // 0x101B24A0
@@ -211,7 +211,7 @@ void zd_GameFlow::loadingUpdate() {
     }
 }
 
-void zd_GameFlow::displayFlagsSet(bool loading) {
+void GameFlow::displayFlagsSet(bool loading) {
     // The loading texts' flags as 0x1019DAE0 (loading true) and 0x1019DB40 (false) set them
     if (loading) {
         displayDirty_ = displayDirty_ || !(display18_ && !display20_ && !display19_);
@@ -227,7 +227,7 @@ void zd_GameFlow::displayFlagsSet(bool loading) {
     }
 }
 
-void zd_GameFlow::loadingEndEnter() {
+void GameFlow::loadingEndEnter() {
     // 0x1019DAE0: the players 0x3C0 (the loading screens'), +8 = 0, +4 = TIME, the texts' flags
     firePlayersSet(0x3C0);
     loadingEndShown_ = false;
@@ -235,12 +235,12 @@ void zd_GameFlow::loadingEndEnter() {
     displayFlagsSet(true);
 }
 
-void zd_GameFlow::loadingEndExit() {
+void GameFlow::loadingEndExit() {
     // 0x1019DB40: the main menu's close (0x101A6B30, [I] not made), the texts' flags
     displayFlagsSet(false);
 }
 
-void zd_GameFlow::loadingEndUpdate() {
+void GameFlow::loadingEndUpdate() {
     // 0x1019DA00: 1.5 s after the enter the texts' flags once (+8); "LOADING..." with the developer
     // text printer (DAT_10397C88 vt+0x18, ZD_DEBUG=menu); once loaded (+1): the save's restore (0x101BE4F0),
     // event 0xA posted, WOR_Reinit
@@ -261,7 +261,7 @@ void zd_GameFlow::loadingEndUpdate() {
     }
 }
 
-void zd_GameFlow::setUpEnter() {
+void GameFlow::setUpEnter() {
     // 0x1019E370: the rebirth rule: 4 for the post-credits M17 (mode 7), 0x44 in Survival
     // (0x101BD280); the player manager's +0x10FC list emptied (0x10299270, [I] not mirrored); each
     // active player (0x102DB580) its actor (0x102D93A0), then the HUD's +0xDD from its +0x25 (1 for
@@ -278,17 +278,17 @@ void zd_GameFlow::setUpEnter() {
             if (SaveManager* sm = saveManager()) sm->playerApply();  // 0x101BE380 after the actor's creation
             if (PlayableActor* actor = pm->actor()) actor->hudNewActor(); // T80(3): fresh actor's gauge cache
             if (const Player* p = pm->slot(0))
-                if (Hud* hud = zd_GameHud()) hud->drcHudSet(p->drc);
+                if (Hud* hud = gameHud()) hud->drcHudSet(p->drc);
         }
-    if (Hud* hud = zd_GameHud()) hud->init();
+    if (Hud* hud = gameHud()) hud->init();
     setUpTime_ = 0;
 }
 
-void zd_GameFlow::setUpExit() {
+void GameFlow::setUpExit() {
     // 0x1019E470: in multiplayer the main menu's close (0x101A6B30)
 }
 
-void zd_GameFlow::setUpUpdate(f32) {
+void GameFlow::setUpUpdate(f32) {
     // 0x1019E2A0: the timer with TIME's dt; event 0xB once the players are made (0x102DC390) and the
     // entity manager has nothing to make (0x102A6EB0: its +0x38), or a second has passed. (The
     // multiplayer's pad test: not mirrored)
@@ -300,20 +300,20 @@ void zd_GameFlow::setUpUpdate(f32) {
     post(0xB);
 }
 
-void zd_GameFlow::inSessionEnter() {
+void GameFlow::inSessionEnter() {
     // 0x1019D1A0: +0x84 & ~0x28 | 1, +0x14 = 0
     flags_ = (flags_ & ~0x28u) | 1u;
     lifeEnded_ = false;
 }
 
-void zd_GameFlow::inSessionExit() {
+void GameFlow::inSessionExit() {
     // 0x1019D1C0: +0x84 & ~0x29; (in multiplayer the second player's... ; the zombie-friend
     // manager's 0x102CCE90, the DRC manager's application 0xB (0x101E8260), the player manager's
     // 0x102DC140 and +0x111C: [I] not mirrored)
     flags_ &= ~0x29u;
 }
 
-void zd_GameFlow::startEnter() {
+void GameFlow::startEnter() {
     // 0x1019D320: each active player placed at the level manager's player spawn (0x100DF660: +0x94,
     // the commander's +0x9C for a player of state 1; its object's matrix, vt+0x3C, else the identity
     // DAT_1035C090) offset along its X axis by the player's rank (0x102DC6D0); a player 0 of state 0
@@ -337,22 +337,22 @@ void zd_GameFlow::startEnter() {
         sfx->fade({1, 2.0f, 0, -1});
 }
 
-void zd_GameFlow::startUpdate() {
+void GameFlow::startUpdate() {
     // 0x1019D310: event 0xC
     post(0xC);
 }
 
-void zd_GameFlow::playEnter() {
+void GameFlow::playEnter() {
     // 0x1019F280: +0x84 | 0x20; from the start (event 0xC) with no game manager or its HUD's gauges
     // shown (0x10288C10) the players 0x3F7; single player (the players' count < 2, bit 6 clear): the
     // HUD's start (0x1012CF70)
     flags_ |= kFlagInPlay;
     const GameManager* gm = GameManager::instance();
-    if (machine_.event() == 0xC && (!gm || gm->zd_HudGaugesShown())) firePlayersSet(0x3F7);
-    if (Hud* hud = zd_GameHud()) hud->start();
+    if (machine_.event() == 0xC && (!gm || gm->hudGaugesShown())) firePlayersSet(0x3F7);
+    if (Hud* hud = gameHud()) hud->start();
 }
 
-void zd_GameFlow::playUpdate(f32 dt) {
+void GameFlow::playUpdate(f32 dt) {
     // 0x1019EFF0: the HUD's update (with the game manager's HUD, +0x508), then the menu's overlays
     // (0x101B0190, every play frame); the mouse as game player 0's controller's touch
     // (0x10199460, below). Single player, with the player manager's gate 0x10288D00 (no
@@ -363,7 +363,7 @@ void zd_GameFlow::playUpdate(f32 dt) {
     // posted unless the menu shows an overlay (0x101A6C90). (A pad's Start also resets the DRC manager's
     // views, 0x102AF850, and sets +0x120 when the gate is false after it: 0x102AF850 acts only on the sniper's
     // application, whose group 0 has the gate false before it, so neither is reached.)
-    if (Hud* hud = zd_GameHud()) hud->update(dt);
+    if (Hud* hud = gameHud()) hud->update(dt);
     mainMenu_.overlayUpdate(dt);
 
     // Game player 0's controller (the players list's +0x10C8, its +0x34) given the mouse as the
@@ -393,7 +393,7 @@ void zd_GameFlow::playUpdate(f32 dt) {
     if (!mainMenu_.overlayShown()) post(0xD);
 }
 
-void zd_GameFlow::pauseEnter() {
+void GameFlow::pauseEnter() {
     // 0x1019EF20 -> 0x101A0290, 0x101A46A0: save the FIRe mask, show menu players 7/8, set the pause
     // flag, pause world level 0 and enter the menu's state 0x1F. (With +0x120, a pad's pause, the
     // player manager's DRC views: not mirrored.)
@@ -416,7 +416,7 @@ void zd_GameFlow::pauseEnter() {
     mainMenu_.pauseReset();  // 0x101A46A0
 }
 
-void zd_GameFlow::pauseExit() {
+void GameFlow::pauseExit() {
     // 0x1019EF80 -> 0x101A0370 restores the earlier FIRe mask, clears the pause flag (+0x84 bit 4),
     // stops the tracked bed, closes the menu (0x101B0160: its machine's reset hides the pause list,
     // 0x101ACFF0) unless the pause quits to the menu (+0x11E), and unpauses world level 0
@@ -428,14 +428,14 @@ void zd_GameFlow::pauseExit() {
     g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
 }
 
-void zd_GameFlow::pauseUpdate(f32 dt) {
+void GameFlow::pauseUpdate(f32 dt) {
     // 0x1019EEE0: the menu's update (0x101B0230; its resume posts 0x13, its quit 0x14) and its
     // overlays (0x101B0190)
     mainMenu_.update(dt);
     mainMenu_.overlayUpdate(dt);
 }
 
-void zd_GameFlow::frontEndLoadEnter() {
+void GameFlow::frontEndLoadEnter() {
     // 0x1019F710: the loading flag (+0x84 bit 8), the loading texts' flags (+0x18 on, +0x19 off, +0x1B
     // the change of +0x20, +0x20 on; +0x1F when any changes), the world's pause asked at the frame's
     // end then at once, the outgame WOG requested (mode 1: the session's area unloaded) and the
@@ -452,7 +452,7 @@ void zd_GameFlow::frontEndLoadEnter() {
     if (DialogManager* dm = DialogManager::instance()) dm->cineEnd();
 }
 
-void zd_GameFlow::frontEndLoadUpdate() {
+void GameFlow::frontEndLoadUpdate() {
     // 0x1019D6A0 -> 0x1019F950: leave only after the outgame state and
     // pending profile operations finish; until then "LOADING OUTGAME MAP..." with the developer text printer
     Universe* u = Universe::instance();
@@ -464,7 +464,7 @@ void zd_GameFlow::frontEndLoadUpdate() {
     DebugText::print(0.5f, 0.05f, 0xFFFFFFFF, "LOADING OUTGAME MAP...");
 }
 
-void zd_GameFlow::frontEndLoadExit() {
+void GameFlow::frontEndLoadExit() {
     // 0x1019F7F0: the loading texts' flags off (+0x18, +0x19, +0x20; +0x1B the change of +0x20), the
     // menu closed (0x101A6B30), the game manager's HUD reset (0x1012DAD0, with the managers),
     // the world unpaused, the loading flag cleared and every FIRe player off (0x1019F8E0): the main menu's
@@ -474,7 +474,7 @@ void zd_GameFlow::frontEndLoadExit() {
     display1B_ = display20_;
     display20_ = false;
     mainMenu_.close();
-    if (Hud* hud = zd_GameHud()) hud->reset();
+    if (Hud* hud = gameHud()) hud->reset();
     g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
     flags_ &= ~kFlagLoading;
     firePlayersOff();

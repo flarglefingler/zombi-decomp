@@ -509,7 +509,7 @@ void DoorBlocker::activation() {
                     app->doneClear();
                     app->closedPointerSet(&appClosed_);
                     if (lockType_ == 3)
-                        app->zd_FieldC0Set(pickingTemplate_);
+                        app->fieldC0Set(pickingTemplate_);
                     else if (auto* keypad = dynamic_cast<APPDigicode*>(app))
                         keypad->codeSet(digicodeUnlockNumber_);
                 }
@@ -756,7 +756,7 @@ void DoorBlocker::hackArm() {
     if (DialogManager* dm = DialogManager::instance())
         dm->ownerPlay(door_, 0, false, prepperHackDialogInit_, 0, 3);  // 0x10298830
     hackArmed_ = true;  // +0x43C
-    zd_ScannerLog(5, door_);  // (tools)
+    scannerLog(5, door_);  // (tools)
 
     // The lock written off for the door's save record (0x101BFB20 through 0x100A6800), then on again
     enable_ = 0;
@@ -773,7 +773,7 @@ void DoorBlocker::hackEnd() {
     if (DialogManager* dm = DialogManager::instance())
         dm->ownerPlay(door_, 0, false, prepperHackDialogEnd_, 0, 3);  // 0x10298830
     hackDone_ = true;  // +0x43D
-    zd_ScannerLog(6, door_);  // (tools)
+    scannerLog(6, door_);  // (tools)
     useEnd(true);      // 0x1016E110(1)
 
     // The door's sound 0x1A (0x1003A180(0x1A, 0, 0, 0, 0, -1, 0) on its helper)

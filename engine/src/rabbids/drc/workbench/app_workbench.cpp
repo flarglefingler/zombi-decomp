@@ -92,7 +92,7 @@ bool APPWorkbench::ready() {
     if (!DRCApplication::ready()) return false;  // 0x101CF0B0
     PlayableActor* actor = player_ ? player_->actor : nullptr;  // (+0x98's +0x44, vt+0x12C)
     if (!actor || !actor->inventory()) return false;               // (its +0xDB0)
-    Hud* hud = zd_GameHud();                                     // 0x100241F0
+    Hud* hud = gameHud();                                     // 0x100241F0
     if (!hud) return false;
 
     // (0x102DB5C0's first active player's actor, read into a local nothing uses)
@@ -372,14 +372,14 @@ Weapon_Entity* APPWorkbench::weaponInHandOfCurrent() const {
     return w->weaponType() == weapons_[size_t(current_)].type ? w : nullptr;
 }
 
-std::vector<APPWorkbench::zd_WeaponLine> APPWorkbench::zd_Weapons() const {
-    std::vector<zd_WeaponLine> out;
+std::vector<APPWorkbench::WeaponLine> APPWorkbench::weapons() const {
+    std::vector<WeaponLine> out;
     for (const Weapon& w : weapons_) out.push_back({w.type, w.states});
     return out;
 }
 
-std::vector<APPWorkbench::zd_KitLine> APPWorkbench::zd_Kits() const {
-    std::vector<zd_KitLine> out;
+std::vector<APPWorkbench::KitLine> APPWorkbench::kits() const {
+    std::vector<KitLine> out;
     for (const Kit& k : kits_) out.push_back({k.index, k.icon, k.count, k.type, k.available});
     return out;
 }

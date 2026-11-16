@@ -114,7 +114,7 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
     revealBlinkCurve_ = m.key("m_crvMiniMapRevealBlink");  // +0xFF8: MiniMapRevealBlink.crv
     for (size_t i = 0, n = mng.arraySize("m_WogList"); i < n; i++) {
         const reflx::View w = mng.element("m_WogList", i);
-        wogList_.push_back({zd_EnumValue(w, "m_Family"), w.keyField("m_WogKey").value_or(0)});
+        wogList_.push_back({enumValue(w, "m_Family"), w.keyField("m_WogKey").value_or(0)});
     }
 
     for (size_t i = 0, n = mng.arraySize("m_NameDatabase"); i < n; i++) {
@@ -220,7 +220,7 @@ void PlayerManager::start() {
     // single-player, independently of the new-character flag. That flag only
     // controls the following name/DNA save. In particular the first survivor
     // needs the cinematic body even though the default profile has it clear.
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     OBJ* cinePlayer = cinePlayerObject();
 
     // The host's early createPlayer path can prepare this same placed object before
@@ -228,7 +228,7 @@ void PlayerManager::start() {
     // say whether 0x102D9470's preview still exists [I, T120].
     Shape_Manager* cineShape = cinePlayer ? instanceOf<Shape_Manager>(cinePlayer) : nullptr;
     if (cinePlayer && (cinePlayer != preparedCinePlayer_ || !cineShape || !cineShape->puppetAssigned()) &&
-        (!flow || !(flow->flags() & zd_GameFlow::kFlagMultiplayer)))
+        (!flow || !(flow->flags() & GameFlow::kFlagMultiplayer)))
         cinePreview(cinePlayer, saves);
     if (saves.newCharacter()) {
         // 0x101BD1A0: the new survivor's identity (0x102DA4C0, after the preview's picks), then
@@ -238,8 +238,8 @@ void PlayerManager::start() {
         Identity identity;
 
         identity.woman = ids.boolField("m_IsWoman").value_or(false);
-        identity = survivorIdentityDraw(saves.survivorIndex(),
-                                        zd_EnumValue(dna.structField("m_SpawnData"), "m_Template"), identity);
+        identity = survivorIdentityDraw(saves.survivorIndex(), enumValue(dna.structField("m_SpawnData"), "m_Template"),
+                                        identity);
         saves.newCharacterIdentitySet(identity.firstName, identity.lastName, identity.job, identity.age,
                                       identity.woman);
         saves.newCharacterClear();
@@ -349,17 +349,17 @@ void PlayerManager::cinePreview(OBJ* cinePlayer, SaveManager& saves) {
         const Shape_Manager::SpawnData look = survivorSpawnData();
         shapes->spawnDataSet(look);
         shapes->picksMake(look.shape, -1, look.head, look.skinSet, look.skinColor, 0);
-        shapes->zd_PuppetSetup(nullptr, cinePlayer, 2, saves.newCharacter());
+        shapes->puppetSetup(nullptr, cinePlayer, 2, saves.newCharacter());
         saves.newCharacterLookSet(shapes->spawnDataGet());
 
         // Body part 1 hidden (0x1027B7F0(1, 0)); the saved backpack's size shown
         // (0x101BCCE0 -> 0x10210B00 -> 0x102DCDC0); the head and accessory neither applied nor
         // rendered (0x10278EB0(0, 0)): the copied Neck head and its table link stay (release()
         // would destroy them); +0xF1 set, so no channel call is queued or rain switched on
-        shapes->zd_PartsShow(1, false);
+        shapes->partsShow(1, false);
         cineBackpackShow(APPQuestItems::backpackSize(saves.backpackItem()));
-        shapes->zd_PartsControlSet(false, false);
-        shapes->zd_NoChannelsSet();
+        shapes->partsControlSet(false, false);
+        shapes->noChannelsSet();
         preparedCinePlayer_ = cinePlayer;
     }
 
@@ -374,8 +374,8 @@ void PlayerManager::cineBackpackShow(i32 level) {
     OBJ* cine = cinePlayerObject();
     Shape_Manager* shapes = cine ? instanceOf<Shape_Manager>(cine) : nullptr;
     if (!shapes) return;
-    shapes->zd_PartsShow(8, -1 < level);
-    if (-1 < level) shapes->zd_PartMaterialLevelSet(8, 0, level);
+    shapes->partsShow(8, -1 < level);
+    if (-1 < level) shapes->partMaterialLevelSet(8, 0, level);
 }
 
 PlayerManager* PlayerManager::instance() { return g_instance; }

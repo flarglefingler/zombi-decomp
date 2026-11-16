@@ -83,10 +83,10 @@ void MiniMap::markersUpdate(f32 dt) {
     if (!gm) return;
     f32 best = 999.0f;
     bool gone = false;
-    const std::vector<GameManager::zd_Marker> markers = gm->markers();
+    const std::vector<GameManager::Marker> markers = gm->markers();
 
     for (size_t i = 0; i < markers.size(); i++) {
-        const GameManager::zd_Marker& m = markers[i];
+        const GameManager::Marker& m = markers[i];
         OBJ* obj = resolve(m.object);
         if (!obj) {
             gone = true;

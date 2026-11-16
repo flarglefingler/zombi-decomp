@@ -189,8 +189,8 @@ void EnemyManager::cadaversUpdate() {
         if (!cheap) full++;
 
         // 0x10293864: only versus play retires a cadaver by m_AutoDeathTimer.
-        const zd_GameFlow* flow = zd_GameFlow::instance();
-        if (flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer) && a->autoDeathOver()) {
+        const GameFlow* flow = GameFlow::instance();
+        if (flow && (flow->flags() & GameFlow::kFlagMultiplayer) && a->autoDeathOver()) {
             a->corpseSet(false);
             a->releasedSet(true);
             it = cadavers_.erase(it);

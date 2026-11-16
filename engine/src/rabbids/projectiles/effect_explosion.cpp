@@ -596,7 +596,7 @@ void Effect_Explosion::pafPass() {
         f32 sent = dmg;
         effectsApply(&type, &sent);  // 0x1003B9E0
         if (0.0f < dmg) {  // (the curve's damage, before the bonuses)
-            zd_PafSend(target, type, dir, sent, 0.0f, owner_, zp, weaponType_, 0, 0, zd_PafBodyPart{}, nullptr);
+            pafMessageSend(target, type, dir, sent, 0.0f, owner_, zp, weaponType_, 0, 0, DamageInfoBodyPart{}, nullptr);
             cooling_.push_back({o, 0.0f});
         }
     }

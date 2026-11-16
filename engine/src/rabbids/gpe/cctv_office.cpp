@@ -52,7 +52,7 @@ i32 cctvApply(ai::Model* instance, const reflx::MethodParams* p) {
     if (!instance) return 0;
     if (const reflx::View* v = methodParams(p))
         g_AIFunctionTable->OBJ_ControlApplySet(instance->object, v->boolField("apply").value_or(false) ? 1 : 0);
-    if (Hud* hud = zd_GameHud()) hud->activeTextSet(false, "", -1);
+    if (Hud* hud = gameHud()) hud->activeTextSet(false, "", -1);
 
     return 0;
 }

@@ -8,13 +8,13 @@ namespace rabbids {
 class BehaviourBurn final : public Behaviour {
 public:
     i32 id() const override { return 0xA; }
-    void init(const zd_Paf& paf) { paf_ = paf; } // 0x10262470
+    void init(const DamageInfo& paf) { paf_ = paf; } // 0x10262470
     void enter(bool resumed) override;
     i32 update(f32 dt, bool abort) override;
 
     // The DLL's exit (0x1019F8A0) is empty, including on abort.
 private:
-    zd_Paf paf_; // +8
+    DamageInfo paf_; // +8
     f32 duration_ = 0, damageClock_ = 0, afterDeath_ = 0; // +0x60..68
 };
 
@@ -22,7 +22,7 @@ private:
 class BehaviourBurnDeath final : public BehaviourHit {
 public:
     i32 id() const override { return 0xB; }
-    void initBurn(const zd_Paf& paf) {
+    void initBurn(const DamageInfo& paf) {
         paf_ = paf;
         kill_ = true;
     }

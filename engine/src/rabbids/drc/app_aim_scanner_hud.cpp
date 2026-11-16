@@ -27,7 +27,7 @@ namespace {
 
 // The HUD's GamePad part (the game manager's HUD +0xD8), which the scanner's HUD needs
 HudDrc* hudPart() {
-    Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     return hud ? hud->drcPart() : nullptr;
 }
 

@@ -57,7 +57,7 @@ i32 setLink(ai::Model* instance, const reflx::MethodParams* p) {
 i32 setNewAreaNotification(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_SetNewAreaNotification (0x10212DD0 -> 0x10213FB0) {m_newArea, m_newSubArea}: the banner; 0
     const Args a = args(instance, p);
-    if (a.v) a.map->newAreaShow(zd_EnumValue(*a.v, "m_newArea"), zd_EnumValue(*a.v, "m_newSubArea"));
+    if (a.v) a.map->newAreaShow(enumValue(*a.v, "m_newArea"), enumValue(*a.v, "m_newSubArea"));
     return 0;
 }
 

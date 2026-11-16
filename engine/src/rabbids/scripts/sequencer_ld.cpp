@@ -25,7 +25,7 @@ void bypassRead(Sequencer_LD::Sequence::Bypass& b, const reflx::View& v) {
 void sequenceLog(const Sequencer_LD& s, i32 index, bool reinit) {
     FlowEvent e{FlowEvent::kSequence, index, reinit ? 1 : 0};
     e.object = s.object;
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 }  // namespace
 

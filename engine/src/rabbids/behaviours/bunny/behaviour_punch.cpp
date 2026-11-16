@@ -144,8 +144,8 @@ void BehaviourPunch::hitWindow() {
     MDF* target = first ? g_AIFunctionTable->OBJ_MdfByRankGet(first->object, 0) : nullptr;
     const core::Vec3 pos = owner_->object->posGet();
 
-    zd_PafSend(target, 0x1008001, owner_->object->sightGet(), damage_, 0.0f, owner_, pos, -1, 0, 0, zd_PafBodyPart{},
-               nullptr);
+    pafMessageSend(target, 0x1008001, owner_->object->sightGet(), damage_, 0.0f, owner_, pos, -1, 0, 0,
+                   DamageInfoBodyPart{}, nullptr);
     hit_ = true;
 }
 

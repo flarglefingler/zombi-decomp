@@ -20,7 +20,7 @@ struct WeaponStats;
 
 class AppInventory;
 class Weapon_Entity;
-struct zd_InventoryLayout;
+struct InventoryLayout;
 struct Player;
 
 class Inventory final : public ai::Model {
@@ -145,7 +145,7 @@ public:
     void remove(i32 type, i32 index);
 
     // 0x1024A7A0: the save's layout loaded (the application's 0x101F9610)
-    void load(const zd_InventoryLayout& layout);
+    void load(const InventoryLayout& layout);
 
     // 0x1024A7E0: the weapon type armed made the equipped slot (0x101FA450)
     void equip(i32 type);

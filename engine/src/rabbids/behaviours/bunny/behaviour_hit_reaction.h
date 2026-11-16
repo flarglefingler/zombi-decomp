@@ -28,7 +28,7 @@ public:
 
     // 0x10262650 (the zombie's 0x10254630 passes b = 1): BehaviourHit::init, +0x90 = 0, +0x89 /
     // +0x8A cleared
-    void initHit(const zd_Paf& paf, bool b);
+    void initHit(const DamageInfo& paf, bool b);
 
     // 0x102626A0, Sondra: the forced head reaction without a dispatched PAF.
     void initSniperHit(core::Vec3 position, core::Vec3 direction);
@@ -63,6 +63,6 @@ protected:
 // 0x102668E0: the bone a paf's records hit most (those of kind 1, by their body part through the
 // table 0 Spine, 1 RightLeg, 2 / 3 LeftLeg, 4 RightLeg, 5 Spine, 6 Head, 7 / 8 LeftForeArm, 9 / 10
 // RightForeArm); Spine (0x530EC1CB) without one
-u32 pafBone(const std::vector<zd_PafBodyPart>& parts);
+u32 pafBone(const std::vector<DamageInfoBodyPart>& parts);
 
 }  // namespace rabbids

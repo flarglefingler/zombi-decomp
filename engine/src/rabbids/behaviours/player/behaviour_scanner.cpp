@@ -55,7 +55,7 @@ bool BehaviourScanner::keyHeld(const PlayableActor& a) {
     const PlayerManager* in = a.manager();
 
     // The Fly cheat's combination (LB and RB, action 1) answers "not held" first (0x100DD180, 0x101242A0)
-    if (zd_CheatFlyHeld(in)) return false;
+    if (cheatFlyHeld(in)) return false;
     const HumanPuppet* p = a.puppet();
     if (!p || !p->onGround()) return false;  // (vt+0xCC)
 

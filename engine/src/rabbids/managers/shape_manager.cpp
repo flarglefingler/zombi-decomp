@@ -189,7 +189,7 @@ void Shape_Manager::picksMake(i32, i32 variant, i32 head, i32 skinSet, i32 skinC
     ShapeData& s = shapes_[size_t(spawn_.shape)];
     const i32 count = i32(s.variants.size());
     if (count <= 0) return;
-    if (variant == -1 || count <= variant) variant = zd_RandomRange(0, count);  // 0x10046D90
+    if (variant == -1 || count <= variant) variant = randomRange(0, count);  // 0x10046D90
     s.variantIndex = variant;
     for (Variation& v : s.variants[size_t(variant)]) {
         if (v.key == kSkinSetEnum) {
@@ -241,10 +241,10 @@ void Shape_Manager::renderControlChanged(ai::Model* model) {
     // applied bit 0x400), then 0x10278EB0(applied, render)
     auto* self = dynamic_cast<Shape_Manager*>(model);
     if (!self || !self->object) return;
-    self->zd_PartsControlSet(self->object->controlAppliedGet(), self->object->controlRenderGet());
+    self->partsControlSet(self->object->controlAppliedGet(), self->object->controlRenderGet());
 }
 
-void Shape_Manager::zd_PartsControlSet(bool apply, bool render) {
+void Shape_Manager::partsControlSet(bool apply, bool render) {
     // 0x10278EB0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (OBJ* o : {headObject(), accessoryObject()}) {
@@ -303,7 +303,7 @@ i32 Shape_Manager::regionOf(OBJ* object, MDF* table) const {
     return 0;
 }
 
-void Shape_Manager::zd_PuppetSetup(OBJ* other, OBJ* puppet, i32 kind, bool accessories) {
+void Shape_Manager::puppetSetup(OBJ* other, OBJ* puppet, i32 kind, bool accessories) {
     // 0x10278FD0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     CharactersCyclingManager* ccm = CharactersCyclingManager::instance();
@@ -456,7 +456,7 @@ void Shape_Manager::zd_PuppetSetup(OBJ* other, OBJ* puppet, i32 kind, bool acces
                         }
 
                         if (OBJ* part = partObject(0x40)) {
-                            if (accessories) spawn_.hasHat = none ? zd_RandomRange(0, 100) < 50 : false;
+                            if (accessories) spawn_.hasHat = none ? randomRange(0, 100) < 50 : false;
                             ai.OBJ_ControlRenderSet(part, spawn_.hasHat ? 1 : 0);
                         }
                     }
@@ -485,7 +485,7 @@ void Shape_Manager::zd_PuppetSetup(OBJ* other, OBJ* puppet, i32 kind, bool acces
         setupState_ = 0;
     }
 
-    if (puppet && kind == 1) zd_PartsShow(2, false);  // 0x1027B7F0(2, 0)
+    if (puppet && kind == 1) partsShow(2, false);  // 0x1027B7F0(2, 0)
     setUp_ = true;
 }
 
@@ -503,7 +503,7 @@ void Shape_Manager::partSlot(i32 bodyPart, i32* channel, i32* id) const {
 
 u32 Shape_Manager::channelBoneGet(i32 channel) { return channelBone(channel); }
 
-void Shape_Manager::zd_PartsShow(u32 bodyParts, bool show) {
+void Shape_Manager::partsShow(u32 bodyParts, bool show) {
     // 0x1027B7F0: only with a puppet; the first match only
     if (!puppet_) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -519,7 +519,7 @@ void Shape_Manager::zd_PartsShow(u32 bodyParts, bool show) {
     }
 }
 
-void Shape_Manager::zd_PartMaterialLevelSet(u32 bodyParts, i32 sub, i32 level) {
+void Shape_Manager::partMaterialLevelSet(u32 bodyParts, i32 sub, i32 level) {
     // 0x1027B660: the first matching object of this puppet kind, its visual's animation.
     if (!puppet_) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;

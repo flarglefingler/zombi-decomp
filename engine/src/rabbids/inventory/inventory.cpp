@@ -420,7 +420,7 @@ void Inventory::remove(i32 type, i32 index) {
     if (app_) app_->itemRemove(type);
 }
 
-void Inventory::load(const zd_InventoryLayout& layout) {
+void Inventory::load(const InventoryLayout& layout) {
     // 0x1024A7A0
     if (app_) app_->load(layout);
 }

@@ -96,7 +96,7 @@ public:
     // when its count (+0xC04) isn't 0, else -1
     i32 backpackItem() const { return quest_.backpack.count != 0 ? quest_.backpack.type : -1; }
     void newGame(u32 slot);                // 0x101BB750
-    bool zd_TestProfileSelect(bool rebirth); // tools: use the universe's new/rebirth template
+    bool testProfileSelect(bool rebirth); // tools: use the universe's new/rebirth template
     void testSurvivalSet(bool on);       // tools: menu's Survival choice before the first set-up
     void testChickenSet(bool on);        // tools: menu's Chicken choice (0x101BE870) before the first set-up
 
@@ -384,12 +384,12 @@ private:
     LastZombie lastZombie_;
     std::vector<u8> usedCharacters_;
     u32 lastDeathScore_ = 0;
-    zd_InventoryLayout inventory_;
+    InventoryLayout inventory_;
     f32 health_ = 0;
     u32 resumeWog_ = 0;
     i32 resumeMapId_ = 0;
     std::array<u32, 8> requests_{};       // +0xEB8..+0xED4, in machine priority order
-    zd_StateMachine machine_;           // +0xE88, states 4..17
+    StateMachine machine_;           // +0xE88, states 4..17
     std::deque<Job> jobs_;               // +0xF0C
     std::optional<Job> currentJob_;      // +0xF18
     std::vector<u8> infoBuffer_, profileBuffer_;

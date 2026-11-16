@@ -75,7 +75,7 @@ void BunnyActor::jammerTorchUpdate(PlayableActor& player, f32 d, f32 dt) {
         if (jammerFlick_[0] + jammerFlickIn_ < jammerFlickClock_) {
             jammerFlickClock_ = 0.0f;
             jammerFlickIn_ = (jammerFlick_[1] - 0.0f) * g_zd_RandomTable.next() + 0.0f;
-            player.jammerCurveStart(zd_RandomRange(0, 3));
+            player.jammerCurveStart(randomRange(0, 3));
         }
     } else {
         jammerFlickClock_ = 0.0f;

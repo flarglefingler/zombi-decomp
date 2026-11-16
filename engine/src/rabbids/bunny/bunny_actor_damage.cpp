@@ -49,7 +49,7 @@ i32 weaponSwitch(i32 weaponType) {
 }
 }  // namespace
 
-void BunnyActor::pafReceive(const zd_Paf& paf) {
+void BunnyActor::pafReceive(const DamageInfo& paf) {
     // 0x10097F20. A radar jammer (+0x478), or a zombie whose puppet (vt+0x94(0)) is on the ground
     // (category 6: a sleeper), keeps a player sender's (type 0x15) object reference as its
     // attacker (+0x410, OBJ_ObjRefGet), the target 0x10258260 falls back on; the explosive's trigger
@@ -68,7 +68,7 @@ void BunnyActor::pafReceive(const zd_Paf& paf) {
     const bool dispatch =
         !(jammer_ && isRunning(0x50)) &&
         !(bp && 0 <= bp->pushedId() && ((paf.type & 0x8002) == 0x8002 || (paf.type & 0x8004) == 0x8004));
-    zd_Paf p = paf;  // (the receiver changes the paf it's handed)
+    DamageInfo p = paf;  // (the receiver changes the paf it's handed)
 
     explosiveTrigger(p);
     if (!dispatch) return;
@@ -76,13 +76,13 @@ void BunnyActor::pafReceive(const zd_Paf& paf) {
     attackerLearn(p);
 }
 
-std::unique_ptr<Behaviour> BunnyActor::hitBehaviour(const zd_Paf& paf) {
+std::unique_ptr<Behaviour> BunnyActor::hitBehaviour(const DamageInfo& paf) {
     // 0x10095BF0
     hitReceived_ = true;
     return Actor::hitBehaviour(paf);  // 0x10254630
 }
 
-void BunnyActor::hitAction(const zd_Paf& paf, HitReaction& r) {
+void BunnyActor::hitAction(const DamageInfo& paf, HitReaction& r) {
     // 0x10096850
     r.generic = -1;
     r.sound = -1;

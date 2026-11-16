@@ -40,9 +40,9 @@ i32 roundHalfAway(f32 x) { return i32(x <= 0.0f ? x - 0.5f : x + 0.5f); }
 
 // 0x10050600 on a hit's body-part list: the record's flags (1 | kind << 1 | part << 3, the bit 0
 // `one`), material, normal, count (a bullet's order) and position (the offset from its body)
-zd_PafBodyPart bodyPart(u8 kind, u8 part, u32 material, core::Vec3 normal, i32 count, bool one, core::Vec3 offset) {
-    zd_PafBodyPart p;
-    p.flags = zd_PafBodyPart::flagsOf(kind, part, one);
+DamageInfoBodyPart bodyPart(u8 kind, u8 part, u32 material, core::Vec3 normal, i32 count, bool one, core::Vec3 offset) {
+    DamageInfoBodyPart p;
+    p.flags = DamageInfoBodyPart::flagsOf(kind, part, one);
     p.material = material;
     p.normal = normal;
     p.count = count;

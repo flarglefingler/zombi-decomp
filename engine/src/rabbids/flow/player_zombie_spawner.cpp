@@ -31,7 +31,7 @@ std::vector<PlayerZombieSpawner*>& all() {
 void note(const char* message) {
     FlowEvent event{FlowEvent::kNote};
     std::snprintf(event.text, sizeof(event.text), "%s", message);
-    zd_FlowLogAdd(event);
+    flowLogAdd(event);
 }
 }  // namespace
 
@@ -69,8 +69,8 @@ void PlayerZombieSpawner::update(f32) {
     // 0x10237C10: once, outside network play, if no dead survivor belongs in this map the
     // spawner destroys itself. The entity manager's lock keeps creation to one entity a frame.
     if (!pending_) return;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
-    if (!flow || (flow->flags() & zd_GameFlow::kFlagMultiplayer)) return;
+    const GameFlow* flow = GameFlow::instance();
+    if (!flow || (flow->flags() & GameFlow::kFlagMultiplayer)) return;
     Universe* universe = Universe::instance();
     const SaveManager::LastZombie* record = universe ? universe->saves().lastZombieForMap(flow->mapId()) : nullptr;
     if (!record) {
@@ -109,7 +109,7 @@ void PlayerZombieSpawner::ready(Entity* entity) {
     // 0x102373B0: spawn in the dead survivor's position, then build callback type 9 with every
     // saved item/count. The fake John Doe takes 0x10098870's stuck type 1 and 100 health.
     Universe* universe = Universe::instance();
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     const SaveManager::LastZombie* record =
         universe && flow ? universe->saves().lastZombieForMap(flow->mapId()) : nullptr;
 
@@ -126,8 +126,8 @@ void PlayerZombieSpawner::ready(Entity* entity) {
     // link, while the backpack is hidden by default and must be shown here.
     if (Puppet* body = zombie_->puppet())
         if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) {
-            shapes->zd_PartsShow(8, record->backpackLevel >= 0);
-            if (record->backpackLevel >= 0) shapes->zd_PartMaterialLevelSet(8, 0, record->backpackLevel);
+            shapes->partsShow(8, record->backpackLevel >= 0);
+            if (record->backpackLevel >= 0) shapes->partMaterialLevelSet(8, 0, record->backpackLevel);
         }
     if (!record->infected) {
         // 0x10236ED0 applies this stationary tuning only in mode 2 (the fake/uninfected
@@ -175,7 +175,7 @@ void PlayerZombieSpawner::ready(Entity* entity) {
     FlowEvent log{FlowEvent::kNote};
     std::snprintf(log.text, sizeof(log.text), "death: player zombie spawned at %.3f %.3f %.3f, fake %d, loot %zu",
                   record->position.x, record->position.y, record->position.z, record->fake ? 1 : 0, loot.size());
-    zd_FlowLogAdd(log);
+    flowLogAdd(log);
 }
 
 }  // namespace rabbids

@@ -243,12 +243,12 @@ void MiniMap::objectivesUpdate(f32 dt) {
         if (lostHiddenLogged_.size() != n) lostHiddenLogged_.resize(n, false);
         if (lostHidden != lostHiddenLogged_[i]) {  // (tools only: the original keeps no such record)
             lostHiddenLogged_[i] = lostHidden;
-            zd_MinimapLog(14, obj, lostHidden);
+            minimapLog(14, obj, lostHidden);
         }
 
         // The game manager's HUD gauges hidden by a cinematic (0x10288C10): hidden
         if (shown)
-            if (const GameManager* gm = GameManager::instance(); gm && !gm->zd_HudGaugesShown()) shown = false;
+            if (const GameManager* gm = GameManager::instance(); gm && !gm->hudGaugesShown()) shown = false;
         if (!shown) {
             shownSet(icon, false);
             icon->update(dt);

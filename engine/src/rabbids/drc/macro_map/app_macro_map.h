@@ -159,10 +159,10 @@ public:
     i32 selection() const { return selection_; }        // +0x8BC (tools)
     i32 destination() const { return destination_; }    // +0x1444 (tools)
     i32 popupChoice() const { return popupChoice_; }    // +0x19C (tools)
-    core::Vec3 zd_Scroll() const { return {scrollX_, scrollY_, 0}; }  // +0x75C, +0x760 (tools)
-    i32 zd_Shelter() const { return shelter_; }                         // +0x7B4 (tools)
-    bool zd_Sewer(i32 level) const { return levels_[size_t(level)].sewer; }          // +0x1CC (tools)
-    bool zd_ShelterFlag(i32 level) const { return levels_[size_t(level)].shelter; }  // +0x1D4 (tools)
+    core::Vec3 scroll() const { return {scrollX_, scrollY_, 0}; }  // +0x75C, +0x760 (tools)
+    i32 shelter() const { return shelter_; }                         // +0x7B4 (tools)
+    bool sewer(i32 level) const { return levels_[size_t(level)].sewer; }          // +0x1CC (tools)
+    bool shelterFlag(i32 level) const { return levels_[size_t(level)].shelter; }  // +0x1D4 (tools)
 
     // --- The save (app_macro_map_save.cpp) ---
     // 0x10214E90 (the snapshot's 0x101BFD50 -> 0x101BFC00): the levels' visited, shelter, sewer and

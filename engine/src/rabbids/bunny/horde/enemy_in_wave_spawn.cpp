@@ -60,7 +60,7 @@ OBJ* EnemyInWave::pick() {
             return busy(o) ? firstFree() : o;
         }
         case 1: {
-            const u32 index = filter_.empty() ? u32(zd_RandomRange(0, i32(n))) : filtered();
+            const u32 index = filter_.empty() ? u32(randomRange(0, i32(n))) : filtered();
             OBJ* o = point(index);
             return busy(o) ? firstFree() : o;
         }

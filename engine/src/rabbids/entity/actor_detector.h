@@ -144,7 +144,7 @@ public:
     // sent it is detected at once (its slot: flag 8, the timer 0, the distance: the horizontal one
     // with the zombie's own height instead of the difference, docs/known-bugs.md #61); with one, a
     // sender that isn't a player becomes the attacker (+0x410)
-    void attackerLearn(const zd_Paf& paf);
+    void attackerLearn(const DamageInfo& paf);
 
 protected:
     // 0x10258AA0: the valid players' slots detected (`detect`) or forgotten

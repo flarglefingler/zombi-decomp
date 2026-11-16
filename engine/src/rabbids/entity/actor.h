@@ -218,16 +218,16 @@ public:
     // vt+0x110 (0x10254000): a paf queued for the next update (+0x34C): with damage over 0.0001
     // its direction and position weighted by it; one of the same type already queued this frame
     // takes its sums (direction, damage, impulse, position) and its first record instead
-    void pafQueue(const zd_Paf& paf);
+    void pafQueue(const DamageInfo& paf);
 
     // vt+0x160: a paf from the queue (the base: the dispatch by type, 0x10255510; the player's
     // 0x100E16D0, the detector's 0x10258810, the zombie's 0x10097F20)
-    virtual void pafReceive(const zd_Paf& paf) { pafDispatch(paf); }
+    virtual void pafReceive(const DamageInfo& paf) { pafDispatch(paf); }
 
     // vt+0x120 (0x10254630): the hit behaviour for a paf of the hit types (7 standing and alive, 8
     // dead or not standing, 9 ragdolled), made from the table or the class's default; the dispatch
     // starts it directly. Null when the table has none mirrored.
-    virtual std::unique_ptr<Behaviour> hitBehaviour(const zd_Paf& paf);
+    virtual std::unique_ptr<Behaviour> hitBehaviour(const DamageInfo& paf);
 
     // vt+0x15C (0x1006DC40): killed by a paf of that type (+0x358)
     virtual void killed(u32 type) { killedBy_ = type; }
@@ -242,7 +242,7 @@ public:
 
     // vt+0x140: the reaction a hit plays (the player's 0x100DF5C0: generic 0x80000, no sound; the
     // zombie's 0x10096850)
-    virtual void hitAction(const zd_Paf& paf, HitReaction& r) {
+    virtual void hitAction(const DamageInfo& paf, HitReaction& r) {
         (void)paf;
         r.generic = -1;
         r.sound = -1;
@@ -294,7 +294,7 @@ public:
     bool explosionEjects(f32 damage) const;
     i32 explosionLimbs(f32 damage) const;
     bool burnDraw() const;
-    virtual void burnStart(const zd_Paf& paf, bool quiet); // vt+0x118, 0x102543F0
+    virtual void burnStart(const DamageInfo& paf, bool quiet); // vt+0x118, 0x102543F0
     f32 burnDuration() const { return burnDuration_; }
     f32 burnDurationAfterDeath() const { return burnDurationAfterDeath_; }
     f32 burnDamageTimer() const { return burnDamageTimer_; }
@@ -332,7 +332,7 @@ protected:
     // / 0x100000 / 0x20000 / 0x10000 the hit behaviour (vt+0x120), started directly, 0x4000 (a
     // surface's damage, groundMaterialUpdate) behaviour 0xD (vt+0x124, 0x10254890). [I] 0x400 and
     // 0x40000 aren't mirrored; 0x200 also starts the burn through vt+0x118.
-    void pafDispatch(const zd_Paf& paf);
+    void pafDispatch(const DamageInfo& paf);
 
     // vt+0xB8 (0x102553C0): Callback_Paf registered on the puppet's rank-0 modifier (and slib::ai
     // vt+0x140 with the puppet's object: [I] not mirrored); vt+0xBC (0x10255420): taken out
@@ -393,7 +393,7 @@ protected:
 private:
     // Callback_Paf (0x102529E0 -> 0x102542A0): +0x32D, the paf queued (vt+0x110); vt+0x1A0(0)
     // when +0x2C8
-    static void callbackPaf(ai::Model* instance, const zd_Paf& paf);
+    static void callbackPaf(ai::Model* instance, const DamageInfo& paf);
 
     // 0x10253210's dispatch: the queue sorted by damage (0x1006C1A0 with 0x102554F0), each paf's
     // direction normalised (else the sight reversed), its damage × m_DamageCoefFromDotDir
@@ -431,7 +431,7 @@ private:
     bool released_ = false;  // +0x2C5
     bool cheap_ = false;  // +0x2C8
     std::vector<i64> frozen_;  // +0x2D0 (count +0x2D4): the ranks a cheap corpse switched off
-    std::vector<zd_Paf> pafs_;  // +0x34C (count +0x350)
+    std::vector<DamageInfo> pafs_;  // +0x34C (count +0x350)
     bool pafFrame_ = false;  // +0x308: a paf was dispatched this frame
     f32 pafMax_ = 0;  // +0x30C: its largest damage
     bool underWaterCurtain_ = false;  // +0x310

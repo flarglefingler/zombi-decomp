@@ -4,7 +4,7 @@
 
 namespace rabbids {
 
-void zd_StateMachine::stateAdd(i32 id, i32 parent, Delegate enter, Delegate exit, Delegate update) {
+void StateMachine::stateAdd(i32 id, i32 parent, Delegate enter, Delegate exit, Delegate update) {
     State s;
     s.id = id;
     s.parent = parent;
@@ -18,13 +18,13 @@ void zd_StateMachine::stateAdd(i32 id, i32 parent, Delegate enter, Delegate exit
         states_[parent].children.push_back(id);
 }
 
-void zd_StateMachine::transitionAdd(i32 from, i32 to, i32 event, Guard guard, Delegate action) {
+void StateMachine::transitionAdd(i32 from, i32 to, i32 event, Guard guard, Delegate action) {
     states_[from].transitions.push_back({event, to, std::move(guard), std::move(action)});
 }
 
-bool zd_StateMachine::active(i32 id) const { return std::find(active_.begin(), active_.end(), id) != active_.end(); }
+bool StateMachine::active(i32 id) const { return std::find(active_.begin(), active_.end(), id) != active_.end(); }
 
-void zd_StateMachine::start() {
+void StateMachine::start() {
     // 0x10014660: the root and its default children (the first, 0x10014060) entered
     if (started_ || root_ < 0) return;
     started_ = true;
@@ -36,7 +36,7 @@ void zd_StateMachine::start() {
     }
 }
 
-bool zd_StateMachine::perform(i32 to, f32 dt, const Delegate& action) {
+bool StateMachine::perform(i32 to, f32 dt, const Delegate& action) {
     // 0x10013890. A target that is the leaf or one of its active ancestors: its action only (the
     // next transition is tried)
     if (active(to)) {
@@ -84,7 +84,7 @@ bool zd_StateMachine::perform(i32 to, f32 dt, const Delegate& action) {
     return true;
 }
 
-void zd_StateMachine::process(i32 event, f32 dt) {
+void StateMachine::process(i32 event, f32 dt) {
     // 0x100142A0 (the array's order: root first); 0x100137C0 per state
     event_ = event;
     for (size_t i = 0; i < active_.size(); i++) {
@@ -97,7 +97,7 @@ void zd_StateMachine::process(i32 event, f32 dt) {
     }
 }
 
-void zd_StateMachine::drain() {
+void StateMachine::drain() {
     // 0x10014560
     while (!queue_.empty()) {
         const Queued q = queue_.front();
@@ -106,7 +106,7 @@ void zd_StateMachine::drain() {
     }
 }
 
-void zd_StateMachine::dispatch(i32 event) {
+void StateMachine::dispatch(i32 event) {
     // 0x100144F0
     if (!started_) return;
     if (busy_) {
@@ -120,7 +120,7 @@ void zd_StateMachine::dispatch(i32 event) {
     busy_ = false;
 }
 
-void zd_StateMachine::reset() {
+void StateMachine::reset() {
     // 0x100147A0 -> 0x10013890(2): the exits from the leaf up (the current state +0 walked up its
     // parents), the active list emptied, the machine stopped (+0x24); then the queue (+0x1C) emptied
     if (!started_) return;
@@ -134,7 +134,7 @@ void zd_StateMachine::reset() {
     queue_.clear();
 }
 
-void zd_StateMachine::tick(f32 dt) {
+void StateMachine::tick(f32 dt) {
     // 0x10014800
     transitioned_ = false;
     if (started_) {

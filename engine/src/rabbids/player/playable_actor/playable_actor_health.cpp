@@ -53,8 +53,8 @@ f32 PlayableActor::fallDamageOf(f32 height) const {
     // first-person puppet ignoring pafs); with m_CheatMode_Buddha (+0x106C) at most the health less 1
     if (height < 0.0f) height = 0.0f;
     const f32 damage = evalCurve(fallDamageCurve_, height, 0.0f);  // 0x10011490
-    if (zd_CheatProtected(puppet_ ? puppet()->puppetOfKind(0) : nullptr)) return 0.0f;
-    if (zd_CheatBuddha()) {
+    if (cheatProtected(puppet_ ? puppet()->puppetOfKind(0) : nullptr)) return 0.0f;
+    if (cheatBuddha()) {
         const f32 spare = std::max(healthOf(false) - 1.0f, 0.0f);  // 0x10255200(0)
         if (spare - damage < 0.0f) return spare;
     }
@@ -85,8 +85,8 @@ void PlayableActor::fallDamage() {
     if (!(0.0001f < d)) return;
     const Puppet* first = puppet()->puppetOfKind(0);
     MDF* target = first ? g_AIFunctionTable->OBJ_MdfByRankGet(first->object, 0) : nullptr;
-    zd_PafSend(target, kFallType, {0.0f, 0.0f, 1.0f}, d, 0.0f, nullptr, object->posGet(), -1, 0, 0, zd_PafBodyPart{},
-               nullptr);
+    pafMessageSend(target, kFallType, {0.0f, 0.0f, 1.0f}, d, 0.0f, nullptr, object->posGet(), -1, 0, 0,
+                   DamageInfoBodyPart{}, nullptr);
 }
 
 f32 PlayableActor::hitMoveTime() const {
@@ -99,7 +99,7 @@ f32 PlayableActor::hitMoveSpeed(f32 t) const {
     return hitMoveAnim_ ? g_AIFunctionTable->MTH_FloatCurve(hitMoveAnim_, t) : 0.0f;
 }
 
-void PlayableActor::pafReceive(const zd_Paf& paf) {
+void PlayableActor::pafReceive(const DamageInfo& paf) {
     // 0x100E16D0. Immune (0x10273FC0): the actor's puppet's kind 0 (vt+0x94(0), either person's)
     if (paf.type == 0x101) return;
     if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr; first && first->pafImmune()) return;
@@ -187,8 +187,7 @@ void PlayableActor::deathStart() {
     // the camera to its mode 2 for the crunches, the falls into water and the crouch deaths
     // (0x10193630(0), before the action)
     // 0x100DD790 -> 0x1019F8B0: single-player death is posted before the death action.
-    if (zd_GameFlow* flow = zd_GameFlow::instance(); flow && !(flow->flags() & zd_GameFlow::kFlagMultiplayer))
-        flow->post(0x15);
+    if (GameFlow* flow = GameFlow::instance(); flow && !(flow->flags() & GameFlow::kFlagMultiplayer)) flow->post(0x15);
     if (camera_) camera_->deadSet(true);
     hudDeath();
     HumanPuppet* p = puppet();
@@ -242,7 +241,7 @@ void PlayableActor::deathStart() {
     // The held weapon's vt+0x15C is empty (0x101FFEF0). The authored action signal 1012
     // handles lowering in HumanPuppet::humanSignals. Last, the HUD's active text sent with
     // `visible` 2 (0x1012EEE0(0, 0); with the game flags' bit 6, 0x1012E530(0, "", −1) first)
-    if (Hud* h = zd_GameHud()) h->activeTextSend(0, false);
+    if (Hud* h = gameHud()) h->activeTextSend(0, false);
 }
 
 void PlayableActor::deadUpdate(f32 dt) {
@@ -253,7 +252,7 @@ void PlayableActor::deadUpdate(f32 dt) {
     deathDialogPending_ = false;
 
     // (Universe +0x10CC: the game flow, its +0xA8 the map; 0x68 the Nightmare's)
-    if (const zd_GameFlow* flow = zd_GameFlow::instance(); flow && flow->mapId() == 0x68) return;
+    if (const GameFlow* flow = GameFlow::instance(); flow && flow->mapId() == 0x68) return;
     if (AIManager* m = AIManager::instance())
         if (ScoreManager* score = m->score()) score->deathDialog();
 }

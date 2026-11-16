@@ -92,7 +92,7 @@ std::string CheatMenu::value(i32 item) const {
 
     switch (item) {
         case 0:
-            return onOff(zd_CheatProtected(firstPersonPuppet()));  // 0x101242B0
+            return onOff(cheatProtected(firstPersonPuppet()));  // 0x101242B0
         case 1:
             return onOff(c->buddha);
         case 2:
@@ -164,7 +164,7 @@ void CheatMenu::change(i32 item) {
 
     switch (item) {
         case 0:
-            c->god = !zd_CheatProtected(firstPersonPuppet());
+            c->god = !cheatProtected(firstPersonPuppet());
             break;  // +0x106B = (0x101242B0() == 0)
         case 1:
             c->buddha = !c->buddha;

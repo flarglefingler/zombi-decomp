@@ -51,7 +51,7 @@ void BehaviourAim::enter(bool resumed) {
     }
 
     blend_ = 0.0f;
-    if (const zd_WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand()); m && p)
+    if (const WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand()); m && p)
         p->actions().speedSet(a, m->aimOut);
 }
 
@@ -142,7 +142,7 @@ i32 BehaviourAim::stop(i32 reason) {
             if (Puppet* first = p->puppetOfKind(0); first && first->category(5)) first->categorySet(0);
             if (p->gait() == 2) pa->setGait(0);
             p->playAction(kAimToNeutre, true, false, 0);
-            if (const zd_WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand()))
+            if (const WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand()))
                 p->actions().speedSet(kAimToNeutre, m->aimIn);
         }
     }

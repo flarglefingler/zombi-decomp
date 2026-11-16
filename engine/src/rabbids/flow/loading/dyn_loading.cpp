@@ -21,7 +21,7 @@ bool sessionLoadWanted(const LoadingManager& lm) { return lm.isWantedLoad(lm.wan
 void loadingLog(const DynLoading& d, i32 what, u32 state) {
     FlowEvent e{FlowEvent::kLoading, what, 0, i32(state)};
     e.object = d.object;
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 }  // namespace
 

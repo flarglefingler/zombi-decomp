@@ -24,13 +24,13 @@
 
 namespace rabbids {
 
-bool DRCManager::zd_Entry::on() const { return app ? app->on() : zd_on; }
+bool DRCManager::Entry::on() const { return app ? app->on() : onState; }
 
-void DRCManager::zd_Entry::activeSet(bool on) {
+void DRCManager::Entry::activeSet(bool on) {
     if (app)
         app->activeSet(on);  // vt+0x70
     else
-        zd_on = on;
+        onState = on;
 }
 
 DRCManager::DRCManager(const reflx::View& values) {
@@ -42,7 +42,7 @@ DRCManager::DRCManager(const reflx::View& values) {
     const size_t n = values.arraySize("m_AvailableApplications");
     for (size_t i = 0; i < n; i++) {
         const reflx::View e = values.element("m_AvailableApplications", i);
-        zd_Application a;
+        AvailableApplication a;
         a.object = e.keyField("m_Object").value_or(0);
         a.type = e.i32Field("m_Type").value_or(-1);
         a.group = e.i32Field("m_Group").value_or(0);
@@ -80,7 +80,7 @@ void DRCManager::reset() {
     callAlpha_ = 1.0f;
     carouselFrame_ = -1;
     touchClose_ = touchOpen_ = swipeLeft_ = swipeRight_ = false;
-    for (zd_Entry& e : entries_) {
+    for (Entry& e : entries_) {
         e.app = nullptr;
         e.present = false;
     }
@@ -98,7 +98,7 @@ DRCManager* DRCManager::instance() {
 ai::Model* DRCManager::application(i32 type) const {
     // 0x102AAB80: the first entry of the type, its object's first AI instance (OBJ_MDFGet(object,
     // 0x45, 0), ai::EngineInterface vt+0x2C)
-    for (const zd_Application& a : applications_) {
+    for (const AvailableApplication& a : applications_) {
         if (a.type != type) continue;
         OBJ* o = a.object ? g_ai_EngineInterface->kitObjectGet(a.object) : nullptr;
         if (!o) return nullptr;
@@ -125,7 +125,7 @@ AppInventory* DRCManager::inventory() const { return dynamic_cast<AppInventory*>
 void DRCManager::appsInit() {
     // 0x102AB360: the listed applications' manager (+0x94: the object's first AI instance that is a
     // DRC application, 0x102A9DB0)
-    for (const zd_Application& a : applications_) {
+    for (const AvailableApplication& a : applications_) {
         OBJ* o = a.object ? g_ai_EngineInterface->kitObjectGet(a.object) : nullptr;
         if (!o) continue;
         if (DRCApplication* app = instanceOf<DRCApplication>(o)) app->managerSet(this, app->type());
@@ -139,7 +139,7 @@ void DRCManager::appsInit() {
     // The FIRe elements (vt+0x58 on their players). (The game manager's +0x1083 = 1 and +0x6E0's
     // flags: [I] not mirrored)
     struct Made {
-        zd_Element at;
+        Element at;
         u32 player;
         const char* name;
     };
@@ -183,14 +183,14 @@ void DRCManager::elementsShow(const DRCApplication* app) {
     // 0x102AF880
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (!fire) return;
-    auto show = [&](u32 player, zd_Element e, bool on) { fire->movieElementSetVisible(player, elements_[e], on); };
+    auto show = [&](u32 player, Element e, bool on) { fire->movieElementSetVisible(player, elements_[e], on); };
     show(2, kHack, false);  // (the DLL's: +0x678 on player 2, whose element is player 4's)
     show(2, kBackpack, false);
     show(2, kAllItems, false);
     show(4, kScanner, false);
     show(2, kWeaponLevel, false);
     show(2, kElQuestItems, false);
-    for (zd_Element e : {kCctv, kWorkbench, kBackWorkbench, kTags, kDigicode, kMashing}) show(1, e, false);
+    for (Element e : {kCctv, kWorkbench, kBackWorkbench, kTags, kDigicode, kMashing}) show(1, e, false);
     show(2, kElMacroMap, false);
     show(2, kMacroMapContent, false);
     show(1, kNotebookApp, false);
@@ -267,14 +267,14 @@ void DRCManager::elementsShow(const DRCApplication* app) {
 
 void DRCManager::entryFill(i32 type) {
     // 0x102AA660
-    const zd_Application* listed = nullptr;
-    for (const zd_Application& a : applications_)
+    const AvailableApplication* listed = nullptr;
+    for (const AvailableApplication& a : applications_)
         if (a.type == type) {
             listed = &a;
             break;
         }
     if (!listed || !listed->object) return;
-    zd_Entry& e = entries_[size_t(type)];
+    Entry& e = entries_[size_t(type)];
     e.group = listed->group;
 
     if (e.group == 1) {
@@ -312,7 +312,7 @@ void DRCManager::entryFill(i32 type) {
     e.type = listed->type;
 
     // Its AI instance (OBJ_MDFGet(object, 0x45, 0)). [I] One the world doesn't have, or that isn't a
-    // mirrored DRC application (the sniper's, 10's, …), leaves no instance (zd_Entry)
+    // mirrored DRC application (the sniper's, 10's, …), leaves no instance (Entry)
     OBJ* o = g_ai_EngineInterface->kitObjectGet(listed->object);
     MDF* m = o ? g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0) : nullptr;
     e.app = m ? dynamic_cast<DRCApplication*>(g_ai_EngineInterface->modelGet(m)) : nullptr;
@@ -368,7 +368,7 @@ void DRCManager::managerUpdate(f32 dt) {
 
         if (key != last) {
             last = key;
-            zd_LootTrace("state change");
+            lootTrace("state change");
         }
     }
 
@@ -404,7 +404,7 @@ bool DRCManager::readyTest() {
     if (!pm || pm->playerCount() != 1) return false;
     player_ = pm->slot(0);
     if (!player_ || !player_->actor || !player_->actor->inventory()) return false;
-    Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (!hud || !hud->drcPart()) return false;
     controller_ = player_->controller;
     if (!controller_) return false;
@@ -479,7 +479,7 @@ bool DRCManager::inventoryShown() const {
 
 void DRCManager::close(i32 type) {
     // 0x102AA5F0
-    zd_LootTrace(type == kInventory ? "close(inventory)" : "close(another application)");
+    lootTrace(type == kInventory ? "close(inventory)" : "close(another application)");
     close_ = true;
     if (type == kInventory)
         if (AppInventory* inv = inventory(); inv && inv->looting()) inv->lootEnd();  // 0x101FA320(0)
@@ -505,14 +505,14 @@ void DRCManager::lootOpen(AI_InteractiveObjectCallback* container) {
     if (AppInventory* inv = inventory()) inv->lootStart(container);  // (+0x1A4) 0x101FA320
     asked_ = kInventory;  // +0x650 (and +0x654: [I] its reader isn't traced)
     open_ = true;
-    zd_LootTrace("loot screen open request made");
+    lootTrace("loot screen open request made");
 }
 
 void DRCManager::lootClose(AI_InteractiveObjectCallback* container, bool fromExit) {
     // 0x102ACC70
-    zd_LootTrace(fromExit    ? "loot close asked (the exit callback's use)"
-                 : container ? "loot close asked (with a container)"
-                             : "loot close asked (no container)");
+    lootTrace(fromExit    ? "loot close asked (the exit callback's use)"
+              : container ? "loot close asked (with a container)"
+                          : "loot close asked (no container)");
     close_ = true;
     if (!fromExit && container) container->closeByApp(player_);
 }
@@ -528,7 +528,7 @@ void DRCManager::mountedWeaponOpen() {
     // 0x102ACA60: already current means no second activation.
     constexpr i32 type = 19;
     if (current_ == type) return;
-    zd_Entry& entry = entries_[type];
+    Entry& entry = entries_[type];
     if (entry.group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = type;
     entry.activeSet(true);
 }
@@ -540,7 +540,7 @@ void DRCManager::mountedWeaponClose() {
 
 void DRCManager::tenOpen() {
     // 0x102AC5F0
-    zd_Entry& e = entries_[10];
+    Entry& e = entries_[10];
     if (!e.present) return;
     if (e.group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = 10;
     e.activeSet(true);  // (+0x16C's vt+0x70(1), with an instance)
@@ -554,7 +554,7 @@ void DRCManager::applicationOpen(i32 type) {
 
 void DRCManager::mashingOpen(i32 mode, OBJ* target) {
     // 0x102ACA00
-    zd_Entry& e = entries_[kMashingApplication];
+    Entry& e = entries_[kMashingApplication];
     if (!e.present) return;
     if (auto* m = dynamic_cast<APPMashing*>(e.app)) m->setup(mode, 8, target);  // 0x102304C0
     if (e.group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = kMashingApplication;
@@ -567,7 +567,7 @@ void DRCManager::mashingClose() {
 
 void DRCManager::cctvOpen() {
     // 0x102AC640
-    zd_Entry& entry = entries_[kCctvApplication];
+    Entry& entry = entries_[kCctvApplication];
     if (!entry.present) return;
     applicationOpen(kCctvApplication);
     entry.activeSet(true);
@@ -580,7 +580,7 @@ void DRCManager::cctvClose() {
 
 void DRCManager::workbenchOpen() {
     // 0x102ACB50
-    zd_Entry& e = entries_[kWorkbenchApplication];
+    Entry& e = entries_[kWorkbenchApplication];
     if (!e.present) return;  // +0x330
     if (e.group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = kWorkbenchApplication;
     if (auto* w = dynamic_cast<APPWorkbench*>(e.app)) w->questItemsSet(questItems());  // (+0xE8 = +0x284)
@@ -597,7 +597,7 @@ void DRCManager::sniperClose() {
     // (+0x118's vt+0xA0(0), 0x101D7EE0: the closing phase, 0x101D74B0, the scope's end and its
     // camera out of the game player's slot 1), then current 7 -> -1. So the minimap the next switch
     // turns on finds the slot without the scope's camera and keeps none to give back at its off
-    zd_Entry& e = entries_[kSniper];
+    Entry& e = entries_[kSniper];
     if (!e.present) return;
     if (e.app) e.app->closingStart(0.0f);  // (the DLL calls through +0x118 without a test)
     if (current_ == kSniper) current_ = -1;
@@ -639,7 +639,7 @@ bool DRCManager::groupOneMayOpen() const {
 void DRCManager::requests() {
     // 0x102AEA00
     if (g_AIFunctionTable->WOR_PauseIsActive(0, 0) != 0) {
-        if (open_ || close_) zd_LootTrace("requests held back: the world's pause is on");
+        if (open_ || close_) lootTrace("requests held back: the world's pause is on");
         return;
     }
 
@@ -652,13 +652,13 @@ void DRCManager::requests() {
     const bool held = shown || (inv && inv->looting());
     if (!mayOpen && !held) {
         // (A four-byte write: the close set, the open and the carousel's two cleared)
-        if (open_) zd_LootTrace("open request DROPPED: the group-1 applications may not open and none is held");
+        if (open_) lootTrace("open request DROPPED: the group-1 applications may not open and none is held");
         close_ = true;
         open_ = false;
     }
 
     if (open_) {
-        zd_LootTrace("open request taken");
+        lootTrace("open request taken");
         current_ = asked_;
         close_ = open_ = false;
 
@@ -692,7 +692,7 @@ void DRCManager::switchUpdate(f32 dt) {
     }
 
     for (i32 i = 0; i < kTypes; i++) {
-        zd_Entry& e = entries_[size_t(i)];
+        Entry& e = entries_[size_t(i)];
         if (e.present && i != current_ && e.on()) {
             e.activeSet(false);
             groupOneOff_ = e.group == 1;
@@ -700,7 +700,7 @@ void DRCManager::switchUpdate(f32 dt) {
     }
 
     for (i32 i = 0; i < kTypes; i++) {
-        zd_Entry& e = entries_[size_t(i)];
+        Entry& e = entries_[size_t(i)];
         if (e.present && i == current_ && !e.on()) {
             e.activeSet(true);
             next = i;
@@ -709,7 +709,7 @@ void DRCManager::switchUpdate(f32 dt) {
     }
 
     for (i32 i = 0; i < kTypes; i++) {
-        zd_Entry& e = entries_[size_t(i)];
+        Entry& e = entries_[size_t(i)];
         if (!e.present) continue;
         if (!e.app) continue;  // ([I] an application not mirrored: the sniper's (7), 10's; T77)
         e.app->managerUpdate(dt);  // 0x101CF790

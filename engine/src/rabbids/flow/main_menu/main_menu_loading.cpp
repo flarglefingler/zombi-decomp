@@ -23,9 +23,9 @@ void MainMenu::loadingScreenShow(bool full, const std::string& text) {
     // [I] the multiplayer's twenty (its players' texts, 0x101A69E0) aren't mirrored, nor is its
     // banner's string (0x102FDC20 into a buffer nothing reads here)
     Universe* u = Universe::instance();
-    if (!(u && (u->gameFlow().flags() & zd_GameFlow::kFlagMultiplayer)))
-        zd_MenuEvent(8, "displayLoadingScreenEvent", {"1", "0", text.c_str(), full ? "1" : "0"});
-    zd_MenuEvent(9, "displaySavingScreenEvent", {"0"});
+    if (!(u && (u->gameFlow().flags() & GameFlow::kFlagMultiplayer)))
+        menuEvent(8, "displayLoadingScreenEvent", {"1", "0", text.c_str(), full ? "1" : "0"});
+    menuEvent(9, "displaySavingScreenEvent", {"0"});
 }
 
 void MainMenu::savingScreenShow(bool paused, const std::string& text) {
@@ -33,17 +33,17 @@ void MainMenu::savingScreenShow(bool paused, const std::string& text) {
     // hidden; without it, the text on the loading screen
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (fire && fire->movieRunGet(9)) {
-        zd_MenuEvent(9, "displaySavingScreenEvent", {"1", text.c_str(), paused ? "1" : "0"});
-        zd_MenuEvent(8, "displayLoadingScreenEvent", {"0"});
+        menuEvent(9, "displaySavingScreenEvent", {"1", text.c_str(), paused ? "1" : "0"});
+        menuEvent(8, "displayLoadingScreenEvent", {"0"});
     } else {
-        zd_MenuEvent(8, "displayLoadingScreenEvent", {"1", "0", text.c_str(), paused ? "1" : "0"});
+        menuEvent(8, "displayLoadingScreenEvent", {"1", "0", text.c_str(), paused ? "1" : "0"});
     }
 }
 
 void MainMenu::loadingScreensHide() {
     // 0x101A6BC0
-    zd_MenuEvent(8, "displayLoadingScreenEvent", {"0"});
-    zd_MenuEvent(9, "displaySavingScreenEvent", {"0"});
+    menuEvent(8, "displayLoadingScreenEvent", {"0"});
+    menuEvent(9, "displaySavingScreenEvent", {"0"});
 }
 
 }  // namespace rabbids

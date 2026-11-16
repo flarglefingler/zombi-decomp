@@ -93,8 +93,8 @@ void Weapon_Entity_HandToHand::animalHit(OBJ* animal, const physics::CastHit& hi
     MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(animal, 0);
     const f32 kAnimalDamage = 100.0f;  // 0x42C80000
 
-    zd_PafSend(target, 0, reversed, kAnimalDamage, attackPrimary_.physicsImpulse, this, hit.position, weaponType_, 0, 0,
-               zd_PafBodyPart{}, nullptr);
+    pafMessageSend(target, 0, reversed, kAnimalDamage, attackPrimary_.physicsImpulse, this, hit.position, weaponType_,
+                   0, 0, DamageInfoBodyPart{}, nullptr);
 }
 
 bool Weapon_Entity_HandToHand::capsuleHits(WeaponHits& hits) {
@@ -222,8 +222,8 @@ bool Weapon_Entity_HandToHand::capsuleHits(WeaponHits& hits) {
                 if (!lineOfSight(from, oeye, *e, 0x801)) continue;
                 WeaponHit hit;
                 hit.entity = e->handle();  // 0x1025C750
-                zd_PafBodyPart bp;         // 0x10050600(kind, part, material, normal, 1, 1, 0)
-                bp.flags = zd_PafBodyPart::flagsOf(kind, part, true);
+                DamageInfoBodyPart bp;         // 0x10050600(kind, part, material, normal, 1, 1, 0)
+                bp.flags = DamageInfoBodyPart::flagsOf(kind, part, true);
                 bp.normal = h->normal;
                 bp.material = material;
                 bp.count = 1;
@@ -345,8 +345,8 @@ bool Weapon_Entity_HandToHand::pushHits(WeaponHits& hits) {
         if (!lineOfSight(from, to, *e, 0x40801)) continue;
         WeaponHit hit;
         hit.entity = e->handle();
-        zd_PafBodyPart bp;
-        bp.flags = zd_PafBodyPart::flagsOf(kind, part, true);
+        DamageInfoBodyPart bp;
+        bp.flags = DamageInfoBodyPart::flagsOf(kind, part, true);
         bp.normal = h->normal;
         bp.material = material;
         bp.count = 1;

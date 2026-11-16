@@ -99,7 +99,7 @@ void AppInventory::lootList() {
             loot_trace::line("loot list: the player is %s: close (the screen goes, the kneel stays until the attack "
                              "lands: no exit is started)",
                              player_->actor->grabber() ? "GRABBED" : "PUNCHED");
-            if (drc) drc->zd_LootTrace("the zombie that holds the attack slot");
+            if (drc) drc->lootTrace("the zombie that holds the attack slot");
         }
 
         announced = true;

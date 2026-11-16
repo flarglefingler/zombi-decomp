@@ -65,7 +65,7 @@ bool APPWeaponLevel::ready() {
     if (!DRCApplication::ready()) return false;
     PlayableActor* actor = player_ ? player_->actor : nullptr;  // (+0x98's +0x44, vt+0x12C)
     if (!actor || !actor->inventory()) return false;               // (its +0xDB0)
-    Hud* hud = zd_GameHud();                                     // 0x100241F0
+    Hud* hud = gameHud();                                     // 0x100241F0
     if (!hud) return false;
     hudDrc_ = hud->drcPart();  // (+0xD8)
 
@@ -120,7 +120,7 @@ void APPWeaponLevel::noticeSend(i32 shown, i32 category, i32 level, i32 kind) co
         // camera (0x100DF330(4), 0x1003A180), only when the actor has that camera, and with the HUD's
         // GamePad part, the loot log's line
         if (manager_ && player_->camera()) manager_->soundPlay(0x18);
-        Hud* hud = zd_GameHud();
+        Hud* hud = gameHud();
         if (hud && hud->drcPart()) {
             const std::string text =
                 formatW(0x80, 0x7F, "%s %s %d", menuText(7, 0x23).c_str(), menuText(7, 0x24).c_str(), level);

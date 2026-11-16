@@ -5,7 +5,7 @@
 
 namespace rabbids {
 
-struct zd_Paf;
+struct DamageInfo;
 
 // 0x10134AE0, base of the shootable radar jammers.
 class AI_Paffable : public Entity {
@@ -22,11 +22,11 @@ protected:
     AI_Paffable(const reflx::View& values, const char* className);
     i32 rank() const override { return 30; }  // 0x100A09B0
     void update1(f32 dt) override;
-    virtual void onHit(const zd_Paf&) {}  // vt+0xD8
+    virtual void onHit(const DamageInfo&) {}  // vt+0xD8
 
 private:
-    static void onPaf(ai::Model* instance, const zd_Paf& paf);
-    void receive(const zd_Paf& paf);
+    static void onPaf(ai::Model* instance, const DamageInfo& paf);
+    void receive(const DamageInfo& paf);
 
     ai::Trigger trigger_;
     std::vector<ai::Trigger> extraTriggers_;

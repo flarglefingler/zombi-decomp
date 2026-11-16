@@ -211,7 +211,7 @@ void PlayableActor::switchWeapon() {
     // (+4; 1 without)
     f32 speed = 3.0f;
     if (!kickOut_) {
-        const zd_WeaponModifiers* m = handlingModifiers(weaponInUse_);
+        const WeaponModifiers* m = handlingModifiers(weaponInUse_);
         speed = m ? m->switchIn : 1.0f;
     }
 
@@ -248,7 +248,7 @@ void PlayableActor::takeOut(i32 action, i32 how) {
     puppet()->playAction(kTakeOut, true, false, 0);  // 0x1025BF60(0x1E, 1, 0)
     f32 speed = 1.75f;
     if (!again) {
-        const zd_WeaponModifiers* m = handlingModifiers(weaponInUse_);
+        const WeaponModifiers* m = handlingModifiers(weaponInUse_);
         speed = m ? m->switchOut : 1.0f;
     }
 
@@ -280,7 +280,7 @@ void PlayableActor::reEquip() {
         weaponState_ = i32(player_ ? player_->weaponLevel(u32(weaponInUse_->handlingCategory())) : 0);
 }
 
-const zd_WeaponModifiers* PlayableActor::handlingModifiers(const Weapon_Entity* weapon) const {
+const WeaponModifiers* PlayableActor::handlingModifiers(const Weapon_Entity* weapon) const {
     if (!weapon) return nullptr;
     const u32 category = u32(weapon->handlingCategory());
     const u32 level = player_ ? player_->weaponLevel(category) : 0;  // 0x1019ABE0
@@ -428,7 +428,7 @@ void PlayableActor::aimSet(bool on) {
 
     if (sound != -1) playItem(sound, 1);  // vt+0x90 (0x1025C040)
     f32 speed = 1.0f;
-    if (const zd_WeaponModifiers* m = handlingModifiers(weaponInHand())) speed = on ? m->aimOut : m->aimIn;
+    if (const WeaponModifiers* m = handlingModifiers(weaponInHand())) speed = on ? m->aimOut : m->aimIn;
     if (curve != zoomCurve_) {
         zoomCurve_ = curve;
         zoomT_ = 0.0f;
@@ -444,7 +444,7 @@ void PlayableActor::aimSet(bool on) {
 
 void PlayableActor::crosshairHide() {
     // 0x100DC1F0's: the game manager's HUD's current crosshair, vt+0x14(0)
-    if (Hud* h = zd_GameHud())
+    if (Hud* h = gameHud())
         if (Crosshair* c = h->crosshair()) c->visibleSet(false);
 }
 

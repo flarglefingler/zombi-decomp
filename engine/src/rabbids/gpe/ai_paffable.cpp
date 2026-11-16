@@ -25,15 +25,15 @@ AI_Paffable::AI_Paffable(const reflx::View& values, const char* className) : Ent
 }
 
 AI_Paffable::~AI_Paffable() {
-    if (pafTarget_) zd_PafListenerRemove(pafTarget_, this, &onPaf);
+    if (pafTarget_) pafListenerRemove(pafTarget_, this, &onPaf);
 }
 
 void AI_Paffable::reset() {
     // 0x10134930: register the hit on the object's rank-zero modifier.
     Entity::reset();
-    if (pafTarget_) zd_PafListenerRemove(pafTarget_, this, &onPaf);
+    if (pafTarget_) pafListenerRemove(pafTarget_, this, &onPaf);
     pafTarget_ = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0);
-    if (pafTarget_) zd_PafListenerAdd(pafTarget_, this, &onPaf);  // [I, T284] typed hit callback
+    if (pafTarget_) pafListenerAdd(pafTarget_, this, &onPaf);  // [I, T284] typed hit callback
 
     // [I, T284] The host has no registry ancestry query here.
     kinematic_ = false;
@@ -56,9 +56,11 @@ void AI_Paffable::init() {
     for (auto& trigger : extraTriggers_) trigger.bind(modifier);
 }
 
-void AI_Paffable::onPaf(ai::Model* instance, const zd_Paf& paf) { static_cast<AI_Paffable*>(instance)->receive(paf); }
+void AI_Paffable::onPaf(ai::Model* instance, const DamageInfo& paf) {
+    static_cast<AI_Paffable*>(instance)->receive(paf);
+}
 
-void AI_Paffable::receive(const zd_Paf& paf) {
+void AI_Paffable::receive(const DamageInfo& paf) {
     // 0x10134580
     if (playerOnly_) {
         const Entity* sender = paf.sender.get();

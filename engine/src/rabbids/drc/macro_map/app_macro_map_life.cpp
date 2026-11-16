@@ -18,7 +18,7 @@ namespace rabbids {
 namespace {
 // The HUD's GamePad part's health bar (its +0x14), which the travel hides
 HudElement* healthBar() {
-    Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     HudDrc* part = hud ? hud->drcPart() : nullptr;
     return part ? part->healthBar() : nullptr;
 }
@@ -166,7 +166,7 @@ void APPMacroMap::update(f32 dt) {
             // The destination's map's shortcut item (0x101B32E0 on the game manager's list)
             const i32 map = 0 <= destination_ && destination_ < kLevels ? levelToMapId_[size_t(destination_)] : 0;
             const GameManager* gm = GameManager::instance();
-            const GameManager::zd_ShortcutItem* item = gm ? gm->shortcutOfMap(map) : nullptr;
+            const GameManager::ShortcutItem* item = gm ? gm->shortcutOfMap(map) : nullptr;
 
             if (item) {
                 // (The telemetry counters' notices, TrackingGlobalManager 0x102E10C0(0x18) and 0x102E1280(0x24, …): [I] not mirrored)

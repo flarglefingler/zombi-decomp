@@ -28,7 +28,7 @@ f32 clickMaxDistance() {
 // With the game manager, its 0x10288D60 (the inputs not locked by a cinematic)
 bool inputsRead() {
     const GameManager* gm = GameManager::instance();
-    return !gm || gm->zd_StickRead();
+    return !gm || gm->stickRead();
 }
 
 }  // namespace
@@ -371,13 +371,13 @@ void PlayerManager::pointerUpdate(f32 dt) {
     bool draw = true;
     i32 viewPlayer = -1;
     if (const ViewportManager* views = ViewportManager::instance())
-        for (const zd_View& v : views->views())
+        for (const View& v : views->views())
             if (v.kind == 2) {
                 viewPlayer = v.player;
                 break;
             }
     if (viewPlayer != -1)
-        if (const DRCManager* drc = DRCManager::instance()) draw = !drc->zd_PointerHidden();
+        if (const DRCManager* drc = DRCManager::instance()) draw = !drc->pointerHidden();
     if (!t.cursor) {
         if (t.flags & 0xC0) t.cursor = true;
     } else if (pointerInputUsed()) {

@@ -112,7 +112,7 @@ void PlayableActor::vomitUpdate(f32 dt) {
     // 0x100DB7F7: the vomit screen's time counted down; with the game manager's HUD, the flag
     // (+0x32C) follows whether any is left
     if (0.0f < vomitTimer_) vomitTimer_ = vomitTimer_ - dt;
-    if (zd_GameHud()) vomiting_ = 0.0f < vomitTimer_;
+    if (gameHud()) vomiting_ = 0.0f < vomitTimer_;
 }
 
 }  // namespace rabbids

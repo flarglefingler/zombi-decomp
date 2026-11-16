@@ -58,11 +58,11 @@ AI_MineTrap::AI_MineTrap(const reflx::View& v) : AI_Trap(v.base(AI_Trap::kClassN
 }
 
 u32 AI_MineTrap::pafRecords() const {
-    return pafTarget_ ? u32(zd_PafListenerCount(pafTarget_, const_cast<AI_MineTrap*>(this), &onPaf)) : 0;
+    return pafTarget_ ? u32(pafListenerCount(pafTarget_, const_cast<AI_MineTrap*>(this), &onPaf)) : 0;
 }
 
 AI_MineTrap::~AI_MineTrap() {
-    if (pafTarget_) zd_PafListenerRemove(pafTarget_, this, &onPaf);
+    if (pafTarget_) pafListenerRemove(pafTarget_, this, &onPaf);
 }
 
 void AI_MineTrap::reset() {
@@ -70,7 +70,7 @@ void AI_MineTrap::reset() {
     // OBJ_DestroyRequest. PickableObject's reset clears m_Save on the copy (0x1016A0B0).
     PickableObject::reset();
     pafTarget_ = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0);
-    if (pafTarget_) zd_PafListenerAdd(pafTarget_, this, &onPaf);
+    if (pafTarget_) pafListenerAdd(pafTarget_, this, &onPaf);
     if (!g_AIFunctionTable->OBJ_IsDuplicated(object)) {
         g_AIFunctionTable->OBJ_Duplicate(object);
         g_AIFunctionTable->OBJ_DestroyRequest(object);
@@ -108,7 +108,7 @@ void AI_MineTrap::scriptActivate() {
     activate();
 }
 
-void AI_MineTrap::onPaf(ai::Model* model, const zd_Paf& paf) {
+void AI_MineTrap::onPaf(ai::Model* model, const DamageInfo& paf) {
     auto& mine = *static_cast<AI_MineTrap*>(model);
     mine.paffed_ = true; // 0x10166220: even a paf without bit 0x100 sets +0x691.
     if (paf.type & 0x100) mine.machine_.post(10);

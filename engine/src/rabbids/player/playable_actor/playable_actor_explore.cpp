@@ -106,7 +106,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     // (+0x64: three lines of text and a teleport to the chosen one) has no list to show, nothing fills it
     // (docs/debug_features.md, Fly); with the flag off the whole function is the one false and a vt+0xDC(0) that
     // finds nothing to undo
-    const bool blocked = zd_CheatFlyHeld(manager());
+    const bool blocked = cheatFlyHeld(manager());
     if (HumanPuppet* first = static_cast<HumanPuppet*>(puppet.puppetOfKind(0)))
         if (blocked || first->unbound()) first->unboundSet(blocked);
     const bool runAllowed = canRun && !blocked;

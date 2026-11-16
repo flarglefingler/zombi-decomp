@@ -52,7 +52,7 @@ void SaveManager::newGame(u32 slot) {
     treeRead();
 }
 
-bool SaveManager::zd_TestProfileSelect(bool rebirth) {
+bool SaveManager::testProfileSelect(bool rebirth) {
     // The tools' --profile override must change the SaveManager's state before 0x101BE4F0
     // restores it. Setting only PlayerManager's inventory was overwritten at loading-end.
     newGame(0);
@@ -75,7 +75,7 @@ bool SaveManager::zd_TestProfileSelect(bool rebirth) {
 
         // 0x101BB790 runs 0x101BDDF0 right after the state's copy: the fixture's torch is the
         // reborn survivor's, full (99 of 99), not the template's 1
-        zd_RebirthTorchesFill(state.children.front());
+        rebirthTorchesFill(state.children.front());
         treeRead();
     }
 
@@ -147,7 +147,7 @@ void SaveManager::profileReadFailure() {
     profile_ = defaultProfile_;
     Node& state =
         objectField(objectField(profile_, "player", "rabbids_save::Player"), "state", "rabbids_save::PlayerState");
-    zd_RebirthTorchesFill(state);
+    rebirthTorchesFill(state);
     hasProfile_ = true;
     treeRead();
 }

@@ -67,9 +67,9 @@ bool ActivatorEvent::playerManagerSlot() const {
     // an event of a nonzero kind that isn't the flow's loading cinematic (GF+0xC) while the
     // flow's outgame bit 2 is clear (GF+0x84 >> 1 & 1, e.g. 0x1014DC18).
     if (kind_ == 0) return false;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
 
-    return !flow || (!flow->loadingCineIs(this) && !(flow->flags() & zd_GameFlow::kFlagOutgame));
+    return !flow || (!flow->loadingCineIs(this) && !(flow->flags() & GameFlow::kFlagOutgame));
 }
 
 void ActivatorEvent::hideHUDSet(bool value) {
@@ -87,17 +87,17 @@ void ActivatorEvent::machineBuild() {
     machine_.stateAdd(7, 6, [this](f32) { fadeEnter(startFade_); }, [this](f32) { fadeExit(); });
     machine_.stateAdd(8, 6, [this](f32) { eventEnter(); }, [this](f32) { eventExit(); });
     machine_.stateAdd(9, 6, [this](f32) { fadeEnter(stopFade_); }, [this](f32) { fadeExit(); });
-    machine_.transitionAdd(5, 6, zd_StateMachine::kTick, [this] { return startTest(); });
+    machine_.transitionAdd(5, 6, StateMachine::kTick, [this] { return startTest(); });
     machine_.transitionAdd(6, 5, 6);
-    machine_.transitionAdd(7, 8, zd_StateMachine::kTick, [this] { return fadeGuard(); });
-    machine_.transitionAdd(8, 9, zd_StateMachine::kTick, [this] { return trackFinished(); });
-    machine_.transitionAdd(9, 5, zd_StateMachine::kTick, [this] { return fadeGuard(); });
+    machine_.transitionAdd(7, 8, StateMachine::kTick, [this] { return fadeGuard(); });
+    machine_.transitionAdd(8, 9, StateMachine::kTick, [this] { return trackFinished(); });
+    machine_.transitionAdd(9, 5, StateMachine::kTick, [this] { return fadeGuard(); });
 }
 
 void ActivatorEvent::reset() {
     // 0x1014E960: make a fresh machine and bind the object's class-13 event.
     machine_.reset();
-    machine_ = zd_StateMachine{};
+    machine_ = StateMachine{};
     machineBuild();
     event_ = object ? g_AIFunctionTable->OBJ_MDFGet(object, 0xD, 0) : nullptr;
     active_ = playing_ = over_ = false;
@@ -211,7 +211,7 @@ void ActivatorEvent::sessionEnter() {
     // 0x1014DA20: the player manager's active cinematic registration follows
     // separately from the EVE transport. The world MDF is the cinematic UI.
     active_ = true;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     if (PlayerManager* pm = PlayerManager::instance()) {
         if (kind_ == 0) {
             if (!flow || !flow->loadingCineIs(this)) pm->cinematicAdd(this);  // 0x102896C0
@@ -228,7 +228,7 @@ void ActivatorEvent::sessionExit() {
     // 0x1014DAD0
     if (displayCinematicInterface_)
         if (MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     if (PlayerManager* pm = PlayerManager::instance()) {
         if (kind_ == 0) {
             if (!flow || !flow->loadingCineIs(this)) pm->cinematicRemove(this);  // 0x102897D0

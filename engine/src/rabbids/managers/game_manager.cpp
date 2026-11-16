@@ -56,38 +56,38 @@ GameManager* GameManager::instance() {
     return m ? m->game() : nullptr;
 }
 
-bool GameManager::zd_HudGaugesShown() const {
+bool GameManager::hudGaugesShown() const {
     const PlayerManager* pm = PlayerManager::instance();
     return !pm || !pm->cinematicHidesHUD();  // 0x10288C10
 }
 
-bool GameManager::zd_CrosshairShown() const {
+bool GameManager::crosshairShown() const {
     const PlayerManager* pm = PlayerManager::instance();
     return !pm || !pm->cinematicHidesCrosshair();  // 0x10288BC0
 }
 
-bool GameManager::zd_StickRead() const {
+bool GameManager::stickRead() const {
     const PlayerManager* pm = PlayerManager::instance();
     return !pm || !pm->cinematicLocksInputs();  // 0x10288D60
 }
 
-bool GameManager::zd_Allows2A() const {
+bool GameManager::allows2A() const {
     const PlayerManager* pm = PlayerManager::instance();
     return !pm || !pm->cinematicHidesPlayers();  // 0x10288CB0
 }
 
-bool GameManager::zd_Allows2C() const {
+bool GameManager::allows2C() const {
     const PlayerManager* pm = PlayerManager::instance();
     return !pm || !pm->cinematicHidesNPCs();  // 0x10288C60
 }
 
-Hud* zd_GameHud() {
+Hud* gameHud() {
     const GameManager* g = GameManager::instance();
     return g ? g->hud() : nullptr;
 }
 
-void zd_PromptToHud(const InteractiveTemplate& t, bool show, const std::string& text) {
-    Hud* hud = zd_GameHud();
+void promptToHud(const InteractiveTemplate& t, bool show, const std::string& text) {
+    Hud* hud = gameHud();
     i32 icon = -1;
     if (hud && t.user() && t.user()->controller)
         icon = Hud::icon(t.user()->controller->inputType(), t.primaryAction(), 0);

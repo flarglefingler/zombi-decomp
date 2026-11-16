@@ -10,7 +10,7 @@
 namespace rabbids {
 
 SynchroLoading::SynchroLoading(const reflx::View& values)
-    : trigger_(values.structField("m_TriggerTest")), targetMapId_(zd_EnumValue(values, "m_TargetMapId")),
+    : trigger_(values.structField("m_TriggerTest")), targetMapId_(enumValue(values, "m_TargetMapId")),
       targetMap_(values.structField("m_TargetMapByMission")),
       noEllipseCine_(values.boolField("m_NoEllipseCine").value_or(false)) {}
 

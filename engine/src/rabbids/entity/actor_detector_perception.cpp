@@ -299,7 +299,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
     if (perceived_ != 0) roamValid_ = false;
 }
 
-void ActorDetector::attackerLearn(const zd_Paf& paf) {
+void ActorDetector::attackerLearn(const DamageInfo& paf) {
     // 0x10258810 after 0x10255510
 #pragma clang fp contract(off)
     Entity* sender = paf.sender.get();  // 0x1025C1C0

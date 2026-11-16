@@ -123,7 +123,7 @@ void BehaviourScream::scream() {
             return std::sqrt(dy * dy + dx * dx + dz * dz);
         };
 
-        zd_MsvcSort(list.begin(), list.end(), [&](OBJ* a, OBJ* b) { return distance(a) < distance(b); });
+        msvcSort(list.begin(), list.end(), [&](OBJ* a, OBJ* b) { return distance(a) < distance(b); });
     } else {
         n = u32(list.size());
     }
@@ -164,8 +164,8 @@ void BehaviourScream::scream() {
     const Puppet* first = pa->puppet() ? pa->puppet()->puppetOfKind(0) : nullptr;
 
     if (!first) return;
-    zd_PafSend(ai.OBJ_MdfByRankGet(first->object, 0), 0x200000, dir, 0.0f, 0.0f, owner_, pp, -1, 0, 0, zd_PafBodyPart{},
-               nullptr);
+    pafMessageSend(ai.OBJ_MdfByRankGet(first->object, 0), 0x200000, dir, 0.0f, 0.0f, owner_, pp, -1, 0, 0,
+                   DamageInfoBodyPart{}, nullptr);
 }
 
 }  // namespace rabbids

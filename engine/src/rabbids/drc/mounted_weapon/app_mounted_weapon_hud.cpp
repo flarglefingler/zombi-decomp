@@ -17,7 +17,7 @@ namespace rabbids {
 
 void AppMountedWeapon::hudUpdate(f32 dt) {
     // 0x1020B970
-    Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (!player_ || !weapon_ || !hud) return;
     if (hud->crosshair()) {
         hud->crosshairIndexSet(1);

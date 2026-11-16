@@ -50,8 +50,8 @@ struct Send {
 // its impulse 0, no weapon (-1), a default body part (0x1001D380(0))
 void send(const Send& s, OBJ* target) {
     MDF* modifier = g_AIFunctionTable->OBJ_MdfByRankGet(target, 0);
-    zd_PafSend(modifier, u32(s.damageType), kUp, s.damage, 0.0f, s.sender, s.position, -1, 0, 0, zd_PafBodyPart{},
-               nullptr);
+    pafMessageSend(modifier, u32(s.damageType), kUp, s.damage, 0.0f, s.sender, s.position, -1, 0, 0,
+                   DamageInfoBodyPart{}, nullptr);
 }
 
 // The excluded list (modes 1 and 2): an entry is the object itself, or an object whose rabbids::Puppet is of

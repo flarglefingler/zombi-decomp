@@ -161,7 +161,7 @@ i32 Door::lockedMask() const { return locksOnMask(); }
 void Door::machineBuild() {
     // 0x10152FA0: the states (0x10013CF0 the root, 0x10013D80 the others: id, parent, enter, exit,
     // update) and the transitions (0x10013F00: from, to, event, guard), in this order
-    zd_StateMachine& m = machine_;
+    StateMachine& m = machine_;
     m.stateAdd(kRoot, -1);
     m.stateAdd(kInit, kRoot);
     m.transitionAdd(kInit, kClosed, kIsClosed);

@@ -269,7 +269,7 @@ void AppInventory::dragStart(i32 index, bool loot) {
     // copy (+0x810), its place the entry's (+0x81C, +0x820), its scale 1 (+0x8DC), the source's copy
     // (+0x840, +0x848, +0x84C), side (+0x844) and index (+0x850)
     const Slot& e = loot ? loot_[size_t(index)] : slots_[size_t(index)];
-    const zd_SlotScreen& ss = loot ? lootScreen_[size_t(index)] : slotScreen_[size_t(index)];
+    const SlotScreen& ss = loot ? lootScreen_[size_t(index)] : slotScreen_[size_t(index)];
     dragged_ = index;
     draggedLoot_ = loot;
     dragFrames_ = 0;

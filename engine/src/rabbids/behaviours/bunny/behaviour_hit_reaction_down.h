@@ -15,7 +15,7 @@ public:
 
     // 0x10262780: +0x7C the paf's kill bit, +0x7D / +0x7E = 0, the paf copied (0x1006D230), +0x8B
     // and +0x89 cleared
-    void initDown(const zd_Paf& paf) {
+    void initDown(const DamageInfo& paf) {
         kill_ = (paf.type >> 23) & 1;
         animate_ = false;
         genericB1_ = false;

@@ -19,14 +19,14 @@ APPMacroMap::APPMacroMap(const reflx::View& values) : DRCApplication(values) {
     quickViewModeDuration_ = values.i32Field("m_QuickViewModeDuration").value_or(0);
     for (size_t i = 0, n = values.arraySize("m_MapIdToLevel"); i < n; i++) {
         const reflx::View e = values.element("m_MapIdToLevel", i);
-        mapIdToLevel_.push_back({zd_EnumValue(e, "m_MapId"), e.i32Field("m_MacroMapLevel").value_or(0)});
+        mapIdToLevel_.push_back({enumValue(e, "m_MapId"), e.i32Field("m_MacroMapLevel").value_or(0)});
     }
 
     for (size_t i = 0, n = values.arraySize("m_LevelToMapId"); i < n && i < size_t(kLevels); i++)
         levelToMapId_[i] = values.element("m_LevelToMapId", i).i32Field("m_value").value_or(0);
     for (size_t i = 0, n = values.arraySize("m_areaList"); i < n; i++) {
         const reflx::View e = values.element("m_areaList", i);
-        areas_.push_back({zd_EnumValue(e, "m_newSubArea"), i32(e.u32Field("_textID").value_or(0))});
+        areas_.push_back({enumValue(e, "m_newSubArea"), i32(e.u32Field("_textID").value_or(0))});
     }
 }
 

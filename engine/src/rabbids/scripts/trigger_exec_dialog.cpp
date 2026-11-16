@@ -48,7 +48,7 @@ i32 dialDirectPlay(ai::Model*, const reflx::MethodParams* p) {
     e.a = 5;
     e.c = i32(line);
     if (const char* text = sdk->lineTextGet(line)) std::snprintf(e.text, sizeof(e.text), "%s", text);
-    rabbids::zd_FlowLogAdd(e);
+    rabbids::flowLogAdd(e);
 
     return 1;
 }

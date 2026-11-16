@@ -38,7 +38,7 @@ InteractiveBed* BehaviourSleep::bed() const {
 
 void BehaviourSleep::enter(bool) {
     // 0x100F81A0 (the DLL calls the game manager's HUD without testing it; in play there's one)
-    if (Hud* hud = zd_GameHud()) hud->fadeDisplay(1);  // 0x1012EC70(1)
+    if (Hud* hud = gameHud()) hud->fadeDisplay(1);  // 0x1012EC70(1)
     if (PlayerManager* c = controllerOf(actor_)) c->actionSetSet(3);  // 0x10196A90(3)
     time_ = 0;
     done_ = false;
@@ -71,7 +71,7 @@ void BehaviourSleep::oneShot() {
     saves.requestProfileSave();
     FlowEvent e{FlowEvent::kNote};  // (tools: the flow's log, rabbids/flow/flow_log.h)
     std::snprintf(e.text, sizeof(e.text), "%s", "save: slept at a bed");
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 
 i32 BehaviourSleep::update(f32 dt, bool abort) {
@@ -99,7 +99,7 @@ i32 BehaviourSleep::stop(i32) {
     }
 
     if (PlayerManager* c = controllerOf(actor_)) c->actionSetSet(0);  // 0x10196A90(0)
-    if (Hud* hud = zd_GameHud()) hud->fadeDisplay(0);              // 0x1012EC70(0)
+    if (Hud* hud = gameHud()) hud->fadeDisplay(0);              // 0x1012EC70(0)
     return done_ ? kDone : kFailed;
 }
 

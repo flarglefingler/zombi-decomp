@@ -22,7 +22,7 @@ class Hud;
 // rabbids::s_XP_WeaponModifiers (0x14 bytes): a weapon handling category's speed ratios at a
 // handling level (docs/gameplay/firearms.md 7.1). The aim's two are used the other way round from
 // their names (0x100DC1F0, docs/known-bugs.md #58).
-struct zd_WeaponModifiers {
+struct WeaponModifiers {
     f32 reload = 1;     // +0x00 m_speedRatio_Reload
     f32 switchIn = 1;   // +0x04 m_speedRatio_Switch_In
     f32 switchOut = 1;  // +0x08 m_speedRatio_Switch_Out
@@ -64,18 +64,18 @@ public:
     // (0x10288BC0..0x10288DF0). The current event's +0xF5 playing gate
     // applies to all these except lockInputs.
     // 0x10288C10: the HUD's gauges (byte +0x2D)
-    bool zd_HudGaugesShown() const;
+    bool hudGaugesShown() const;
 
     // 0x10288BC0: the crosshairs (byte +0x2E)
-    bool zd_CrosshairShown() const;
+    bool crosshairShown() const;
 
     // 0x10288D60: the move stick read for the crosshair (byte +0x28, the +0x518 one's without +0xF5)
-    bool zd_StickRead() const;
+    bool stickRead() const;
 
     // 0x10288CB0 / 0x10288C60 (bytes +0x2A / +0x2C): the views manager's display modes add the
     // second display word's 0x10000 / 0x20000 without them (0x102E0040).
-    bool zd_Allows2A() const;
-    bool zd_Allows2C() const;
+    bool allows2A() const;
+    bool allows2C() const;
 
     // DAT_1038D7B4 +0x44: the AIManager's game manager, null without either
     static GameManager* instance();
@@ -106,7 +106,7 @@ public:
 
     // 0x10289D90: the category's modifiers at a level (m_XP_WeaponsModifierPerLevel[category]
     // .m_ModifiersByLevel[level]), null past the categories
-    const zd_WeaponModifiers* weaponModifiers(u32 category, i32 level) const;
+    const WeaponModifiers* weaponModifiers(u32 category, i32 level) const;
 
     // --- The items' names (game_manager_items.cpp; docs/gameplay/inventory.md 8) ---
     // 0x10289010: an item type's name, as the loot log shows it: the scanner application's (the DRC
@@ -142,7 +142,7 @@ public:
     // A marker (+0x4D8: data +0x4DC, count +0x4E0; 0x1C bytes, 0x101DEE20): an object the minimap shows
     // with an icon, put there by the scanner (a pickable's mark, 0x101DF010) and a CCTV camera's
     // result (0x101DFB80). The list lives as long as the manager (its reset leaves it, 0x1028A130)
-    struct zd_Marker {
+    struct Marker {
         OBJRef* object = nullptr;  // +0x00
         i32 kind = 0;                 // +0x04: the icon's frame (0x101DF190's; 9 a CCTV camera pointing at its hub)
         i32 word8 = -1;               // +0x08 (−1; [I] nothing reads it)
@@ -153,7 +153,7 @@ public:
     };
 
     // 0x102889A0: the marker in (0x1028A0C0) unless one has its object's and its target's references
-    void markerAdd(const zd_Marker& marker);
+    void markerAdd(const Marker& marker);
 
     // 0x102893A0 (an object's end, a pickup's use, a zombie's death, the scanner's mark): the first marker
     // of the object with that target out, with an object
@@ -167,13 +167,13 @@ public:
     // out, and those of emptied containers (their AI_InteractiveObjectCallback's entries, vt+0x58, 0)
     // with their pickable retired (+0xC3) unless of type 0x1D
     void markersClean();
-    std::vector<zd_Marker>& markers() { return markers_; }
+    std::vector<Marker>& markers() { return markers_; }
 
     // --- The shortcuts (game_manager_shortcuts.cpp; docs/gameplay/flow/macro_map.md 5) ---
     // A rabbids::ShortcutItem (0x28 bytes, registration 0x101B3E20) of m_ShortcutMap's m_ShortcutList
     // (+0x3E8, rabbids::ShortcutMap 0x101B4120: data +0x3EC, count +0x3F0): a sewer manhole the macro map
     // travels between
-    struct zd_ShortcutItem {
+    struct ShortcutItem {
         std::string name;             // +0x00 m_Name
         i32 shortcutId = 0;           // +0x04 m_ShortcutId (a data::EnumRef's value)
         i32 targetMapId = 0;          // +0x0C m_TargetMapId (a data::EnumRef's value)
@@ -185,7 +185,7 @@ public:
     bool shortcutDiscovered(i32 mapId) const;
 
     // 0x101B32E0: the first shortcut item of the map, null without one
-    const zd_ShortcutItem* shortcutOfMap(i32 mapId) const;
+    const ShortcutItem* shortcutOfMap(i32 mapId) const;
 
     // 0x101B38D0 (a manhole's unlock, 0x101B3AB0): the first item of that m_ShortcutId, not yet
     // discovered: the macro map's sewers of its map on (0x102159D0), discovered, the save manager's record
@@ -208,7 +208,7 @@ public:
     // +0x3F8 (ShortcutMap +0x10): at least two items discovered, set at each change (0x101B3320 at the
     // world's init, 0x101B38D0, 0x101B3370); the unlock's scanner mark asks it (0x101B3AB0)
     bool shortcutsTwoDiscovered() const { return twoDiscovered_; }
-    const std::vector<zd_ShortcutItem>& shortcuts() const { return shortcuts_; }
+    const std::vector<ShortcutItem>& shortcuts() const { return shortcuts_; }
 
     // vt+0x48 (0x10289080), from the AI manager's init at every world's reinit (0x10284DB0): the
     // scannables' list (+0x4E8) and the markers (+0x4D8) emptied, the shortcuts restored from the save
@@ -231,8 +231,8 @@ private:
     std::unique_ptr<Hud> hud_;  // +0x508
     std::vector<OBJRef*> scannables_;  // +0x4E8
     std::vector<OBJRef*> prohibitedZones_;  // +0x4FC
-    std::vector<zd_Marker> markers_;      // +0x4D8
-    std::vector<zd_ShortcutItem> shortcuts_;  // +0x3E8 m_ShortcutMap's m_ShortcutList
+    std::vector<Marker> markers_;      // +0x4D8
+    std::vector<ShortcutItem> shortcuts_;  // +0x3E8 m_ShortcutMap's m_ShortcutList
     bool twoDiscovered_ = false;              // +0x3F8
     std::vector<u32> ellipseList_;  // +0xE0 m_EllipseList
     f32 skipPromptDuration_ = 0;    // +0xDC m_SkipRTCPromptDuration: how long the skip button waits for its key
@@ -242,7 +242,7 @@ private:
     // rabbids::s_XP_WeaponProficiencyTweaksByLevel (0x74 bytes)
     struct WeaponTweaks {
         std::vector<i32> proficiencyItems;                // +0x00 m_ProficiencyItems: the weapon types
-        std::array<zd_WeaponModifiers, 5> modifiersByLevel;  // +0x10 m_ModifiersByLevel
+        std::array<WeaponModifiers, 5> modifiersByLevel;  // +0x10 m_ModifiersByLevel
     };
 
     std::array<MathCurve*, 6> xpWeaponsPerLevel_{};  // +0xFC m_XP_WeaponsPerLevel
@@ -251,13 +251,13 @@ private:
 };
 
 // 0x100241F0: the game manager's HUD (DAT_1038D7B4 +0x44 -> +0x508), null without the managers
-Hud* zd_GameHud();
+Hud* gameHud();
 
 // What a template's prompt (its vt+0x58) does with the HUD, the shared part of 0x101799D0,
 // 0x1016AB40 and 0x1017B6E0: the icon of its action (vt+0x98(0)) for the user's device type (its
 // controller's +0x2C54) with press mode 0, −1 without a HUD (0x1012F200), then the text into the
 // HUD's active text (0x1012E530) [I: the DLL's call has a null HUD then, here nothing]
 class InteractiveTemplate;
-void zd_PromptToHud(const InteractiveTemplate& t, bool show, const std::string& text);
+void promptToHud(const InteractiveTemplate& t, bool show, const std::string& text);
 
 }  // namespace rabbids

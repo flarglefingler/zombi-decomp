@@ -7,7 +7,7 @@
 
 namespace rabbids {
 
-void ViewportManager::displayModeSet(zd_View& v, u32 mode) {
+void ViewportManager::displayModeSet(View& v, u32 mode) {
     // 0x102E0040. The displays by the view's kind: the TV's 0x100, the GamePad's 0x200, the second
     // GamePad view's 0x200 (0x400, both, in mode 6, as the TV view's), none for kind 3
     u32 displays = 0, displays2 = 0;
@@ -74,8 +74,8 @@ void ViewportManager::displayModeSet(zd_View& v, u32 mode) {
     // With the game manager (the AI manager's +0x44): 0x10000 unless its 0x10288CB0 allows, 0x20000
     // unless its 0x10288C60 does
     if (const GameManager* gm = GameManager::instance()) {
-        if (!gm->zd_Allows2A()) displays2 |= 0x10000;
-        if (!gm->zd_Allows2C()) displays2 |= 0x20000;
+        if (!gm->allows2A()) displays2 |= 0x10000;
+        if (!gm->allows2C()) displays2 |= 0x20000;
     }
 
     g_lynutils_DisplayInterface->viewDisplaySet(u32(v.index), displays, 0xFFFFFFFFu);    // vt+0x18

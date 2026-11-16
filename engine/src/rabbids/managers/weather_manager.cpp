@@ -180,7 +180,7 @@ void WeatherManager::reset() {
 
     forceUpdate_ = true;
     drcGateSet(false);
-    zd_AreaLoaded();
+    areaLoaded();
     deactivate();
 }
 
@@ -215,7 +215,7 @@ void WeatherManager::listsRebuild() {
     }
 }
 
-void WeatherManager::zd_AreaLoaded() {
+void WeatherManager::areaLoaded() {
     // 0x102B8750 (from 0x10284D70 after a streamed load, and from the reset): the lists rebuilt,
     // the weather stopped over them (0x102B8F00, 0x102BACF0, 0x102BAB30) and, when it was
     // raining, started again at the same state (+0xE5 cleared, 0x102B8BB0 while inactive) with

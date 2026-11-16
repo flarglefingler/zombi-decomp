@@ -31,7 +31,7 @@ void excludeGrabCollision(Actor& actor, bool grabbing) {
 bool hitImmune(const PlayableActor& player) {
     // 0x101242B0 (m_CheatMode_God or the first-person puppet ignoring pafs) or m_CheatMode_Buddha, as
     // 0x100A3C50, 0x100A4800 and 0x100A4D90 test them
-    return zd_CheatSpared(player.puppet());
+    return cheatSpared(player.puppet());
 }
 
 f32 ladderFallScale(const Puppet& puppet, i32 generic, f32 baseZ) {
@@ -178,7 +178,7 @@ i32 BehaviourCrouchGrab::update(f32, bool abort) {
             spared_ = (spared_ && struggleStarted_) || hitImmune(*target);
             pair(*target, (opposite_ ? 0x20002D : 0x20002A) - i32(spared_), 0, 6, 6, spared_);
             if (!spared_)
-                if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->deathBookkeeping(1, false);  // 0x100A4217
+                if (GameFlow* flow = GameFlow::instance()) flow->deathBookkeeping(1, false);  // 0x100A4217
             phase_ = spared_ ? 5 : 6;
 
             return kRunning;
@@ -186,8 +186,8 @@ i32 BehaviourCrouchGrab::update(f32, bool abort) {
             if (zombie) {
                 MDF* hit = g_AIFunctionTable->OBJ_MdfByRankGet(zombie->object, 0);
                 const core::Vec3 pos = owner_->object->posGet() + owner_->object->bankingGet();
-                zd_PafSend(hit, 0x8010, owner_->object->sightGet() * -1.0f, 1.0f, 0.0f, target, pos, 9, 0, 0,
-                           zd_PafBodyPart{}, nullptr);
+                pafMessageSend(hit, 0x8010, owner_->object->sightGet() * -1.0f, 1.0f, 0.0f, target, pos, 9, 0, 0,
+                               DamageInfoBodyPart{}, nullptr);
             }
 
             return kDone;
@@ -229,7 +229,7 @@ void BehaviourLadderGrab::enter(bool resumed) {
         fallDamage_ = target->ladderGrabFallDamage(target->ladder()->object->posGet().z);
         spared_ = fallDamage_ < target->healthOf(false) || hitImmune(*target);
         if (!spared_)
-            if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->deathBookkeeping(0, true);  // 0x100A4800
+            if (GameFlow* flow = GameFlow::instance()) flow->deathBookkeeping(0, true);  // 0x100A4800
     }
 
     excludeGrabCollision(*owner_, true);
@@ -290,8 +290,8 @@ void BehaviourLadderGrab::restorePlayerCollision(PlayableActor& player) {
 void BehaviourLadderGrab::fallHit(PlayableActor& player, f32 damage) {
     if (Puppet* puppet = player.puppet()) {
         MDF* hit = g_AIFunctionTable->OBJ_MdfByRankGet(puppet->object, 0);
-        zd_PafSend(hit, 0x400000, {0, 0, 1}, damage, 0.0f, nullptr, player.object->posGet(), -1, 0, 0, zd_PafBodyPart{},
-                   nullptr);
+        pafMessageSend(hit, 0x400000, {0, 0, 1}, damage, 0.0f, nullptr, player.object->posGet(), -1, 0, 0,
+                       DamageInfoBodyPart{}, nullptr);
     }
 
     fallDamage_ = 0.0f;
@@ -341,7 +341,7 @@ i32 BehaviourLadderGrab::update(f32, bool abort) {
 
             pair(*target, generic, top ? 1 : 0, top ? 6 : 1, top ? 6 : 2, spared_, zombieScale, playerScale);
             if (!spared_)
-                if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->deathBookkeeping(0, true);  // 0x100A4D90
+                if (GameFlow* flow = GameFlow::instance()) flow->deathBookkeeping(0, true);  // 0x100A4D90
             phase_ = spared_ ? 4 : 5;
 
             return kRunning;

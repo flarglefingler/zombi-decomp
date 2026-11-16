@@ -17,7 +17,7 @@ i32 activateMissionObjective(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001E570: with the manager and the objective found (0x102E6BB0), the activation (0x102E7070)
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
-    const i32 mission = zd_EnumValue(*v, "m_mission"), objective = zd_EnumValue(*v, "m_objective");
+    const i32 mission = enumValue(*v, "m_mission"), objective = enumValue(*v, "m_objective");
     MissionManager* mm = MissionManager::instance();
     if (!mm || !mm->objective(mission, objective)) return 0;
 
@@ -29,7 +29,7 @@ i32 validateMissionObjective(ai::Model*, const reflx::MethodParams* p) {
     // validation (0x102E71B0)
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
-    const i32 mission = zd_EnumValue(*v, "m_mission"), objective = zd_EnumValue(*v, "m_objective");
+    const i32 mission = enumValue(*v, "m_mission"), objective = enumValue(*v, "m_objective");
     MissionManager* mm = MissionManager::instance();
     if (!mm || !mm->objective(mission, objective) || !mm->hasPlayer()) return 0;
 
@@ -43,7 +43,7 @@ i32 validateMissionInSilence(ai::Model*, const reflx::MethodParams* p) {
     MissionManager* mm = MissionManager::instance();
     if (!mm) return 0;
 
-    return mm->missionSilence(zd_EnumValue(*v, "m_mission")) ? 1 : 0;
+    return mm->missionSilence(enumValue(*v, "m_mission")) ? 1 : 0;
 }
 
 i32 validateMissionObjectiveInSilence(ai::Model*, const reflx::MethodParams* p) {
@@ -53,7 +53,7 @@ i32 validateMissionObjectiveInSilence(ai::Model*, const reflx::MethodParams* p) 
     MissionManager* mm = MissionManager::instance();
     if (!mm) return 0;
 
-    return mm->objectiveSilence(zd_EnumValue(*v, "m_mission"), zd_EnumValue(*v, "m_objective")) ? 1 : 0;
+    return mm->objectiveSilence(enumValue(*v, "m_mission"), enumValue(*v, "m_objective")) ? 1 : 0;
 }
 
 i32 resetMission(ai::Model*, const reflx::MethodParams* p) {
@@ -63,7 +63,7 @@ i32 resetMission(ai::Model*, const reflx::MethodParams* p) {
     MissionManager* mm = MissionManager::instance();
     if (!mm) return 0;
 
-    return mm->reset(zd_EnumValue(*v, "m_mission")) ? 1 : 0;
+    return mm->reset(enumValue(*v, "m_mission")) ? 1 : 0;
 }
 
 }  // namespace exec

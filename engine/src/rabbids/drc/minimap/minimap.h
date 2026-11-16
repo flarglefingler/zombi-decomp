@@ -93,9 +93,9 @@ public:
     void levelRead();
 
     // The minimap's state the tools print (ZOMBI --headless --minimap)
-    bool zd_Visible() const { return visible_; }
-    bool zd_Black() const { return blackShown_; }
-    u32 zd_DotCount() const { return u32(dots_.size()); }
+    bool visible() const { return visible_; }
+    bool black() const { return blackShown_; }
+    u32 dotCount() const { return u32(dots_.size()); }
 
     // 0x101EBAA0: an object shown on the minimap's floor (minimap_icons.cpp); the scanner's tags and
     // icons ask it too (0x101D5BD0, 0x101D5F30)

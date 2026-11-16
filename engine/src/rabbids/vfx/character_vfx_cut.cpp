@@ -103,13 +103,13 @@ void CharacterVFX::cut(u32 part) {
 
     // A stump drawn (0x10046D90), spawned on the stump bone, kept (+0x2E0)
     if (!stumps.empty()) {
-        const i32 i = zd_RandomRange(0, i32(stumps.size()));
+        const i32 i = randomRange(0, i32(stumps.size()));
         cutFx_.push_back(puppet_->effectSpawn(stumps[size_t(i)], s->bone, &m, false));
     }
 
     // Half the time (a table draw against m_Pendulum_Probability) a pendulum too
     if (!kJapan && !pendulums.empty() && g_zd_RandomTable.next() <= pendulumProbability_) {
-        const i32 i = zd_RandomRange(0, i32(pendulums.size()));
+        const i32 i = randomRange(0, i32(pendulums.size()));
         cutFx_.push_back(puppet_->effectSpawn(pendulums[size_t(i)], s->bone, &m, false));
     }
 }

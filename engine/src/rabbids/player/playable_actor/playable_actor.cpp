@@ -358,7 +358,7 @@ void PlayableActor::setGait(int gait) {
 void PlayableActor::updateStamina(int kind, f32 dt) {
     // 0x100E0870: 0 running, 1 push-back (the shove, behaviour 0x2B), 2 hand-to-hand bash (the
     // swing, 0x3F), 3 refill
-    const int e = zd_ProfileEasy() ? 1 : 0;  // 0x101BD080, tested by each stamina value
+    const int e = profileEasy() ? 1 : 0;  // 0x101BD080, tested by each stamina value
     f32 delta = 0;
     if (kind == 0) {
         // (With bit 6 of the game flags' [DAT_10379E8C+0x10CC]+0x84 set, a drain is cancelled while
@@ -390,14 +390,14 @@ void PlayableActor::updateStamina(int kind, f32 dt) {
 
 void PlayableActor::applyStamina(f32 delta) {
     // 0x100E09F0
-    const int e = zd_ProfileEasy() ? 1 : 0;  // 0x101BD080
+    const int e = profileEasy() ? 1 : 0;  // 0x101BD080
     f32 st = delta + stamina_;
     if (st < 0.0f) st = 0.0f;
     if (1.0f - st < 0.0f) st = 1.0f;
     stamina_ = st;
 
     // m_CheatMode_StaminaUnlimited ([DAT_10379E8C]+0x1074, off in retail) keeps the stamina at 1
-    if (zd_CheatStaminaUnlimited()) stamina_ = 1.0f;
+    if (cheatStaminaUnlimited()) stamina_ = 1.0f;
 
     // A drain restarts the refill's delay, the low one when the stamina was already low; +0xC58
     // keeps the stamina it left (read elsewhere, not mirrored)

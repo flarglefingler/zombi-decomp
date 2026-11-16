@@ -84,7 +84,7 @@ void AppMountedWeapon::activeSet(bool on) {
         doneClear();
     }
 
-    if (Hud* hud = zd_GameHud()) hud->activeTextSet(on, prompt.text(), 4);
+    if (Hud* hud = gameHud()) hud->activeTextSet(on, prompt.text(), 4);
     const auto& ai = *g_AIFunctionTable;
     if (MDF* render = ai.WOR_MDFGetByID(0x28, 0xE0)) ai.MDF_ControlApplySet(render, on);
     if (WeatherManager* weather = WeatherManager::instance()) weather->drcGateSet(on);
@@ -145,7 +145,7 @@ void AppMountedWeapon::closingPhase(f32) {
     cartridgeDestroy();
     if (resultPointer_) *resultPointer_ = true;
     if (controller_) controller_->actionSetSet(0);
-    if (Hud* hud = zd_GameHud()) {
+    if (Hud* hud = gameHud()) {
         if (Crosshair* crosshair = hud->crosshair()) crosshair->visibleSet(false);
     }
 
@@ -162,7 +162,7 @@ void AppMountedWeapon::closingPhase(f32) {
 void AppMountedWeapon::shownPhase(f32 dt) {
     // 0x1020B4B0: no phase work while paused or after an exit request.
     Universe* universe = Universe::instance();
-    if ((universe && (universe->gameFlow().flags() & zd_GameFlow::kFlagPaused)) || exit_) return;
+    if ((universe && (universe->gameFlow().flags() & GameFlow::kFlagPaused)) || exit_) return;
     if (!weapon_ || !player_ || !controller_) return;
     if (!puppetHidden_ && !reloading_) puppetVisibility(false);
     if (idle_ || firing_) lookUpdate(dt);

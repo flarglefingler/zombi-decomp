@@ -32,7 +32,7 @@ namespace {
 void note(const char* message) {
     FlowEvent e{FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "%s", message);
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 
 bool confirmPressed() {
@@ -55,13 +55,13 @@ void inventoryHotkeysReset() {
 }
 }  // namespace
 
-void zd_GameFlow::deathBookkeeping(i32, bool infected) {
+void GameFlow::deathBookkeeping(i32, bool infected) {
     // 0x101A03E0: once in a life, and never for multiplayer, nor in the protected state
     // (0x101242B0: m_CheatMode_God) or with m_CheatMode_Buddha (+0x106C). The online guard is not
     // reachable in this local session. Its map pins are the macro map's (below); the rest of the
     // function is telemetry (0x102E2950, 0x102E14E0) and the UbiServices leaderboard (0x1019A960).
     if (lifeEnded_ || (flags_ & kFlagMultiplayer)) return;
-    if (zd_CheatSpared(nullptr)) return;
+    if (cheatSpared(nullptr)) return;
     Universe* universe = Universe::instance();
     SaveManager* saves = universe ? &universe->saves() : nullptr;
     const PlayerManager* players = PlayerManager::instance();
@@ -118,13 +118,13 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
     lifeEnded_ = true;
 }
 
-void zd_GameFlow::deathEnter() {
+void GameFlow::deathEnter() {
     // 0x1019EB40: with the game manager's HUD, its active text slots emptied (0x1012DF20); the
     // screen's time reset; outside multiplayer, with a local player's actor: +0x84's 0x4000
     // cleared and 0x2000 set unless +0xD8, the jamming/score panel and the DRC manager's sound
     // item 10 if bit 6, then 0x101A03E0 and the inventory's hotkeys reset (0x101F3E20). The
     // death doesn't pause the single-player world.
-    if (Hud* hud = zd_GameHud()) hud->activeTextClear();
+    if (Hud* hud = gameHud()) hud->activeTextClear();
     deathTime_ = 0.0f;
     flags_ = (flags_ & ~0x6000u) | (loadFlagD8_ ? 0u : 0x2000u);
     if (rule_ & 0x40) note("death: GamePad jamming on");
@@ -152,7 +152,7 @@ void zd_GameFlow::deathEnter() {
     inventoryHotkeysReset();  // again, whatever the rule
 }
 
-void zd_GameFlow::deathScreen(bool continueShown) {
+void GameFlow::deathScreen(bool continueShown) {
     // 0x101A3D30: one nine-string event to FIRe player 8. The first call
     // hides Continue; 0x1019E870 calls it again after the 3 s wait.
     if (!g_FIRe_FIRe_Interface) return;
@@ -206,7 +206,7 @@ void zd_GameFlow::deathScreen(bool continueShown) {
     g_FIRe_FIRe_Interface->eventCall(8, "displayDeadCampaignScreenEvent", u16(argv.size()), argv.data());
 }
 
-void zd_GameFlow::deathExit() {
+void GameFlow::deathExit() {
     // 0x1019EE40: (the AI manager's +0x90 vt+0x48: [I] not mirrored) outside multiplayer the menus'
     // hide (GF+0xCC, 0x101A6A40: the death screen off); except in modes 1, 2 and 4 black at once (the
     // SFX manager's fade {2, 0, black, ...}: [I] its SMX ID isn't written, the stack's: none taken,
@@ -222,7 +222,7 @@ void zd_GameFlow::deathExit() {
     note("death: GamePad jamming off");
 }
 
-void zd_GameFlow::rebirthLoad() {
+void GameFlow::rebirthLoad() {
     // 0x101A0C70: mode 2, the rebirth state and map chosen at bookkeeping, event 9.
     const SaveManager& saves = Universe::instance()->saves();
     levelChange(saves.resumeWog(), saves.resumeMapId(), 2, true);
@@ -230,7 +230,7 @@ void zd_GameFlow::rebirthLoad() {
     // (0x1002E9A0 -> 0x10033A30) after the new state has loaded.
 }
 
-void zd_GameFlow::deathUpdate(f32 dt) {
+void GameFlow::deathUpdate(f32 dt) {
     // 0x1019E870: exactly over three seconds, then the recap once and the confirmation.
     deathTime_ += dt;
     if (!(deathTime_ > 3.0f) || !PlayerManager::instance() || !PlayerManager::instance()->actor()) return;

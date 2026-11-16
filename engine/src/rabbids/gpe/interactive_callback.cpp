@@ -109,7 +109,7 @@ void InteractiveCallback::callbackUpdate(f32 dt) {
             const bool showing = displayed_ || displayed2_;
             timer_ = -1.0f;
             if (timedUser_) {
-                if (Hud* hud = zd_GameHud(); hud && hud->activeTextEmpty()) hud->activeTextSet(false, "", 10);
+                if (Hud* hud = gameHud(); hud && hud->activeTextEmpty()) hud->activeTextSet(false, "", 10);
                 timedUser_ = nullptr;
             }
 
@@ -154,7 +154,7 @@ void InteractiveCallback::promptOff() {
     // 0x1015E130 (the icon of the user's device, 0x1012F200, as promptShow's; the players list's
     // +0x10E4 and the AI manager's +0x44 asked first)
     Player* u = user() ? user() : timedUser_;
-    Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (!u || !hud) return;
     const i32 type = u->controller ? u->controller->inputType() : 0;
     const i32 icon = Hud::icon(type, primaryAction(), pressMode());
@@ -208,7 +208,7 @@ void InteractiveCallback::endUse(bool aborted) {
 bool InteractiveCallback::offered() const {
     // 0x1015DAA0. [I] Without the game manager's HUD the DLL calls 0x1012F9B0 on none; taken as no
     if (user()) {
-        const Hud* hud = zd_GameHud();
+        const Hud* hud = gameHud();
         if (hud && hud->activeTextEmpty()) return true;
     }
 
@@ -223,7 +223,7 @@ void InteractiveCallback::promptShow(bool show) {
     // no button, when its text entry is a message (0x10010C50: the entry's mu16_User0 is 1, as
     // "Locked Door"'s), which the HUD shows at once as displayActiveText2Event and empties the
     // cross for (0x1012E530's other icons; docs/formats/fire.md 7.4), else with its icon
-    Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (!user() || force_ || !hud) return;
     const i32 type = user()->controller ? user()->controller->inputType() : 0;
     const i32 icon = Hud::icon(type, primaryAction(), pressMode());

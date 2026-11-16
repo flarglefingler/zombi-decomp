@@ -20,7 +20,7 @@ i32 shortcutLoadingLocking(ai::Model*, const reflx::MethodParams* p) {
     if (const auto stock = methodStock(p); !stock.empty()) {
         id = i32(stockWord(stock, 0));
     } else if (const reflx::View* v = methodParams(p)) {
-        id = zd_EnumValue(*v, "m_ShortcutId");
+        id = enumValue(*v, "m_ShortcutId");
     } else {
         return 0;
     }

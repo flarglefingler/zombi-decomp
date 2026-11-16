@@ -40,7 +40,7 @@ void MiniMap::dangersUpdate(f32 dt) {
         OBJ* obj = list[i].object ? ai.SCR_ObjRefResolve(list[i].object) : nullptr;
         const GameManager* gm = GameManager::instance();
 
-        if (!obj || !shownOnFloor(obj, 0) || !gm || !gm->zd_HudGaugesShown()) {
+        if (!obj || !shownOnFloor(obj, 0) || !gm || !gm->hudGaugesShown()) {
             icon->visibleSet(false);
             icon->update(dt);
             continue;

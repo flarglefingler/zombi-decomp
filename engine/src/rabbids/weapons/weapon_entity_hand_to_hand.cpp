@@ -183,7 +183,7 @@ bool Weapon_Entity_HandToHand::pafSend(const WeaponPafRecord& record) {
         damage = ai.MTH_FloatCurve(attack_->damageCoefByDistance, std::sqrt(dx * dx + dy * dy + dz * dz)) * damage;
     }
 
-    zd_PafBodyPart part = record.part;  // FUN_10010600
+    DamageInfoBodyPart part = record.part;  // FUN_10010600
     Entity* actor = target->actorGet();  // vt+0xAC
     const bool zombie = actor && actor->enemyPuppet();  // vt+0xA4
 
@@ -208,8 +208,8 @@ bool Weapon_Entity_HandToHand::pafSend(const WeaponPafRecord& record) {
     // 0x10010780: the projectile type, the owner's sight (its object's vt+0x2C), the damage, the
     // primary attack's impulse (+0x1E0), the owner, where, the weapon type
     const core::Vec3 dir = owner_ ? owner_->object->sightGet() : core::Vec3{};
-    zd_PafSend(mdf, projectileType_, dir, damage, attackPrimary_.physicsImpulse, owner_, record.position, weaponType_,
-               0, 0, part, nullptr);
+    pafMessageSend(mdf, projectileType_, dir, damage, attackPrimary_.physicsImpulse, owner_, record.position,
+                   weaponType_, 0, 0, part, nullptr);
 
     return true;
 }

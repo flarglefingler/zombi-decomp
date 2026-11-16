@@ -15,8 +15,8 @@ namespace rabbids {
 MiniMap_Objective::MiniMap_Objective(const reflx::View& values) : ScannerPickable(values) {
     // 0x101F0380 with the reflected fields (0x101F03C0)
     Tuning t(values, kClassName);
-    missionEnumId_ = zd_EnumValue(values, "m_mission_enumID");
-    objectiveEnumId_ = zd_EnumValue(values, "m_objective_enumID");
+    missionEnumId_ = enumValue(values, "m_mission_enumID");
+    objectiveEnumId_ = enumValue(values, "m_objective_enumID");
     icon_ = t.i("m_icon");
     circleRadius_ = t.f("m_CircleRadius");
     tvDisplayOn_ = t.b("mb_TV_Display_ON");

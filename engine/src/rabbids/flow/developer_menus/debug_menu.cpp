@@ -146,14 +146,14 @@ bool DebugMenu::animTracker() const {
 std::string DebugMenu::value(Page page, i32 item) const {
     // 0x101221C0
     const CheatModes* c = modes();
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     if (!c) return "";
     if (page == kGeneral) {
         switch (item) {
             case 2:
                 return onOff(c->allowBonus);
             case 3:
-                return onOff(flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer));  // GF+0x84 bit 6
+                return onOff(flow && (flow->flags() & GameFlow::kFlagMultiplayer));  // GF+0x84 bit 6
             case 4:
                 return "Unavailable";
             case 7:
@@ -212,7 +212,7 @@ std::string DebugMenu::value(Page page, i32 item) const {
 void DebugMenu::pick(Page page, i32 item) {
     // 0x10122740
     CheatModes* c = modes();
-    zd_GameFlow* flow = zd_GameFlow::instance();
+    GameFlow* flow = GameFlow::instance();
     if (!c) return;
     switch (page) {
         case kTop:
@@ -254,7 +254,7 @@ void DebugMenu::pick(Page page, i32 item) {
                     break;
                 case 3:
                     // 0x10122A90: GF+0x84 ^= 0x40 (the versus flag), then the world's reinit
-                    if (flow) flow->flagsToggle(zd_GameFlow::kFlagMultiplayer);
+                    if (flow) flow->flagsToggle(GameFlow::kFlagMultiplayer);
                     g_AIFunctionTable->WOR_Reinit();
                     break;
                 case 5:

@@ -74,7 +74,7 @@ void CharactersCyclingManager::reset() {
     outfits_.clear();                 // (0x1012C2C0 on the two maps)
     lists_.clear();
     maleVoice_ = femaleVoice_ = 0;    // +0xF8, +0xFC
-    g_zd_Random.state = u32(zd_LocalSecond());  // 0x103019D0: tm_sec
+    g_zd_Random.state = u32(localSecond());  // 0x103019D0: tm_sec
 }
 
 void CharactersCyclingManager::init() {
@@ -196,7 +196,7 @@ OBJ* CharactersCyclingManager::zombieMake(OBJ* actorTemplate, const std::vector<
     if (Puppet* puppet = instanceOf<Puppet>(body)) actor->puppetSet(puppet);  // 0x1025C7C0 (0x10140E70)
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {             // 0x100717C0
         shapes->picksMake(shape, variant, head, 0, 0, 0);  // 0x1027B110(param_4, param_5, param_6, 0, 0, 0)
-        shapes->zd_PuppetSetup(nullptr, body, 0, true);   // 0x10278FD0(0, body, 0, 1)
+        shapes->puppetSetup(nullptr, body, 0, true);   // 0x10278FD0(0, body, 0, 1)
     }
 
     return actorObject;
@@ -239,7 +239,7 @@ OBJ* CharactersCyclingManager::playerZombieMake(OBJ* actorTemplate, i32 family, 
         // goes into Shape_Manager +0xB4; the infected mode changes the outfit
         // template, not the saved head/skin selections here.
         shapes->spawnDataSet(look);
-        shapes->zd_PuppetSetup(nullptr, body, infected ? 0 : 2, false);  // 0x10278FD0(0, body, kind, 0)
+        shapes->puppetSetup(nullptr, body, infected ? 0 : 2, false);  // 0x10278FD0(0, body, kind, 0)
     }
 
     if (AIManager::instance() && instanceOf<BunnyPuppet>(body))
@@ -281,7 +281,7 @@ OBJ* CharactersCyclingManager::specialMake(OBJ* actorTemplate, i32 special) {
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {             // 0x100717C0
         shapes->familyManagerSet(familyManagerId(special));                    // +0xB4 = 0x102BCEA0
         shapes->picksMake(-1, -1, 0, 0, 0, 0);                                 // 0x1027B110
-        shapes->zd_PuppetSetup(nullptr, body, 0, true);                        // 0x10278FD0(0, body, 0, 1)
+        shapes->puppetSetup(nullptr, body, 0, true);                        // 0x10278FD0(0, body, 0, 1)
     }
 
     // The voice (with the AI manager, DAT_1038D7B4): a rabbids::BunnyPuppet (0x1002DCE0) without a

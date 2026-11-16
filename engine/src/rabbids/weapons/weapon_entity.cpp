@@ -101,7 +101,7 @@ const Player* livePlayer() {
 // record's kind (bits 1-2) on the entity's puppet's object (vt+0x94(0)), else on the entity's,
 // its body of the record's part (bits 3+, physics::Interface vt+0x2C -> vt+0x28), that body's
 // position (vt+0x84), plus the record's position; the record's position alone without one
-core::Vec3 bodyPartPosition(const Entity& entity, const zd_PafBodyPart& part) {
+core::Vec3 bodyPartPosition(const Entity& entity, const DamageInfoBodyPart& part) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     Puppet* p0 = entity.puppet() ? entity.puppet()->puppetOfKind(0) : nullptr;
     OBJ* o = p0 ? p0->object : entity.object;
@@ -227,7 +227,7 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     // vt+0xC (0x10059B70 -> 0x100514A0): the machine. [I] Where the engine calls vt+0xC isn't
     // traced: here, at the instance's creation. The states in the order added (a parent's first
     // child its default); the thunks 0x1005026D..0x100502AD reach vt slots
-    auto none = zd_StateMachine::Delegate{};
+    auto none = StateMachine::Delegate{};
     machine_.stateAdd(kRoot, -1);
     machine_.stateAdd(
         kHolstered, kRoot, [this](f32) { holsteredEnter(); }, none, [this](f32 dt) { holsteredUpdate(dt); });
@@ -607,7 +607,7 @@ void Weapon_Entity::pafRecordsFrom(const WeaponHits& hits) {
         // its material, normal and order (+0x20)
         Entity* entity = h.entity.get();  // 0x1025C190
         if (!entity) continue;
-        for (const zd_PafBodyPart& part : h.parts) {
+        for (const DamageInfoBodyPart& part : h.parts) {
             WeaponPafRecord r;
             r.entity = entity;
             r.part = part;

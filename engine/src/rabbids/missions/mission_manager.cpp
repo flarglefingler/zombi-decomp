@@ -34,7 +34,7 @@ constexpr i32 kLettersMission = 0x12;
 
 void missionLog(i32 mission, i32 objective, i32 what) {
     FlowEvent e{FlowEvent::kMission, mission, objective, what};
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 
 // An objective's macro map sector (+0x24) but 20: the DRC manager's application 24 (0x102AABF0(0x18))
@@ -58,8 +58,8 @@ MissionManager::MissionManager(const reflx::View& values) {
     for (size_t i = 0, n = reminder.arraySize("m_Dialogs"); i < n; i++) {
         const reflx::View e = reminder.element("m_Dialogs", i);
         ReminderEntry r;
-        r.mission = zd_EnumValue(e, "m_FromMission");
-        r.objective = zd_EnumValue(e, "m_FromObjective");
+        r.mission = enumValue(e, "m_FromMission");
+        r.objective = enumValue(e, "m_FromObjective");
         r.txdRank = e.structField("m_Dialog").i32Field("m_TxdRank").value_or(-1);
         reminders_.push_back(r);
     }
@@ -189,7 +189,7 @@ bool MissionManager::genericObjectiveDone(i32 type) {
 }
 
 void MissionManager::recapReset(u8 hide) {
-    if (Hud* hud = zd_GameHud()) {
+    if (Hud* hud = gameHud()) {
         hud->recapDisplay(0, 1);  // 0x1012ECC0
         hud->recapHideAll(hide);  // 0x1012F530
     }
@@ -315,7 +315,7 @@ bool MissionManager::bannerHeld() {
     // backpack, DRC +0x6D9)
     const DRCManager* drc = DRCManager::instance();
     if (!drc) return false;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     const bool multiplayer = flow && (flow->flags() & 0x40u);
 
     return !(multiplayer || drc->hasBackpack());
@@ -406,7 +406,7 @@ void MissionManager::recapChanged() {
         if (MissionRecap* recap = recapApplication()) recap->objectivesChanged();
 }
 
-void MissionManager::zd_TestPlayerTake() { player_ = true; }
+void MissionManager::testPlayerTake() { player_ = true; }
 
 bool MissionManager::validate(i32 missionID, i32 objectiveID) {
     // 0x102E71B0
@@ -625,7 +625,7 @@ bool MissionManager::missionStep(s_mission& m) {
 
 void MissionManager::update(f32 dt) {
     // 0x102E8B50
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     if (!flow) return;
     const u32 flags = flow->flags();
     if ((flags & 0x40u) || !(flags & 0x20u) || (flags & 0x18u)) return;

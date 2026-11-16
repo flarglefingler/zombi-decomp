@@ -33,7 +33,7 @@ void BunnyActor::explosiveZoneMake() {
     explosiveZone_ = copy ? ai.OBJ_ObjRefGet(copy) : nullptr;
 }
 
-bool BunnyActor::explosiveTrigger(zd_Paf& paf) {
+bool BunnyActor::explosiveTrigger(DamageInfo& paf) {
     // 0x10097F20's branch (0x10098026..0x10098157): the paf's bone (Spine, or the records' most hit,
     // 0x102668E0, with a puppet and not a push); a body or limb hit (m_Explosif_ExplodeOnMembersShoot
     // +0x4D4 lets the forearms and legs count) that isn't a push (unless m_Explosif_ExplodeOnPush

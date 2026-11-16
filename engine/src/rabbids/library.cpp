@@ -164,8 +164,8 @@ savegame::SaveInterface* g_savegame_SaveInterface = nullptr;
 bootEnvironment::Interface* g_bootEnvironment_Interface = nullptr;
 msvcr110::Interface* g_msvcr110_Interface = nullptr;
 core::Rand17 g_zd_Random;
-zd_RandomTable g_zd_RandomTable;
-zd_CrtRand g_zd_CrtRand;
+RandomTable g_zd_RandomTable;
+CrtRand g_zd_CrtRand;
 
 }  // namespace rabbids
 
@@ -218,7 +218,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     // table at 0x1039A568, not used here) and the table filled again
     g_zd_RandomTable.fill(g_zd_Random);
     g_zd_RandomTable.fill(g_zd_Random);
-    zd_PafListenersRegister();  // 0x1000ED60's end
+    pafListenersRegister();  // 0x1000ED60's end
 
     registerClass<PlayableActor>();             // 0x100E88A0
     registerClass<HumanPuppetFPS>();            // 0x1007BC20

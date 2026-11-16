@@ -176,7 +176,7 @@ i32 Shape_Manager::channelProjectionAdd(i32 region, i32 channel, const TexturePr
     return n;
 }
 
-i32 Shape_Manager::zd_ChannelEntries(i32 channel, u32 regions) const {
+i32 Shape_Manager::channelEntries(i32 channel, u32 regions) const {
     auto it = channels_.find(channel);
     i32 n = 0;
     if (it != channels_.end())
@@ -185,7 +185,7 @@ i32 Shape_Manager::zd_ChannelEntries(i32 channel, u32 regions) const {
     return n;
 }
 
-bool Shape_Manager::zd_ChannelOn(i32 channel) const {
+bool Shape_Manager::channelOn(i32 channel) const {
     auto it = channels_.find(channel);
     return it != channels_.end() && it->second.on;
 }

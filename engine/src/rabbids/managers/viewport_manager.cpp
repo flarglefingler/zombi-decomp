@@ -48,7 +48,7 @@ void ViewportManager::init() {
     layout();
 }
 
-f32 ViewportManager::focalOf(const zd_View& v) {
+f32 ViewportManager::focalOf(const View& v) {
     // 0x102DFEE0 / 0x102E0A60: the camera's +0x34 × +0x28; for view 0 × the FOV option (the
     // universe's +0x10E8, degrees, an unsigned integer as a double) × π/180
     const CAM_BaseCamera& c = *v.camera;
@@ -62,14 +62,14 @@ f32 ViewportManager::focalOf(const zd_View& v) {
 void ViewportManager::update(f32) {
     // 0x102E0A60
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    for (const zd_View& v : views_) {
+    for (const View& v : views_) {
         if (!v.camera) continue;
         const f32 f = focalOf(v);
         if (0.0f < f) ai.CAM_ViewFocalSet(v.index, f);
     }
 
     u8 n = 0;
-    for (const zd_View& v : views_) n = u8(n + (v.camera != nullptr));
+    for (const View& v : views_) n = u8(n + (v.camera != nullptr));
     if (1 < n && volume66_) {
         ai.MDF_ControlApplySet(volume66_, 1);
         ai.K3D_LodOffsetSet(2 < n ? 2 : 1);
@@ -86,7 +86,7 @@ void ViewportManager::frameEnd() {
     // 0x102E0C10
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (u32 i = 0; i < 4; i++) {
-        zd_View& v = views_[i];
+        View& v = views_[i];
         if (v.camera) {
             if (OBJ* o = v.camera->viewObject()) ai.CAM_ViewMatrixSet(v.index, o);
         }
@@ -115,7 +115,7 @@ void ViewportManager::frameEnd() {
 u32 ViewportManager::cameraKinds(const CAM_BaseCamera* camera) const {
     // 0x102DF700
     u32 kinds = 0;
-    for (const zd_View& v : views_) {
+    for (const View& v : views_) {
         if (!v.camera) continue;
         if (camera == v.camera && camera->context() == 0) {
             kinds |= 1;
@@ -182,13 +182,13 @@ bool ViewportManager::cinematicCameraStop(CAM_BaseCamera* camera, f32 blendDurat
 u32 ViewportManager::cameraViews(const CAM_BaseCamera* camera) const {
     // 0x102DF620
     u32 mask = 0;
-    for (const zd_View& v : views_)
+    for (const View& v : views_)
         if (v.camera == camera) mask |= 1u << (u32(v.index) & 0x1F);
 
     return mask;
 }
 
-void ViewportManager::cameraSet(zd_View& v, CAM_BaseCamera* camera) {
+void ViewportManager::cameraSet(View& v, CAM_BaseCamera* camera) {
     // 0x102DFEE0: a new camera gives its focal when it's positive
     if (v.camera == camera) return;
     v.camera = camera;
@@ -197,7 +197,7 @@ void ViewportManager::cameraSet(zd_View& v, CAM_BaseCamera* camera) {
     if (0.0f < f) g_AIFunctionTable->CAM_ViewFocalSet(v.index, f);
 }
 
-void ViewportManager::playerSet(zd_View& v, i32 player) {
+void ViewportManager::playerSet(View& v, i32 player) {
     // 0x102DFF90 (the players list's slot, when active, 0x102DBCF0)
     PlayerManager* pm = PlayerManager::instance();
     Player* p = pm && 0 <= v.player ? pm->player(u32(v.player)) : nullptr;
@@ -215,7 +215,7 @@ void ViewportManager::playerSet(zd_View& v, i32 player) {
 void ViewportManager::viewsRelease() {
     // 0x102DF990 (with the players list)
     if (!PlayerManager::instance()) return;
-    for (zd_View& v : views_) {
+    for (View& v : views_) {
         displayModeSet(v, 0);
         v.rank = -1;
         v.camera = nullptr;

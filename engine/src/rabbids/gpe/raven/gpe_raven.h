@@ -22,7 +22,7 @@ public:
     core::Vec3 scanPoint() const { return scanPoint_; }  // 0x10181990, +0x3D0.
 
 private:
-    static void paf(ai::Model* model, const zd_Paf& hit);
+    static void paf(ai::Model* model, const DamageInfo& hit);
     static void applyOff(ai::Model* model);
     static void beforeDestroy(ai::Model* model);
     static void afterPhysics(ai::Model* model);

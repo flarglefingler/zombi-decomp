@@ -29,7 +29,7 @@ void BunnyController::init() {
 
     // The states (0x10013CF0 the root, 0x10013D80 each: id, parent, enter, exit, update), in the
     // DLL's order: a parent's first child is its default
-    zd_StateMachine& m = machine_;
+    StateMachine& m = machine_;
     m.stateAdd(4, -1);
     m.stateAdd(0x12, 4, [this](f32) { interruptedEnter(); });
     m.stateAdd(7, 4, [this](f32) { idleEnter(); }, {}, [this](f32 dt) { idleUpdate(dt); });

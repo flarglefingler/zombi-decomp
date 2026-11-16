@@ -24,7 +24,7 @@ void subtitleLog(i32 a, const char* text) {
     e.kind = FlowEvent::kDialog;
     e.a = a;
     if (text) std::snprintf(e.text, sizeof(e.text), "%s", text);
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 }  // namespace
 

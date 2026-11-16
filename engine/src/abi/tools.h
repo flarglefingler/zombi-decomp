@@ -1127,4 +1127,4 @@ protected:
 
 // The export (extern "C" in the library): the tools interface.
 using RabbidsToolsGetFn = RabbidsTools* (*)();
-constexpr const char* kRabbidsToolsGet = "zd_rabbids_ToolsGet";
+constexpr const char* kRabbidsToolsGet = "rabbidsToolsGet";

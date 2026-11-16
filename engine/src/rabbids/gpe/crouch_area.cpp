@@ -51,7 +51,7 @@ void CrouchArea::promptShow(bool show) {
     if (!user()) return;
     const std::string text = text_.text();
     if (text.empty()) return;
-    zd_PromptToHud(*this, show, text);
+    promptToHud(*this, show, text);
 }
 
 bool CrouchArea::canInteract(Player* player) {

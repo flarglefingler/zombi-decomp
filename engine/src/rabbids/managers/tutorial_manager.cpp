@@ -32,7 +32,7 @@ void windowEvent(bool visible, const std::string& text) {
     FlowEvent e;  // (tools)
     e.kind = FlowEvent::kNote;
     std::snprintf(e.text, sizeof(e.text), "tutorial %s: %s", visible ? "shown" : "hidden", text.c_str());
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 }  // namespace
 
@@ -44,7 +44,7 @@ TutorialManager::TutorialManager(const reflx::View& values) {
     for (size_t i = 0, n = values.arraySize("m_tutorialList"); i < n; i++) {
         const reflx::View t = values.element("m_tutorialList", i);
         Tutorial tut;
-        tut.id = zd_EnumValue(t, "m_TutorialId");
+        tut.id = enumValue(t, "m_TutorialId");
         tut.enumKey = t.structField("m_TutorialId").u32Field("m_enumKey").value_or(0);
         tut.template_ = t.i32Field("m_template").value_or(0);
         tut.canTrigger = t.u32Field("m_nbCanTrigger").value_or(0);
@@ -215,7 +215,7 @@ i32 displayTutorial(ai::Model* instance, const reflx::MethodParams* p) {
     const reflx::View* v = methodParams(p);
     if (!m || !v) return 0;
 
-    return m->display(v->boolField("m_visible").value_or(false), zd_EnumValue(*v, "m_tutorialId"),
+    return m->display(v->boolField("m_visible").value_or(false), enumValue(*v, "m_tutorialId"),
                       v->f32Field("m_time").value_or(-1.0f))
                ? 1
                : 0;

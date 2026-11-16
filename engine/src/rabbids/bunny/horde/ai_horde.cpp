@@ -111,7 +111,7 @@ void AI_Horde::log(i32 wave, i32 what, i32 enemy, const char* text) const {
     FlowEvent e{FlowEvent::kHorde, wave, enemy, what};
     e.object = object;
     std::snprintf(e.text, sizeof(e.text), "%s", text);
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 
 }  // namespace rabbids

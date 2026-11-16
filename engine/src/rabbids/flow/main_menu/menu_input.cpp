@@ -148,11 +148,11 @@ bool popupMouse(Record& r, MainMenu& menu) {
         r.mouseY < 0.59f && r.mouseX > 0.35f && r.mouseX < 0.65f) {
         const bool rightHalf = r.mouseX >= 0.5f;
         if (click()) {
-            menu.zd_PopupChoiceSet(rightHalf);
+            menu.popupChoiceSet(rightHalf);
             r.code = kMenuConfirm;
-        } else if (r.moved && rightHalf && !menu.zd_PopupChoice()) {
+        } else if (r.moved && rightHalf && !menu.popupChoice()) {
             r.code = kMenuRight;
-        } else if (r.moved && !rightHalf && menu.zd_PopupChoice()) {
+        } else if (r.moved && !rightHalf && menu.popupChoice()) {
             r.code = kMenuLeft;
         }
     }
@@ -184,7 +184,7 @@ void rows(Record& r, const MainMenu& menu) {
     // 10 on name ':', ';'... which the movie hasn't), its band from its top down its height, cut to
     // the distance from the previous row's top; the last band under the pointer is the row hovered,
     // counted from the list's first row shown (+0x244)
-    const i32 start = menu.zd_ScrollStart();
+    const i32 start = menu.scrollStart();
     u32 hit = r.count;
     i32 zone = -1;
     f32 previousY = 0;
@@ -230,16 +230,16 @@ void rows(Record& r, const MainMenu& menu) {
 
 }  // namespace
 
-i32 zd_MenuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask) {
+i32 menuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask) {
     // 0x10009A60
-    zd_GameFlow* flow = zd_GameFlow::instance();
+    GameFlow* flow = GameFlow::instance();
     if (!flow || !g_AIFunctionTable) return 0;
     MainMenu& menu = flow->mainMenu();
     Record r;
     r.selection = *selection;
     r.count = count;
     r.timer = *timer;
-    r.cursor = menu.zd_CursorShown();  // 0x101A6CE0
+    r.cursor = menu.cursorShown();  // 0x101A6CE0
     if (g_io_Interface) {
         core::Vec3 pointer{};
         g_io_Interface->mousePosition(&pointer);  // io::Interface vt+0xB8
@@ -263,7 +263,7 @@ i32 zd_MenuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask
     }
 
     const bool cursor = r.cursor || r.code != 0;
-    menu.zd_CursorShownSet(cursor);  // 0x101AFED0
+    menu.cursorShownSet(cursor);  // 0x101AFED0
     if (cursor) {
         // The pointer: STR's "/FFFFFFFF/+" (the AI table's STR_DisplayViewport_W) at the mouse less
         // (0.01, 0.04), option 0x3727C5AC, viewport 0 (docs/deviations.md T118)

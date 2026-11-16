@@ -425,7 +425,7 @@ i32 BehaviourInteraction::update(f32 dt, bool abort) {
                                  "%d enabled %d",
                                  state_ == 2 ? "DONE" : "waiting", generic_, f64(a.object->posGet().z),
                                  f64(a.fallReference()), template_->inUse() ? 1 : 0, template_->enabled() ? 1 : 0);
-                if (DRCManager* drc = DRCManager::instance()) drc->zd_LootTrace("while the interaction waits");
+                if (DRCManager* drc = DRCManager::instance()) drc->lootTrace("while the interaction waits");
             }
         }
     }

@@ -10,13 +10,13 @@
 
 namespace rabbids {
 
-bool zd_GameFlow::debugMenuOpen() {
+bool GameFlow::debugMenuOpen() {
     if (!currentIs(kPlay) && !currentIs(kPause)) return false;
     post(0xE);
     return true;
 }
 
-void zd_GameFlow::debugPauseEnter() {
+void GameFlow::debugPauseEnter() {
     // 0x1019D010: GF+0x84 |= 0x10 (paused), +0xF5 = 0; BasicGlobal's +0x4C = 1 and its pause menu shown
     // for player 0 (0x10123B10); the world paused (WOR_PauseApply(0, 0, 1, 0))
     flagsSet(kFlagPaused, true);
@@ -28,7 +28,7 @@ void zd_GameFlow::debugPauseEnter() {
     g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
 }
 
-void zd_GameFlow::debugPauseExit() {
+void GameFlow::debugPauseExit() {
     // 0x1019D060: GF+0x84 &= ~0x10, +0xF5 = 1, the world unpaused (WOR_UnPauseApply(0, 0, 0, 0)), the
     // menu's overlay closed (0x101A6A40: [I] nothing here), BasicGlobal's +0x4C = 0, the pause menu
     // hidden (0x10123BA0) and the Debug and Cheat menus told to stop (0x10124240)
@@ -40,7 +40,7 @@ void zd_GameFlow::debugPauseExit() {
     }
 }
 
-void zd_GameFlow::debugPauseUpdate() {
+void GameFlow::debugPauseUpdate() {
     // 0x1019CFE0: a pad's Start (0x101A13A0(0x200): a pad that exists and is in use, just pressed)
     // posts event 0x13, back to play (the window's F10 is the same press, [I])
     if (DebugInput::pressed(DebugInput::kStart)) {
@@ -57,7 +57,7 @@ void zd_GameFlow::debugPauseUpdate() {
         }
 }
 
-void zd_GameFlow::debugRestart() {
+void GameFlow::debugRestart() {
     // 0x10123C00: GF+0xD8 = 0 and +0xD9 = 1 (a word 0x100), then WOR_Reinit
     loadFlagD8_ = false;
     loadFlagD9_ = true;

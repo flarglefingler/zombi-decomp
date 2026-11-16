@@ -37,7 +37,7 @@ void PlayerManager::minimapObjectiveAdd(OBJ* object, MiniMap_Objective* objectiv
     // 0x101E0630
     if (entryOf(objectives_, object) != objectives_.end()) return;
     objectives_.push_back({object ? g_AIFunctionTable->OBJ_ObjRefGet(object) : nullptr, objective});  // 0x101E1810
-    zd_MinimapLog(5, object, 0, 1);  // (tools)
+    minimapLog(5, object, 0, 1);  // (tools)
 }
 
 void PlayerManager::minimapObjectiveRemove(OBJ* object) {
@@ -45,7 +45,7 @@ void PlayerManager::minimapObjectiveRemove(OBJ* object) {
     OBJ* key = refKey(object);
     if (auto it = entryOf(objectives_, key); it != objectives_.end()) {
         objectives_.erase(it);  // 0x101E15B0
-        zd_MinimapLog(5, key, 0, 0);  // (tools: "-" for a gone object)
+        minimapLog(5, key, 0, 0);  // (tools: "-" for a gone object)
     }
 }
 
@@ -53,7 +53,7 @@ void PlayerManager::minimapDangerAdd(OBJ* object, MiniMap_Danger* danger) {
     // 0x101F09F0
     if (entryOf(dangers_, object) != dangers_.end()) return;
     dangers_.push_back({object ? g_AIFunctionTable->OBJ_ObjRefGet(object) : nullptr, danger});  // 0x10024890
-    zd_MinimapLog(5, object, 1, 1);  // (tools)
+    minimapLog(5, object, 1, 1);  // (tools)
 }
 
 void PlayerManager::minimapDangerRemove(OBJ* object) {
@@ -61,7 +61,7 @@ void PlayerManager::minimapDangerRemove(OBJ* object) {
     OBJ* key = refKey(object);
     if (auto it = entryOf(dangers_, key); it != dangers_.end()) {
         dangers_.erase(it);  // 0x100930D0
-        zd_MinimapLog(5, key, 1, 0);  // (tools: "-" for a gone object)
+        minimapLog(5, key, 1, 0);  // (tools: "-" for a gone object)
     }
 }
 
@@ -69,7 +69,7 @@ void PlayerManager::minimapAreaTextAdd(OBJ* object, MiniMap_AreaText* text) {
     // 0x101F1BD0
     if (entryOf(areaTexts_, object) != areaTexts_.end()) return;
     areaTexts_.push_back({object ? g_AIFunctionTable->OBJ_ObjRefGet(object) : nullptr, text});
-    zd_MinimapLog(5, object, 2, 1);  // (tools)
+    minimapLog(5, object, 2, 1);  // (tools)
 }
 
 void PlayerManager::minimapAreaTextRemove(OBJ* object) {
@@ -77,7 +77,7 @@ void PlayerManager::minimapAreaTextRemove(OBJ* object) {
     OBJ* key = refKey(object);
     if (auto it = entryOf(areaTexts_, key); it != areaTexts_.end()) {
         areaTexts_.erase(it);
-        zd_MinimapLog(5, key, 2, 0);  // (tools: "-" for a gone object)
+        minimapLog(5, key, 2, 0);  // (tools: "-" for a gone object)
     }
 }
 
@@ -88,7 +88,7 @@ bool PlayerManager::sonarActorAdd(SonarActor* actor) {
     for (const SonarActor* a : sonarActors_)
         if (OBJ* ao = resolve(a->object); ao && ao == o) return false;
     sonarActors_.push_back(actor);
-    zd_MinimapLog(5, o, 3, 1);  // (tools)
+    minimapLog(5, o, 3, 1);  // (tools)
 
     return true;
 }
@@ -104,7 +104,7 @@ void PlayerManager::sonarActorRemove(const SonarActor* actor) {
         if (ao && ao == o) {
             if (*it == actor) actor->listedIn = nullptr;
             sonarActors_.erase(it);
-            zd_MinimapLog(5, o, 3, 0);  // (tools)
+            minimapLog(5, o, 3, 0);  // (tools)
             return;
         }
     }
@@ -129,7 +129,7 @@ void PlayerManager::minimapGhostAdd(OBJ* object, NavGeometryGhost* ghost) {
     e.instance = ghost;
     auto at = std::find_if(floors_.begin(), floors_.end(), [&](const MinimapFloor& f) { return f.floor > e.floor; });
     floors_.insert(at, e);
-    zd_MinimapLog(1, object, e.floor);  // (tools)
+    minimapLog(1, object, e.floor);  // (tools)
     floorsChanged_ = true;
     const AIManager* aim = AIManager::instance();
     floorsFrame_ = aim ? aim->updates() : 0xFFFFFFFFu;  // +0x11A0 (the AI manager's +0x34; −1 without it)
@@ -142,7 +142,7 @@ void PlayerManager::minimapGhostRemove(OBJ* object) {
     OBJ* key = refKey(object);
     for (auto it = floors_.begin(); it != floors_.end(); ++it)
         if (resolve(it->ghost) == key) {
-            zd_MinimapLog(2, key, it->floor);  // (tools: "-" for a gone object)
+            minimapLog(2, key, it->floor);  // (tools: "-" for a gone object)
             floors_.erase(it);                 // 0x102DD5E0
             break;
         }
@@ -281,7 +281,7 @@ u32 PlayerManager::minimapFloorShow(i32 floor, bool blink) {
     for (OBJRef* r : shownGhosts_)
         if (OBJ* o = resolve(r)) {
             o->controlRenderSet(false);
-            zd_MinimapLog(4, o, 0);  // (tools)
+            minimapLog(4, o, 0);  // (tools)
         }
     shownGhosts_.clear();
     for (const MinimapFloor& f : floors_) {
@@ -290,7 +290,7 @@ u32 PlayerManager::minimapFloorShow(i32 floor, bool blink) {
         if (f.floor != floor || !o || !f.instance || !f.instance->visible()) continue;
         shownGhosts_.push_back(f.ghost);
         o->controlRenderSet(true);
-        zd_MinimapLog(4, o, 1);  // (tools)
+        minimapLog(4, o, 1);  // (tools)
     }
 
     if (blink) {
@@ -324,14 +324,14 @@ void PlayerManager::minimapUpdate(f32 dt) {
                 currentGhost_ = f.ghost;  // 0x1001DD40
                 minimapFloorIndex_ = index;
                 minimapFloor_ = f.floor;
-                zd_MinimapLog(3, ghost, f.floor, i32(index));  // (tools)
+                minimapLog(3, ghost, f.floor, i32(index));  // (tools)
                 bool keep = true;
                 if (otherFloor) {
                     minimapFloorShow(f.floor, false);
                     keep = !f.instance->visible();
                 } else if (ghost) {
                     ghost->controlRenderSet(f.instance->visible());
-                    zd_MinimapLog(4, ghost, f.instance->visible() ? 1 : 0);  // (tools)
+                    minimapLog(4, ghost, f.instance->visible() ? 1 : 0);  // (tools)
                 }
 
                 if (keep) shownGhosts_.push_back(f.ghost);  // 0x10042350

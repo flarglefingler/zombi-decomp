@@ -342,8 +342,8 @@ void Sondra::shoot(const InterestPoint& point, OBJ* target) {
         position = zombieAimPoint(*zombie, true);
     }
 
-    zd_PafSend(ai.OBJ_MdfByRankGet(target, 0), 0x101, position - muzzle(), 2000.0f, 10.0f, nullptr, position, 3, 0, 0,
-               {}, nullptr);
+    pafMessageSend(ai.OBJ_MdfByRankGet(target, 0), 0x101, position - muzzle(), 2000.0f, 10.0f, nullptr, position, 3, 0,
+                   0, {}, nullptr);
 }
 
 core::Vec3 Sondra::muzzle() const {

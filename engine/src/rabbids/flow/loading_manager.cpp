@@ -14,7 +14,7 @@ loading::Status status() { return g_loading_Interface ? g_loading_Interface->sta
 LoadingManager::LoadingManager(const reflx::View& values) {
     // 0x101B1C70 (the fields), the universe's m_LoadingManager
     rebirthWogByMission_ = KeyByMission(values.structField("m_RebirthWogByMission"));
-    rebirthMapId_ = zd_EnumValue(values, "m_RebirthMapId");
+    rebirthMapId_ = enumValue(values, "m_RebirthMapId");
     outgameWog_ = values.keyField("m_OutgameWog").value_or(0);
 }
 
@@ -176,7 +176,7 @@ void LoadingManager::step(bool hold) {
     }
 
     if (handed_ != 0 && status() == loading::kCommitted) {
-        if (loaded_ != handed_) zd_FlowLogAdd({FlowEvent::kLoading, 2, 0, i32(handed_)});  // (the tools' log)
+        if (loaded_ != handed_) flowLogAdd({FlowEvent::kLoading, 2, 0, i32(handed_)});  // (the tools' log)
         loaded_ = handed_;
         loadedMode_ = handedMode_;
         handed_ = 0;
@@ -191,7 +191,7 @@ void LoadingManager::step(bool hold) {
             // 0x10284D70: the weather's lists rebuilt over the new area and its state applied again
             // (0x102B8750), the enemy manager's zones (list 7, 0x10292A50); [I] the message manager's
             // (the AI manager's +0x94, 0x102BFD80) isn't mirrored (T191)
-            if (WeatherManager* weather = WeatherManager::instance()) weather->zd_AreaLoaded();
+            if (WeatherManager* weather = WeatherManager::instance()) weather->areaLoaded();
             if (EnemyManager* enemies = EnemyManager::instance()) enemies->zonesRebuild();
         }
     }

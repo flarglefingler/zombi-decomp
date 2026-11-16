@@ -182,7 +182,7 @@ void ScannerPickable::worldMarker() {
     const bool shown = worldMarkerDraw();
     if (shown != markerShown_) {
         markerShown_ = shown;
-        zd_ScannerLog(12, object, shown ? 1 : 0);
+        scannerLog(12, object, shown ? 1 : 0);
     }
 }
 

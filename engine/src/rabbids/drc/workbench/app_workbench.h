@@ -72,23 +72,23 @@ public:
     bool closeAsked() const { return closeAsked_; }
 
     // Tools (ZOMBI --headless --workbench)
-    struct zd_WeaponLine {
+    struct WeaponLine {
         i32 type = -1;
         std::array<i32, 4> states{};  // the fire power's, the firing speed's, the precision's, the capacity's
     };
 
-    struct zd_KitLine {
+    struct KitLine {
         i32 index = 0, icon = 0, count = 0, type = 0;
         bool available = false;
     };
 
-    std::vector<zd_WeaponLine> zd_Weapons() const;
-    std::vector<zd_KitLine> zd_Kits() const;
-    i32 zd_Current() const { return current_; }        // +0xF4
-    i32 zd_KitSelected() const { return kitSelected_; }  // +0x1F8
-    bool zd_PopupShown() const { return popup_; }        // +0x190
-    i32 zd_PopupChoice() const { return popupChoice_; }  // +0x194
-    i32 zd_CarouselIndex() const { return carousel_; }   // +0x318
+    std::vector<WeaponLine> weapons() const;
+    std::vector<KitLine> kits() const;
+    i32 current() const { return current_; }        // +0xF4
+    i32 kitSelected() const { return kitSelected_; }  // +0x1F8
+    bool popupShown() const { return popup_; }        // +0x190
+    i32 popupChoice() const { return popupChoice_; }  // +0x194
+    i32 selectedCarouselIndex() const { return carousel_; }   // +0x318
 
 private:
     // The listed weapons (+0x118: data +0x11C, count +0x120; 0x18 bytes): the type, the weapon (the

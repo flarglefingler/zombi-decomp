@@ -74,7 +74,7 @@ void musicLog(i32 music, i32 priority, i32 what, OBJ* object) {
     e.b = priority;
     e.c = what;
     e.object = object;
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 
 }  // namespace rabbids

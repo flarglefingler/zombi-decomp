@@ -33,8 +33,8 @@ bool inSession() {
 
 MainMenu::MainMenu() {
     // 0x101A16C0: the states and transitions in its order (a parent's first child its default)
-    zd_StateMachine& m = machine_;
-    using D = zd_StateMachine::Delegate;
+    StateMachine& m = machine_;
+    using D = StateMachine::Delegate;
     const auto h = [this](void (MainMenu::*f)()) -> D { return [this, f](f32) { (this->*f)(); }; };
     m.stateAdd(kRoot, -1);
     m.stateAdd(kStartScreen, kRoot, h(&MainMenu::startScreenEnter), h(&MainMenu::startScreenExit),
@@ -58,7 +58,7 @@ MainMenu::MainMenu() {
     m.transitionAdd(kTop, kDebug, 0xB);
     m.transitionAdd(kTop, kSlotsRoot, 6);
     m.transitionAdd(kTop, kStartScreen, 7);
-    m.stateAdd(kSlotsRoot, kRoot, h(&MainMenu::slotsRootEnter), [](f32) { zd_MenuListsHide(); });  // 0x101ACC20
+    m.stateAdd(kSlotsRoot, kRoot, h(&MainMenu::slotsRootEnter), [](f32) { menuListsHide(); });  // 0x101ACC20
     m.stateAdd(kSlotsRefresh, kSlotsRoot, h(&MainMenu::slotsRefreshEnter), {}, h(&MainMenu::slotsRefreshUpdate));
     m.transitionAdd(kSlotsRefresh, kSlots, 6);
     m.stateAdd(kSlots, kSlotsRoot, h(&MainMenu::slotsEnter), {}, h(&MainMenu::slotsUpdate));
@@ -76,7 +76,7 @@ MainMenu::MainMenu() {
     // 0x101ACAA0 / 0x101ACC20 / 0x101AC930: the developer's level list (the top menu's action 4 with the
     // universe's +0x113A debug flag, off in retail; ZD_MAP_LAUNCHER)
     m.stateAdd(
-        kMapLauncher, kRoot, h(&MainMenu::mapLauncherEnter), [](f32) { zd_MenuListsHide(); },
+        kMapLauncher, kRoot, h(&MainMenu::mapLauncherEnter), [](f32) { menuListsHide(); },
         h(&MainMenu::mapLauncherUpdate));
     m.transitionAdd(kMapLauncher, kTop, 7);
     m.transitionAdd(kMapLauncher, kReadyRoot, 6);
@@ -139,7 +139,7 @@ MainMenu::MainMenu() {
     // 0x101A38E0: the overlays' machine, started now. [I] Its screens (7: a lost pad's, 0x101AA5B0;
     // 8: 0x101AA9A0; 9: 0x101AA790) aren't mirrored: only a lost pad's event 0x19 reaches it
     // (overlayUpdate), with the menu's pad index (+0xC8), which stays -1 here (0x101AEB30)
-    zd_StateMachine& o = overlay_;
+    StateMachine& o = overlay_;
     o.stateAdd(4, -1);
     o.stateAdd(5, 4);
     o.stateAdd(6, 4);
@@ -173,9 +173,9 @@ void MainMenu::reset(bool start) {
     stateToLoad_ = 0;  // DAT_1037B2E8, the null state
     mapToLoad_ = 0;
     developerList_ = false;  // +0xB4
-    if (zd_GameFlow* flow = zd_GameFlow::instance()) {
+    if (GameFlow* flow = GameFlow::instance()) {
         const GameManager* gm = GameManager::instance();
-        flow->firePlayersSet(gm && !gm->zd_HudGaugesShown() ? 0x240u : 0x180u);  // 0x101A0990
+        flow->firePlayersSet(gm && !gm->hudGaugesShown() ? 0x240u : 0x180u);  // 0x101A0990
     }
 
     // (io::Interface vt+0x18 / +0x20 and the menu's controller, 0x102D90A0: [I] T122)
@@ -190,8 +190,8 @@ void MainMenu::reset(bool start) {
 
     // (the two movies' player objects, +0x214 / +0x218 vt+0x14: [I] not mirrored, FIRe's players are
     // the game flow's mask)
-    zd_MenuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
-    zd_MenuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
+    menuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
+    menuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
     // (DAT_1037B2F4's once: the boot environment's and platform player's texts: not mirrored)
 }
 
@@ -204,10 +204,10 @@ void MainMenu::close() {
 
 void MainMenu::hideEverything() {
     // 0x101A6A40
-    zd_MenuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
-    zd_MenuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
-    zd_MenuEvent(8, "hideEverythingEvent", {""});
-    zd_MenuEvent(7, "hideEverythingEvent", {""});
+    menuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
+    menuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
+    menuEvent(8, "hideEverythingEvent", {""});
+    menuEvent(7, "hideEverythingEvent", {""});
     popupShown_ = false;
 }
 
@@ -252,14 +252,14 @@ void MainMenu::pauseReset() {
     machine_.reset();
     machine_.start();
     machine_.dispatch(0x18);
-    zd_MenuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
-    zd_MenuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
+    menuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
+    menuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
 }
 
 void MainMenu::transitionQueue(i32 event, f32 seconds, i32 selection) {
     transitionEvent_ = event;
     transitionTime_ = seconds;
-    zd_MenuTransitionShow(selection);  // 0x101AFAD0
+    menuTransitionShow(selection);  // 0x101AFAD0
 }
 
 void MainMenu::musicSet(bool on) {
@@ -309,9 +309,9 @@ void MainMenu::startScreenEnter() {
 
     // The prompt: the menu bank's rank 0x9D ("Press <8> to start"; '<' becomes '4' when the pad's
     // buttons are swapped, never on PC)
-    const std::string prompt = zd_MenuText(0x9D);
-    zd_MenuEvent(8, "displayStartScreenEvent", {"1", "0", prompt.c_str()});
-    zd_MenuEvent(7, "displayStartScreenEvent", {"1", "0", prompt.c_str()});
+    const std::string prompt = menuText(0x9D);
+    menuEvent(8, "displayStartScreenEvent", {"1", "0", prompt.c_str()});
+    menuEvent(7, "displayStartScreenEvent", {"1", "0", prompt.c_str()});
     if (g_AIFunctionTable) g_AIFunctionTable->SND_InstanceParamSet(0, 0xA9, 0.0f);  // slib::ai vt+0x88(0, 0xA9, 0)
 
     // (+0xC4 = 0x80: the controller's; the first time (+0x9C) the error interface's or the tracking's
@@ -322,8 +322,8 @@ void MainMenu::startScreenEnter() {
 
 void MainMenu::startScreenExit() {
     // 0x101AF180 (the controller's +0xC4: T122)
-    zd_MenuEvent(8, "displayStartScreenEvent", {"0"});
-    zd_MenuEvent(7, "displayStartScreenEvent", {"0"});
+    menuEvent(8, "displayStartScreenEvent", {"0"});
+    menuEvent(7, "displayStartScreenEvent", {"0"});
 }
 
 void MainMenu::startScreenUpdate() {
@@ -338,7 +338,7 @@ void MainMenu::startScreenUpdate() {
     // that user goes), clears the idle time ahead of the read; nothing in the menu's code
     // (0x101A0000..0x101B1000) sets it, so it stays 0 on PC. With the memory notice up, a confirm
     // or back closes it and goes on
-    const i32 code = zd_MenuInputRead(&selection_, 0, &timer_, false, 0xFFFF);
+    const i32 code = menuInputRead(&selection_, 0, &timer_, false, 0xFFFF);
 
     if (!popup_) {
         switch (code) {
@@ -372,12 +372,12 @@ void MainMenu::startScreenUpdate() {
     }
 
     if (code == kMenuConfirm || code == kMenuBack || code == kMenuClickValue || code == kMenuClickLabel) {
-        zd_MenuPopupHide(false);
+        menuPopupHide(false);
         popupShown_ = false;
-        zd_MenuSound(3);
-        zd_MenuEvent(8, "resetSoloMultiEvent", {});  // 0x101AFA20
-        zd_MenuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
-        zd_MenuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
+        menuSound(3);
+        menuEvent(8, "resetSoloMultiEvent", {});  // 0x101AFA20
+        menuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
+        menuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
         machine_.post(6);
         popup_ = false;
     }
@@ -402,7 +402,7 @@ void MainMenu::attractEnter() {
     attract_ = true;
     FlowEvent note{FlowEvent::kNote};  // (tools: the flow log's note)
     std::snprintf(note.text, sizeof(note.text), "menu: the start screen's idle movie begins (idle %.2f s)", idle_);
-    zd_FlowLogAdd(note);
+    flowLogAdd(note);
     if (OBJ* object = attractObject()) {
         object->reinit();                 // vt+0xB0
         object->controlApplySet(true);    // vt+0x6C
@@ -417,7 +417,7 @@ void MainMenu::attractExit() {
     attract_ = false;
     FlowEvent note{FlowEvent::kNote};
     std::snprintf(note.text, sizeof(note.text), "menu: the start screen's idle movie ends");
-    zd_FlowLogAdd(note);
+    flowLogAdd(note);
     if (OBJ* object = attractObject()) {
         object->reinit();
         object->controlApplySet(false);
@@ -434,8 +434,8 @@ void MainMenu::attractUpdate() {
     // further; once applied, its event over (the instance's +0xFC) posts 0x1E
     OBJ* object = attractObject();
     const PlayerManager* pm = PlayerManager::instance();
-    const bool input = zd_PadsJustPressed(0x200) || zd_PadsJustPressed(1) || zd_PadsJustPressed(2) ||
-                       zd_PadsJustPressed(4) || zd_PadsJustPressed(8) || (pm && pm->keySlotJustPressed() != -1);
+    const bool input = padsJustPressed(0x200) || padsJustPressed(1) || padsJustPressed(2) || padsJustPressed(4) ||
+                       padsJustPressed(8) || (pm && pm->keySlotJustPressed() != -1);
 
     if (input) {
         if (object && instanceOf<ActivatorEvent>(object))
@@ -460,10 +460,10 @@ void MainMenu::startPressed() {
     // under 0x60000000 and HasEnteredMenuOnce clear: [I] the host's memory isn't asked, T124), else
     // the list reset and event 6. HasEnteredMenuOnce (universe +0x1121, the options' +0x51) set and
     // the global saved (0x101BCDE0) the first time
-    zd_MenuSound(1);
-    zd_MenuEvent(8, "resetSoloMultiEvent", {});
-    zd_MenuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
-    zd_MenuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
+    menuSound(1);
+    menuEvent(8, "resetSoloMultiEvent", {});
+    menuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
+    menuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
     machine_.post(6);
     if (Universe* u = Universe::instance())
         if (!u->saves().optionBool("HasEnteredMenuOnce", false)) {
@@ -480,8 +480,8 @@ void MainMenu::profileWaitEnter() {
 
 void MainMenu::profileWaitExit() {
     // 0x101AAC30: the loading and saving screens hidden
-    zd_MenuEvent(8, "displayLoadingScreenEvent", {"0"});
-    zd_MenuEvent(9, "displaySavingScreenEvent", {"0"});
+    menuEvent(8, "displayLoadingScreenEvent", {"0"});
+    menuEvent(9, "displaySavingScreenEvent", {"0"});
 }
 
 void MainMenu::profileWaitUpdate() {
@@ -519,35 +519,35 @@ void MainMenu::topEnter() {
 void MainMenu::topExit() {
     // 0x101AE2B0: the lists hidden, the GamePad's info box (file 8 ranks 0x44..0x46 at 0x10336140,
     // each after "\n\n")
-    zd_MenuEvent(8, "displaySoloMultiEvent", {"0"});
-    zd_MenuEvent(7, "displaySoloMultiDRCEvent", {"0"});
+    menuEvent(8, "displaySoloMultiEvent", {"0"});
+    menuEvent(7, "displaySoloMultiDRCEvent", {"0"});
     const PlayerManager* pm = PlayerManager::instance();
     const u32 bank = pm ? pm->localizationMenuBank() : 0;
     OBJ* owner = bank && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(bank) : nullptr;
     std::string box;
 
     for (i32 rank : {0x44, 0x45, 0x46}) box += "\n\n" + StringStruct::textOf(owner, 8, rank, 0);
-    zd_MenuEvent(7, "displayMultiInfoTextBoxDRCEvent", {"1", box.c_str()});
+    menuEvent(7, "displayMultiInfoTextBoxDRCEvent", {"1", box.c_str()});
 }
 
 void MainMenu::topShow() {
     // 0x101ADC40: CAMPAIGN, (Uplay when UbiServices is up: [I] no UbiServices here, T128), OPTIONS,
     // (the developer's MAP LAUNCHER with the universe's +0x113A), QUIT
-    zd_MenuList list;
+    MenuList list;
     list.add(1, 0, 2);
     list.add(0xB, 3, 0xC);
     if (const Universe* universe = Universe::instance(); universe && universe->mapLauncher())
         list.addText("MAP LAUNCHER", 4, "");  // 0x10006380(L"MAP LAUNCHER", 4, 0), with +0x113A
     list.add(0xB1, 6, 0xB2);
     list.show(selection_, 0, false, true);
-    zd_MenuEvent(7, "displaySoloMultiDRCEvent", {"1", "0"});
-    zd_MenuEvent(8, "hideMultiplayerElementsEvent", {});
-    zd_MenuEvent(7, "hideMultiplayerElementsDRCEvent", {});
+    menuEvent(7, "displaySoloMultiDRCEvent", {"1", "0"});
+    menuEvent(8, "hideMultiplayerElementsEvent", {});
+    menuEvent(7, "hideMultiplayerElementsDRCEvent", {});
 }
 
 void MainMenu::quitPopupShow() {
-    const std::string title = zd_MenuText(0x105), yes = zd_MenuText(0x53), no = zd_MenuText(0x54);
-    zd_MenuPopupShow(title, yes, no, popupChoice_ ? 1 : 0, false);
+    const std::string title = menuText(0x105), yes = menuText(0x53), no = menuText(0x54);
+    menuPopupShow(title, yes, no, popupChoice_ ? 1 : 0, false);
     popupShown_ = true;
 }
 
@@ -559,26 +559,26 @@ void MainMenu::topUpdate() {
     }
 
     if (!quitPopup_) {
-        const i32 code = zd_MenuInputRead(&selection_, zd_MenuListCount(), &timer_, false, 0xFFFF);
+        const i32 code = menuInputRead(&selection_, menuListCount(), &timer_, false, 0xFFFF);
         i32 shown = selection_;
         switch (code) {
             case kMenuConfirm:
             case kMenuStart:
-                zd_MenuSound(2);
+                menuSound(2);
                 topSelection_ = selection_;
-                switch (zd_MenuListAction(selection_)) {
+                switch (menuListAction(selection_)) {
                     case 0:  // CAMPAIGN: the save slots (event 6), the camera's transition 0 and cue 5
                         transitionQueue(6, kTransition, selection_);
                         if (OutgameManager* out = OutgameManager::instance())
-                            if (out->transition(0)) zd_MenuSound(5);
+                            if (out->transition(0)) menuSound(5);
                         return;
                     case 3:  // OPTIONS: event 0xA, transition 3 (empty on PC)
                         transitionQueue(0xA, kTransition, selection_);
                         if (OutgameManager* out = OutgameManager::instance())
-                            if (out->transition(3)) zd_MenuSound(5);
+                            if (out->transition(3)) menuSound(5);
                         return;
                     case 6:  // QUIT: its popup on "No" (cue 2 again)
-                        zd_MenuSound(2);
+                        menuSound(2);
                         popupRow_ = selection_;
                         popupChoice_ = true;
                         quitPopupShow();
@@ -596,7 +596,7 @@ void MainMenu::topUpdate() {
                 }
             case kMenuBack:  // back to the start screen (event 7)
                 topSelection_ = 0;
-                zd_MenuSound(3);
+                menuSound(3);
                 transitionEvent_ = 7;
                 shown = -1;
 
@@ -605,7 +605,7 @@ void MainMenu::topUpdate() {
             case kMenuUp:
             case kMenuStickDown:
             case kMenuStickUp:
-                zd_MenuSound(0);
+                menuSound(0);
                 topShow();
                 return;
             default:
@@ -613,16 +613,16 @@ void MainMenu::topUpdate() {
         }
 
         transitionTime_ = kTransition;
-        zd_MenuTransitionShow(shown);
+        menuTransitionShow(shown);
         return;
     }
 
     // The exit popup: Yes quits (DisplayInterface vt+0x48), No or back closes it, the arrows toggle it
-    const i32 code = zd_MenuInputRead(&selection_, zd_MenuListCount(), &timer_, false, 0xFFFF);
+    const i32 code = menuInputRead(&selection_, menuListCount(), &timer_, false, 0xFFFF);
     switch (code) {
         case kMenuConfirm:
         case kMenuStart:
-            zd_MenuSound(2);
+            menuSound(2);
             if (!popupChoice_) {
                 if (g_lynutils_DisplayInterface) g_lynutils_DisplayInterface->quit();
                 return;
@@ -631,7 +631,7 @@ void MainMenu::topUpdate() {
             quitPopup_ = false;
             break;
         case kMenuBack:
-            zd_MenuSound(3);
+            menuSound(3);
             quitPopup_ = false;
             break;
         case kMenuRight:
@@ -639,14 +639,14 @@ void MainMenu::topUpdate() {
         case kMenuStickRight:
         case kMenuStickLeft:
             popupChoice_ = !popupChoice_;
-            zd_MenuSound(0);
+            menuSound(0);
             quitPopupShow();
             return;
         default:
             return;
     }
 
-    zd_MenuPopupHide(true);
+    menuPopupHide(true);
     selection_ = popupRow_;
     popupShown_ = false;
     popupRow_ = -1;
@@ -658,7 +658,7 @@ void MainMenu::pauseEnter() {
     // 0x101ACF90: the saved selection, the title shown, the list sent at the next update
     selection_ = pauseSelection_;
     timer_ = 0;
-    zd_MenuEvent(8, "displayTitleEvent", {"1"});
+    menuEvent(8, "displayTitleEvent", {"1"});
     popup_ = false;
     popupChoice_ = true;
     pauseRedisplay_ = true;
@@ -666,29 +666,29 @@ void MainMenu::pauseEnter() {
 
 void MainMenu::pauseExit() {
     // 0x101ACFF0: the popup, the GamePad's pause, the list and the title hidden
-    zd_MenuPopupHide(false);
+    menuPopupHide(false);
     popupShown_ = false;
-    zd_MenuEvent(7, "displayPauseScreenEvent", {"0"});
-    zd_MenuEvent(8, "displaySoloMultiEvent", {"0"});
-    zd_MenuEvent(7, "displaySoloMultiDRCEvent", {"0"});
-    zd_MenuEvent(8, "displayTitleEvent", {"0"});
+    menuEvent(7, "displayPauseScreenEvent", {"0"});
+    menuEvent(8, "displaySoloMultiEvent", {"0"});
+    menuEvent(7, "displaySoloMultiDRCEvent", {"0"});
+    menuEvent(8, "displayTitleEvent", {"0"});
 }
 
 void MainMenu::pauseShow() {
     // 0x101B03E0: RESUME, OPTIONS, (Uplay with UbiServices: T128), QUIT
-    zd_MenuList list;
+    MenuList list;
     list.add(0x55, 5, 0x72);
     list.add(0x39, 3, 0x0C);
     list.add(0x56, 6, 0x71);
     list.show(selection_, 0, false, true);
-    zd_MenuEvent(7, "displaySoloMultiDRCEvent", {"1", "1"});
-    zd_MenuEvent(8, "hideMultiplayerElementsEvent", {});
-    zd_MenuEvent(7, "hideMultiplayerElementsDRCEvent", {});
+    menuEvent(7, "displaySoloMultiDRCEvent", {"1", "1"});
+    menuEvent(8, "hideMultiplayerElementsEvent", {});
+    menuEvent(7, "hideMultiplayerElementsDRCEvent", {});
 }
 
 void MainMenu::pausePopupShow() {
-    const std::string title = zd_MenuText(0x104), yes = zd_MenuText(0x53), no = zd_MenuText(0x54);
-    zd_MenuPopupShow(title, yes, no, popupChoice_ ? 1 : 0, false);
+    const std::string title = menuText(0x104), yes = menuText(0x53), no = menuText(0x54);
+    menuPopupShow(title, yes, no, popupChoice_ ? 1 : 0, false);
     popupShown_ = true;
 }
 
@@ -696,17 +696,17 @@ void MainMenu::resume() {
     // 0x101AD5F0: the saved selections dropped, the transition frame, the game flow's event 0x13
     pauseSelection_ = 0;
     optionsSelection_ = 0;
-    zd_MenuTransitionShow(selection_);
-    if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->post(0x13);
+    menuTransitionShow(selection_);
+    if (GameFlow* flow = GameFlow::instance()) flow->post(0x13);
 }
 
 void MainMenu::pauseUpdate() {
     // 0x101ACF40 -> 0x101AD630 (single player; 0x101AD0E0 is the multiplayer's), then the list sent
     // again when asked (+0x24C)
-    const u32 count = popup_ ? 2 : zd_MenuListCount();
-    const i32 code = zd_MenuInputRead(&selection_, count, &timer_, false, 0xFFFF);
+    const u32 count = popup_ ? 2 : menuListCount();
+    const i32 code = menuInputRead(&selection_, count, &timer_, false, 0xFFFF);
     const auto closePopup = [this] {
-        zd_MenuPopupHide(false);
+        menuPopupHide(false);
         selection_ = pauseSelection_;
         popupShown_ = false;
         popup_ = false;
@@ -717,22 +717,22 @@ void MainMenu::pauseUpdate() {
             // Pad Start resumes, from the list or its popup (which it closes, whichever button is on)
             if (inSession()) {
                 if (popup_) {
-                    zd_MenuPopupHide(false);
+                    menuPopupHide(false);
                     popupShown_ = false;
                     selection_ = pauseSelection_;
                 }
 
-                zd_MenuSound(2);
+                menuSound(2);
                 resume();
                 break;
             }
 
             [[fallthrough]];
         case kMenuConfirm:
-            zd_MenuSound(2);
+            menuSound(2);
             if (!popup_) {
                 pauseSelection_ = selection_;
-                switch (zd_MenuListAction(selection_)) {
+                switch (menuListAction(selection_)) {
                     case 3:  // OPTIONS
                         transitionQueue(0xA, kTransition, selection_);
                         break;
@@ -749,15 +749,15 @@ void MainMenu::pauseUpdate() {
                 }
             } else if (!popupChoice_) {
                 // Yes: back to the front end (0x101A0760)
-                zd_MenuPopupHide(false);
+                menuPopupHide(false);
                 const i32 row = pauseSelection_;
                 popupShown_ = false;
                 selection_ = row;
                 pauseSelection_ = 0;
                 popup_ = false;
-                zd_MenuTransitionShow(row);
-                zd_MenuEvent(8, "displayTitleEvent", {"0"});
-                if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->quitToMenu();
+                menuTransitionShow(row);
+                menuEvent(8, "displayTitleEvent", {"0"});
+                if (GameFlow* flow = GameFlow::instance()) flow->quitToMenu();
             } else {
                 closePopup();
             }
@@ -770,7 +770,7 @@ void MainMenu::pauseUpdate() {
             }
 
             pauseSelection_ = 0;
-            zd_MenuSound(3);
+            menuSound(3);
             resume();
             break;
         case kMenuDown:
@@ -778,7 +778,7 @@ void MainMenu::pauseUpdate() {
         case kMenuStickDown:
         case kMenuStickUp:
             if (!popup_) {
-                zd_MenuSound(0);
+                menuSound(0);
                 pauseRedisplay_ = true;
             }
 
@@ -789,7 +789,7 @@ void MainMenu::pauseUpdate() {
         case kMenuStickLeft:
             if (popup_) {
                 popupChoice_ = !popupChoice_;
-                zd_MenuSound(0);
+                menuSound(0);
                 pausePopupShow();
             }
 
@@ -853,7 +853,7 @@ void MainMenu::slotEraseUpdate() {
 
 void MainMenu::readyEnter() {
     // 0x101AC6C0 -> the game flow's 0x1019CDE0: the local players made before event 9
-    if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->playersMake();
+    if (GameFlow* flow = GameFlow::instance()) flow->playersMake();
 }
 
 }  // namespace rabbids

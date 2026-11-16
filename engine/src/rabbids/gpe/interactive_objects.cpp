@@ -161,7 +161,7 @@ void InteractiveObjects::promptShow(bool show) {
     if (text.empty() || !user()) return;
     if (prompt_ == show) return;
     prompt_ = show;
-    zd_PromptToHud(*this, show, text);
+    promptToHud(*this, show, text);
 }
 
 i32 InteractiveObjects::genericAction() const {

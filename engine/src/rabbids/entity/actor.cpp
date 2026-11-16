@@ -111,10 +111,10 @@ void Actor::healthSet(f32 value, bool head, bool notify) {
     // before the health is written; nothing for an actor that isn't one.
     if (Entity* p = playableGet()) {
         const Puppet* pp = p->puppet();
-        if (zd_CheatProtected(pp)) {
+        if (cheatProtected(pp)) {
             const f32 current = healthOf(head);
             if (value - current < 0.0f) value = current;
-        } else if (zd_CheatBuddha() && value - 1.0f < 0.0f) {
+        } else if (cheatBuddha() && value - 1.0f < 0.0f) {
             value = 1.0f;
         }
 

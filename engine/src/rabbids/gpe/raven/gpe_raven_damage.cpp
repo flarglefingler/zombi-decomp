@@ -6,7 +6,7 @@
 
 namespace rabbids {
 
-void GPE_Raven::paf(ai::Model* model, const zd_Paf& hit) {
+void GPE_Raven::paf(ai::Model* model, const DamageInfo& hit) {
     // 0x101819C0: every paf kills a live animal; no damage/type threshold.
     auto* raven = static_cast<GPE_Raven*>(model);
     if (raven->dying_) return;

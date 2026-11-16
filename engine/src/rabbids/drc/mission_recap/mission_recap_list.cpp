@@ -33,7 +33,7 @@ std::string number(i32 v) { return formatW(8, 7, "%d", v); }
 
 // The HUD's GamePad part (the game HUD's +0xD8)
 bool drcHud() {
-    Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     return hud && hud->drcPart();
 }
 

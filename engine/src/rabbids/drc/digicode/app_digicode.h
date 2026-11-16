@@ -30,8 +30,8 @@ public:
 
     void closingPhase(f32 dt) override { (void)dt; }          // 0x1022D390
     void codeSet(i32 code) { code_ = code; }                 // 0x1022F190
-    i32 zd_Digits() const { return entered_; }
-    bool zd_Accepted() const { return accepted_; }
+    i32 digits() const { return entered_; }
+    bool accepted() const { return accepted_; }
 
 private:
     struct Button {

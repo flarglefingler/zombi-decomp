@@ -40,7 +40,7 @@ Projectile_SentFromHand::Projectile_SentFromHand(const reflx::View& values)
 Projectile_SentFromHand::~Projectile_SentFromHand() {
     // [I] The listener's record dropped with the instance (its destructor, 0x10049880, isn't traced)
     if (listening_)
-        if (MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0)) zd_PafListenerRemove(m, this, &projectileIsPaffed);
+        if (MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0)) pafListenerRemove(m, this, &projectileIsPaffed);
 }
 
 void Projectile_SentFromHand::reset() {
@@ -52,7 +52,7 @@ void Projectile_SentFromHand::reset() {
     ai.OBJ_CustomBitsSet(object, 4, 0);
     if (deadIfShooting_ && !listening_) {
         if (MDF* m = ai.OBJ_MdfByRankGet(object, 0)) {
-            zd_PafListenerAdd(m, this, &projectileIsPaffed);  // 0x100106E0, "ProjectileIsPaffed_CB"
+            pafListenerAdd(m, this, &projectileIsPaffed);  // 0x100106E0, "ProjectileIsPaffed_CB"
             listening_ = true;
         }
     }
@@ -260,8 +260,8 @@ void Projectile_SentFromHand::impactEnter() {
         // A human puppet touched (0x10049530): the paf in its face
         if (instanceOf<HumanPuppet>(touchedObject_)) {
             if (MDF* m = ai.OBJ_MdfByRankGet(touchedObject_, 0))
-                zd_PafSend(m, 0x10001, object->sightGet(), spitter->spitDamage(), 0.0f, owner_, object->posGet(), -1, 0,
-                           0, zd_PafBodyPart{}, nullptr);  // 0x10010780 (the part 0x1001D380(0))
+                pafMessageSend(m, 0x10001, object->sightGet(), spitter->spitDamage(), 0.0f, owner_, object->posGet(),
+                               -1, 0, 0, DamageInfoBodyPart{}, nullptr);  // 0x10010780 (the part 0x1001D380(0))
         }
     }
 
@@ -276,7 +276,7 @@ void Projectile_SentFromHand::impactEnter() {
     }
 }
 
-void Projectile_SentFromHand::projectileIsPaffed(ai::Model* instance, const zd_Paf& paf) {
+void Projectile_SentFromHand::projectileIsPaffed(ai::Model* instance, const DamageInfo& paf) {
     // 0x100495D0 -> 0x1004A410: with a target, event 7 queued
     if (!paf.target) return;
     if (auto* p = dynamic_cast<Projectile_SentFromHand*>(instance)) p->machine_.post(7);

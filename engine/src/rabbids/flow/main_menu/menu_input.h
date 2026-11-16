@@ -10,7 +10,7 @@
 namespace rabbids {
 
 // The codes (0x10009A60's result)
-enum zd_MenuCode : i32 {
+enum MenuCode : i32 {
     kMenuNone = 0,
     kMenuConfirm = 1,     // Return (VK 0x0D / 0x0E), pad A, a click on a row
     kMenuStart = 2,       // pad Start; a click with no rows (the start screen)
@@ -38,6 +38,6 @@ enum zd_MenuCode : i32 {
 // 0.2 s, and a move resets it. `zones` (its fourth argument) makes a click left or right of a
 // row's right edge give 0xD or 0xC. The pointer is drawn (STR "/FFFFFFFF/+") once any input has
 // given a code: the menu's flag +0xCC (0x101A6CE0 / 0x101AFED0), set by the first code, keeps it.
-i32 zd_MenuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask);
+i32 menuInputRead(i32* selection, u32 count, f32* timer, bool zones, u32 mask);
 
 }  // namespace rabbids

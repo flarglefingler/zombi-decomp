@@ -59,7 +59,8 @@ void BunnyActor::pushNeighbours(i32 id) {
         // damage 1, no impulse, from this zombie, at its body's position, weapon type 9, one empty
         // record (0x1001D380(0))
         const u32 type = (id == 1 && front) ? 0x8002 : 0x8004;
-        zd_PafSend(ai.OBJ_MdfByRankGet(other, 0), type, dir, 1.0f, 0.0f, this, at, 9, 0, 0, zd_PafBodyPart{}, nullptr);
+        pafMessageSend(ai.OBJ_MdfByRankGet(other, 0), type, dir, 1.0f, 0.0f, this, at, 9, 0, 0, DamageInfoBodyPart{},
+                       nullptr);
     }
 }
 

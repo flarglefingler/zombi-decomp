@@ -42,7 +42,7 @@ i32 BunnyActor::linkAction(i32 type, i32 sub) {
         case 0x40:
             // A window or a 1 m obstacle: up (a random variant of four, kept), fall, landing
             if (sub == 0) {
-                linkVariant_ = zd_RandomRange(0, 4);  // 0x10046D90(0, 4)
+                linkVariant_ = randomRange(0, 4);  // 0x10046D90(0, 4)
                 return linkVariant_ + (type == 0x40 ? kClimbUp125 : kClimbUp);
             }
 
@@ -72,7 +72,7 @@ i32 BunnyActor::linkAction(i32 type, i32 sub) {
             }
 
             if (sub == 0) {
-                linkVariant_ = zd_RandomRange(0, 3);
+                linkVariant_ = randomRange(0, 3);
                 return linkVariant_ + kEnter;
             }
 

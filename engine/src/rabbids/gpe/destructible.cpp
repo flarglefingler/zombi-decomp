@@ -167,7 +167,7 @@ GPE_Destructible_Gen::GPE_Destructible_Gen(const reflx::View& v)
 }
 
 GPE_Destructible_Gen::~GPE_Destructible_Gen() {
-    if (pafTarget_) zd_PafListenerRemove(pafTarget_, this, &onPaf);
+    if (pafTarget_) pafListenerRemove(pafTarget_, this, &onPaf);
 }
 
 void GPE_Destructible_Gen::reset() {
@@ -202,9 +202,9 @@ void GPE_Destructible_Gen::reset() {
 void GPE_Destructible_Gen::init() {
     // 0x10143460
     GPE_Destructible::init();  // 0x1025CAA0
-    if (pafTarget_) zd_PafListenerRemove(pafTarget_, this, &onPaf);
+    if (pafTarget_) pafListenerRemove(pafTarget_, this, &onPaf);
     pafTarget_ = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0);
-    if (pafTarget_) zd_PafListenerAdd(pafTarget_, this, &onPaf);  // CB_Paf (0x100106E0)
+    if (pafTarget_) pafListenerAdd(pafTarget_, this, &onPaf);  // CB_Paf (0x100106E0)
 
     // [I] The triggers' methods are bound here, once the object has its modifiers (T70: the
     // original's are at the object's load), so the reset's force-test state is taken again
@@ -215,7 +215,7 @@ void GPE_Destructible_Gen::init() {
     state_ = (force1_.hasMethod() || force2_.hasMethod()) ? 1 : 0;
 }
 
-bool GPE_Destructible_Gen::accepts(const zd_Paf& p) const {
+bool GPE_Destructible_Gen::accepts(const DamageInfo& p) const {
     // 0x10141DD0: m_ReactPafType 0..5 takes only its type (the push 0x8000, bullets 0x100, fire
     // 0x200, explosions 0x1000, 0x800, melee 0x100000); otherwise every paf but the excluded
     // types (the same six, and 6 the crossbow's bolts: weapon type 4)
@@ -233,7 +233,7 @@ bool GPE_Destructible_Gen::accepts(const zd_Paf& p) const {
     return ok;
 }
 
-void GPE_Destructible_Gen::onPaf(ai::Model* m, const zd_Paf& p) {
+void GPE_Destructible_Gen::onPaf(ai::Model* m, const DamageInfo& p) {
     // CB_Paf (0x10141DD0): above m_DamageThreshold and of a type it reacts to
     auto& d = *static_cast<GPE_Destructible_Gen*>(m);
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -311,7 +311,7 @@ i32 GPE_Destructible_Gen::animationPick(const std::vector<i32>& choices, i32 fal
     // One of the list (0x10046D90 over its size; 0x10142630's first case inlines the same
     // generator), else the default action; -1 when the kit hasn't it (ACT_ActionExists)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const i32 a = choices.empty() ? fallback : choices[size_t(zd_RandomRange(0, i32(choices.size())))];
+    const i32 a = choices.empty() ? fallback : choices[size_t(randomRange(0, i32(choices.size())))];
 
     return ai.ACT_ActionExists(action_, a) ? a : -1;
 }
@@ -480,8 +480,8 @@ void GPE_Destructible_Gen::transmitPaf() {
 
     if (!hit.object) return;
     if (GPE_Destructible_Gen* next = instanceOf<GPE_Destructible_Gen>(hit.object)) next->reset();
-    zd_PafSend(g_AIFunctionTable->OBJ_MdfByRankGet(hit.object, 0), lastPaf_.type, d, lastPaf_.damage, 0.0f,
-               attacker_.get(), p, -1, 0, 0, zd_PafBodyPart{}, nullptr);
+    pafMessageSend(g_AIFunctionTable->OBJ_MdfByRankGet(hit.object, 0), lastPaf_.type, d, lastPaf_.damage, 0.0f,
+                   attacker_.get(), p, -1, 0, 0, DamageInfoBodyPart{}, nullptr);
 }
 
 i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {

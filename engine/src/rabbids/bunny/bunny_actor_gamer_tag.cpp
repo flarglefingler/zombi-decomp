@@ -26,7 +26,7 @@ constexpr i64 kDrcView = 2;  // 0x1000E540: the view a HUD on the GamePad's scre
 void BunnyActor::gamerTagUpdate(PlayableActor& player, f32 dt) {
     // 0x10094640 from `if (+0xE7A == 0) return`: the HUD's FIRe player must be drawn (vt+0x2C)
     if (!playerZombie_) return;
-    Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (!hud || !g_FIRe_FIRe_Interface || !g_FIRe_FIRe_Interface->playerDrawnGet(hud->firePlayer())) return;
 
     // Made once: the survivor's name (empty when none), score and whether a network identity is held
@@ -83,7 +83,7 @@ void BunnyActor::gamerTagRemove() {
         local = p && p->state == 0 && p->actor;
     }
 
-    Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (!local || !hud) return;
     hud->gamerTagRemove(gamerTagId_, false);  // 0x1012FBC0
     gamerTag_ = nullptr;

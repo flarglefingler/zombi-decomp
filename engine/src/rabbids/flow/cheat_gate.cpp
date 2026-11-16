@@ -15,40 +15,40 @@ const CheatModes* modes() {
 }
 }  // namespace
 
-bool zd_CheatProtected(const Puppet* firstPerson) {
+bool cheatProtected(const Puppet* firstPerson) {
     // 0x101242B0: the flag, else player 0's first-person puppet ignoring pafs (0x10273FC0)
     const CheatModes* c = modes();
     if (c && c->god) return true;
     return firstPerson && firstPerson->pafImmune();
 }
 
-bool zd_CheatBuddha() {
+bool cheatBuddha() {
     const CheatModes* c = modes();
     return c && c->buddha;
 }
 
-bool zd_CheatSpared(const Puppet* firstPerson) { return zd_CheatProtected(firstPerson) || zd_CheatBuddha(); }
+bool cheatSpared(const Puppet* firstPerson) { return cheatProtected(firstPerson) || cheatBuddha(); }
 
-bool zd_CheatAmmoUnlimited() {
+bool cheatAmmoUnlimited() {
     // (DAT_10379DEC != 0 && [DAT_10379DEC + 0x40] != 0) && [DAT_10379E8C + 0x1070]
     const CheatModes* c = modes();
     return c && c->ammoUnlimited && BasicGlobal::instance();
 }
 
-bool zd_CheatStaminaUnlimited() {
+bool cheatStaminaUnlimited() {
     const CheatModes* c = modes();
     return c && c->staminaUnlimited;
 }
 
-bool zd_CheatFly() {
+bool cheatFly() {
     const CheatModes* c = modes();
     return c && c->fly;
 }
 
-bool zd_CheatFlyHeld(const PlayerManager* controller) {
+bool cheatFlyHeld(const PlayerManager* controller) {
     // 0x100DD180: the pad's slot isn't -1 ([I] always on PC, as the other pad tests) and the binding of
     // action 1 (the controller's +0x30) is held; then 0x101242A0
-    if (!controller || !zd_CheatFly()) return false;
+    if (!controller || !cheatFly()) return false;
 
     // (the host's key stands for LB + RB on a keyboard: T346 (10))
     return controller->held(1) || DebugInput::pressed(DebugInput::kFlyCombo);

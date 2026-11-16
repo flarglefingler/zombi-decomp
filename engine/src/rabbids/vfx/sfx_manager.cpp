@@ -65,7 +65,7 @@ void SFXManager::managerReset() {
 
     // The universe's game flow (DAT_10379E8C +0x10CC): its +0xD8 clear and its load's mode (+0xDC) none of
     // 1 (continue), 2 (rebirth), 4 (a reload before dying): black at once
-    if (const zd_GameFlow* flow = zd_GameFlow::instance())
+    if (const GameFlow* flow = GameFlow::instance())
         if (!flow->loadFlagD8() && flow->mode() != 2 && flow->mode() != 4 && flow->mode() != 1) fade({2, 0.0f, 0, -1});
 
     // The pistol's and the shotgun's materials without a loaded template take the generic table's

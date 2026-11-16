@@ -28,7 +28,7 @@ void BehaviourHit::init(f32 damage, f32 impulse, u32 type, bool kill, bool anima
     genericB1_ = false;
 }
 
-void BehaviourHit::init(const zd_Paf& paf, bool b) {
+void BehaviourHit::init(const DamageInfo& paf, bool b) {
     // 0x10262650
     kill_ = (paf.type >> 23) & 1;
     animate_ = true;
@@ -77,7 +77,7 @@ void BehaviourHit::apply() {
     // object's rabbids::BunnyActor), outside the versus modes (the game flags' bit 6),
     // the attacker's game player (+0x328)
     if (!attackerPlayer || !killed_) return;
-    if (const zd_GameFlow* flow = zd_GameFlow::instance(); flow && (flow->flags() & 0x40)) return;
+    if (const GameFlow* flow = GameFlow::instance(); flow && (flow->flags() & 0x40)) return;
     BunnyActor* zombie = owner_->object ? instanceOf<BunnyActor>(owner_->object) : nullptr;
     auto* playable = dynamic_cast<PlayableActor*>(attackerPlayer);
     Player* gp = playable ? playable->player() : nullptr;

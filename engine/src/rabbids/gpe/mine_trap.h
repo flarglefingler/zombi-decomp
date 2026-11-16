@@ -33,7 +33,7 @@ protected:
     void triggeredUpdate(f32 dt) override;
 
 private:
-    static void onPaf(ai::Model*, const zd_Paf&);
+    static void onPaf(ai::Model*, const DamageInfo&);
     bool moved(OBJ* candidate, bool initial); // 0x10166E10
     bool blocked(OBJ* candidate) const; // 0x10165B70
     void halo(bool on); // 0x10165340

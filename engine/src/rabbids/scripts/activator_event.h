@@ -75,7 +75,7 @@ private:
     // 0x1014E230 / 0x1014E330
     bool playerManagerSlot() const;
 
-    zd_StateMachine machine_;
+    StateMachine machine_;
     MDF* event_ = nullptr;  // +0xEC, OBJ_MDFGet(class 13, rank 0)
     std::vector<ai::Trigger> startTests_, startExec_, stopExec_;
     Bypass skip_;

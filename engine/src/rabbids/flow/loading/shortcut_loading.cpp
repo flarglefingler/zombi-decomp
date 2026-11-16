@@ -18,7 +18,7 @@ ShortcutLoading::ShortcutLoading(const reflx::View& values)
     : InteractiveCallback(values, kClassName), unlockText_(values.structField("m_UnlockParams"), "m_Text"),
       navigateText_(values.structField("m_NavigateParams"), "m_Text") {
     // 0x101B2FF0 and the fields 0x101B3F60 registers
-    shortcutId_ = zd_EnumValue(values, "m_ShortcutId");
+    shortcutId_ = enumValue(values, "m_ShortcutId");
     closedVisual_ = values.keyField("m_ClosedVisual").value_or(0);
     activatedVisual_ = values.keyField("m_ActivatedVisual").value_or(0);
 }
@@ -36,7 +36,7 @@ void ShortcutLoading::init() {
     // 0x101B3BB0: with the game manager, its item of m_ShortcutId (by +4) discovered and it locked:
     // unlocked; its visuals
     if (const GameManager* gm = GameManager::instance(); gm && shortcutId_ != 0)
-        for (const GameManager::zd_ShortcutItem& item : gm->shortcuts())
+        for (const GameManager::ShortcutItem& item : gm->shortcuts())
             if (item.shortcutId == shortcutId_) {
                 if (item.discovered && !unlocked_) unlock();  // 0x101B3AB0 (its visuals at its end)
                 break;

@@ -16,7 +16,7 @@
 namespace rabbids {
 
 
-void zd_GameFlow::startScreenEnter() {
+void GameFlow::startScreenEnter() {
     // 0x1019F530 -> 0x101AFF50(0): the menu reset without starting it (on PC with no game manager at
     // the outgame state, player mask 0x180, the two menu displays). The boot reaches this state only
     // when the save manager's machine isn't in its state 6 (0x1019F660); the PC's start screen is
@@ -39,7 +39,7 @@ void zd_GameFlow::startScreenEnter() {
     }
 }
 
-void zd_GameFlow::startScreenExit() {
+void GameFlow::startScreenExit() {
     // 0x1019F610 sends the hide event to both menu displays.
     if (g_FIRe_FIRe_Interface) {
         const char* args[1] = {"0"};
@@ -48,7 +48,7 @@ void zd_GameFlow::startScreenExit() {
     }
 }
 
-void zd_GameFlow::startScreenUpdate() {
+void GameFlow::startScreenUpdate() {
     // 0x1019F440: the version line ("/S0.5//jxcyc/Ver. %s" with ai::EngineInterface vt+0x70, at
     // (0.5, 0.9), option 0x3727C5AC, viewport 0), then the menu input with no rows: a code 1 or 2
     // posts 0x19. Its timer is a local 0, under the input's 0.05 s, so no code ever comes
@@ -62,12 +62,12 @@ void zd_GameFlow::startScreenUpdate() {
 
     i32 selection = 0;
     f32 timer = 0.0f;
-    const i32 code = zd_MenuInputRead(&selection, 0, &timer, false, 0xFFFF);
+    const i32 code = menuInputRead(&selection, 0, &timer, false, 0xFFFF);
 
     if (code == kMenuConfirm || code == kMenuStart) post(0x19);
 }
 
-void zd_GameFlow::mainMenuUpdate(f32 dt) {
+void GameFlow::mainMenuUpdate(f32 dt) {
     // 0x1019E0E0: while no game is chosen (the menu's state 0x1E), the menu's update while the game's
     // window is active (0x10001BB0), the volume (+0x124) muted while it isn't (0x1018EAE0(0)); once
     // one is, and the save manager is idle, the load's mode (0 a new game, 1 a continue, 2 a dead
@@ -110,7 +110,7 @@ void zd_GameFlow::mainMenuUpdate(f32 dt) {
     mainMenu_.overlayUpdate(dt);
 }
 
-void zd_GameFlow::quitToMenu() {
+void GameFlow::quitToMenu() {
     // 0x101A0760
     post(0x14);
     if (currentIs(kPause)) pauseQuit_ = true;

@@ -7,7 +7,7 @@
 
 namespace rabbids {
 
-void zd_GameFlow::saveAndGoToMainMenu() {
+void GameFlow::saveAndGoToMainMenu() {
     // 0x10022080. Only when no life has ended (GF+0x14): rule 4's death in the post-credits M17 already
     // took the snapshot, marked the profile over and asked for the save (0x101A03E0: the snapshot, then
     // 0x101BFB60(1) without rule bit 0, then bit 2's 0x101BE7D0), and the death video's stop list comes here.

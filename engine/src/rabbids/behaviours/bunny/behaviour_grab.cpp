@@ -49,7 +49,7 @@ u32 nextUpdate() {
 
 // 0x101242B0 (m_CheatMode_God, or player 0's first-person puppet ignoring pafs, 0x10273FC0) or
 // m_CheatMode_Buddha (+0x106C): the bite isn't lethal then
-bool spared(const PlayableActor& pa) { return zd_CheatSpared(pa.puppet()); }
+bool spared(const PlayableActor& pa) { return cheatSpared(pa.puppet()); }
 
 }  // namespace
 
@@ -101,7 +101,7 @@ void BehaviourGrab::enter(bool resumed) {
     bites_ = false;
     if (!struggle_) {
         bites_ = true;
-        if (zd_GameFlow* flow = zd_GameFlow::instance(); lethal_ && flow)
+        if (GameFlow* flow = GameFlow::instance(); lethal_ && flow)
             flow->deathBookkeeping(0, true);  // 0x100A1BD0 -> 0x101A03E0(0, 1)
     }
 
@@ -175,7 +175,7 @@ i32 BehaviourGrab::update(f32, bool abort) {
             if (struggle_) {
                 // 0x100A20A0: menu file 5, ranks 0x9B (injector) and 0x9C (crawler).
                 const PlayerManager* controller = pa->player() ? pa->player()->controller : nullptr;
-                if (Hud* hud = zd_GameHud()) {
+                if (Hud* hud = gameHud()) {
                     StringStruct message;
                     const PlayerManager* players = PlayerManager::instance();
                     message.owner = players ? players->localizationMenuBank() : 0;
@@ -200,13 +200,13 @@ i32 BehaviourGrab::update(f32, bool abort) {
                 const u32 action = !crouchArea_ && crawling ? kCounterCrawler : kCounterWithInjector;
                 thrownOff_ = controller && controller->held(action) && controller->changed(action);
                 if (thrownOff_ && prompt_) {
-                    if (Hud* hud = zd_GameHud()) hud->activeTextSet(false, "", -1);
+                    if (Hud* hud = gameHud()) hud->activeTextSet(false, "", -1);
                     prompt_ = false;
                 }
             }
 
             if (!paired_.ended()) return 0;
-            if (Hud* h = zd_GameHud()) h->activeTextSet(false, "", -1);  // 0x1012E530(0, "", −1)
+            if (Hud* h = gameHud()) h->activeTextSet(false, "", -1);  // 0x1012E530(0, "", −1)
             prompt_ = false;
             if (!paired_.succeeded()) return 2;
             const u32 f = nextUpdate();
@@ -222,7 +222,7 @@ i32 BehaviourGrab::update(f32, bool abort) {
                 }
 
                 bites_ = true;
-                if (zd_GameFlow* flow = zd_GameFlow::instance(); lethal_ && flow)
+                if (GameFlow* flow = GameFlow::instance(); lethal_ && flow)
                     flow->deathBookkeeping(0, true);  // 0x100A20A0 -> 0x101A03E0(0, 1)
                 phase_ = 4;
 
@@ -386,7 +386,7 @@ void BehaviourGrab::exit(bool aborted) {
     PlayableActor* pa = player ? dynamic_cast<PlayableActor*>(player->playableGet()) : nullptr;
     if (pa) {
         if (prompt_ && pa->player()) {  // (its game player, +0x328)
-            if (Hud* h = zd_GameHud()) h->activeTextSet(false, "", -1);
+            if (Hud* h = gameHud()) h->activeTextSet(false, "", -1);
         }
 
         prompt_ = false;

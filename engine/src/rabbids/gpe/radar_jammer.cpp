@@ -43,7 +43,7 @@ void RadarJammer::update1(f32 dt) {
     }
 }
 
-void RadarJammer::onHit(const zd_Paf& paf) {
+void RadarJammer::onHit(const DamageInfo& paf) {
     // 0x1017D1F0
     health_ = std::max(0.0f, health_ - paf.damage);
     if (health_ != 0.0f) return;

@@ -91,7 +91,7 @@ bool APPGameManual::ready() {
     if (!DRCApplication::ready()) return false;
     PlayableActor* actor = player_ ? player_->actor : nullptr;  // (+0x98's +0x44, vt+0x12C)
     if (!actor || !actor->inventory()) return false;               // (its +0xDB0)
-    Hud* hud = zd_GameHud();                                     // 0x100241F0
+    Hud* hud = gameHud();                                     // 0x100241F0
     if (!hud) return false;
     hudDrc_ = hud->drcPart();
     if (!hudDrc_) return false;
@@ -116,7 +116,7 @@ bool APPGameManual::pageAcquire(i32 pageId, u32 pageKey) {
         }
 
     // Not found: the notice (the game HUD's GamePad part, +0xD8)
-    Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (hud && hud->drcPart()) hud->lootAdd("New Entry in you Game Manual", 7, -1, 1);  // 0x1012D4C0
     return false;
 }

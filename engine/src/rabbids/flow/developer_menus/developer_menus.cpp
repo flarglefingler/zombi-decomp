@@ -116,7 +116,7 @@ std::string PauseDebugMenu::label(Page page, i32 item) const {
 
 void PauseDebugMenu::confirm(Page page, i32 item) {
     // 0x10123DD0
-    zd_GameFlow* flow = zd_GameFlow::instance();
+    GameFlow* flow = GameFlow::instance();
     if (page == kList) {
         switch (item) {
             case 0:  // RESUME: the game flow's event 0x13

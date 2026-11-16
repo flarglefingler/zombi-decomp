@@ -27,7 +27,7 @@ public:
 
     // 0x102B8750 from the loading manager's 0x10284D70 once a streamed load commits: the lists
     // rebuilt and the current state applied again over them
-    void zd_AreaLoaded();
+    void areaLoaded();
 
     // 0x102B8A60: the DRC cone's gate, which each aim application's activation sets (0x101DB490)
     void drcGateSet(bool on);

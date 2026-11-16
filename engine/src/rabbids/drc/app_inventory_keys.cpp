@@ -412,7 +412,7 @@ void AppInventory::itemInfoSend() {
     const i32 type = loot ? loot_[size_t(lootSelection_)].type : slots_[size_t(selection_)].type;
     i32 title = -1, description = -1;
 
-    for (const zd_Oasis& o : oasis_) {
+    for (const Oasis& o : oasis_) {
         if (o.item != type) continue;
         title = o.title;
         description = o.description;

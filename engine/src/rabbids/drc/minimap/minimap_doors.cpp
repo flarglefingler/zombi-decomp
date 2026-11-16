@@ -48,7 +48,7 @@ void MiniMap::doorsUpdate(f32 dt) {
 
         // Shown with its floor's plan visible (0x10155D00), on the minimap's floor (0x101EBAA0, kind 0)
         // and the HUD's gauges shown (the AI manager's game manager, 0x10288C10)
-        if (door->minimapFloorShown() && shownOnFloor(door->object, 0) && gm && gm->zd_HudGaugesShown()) {
+        if (door->minimapFloorShown() && shownOnFloor(door->object, 0) && gm && gm->hudGaugesShown()) {
             // Its frame of MINI_MAP_ITEM: closed 1 (mc_door_closed), 3 while its damage changed this
             // frame (D+0x690's 0x40: mc_door_attack, its red blink), 2 open, opening or not displayed
             // (mc_door_open, hidden below)

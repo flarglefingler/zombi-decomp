@@ -45,7 +45,7 @@ void charactersSet(Node& profile, const std::vector<u8>& seen);
 Node sequenceNode(u32 key, const SaveManager::SequencerRecord& r);
 Node doorNode(u32 key, const SaveManager::DoorRecord& r);
 Node flagNode(const char* className, u32 key, const char* name, bool value);
-void zd_RebirthTorchesFill(Node& state);
+void rebirthTorchesFill(Node& state);
 void note(const char* message);
 
 }  // namespace rabbids::save_detail

@@ -353,7 +353,7 @@ private:
     MDF* padlock_ = nullptr;  // +0x560: visual ID 10
     MDF* zone_ = nullptr;  // +0x564: the zone (class 0x13)
     f32 savedAllowedAngle_ = 0;  // +0x568
-    zd_StateMachine machine_;  // +0x56C (definition) / +0x584 (running)
+    StateMachine machine_;  // +0x56C (definition) / +0x584 (running)
     core::Vec3 initSight_, axis_, initX_, initPosition_;  // +0x5AC, +0x5B8, +0x5C4, +0x5D0
     core::Vec3 openSightPlus_, openSightMinus_;  // +0x5DC (+1), +0x5E8 (−1)
     core::Vec3 positionCopy_;  // +0x5F4

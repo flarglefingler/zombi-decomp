@@ -32,7 +32,7 @@ class MiniMap_AreaText;
 class NavGeometryGhost;
 struct SonarActor;
 class SaveManager;
-struct zd_View;
+struct View;
 
 // Action ids (the key table's values; docs/player.md, PC controls).
 namespace action {
@@ -171,7 +171,7 @@ struct Player {
     CAM_PlayableActorCamera* camera() const;
 
     // +0x40: its main view among the views manager's (the one of the highest +0x10, 0x102DFF90)
-    zd_View* view = nullptr;
+    View* view = nullptr;
     PlayableActor* actor = nullptr;             // +0x44
     i32 localIndex = 0;                         // +0x48
 
@@ -297,7 +297,7 @@ public:
     // Tools only (docs/deviations.md T71): the save manager's current player state's inventory part,
     // which the actor's spawn applies (0x100E2BD0 → 0x101BE380 → Inventory 0x1024A7A0); none: the
     // inventory stays as its reset left it. [I] The save manager isn't mirrored (the game flow's)
-    void inventoryStateSet(const zd_InventoryLayout* layout) {
+    void inventoryStateSet(const InventoryLayout* layout) {
         hasInventoryState_ = layout != nullptr;
         if (layout) inventoryState_ = *layout;
     }
@@ -936,7 +936,7 @@ private:
     u32 hudFlags_ = 2;  // +0x11E8 (0x102D75F0: 0, then | 2)
     bool spawned_ = false;
     bool hasInventoryState_ = false;   // (tools: inventoryStateSet)
-    zd_InventoryLayout inventoryState_;
+    InventoryLayout inventoryState_;
     std::vector<Door*> doors_;  // +0x1118
 
     // The minimap's lists (player_manager_minimap.cpp)

@@ -56,7 +56,7 @@ void ressourceLog(i32 a, i32 b, i32 c, OBJ* object = nullptr) {
     e.b = b;
     e.c = c;
     e.object = object;
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 
 i32 reroll(ai::Model* instance, const reflx::MethodParams* p) {
@@ -156,7 +156,7 @@ void RessourcesManager::update(f32 dt) {
 
     Player* gp = gamePlayer();
     const GameManager* game = GameManager::instance();
-    if (game && game->zd_HudGaugesShown()) {  // 0x10288C10
+    if (game && game->hudGaugesShown()) {  // 0x10288C10
         if (waitMap_) {
             if (!u || u->gameFlow().mode() != 2 || !mapChanged) return;
             waitMap_ = false;
@@ -171,9 +171,9 @@ void RessourcesManager::update(f32 dt) {
                 logTime_ = logTime_ - g_AIFunctionTable->MTH_FloatMin(dt, logTime_);
 
                 // The menu bank's text 0x82 (the player manager's +0x1000, file 5, 0x100061D0)
-                if (Hud* h = zd_GameHud()) h->cctvLogShow(true, zd_MenuText(0x82));  // 0x100241F0, 0x1012E9A0
+                if (Hud* h = gameHud()) h->cctvLogShow(true, menuText(0x82));  // 0x100241F0, 0x1012E9A0
             } else if (logTime_ == 0.0f) {
-                if (Hud* h = zd_GameHud()) h->cctvLogShow(false, "");
+                if (Hud* h = gameHud()) h->cctvLogShow(false, "");
                 logTime_ = -1.0f;
             }
         }
@@ -323,7 +323,7 @@ bool RessourcesManager::lostWeaponsDeal() {
         weapons_.push_back({t, 0, 0});  // 0x1026B9C0
     }
 
-    zd_RandomShuffle(weapons_.begin(), weapons_.end());  // 0x102C2180 (rand())
+    randomShuffle(weapons_.begin(), weapons_.end());  // 0x102C2180 (rand())
 
     // Each a random area of the visited macro map levels (0x10214990), MTH_IntRand(0, their count)
     std::vector<i32> areas;
@@ -475,7 +475,7 @@ void RessourcesManager::deliver(i32 mapId) {
     for (u32 a = 0; a < areas.size() && a < 0x100; a++) {
         list.clear();
         areaSpawners(areas[a], &container, list, false);
-        zd_RandomShuffle(list.begin(), list.end());  // 0x102C2180
+        randomShuffle(list.begin(), list.end());  // 0x102C2180
         const u32 n = u32(list.size());
         for (size_t e = 0; e < items_.size(); e++) {
             const Item& item = items_[e];
@@ -523,8 +523,8 @@ void RessourcesManager::restore(const std::vector<Item>& saved) {
         dealt_ = true;
     }
 
-    zd_MsvcSort(weapons_.begin(), weapons_.end(), [](const Weapon& a, const Weapon& b) { return a.mapId < b.mapId; });
-    zd_MsvcSort(items_.begin(), items_.end(), [](const Item& a, const Item& b) { return a.mapId < b.mapId; });
+    msvcSort(weapons_.begin(), weapons_.end(), [](const Weapon& a, const Weapon& b) { return a.mapId < b.mapId; });
+    msvcSort(items_.begin(), items_.end(), [](const Item& a, const Item& b) { return a.mapId < b.mapId; });
 }
 
 std::vector<i32> RessourcesManager::scannedCapture() const {

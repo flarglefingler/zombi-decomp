@@ -98,8 +98,8 @@ protected:
 
 private:
     // CB_Paf (0x10141DD0)
-    static void onPaf(ai::Model* m, const zd_Paf& p);
-    bool accepts(const zd_Paf& p) const;
+    static void onPaf(ai::Model* m, const DamageInfo& p);
+    bool accepts(const DamageInfo& p) const;
 
     // 0x10142630: the action by the state (on a hit, its destruction, a hit after it)
     void hitAnimation();
@@ -151,7 +151,7 @@ private:
     // +0x688: the last hit's sender when it's a player (type 0x15). [I] Held through the Entity's
     // handle where the DLL keeps the pointer (T204)
     EntityHandle attacker_;
-    zd_Paf lastPaf_;                    // +0x694..+0x6B0: its type, position, direction (normalised), damage
+    DamageInfo lastPaf_;                    // +0x694..+0x6B0: its type, position, direction (normalised), damage
     MDF* pafTarget_ = nullptr;       // CB_Paf's modifier
     bool paffed_ = false;               // +0x6B4
     bool depleted_ = false;             // +0x6B5

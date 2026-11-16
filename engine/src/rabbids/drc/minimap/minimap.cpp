@@ -35,7 +35,7 @@ reflx::Method g_methods[] = {
 }  // namespace
 
 HudDrc* MiniMap::hudDrc() {
-    Hud* hud = zd_GameHud();  // 0x100241F0
+    Hud* hud = gameHud();  // 0x100241F0
     return hud ? hud->drcPart() : nullptr;
 }
 
@@ -251,7 +251,7 @@ bool MiniMap::ready() {
 
     // Visible unless the AI manager's game manager's HUD gauges are hidden (0x10288C10)
     const GameManager* gm = GameManager::instance();
-    visibleSet(!gm || gm->zd_HudGaugesShown());  // 0x101E85B0
+    visibleSet(!gm || gm->hudGaugesShown());  // 0x101E85B0
     selected_ = nullptr;  // (+0x418's reference released)
 
     return true;
@@ -272,7 +272,7 @@ void MiniMap::visibleSet(bool visible) {
         black_->elementCreate();
     }
 
-    zd_MinimapLog(13, object, visible ? 1 : 0);  // (tools)
+    minimapLog(13, object, visible ? 1 : 0);  // (tools)
     const AppInventory* inv = manager_ ? manager_->inventory() : nullptr;
     if (0 < level_ && !(inv && inv->naked())) {  // 0x102ABDB0
         blackShown_ = !visible;
@@ -362,7 +362,7 @@ void MiniMap::update(f32 dt) {
     // 0x101EDF30
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     DRCManager* drc = manager_;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     const u32 gf = flow ? flow->flags() : 0;  // (the universe's +0x10CC's +0x84)
 
     // The picture in picture (the game player's +0x27, 0x1019A900): on, the inventory not naked

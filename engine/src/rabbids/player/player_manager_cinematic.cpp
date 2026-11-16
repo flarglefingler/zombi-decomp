@@ -64,7 +64,7 @@ void PlayerManager::cinematicRemove(ActivatorEvent* event) {
         cinematicSkipStart_ = -1.0f;
         if (cinematicSkipArmed_) {
             cinematicSkipArmed_ = false;
-            if (zd_GameFlow::instance()) zd_SkipButtonShow(false);  // 0x101A4950(0)
+            if (GameFlow::instance()) skipButtonShow(false);  // 0x101A4950(0)
         }
 
         minimapVisibleSet(true);
@@ -102,14 +102,14 @@ void PlayerManager::cinematicSkipUpdate(f32 promptDuration) {
 
     // The skip keys (a pad's button 2, the keyboard table's slots 0, 0x65 and 0x63: 0x101A13A0(2),
     // 0x100015C0), or else any of the pads' other buttons or any key
-    const bool skipKey = zd_PadsJustPressed(2) || slotKeyJustPressed(0, false) || slotKeyJustPressed(0x65, false) ||
+    const bool skipKey = padsJustPressed(2) || slotKeyJustPressed(0, false) || slotKeyJustPressed(0x65, false) ||
                          slotKeyJustPressed(0x63, false);
     bool pressed = skipKey;
 
     if (!pressed) {
         for (const u32 mask :
              {1u, 4u, 8u, 0x10u, 0x20u, 0x40u, 0x80u, 0x400u, 0x800u, 0x1000u, 0x4000u, 0x8000u, 0x2000u, 0x200u})
-            pressed = pressed || zd_PadsJustPressed(mask);
+            pressed = pressed || padsJustPressed(mask);
         pressed = pressed || anyKeySlotJustPressed();
     }
 
@@ -118,7 +118,7 @@ void PlayerManager::cinematicSkipUpdate(f32 promptDuration) {
         if (cinematicSkipStart_ < 0.0f) {
             cinematicSkipStart_ = ai.TIME_Get();
             cinematicSkipArmed_ = false;
-            if (zd_GameFlow::instance()) zd_SkipButtonShow(true);  // 0x101A4950(1)
+            if (GameFlow::instance()) skipButtonShow(true);  // 0x101A4950(1)
         } else if (ai.TIME_Elapsed(cinematicSkipStart_, 0.2f) != 0) {
             cinematicRemove(event);  // 0x10289730
         }
@@ -138,13 +138,13 @@ void PlayerManager::cinematicRefresh(ActivatorEvent* event) {
     // 0x10288AD0 relayouts the views before it sends FIRe's player mask;
     // 0x102E0040 reads the same hide-player and hide-NPC queries into display2.
     if (ViewportManager* views = ViewportManager::instance()) views->layout();
-    zd_GameFlow* flow = zd_GameFlow::instance();
+    GameFlow* flow = GameFlow::instance();
     if (flow) flow->firePlayersSet(cinematicHidesHUD() ? 0x240u : 0x3F7u);
 
     // Then, outside multiplayer (the flow's bit 0x40), the cinematic survivor's backpack: hidden
     // (0x102DCDC0(-1)) while the current event has m_DisplayBackpackInCine (+0x30) clear, else at
     // the quest items' backpack size (the DRC manager's +0x284, 0x102AAF70 -> 0x10210AD0)
-    if (flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer)) return;
+    if (flow && (flow->flags() & GameFlow::kFlagMultiplayer)) return;
     if (cinematicCurrent_ && !cinematicCurrent_->displayBackpackInCine()) {
         cineBackpackShow(-1);
         return;
@@ -176,8 +176,8 @@ bool PlayerManager::cinematicLocksPlayers() const {
 
 bool PlayerManager::cinematicAllowsPause() const {
     // 0x10288D00
-    const zd_GameFlow* flow = zd_GameFlow::instance();
-    if (flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer)) return true;
+    const GameFlow* flow = GameFlow::instance();
+    if (flow && (flow->flags() & GameFlow::kFlagMultiplayer)) return true;
     return !cinematicLocksPlayers() && !cinematicLocksInputs() && !(cinematicCurrent_ && cinematicCurrent_->playing());
 }
 

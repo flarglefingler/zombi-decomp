@@ -19,9 +19,9 @@ void CAM_PlayableActorCamera::frameEnd() {
     // 0x10, 0x100: the torch's own test) and the game manager's HUD gauges shown (0x10288C10), the
     // game manager's walk of the scannables (0x10289BA0)
     CAM_BaseCamera::frameEnd();
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     if (flow && (flow->flags() & (0x10u | 0x100u | 0x8u))) return;
-    if (GameManager* gm = GameManager::instance(); gm && gm->zd_HudGaugesShown()) gm->scannableMarkers();
+    if (GameManager* gm = GameManager::instance(); gm && gm->hudGaugesShown()) gm->scannableMarkers();
 }
 
 CAM_PlayableActorCamera::CAM_PlayableActorCamera(const reflx::View& camera) : CAM_BaseCamera(camera) {

@@ -56,17 +56,17 @@ void PlayableActor::headshotBlood() {
         if (bloodOn_) m->channelSet(kBloodGroup, false, kArmsRegion);
         m->channelSet(kBloodGroup, true, kArmsRegion);
         m->channelFloatSet(kBloodGroup, 0x1C, 0.0f);
-        e.count = m->zd_ChannelEntries(kBloodGroup, kArmsRegion);
+        e.count = m->channelEntries(kBloodGroup, kArmsRegion);
     }
 
     // The weapon in hand (vt+0x1D4): its weapon puppet's first visual's levels of group 0xE off first
     // when the blood is on (0x10010E20), then on with their clock at 0 (0x1005C470 with the functors
     // SetInt 0x10000001 = 1 and SetFloat 0x1C = 0); the channel (+0xF90) set here only
     if (OBJ* w = puppetObject(weaponInHand())) {
-        if (bloodOn_) zd_MatAnimGroupEnable(w, 0, kBloodGroup, false, false);
+        if (bloodOn_) matAnimGroupEnable(w, 0, kBloodGroup, false, false);
         bloodChannel_ = kBloodGroup;
-        e.material = zd_MatAnimGroupApply(
-            w, 0, kBloodGroup, {zd_MatAnimSetIntCall(0x10000001, 1), zd_MatAnimSetFloatCall(0x1C, 0.0f)}, false);
+        e.material = matAnimGroupApply(w, 0, kBloodGroup,
+                                       {matAnimSetIntCall(0x10000001, 1), matAnimSetFloatCall(0x1C, 0.0f)}, false);
     }
 
     bloodOn_ = true;  // +0xF88
@@ -137,7 +137,7 @@ void PlayableActor::headshotBloodUpdate() {
             if (0 < bloodCount_) bloodCount_ = bloodCount_ - 1;
             if (bloodCount_ == 0) {
                 // (the second call finds the channel off already: 0x1027B550 switches on a change only)
-                e.count = m->zd_ChannelEntries(bloodChannel_, kArmsRegion);
+                e.count = m->channelEntries(bloodChannel_, kArmsRegion);
                 m->channelSet(bloodChannel_, false, 4);
                 m->channelSet(bloodChannel_, false, 2);
             }
@@ -152,7 +152,7 @@ void PlayableActor::headshotBloodUpdate() {
     if (OBJ* w = puppetObject(weaponInHand())) {
         if (opacity != 0.0f) return;
         if (bloodChannel_ != 0 && bloodCount_ == 0)
-            e.material = zd_MatAnimGroupApply(w, 0, bloodChannel_, {zd_MatAnimSetIntCall(0x10000001, 0)}, false);
+            e.material = matAnimGroupApply(w, 0, bloodChannel_, {matAnimSetIntCall(0x10000001, 0)}, false);
     }
 
     if (opacity == 0.0f && bloodCount_ == 0) {

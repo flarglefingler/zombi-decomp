@@ -59,7 +59,7 @@ bool APPQuestItems::ready() {
     if (!DRCApplication::ready()) return false;
     PlayableActor* actor = player_ ? player_->actor : nullptr;
     if (!actor || !actor->inventory()) return false;
-    Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (!hud) return false;
 
     // (0x102DB5C0: the first game player of state 1 with an actor, unused)
@@ -219,8 +219,8 @@ void APPQuestItems::missionItemsLost(core::Vec3 position, bool keep) {
 
 void APPQuestItems::lostBagsSpawn() {
     // 0x102119D0
-    const zd_GameFlow* flow = zd_GameFlow::instance();
-    if (flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer)) return;
+    const GameFlow* flow = GameFlow::instance();
+    if (flow && (flow->flags() & GameFlow::kFlagMultiplayer)) return;
     Universe* universe = Universe::instance();
     if (!universe) return;
     const i32 map = universe->gameFlow().mapId();  // (GF+0xA8's EnumRef, 0x102FE250 / 0x102FE270)
@@ -387,8 +387,8 @@ void APPQuestItems::slotsApply() {
     // Outside multiplayer (the flow's bit 0x40), the cinematic survivor's backpack at the held one's
     // size (the backpack's entry with a count: 0x10210AD0's test, inline; 0x102DCDC0)
     PlayerManager* pm = PlayerManager::instance();
-    const zd_GameFlow* flow = zd_GameFlow::instance();
-    if (pm && (!flow || !(flow->flags() & zd_GameFlow::kFlagMultiplayer))) pm->cineBackpackShow(backpack());
+    const GameFlow* flow = GameFlow::instance();
+    if (pm && (!flow || !(flow->flags() & GameFlow::kFlagMultiplayer))) pm->cineBackpackShow(backpack());
 
     // Player 0's actor's (0x102DB320(0) -> vt+0x12C, 0x100E35F0)
     if (PlayableActor* actor = pm ? pm->actor() : nullptr) actor->backpackShow();

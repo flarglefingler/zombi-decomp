@@ -101,7 +101,7 @@ bool AppInventory::screenElementsMake() {
             const std::string n(name);
             event("AddBagItemEvent",
                   {"bag_" + n, "bagContent_" + n, "bagCount_" + n, "bagMax_" + n, "bagSelection_" + n, "0"});
-            zd_SlotScreen& l = lootScreen_[size_t(i)];
+            SlotScreen& l = lootScreen_[size_t(i)];
             l.element = std::make_unique<HudBagItem>("bag_" + n, "bagContent_" + n, "bagCount_" + n, "bagMax_" + n,
                                                      "bagSelection_" + n, kPlayer);
             l.element->elementCreate();
@@ -128,9 +128,9 @@ bool AppInventory::screenElementsMake() {
         return false;
     }
 
-    for (zd_SlotScreen& s : slotScreen_)
+    for (SlotScreen& s : slotScreen_)
         if (s.element) s.element->partsVisibleSet(false);
-    for (zd_SlotScreen& l : lootScreen_)
+    for (SlotScreen& l : lootScreen_)
         if (l.element) l.element->visibleSet(false);
     dragged_ = -1;
     dragEndTime_ = g_AIFunctionTable->TIME_Get();  // +0x9AC
@@ -170,7 +170,7 @@ bool AppInventory::screenElementsMake() {
 
 void AppInventory::screenLayout(f32 dt) {
     // 0x101FCC40
-    auto place = [&](std::array<zd_SlotScreen, 32>::value_type* entries, i32 n) {
+    auto place = [&](std::array<SlotScreen, 32>::value_type* entries, i32 n) {
         for (i32 i = 0; i < n; i++) {
             const i32 column = i % 2;
             f32 y = slotSize_ * 0.825f * 2.0f * f32(column);
@@ -294,7 +294,7 @@ void AppInventory::screenUpdate(f32 dt) {
 
     for (i32 i = 0; i < nbSlot_; i++) {
         Slot& s = slots_[size_t(i)];
-        zd_SlotScreen& ss = slotScreen_[size_t(i)];
+        SlotScreen& ss = slotScreen_[size_t(i)];
         HudBagItem* e = ss.element.get();
 
         if (!e) continue;
@@ -400,7 +400,7 @@ void AppInventory::screenUpdate(f32 dt) {
     // (0x101FCFD0), another's count and maximum; the others hidden at frame 2
     const bool showLoot = looting_ && (on_ || asked) && lootRight_;
     for (i32 i = 0; i < i32(lootScreen_.size()); i++) {
-        zd_SlotScreen& l = lootScreen_[size_t(i)];
+        SlotScreen& l = lootScreen_[size_t(i)];
         HudBagItem* e = l.element.get();
         if (!e) continue;
         if (!showLoot || lootCount_ <= i) {

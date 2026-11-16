@@ -28,7 +28,7 @@ struct Player;
 // the game player's slot whose view it is (−1 none), +0x10 its rank among that player's views (−1
 // none; 1 a GamePad camera's, 2 a context-4 camera's, 3 a player of state 1's, 4 the third person's,
 // 5 the others'; the highest is the player's main view, 0x102DFF90)
-struct zd_View {
+struct View {
     i32 index = 0;
     i32 kind = 0;
     CAM_BaseCamera* camera = nullptr;
@@ -87,7 +87,7 @@ public:
     // game players' cameras left out of the layout; the display modes test 6
     u32 flags = 0;
 
-    const std::array<zd_View, 4>& views() const { return views_; }
+    const std::array<View, 4>& views() const { return views_; }
 
     // The GamePad's main view's scale (+0x38) and origin (+0x44, +0x48), which the touch's positions
     // on the GamePad's screen read (0x10196D20)
@@ -111,10 +111,10 @@ private:
     // The layout's parts (viewport_manager_layout.cpp). Each takes the four views it hands out: the
     // TV's (view 0), the GamePad's main (2), its picture in picture (1) and its second (3)
     struct Taken {
-        zd_View* tv = nullptr;
-        zd_View* main = nullptr;
-        zd_View* pip = nullptr;
-        zd_View* second = nullptr;
+        View* tv = nullptr;
+        View* main = nullptr;
+        View* pip = nullptr;
+        View* second = nullptr;
     };
 
     // 0x102DF9E0: the screens' own cameras (+0x7C the TV's: mode 7 for context 1, else 2; +0x84 the
@@ -143,22 +143,22 @@ private:
 
     // 0x102DF840 / 0x102DF7A0: the TV's and the GamePad main view's rectangles (full while the
     // GamePad's pad index, io::Interface vt+0x18, is set; else centred at the scale)
-    void tvRect(zd_View* view, f32 scale);
-    void mainRect(zd_View* view, f32 scale);
+    void tvRect(View* view, f32 scale);
+    void mainRect(View* view, f32 scale);
 
     // 0x102DFEE0: the view's camera; a new one gives its focal (view 0: × the FOV option, degrees
     // to radians)
-    void cameraSet(zd_View& view, CAM_BaseCamera* camera);
+    void cameraSet(View& view, CAM_BaseCamera* camera);
 
     // 0x102DFF90: the view's game player; it becomes the player's main view (+0x40) unless that one
     // ranks higher (a lower one is let go, 0x102DFF90(−1))
-    void playerSet(zd_View& view, i32 player);
+    void playerSet(View& view, i32 player);
 
     // 0x102E0040 (viewport_manager_display.cpp): the view's displays and flags by the mode
-    void displayModeSet(zd_View& view, u32 mode);
+    void displayModeSet(View& view, u32 mode);
 
     // The focal 0x102DFEE0 / 0x102E0A60 give a view's camera (0 when it isn't positive)
-    static f32 focalOf(const zd_View& view);
+    static f32 focalOf(const View& view);
 
     Listener listener_;              // +0x30
     f32 mainScale_ = 1;              // +0x38
@@ -171,7 +171,7 @@ private:
     MDF* soundKit_ = nullptr;     // +0x60
     MDF* volume65_ = nullptr;     // +0x64
     MDF* volume66_ = nullptr;     // +0x68
-    std::array<zd_View, 4> views_;   // +0x6C..+0x78 (pointers there)
+    std::array<View, 4> views_;   // +0x6C..+0x78 (pointers there)
 
     // +0x7C..+0x88: each screen's own camera, ahead of the players' (0x102DFBE0).
     std::array<CAM_BaseCamera*, 4> screenCameras_{};

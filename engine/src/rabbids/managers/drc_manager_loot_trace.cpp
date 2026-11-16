@@ -29,7 +29,7 @@ void holderText(OBJ* holder, char* out, size_t size) {
 
 }  // namespace
 
-void DRCManager::zd_LootTrace(const char* why) const {
+void DRCManager::lootTrace(const char* why) const {
     if (!loot_trace::on()) return;
     const AppInventory* inv = inventory();
     const PlayableActor* actor = player_ ? player_->actor : nullptr;

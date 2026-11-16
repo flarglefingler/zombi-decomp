@@ -79,7 +79,7 @@ void APPAim::scanUpdate(f32 dt) {
     if (readyToScan) {
         // (+0x3C0 cleared.) The DRC manager's +0x6E0 0x1000000 as the look's (+0x3B9); with it, the blue
         // light placed (0x101D8520)
-        if (manager_) manager_->zd_EventBitSet(0x1000000u, scannerShown_);
+        if (manager_) manager_->eventBitSet(0x1000000u, scannerShown_);
         if (scannerShown_) blueLightPlace();
 
         // The player's position (the game player's 0x1019A150: its actor's)

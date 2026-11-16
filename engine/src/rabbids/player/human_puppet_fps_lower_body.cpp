@@ -44,7 +44,7 @@ void HumanPuppetFPS::lowerBodyUpdate() {
     // vt+0x94(0) is this puppet; its object's Shape_Manager (0x100717C0)
     Shape_Manager* shapes = instanceOf<Shape_Manager>(object);
     if (!shapes) return;
-    shapes->zd_PartsShow(kBodyPartLowerBody, show);  // 0x1027B7F0(2, 1 / 0)
+    shapes->partsShow(kBodyPartLowerBody, show);  // 0x1027B7F0(2, 1 / 0)
     lowerBodyShown_ = show;                           // +0x824
 }
 

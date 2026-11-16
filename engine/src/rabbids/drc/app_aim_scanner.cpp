@@ -195,7 +195,7 @@ void APPAim::focusSet(const Target& t) {
     // 0x101DB380
     if (t.pickable != focus_.pickable) focusClear();
     if (t.pickable && !t.pickable->focused()) {
-        zd_ScannerLog(3, t.pickable->object, t.pickable->type(), t.pickable->state());  // (tools)
+        scannerLog(3, t.pickable->object, t.pickable->type(), t.pickable->state());  // (tools)
         t.pickable->focusedSet(true);
         if (scanOver(t.pickable)) focusOver_ = true;
     }
@@ -367,8 +367,8 @@ void APPAim::scannerOpening() {
             if (carrier && carrier->virucide()) {
                 shapes->channelSet(0x20, true, 0x7F);
                 shapes->channelSet(0x21, true, 0x7F);
-                zd_ScannerLog(7, carrier->object, 0);  // (tools)
-                zd_ScannerLog(11, carrier->object, i < aliveCount ? 0 : i < deadEnd ? 1 : 2);  // (tools: its list)
+                scannerLog(7, carrier->object, 0);  // (tools)
+                scannerLog(11, carrier->object, i < aliveCount ? 0 : i < deadEnd ? 1 : 2);  // (tools: its list)
             }
         }
     }
@@ -407,10 +407,10 @@ void APPAim::scannerClosing() {
             if (Shape_Manager* shapes = body && body->object ? instanceOf<Shape_Manager>(body->object) : nullptr) {
                 // (tools: which list the zombie came from, and whether its Virucide channel was on)
                 const i32 list = i < aliveCount ? 0 : i < deadEnd ? 1 : 2;
-                const bool lit = shapes->zd_ChannelOn(0x20) || shapes->zd_ChannelOn(0x21);
+                const bool lit = shapes->channelOn(0x20) || shapes->channelOn(0x21);
                 const bool cleared = list == 0 || !dllCloseOnly;  // the DLL's loop is the live list (0x101D74B0)
 
-                if (lit) zd_ScannerLog(cleared ? 9 : 10, z->object, list);
+                if (lit) scannerLog(cleared ? 9 : 10, z->object, list);
                 if (!cleared) continue;
                 shapes->channelSet(0x20, false, 0x7F);
                 shapes->channelSet(0x1F, false, 0x7F);

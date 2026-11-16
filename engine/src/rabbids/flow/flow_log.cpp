@@ -9,12 +9,12 @@ std::vector<FlowEvent>& events() {
 }
 }  // namespace
 
-void zd_FlowLogAdd(const FlowEvent& event) {
+void flowLogAdd(const FlowEvent& event) {
     // (bounded: a session whose tool never takes them)
     if (events().size() < 8192) events().push_back(event);
 }
 
-std::vector<FlowEvent> zd_FlowLogTake() {
+std::vector<FlowEvent> flowLogTake() {
     std::vector<FlowEvent> e = std::move(events());
     events().clear();
     return e;

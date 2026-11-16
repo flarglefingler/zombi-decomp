@@ -109,7 +109,7 @@ void HumanPuppet::controlSet(bool apply, bool render) {
     if (other_) other_->controlSet(apply, render);
 
     // 0x10278EB0
-    if (Shape_Manager* s = object ? instanceOf<Shape_Manager>(object) : nullptr) s->zd_PartsControlSet(apply, render);
+    if (Shape_Manager* s = object ? instanceOf<Shape_Manager>(object) : nullptr) s->partsControlSet(apply, render);
 }
 
 Puppet* HumanPuppet::puppetOfKind(int kind) {

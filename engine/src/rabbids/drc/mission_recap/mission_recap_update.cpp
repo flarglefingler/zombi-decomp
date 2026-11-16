@@ -36,7 +36,7 @@ void MissionRecap::update(f32 dt) {
 
     iconsUpdate();  // vt+0x64 (the base's, 0x101CF600)
     const bool hidden = !on_ && !(manager_ && manager_->askedIs(type_));  // 0x102ABF60
-    Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (!(flags_ & 2u) || hidden) {
         clear();  // 0x1020E200
         scrollDrag_ = false;

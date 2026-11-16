@@ -34,7 +34,7 @@ void MiniMap::floorsUpdate() {
         hubFloorIndex_ = 0;
     const GameManager* gm = GameManager::instance();
     HudDrc* hud = hudDrc();
-    if (gm && !gm->zd_HudGaugesShown()) {
+    if (gm && !gm->hudGaugesShown()) {
         // The HUD hidden by a cinematic (0x10288C10): the indicator reset, to send again after
         if (hud) HudDrc::floorsReset();  // 0x1012A920
         floorsDirty_ = true;
@@ -79,7 +79,7 @@ void MiniMap::floorsUpdate() {
     pm->minimapFloorsChangedSet(false);
     if (idCount < 2) {
         HudDrc::floorsReset();  // 0x1012A920
-        zd_MinimapLog(11, object, idCount, -1);  // (tools)
+        minimapLog(11, object, idCount, -1);  // (tools)
         return;
     }
 
@@ -94,7 +94,7 @@ void MiniMap::floorsUpdate() {
         HudDrc::floorObjectiveSet(i, mark);
     }
 
-    zd_MinimapLog(11, object, idCount, rank);  // (tools)
+    minimapLog(11, object, idCount, rank);  // (tools)
 }
 
 }  // namespace rabbids

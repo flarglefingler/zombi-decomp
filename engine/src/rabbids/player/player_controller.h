@@ -25,7 +25,7 @@ public:
     // (0x10014800), then the HUD's d-pad inventory (0x100EBD30)
     void update(f32 dt, const ControlInput& in);
 
-    const zd_StateMachine& machine() const { return machine_; }
+    const StateMachine& machine() const { return machine_; }
 
     // +0x198 / +0x19C: this frame's look (0x100EFA70), which the GamePad's aim view turns by
     // (0x101D6100)
@@ -111,7 +111,7 @@ private:
     void cycleControl(bool drcPress);
 
     PlayableActor& actor_;          // +4
-    zd_StateMachine machine_;       // +0x1B4
+    StateMachine machine_;       // +0x1B4
     BehaviourHandle handle_;     // +0x1B0: the current sub-state's behaviour
 
     // +0x198 / +0x19C: the look input's (0x100EFA70, each frame it runs: the pad's turn this frame,

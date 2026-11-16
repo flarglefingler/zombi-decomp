@@ -28,7 +28,7 @@ struct HitEnvironment {
 // environment), its body parts (0x10050600) and the environment's records
 struct WeaponHit {
     EntityHandle entity;                      // +0
-    std::vector<zd_PafBodyPart> parts;           // +8: +0xC the array, +0x10 the count
+    std::vector<DamageInfoBodyPart> parts;           // +8: +0xC the array, +0x10 the count
     std::vector<HitEnvironment> environment;  // +0x18: +0x1C the array, +0x20 the count
 };
 
@@ -46,7 +46,7 @@ Entity* hitEntity(OBJ* object);
 // entity's object's reference (+0x4C, the object's vt+0x14), which a bullet's impact needs
 struct WeaponPafRecord {
     Entity* entity = nullptr;  // +0
-    zd_PafBodyPart part;       // +8
+    DamageInfoBodyPart part;       // +8
     core::Vec3 position;       // +0x2C
     f32 distance = 0;          // +0x38
     core::Vec3 normal;         // +0x3C

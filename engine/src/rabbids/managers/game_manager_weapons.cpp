@@ -23,7 +23,7 @@ void GameManager::weaponsRead(const reflx::View& values) {
             if (std::optional<u32> v = e.keyElement("m_ProficiencyItems", i)) w.proficiencyItems.push_back(i32(*v));
         for (size_t l = 0; l < w.modifiersByLevel.size(); l++) {
             Tuning t(e.element("m_ModifiersByLevel", l), "rabbids::s_XP_WeaponModifiers");
-            zd_WeaponModifiers& m = w.modifiersByLevel[l];
+            WeaponModifiers& m = w.modifiersByLevel[l];
             m.reload = t.f("m_speedRatio_Reload");
             m.switchIn = t.f("m_speedRatio_Switch_In");
             m.switchOut = t.f("m_speedRatio_Switch_Out");
@@ -67,7 +67,7 @@ i32 GameManager::weaponMaxXp(u32 category) const {
     return 0 < i32(f - 0.5f) ? i32(f - 0.5f) : 0;
 }
 
-const zd_WeaponModifiers* GameManager::weaponModifiers(u32 category, i32 level) const {
+const WeaponModifiers* GameManager::weaponModifiers(u32 category, i32 level) const {
     // 0x10289D90: +0x13C + category × 0x74 + level × 0x14 (the DLL doesn't check the level; its
     // callers pass 0x10289C40's, 0..4)
     if (5 < category || level < 0 || 4 < level) return nullptr;

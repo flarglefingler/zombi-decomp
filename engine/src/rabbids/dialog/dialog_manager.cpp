@@ -74,7 +74,7 @@ bool DialogManager::heldMissionsActive() {
 bool DialogManager::flowHoldsDialogues() {
     Universe* u = Universe::instance();
     if (!u) return false;
-    const zd_GameFlow& gf = u->gameFlow();
+    const GameFlow& gf = u->gameFlow();
     return (gf.flags() & 0x200) != 0 || gf.firePlayers() == 0x240;
 }
 
@@ -99,7 +99,7 @@ void DialogManager::update(f32 dt) {
             e.kind = FlowEvent::kDialog;
             e.a = 0;
             e.c = i32(line_);
-            zd_FlowLogAdd(e);
+            flowLogAdd(e);
         }
 
         line_ = 0xFFFFFFFFu;
@@ -154,7 +154,7 @@ void DialogManager::play(MDF* txt, TeXTs::TextCursor* cursor, bool random, i32 t
         e.kind = FlowEvent::kDialog;
         e.a = 6;  // skipped once: the rank was the one to skip (+0xEC)
         e.c = txdRank;
-        zd_FlowLogAdd(e);
+        flowLogAdd(e);
 
         return;
     }
@@ -165,7 +165,7 @@ void DialogManager::play(MDF* txt, TeXTs::TextCursor* cursor, bool random, i32 t
         e.a = 2;  // refused: a line of a higher priority plays
         e.b = priority;
         e.c = txdRank;
-        zd_FlowLogAdd(e);
+        flowLogAdd(e);
 
         return;
     }
@@ -195,7 +195,7 @@ void DialogManager::play(MDF* txt, TeXTs::TextCursor* cursor, bool random, i32 t
     e.b = priority;
     e.c = i32(line);
     if (const char* t = sdk->lineTextGet(line)) std::snprintf(e.text, sizeof(e.text), "%s", t);
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
     // (the lines' list emptied)
 }
 

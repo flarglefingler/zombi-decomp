@@ -225,7 +225,7 @@ void PlayerController::lookInput(bool run, const core::Vec3& moveStick, const Co
     // The aim assist (the manager's best target for the screen's centre, from the player's main view)
     const core::Vec2 centre{0.5f, 0.5f};  // local_7c
     Player* player = actor_.player();
-    const zd_View* view = player ? player->view : nullptr;
+    const View* view = player ? player->view : nullptr;
     AimingHelpManager* manager = AimingHelpManager::instance();
     AimingHelper* target = nullptr;      // *param_5
     AimingHelper* snapHelper = nullptr;  // local_10

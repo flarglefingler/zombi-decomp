@@ -90,7 +90,7 @@ i32 Weapon_Entity::ammunitionOf(i32 type) {
     }
 }
 
-bool Weapon_Entity::ammoCheat() { return zd_CheatAmmoUnlimited(); }
+bool Weapon_Entity::ammoCheat() { return cheatAmmoUnlimited(); }
 
 bool Weapon_Entity::clipFull() const {
     // 0x100541A0 (with the unlimited ammunition the capacity less 1, at least 1, against the capacity)
@@ -112,7 +112,7 @@ void Weapon_Entity::hudStateUpdate() {
     // RELOAD prompt refreshed (0x100E6330). (+0x18's reference test, and the versus mode's part:
     // [I] taken as passing / off)
     PlayableActor* pa = playableOf(owner_);
-    if (!pa || !pa->player() || pa->weaponInUse() != this || !zd_GameHud()) return;
+    if (!pa || !pa->player() || pa->weaponInUse() != this || !gameHud()) return;
     const i32 r = reserve();
     u32 set = r == 0 ? 1u : 0u, clear = r != 0 ? 1u : 0u;
     if (clipFull())

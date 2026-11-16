@@ -35,9 +35,9 @@ class InteractiveTemplate;
 class CrouchArea;
 class Ladder;
 class Weapon_Entity;
-struct zd_InventoryLayout;
+struct InventoryLayout;
 struct Player;
-struct zd_WeaponModifiers;
+struct WeaponModifiers;
 
 // rabbids::MoveTweakData, one per controller type (m_MoveTweaks; PC keyboard and mouse: 0).
 struct MoveTweakData {
@@ -146,10 +146,10 @@ public:
     // 0x8020 / 0x1000) made (0x100D8740 / 0x100D86F0) and started directly with the paf's values
     // (0x100E26C0); the hit screen's time (+0xD74, m_HitScreen_Duration). [I] Not mirrored: the
     // hit indicator (0x100DF6C0). The burn timer +0xF80 drives third-person FX item 0 (0x100E1260).
-    void pafReceive(const zd_Paf& paf) override;
+    void pafReceive(const DamageInfo& paf) override;
 
     // vt+0x140 (0x100DF5C0): the generic 0x80000 (80 Weapon_Hit), no sound
-    void hitAction(const zd_Paf&, HitReaction& r) override {
+    void hitAction(const DamageInfo&, HitReaction& r) override {
         r.generic = 0x80000;
         r.sound = -1;
     }
@@ -436,7 +436,7 @@ public:
 
     // A weapon's handling modifiers at the game player's level in its category (0x1019ABE0 on
     // +0x328, then the game manager's 0x10289D90), null for none (the melee weapons)
-    const zd_WeaponModifiers* handlingModifiers(const Weapon_Entity* weapon) const;
+    const WeaponModifiers* handlingModifiers(const Weapon_Entity* weapon) const;
 
     // The invincibility's timer (+0xE64): the push's and the swing's enters raise it to
     // m_TimePushBack_Invicibility / m_TimeMeleeAttack_Invicibility; 0x100DB340 counts it down;
@@ -547,7 +547,7 @@ public:
     // 0x101BE380: its inventory part, Inventory 0x1024A7A0), then after the placement behaviour 0x26
     // with the Browning when the inventory has one. [I] The save manager isn't mirrored: the tools
     // hand the state (docs/deviations.md T71)
-    void inventoryLoad(const zd_InventoryLayout& layout);
+    void inventoryLoad(const InventoryLayout& layout);
     void inventorySpawned();
 
     // --- The dropped items (playable_actor_drop.cpp; docs/gameplay/inventory.md 7.3) ---

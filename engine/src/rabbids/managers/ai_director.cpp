@@ -49,7 +49,7 @@ namespace {
 // data::EnumRef struct, so either is read (no trigger of the data calls the methods)
 i32 missionOf(const reflx::View& v) {
     if (const std::optional<i32> plain = v.i32Field("Param_Mission")) return *plain;
-    return zd_EnumValue(v, "Param_Mission");
+    return enumValue(v, "Param_Mission");
 }
 
 // Exec_AIDirector_MissionSet (0x1029ABF0 -> 0x1029F360): the parameters are rabbids::AIDirector::OneParam (hash

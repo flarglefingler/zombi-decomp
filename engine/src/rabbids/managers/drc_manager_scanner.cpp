@@ -7,12 +7,12 @@ namespace rabbids {
 
 void DRCManager::scannerOpen() {
     // 0x102ACAF0: its entry's group at +0x254, the current one's at +0x5C + 0x1C × current; its
-    // application (+0x24C) turned on without a check (an entry without one keeps its on state, zd_on)
+    // application (+0x24C) turned on without a check (an entry without one keeps its on state, onState)
     if (current_ == kAim || jammed()) return;
     if (entries_[kAim].group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = kAim;
     entries_[kAim].activeSet(true);  // vt+0x70(1)
     events_ |= kScannerEntering;
-    zd_ScannerLog(1);  // (tools)
+    scannerLog(1);  // (tools)
 }
 
 void DRCManager::scannerClose() {
@@ -20,7 +20,7 @@ void DRCManager::scannerClose() {
     if (current_ != kAim) return;
     events_ |= kScannerExiting;
     current_ = -1;
-    zd_ScannerLog(2);  // (tools)
+    scannerLog(2);  // (tools)
 }
 
 }  // namespace rabbids

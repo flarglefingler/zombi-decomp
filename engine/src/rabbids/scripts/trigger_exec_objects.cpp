@@ -273,7 +273,7 @@ i32 startFade(ai::Model*, const reflx::MethodParams* p) {
     FlowEvent e{FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "fade way %d duration %.2f colour %d sound %d", f.way, f.duration, f.color,
                   f.smx);
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
     if (SFXManager* sfx = SFXManager::instance()) sfx->fade(f);
 
     return 1;

@@ -43,7 +43,7 @@ void BunnyActor::playerZombieKilled() {
     // 0x10098600. Offline actors have no network identity (+0xC98..+0xCA0 are -1, T93).
     if (playerZombieKilled_) return;
     playerZombieKilled_ = true;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     if (!playerZombie_ || (flow && flow->lifeEnded())) return;
     if (Universe* universe = Universe::instance()) universe->saves().lastZombieClear();
     if (DRCManager* drc = DRCManager::instance())
@@ -89,7 +89,7 @@ i32 BunnyActor::playerZombieLootTake() {
     // a real former survivor's loot (--loot-zombie) takes the same path
     if (Puppet* body = puppet_ ? puppet_->puppetOfKind(0) : nullptr)
         if (body->object)
-            if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) shapes->zd_PartsShow(8, false);
+            if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) shapes->partsShow(8, false);
     PlayerManager* players = PlayerManager::instance();
     const PlayableActor* first = nullptr;
     for (u32 i = 0; players && i < 4 && !first; i++) {

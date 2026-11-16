@@ -33,7 +33,7 @@ void PlayableActor::inventoryCreate() {
     if (inventory_) inventory_->playerSet(player_);
 }
 
-void PlayableActor::inventoryLoad(const zd_InventoryLayout& layout) {
+void PlayableActor::inventoryLoad(const InventoryLayout& layout) {
     // 0x101BE380's inventory part: with an Inventory, 0x1024A7A0(the state's layout, its current item)
     if (inventory_) inventory_->load(layout);
 }
@@ -182,13 +182,13 @@ bool PlayableActor::weaponGive(u32 entityKey, i32 clip, i32 reserve) {
 
     if (type == -1) return false;
     AppInventory& app = *inventory_->application();
-    if (!app.zd_SlotPut(type, clip)) return false;
+    if (!app.slotPut(type, clip)) return false;
     const i32 ammo = Weapon_Entity::ammunitionOf(type);
     if (0 < reserve && u32(ammo - 0x65) < 10) {
         i32 max = 0;
         inventory_->pickableCapacity(ammo, nullptr, &max);
         if (max < 1) max = reserve;
-        for (i32 left = reserve; 0 < left; left -= max) app.zd_SlotPut(ammo, left < max ? left : max);
+        for (i32 left = reserve; 0 < left; left -= max) app.slotPut(ammo, left < max ? left : max);
     }
 
     selectWeapon(type, true);

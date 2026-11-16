@@ -50,7 +50,7 @@ void MissionRecap::reset() {
 bool MissionRecap::ready() {
     // 0x1020E330
     if (!DRCApplication::ready()) return false;  // 0x101CF0B0
-    Hud* hud = zd_GameHud();                   // (the game manager's +0x44, its +0x508)
+    Hud* hud = gameHud();                   // (the game manager's +0x44, its +0x508)
     if (!hud) return false;
     flags_ &= ~1u;
     field18C_ = 0;

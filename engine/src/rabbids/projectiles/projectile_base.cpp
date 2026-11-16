@@ -182,7 +182,7 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
             if (MDF* motion = ai.OBJ_MDFGet(hitObject, 0x44, kind))
                 if (physics::Entity* bodies = phys.entityGet(motion))
                     if (physics::Body* body = bodies->bodyGet(part)) body->positionGet(&bodyPosition);
-            record_.part.flags = zd_PafBodyPart::flagsOf(kind, part, true);
+            record_.part.flags = DamageInfoBodyPart::flagsOf(kind, part, true);
             record_.part.position = {};
             record_.part.normal = h->position - bodyPosition;
             record_.part.material = record_.material;

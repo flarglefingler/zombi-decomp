@@ -44,7 +44,7 @@ void MiniMap::exitsUpdate() {
                     break;
                 }
             const GameManager* gm = GameManager::instance();
-            if (!text->shown() || !gm || !gm->zd_HudGaugesShown() || !shownOnFloor(obj, 0xD)) continue;
+            if (!text->shown() || !gm || !gm->hudGaugesShown() || !shownOnFloor(obj, 0xD)) continue;
 
             // The pair (0x101EB6D0): dps_minimap_sortieN at its place in view 1, its text in its alignment
             // (m_TextAlign: 0 left, 1 right, else center; "<p align=\"%s\">%ls</p>", 0x80 characters at most)
@@ -68,7 +68,7 @@ void MiniMap::exitsUpdate() {
 
             if (r < 0.0f) r = r + 6.2831855f;
             label->rotationSet(r);  // vt+0xC
-            zd_MinimapLog(12, obj, i32(n));  // (tools)
+            minimapLog(12, obj, i32(n));  // (tools)
             n++;
         }
     }

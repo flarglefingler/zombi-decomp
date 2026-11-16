@@ -6,7 +6,7 @@
 
 namespace rabbids {
 
-void zd_GameFlow::firePlayersOff() {
+void GameFlow::firePlayersOff() {
     // 0x1019F8E0, from the direct start's enter (0x1019CF30): every one of FIRe's ten players
     // stopped (its movie's flag 4, vt+0x30), inactive (vt+0x20), flag 0x80 set (vt+0x1C), not drawn
     // (vt+0x28), its movie's flag 2 cleared (vt+0x3C); the mask of those on (+0x2C) cleared
@@ -23,7 +23,7 @@ void zd_GameFlow::firePlayersOff() {
     firePlayers_ = 0;  // (+0x2C; +0x30 too)
 }
 
-void zd_GameFlow::firePlayersSet(u32 mask) {
+void GameFlow::firePlayersSet(u32 mask) {
     // 0x101A0990: the players of the mask (& 0x3F6, or & 0x3D1 in the asymmetric multiplayer) drawn
     // and the others not (vt+0x28); those drawn also run (vt+0x30) and are active (vt+0x20). Only
     // when the mask changed. Each player off sets +0x35 and clears +0x38, each on clears +0x35: so
@@ -49,7 +49,7 @@ void zd_GameFlow::firePlayersSet(u32 mask) {
     }
 }
 
-void zd_GameFlow::firePlayersStep() {
+void GameFlow::firePlayersStep() {
     // 0x101A0D00's: with +0x35, past two updates 0x101A0940 (each player's run, vt+0x30, and active,
     // vt+0x20, set to its bit of the mask), and the count (+0x38) on
     if (!firePlayersOffPending_) return;

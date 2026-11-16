@@ -79,7 +79,7 @@ public:
 
     // 0x102ABE70: the current application (+0x658) is the sniper's (7) or 0x13 (the table entry's
     // type): the controller's pointer isn't drawn
-    bool zd_PointerHidden() const { return current_ == 7 || current_ == 0x13; }
+    bool pointerHidden() const { return current_ == 7 || current_ == 0x13; }
     static DRCManager* instance();
 
     // 0x102AFF70's methods (vt+0x28; rabbids/managers/drc_manager_methods.cpp):
@@ -96,7 +96,7 @@ public:
     // 18, 20, 23): the first listed object of the type, its m_Group and type, its AI instance (its
     // +0xC8 the type). [I] An application whose instance isn't a mirrored DRC application (the
     // sniper's, 10's, …) or whose object the world doesn't have keeps its entry with no
-    // instance: the switch keeps its on state (zd_on) where the DLL asks the instance; the entries'
+    // instance: the switch keeps its on state (onState) where the DLL asks the instance; the entries'
     // names (+0x60, 0x102FDC20), the minimap's sounds (0x10039B30, 0x10039B10) and the FIRe elements
     // (dps_application_*) aren't mirrored
     void appsInit();
@@ -338,7 +338,7 @@ public:
 
     // ZD_LOOT_TRACE (drc_manager_loot_trace.cpp): one line of the manager's and the inventory
     // application's state, for the loot's steps. A read only
-    void zd_LootTrace(const char* why) const;
+    void lootTrace(const char* why) const;
 
     // 0x102ACC70: the close asked (+0x62A); unless from the exit callback's use, the container
     // closed by the game player (+0x5BC, 0x10177710)
@@ -360,20 +360,20 @@ public:
     void eventSet(u32 bits) { events_ |= bits; }
 
     // A bit of +0x6E0 set or cleared (the scanner's 0x1000000 as its look's flag, 0x101DBA40)
-    void zd_EventBitSet(u32 bit, bool on) { events_ = on ? events_ | bit : events_ & ~bit; }
+    void eventBitSet(u32 bit, bool on) { events_ = on ? events_ | bit : events_ & ~bit; }
 
     // +0x66C: the player's behaviour 0x43 (the switch's, 0x102AC4F0)
     const BehaviourHandle& backpackBehaviour() const { return backpack_; }
 
 private:
-    struct zd_Entry {
+    struct Entry {
         DRCApplication* app = nullptr;  // +0x00: null for an application not mirrored (appsInit)
         bool present = false;           // +0x04
         i32 group = 0;                  // +0x08: m_Group (1: the backpack's group)
         i32 type = -1;                  // +0x14: m_Type
         i32 groupIndex = 0;             // +0x18: a group-1 application's index (12 → 1, 20 → 2, …)
         std::string icon;               // +0x0C: a group-1 application's carousel icon ("1" the inventory, …)
-        bool zd_on = false;             // [I] the on state of an application not mirrored
+        bool onState = false;             // [I] the on state of an application not mirrored
         bool on() const;
         void activeSet(bool on);
     };
@@ -519,7 +519,7 @@ private:
     // 0.27), +0x610 the bottom's call (0.4, 0.85, 0.6, 1), +0x5D0 the close button, the X (0.738,
     // 0.217, 0.765, 0.261), +0x5D4 (0.635, 0.307, 0.661, 0.351) and +0x5D8 (0.769, 0.239, 0.795,
     // 0.285), the applications' two other buttons (buttonReleased 1 and 2)
-    enum zd_Zone : u32 { kZoneTop, kZoneStrip, kZoneBottom, kZoneClose, kZoneButton1, kZoneButton2, kZoneCount };
+    enum Zone : u32 { kZoneTop, kZoneStrip, kZoneBottom, kZoneClose, kZoneButton1, kZoneButton2, kZoneCount };
     std::array<u32, kZoneCount> zones_{~0u, ~0u, ~0u, ~0u, ~0u, ~0u};
 
     // The carousel's (the reset 0x102AFD30's values)
@@ -549,7 +549,7 @@ private:
     i32 callEl_ = -1, callTxtEl_ = -1, callBackEl_ = -1, callBackTxtEl_ = -1, carouselEl_ = -1, fadeEl_ = -1;
 
     // 0x102AB360's FIRe elements, in the order of their offsets' fields
-    enum zd_Element : u32 {
+    enum Element : u32 {
         kAllItems,         // +0x674, player 2: dps_application_backpack_all_items
         kHack,             // +0x678, 4: dps_application_hack
         kMinimap,          // +0x67C, 7: dps_application_minimap
@@ -574,14 +574,14 @@ private:
     };
 
     std::array<i32, kElements> elements_{};
-    struct zd_Application {
+    struct AvailableApplication {
         u32 object = 0;  // m_Object (+0)
         i32 type = -1;   // m_Type (+8)
         i32 group = 0;   // m_Group (+0xC)
     };
 
-    std::vector<zd_Application> applications_;  // m_AvailableApplications (+0x40: +0x44 / +0x48)
-    std::array<zd_Entry, kTypes> entries_{};    // +0x54: the table by type, 0x1C each
+    std::vector<AvailableApplication> applications_;  // m_AvailableApplications (+0x40: +0x44 / +0x48)
+    std::array<Entry, kTypes> entries_{};    // +0x54: the table by type, 0x1C each
     SoundKitPlayer sounds_;                  // +0x410: its object's sound kits
     bool ready_ = false;                        // +0x5B8
     Player* player_ = nullptr;               // +0x5BC: the game player 0

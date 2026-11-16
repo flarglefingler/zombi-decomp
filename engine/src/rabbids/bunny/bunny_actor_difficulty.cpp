@@ -10,17 +10,17 @@ namespace rabbids {
 
 f32 BunnyActor::healthCoefficient() const {
     // 0x100967E0
-    if (zd_ProfileEasy()) return healthEasyCoef_;          // +0xBE0
-    if (zd_ProfileSurvivor()) return healthSurvivorCoef_;  // +0xBF4
+    if (profileEasy()) return healthEasyCoef_;          // +0xBE0
+    if (profileSurvivor()) return healthSurvivorCoef_;  // +0xBF4
     return 1.0f;
 }
 
 f32 BunnyActor::punchDamage() const {
     // 0x10096730
     f32 coefficient = 1.0f;
-    if (zd_ProfileEasy())
+    if (profileEasy())
         coefficient = punchEasyCoef_;  // +0xBE4
-    else if (zd_ProfileSurvivor())
+    else if (profileSurvivor())
         coefficient = punchSurvivorCoef_;  // +0xBF8
 
     return punchDamage_ * coefficient;  // +0xBC8
@@ -28,15 +28,15 @@ f32 BunnyActor::punchDamage() const {
 
 MathCurve* BunnyActor::punchCurve() const {
     // 0x100B3160, at the engage decision's roll
-    if (zd_ProfileEasy()) return punchCurveEasy_;  // +0xBD8
-    if (zd_ProfileSurvivor()) return punchCurveSurvivor_;  // +0xBEC
+    if (profileEasy()) return punchCurveEasy_;  // +0xBD8
+    if (profileSurvivor()) return punchCurveSurvivor_;  // +0xBEC
     return punchCurve_;  // +0xBD0
 }
 
 f32 BunnyActor::helmetMax() const {
     // 0x10260200
-    if (zd_ProfileEasy()) return helmetMaxEasy_;          // +0xBE8
-    if (zd_ProfileSurvivor()) return helmetMaxSurvivor_;  // +0xC00
+    if (profileEasy()) return helmetMaxEasy_;          // +0xBE8
+    if (profileSurvivor()) return helmetMaxSurvivor_;  // +0xC00
     return helmetMax_;                                    // +0x4F0
 }
 

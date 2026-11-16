@@ -154,7 +154,7 @@ Node flagNode(const char* className, u32 key, const char* name, bool value) {
 // 0x101BDDF0 (on the save manager, after 0x101BB790's 0x101BAFB0): every item of the player
 // state's inventory layout (+0xB9C, count +0xBA0, 0xC bytes {type, count, countMax}) that is a
 // torch, 0x1F7 (on) or 0x1F6 (off), gets count and countMax 99: a new survivor's torch is full
-void zd_RebirthTorchesFill(Node& state) {
+void rebirthTorchesFill(Node& state) {
     Node* items = find(objectField(state, "inventoryLayout", "rabbids_save::InventoryLayout"), "items");
     if (!items) return;
     for (Node& item : items->children) {
@@ -168,6 +168,6 @@ void zd_RebirthTorchesFill(Node& state) {
 void note(const char* message) {
     FlowEvent e{FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "%s", message);
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 }  // namespace rabbids::save_detail

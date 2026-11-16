@@ -221,7 +221,7 @@ i32 shakeCamOfPlayer(ai::Model*, const reflx::MethodParams* p) {
         FlowEvent e{FlowEvent::kNote};  // (tools)
         std::snprintf(e.text, sizeof(e.text), "shake cam of player %u: animation %d for %.3f s", id, animation,
                       f64(duration));
-        zd_FlowLogAdd(e);
+        flowLogAdd(e);
     }
 
     return 1;

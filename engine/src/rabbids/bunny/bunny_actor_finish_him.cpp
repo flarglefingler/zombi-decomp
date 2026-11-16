@@ -190,7 +190,7 @@ void BunnyActor::finishHimEnd() {
             if (Player* pl = pm->slot(i); pl && pl->state == 0 && pl->actor) sender = pl->actor;
 
     if (sender && p) {
-        zd_Paf paf;
+        DamageInfo paf;
         paf.target = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0);
         paf.type = 0x800000;
         paf.dir = {-0.0f, -0.0f, -1.0f};
@@ -199,7 +199,7 @@ void BunnyActor::finishHimEnd() {
         paf.pos = p->object->posGet();
         paf.weaponType = 9;
         paf.sender = sender->handle();
-        paf.parts.push_back(zd_PafBodyPart{});
+        paf.parts.push_back(DamageInfoBodyPart{});
         std::unique_ptr<Behaviour> made = bunnyBehaviourTable().create(9);
         std::unique_ptr<BehaviourHitReactionRagdoll> b;
         if (auto* t = dynamic_cast<BehaviourHitReactionRagdoll*>(made.get())) {

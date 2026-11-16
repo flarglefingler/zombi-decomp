@@ -15,7 +15,7 @@ namespace rabbids {
 extern core::Rand17 g_zd_Random;  // DAT_1035C010
 
 // DAT_10397CA0 and its cursor DAT_10399CA0 (in .bss: 0 at start)
-struct zd_RandomTable {
+struct RandomTable {
     f32 values[2048] = {};
     u32 cursor = 0;
 
@@ -31,10 +31,10 @@ struct zd_RandomTable {
     f32 next() { return values[cursor++ & 0x7FF]; }
 };
 
-extern zd_RandomTable g_zd_RandomTable;
+extern RandomTable g_zd_RandomTable;
 
 // 0x10046D90(a, b): a + the generator's next value modulo |b − a|
-inline i32 zd_RandomRange(i32 a, i32 b) {
+inline i32 randomRange(i32 a, i32 b) {
     const i32 n = b - a;
     return i32(g_zd_Random.step()) % (n < 0 ? -n : n) + a;
 }

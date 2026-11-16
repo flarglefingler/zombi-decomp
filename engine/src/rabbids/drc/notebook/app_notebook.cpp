@@ -113,7 +113,7 @@ bool APPNotebook::ready() {
     if (!DRCApplication::ready()) return false;
     PlayableActor* actor = player_ ? player_->actor : nullptr;  // (+0x98's +0x44, vt+0x12C)
     if (!actor || !actor->inventory()) return false;
-    Hud* hud = zd_GameHud();  // 0x100241F0
+    Hud* hud = gameHud();  // 0x100241F0
     if (!hud) return false;
     hudDrc_ = hud->drcPart();
     if (!hudDrc_) return false;
@@ -140,7 +140,7 @@ bool APPNotebook::pageAcquire(i32 pageId, u32 pageKey) {
             if (p.pageId != pageId || p.pageKey != pageKey) continue;  // 0x102FE290
             p.acquired = true;
             if (Universe* u = Universe::instance()) u->saves().notebookCapture(this);  // 0x101BFC80
-            Hud* hud = zd_GameHud();
+            Hud* hud = gameHud();
             if (!hud || !hud->drcPart()) return true;
             std::string text = menuText7(kTexts[l]);
             if (l == kDee) {

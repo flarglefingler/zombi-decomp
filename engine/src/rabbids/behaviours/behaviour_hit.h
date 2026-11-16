@@ -21,7 +21,7 @@ public:
 
     // 0x10262650: from a paf (copied, 0x1006D230): +0x7C its type's bit 0x800000, +0x7D set, +0x7E
     // cleared, +0x8B `b`, +0x90 and +0x89 / +0x8A cleared
-    void init(const zd_Paf& paf, bool b);
+    void init(const DamageInfo& paf, bool b);
 
     // 0x10260620: the action behaviour's enter (0x1000E600), the death's generic action (+0x78, the
     // actor's vt+0x144), then the damage (0x1025FDE0)
@@ -30,7 +30,7 @@ public:
     // 0x10261D10
     i32 update(f32 dt, bool abort) override;
 
-    const zd_Paf& paf() const { return paf_; }
+    const DamageInfo& paf() const { return paf_; }
     bool killed() const { return killed_; }  // +0x81
 
 protected:
@@ -43,7 +43,7 @@ protected:
     // and a damage power-up's boost (the game manager's +0x4C8 / +0x400) aren't mirrored
     void apply();
 
-    zd_Paf paf_;               // +0x20
+    DamageInfo paf_;               // +0x20
     i32 deathGeneric_ = -1;    // +0x78
     bool kill_ = false;        // +0x7C: the paf takes all the health
     bool animate_ = false;     // +0x7D: the reaction's generic action is played

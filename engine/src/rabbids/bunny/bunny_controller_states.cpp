@@ -57,7 +57,7 @@ std::unique_ptr<BehaviourGenericAction> genericAction(i32 id, i32 generic, const
 // modes'). The flag is set while the game flow is in its life-end state (0x1019E860, entered at the player's
 // death), so the zombies that lost their target stand idle meanwhile.
 bool passiveAI() {
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     const u32 flags = flow ? flow->flags() : 0;
     return (flags & 0x40u) == 0 && (flags & 0x8u) != 0;
 }

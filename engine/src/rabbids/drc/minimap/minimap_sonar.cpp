@@ -43,14 +43,14 @@ void MiniMap::sonarStart() {
     if (100 < u32(sonarCycle_)) sonarCycle_ = 0;
     sonarSounds_ = 0;
     dotsShown_ = 0;
-    zd_MinimapLog(7, object, sonarCycle_, 1);  // (tools)
+    minimapLog(7, object, sonarCycle_, 1);  // (tools)
 }
 
 void MiniMap::sonarEnd() {
     // 0x101EC200
     state_ &= ~0x800u;
     soundKit_.playItem(6, false, object, 0, false, i64(0xFFFFFFFFu));
-    zd_MinimapLog(7, object, sonarCycle_, 0);  // (tools)
+    minimapLog(7, object, sonarCycle_, 0);  // (tools)
 }
 
 void MiniMap::sonarUpdate(f32 dt) {
@@ -103,7 +103,7 @@ void MiniMap::sonarUpdate(f32 dt) {
             d.time = 0.0f;
             d.frame = frame;
             dots_.push_back(d);
-            zd_MinimapLog(8, obj, frame);  // (tools)
+            minimapLog(8, obj, frame);  // (tools)
         } else if (dotMatchCycle_) {
             dots_[size_t(dotIndex)].time = 0.0f;
         }
@@ -117,7 +117,7 @@ void MiniMap::sonarUpdate(f32 dt) {
     closest_ = nullptr;
     closestDist2_ = 1e8f;
     u32 onMap = 0;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     for (size_t i = 0; i < dots_.size();) {
         Dot& d = dots_[i];
         OBJ* obj = resolve(d.object);
@@ -310,7 +310,7 @@ void MiniMap::sonarSound(f32 dt) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (MDF* kit = ai.OBJ_MDFGet(object, 0x16, 0)) {
         ai.SND_Play(kit, sound, object, 0);
-        zd_MinimapLog(9, object, sound);  // (tools)
+        minimapLog(9, object, sound);  // (tools)
     }
 }
 

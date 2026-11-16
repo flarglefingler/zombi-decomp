@@ -11,7 +11,7 @@ i32 setSpecificRebirthRule(ai::Model* instance, const reflx::MethodParams* param
     // 0x10022910, decoded by 0x1001A700: rule, death execs, optional map/state table.
     const reflx::View* view = rabbids::methodParams(params);
     if (!view) return 0;
-    auto* flow = rabbids::zd_GameFlow::instance();
+    auto* flow = rabbids::GameFlow::instance();
     if (!flow) return 1;
     flow->rebirthRuleSet(view->i32Field("m_SpecificRebirthRule").value_or(0));
     std::vector<ai::Trigger> triggers;
@@ -22,7 +22,7 @@ i32 setSpecificRebirthRule(ai::Model* instance, const reflx::MethodParams* param
     }
 
     flow->deathTriggersSet(std::move(triggers));
-    const i32 map = rabbids::zd_EnumValue(*view, "m_RebirthMapId");
+    const i32 map = rabbids::enumValue(*view, "m_RebirthMapId");
     const rabbids::KeyByMission states(view->structField("m_RebirthWogByMission"));
     if (map && !states.keys.empty()) flow->rebirthOverrideSet(map, states);
 
@@ -31,7 +31,7 @@ i32 setSpecificRebirthRule(ai::Model* instance, const reflx::MethodParams* param
 
 i32 cancelSpecificRebirthRule(ai::Model*, const reflx::MethodParams*) {
     // 0x1001F4B0 -> 0x1019CB80, no parameters.
-    if (auto* flow = rabbids::zd_GameFlow::instance()) flow->specificRebirthCancel();
+    if (auto* flow = rabbids::GameFlow::instance()) flow->specificRebirthCancel();
     return 1;
 }
 

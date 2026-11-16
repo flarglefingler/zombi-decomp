@@ -91,14 +91,14 @@ void Door::waitLoadingExit() {
     // 0x101555D0: the game flow's loading text off (0x101A1490(0)); a special door's flags
     // (0x101A1470(0, 0), 0x101A1500(0): [I] the special doors aren't mirrored)
     if (special_) return;
-    if (zd_GameFlow* gf = zd_GameFlow::instance()) gf->loadingTextSet(false);
+    if (GameFlow* gf = GameFlow::instance()) gf->loadingTextSet(false);
 }
 
 void Door::waitLoadingUpdate() {
     // 0x10155500: the game flow's loading text on (0x101A1490(1)), whatever the distance; a special
     // door's flags with player 0 within √10 m (0x101A1470, 0x101A1500: [I] not mirrored)
     if (special_) return;
-    if (zd_GameFlow* gf = zd_GameFlow::instance()) gf->loadingTextSet(true);
+    if (GameFlow* gf = GameFlow::instance()) gf->loadingTextSet(true);
 }
 
 void Door::movingEnter() {
@@ -171,7 +171,7 @@ void Door::openingEnter() {
             if (!(0.0f < off.x * swing.x + off.y * swing.y + off.z * swing.z)) continue;
             MDF* target = ai.OBJ_MdfByRankGet(found[i], 0);
             const core::Vec3 at{e.x, e.y, e.z + 1.2f};
-            zd_PafSend(target, 0x8020, off, 0.0f, 40.0f, this, at, 6, 0, 0, zd_PafBodyPart{}, nullptr);
+            pafMessageSend(target, 0x8020, off, 0.0f, 40.0f, this, at, 6, 0, 0, DamageInfoBodyPart{}, nullptr);
         }
     }
 
@@ -226,7 +226,8 @@ void Door::openingUpdate(f32 dt) {
                 const core::Vec3 h = human->object->posGet(), d = object->posGet();
                 const core::Vec3 off{h.x - d.x, h.y - d.y, h.z - d.z};
 
-                zd_PafSend(target, 0x8020, off, damageToPlayer_, 0.0f, this, d, -1, 0, 0, zd_PafBodyPart{}, nullptr);
+                pafMessageSend(target, 0x8020, off, damageToPlayer_, 0.0f, this, d, -1, 0, 0, DamageInfoBodyPart{},
+                               nullptr);
                 hitEnemies_ = false;
             }
         }

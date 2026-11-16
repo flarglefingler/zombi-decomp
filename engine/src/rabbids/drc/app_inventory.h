@@ -26,7 +26,7 @@ class HudElement;
 
 // The save's inventory layout (rabbids_save::InventoryLayout) and current item
 // (rabbids_save::PlayerInventoryState): what the load (0x101F9610) reads
-struct zd_InventoryLayout {
+struct InventoryLayout {
     i32 nbSlot = 0;                   // nb_slot
     i32 nbHolster = 0;                // nb_holster (never read: docs/gameplay/inventory.md 2.2)
     u32 hotkeys = 0xFFFFFFFF;         // hotkeyAssignments (4 × 5 bits, 31 = none)
@@ -143,16 +143,16 @@ public:
     // --- The load (app_inventory_load.cpp; inventory.md 3.2) ---
     // 0x101F9610: the save's layout into the slots (slotsLoad), the current item taken out
     // (behaviour 0x25), the empty slots counted
-    void load(const zd_InventoryLayout& layout);
+    void load(const InventoryLayout& layout);
 
     // 0x101F9610's first part: the slots in use, the hotkeys and the items into the slots (the torch's
     // state from its item, the counts clamped, the types' instances made); the tools' --give fills
     // the slots this way too (PlayableActor::weaponGive)
-    void slotsLoad(const zd_InventoryLayout& layout);
+    void slotsLoad(const InventoryLayout& layout);
 
     // Tools only (docs/deviations.md 7): the first free slot in use loaded with {type, count} as the
     // load loads a slot (PlayableActor::weaponGive); false when none is free
-    bool zd_SlotPut(i32 type, i32 count);
+    bool slotPut(i32 type, i32 count);
 
     // --- Adding (app_inventory_add.cpp; inventory.md 6.2, 6.3) ---
     // 0x101F31E0: an item come in (`matrix` where the rest is dropped); what was placed
@@ -268,7 +268,7 @@ public:
     void oasisRanks(i32 type, i32* title, i32* description) const {
         *title = -1;
         *description = -1;
-        for (const zd_Oasis& o : oasis_)
+        for (const Oasis& o : oasis_)
             if (o.item == type) {
                 *title = o.title;
                 *description = o.description;
@@ -302,7 +302,7 @@ private:
     // FIRe's player 2 ---
     // A slot's or a loot entry's screen part (the DLL's entries are 0x1C: {type, count, countMax,
     // x +0xC, y +0x10, its bag item +0x14, its sound played +0x18})
-    struct zd_SlotScreen {
+    struct SlotScreen {
         f32 x = 0, y = 0;                          // +0xC, +0x10: its place (0x101FCC40)
         std::unique_ptr<HudBagItem> element;   // +0x14: bag_<n> / Loot<n>
         bool sounded = false;                      // +0x18: its notice (sound 8) played
@@ -436,8 +436,8 @@ private:
     // the torch's state (+0x950)
     void torchCounts(Slot& s, i32* countMode, i32* maxMode) const;
 
-    std::array<zd_SlotScreen, kSlots> slotScreen_{};  // the slots' (+0x144's)
-    std::array<zd_SlotScreen, 32> lootScreen_{};      // the loot entries' (+0x490's)
+    std::array<SlotScreen, kSlots> slotScreen_{};  // the slots' (+0x144's)
+    std::array<SlotScreen, 32> lootScreen_{};      // the loot entries' (+0x490's)
     std::unique_ptr<HudBagItem> drag_;             // +0x824: dps_dragNdrop
     std::unique_ptr<HudElement> lootType_, backpackType_, scrollbar_, topTab_, bottomTab_;  // +0x948..+0x958
     i32 background_ = -1, trash_ = -1, emptySlotsText_ = -1, lootableText_ = -1, lootableTitle_ = -1;  // +0x914..+0x944
@@ -511,13 +511,13 @@ private:
 
     // m_OasisItemInfos (+0x11C, rabbids::AppInventory::Oasis, hash 0x4150C97D, 0xC each): an item
     // type's title and description in the application's text file 1
-    struct zd_Oasis {
+    struct Oasis {
         i32 item = -1;  // m_Item
         i32 title = -1;  // m_Title
         i32 description = -1;  // m_Description
     };
 
-    std::vector<zd_Oasis> oasis_;
+    std::vector<Oasis> oasis_;
     f32 alphaTarget_ = 1;  // +0x8FC
     f32 alpha_ = 0.5f;  // +0x900
     f32 xOffset_ = 0;  // +0x984
@@ -531,7 +531,7 @@ private:
 
     // 0x101F9610's loop: slot i loaded from the layout's item (the torch's state, the clamps, the
     // type's instance)
-    void slotLoad(i32 i, const zd_InventoryLayout::Item& item, PlayableActor* actor);
+    void slotLoad(i32 i, const InventoryLayout::Item& item, PlayableActor* actor);
 
     // 0x101F6B20: the slot of `type` from the equipped slot in the direction (wrapping, skipping
     // the duplicate throwable stacks), or the first one with nothing equipped; −1 none

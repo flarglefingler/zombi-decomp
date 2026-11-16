@@ -74,8 +74,7 @@ void BunnyActor::armouredTake(const ZombiTunning& t) {
     if (BaseEnemy_Puppet* p = body()) {
         // The helmet (the Shape_Manager's body part 0x40, 0x100717C0 -> 0x1027B7F0) shown or
         // hidden; its sound parameter (0x100869C0) and the armored map (0x10086A80); walk style A
-        if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object))
-            shapes->zd_PartsShow(0x40, t.armoredWithHelmet);
+        if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object)) shapes->partsShow(0x40, t.armoredWithHelmet);
         auto* bp = dynamic_cast<BunnyPuppet*>(p);
         if (bp) {
             bp->helmetSet(t.armoredWithHelmet);

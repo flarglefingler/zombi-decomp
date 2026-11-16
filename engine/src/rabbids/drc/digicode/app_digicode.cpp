@@ -36,7 +36,7 @@ void APPDigicode::reset() {
 
 bool APPDigicode::ready() {
     if (!DRCApplication::ready() || !player_->actor || !player_->actor->inventory()) return false;
-    auto* hud = zd_GameHud();
+    auto* hud = gameHud();
     hudDrc_ = hud ? hud->drcPart() : nullptr;
     if (!hudDrc_) return false;
     sounds_.init(object);

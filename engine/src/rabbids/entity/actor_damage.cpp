@@ -36,26 +36,26 @@ void Actor::activated() {
     // vt+0xB8 (0x102553C0): with a puppet, Callback_Paf on its object's rank-0 modifier
     // (0x100106E0). [I] slib::ai vt+0x140 with the puppet's object isn't mirrored.
     if (!puppet_) return;
-    if (MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerAdd(m, this, &callbackPaf);
+    if (MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0)) pafListenerAdd(m, this, &callbackPaf);
 }
 
 void Actor::deactivated() {
     // vt+0xBC (0x10255420): its record taken out (0x10010840)
     if (!puppet_) return;
-    if (MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerRemove(m, this, &callbackPaf);
+    if (MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0)) pafListenerRemove(m, this, &callbackPaf);
 }
 
 void Actor::puppetChanged(Puppet* old) {
     // 0x10255460 (puppetSet, 0x1025C780, has set +0xBC before vt+0xC8)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (old && puppet_)
-        if (MDF* m = ai.OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerRemove(m, this, &callbackPaf);
+        if (MDF* m = ai.OBJ_MdfByRankGet(puppet_->object, 0)) pafListenerRemove(m, this, &callbackPaf);
     if (puppet_ && active())
-        if (MDF* m = ai.OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerAdd(m, this, &callbackPaf);
+        if (MDF* m = ai.OBJ_MdfByRankGet(puppet_->object, 0)) pafListenerAdd(m, this, &callbackPaf);
     Entity::puppetChanged(old);  // 0x1025C2D0
 }
 
-void Actor::callbackPaf(ai::Model* instance, const zd_Paf& paf) {
+void Actor::callbackPaf(ai::Model* instance, const DamageInfo& paf) {
     // 0x102529E0 -> 0x102542A0: +0x32D, the paf queued (vt+0x110). [I] With +0x2C8 (the frozen
     // flag) its vt+0x1A0(0) unfreezes it: not mirrored, nothing freezes an actor here.
     Actor& a = *static_cast<Actor*>(instance);
@@ -63,17 +63,17 @@ void Actor::callbackPaf(ai::Model* instance, const zd_Paf& paf) {
     a.pafQueue(paf);
 }
 
-void Actor::pafQueue(const zd_Paf& in) {
+void Actor::pafQueue(const DamageInfo& in) {
     // 0x10254000
-    zd_Paf p = in;
+    DamageInfo p = in;
     if (0.0001f < p.damage) {
         p.dir = {p.dir.x * p.damage, p.dir.y * p.damage, p.dir.z * p.damage};
         p.pos = {p.pos.x * p.damage, p.pos.y * p.damage, p.pos.z * p.damage};
     }
 
     // The last of the queue with the same type takes it in
-    zd_Paf* same = nullptr;
-    for (zd_Paf& q : pafs_)
+    DamageInfo* same = nullptr;
+    for (DamageInfo& q : pafs_)
         if (q.type == p.type) same = &q;
     if (same) {
         same->dir = {same->dir.x + p.dir.x, same->dir.y + p.dir.y, same->dir.z + p.dir.z};
@@ -94,11 +94,11 @@ void Actor::pafsDispatch() {
     // damages is the C++ library's.
     pafFrame_ = false;
     pafMax_ = 0.0f;
-    std::sort(pafs_.begin(), pafs_.end(), [](const zd_Paf& a, const zd_Paf& b) { return a.damage < b.damage; });
-    const std::vector<zd_Paf> queue = std::move(pafs_);
+    std::sort(pafs_.begin(), pafs_.end(), [](const DamageInfo& a, const DamageInfo& b) { return a.damage < b.damage; });
+    const std::vector<DamageInfo> queue = std::move(pafs_);
     pafs_.clear();
 
-    for (zd_Paf p : queue) {
+    for (DamageInfo p : queue) {
         pafFrame_ = true;
         if (pafMax_ - p.damage < 0.0f) pafMax_ = p.damage;
         const f32 len = std::sqrt(p.dir.y * p.dir.y + p.dir.x * p.dir.x + p.dir.z * p.dir.z);
@@ -199,7 +199,7 @@ std::unique_ptr<T> hitMake(const BehaviourTable& table, i32 id) {
 }
 }  // namespace
 
-void Actor::pafDispatch(const zd_Paf& paf) {
+void Actor::pafDispatch(const DamageInfo& paf) {
     // 0x10255510
     const u32 t = paf.type;
     std::unique_ptr<Behaviour> b;
@@ -269,7 +269,7 @@ void Actor::pafDispatch(const zd_Paf& paf) {
     if (t & 0x200) burnStart(paf, false); // 0x10255510, vt+0x118
 }
 
-std::unique_ptr<Behaviour> Actor::hitBehaviour(const zd_Paf& paf) {
+std::unique_ptr<Behaviour> Actor::hitBehaviour(const DamageInfo& paf) {
     // 0x10254630: with the puppet (vt+0x94(0)) standing (not in categories 7, 2 or 3) and its action
     // without custom flag 8 (vt+0x118): health at most 0 → behaviour 8 (0x10252660, init
     // 0x10262780), else 7 (0x10092E50, init 0x10262650 with 1); otherwise 9 when a ragdoll may run

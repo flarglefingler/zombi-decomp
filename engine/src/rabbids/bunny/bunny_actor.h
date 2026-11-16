@@ -125,15 +125,15 @@ public:
     // [I] not yet), then the ActorDetector's
     // (0x10258810): the dispatch by type (0x10255510), and the detector learns its attacker
     // (bunny_actor_damage.cpp; docs/gameplay/melee.md 5.3)
-    void pafReceive(const zd_Paf& paf) override;
-    void burnStart(const zd_Paf& paf, bool quiet) override; // 0x10095920
+    void pafReceive(const DamageInfo& paf) override;
+    void burnStart(const DamageInfo& paf, bool quiet) override; // 0x10095920
 
     // vt+0x120 (0x10095BF0): +0xEA8 set, then the Actor's 0x10254630, which picks the hit behaviour
     // (7 standing and alive, 8 dead or down, 9 when a ragdoll may run)
-    std::unique_ptr<Behaviour> hitBehaviour(const zd_Paf& paf) override;
+    std::unique_ptr<Behaviour> hitBehaviour(const DamageInfo& paf) override;
 
     // vt+0x140 (0x10096850): the generic action and the sound a hit plays (bunny_actor_damage.cpp)
-    void hitAction(const zd_Paf& paf, HitReaction& r) override;
+    void hitAction(const DamageInfo& paf, HitReaction& r) override;
 
     // 0x10096E90: a melee hit's stance on a standing zombie: 0x23 below m_Melee_HitCombo_PercentLife
     // [0] of its health, 0x22 below [1] (unless it's in one already); −1
@@ -562,7 +562,7 @@ private:
     // start's), the paf receiver's trigger (true when it exploded: the paf is now a kill, 0x80000)
     // and the gas leak (vt+0x50's part)
     void explosiveZoneMake();
-    bool explosiveTrigger(zd_Paf& paf);
+    bool explosiveTrigger(DamageInfo& paf);
     void gasLeakUpdate(f32 playerDistance);
 
     // vt+0x50's jammer part (0x10094640): every other zombie clears the player's jammer curve; a

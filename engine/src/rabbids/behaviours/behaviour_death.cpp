@@ -121,7 +121,7 @@ APPAim* scanner() {
 }
 
 void playersVisible(bool shown) {
-    if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->firePlayersSet(shown ? 0x3F7 : 0x240);
+    if (GameFlow* flow = GameFlow::instance()) flow->firePlayersSet(shown ? 0x3F7 : 0x240);
 }
 }  // namespace
 
@@ -175,7 +175,7 @@ bool BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
             if (f0C_ < 3) {
                 CamModeParams params;
                 params.camMode = 3;
-                params.angle = zd_MatrixAngles(frame);
+                params.angle = matrixAngles(frame);
                 params.offset = core::Vec3{frame.m[12], frame.m[13], frame.m[14]} - actor.puppet()->object->posGet();
                 camera->thirdPersonRequest(params);
             } else {

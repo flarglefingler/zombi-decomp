@@ -22,7 +22,7 @@ constexpr i64 kSignalThirdPerson = 9000, kSignalFirstPerson = 9001;
 
 void CAM_PlayableActorCamera::globalFrameSet(const core::Mat4& frame, bool setPosition) {
     // 0x10194570 -> 0x102FF000.
-    globalAngle_ = zd_MatrixAngles(frame);
+    globalAngle_ = matrixAngles(frame);
     if (setPosition && target_ && target_->puppet())
         globalOffset_ = core::Vec3{frame.m[12], frame.m[13], frame.m[14]} - target_->puppet()->object->posGet();
 }
@@ -288,8 +288,8 @@ void CAM_PlayableActorCamera::deadSet(bool dead) {
     if (dead_ == dead) return;
     dead_ = dead;
     if (!dead_) return;
-    const zd_GameFlow* gf = zd_GameFlow::instance();
-    if (gf && (gf->flags() & zd_GameFlow::kFlagMultiplayer)) return;
+    const GameFlow* gf = GameFlow::instance();
+    if (gf && (gf->flags() & GameFlow::kFlagMultiplayer)) return;
     i32 music = 0x29;
     if (gf && gf->mapId() == 0x68) {
         music = 0x41;

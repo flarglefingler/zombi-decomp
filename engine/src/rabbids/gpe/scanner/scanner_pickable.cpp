@@ -109,7 +109,7 @@ void ScannerPickable::update(f32 dt) {
                         const i32 previous = state_;
                         state_ = *record == 0 ? kNone : (*record == 1 ? kDetected : kAnalysed);
                         restored_ = *record != 0;
-                        if (state_ != previous) zd_ScannerLog(4, object, type_, state_);
+                        if (state_ != previous) scannerLog(4, object, type_, state_);
                     }
                 }
             }
@@ -146,7 +146,7 @@ void ScannerPickable::update(f32 dt) {
 
 void ScannerPickable::stateSet(i32 state, bool record) {
     // 0x101E0800: only hubs and blocker types, and only stable scan states, write a record.
-    if (state_ != state) zd_ScannerLog(4, object, type_, state);
+    if (state_ != state) scannerLog(4, object, type_, state);
     state_ = state;
     if (!record || !(type_ == kCctvHub || type_ == kCctvHubAnalysed || APPAim::blockerType(type_))) return;
     if (state != kNone && state != kDetected && state != kAnalysedOnce && state != kAnalysed) return;

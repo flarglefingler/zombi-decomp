@@ -50,7 +50,7 @@ void PlayableActor::reloadPromptUpdate() {
     if (!player_) return;
     const Weapon_Entity* w = weaponInHand();
     const bool show = weaponUsable() && !kickOut_ && w && w->reloadWarning();
-    Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
 
     if (!hud) return;
     const PlayerManager* pm = PlayerManager::instance();
@@ -102,7 +102,7 @@ void PlayableActor::reloadStart(f32 length, f32 speed) {
 
     p->playAction(a, true, false, 0);
     const GameManager* gm = GameManager::instance();
-    const zd_WeaponModifiers* m = gm ? gm->weaponModifiers(u32(w->handlingCategory()), i32(level)) : nullptr;
+    const WeaponModifiers* m = gm ? gm->weaponModifiers(u32(w->handlingCategory()), i32(level)) : nullptr;
     f32 d = p->actionDuration(a);  // 0x1025BD90
 
     if (m) {
@@ -134,7 +134,7 @@ void PlayableActor::reloadRoundEnded(i32 action, i32 reason) {
     (void)action;
     const u32 level = player_ ? player_->weaponLevel(u32(w->handlingCategory())) : 0;
     const GameManager* gm = GameManager::instance();
-    const zd_WeaponModifiers* m = gm ? gm->weaponModifiers(u32(w->handlingCategory()), i32(level)) : nullptr;
+    const WeaponModifiers* m = gm ? gm->weaponModifiers(u32(w->handlingCategory()), i32(level)) : nullptr;
     const f32 r = m ? m->reload : 1.0f;
 
     if (!w->machine().currentIs(0xE)) w->reloadStart(p->actionDuration(kReloadRound) / r, r);  // 0x10013B30, 0x100DD410

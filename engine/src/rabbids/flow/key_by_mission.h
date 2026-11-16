@@ -33,6 +33,6 @@ struct KeyByMission {
 };
 
 // A data::EnumRef field's value (m_value; its m_enumKey isn't read)
-i32 zd_EnumValue(const reflx::View& v, const char* name);
+i32 enumValue(const reflx::View& v, const char* name);
 
 }  // namespace rabbids

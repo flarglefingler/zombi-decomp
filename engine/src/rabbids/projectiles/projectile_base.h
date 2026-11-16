@@ -146,7 +146,7 @@ protected:
     // +0x84 m_ListStimulus_Start: no reader in these projectile classes (firearms.md 8.5).
 
     // State
-    zd_StateMachine machine_;                 // +0x34
+    StateMachine machine_;                 // +0x34
     OBJ* visualObject_ = nullptr;          // +0x68's copy (FUN_1000B810's reference)
     MDF* soundKit_ = nullptr;              // +0x94
     SoundKitPlayer flightSounds_;         // +0x98

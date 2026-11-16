@@ -98,7 +98,7 @@ public:
     // an accessory (0x10046D90(0, 100) < 50, +0x98) with `accessories`; then the head linked to the
     // table on Neck (TBL_LinkCreate, +0xBC) and rendered unless in first person. Last, in first
     // person the lower body's parts hidden (0x1027B7F0(2, 0)).
-    void zd_PuppetSetup(OBJ* other, OBJ* puppet, i32 kind, bool accessories);
+    void puppetSetup(OBJ* other, OBJ* puppet, i32 kind, bool accessories);
 
     // +0xAC is assigned by 0x10278FD0. +0xF0 is only a two-update channel-map latch
     // (0x10278D90 clears it), so it cannot answer whether this outfit has been set up.
@@ -108,10 +108,10 @@ public:
     // kind is the puppet's (+0xB0): its object on the puppet's table (TBL_ObjGetById with its
     // channel's bone, 0x1027AB00, and its id) renders and applies, or neither
     // (OBJ_ControlRenderSet, OBJ_ControlApplySet).
-    void zd_PartsShow(u32 bodyParts, bool show);
+    void partsShow(u32 bodyParts, bool show);
 
     // 0x1027B660: choose the material-animation level of the first matching part.
-    void zd_PartMaterialLevelSet(u32 bodyParts, i32 sub, i32 level);
+    void partMaterialLevelSet(u32 bodyParts, i32 sub, i32 level);
 
     // 0x1027AAC0: the channel (+0xC) and id (+8) of the first of m_Objects of that body part and the
     // puppet's kind (0x1027A9A0), −1 and −1 without one
@@ -177,8 +177,8 @@ public:
     i32 channelProjectionAdd(i32 region, i32 channel, const TextureProjectorDesc* desc, i32 rank, bool attach);
 
     // Tools only: how many of the channel's entries are of a region in `regions`, and its state (+0x14)
-    i32 zd_ChannelEntries(i32 channel, u32 regions) const;
-    bool zd_ChannelOn(i32 channel) const;
+    i32 channelEntries(i32 channel, u32 regions) const;
+    bool channelOn(i32 channel) const;
 
     // The picks, for the tools
     i32 shapeIndex() const { return spawn_.shape; }   // +0x58
@@ -187,8 +187,8 @@ public:
     i32 accessoryId() const { return spawn_.accessory; }  // +0x94
 
     // Tools only: the rest of m_SpawnData (+0x64, +0x6C, +0x74, +0x7C, +0x84, +0x8C, +0x98)
-    void zd_LookGet(i32* skinSet, i32* skinColor, i32* upBodyMat, i32* upBodyColor, i32* lowBodyMat, i32* lowBodyColor,
-                    bool* hat) const {
+    void lookGet(i32* skinSet, i32* skinColor, i32* upBodyMat, i32* upBodyColor, i32* lowBodyMat, i32* lowBodyColor,
+                 bool* hat) const {
         *skinSet = spawn_.skinSet;
         *skinColor = spawn_.skinColor;
         *upBodyMat = spawn_.upBodyMat;
@@ -212,10 +212,10 @@ public:
 
     // 0x10278EB0 (the survivors' puppets' vt+0x84, 0x10071BF0): the head's and the accessory's
     // objects (+0xC0, +0xE4) applied and rendered with the puppet, or not
-    void zd_PartsControlSet(bool apply, bool render);
+    void partsControlSet(bool apply, bool render);
 
     // 0x102D9470 sets +0xF1 on the cinematic survivor's manager: no channel call queued, no rain
-    void zd_NoChannelsSet() { noChannels_ = true; }
+    void noChannelsSet() { noChannels_ = true; }
 
     // RenderControlChange_CB (0x102788D0 -> 0x1027B090, registered by 0x1027D410): its object's
     // applied (vt+0x68) and render (vt+0x70) bits given to the head and accessory (0x10278EB0)

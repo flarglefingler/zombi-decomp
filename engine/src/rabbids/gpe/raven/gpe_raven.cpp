@@ -18,7 +18,7 @@ GPE_Raven::GPE_Raven(const reflx::View& values)
 }
 
 GPE_Raven::~GPE_Raven() {
-    if (pafTarget_) zd_PafListenerRemove(pafTarget_, this, &paf);
+    if (pafTarget_) pafListenerRemove(pafTarget_, this, &paf);
 }
 
 void GPE_Raven::reset() {
@@ -44,9 +44,9 @@ void GPE_Raven::init() {
     }
 
     if (ai.ACT_CurGet(action_) < 0) ai.ACT_CurSet(action_, 0x32, 0);
-    if (pafTarget_) zd_PafListenerRemove(pafTarget_, this, &paf);
+    if (pafTarget_) pafListenerRemove(pafTarget_, this, &paf);
     pafTarget_ = ai.OBJ_MdfByRankGet(object, 0);
-    zd_PafListenerAdd(pafTarget_, this, &paf);
+    pafListenerAdd(pafTarget_, this, &paf);
     pickup_.objectSet(object, modifier);
     pickup_.reset();
 

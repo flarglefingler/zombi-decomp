@@ -51,7 +51,7 @@ i32 DRCManager::groupOnePrevious(i32 type) const {
 i32 DRCManager::groupOneCount() const {
     // 0x102AAE80
     i32 n = 0;
-    for (const zd_Entry& e : entries_)
+    for (const Entry& e : entries_)
         if (e.present && e.group == 1) n++;
 
     return n;
@@ -90,7 +90,7 @@ std::string DRCManager::carouselTitle(i32 type) const {
     // "%d - %ls" (0x102FDC20 into 0x104 characters): the entry's +0x18 and its application's
     // vt+0x68. [I] An entry with no instance here has no name: ""
     if (type < 0 || type >= kTypes) return "";
-    const zd_Entry& e = entries_[size_t(type)];
+    const Entry& e = entries_[size_t(type)];
     char number[16];
     std::snprintf(number, sizeof number, "%d", e.groupIndex);
 

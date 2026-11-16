@@ -59,12 +59,12 @@ void AppInventory::init() {
     for (Slot& s : slots_) s = Slot{};
     for (Slot& s : holsters_) s = Slot{};
     for (Slot& s : loot_) s = Slot{};  // (+0x490: the holsters' place)
-    for (zd_SlotScreen& ss : slotScreen_) {
+    for (SlotScreen& ss : slotScreen_) {
         ss.sounded = false;
         if (ss.element) ss.element->reset();  // 0x101262A0
     }
 
-    for (zd_SlotScreen& ss : lootScreen_) {
+    for (SlotScreen& ss : lootScreen_) {
         ss.sounded = false;
         if (ss.element) ss.element->reset();
     }
@@ -167,7 +167,7 @@ bool AppInventory::ready() {
     if (!DRCApplication::ready()) return false;
     PlayableActor* actor = player_ ? player_->actor : nullptr;
     if (!actor || !actor->puppet() || !actor->inventory()) return false;  // (+0xBC's vt+0x94(0))
-    Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (!hud) return false;
 
     // (0x102DB5C0: the first game player of state 1 with an actor, unused)

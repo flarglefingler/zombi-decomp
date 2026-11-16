@@ -142,10 +142,10 @@ public:
     // play frame leaves it; the update takes it there (0x102E8B50) and only the constructor clears
     // it (0x102E5970: the kit's Mng_Mission.obj, made once), so every arrival after a level's play
     // holds it
-    void zd_TestPlayerTake();
+    void testPlayerTake();
 
     // One recap banner waiting or showing (0x24 bytes; 0x102E7A60, 0x102E7B90)
-    struct zd_DisplayEntry {
+    struct DisplayEntry {
         i32 kind = -1;           // +0x00: 0 a mission's, 1 an objective's
         i32 phase = -1;          // +0x04: 1 activated, 0 validated, 2 going off
         i32 missionIndex = 0;    // +0x08
@@ -212,7 +212,7 @@ private:
     void missionEntryAdd(i32 phase, i32 missionIndex);
 
     // 0x102E7E50: one banner's frame; true when it's over
-    bool entryStep(zd_DisplayEntry& e, f32 dt, Hud* hud, bool merged);
+    bool entryStep(DisplayEntry& e, f32 dt, Hud* hud, bool merged);
 
     // 0x102E8B50's end: once GF+0x84 bit 0 has been set for more than a second, the recap shown or
     // hidden (displayRecapEvent, sounds 1 / 2) and the first banner of one queue at a time stepped
@@ -251,8 +251,8 @@ private:
     f32 objectiveValidationDuration_ = 0;        // +0x78
     f32 objectiveDeactivationDuration_ = 0;      // +0x7C
     f32 nextObjectiveActivationDelay_ = 0;       // +0x80
-    std::vector<zd_DisplayEntry> missionEntries_;    // +0x8C (data +0x90, count +0x94)
-    std::vector<zd_DisplayEntry> objectiveEntries_;  // +0x9C (data +0xA0, count +0xA4)
+    std::vector<DisplayEntry> missionEntries_;    // +0x8C (data +0x90, count +0x94)
+    std::vector<DisplayEntry> objectiveEntries_;  // +0x9C (data +0xA0, count +0xA4)
     bool showMissions_ = true;                   // +0xAC: the missions' queue steps (else the objectives')
     f32 bannerClock_ = 0;                        // +0xB0
     bool player_ = false;                        // +0xB4 taken

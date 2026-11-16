@@ -26,7 +26,7 @@ bool melee(i32 weaponType) { return weaponType == 6 || weaponType == 0x15 || wea
 f32 randomFloat(f32 a, f32 b) { return f32(i32(g_zd_Random.step())) * (b - a) * 7.629453e-06f + a; }
 }  // namespace
 
-u32 pafBone(const std::vector<zd_PafBodyPart>& parts) {
+u32 pafBone(const std::vector<DamageInfoBodyPart>& parts) {
     // 0x102668E0: the table of 11, the counts by bone (zero), the most counted of the records of
     // kind 1 (flags & 6 == 2) whose part is in the table, the first to reach a count winning
     static const u32 kBones[11] = {kSpine, kRightLeg,    kLeftLeg,     kLeftLeg,      kRightLeg,    kSpine,
@@ -34,7 +34,7 @@ u32 pafBone(const std::vector<zd_PafBodyPart>& parts) {
     std::map<u32, u32> counts;
     u32 best = 0, bone = kSpine;
 
-    for (const zd_PafBodyPart& p : parts) {
+    for (const DamageInfoBodyPart& p : parts) {
         if ((p.flags & 6) != 2) continue;
         const u32 part = u32(p.flags) >> 3;
         if (part >= 11) continue;
@@ -48,7 +48,7 @@ u32 pafBone(const std::vector<zd_PafBodyPart>& parts) {
     return bone;
 }
 
-void BehaviourHitReaction::initHit(const zd_Paf& paf, bool b) {
+void BehaviourHitReaction::initHit(const DamageInfo& paf, bool b) {
     // 0x10262650
     init(paf, b);
     turnLeft_ = 0.0f;
@@ -304,7 +304,7 @@ void BehaviourHitReaction::enter(bool resumed) {
 
                 // The third combo action (0x70) of a medium generic: sometimes the other one
                 if (first && first->actions().genericMap() && first->genericLookup(generic) == 0x70) {
-                    if (first->inDeepWater() || zd_RandomRange(0, 5) == 0) generic = 0x80044;
+                    if (first->inDeepWater() || randomRange(0, 5) == 0) generic = 0x80044;
                 }
             }
 

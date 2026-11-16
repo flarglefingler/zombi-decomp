@@ -64,7 +64,7 @@ void BehaviourJammerTeleport::vanish() {
     // without the hum's stop (0x10268530(0)), her object unrendered (vt+0x74(0)), her soft collision
     // (vt+0xE0, 0x10012C80(0)) and her MOTION bodies (0x1008D830(0)) off. (0x10268370(1), the
     // projectiles stuck in her hidden: [I] none kept)
-    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) shapes->zd_PartsShow(0x7F, false);
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) shapes->partsShow(0x7F, false);
     body->effects().jammerLookSet(false, false);
     body->object->controlRenderSet(false);
     if (sharedLib::SoftCol* s = body->softColGet()) s->applySet(false);
@@ -121,7 +121,7 @@ void BehaviourJammerTeleport::reappear() {
             if (!kept.empty()) points = std::move(kept);
         }
 
-        OBJ* pick = points[size_t(zd_RandomRange(0, i32(points.size())))];
+        OBJ* pick = points[size_t(randomRange(0, i32(points.size())))];
         pos = pick->posGet();
         sight = pick->sightGet();
     }
@@ -172,7 +172,7 @@ i32 BehaviourJammerTeleport::update(f32 dt, bool abort) {
         whisperClock_ = 0.0f;
         const std::vector<OBJ*> points = zombie ? zombie->jammerPointObjects() : std::vector<OBJ*>{};
         if (!points.empty()) {
-            OBJ* pick = points[size_t(zd_RandomRange(0, i32(points.size())))];
+            OBJ* pick = points[size_t(randomRange(0, i32(points.size())))];
             if (BaseEnemy_Puppet* body = zombie->body()) body->playSoundAt(0x37, body->wetSoundList(), pick, -1, -1, 0);
         }
     }
@@ -194,7 +194,7 @@ void BehaviourJammerTeleport::exit(bool) {
     body->object->controlRenderSet(true);
     if (sharedLib::SoftCol* s = body->softColGet()) s->applySet(true);
     motionApply(body->object, true);
-    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) shapes->zd_PartsShow(0x7F, true);
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) shapes->partsShow(0x7F, true);
     body->effects().ghostDestroy();
 }
 

@@ -22,7 +22,7 @@ Puppet* firstPuppet(PlayableActor& a) { return a.puppet() ? a.puppet()->puppetOf
 void bodyPart8Show(PlayableActor& a, bool show) {
     Puppet* p = firstPuppet(a);
     if (!p || !p->object) return;
-    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object)) shapes->zd_PartsShow(8, show);
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object)) shapes->partsShow(8, show);
 }
 
 }  // namespace

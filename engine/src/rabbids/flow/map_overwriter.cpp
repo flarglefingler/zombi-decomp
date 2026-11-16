@@ -25,9 +25,9 @@ i32 g_mapType = 0;
 MapOverwriter::MapOverwriter(const reflx::View& values) {
     // 0x10242D70; the values (registration 0x10244230)
     priority_ = values.i32Field("m_priority").value_or(0);
-    mapId_ = zd_EnumValue(values, "m_MapId");
+    mapId_ = enumValue(values, "m_MapId");
     rebirthRule_ = values.i32Field("m_RebirthRule").value_or(0);
-    rebirthMapId_ = zd_EnumValue(values, "m_RebirthMapId");
+    rebirthMapId_ = enumValue(values, "m_RebirthMapId");
     rebirthWogByMission_ = KeyByMission(values.structField("m_RebirthWogByMission"));
     mapType_ = values.i32Field("m_MapType").value_or(0);
     weatherState_ = values.i32Field("m_WeatherManager_State").value_or(0);
@@ -43,8 +43,8 @@ MapOverwriter::MapOverwriter(const reflx::View& values) {
 }
 
 bool MapOverwriter::priorityTake() {
-    zd_GameFlow* flow = zd_GameFlow::instance();
-    applies_ = flow && (flow->flags() & zd_GameFlow::kFlagSessionSetUp);
+    GameFlow* flow = GameFlow::instance();
+    applies_ = flow && (flow->flags() & GameFlow::kFlagSessionSetUp);
     if (applies_) applies_ = priority_ >= flow->priority();
     if (applies_) flow->prioritySet(priority_);
 
@@ -60,7 +60,7 @@ void MapOverwriter::reset() {
 void MapOverwriter::init() {
     // 0x10243D30
     if (!applies_ || !priorityTake()) return;
-    zd_GameFlow* flow = zd_GameFlow::instance();
+    GameFlow* flow = GameFlow::instance();
     if (!activateRTS_) {
         // 0x10243D9F: the AI director's dataset id (m_Mission_Forced2) and priority (+0x418, +0x420: 0x1029F730), which
         // the sections' starts choose their paths by. [I] The original reads the director without a null check
@@ -108,13 +108,13 @@ void MapOverwriter::init() {
     FlowEvent e{FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "MapOverwriter: map %d (priority %d), map id %d", mapId_, priority_,
                   flow->mapId());
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 
 void MapOverwriter::start() {
     // 0x10243BC0
     if (!applies_ || !priorityTake()) return;
-    zd_GameFlow* flow = zd_GameFlow::instance();
+    GameFlow* flow = GameFlow::instance();
 
     // 0x102428B0, then AIManager +0x6C vt+0x48. Independent of the enemy-manager flag.
     if (AchievementManager* manager = AchievementManager::instance()) {
@@ -124,10 +124,10 @@ void MapOverwriter::start() {
 
     // (the enemy manager's struct with m_EnemyManager_IsUsed, 0x102429E0 / 0x10243660)
     if (flow->mapType() == 4) flow->mapTypeSet(gameModeType_);  // GF+0x88
-    const bool multiplayer = (flow->flags() & zd_GameFlow::kFlagMultiplayer) != 0;
+    const bool multiplayer = (flow->flags() & GameFlow::kFlagMultiplayer) != 0;
     if (multiplayer != activateRTS_) {
         // GF+0x84 ^= 0x40, then WOR_Reinit. [I] No campaign world sets m_activateRTS
-        flow->flagsToggle(zd_GameFlow::kFlagMultiplayer);
+        flow->flagsToggle(GameFlow::kFlagMultiplayer);
         g_AIFunctionTable->WOR_Reinit();
     }
 }
@@ -139,14 +139,14 @@ MapOverwriter_PlayerStart::MapOverwriter_PlayerStart(const reflx::View& values) 
 
 void MapOverwriter_PlayerStart::init() {
     // 0x10243FB0
-    const zd_GameFlow* flow = zd_GameFlow::instance();
-    if (!flow || !(flow->flags() & zd_GameFlow::kFlagSessionSetUp)) return;
+    const GameFlow* flow = GameFlow::instance();
+    if (!flow || !(flow->flags() & GameFlow::kFlagSessionSetUp)) return;
     LevelManager* lm = LevelManager::instance();
     if (!lm) return;
     lm->spawnSet(0, playerStart_ ? g_ai_EngineInterface->levelObjectGet(playerStart_) : nullptr);
     FlowEvent e{FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "MapOverwriter_PlayerStart: the player spawn %08X", playerStart_);
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 
 }  // namespace rabbids

@@ -48,7 +48,7 @@ void alphaOne(HudElement& e) {
 
 Hud* hud() {
     // DAT_1038D7B4 +0x44 -> +0x508 (the DLL reads through a null HUD; here nothing happens)
-    return zd_GameHud();
+    return gameHud();
 }
 
 }  // namespace
@@ -95,7 +95,7 @@ void PlayableActor::hudUpdate(f32 dt) {
             }
         }
     const GameManager* gm = GameManager::instance();
-    if (!gm || !gm->zd_HudGaugesShown()) return;  // 0x10288C10
+    if (!gm || !gm->hudGaugesShown()) return;  // 0x10288C10
     const bool gamePad = kGamePadShows;
     Hud* h = hud();
     if (!h) return;
@@ -227,7 +227,7 @@ void PlayableActor::ammoUpdate() {
     // displayAmmoEvent("1"), up for 8 s, alpha 1; while up, setAmmoEvent(1 − ratio, clip,
     // capacity) when the ratio changed. (The bat's clip and capacity are −1: ratio 1, never low)
     const GameManager* gm = GameManager::instance();
-    if (!weaponInUse_ || !gm || !gm->zd_HudGaugesShown()) return;
+    if (!weaponInUse_ || !gm || !gm->hudGaugesShown()) return;
     Hud* h = hud();
     HudElement* ammo = h ? h->element(Hud::kAmmoIndicator) : nullptr;
     if (!ammo) return;
@@ -259,7 +259,7 @@ void PlayableActor::ammoDisplay() {
     // 0xB / 0xC, 0 for 0x13 / 0x14, else 6), 0 without a weapon. Not shown: the timer cleared.
     // Shown: alpha 1, up for 8 s, the low state, the ratio and setAmmoEvent
     const GameManager* gm = GameManager::instance();
-    if (!gm || !gm->zd_HudGaugesShown()) return;
+    if (!gm || !gm->hudGaugesShown()) return;
     Hud* h = hud();
     HudElement* ammo = h ? h->element(Hud::kAmmoIndicator) : nullptr;
     if (!ammo) return;

@@ -393,7 +393,7 @@ public:
     core::Vec3 bulletDir() const { return bulletDir_; }
     OBJ* effectTemplate() const;
     u32 entitiesHit() const { return u32(shotEntities_.size()); }  // +0x598: this shot's
-    const zd_StateMachine& machine() const { return machine_; }
+    const StateMachine& machine() const { return machine_; }
     i32 puppetAction() const { return puppetAction_; }  // +0x47C
 
     // Tools: the stimuli the shots emitted (0x10295490's calls; the interest manager isn't
@@ -575,7 +575,7 @@ protected:
     std::vector<Stimulus> stimuliAtShootNow_;  // +0x694: the shot's stimuli (the init's copy, the silencer's none)
 
     // State
-    zd_StateMachine machine_;  // +0x480
+    StateMachine machine_;  // +0x480
     i32 puppetAction_ = -1;  // +0x47C: the weapon puppet's action of the state
     f32 distanceMax_ = 1;  // +0x4AC: the attack's distance curve's last x, 1 without one
     i32 clip_ = 0;  // +0x4B4

@@ -31,7 +31,7 @@ void BehaviourHitReactionRagdoll::enter(bool resumed) {
     // its centre (vt+0x30, a shot's, woken) by the paf's impulse along its direction, whose z
     // between −0.9 and 0 is taken as 0
     if (paf_.parts.empty()) return;
-    const zd_PafBodyPart& r = paf_.parts[0];
+    const DamageInfoBodyPart& r = paf_.parts[0];
     MDF* motion = g_AIFunctionTable->OBJ_MDFGet(enemy->object, 0x44, r.kind());
     if (!motion) return;
     physics::Body* body = g_physics_Interface->entityGet(motion)->bodyGet(u32(r.part()));

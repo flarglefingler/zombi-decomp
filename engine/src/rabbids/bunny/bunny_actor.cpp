@@ -590,7 +590,7 @@ bool BunnyActor::forcePunch(bool lethal) const {
     // m_ForceFirstPunch_Survivor), a jammer's punch lethal, an
     // explosive's m_Explosif_CanGrab and a helmeted armored zombie's m_Armored_CanGrab
     // (docs/gameplay/zombie_types.md 4.5, 6.1)
-    const bool survivorNoForce = zd_ProfileSurvivor() && !forceFirstPunchSurvivor_;  // 0x101BD280, +0xBFC
+    const bool survivorNoForce = profileSurvivor() && !forceFirstPunchSurvivor_;  // 0x101BD280, +0xBFC
     const bool grabAllowed = (survivorNoForce || !firstAttackPunch_) && (!jammer_ || lethal) &&
                              (!explosive_ || explosifCanGrab_) && (!(armour_ & 1) || armoredCanGrab_);
 
@@ -788,7 +788,7 @@ void BunnyActor::tuningTake(const ZombiTunning& t) {
     virucidePolicy_ = t.virucidePolicy;
     if (virucidePolicy_ == 1) {
         virucide_ = true;
-        zd_ScannerLog(8, object, 1);  // (tools)
+        scannerLog(8, object, 1);  // (tools)
     } else if (virucidePolicy_ == 2)
         virucide_ = false;
     if (screamerSpawned_)

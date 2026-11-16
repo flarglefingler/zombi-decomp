@@ -104,8 +104,8 @@ void Actor::surfaceDamage(OBJ* hitObject) {
     // the puppet's object (+0xBC): the actor's own Callback_Paf queues it (0x10254000)
     Entity* sender = hitObject ? instanceOf<Entity>(hitObject) : nullptr;
     MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0);
-    zd_PafSend(target, kSurfaceDamageType, {0.0f, 0.0f, 0.0f}, gmatDamage_, 0.0f, sender, object->posGet(), -1, 0, 0,
-               zd_PafBodyPart{}, nullptr);
+    pafMessageSend(target, kSurfaceDamageType, {0.0f, 0.0f, 0.0f}, gmatDamage_, 0.0f, sender, object->posGet(), -1, 0,
+                   0, DamageInfoBodyPart{}, nullptr);
 }
 
 }  // namespace rabbids

@@ -63,7 +63,7 @@ PlayerController::PlayerController(PlayableActor& actor) : actor_(actor) {
     // 0x100ED8C0 / 0x100ED890: neither the walk nor the U-turn may start (forced): a behaviour of
     // priority 4 or more (5 for the U-turn) is pending or running
     auto locomotion = [this] { return actor_.canDo(0x18, true) || actor_.canDo(0x2F, true); };
-    constexpr i32 kTick = zd_StateMachine::kTick;
+    constexpr i32 kTick = StateMachine::kTick;
     machine_.transitionAdd(kRoot, kNoPad, kTick, [hasPad] { return !hasPad(); });
     machine_.transitionAdd(kNoPad, kExplore, kTick, hasPad);
     machine_.transitionAdd(kExplore, kLadder, kTick, ladder);
@@ -95,7 +95,7 @@ PlayerController::PlayerController(PlayableActor& actor) : actor_(actor) {
 
 void PlayerController::fallEnter() {
     // 0x100ED710: record the life now, without posting the normal death-screen event.
-    if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->deathBookkeeping(2, false);
+    if (GameFlow* flow = GameFlow::instance()) flow->deathBookkeeping(2, false);
     BehaviourHandle handle;
     actor_.startResumable(handle, 0x29);
 }
@@ -118,7 +118,7 @@ void PlayerController::update(f32 dt, const ControlInput& in) {
 
 void PlayerController::dpadInventoryUpdate() {
     // 0x100EBD30 (the game flags' bit 6 clear)
-    Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     PlayerManager* pm = actor_.manager();
     if (!hud || !pm) return;
     if (!(pm->hudFlags() & 4)) return;

@@ -13,12 +13,12 @@
 // lookups read until the next list is shown.
 namespace rabbids {
 
-class zd_MenuList {
+class MenuList {
 public:
     static constexpr u32 kRows = 32;  // 0x20 entries (0x10006550 copies all of them)
 
     // 0x100060C0: empty, the footer BACK (style 4, rank 0x52) and OK (style 5, rank 99)
-    zd_MenuList();
+    MenuList();
 
     // 0x100062E0: a row: its label rank, its action and its description rank (0: none)
     void add(i32 rank, i32 action, i32 descriptionRank);
@@ -66,52 +66,52 @@ private:
 // 0x100063E0: the action of the shown list's row (DAT_1035C1B8). [I] The DLL's list is a stack
 // object whose actions past its count are left over from earlier calls; here they're -1 (known
 // bugs #131).
-i32 zd_MenuListAction(i32 row);
+i32 menuListAction(i32 row);
 
 // DAT_1035C1B0: the shown list's row count
-u32 zd_MenuListCount();
+u32 menuListCount();
 
 // The menu bank's text (0x10006230: TextGet on the player manager's m_LocalizationMenuBank, file 5)
-std::string zd_MenuText(i32 rank);
+std::string menuText(i32 rank);
 
 // The background flag the menu events carry (0x100065B3..0x1000660E: GF+0x84 bit 0, in session)
-const char* zd_MenuBackground();
+const char* menuBackground();
 
 // 0x100099F0: a menu cue: in session (GF+0x84 bit 0) the game manager's in-game menu bank (+0x470),
 // else the outgame manager's kit (+0xB8)
-void zd_MenuSound(i32 item);
+void menuSound(i32 item);
 
 // FIRe::FIRe_Interface vt+0xC with the arguments as strings
-void zd_MenuEvent(u32 player, const char* name, std::initializer_list<const char*> args);
+void menuEvent(u32 player, const char* name, std::initializer_list<const char*> args);
 
 // 0x101AFAD0: the list's transition frame: the chosen row (−1: none, else its index + 1) with the
 // transition flag, the background and the online skin's flags, no rows, then the DRC skin and the
 // multiplayer elements hidden
-void zd_MenuTransitionShow(i32 selection);
+void menuTransitionShow(i32 selection);
 
 // 0x10008740(row, value, count, text, colour): the value strip of a row (displaySoloMultiScrollbar-
 // Event and its DRC twin): the row + 1, the slider's position (1 for row −1, else
 // (value − 1) · (100 / (count − 1)) + 2), the text and its colour
-void zd_MenuScrollbarShow(i32 row, i32 value, i32 count, const std::string& text, const char* colour);
+void menuScrollbarShow(i32 row, i32 value, i32 count, const std::string& text, const char* colour);
 
 // 0x10009190: a two-choice value (`second` selects the second rank's text)
-void zd_MenuChoiceShow(i32 row, bool first, i32 firstRank, i32 secondRank);
+void menuChoiceShow(i32 row, bool first, i32 firstRank, i32 secondRank);
 
 // 0x100087F0: a percentage ("%d %%")
-void zd_MenuPercentShow(i32 row, i32 percent);
+void menuPercentShow(i32 row, i32 percent);
 
 // 0x10009920: the list, its DRC twin and the multiplayer elements hidden
-void zd_MenuListsHide();
+void menuListsHide();
 
 // 0x10008430: the brightness illustration (displaySoloMultiGammaPicEvent)
-void zd_MenuGammaShow(bool on);
+void menuGammaShow(bool on);
 
 // SetMainMenuPopupEvent's nine strings, as every page builds them: shown, the title and the two
 // buttons, the selected button (+0x226), "0", a flag, "0" and "". The flag (the seventh string) is
 // "1" in the pause list's popup and in the top menu's, the pause list's and the save slots' hides,
 // "0" elsewhere (0x101ADD70, 0x101AD0E0, 0x101A79A0, 0x101A9BF0, 0x101AB1D0, 0x101AE920, 0x101ACFF0)
-void zd_MenuPopupShow(const std::string& title, const std::string& first, const std::string& second, i32 choice,
-                      bool flag);
-void zd_MenuPopupHide(bool flag);
+void menuPopupShow(const std::string& title, const std::string& first, const std::string& second, i32 choice,
+                   bool flag);
+void menuPopupHide(bool flag);
 
 }  // namespace rabbids

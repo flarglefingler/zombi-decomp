@@ -61,8 +61,8 @@ void LevelManager::structSet(const LevelManager_Struct& s) {
     // 0x10286B50: the lists copied (0x101E7DF0), the player's spawn (0x102869D0), the commander's
     // (0x102868F0), the copies freed (0x102431F0)
     struct_ = s;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
-    const bool multiplayer = flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer);
+    const GameFlow* flow = GameFlow::instance();
+    const bool multiplayer = flow && (flow->flags() & GameFlow::kFlagMultiplayer);
     const i32 mapType = flow ? flow->mapType() : 4;
 
     // 0x102869D0: single player from m_Spawns_Player; in multiplayer by the map type (0, 3 the

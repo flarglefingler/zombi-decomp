@@ -35,8 +35,8 @@ void BehaviourChase::chaseVoiceAt(BunnyActor& owner, Entity& target, BaseEnemy_P
         offScreen = screen.z < 0.0f || screen.x < 0.0f || 1.0f < screen.x;
     }
 
-    const zd_GameFlow* flow = zd_GameFlow::instance();
-    const bool versus = flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer) && owner.type() == 0x23;
+    const GameFlow* flow = GameFlow::instance();
+    const bool versus = flow && (flow->flags() & GameFlow::kFlagMultiplayer) && owner.type() == 0x23;
     if (offScreen && !versus) puppet.playSound(7, puppet.ownSounds(), -1, -1, 0);
 }
 

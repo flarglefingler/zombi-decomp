@@ -441,7 +441,7 @@ void SaveManager::rebirth(bool useRebirthState) {
     if (!replacement || !replacement->hash) return;
     field(player, "state", 0x20).children = {*replacement};
     Node& state = objectField(player, "state", "rabbids_save::PlayerState");
-    zd_RebirthTorchesFill(state);  // 0x101BDDF0
+    rebirthTorchesFill(state);  // 0x101BDDF0
     setBool(state, "newCharacter", true);
     if (PlayerManager* pm = PlayerManager::instance()) {
         const PlayerManager::Survivor selected = pm->survivorNext(current, usedCharacters_);
@@ -603,7 +603,7 @@ void SaveManager::deathRecap() {
     FlowEvent event{FlowEvent::kNote};
     std::snprintf(event.text, sizeof(event.text), "death: recap score %u best %u deaths %u", lastDeathScore_, best,
                   stats.u32Field("deaths").value_or(0));
-    zd_FlowLogAdd(event);
+    flowLogAdd(event);
 }
 
 i32 SaveManager::currentMap() const {

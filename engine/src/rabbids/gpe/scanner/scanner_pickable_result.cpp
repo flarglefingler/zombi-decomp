@@ -45,7 +45,7 @@ bool ScannerPickable::result(OBJ* target) {
 
     // Not persistent: the target's visuals' material animation group 0x33 off (0x10010E20(target,
     // −1, 0x33, 0, 0): the scan's highlight)
-    if (!persistant_) zd_MatAnimGroupEnable(target, -1, 0x33, false, false);
+    if (!persistant_) matAnimGroupEnable(target, -1, 0x33, false, false);
     Door* door = target ? instanceOf<Door>(target) : nullptr;  // 0x100A6800
     if (scanner->doorHackingDevice(this)) {
         // The door hacking device (0x101DB2D0): a door (0x1A), its locks off (0x10155F40)
@@ -66,7 +66,7 @@ bool ScannerPickable::result(OBJ* target) {
                     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) {
                         shapes->channelSet(0x20, true, 0x7F);
                         shapes->channelSet(0x21, true, 0x7F);
-                        zd_ScannerLog(7, carrier->object, 1);  // (tools)
+                        scannerLog(7, carrier->object, 1);  // (tools)
                     }
 
                 break;
@@ -85,7 +85,7 @@ bool ScannerPickable::result(OBJ* target) {
 
                 if (scanner->displayCctvArrow() && hubPickable && !hubPickable->analysed()) {
                     OBJ* fake = fakeCctvCameraHub_ ? g_ai_EngineInterface->levelObjectGet(fakeCctvCameraHub_) : nullptr;
-                    GameManager::zd_Marker m;
+                    GameManager::Marker m;
 
                     m.object = target ? ai.OBJ_ObjRefGet(target) : nullptr;
                     m.kind = 9;

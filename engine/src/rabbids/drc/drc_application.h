@@ -71,7 +71,7 @@ public:
     virtual std::string name() const;
 
     // vt+0x6C (0x1000E5E0): 1. The DRC manager never calls it (checked over the whole DLL, 2026-11-12)
-    virtual bool zd_Vt6C() const { return true; }
+    virtual bool vt6C() const { return true; }
 
     // vt+0x70 (0x101CF350): on or off. The base: rabbids::TrackingGlobalManager's time on of the
     // type's tracked slot (0x102E10C0(type) and 0x102E1280(0x24, …): the rendezvous tracking's, [I]
@@ -91,7 +91,7 @@ public:
     virtual bool mayOpen() const { return true; }
 
     // vt+0x7C (0x101CF330): +0xAC
-    virtual void zd_FlagACSet(bool on) { flagAC_ = on; }
+    virtual void flagACSet(bool on) { flagAC_ = on; }
 
     // vt+0x80 (0x101CF0B0): the game player 0 (0x102DBCF0, the players list's +0x10C8) and its
     // controller (+0x34) found (+0x98, +0xA0): the views manager's +0x8C 2 (its 4 cleared) and its
@@ -141,7 +141,7 @@ public:
     virtual bool vtA4() const { return false; }
 
     // vt+0xA8 (0x101CF500): +0xC0
-    virtual void zd_FieldC0Set(i32 v) { fieldC0_ = v; }
+    virtual void fieldC0Set(i32 v) { fieldC0_ = v; }
 
     // 0x101CF340 / 0x101CF320: where the application writes its result (+0xB8: a door lock's
     // succeeded, +0x3D5; the mashing's closing writes it) and a second flag (+0xBC: a lock's +0x3E0;

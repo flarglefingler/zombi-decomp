@@ -51,7 +51,7 @@ protected:
 
 private:
     // 0x100495D0 -> 0x1004A410: a paf on its rank-0 modifier ends the flight (event 7 queued)
-    static void projectileIsPaffed(ai::Model* instance, const zd_Paf& paf);
+    static void projectileIsPaffed(ai::Model* instance, const DamageInfo& paf);
 
     // The reflected fields (0x1004AAC0)
     u32 idleFxTemplate_ = 0;          // +0x2A0 m_IdleFx_Template

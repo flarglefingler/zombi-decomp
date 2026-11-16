@@ -54,7 +54,7 @@ protected:
 
     // State
     MDF* zone_ = nullptr;   // +0xF8
-    zd_StateMachine machine_;  // +0xFC / +0x100
+    StateMachine machine_;  // +0xFC / +0x100
     f32 zoneSize_ = 0;         // +0x128
 };
 
