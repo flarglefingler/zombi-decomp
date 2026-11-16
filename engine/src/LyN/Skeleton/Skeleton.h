@@ -32,7 +32,7 @@ public:
 
     // The PC Edge skeleton (skn+0x74), none when the file has none (or has morph targets, which
     // aren't read).
-    const edge::Skeleton* edge() const { return edge_ ? &*edge_ : nullptr; }
+    const LyN::EdgeAnimation::Skeleton* edge() const { return edge_ ? &*edge_ : nullptr; }
 
     // Index of the bone with this hash, or -1 (0x635660).
     int find(u32 hash) const;
@@ -51,7 +51,7 @@ private:
     std::vector<i32> parents_;
     std::vector<Gear::Mat4> invBind_;
     std::vector<Gear::Mat4> bind_;
-    std::optional<edge::Skeleton> edge_;
+    std::optional<LyN::EdgeAnimation::Skeleton> edge_;
 };
 
 }  // namespace skl

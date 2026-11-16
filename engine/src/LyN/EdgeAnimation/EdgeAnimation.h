@@ -10,7 +10,7 @@
 // 2.1): constant channels, and frame sets of key-reduced samples at 30 Hz interpolated linearly
 // between the kept keys (Edge's slerp for rotations). Channels name joints by hash; a leaf is
 // evaluated onto a skeleton's bind pose.
-namespace edge {
+namespace LyN::EdgeAnimation {
 
 class Animation {
 public:
@@ -80,4 +80,4 @@ private:
     size_t setOffsets_ = 0, setTable_ = 0;         // rel +0x38, +0x3C
 };
 
-}  // namespace edge
+}  // namespace LyN::EdgeAnimation

@@ -63,7 +63,7 @@ Skeleton Skeleton::load(const res::Resource& resource) {
 
     // u32 skeletonLenPC + the Edge skeleton (kept at skn+0x74); u32 skeletonLenPS3 + the PS3's
     const u32 pc = r.readU32();
-    if (pc) s.edge_ = edge::Skeleton::parse({r.take(pc), pc});
+    if (pc) s.edge_ = LyN::EdgeAnimation::Skeleton::parse({r.take(pc), pc});
     if (s.edge_ && s.edge_->numJoints() != count) {
         LOG_WARN(".skn: the Edge skeleton has %u joints for %u bones; not used", s.edge_->numJoints(), count);
         s.edge_.reset();

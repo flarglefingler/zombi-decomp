@@ -13,7 +13,7 @@
 // run on a stack of poses (0xC34750: evaluate a leaf, blend the top two), and the top pose turned
 // into joint matrices (0xC2E3A0). A leaf whose animation carries per-joint weights makes a weighted
 // pose, which the blends combine and the joint matrices apply (towards the skeleton's bind pose).
-namespace edge {
+namespace LyN::EdgeAnimation {
 
 // A child reference in a branch: 0x8000 | leaf index, or 0x4000 | branch index; 0 is none.
 constexpr u16 kLeaf = 0x8000, kBranch = 0x4000;
@@ -48,4 +48,4 @@ using Matrix = std::array<f32, 16>;
 void evaluate(std::span<const Branch> branches, std::span<const Leaf> leaves, const Skeleton& skeleton,
               std::span<const i32> parents, std::vector<Matrix>& local, std::vector<Matrix>& owner);
 
-}  // namespace edge
+}  // namespace LyN::EdgeAnimation

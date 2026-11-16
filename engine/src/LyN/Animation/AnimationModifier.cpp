@@ -98,9 +98,10 @@ void Modifier::apply(f32) {
             if (0.0f < left) {
                 mb = LyN::Actions::magicBoxSample(trl.animation(), *skel.edge(), s.time, 0);
             } else {
-                const edge::Leaf leaf{&trl.animation(), trl.animation().headerSize(), 0, s.time};
-                std::vector<edge::Matrix> locals, owners;
-                edge::evaluate({}, std::span<const edge::Leaf>(&leaf, 1), *skel.edge(), skel.parents(), locals, owners);
+                const LyN::EdgeAnimation::Leaf leaf{&trl.animation(), trl.animation().headerSize(), 0, s.time};
+                std::vector<LyN::EdgeAnimation::Matrix> locals, owners;
+                LyN::EdgeAnimation::evaluate({}, std::span<const LyN::EdgeAnimation::Leaf>(&leaf, 1), *skel.edge(),
+                                             skel.parents(), locals, owners);
                 if (locals.size() == skel.bones().size() && !locals.empty()) {
                     std::vector<Gear::Mat4> l(locals.size()), o(owners.size());
                     for (size_t j = 0; j < locals.size(); j++)

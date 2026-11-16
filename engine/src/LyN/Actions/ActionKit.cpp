@@ -4,7 +4,7 @@
 
 namespace LyN::Actions {
 
-u32 Kit::trackListKey(const edge::Animation* animation) const {
+u32 Kit::trackListKey(const LyN::EdgeAnimation::Animation* animation) const {
     for (const auto& [key, t] : trackLists_)
         if (t && t->hasAnimation() && &t->animation() == animation) return key;
     return 0;

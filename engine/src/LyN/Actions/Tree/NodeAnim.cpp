@@ -223,10 +223,10 @@ f32 NodeAnim::goForwardRatio(f32 dRatio, u32 goFlags) {
 u16 NodeAnim::generateEdgeTree() {
     // 0x781D20: a leaf {the animation, its header size, flags 0, the player's time}
     if (!trl || !trl->hasAnimation()) return 0;
-    const edge::Animation& a = trl->animation();
+    const LyN::EdgeAnimation::Animation& a = trl->animation();
     tree->leaves.push_back({&a, a.headerSize(), 0, playTime});
 
-    return u16((tree->leaves.size() - 1) | edge::kLeaf);
+    return u16((tree->leaves.size() - 1) | LyN::EdgeAnimation::kLeaf);
 }
 
 }  // namespace LyN::Actions

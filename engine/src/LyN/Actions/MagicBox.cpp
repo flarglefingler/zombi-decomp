@@ -5,12 +5,13 @@
 
 namespace LyN::Actions {
 
-Gear::Mat4 magicBoxSample(const edge::Animation& animation, const edge::Skeleton& skeleton, f32 time, u32 joint) {
+Gear::Mat4 magicBoxSample(const LyN::EdgeAnimation::Animation& animation, const LyN::EdgeAnimation::Skeleton& skeleton,
+                          f32 time, u32 joint) {
     // 0x6E2C40 on 0xAA5040 -> 0xAA45B0
-    const edge::JointPose p = animation.evaluateJoint(time, skeleton, joint);
-    const edge::Quat& q = p.rotation;
+    const LyN::EdgeAnimation::JointPose p = animation.evaluateJoint(time, skeleton, joint);
+    const LyN::EdgeAnimation::Quat& q = p.rotation;
     const f32 len = (q.x * q.x + q.z * q.z) + (q.y * q.y + q.w * q.w);
-    const f32 r = edge::rsqrtEstimate(len);
+    const f32 r = LyN::EdgeAnimation::rsqrtEstimate(len);
 
     auto unit = [&](f32 c) {
         const f32 u = r * c;

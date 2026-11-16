@@ -222,7 +222,7 @@ u16 NodeMix::generate(u32 first, u32 count, const std::vector<u32>& live, f32 sh
     tree->branches[b].left = l;
     tree->branches[b].right = r;
 
-    return u16(b | edge::kBranch);
+    return u16(b | LyN::EdgeAnimation::kBranch);
 }
 
 }  // namespace LyN::Actions

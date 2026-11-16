@@ -2456,10 +2456,10 @@ int headlessMain(int argc, char** argv) {
                 };
                 const Gear::Mat4 cp = skeleton->boneDrawn(0x9FD413BF);  // CamProp1
                 std::string leaves, branches;
-                for (const edge::Leaf& l : kit->tree().leaves)
+                for (const LyN::EdgeAnimation::Leaf& l : kit->tree().leaves)
                     leaves += Gear::format("%s%08X:%.9g", leaves.empty() ? "" : ",",
                                            kit->kit() ? kit->kit()->trackListKey(l.animation) : 0, l.time);
-                for (const edge::Branch& b : kit->tree().branches)
+                for (const LyN::EdgeAnimation::Branch& b : kit->tree().branches)
                     branches += Gear::format("%s%X:%X:%.9g", branches.empty() ? "" : ",", b.left, b.right, b.alpha);
                 std::printf(
                     "%6s anim act %d spd %.6f tree %s cam %.6f,%.6f,%.6f fwd %.6f,%.6f,%.6f leaves %s branches %s\n",

@@ -15,7 +15,8 @@ namespace LyN::Actions {
 // 0x6E3AA0 -> 0x6E2C40: the joint's matrix in the animation at `time` (the single-joint evaluate,
 // its quaternion normalised with rsqrt and a Newton step, its rows scaled; T the translation). [I]
 // The sample's copy into the skeleton's local 0 is left out: the job's locals overwrite it.
-Gear::Mat4 magicBoxSample(const edge::Animation& animation, const edge::Skeleton& skeleton, f32 time, u32 joint = 0);
+Gear::Mat4 magicBoxSample(const LyN::EdgeAnimation::Animation& animation, const LyN::EdgeAnimation::Skeleton& skeleton,
+                          f32 time, u32 joint = 0);
 
 // 0x7818B0's arithmetic: the new sample times the previous one's rigid inverse (its 3x3 transposed,
 // T' = −T through it), the product 0xB6AD40: the move expressed in the previous sample's frame.

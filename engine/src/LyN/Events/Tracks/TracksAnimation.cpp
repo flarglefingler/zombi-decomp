@@ -35,9 +35,10 @@ void animationPose(const anim::AnimationTrackList& list, const skl::Skeleton& sk
     }
 
     time = std::clamp(time, 0.0f, duration);
-    const edge::Leaf leaf{&list.animation(), list.animation().headerSize(), 0, time};
-    std::vector<edge::Matrix> l, o;
-    edge::evaluate({}, std::span<const edge::Leaf>(&leaf, 1), *skeleton.edge(), skeleton.parents(), l, o);
+    const LyN::EdgeAnimation::Leaf leaf{&list.animation(), list.animation().headerSize(), 0, time};
+    std::vector<LyN::EdgeAnimation::Matrix> l, o;
+    LyN::EdgeAnimation::evaluate({}, std::span<const LyN::EdgeAnimation::Leaf>(&leaf, 1), *skeleton.edge(),
+                                 skeleton.parents(), l, o);
     if (l.size() != skeleton.bones().size() || o.size() != l.size()) return;
     locals.resize(l.size());
     owners.resize(o.size());
@@ -78,8 +79,8 @@ void animationBlend(std::vector<Gear::Mat4>& locals, std::vector<Gear::Mat4>& ow
 // the object's matrix = that move x the object's matrix (0x4B0EE0 twice, 0xB652B0 reading the object's
 // block, 0xB647E0 and 0x62F880(1, 1) setting it).
 void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::GameObject& target,
-                                     const anim::AnimationTrackList& list, const edge::Skeleton& skeleton, f32 baseTime,
-                                     f32 poseTime, const Gear::Mat4& now) {
+                                     const anim::AnimationTrackList& list, const LyN::EdgeAnimation::Skeleton& skeleton,
+                                     f32 baseTime, f32 poseTime, const Gear::Mat4& now) {
     const bool first = !(event.transport().state(track).flags & 4);
     const f32 duration = list.duration();
     Gear::Mat4 held;

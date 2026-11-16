@@ -10,7 +10,7 @@ namespace anim {
 class AnimationTrackList;
 struct Signal;
 }  // namespace anim
-namespace edge {
+namespace LyN::EdgeAnimation {
 class Skeleton;
 }
 namespace obj {
@@ -33,8 +33,8 @@ public:
 private:
     void stopSounds(EventModifier& event);
     void rootMotionApply(EventModifier& event, size_t track, obj::GameObject& target,
-                         const anim::AnimationTrackList& list, const edge::Skeleton& skeleton, f32 baseTime,
-                         f32 poseTime, const Gear::Mat4& now);
+                         const anim::AnimationTrackList& list, const LyN::EdgeAnimation::Skeleton& skeleton,
+                         f32 baseTime, f32 poseTime, const Gear::Mat4& now);
 
     u32 key_ = 0;
     std::shared_ptr<const anim::AnimationTrackList> list_;

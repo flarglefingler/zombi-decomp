@@ -6,7 +6,7 @@
 #include "Gear/Logging/Log.h"
 #include "EdgeAnimation/Quaternion.h"
 
-namespace edge {
+namespace LyN::EdgeAnimation {
 
 namespace {
 
@@ -283,4 +283,4 @@ JointPose Animation::evaluateJoint(f32 time, const Skeleton& skeleton, u32 index
     return jp;
 }
 
-}  // namespace edge
+}  // namespace LyN::EdgeAnimation

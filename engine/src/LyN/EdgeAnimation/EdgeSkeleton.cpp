@@ -3,7 +3,7 @@
 #include "Gear/Core/Bytes.h"
 #include "Gear/Logging/Log.h"
 
-namespace edge {
+namespace LyN::EdgeAnimation {
 
 namespace {
 constexpr u32 kTag = 0x45533033;  // 'ES03'
@@ -40,4 +40,4 @@ Skeleton Skeleton::parse(std::span<const u8> b) {
     return s;
 }
 
-}  // namespace edge
+}  // namespace LyN::EdgeAnimation

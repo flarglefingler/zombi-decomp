@@ -175,11 +175,11 @@ void Modifier::apply(f32) {
     const skl::Skeleton& s = skeleton_->skeleton();
 
     // (emptied first: the job leaves them as they are when it has nothing to evaluate)
-    std::vector<edge::Matrix>& locals = jobLocals_;
-    std::vector<edge::Matrix>& owners = jobOwners_;
+    std::vector<LyN::EdgeAnimation::Matrix>& locals = jobLocals_;
+    std::vector<LyN::EdgeAnimation::Matrix>& owners = jobOwners_;
     locals.clear();
     owners.clear();
-    edge::evaluate(tree_.branches, tree_.leaves, *s.edge(), s.parents(), locals, owners);
+    LyN::EdgeAnimation::evaluate(tree_.branches, tree_.leaves, *s.edge(), s.parents(), locals, owners);
     if (locals.size() != s.bones().size()) {
         if (moveOwnerAfterJob) ownerMagicBoxMove(*owner(), tree_.mb(), translate, rotate);
         return;

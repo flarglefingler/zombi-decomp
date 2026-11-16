@@ -24,7 +24,7 @@ public:
     // trl+0x14: the Edge animation; a track list without one (size 0) has none, and its leaves
     // aren't generated (0x781D20)
     bool hasAnimation() const { return hasAnimation_; }
-    const edge::Animation& animation() const { return animation_; }
+    const LyN::EdgeAnimation::Animation& animation() const { return animation_; }
 
     // trl+0x1C: the signal lists, when m_Flags has 0x2 (0x797730)
     const std::vector<SignalList>& signalLists() const { return signalLists_; }
@@ -34,7 +34,7 @@ private:
     f32 frameDelay_ = 0;
     f32 speed_ = 0;
     bool hasAnimation_ = false;
-    edge::Animation animation_;
+    LyN::EdgeAnimation::Animation animation_;
     std::vector<SignalList> signalLists_;
 };
 

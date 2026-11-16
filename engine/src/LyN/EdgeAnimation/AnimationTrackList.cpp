@@ -42,7 +42,7 @@ AnimationTrackList AnimationTrackList::load(const res::Resource& resource) {
     const u32 size = r.readU32();
     const u8* blob = r.take(size);
     if (size) {
-        t.animation_ = edge::Animation::parse(std::vector<u8>(blob, blob + size));
+        t.animation_ = LyN::EdgeAnimation::Animation::parse(std::vector<u8>(blob, blob + size));
         t.hasAnimation_ = true;
     }
 

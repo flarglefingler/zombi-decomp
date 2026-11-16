@@ -9,7 +9,7 @@
 // slerp that the key interpolation (0xAA9B70) and the pose blend (0xC35410) share. Both run four
 // channels at a time in SSE single precision; the functions here do one, with the same operations
 // in the same order (the file is built with -ffp-contract=off).
-namespace edge {
+namespace LyN::EdgeAnimation {
 
 struct Quat {
     f32 x = 0, y = 0, z = 0, w = 1;
@@ -80,4 +80,4 @@ inline Quat slerp(const Quat& q0, const Quat& q1, f32 u) {
     return {q1.x * w1 + q0.x * w0, q1.y * w1 + q0.y * w0, q1.z * w1 + q0.z * w0, q1.w * w1 + q0.w * w0};
 }
 
-}  // namespace edge
+}  // namespace LyN::EdgeAnimation

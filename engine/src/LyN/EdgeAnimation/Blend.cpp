@@ -7,7 +7,7 @@
 #include "Gear/Logging/Log.h"
 #include "EdgeAnimation/Quaternion.h"
 
-namespace edge {
+namespace LyN::EdgeAnimation {
 
 namespace {
 
@@ -261,4 +261,4 @@ void evaluate(std::span<const Branch> branches, std::span<const Leaf> leaves, co
     }
 }
 
-}  // namespace edge
+}  // namespace LyN::EdgeAnimation

@@ -144,7 +144,7 @@ u16 NodeBlend::generateEdgeTree() {
     tree->branches[b].left = l;
     tree->branches[b].right = rr;
 
-    return u16(b | edge::kBranch);
+    return u16(b | LyN::EdgeAnimation::kBranch);
 }
 
 void NodeBlend::remove() {

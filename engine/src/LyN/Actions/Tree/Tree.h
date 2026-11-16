@@ -69,14 +69,14 @@ public:
     const Gear::Mat4& mb() const;
 
     Node* root = nullptr;                    // +0x08
-    std::vector<edge::Branch> branches;      // +0x6C
-    std::vector<edge::Leaf> leaves;          // +0x78
+    std::vector<LyN::EdgeAnimation::Branch> branches;      // +0x6C
+    std::vector<LyN::EdgeAnimation::Leaf> leaves;          // +0x78
     CurSignals* signals = nullptr;           // +0x84: the component's crossed signals (an item's tree: its tree's)
     const ActionTable* table = nullptr;      // +0x90: the component's actions (an item's tree: its tree's)
 
     // +0x8C: the skeleton the anims sample their magic box on (the component's, +0xFEC; an item's
     // tree: its tree's); null without an Edge skeleton
-    const edge::Skeleton* skeleton = nullptr;
+    const LyN::EdgeAnimation::Skeleton* skeleton = nullptr;
     u32 nextHandle = 1;                      // +0x98
     f32 dt = 0;                              // +0x9C
     u32 flags = 0;                           // +0xA0

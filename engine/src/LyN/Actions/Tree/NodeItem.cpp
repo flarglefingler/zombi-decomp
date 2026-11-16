@@ -144,15 +144,15 @@ u16 NodeItem::generateEdgeTree() {
     // the children's indices moved by the lists' sizes; its root is its branch 0 (or leaf 0)
     itemTree.generate();
     const u16 branchBase = u16(tree->branches.size()), leafBase = u16(tree->leaves.size());
-    for (edge::Branch b : itemTree.branches) {
-        b.left = u16(b.left + ((b.left & edge::kBranch) ? branchBase : leafBase));
-        b.right = u16(b.right + ((b.right & edge::kBranch) ? branchBase : leafBase));
+    for (LyN::EdgeAnimation::Branch b : itemTree.branches) {
+        b.left = u16(b.left + ((b.left & LyN::EdgeAnimation::kBranch) ? branchBase : leafBase));
+        b.right = u16(b.right + ((b.right & LyN::EdgeAnimation::kBranch) ? branchBase : leafBase));
         tree->branches.push_back(b);
     }
 
-    for (const edge::Leaf& l : itemTree.leaves) tree->leaves.push_back(l);
-    if (!itemTree.branches.empty()) return u16(branchBase | edge::kBranch);
-    if (!itemTree.leaves.empty()) return u16(leafBase | edge::kLeaf);
+    for (const LyN::EdgeAnimation::Leaf& l : itemTree.leaves) tree->leaves.push_back(l);
+    if (!itemTree.branches.empty()) return u16(branchBase | LyN::EdgeAnimation::kBranch);
+    if (!itemTree.leaves.empty()) return u16(leafBase | LyN::EdgeAnimation::kLeaf);
     return 0;
 }
 

@@ -25,7 +25,7 @@ public:
     const Action* action(u32 number) const { return number < kActionSlots ? actions_[number].get() : nullptr; }
 
     // The key of the track list whose animation this is, 0 if none (for the tools).
-    u32 trackListKey(const edge::Animation* animation) const;
+    u32 trackListKey(const LyN::EdgeAnimation::Animation* animation) const;
 
 private:
     std::array<std::unique_ptr<Action>, kActionSlots> actions_;

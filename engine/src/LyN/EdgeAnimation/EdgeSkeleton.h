@@ -10,7 +10,7 @@
 // 1.6): the joints the animation job poses, their bind pose and their name hashes. The joint
 // order is the .skn's bone order; the parents the job composes with are the bones' fathers
 // (Skeleton/Skeleton.h), not this block's (joint, parent) pairs.
-namespace edge {
+namespace LyN::EdgeAnimation {
 
 // One joint's local transform as the runtime keeps it: 48 bytes, quaternion, translation (w 1),
 // scale (w 1).
@@ -36,4 +36,4 @@ private:
     std::vector<u32> hashes_;
 };
 
-}  // namespace edge
+}  // namespace LyN::EdgeAnimation

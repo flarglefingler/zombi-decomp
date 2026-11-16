@@ -28,13 +28,13 @@ void expect(bool ok, const char* what) {
     if (!ok) failures++;
 }
 
-using Matrix = edge::Matrix;
+using Matrix = LyN::EdgeAnimation::Matrix;
 
 struct Pose {
     double q[4], t[3], s[3];
 };
 
-Pose pose(const edge::JointPose& j) {
+Pose pose(const LyN::EdgeAnimation::JointPose& j) {
     return {{j.rotation.x, j.rotation.y, j.rotation.z, j.rotation.w},
             {j.translation[0], j.translation[1], j.translation[2]},
             {j.scale[0], j.scale[1], j.scale[2]}};
@@ -119,7 +119,7 @@ int edgeWeightsCheck(const LyN::BigFile::Library& lib) {
     }
 
     const skl::Skeleton skeleton = skl::Skeleton::load(res::Resource(std::move(*bytes)));
-    const edge::Skeleton& edgeSkeleton = *skeleton.edge();
+    const LyN::EdgeAnimation::Skeleton& edgeSkeleton = *skeleton.edge();
     const anim::AnimationTrackList weighted =
         load(0xAF000D40);   // MC1_FGH_W01_STD_Select_In: weights 0, 51, 153, 204, 255
     const anim::AnimationTrackList plain = load(0x0A1043C9);      // MC1_FGH_W02_STD_Select_In_Remigton770: none
@@ -136,14 +136,15 @@ int edgeWeightsCheck(const LyN::BigFile::Library& lib) {
     expect(zero > 0 && partial > 0 && full > 0, "all three kinds of joint are present");
 
     const f32 time = 0.3f;
-    std::vector<edge::JointPose> raw;
+    std::vector<LyN::EdgeAnimation::JointPose> raw;
     weighted.animation().evaluate(time, edgeSkeleton, raw);
 
     // 1. The weighted animation alone
     {
-        const edge::Leaf leaf{&weighted.animation(), weighted.animation().headerSize(), 0, time};
-        std::vector<edge::Matrix> local, owner;
-        edge::evaluate({}, std::span<const edge::Leaf>(&leaf, 1), edgeSkeleton, skeleton.parents(), local, owner);
+        const LyN::EdgeAnimation::Leaf leaf{&weighted.animation(), weighted.animation().headerSize(), 0, time};
+        std::vector<LyN::EdgeAnimation::Matrix> local, owner;
+        LyN::EdgeAnimation::evaluate({}, std::span<const LyN::EdgeAnimation::Leaf>(&leaf, 1), edgeSkeleton,
+                                     skeleton.parents(), local, owner);
         double worstZero = 0, worstFull = 0, worstPartial = 0;
         for (u32 j = 0; j < joints; j++) {
             const Pose bind = pose(edgeSkeleton.bindPose()[j]), p = pose(raw[j]);
@@ -166,15 +167,18 @@ int edgeWeightsCheck(const LyN::BigFile::Library& lib) {
     // 2. Blended with an animation without weights (the left, 0xFF everywhere) by alpha 0.5
     {
         const f32 alpha = 0.5f;
-        const edge::Leaf leaves[2] = {{&plain.animation(), plain.animation().headerSize(), 0, time},
-                                      {&weighted.animation(), weighted.animation().headerSize(), 0, time}};
-        const edge::Branch branch{0, u16(edge::kLeaf | 0), u16(edge::kLeaf | 1), 0, alpha};
-        std::vector<edge::Matrix> blended, owner, left;
+        const LyN::EdgeAnimation::Leaf leaves[2] = {
+            {&plain.animation(), plain.animation().headerSize(), 0, time},
+            {&weighted.animation(), weighted.animation().headerSize(), 0, time}};
+        const LyN::EdgeAnimation::Branch branch{0, u16(LyN::EdgeAnimation::kLeaf | 0),
+                                                u16(LyN::EdgeAnimation::kLeaf | 1), 0, alpha};
+        std::vector<LyN::EdgeAnimation::Matrix> blended, owner, left;
 
-        edge::evaluate(std::span<const edge::Branch>(&branch, 1), leaves, edgeSkeleton, skeleton.parents(), blended,
-                       owner);
-        edge::evaluate({}, std::span<const edge::Leaf>(leaves, 1), edgeSkeleton, skeleton.parents(), left, owner);
-        std::vector<edge::JointPose> a;
+        LyN::EdgeAnimation::evaluate(std::span<const LyN::EdgeAnimation::Branch>(&branch, 1), leaves, edgeSkeleton,
+                                     skeleton.parents(), blended, owner);
+        LyN::EdgeAnimation::evaluate({}, std::span<const LyN::EdgeAnimation::Leaf>(leaves, 1), edgeSkeleton,
+                                     skeleton.parents(), left, owner);
+        std::vector<LyN::EdgeAnimation::JointPose> a;
         plain.animation().evaluate(time, edgeSkeleton, a);
         double worstLeft = 0, worstBlend = 0;
         size_t leftOnly = 0, blends = 0, towardsBind = 0;
@@ -194,9 +198,9 @@ int edgeWeightsCheck(const LyN::BigFile::Library& lib) {
             const Pose pa = pose(a[j]), pb = pose(raw[j]);
 
             // The blended joint (the slerp is Edge's: the engine's own function), then towards the bind pose
-            const edge::Quat q =
-                edge::slerp({float(pa.q[0]), float(pa.q[1]), float(pa.q[2]), float(pa.q[3])},
-                            {float(pb.q[0]), float(pb.q[1]), float(pb.q[2]), float(pb.q[3])}, float(ap));
+            const LyN::EdgeAnimation::Quat q =
+                LyN::EdgeAnimation::slerp({float(pa.q[0]), float(pa.q[1]), float(pa.q[2]), float(pa.q[3])},
+                                          {float(pb.q[0]), float(pb.q[1]), float(pb.q[2]), float(pb.q[3])}, float(ap));
             Pose p;
 
             p.q[0] = q.x, p.q[1] = q.y, p.q[2] = q.z, p.q[3] = q.w;
