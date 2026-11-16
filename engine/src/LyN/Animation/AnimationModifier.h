@@ -7,7 +7,7 @@
 #include "BigFile/Archive.h"
 #include "Objects/modifier.h"
 
-namespace skl {
+namespace LyN::Skeleton {
 class Modifier;
 }
 
@@ -57,7 +57,7 @@ private:
     u32 flags_ = 0;                  // +0xC
     std::array<Slot, 3> slots_;
     u32 defaultSkeleton_ = 0;        // +0x144, mu32_DefaultSkl
-    skl::Modifier* skeleton_ = nullptr;  // +0x140
+    LyN::Skeleton::Modifier* skeleton_ = nullptr;  // +0x140
     u32 current_ = 0;                // +0x188
     Gear::Mat4 move_;                // +0x148: this frame's move
     Gear::Mat4 lastMb_;              // +0x190: the last magic box sample

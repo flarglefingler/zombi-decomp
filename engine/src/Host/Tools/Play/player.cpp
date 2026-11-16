@@ -2430,7 +2430,8 @@ int headlessMain(int argc, char** argv) {
         if (anim) {
             LyN::Objects::GameObject* o = player.puppetObject();
             auto* kit = o ? static_cast<LyN::Actions::Modifier*>(o->modifier(LyN::Actions::kComponent, 0)) : nullptr;
-            auto* skeleton = o ? static_cast<skl::Modifier*>(o->modifier(skl::kComponent, 0)) : nullptr;
+            auto* skeleton =
+                o ? static_cast<LyN::Skeleton::Modifier*>(o->modifier(LyN::Skeleton::kComponent, 0)) : nullptr;
 
             if (kit && skeleton) {
                 std::function<std::string(const LyN::Actions::Node*)> describe =
@@ -2541,7 +2542,7 @@ int headlessMain(int argc, char** argv) {
             if (p.weaponPuppetObject) {
                 LyN::Objects::GameObject* wo = LyN::Objects::GameObject::from(p.weaponPuppetObject);
                 auto* wk = static_cast<LyN::Actions::Modifier*>(wo->modifier(LyN::Actions::kComponent, 0));
-                auto* ws = static_cast<skl::Modifier*>(wo->modifier(skl::kComponent, 0));
+                auto* ws = static_cast<LyN::Skeleton::Modifier*>(wo->modifier(LyN::Skeleton::kComponent, 0));
                 std::string tree = "-";
 
                 if (wk && wk->tree().root && wk->tree().root->type == LyN::Actions::Node::kAction) {
@@ -2556,7 +2557,7 @@ int headlessMain(int argc, char** argv) {
                 std::string moved = "-";
                 if (ws) {
                     const std::vector<Gear::Mat4>& owners = ws->owners();
-                    const skl::Skeleton& sk = ws->skeleton();
+                    const LyN::Skeleton::Skeleton& sk = ws->skeleton();
                     f32 best = 0.0f;
 
                     for (size_t i = 0; i < owners.size() && i < sk.invBind().size(); i++) {
@@ -3141,8 +3142,8 @@ int headlessMain(int argc, char** argv) {
         // (neck: the Neck bone in the body's space, X right, Y the sight, Z up: the pose its skeleton plays)
         Gear::Vec3 neck;
         if (z.puppet)
-            if (auto* skl =
-                    static_cast<skl::Modifier*>(LyN::Objects::GameObject::from(z.puppet)->modifier(skl::kComponent, 0)))
+            if (auto* skl = static_cast<LyN::Skeleton::Modifier*>(
+                    LyN::Objects::GameObject::from(z.puppet)->modifier(LyN::Skeleton::kComponent, 0)))
                 neck = [&] {
                     const Gear::Mat4 m = skl->boneDrawn(0x8023796D);
                     return Gear::Vec3{m.m[12], m.m[13], m.m[14]};
@@ -3161,8 +3162,8 @@ int headlessMain(int argc, char** argv) {
             // The Head bone's sight in the body's space (its owner matrix's Y row) and the target's
             // bearing from the body's sight, both about Z, left positive
             Gear::Vec3 head{0, 1, 0};
-            if (auto* skl = static_cast<skl::Modifier*>(
-                    LyN::Objects::GameObject::from(z.puppet)->modifier(skl::kComponent, 0))) {
+            if (auto* skl = static_cast<LyN::Skeleton::Modifier*>(
+                    LyN::Objects::GameObject::from(z.puppet)->modifier(LyN::Skeleton::kComponent, 0))) {
                 const Gear::Mat4 h = skl->boneDrawn(0x07C159A2);
                 head = {h.m[4], h.m[5], h.m[6]};
             }
@@ -3752,7 +3753,7 @@ int headlessMain(int argc, char** argv) {
         }
 
         if (boneReads && rows && frame % u32(std::max(1, every)) == 0) {
-            const skl::ReadStats r = skl::readStats();
+            const LyN::Skeleton::ReadStats r = LyN::Skeleton::readStats();
             std::printf("%6u %7.3f bone reads %llu older %llu\n", frame, frame * dt, (unsigned long long)r.reads,
                         (unsigned long long)r.older);
         }
@@ -4208,7 +4209,8 @@ int headlessMain(int argc, char** argv) {
                     const auto* sounds = kit->signals().list(2000);
                     Gear::Vec3 body = position;  // the body bone's world position, 0xDED10611 (GPE_Raven::die)
 
-                    if (auto* skeleton = dynamic_cast<skl::Modifier*>(object->modifier(skl::kComponent, 0));
+                    if (auto* skeleton =
+                            dynamic_cast<LyN::Skeleton::Modifier*>(object->modifier(LyN::Skeleton::kComponent, 0));
                         skeleton && skeleton->skeleton().find(0xDED10611u) != -1) {
                         const Gear::Mat4 world = object->matrix * skeleton->boneDrawn(0xDED10611u);
                         body = {world.at(0, 3), world.at(1, 3), world.at(2, 3)};

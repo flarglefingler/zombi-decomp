@@ -82,7 +82,8 @@ void Modifier::enterWorld() {
     if (entity_ || !Physics::instance()) return;
     entity_ = std::make_unique<PhysicsEntity>(library_ ? library_->nameOf(objectKey()) : std::string(), 0);
     entity_->owner = this;
-    if (owner()) skeleton_ = static_cast<skl::Modifier*>(owner()->modifier(skl::kComponent, 0));  // 0x752120
+    if (owner())
+        skeleton_ = static_cast<LyN::Skeleton::Modifier*>(owner()->modifier(LyN::Skeleton::kComponent, 0));  // 0x752120
     createPhysics();
     entity_->setListsFrozen(false);  // +0xC = 0
     constraints_.clear();
@@ -163,7 +164,8 @@ void Modifier::init() {
     if (wasApplied && !applied() && owner() && (owner()->control & LyN::Objects::GameObject::kControlApplied))
         applyChanged(false, false);
     if (!entity_) return;
-    if (owner()) skeleton_ = static_cast<skl::Modifier*>(owner()->modifier(skl::kComponent, 0));  // 0x752120
+    if (owner())
+        skeleton_ = static_cast<LyN::Skeleton::Modifier*>(owner()->modifier(LyN::Skeleton::kComponent, 0));  // 0x752120
     entity_->activationFrame = Physics::instance() ? Physics::instance()->frame() : 0;
     resetBodiesToTargets();
     addToWorld();

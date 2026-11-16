@@ -188,7 +188,7 @@ struct Queries::BodyImplementation final : Body {
         const Gear::Mat4& m = o->matrix;
         *out = {m.m[12], m.m[13], m.m[14]};
         const LyN::Motion::Body& b = modifier->file().bodies[index];
-        auto* skeleton = static_cast<skl::Modifier*>(o->modifier(skl::kComponent, 0));
+        auto* skeleton = static_cast<LyN::Skeleton::Modifier*>(o->modifier(LyN::Skeleton::kComponent, 0));
         if (b.linkedEntityType != 1 || !skeleton || skeleton->skeleton().find(b.boneChannel) < 0) return;
         const Gear::Mat4 w = LyN::Math::mul(skeleton->bone(b.boneChannel), m);
         *out = {w.m[12], w.m[13], w.m[14]};
@@ -212,7 +212,7 @@ struct Queries::BodyImplementation final : Body {
 
         *out = o->matrix;
         const LyN::Motion::Body& b = modifier->file().bodies[index];
-        auto* skeleton = static_cast<skl::Modifier*>(o->modifier(skl::kComponent, 0));
+        auto* skeleton = static_cast<LyN::Skeleton::Modifier*>(o->modifier(LyN::Skeleton::kComponent, 0));
         if (b.linkedEntityType != 1 || !skeleton || skeleton->skeleton().find(b.boneChannel) < 0) return;
         *out = LyN::Math::mul(skeleton->bone(b.boneChannel), o->matrix);
     }

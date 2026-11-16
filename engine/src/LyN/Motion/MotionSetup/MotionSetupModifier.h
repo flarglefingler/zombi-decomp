@@ -12,7 +12,7 @@
 namespace LyN::MotionLibrary {
 class MeshData;
 }
-namespace skl {
+namespace LyN::Skeleton {
 class Modifier;
 }
 
@@ -70,7 +70,7 @@ public:
 
     // 0x7508E0 (the entity's vt+0x40): each body on its target (0x740350), its velocities zeroed
     void resetBodiesToTargets();
-    skl::Modifier* skeleton() const { return skeleton_; }  // +0x2C
+    LyN::Skeleton::Modifier* skeleton() const { return skeleton_; }  // +0x2C
 
     // Its constraints (Motion/MotionSetup/mtn_constraint.h), in the file's order
     size_t constraintCount() const { return constraints_.size(); }
@@ -135,7 +135,7 @@ private:
     std::vector<MtnConstraint*> attached_;  // +0x70
     std::vector<std::unique_ptr<MtnEffector>> effectors_;
     snd::Bank::Item contactSounds_[2];
-    skl::Modifier* skeleton_ = nullptr;
+    LyN::Skeleton::Modifier* skeleton_ = nullptr;
 };
 
 }  // namespace LyN::Motion

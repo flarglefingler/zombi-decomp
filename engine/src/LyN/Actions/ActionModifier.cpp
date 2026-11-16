@@ -77,7 +77,7 @@ void Modifier::enterWorld() {
     tableFromKit();
 
     // 0x75BC00: the skeleton, when it has an Edge skeleton
-    skeleton_ = static_cast<skl::Modifier*>(owner()->modifier(skl::kComponent, defaultSkeleton_));
+    skeleton_ = static_cast<LyN::Skeleton::Modifier*>(owner()->modifier(LyN::Skeleton::kComponent, defaultSkeleton_));
     if (skeleton_ && !skeleton_->skeleton().edge()) skeleton_ = nullptr;
 
     // The tree's skeleton (+0x8C), which its anims sample their magic box on
@@ -172,7 +172,7 @@ void Modifier::apply(f32) {
         return;
     }
 
-    const skl::Skeleton& s = skeleton_->skeleton();
+    const LyN::Skeleton::Skeleton& s = skeleton_->skeleton();
 
     // (emptied first: the job leaves them as they are when it has nothing to evaluate)
     std::vector<LyN::EdgeAnimation::Matrix>& locals = jobLocals_;

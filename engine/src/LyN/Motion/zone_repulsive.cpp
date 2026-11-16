@@ -143,7 +143,7 @@ void PhysicsBody::updateRepulsiveZone() {
     // A capsule following the skeleton (shape 0 a capsule, flag 0x4000): refitted between the
     // middles of bones A0, A1 and of B0, B1 in the object's space
     if (shapes_.empty() || shapes_[0]->type() != 3 || !(flags & 0x4000) || !motionBody) return;
-    skl::Modifier* skeleton = motionBody->owner().skeleton();  // +4's +0x14's +0x2C
+    LyN::Skeleton::Modifier* skeleton = motionBody->owner().skeleton();  // +4's +0x14's +0x2C
     if (!skeleton) return;
     Vec3 pos[4];
     for (int b = 0; b < 4; b++) {

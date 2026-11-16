@@ -302,7 +302,7 @@ void SnapshotTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fr
         const u32 bone = Gear::readU32(data.data() + at + 4);
         Gear::Mat4 from = object->matrix;
         if (bone != 0xff) {
-            auto* skeleton = dynamic_cast<skl::Modifier*>(object->modifier(skl::kComponent, 0));
+            auto* skeleton = dynamic_cast<LyN::Skeleton::Modifier*>(object->modifier(LyN::Skeleton::kComponent, 0));
             if (!skeleton || skeleton->skeleton().find(bone) < 0) return std::nullopt;
             from = LyN::Math::mul(skeleton->bone(bone), from);
         }

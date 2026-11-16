@@ -11,7 +11,7 @@
 // Skeletons (.skn, tag SKN_, version 21, loader 0x635D20): the bones of a skinned character, as
 // the SKL_* natives see them, and the Edge skeleton the animation job poses
 // (docs/formats/animation.md 1.6).
-namespace skl {
+namespace LyN::Skeleton {
 
 struct Bone {
     std::string name;
@@ -54,4 +54,4 @@ private:
     std::optional<LyN::EdgeAnimation::Skeleton> edge_;
 };
 
-}  // namespace skl
+}  // namespace LyN::Skeleton

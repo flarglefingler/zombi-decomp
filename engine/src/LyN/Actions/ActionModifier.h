@@ -10,7 +10,7 @@
 #include "BigFile/Archive.h"
 #include "Objects/modifier.h"
 
-namespace skl {
+namespace LyN::Skeleton {
 class Modifier;
 }
 
@@ -66,7 +66,7 @@ public:
     // listeners told of the change (+0xFF8's vt+4 with the visitor 0xCADE24) aren't mirrored: a
     // node keeps playing the action it has
     void merge(const Modifier& source, u32 flags, u32 from, u32 to);
-    const skl::Modifier* skeletonModifier() const { return skeleton_; }  // +0xFEC
+    const LyN::Skeleton::Modifier* skeletonModifier() const { return skeleton_; }  // +0xFEC
     Node* currentNode = nullptr;                      // +0x10B4: ACT_CurActionNodeSet's node
 
 private:
@@ -78,7 +78,7 @@ private:
     ActionTable table_;
     bool tableBuilt_ = false;          // enterWorld ran (0x75B9C0 filled the table from the kit)
     std::vector<std::shared_ptr<const Kit>> merged_;  // the kits whose actions merge() put in
-    skl::Modifier* skeleton_ = nullptr;  // +0xFEC
+    LyN::Skeleton::Modifier* skeleton_ = nullptr;  // +0xFEC
     CurSignals signals_;  // +0x10A4 (before the tree, whose anims cut theirs as they go)
     Tree tree_;
 

@@ -154,14 +154,14 @@ void VisualModifier::boneVolume() {
             if (m->applied()) return m;  // +0xC & 2
         }
     };
-    if (firstApplied(*o, skl::kComponent)) return;  // it has a skeleton of its own
+    if (firstApplied(*o, LyN::Skeleton::kComponent)) return;  // it has a skeleton of its own
     const LyN::Objects::GameObject* linker = o->tableLink->owner;  // +0x58[0]
     if (!linker) return;
     const LyN::Objects::Modifier* table = firstApplied(*linker, 7);  // the TBL modifier's class
     if (!table) return;
     const u32 bone = table->linkChannel(*o);  // 0x6A0BA0
     if (bone == 0xFF || bone == 0x9D9EEAFFu) return;
-    const skl::Modifier* skeleton = table->tableSkeleton();  // +0x3C, its .skn (+0x2C)
+    const LyN::Skeleton::Modifier* skeleton = table->tableSkeleton();  // +0x3C, its .skn (+0x2C)
     if (!skeleton) return;
     const int index = skeleton->skeleton().find(bone);  // 0x635660
     if (index < 0 || size_t(index) >= skeleton->skeleton().invBind().size()) return;
@@ -206,18 +206,18 @@ void VisualModifier::sceneDrawnSet() {
     renderedSet((vi_->modifierFlags & 4) != 0);  // 0x63EBC0: the header's bit 2 (scene.cpp's rule)
 }
 
-void VisualModifier::skinBind(skl::Modifier& skeleton) {
+void VisualModifier::skinBind(LyN::Skeleton::Modifier& skeleton) {
     // 0x7DDE40: only a skin the exe reads at version 9 or more binds
     if (!skin_ || (skin_->flags & 0x10000000) || binding_) return;  // 0x4D3200: once (+0xB0 == 0)
     std::vector<u32> hashes;  // 0x638050: the bones' hashes in bone order (skn+0x28, +4 each)
-    for (const skl::Bone& b : skeleton.skeleton().bones()) hashes.push_back(b.hash);
+    for (const LyN::Skeleton::Bone& b : skeleton.skeleton().bones()) hashes.push_back(b.hash);
     binding_ = std::make_unique<Binding>();
     binding_->map = boneMap(*skin_, hashes);  // 0x52C8A0
     binding_->skeleton = &skeleton;
     binding_->position = {};
 }
 
-void VisualModifier::skinPlace(const Gear::Mat4& world, Gear::Vec3 position, skl::Modifier& skeleton) {
+void VisualModifier::skinPlace(const Gear::Mat4& world, Gear::Vec3 position, LyN::Skeleton::Modifier& skeleton) {
     // 0x4D31B0: only with a binding; the buffer when the call has one
     if (!binding_) return;
     binding_->matrix = world;

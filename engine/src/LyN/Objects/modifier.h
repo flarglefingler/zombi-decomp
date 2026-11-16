@@ -9,7 +9,7 @@
 #include "Gear/Math/Math.h"
 #include "K3D/ObjectVolume.h"
 
-namespace skl {
+namespace LyN::Skeleton {
 class Modifier;
 }
 
@@ -151,13 +151,13 @@ public:
     // vt+0x44 (0x63DA50 calls it on each modifier of an object): a skeleton binds the object's
     // skinned visuals to its bones (0x638050: its bone count, matrix buffer, inverse bind poses
     // and bone hashes; the visual modifier's 0x7DDE40). The others ignore it.
-    virtual void skinBind(skl::Modifier& skeleton) {}
+    virtual void skinBind(LyN::Skeleton::Modifier& skeleton) {}
 
     // vt+0x48 (0x63DAC0, from the skeleton's vt+0x40 when its object moved, 0x6382C0): the
     // skeleton's object's world matrix, its Hips' world position and the skeleton, for the skinned
     // draws (the visual modifier's 0x7DDEB0); the TBL hands them on to the objects it links
     // (0x69EBC0). The others ignore it.
-    virtual void skinPlace(const Gear::Mat4& world, Gear::Vec3 position, skl::Modifier& skeleton) {}
+    virtual void skinPlace(const Gear::Mat4& world, Gear::Vec3 position, LyN::Skeleton::Modifier& skeleton) {}
 
     // A table's (Tables/TableModifier.h), for the volume of a skinned visual it links (0x63EDD0): the bone
     // hash of its link to `object` (0x6A0BA0: the first link whose object it is; 0xFF for none), and
@@ -167,7 +167,7 @@ public:
         return 0xFF;
     }
 
-    virtual skl::Modifier* tableSkeleton() const { return nullptr; }
+    virtual LyN::Skeleton::Modifier* tableSkeleton() const { return nullptr; }
 
     // A table's: the link to `object`, which is being deleted, undone (0x632690). The others: nothing.
     virtual void linkForget(const GameObject& object) { (void)object; }

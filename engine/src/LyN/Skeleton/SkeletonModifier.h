@@ -19,7 +19,7 @@
 // hands them to the skins and flips the index, keeping +0x64: a read before the next frame's
 // animation returns the other buffer, the pose before the last update (gore.md 7.2). The gamecode
 // reads and changes them through the SKL_* natives (Skeleton/SkeletonNatives.h).
-namespace skl {
+namespace LyN::Skeleton {
 
 constexpr u32 kComponent = 6;
 
@@ -160,4 +160,4 @@ private:
     bool updated_ = false;            // +0x66
 };
 
-}  // namespace skl
+}  // namespace LyN::Skeleton

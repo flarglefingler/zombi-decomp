@@ -555,10 +555,10 @@ int checkSkin(const LyN::BigFile::Library& lib, const char* meshName, const char
     }
 
     const LyN::K3D::Skin& skin = *mesh.skin;
-    const skl::Skeleton skeleton = skl::Skeleton::load(read(keyOf(sknName)));
+    const LyN::Skeleton::Skeleton skeleton = LyN::Skeleton::Skeleton::load(read(keyOf(sknName)));
     std::vector<u32> hashes;
 
-    for (const skl::Bone& b : skeleton.bones()) hashes.push_back(b.hash);
+    for (const LyN::Skeleton::Bone& b : skeleton.bones()) hashes.push_back(b.hash);
     const std::vector<u8> map = LyN::K3D::boneMap(skin, hashes);
     size_t unbound = 0;
     for (u8 m : map) unbound += m == 0xFF;

@@ -157,9 +157,9 @@ std::vector<const LyN::Objects::Modifier*> ObjectsCheck::levelSkeletons(const Ob
     std::vector<const LyN::Objects::Modifier*> out;
     for (const LyN::Objects::GameObject* o : w.level_) {
         if (o->destroyed) continue;
-        const skl::Modifier* skeleton = nullptr;
+        const LyN::Skeleton::Modifier* skeleton = nullptr;
         for (const auto& m : o->modifiers())
-            if (const auto* s = dynamic_cast<const skl::Modifier*>(m.get())) skeleton = s;
+            if (const auto* s = dynamic_cast<const LyN::Skeleton::Modifier*>(m.get())) skeleton = s;
         if (!skeleton) continue;
         out.push_back(skeleton);
         for (const auto& m : o->modifiers())

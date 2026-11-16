@@ -30,7 +30,7 @@ OBJ* TBL_DuplicateShapeObj(MDF* table, i64 channel, i64 id, Gear::Mat4* bind) {
     if (!shape) return nullptr;
     LyN::Objects::GameObject* copy = shape->duplicate();  // 0x633320(1, 0, 1), 0x632560
     if (!copy) return nullptr;
-    if (skl::Modifier* s = t->tableSkeleton()) {
+    if (LyN::Skeleton::Modifier* s = t->tableSkeleton()) {
         const int bone = s->skeleton().find(u32(channel));  // 0x635660
         if (bone >= 0) {
             const Gear::Mat4& b = s->skeleton().bind()[size_t(bone)];

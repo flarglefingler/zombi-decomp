@@ -616,7 +616,7 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
     const LyN::Objects::GameObject* camera = gameObject(p.camera);
     const LyN::Objects::GameObject* puppet = gameObject(p.puppet);
     const LyN::Objects::Modifier* dyn = puppet->modifier(LyN::Dynamics::kComponent, 0);
-    const auto* skeleton = static_cast<const skl::Modifier*>(puppet->modifier(skl::kComponent, 0));
+    const auto* skeleton = static_cast<const LyN::Skeleton::Modifier*>(puppet->modifier(LyN::Skeleton::kComponent, 0));
 
     LOG_INFO("player: %s, %s, %s (DYN %s), skeleton %s", library.nameOf(actor->key()).c_str(),
              library.nameOf(camera->key()).c_str(), library.nameOf(dyn ? dyn->objectKey() : 0).c_str(),

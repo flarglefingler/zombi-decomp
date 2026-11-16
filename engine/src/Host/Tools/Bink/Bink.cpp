@@ -448,7 +448,7 @@ void cinaPlaybackCheck(const LyN::BigFile::Library& lib, const std::filesystem::
                       << m.at(0, 0) << ' ' << m.at(1, 0) << ' ' << m.at(2, 0) << ' ' << m.at(0, 1) << ' ' << m.at(1, 1)
                       << ' ' << m.at(2, 1) << '\n';
             if (skeletons) {
-                auto* skl = dynamic_cast<skl::Modifier*>(target->modifier(skl::kComponent, 0));
+                auto* skl = dynamic_cast<LyN::Skeleton::Modifier*>(target->modifier(LyN::Skeleton::kComponent, 0));
                 if (!skl || skl->skeleton().bones().empty()) continue;
                 const size_t sample = std::min<size_t>(10, skl->owners().size() - 1);
                 const auto& owner = skl->owners()[sample];

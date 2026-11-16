@@ -28,10 +28,10 @@ bool System::objectPoint(OBJRef* ref, u32 bone, Gear::Vec3& out) const {
         return true;
     }
 
-    skl::Modifier* skeleton = nullptr;
-    for (size_t i = 0; LyN::Objects::Modifier* m = object->modifier(skl::kComponent, i); i++) {
+    LyN::Skeleton::Modifier* skeleton = nullptr;
+    for (size_t i = 0; LyN::Objects::Modifier* m = object->modifier(LyN::Skeleton::kComponent, i); i++) {
         if (m->applied()) {
-            skeleton = static_cast<skl::Modifier*>(m);
+            skeleton = static_cast<LyN::Skeleton::Modifier*>(m);
             break;
         }
     }

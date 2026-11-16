@@ -118,7 +118,7 @@ void ACT_MBFinalPosGet(MDF* kit, i64 action, i64 item, Gear::Vec3* out) {
     if (!a || u64(item) >= a->items.size()) return;
     const Item& it = a->items[size_t(item)];
     if (!it.trlKey || !it.trl || !it.trl->hasAnimation() || !k->skeletonModifier()) return;
-    const skl::Skeleton& s = k->skeletonModifier()->skeleton();
+    const LyN::Skeleton::Skeleton& s = k->skeletonModifier()->skeleton();
     const int bone = s.find(0x9D9EEAFFu);
     if (bone < 0 || !s.edge()) return;
     const Gear::Mat4 m = magicBoxSample(it.trl->animation(), *s.edge(), it.trl->duration(), u32(bone));
@@ -139,7 +139,7 @@ i64 ACT_ActionItemBonePosGet(MDF* kit, i64 action, i64 item, f32 time, i64 bone,
     if (!it.trlKey || !it.trl) return 0;
     const f32 start = it.range().start;
     if (!it.trl->hasAnimation() || !k->skeletonModifier()) return 1;
-    const skl::Skeleton& s = k->skeletonModifier()->skeleton();
+    const LyN::Skeleton::Skeleton& s = k->skeletonModifier()->skeleton();
     const int b = s.find(u32(bone));
     if (b < 0 || !s.edge()) return 1;
     *out = magicBoxSample(it.trl->animation(), *s.edge(), start + time, u32(b));

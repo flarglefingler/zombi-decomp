@@ -56,8 +56,9 @@ void Modifier::enterWorld() {
 
     // 0x75AFC0: the object's skeleton modifier of ID mu32_DefaultSkl (0x6339A0), when it has an
     // Edge skeleton (+0x2C)
-    skeleton_ =
-        owner() ? static_cast<skl::Modifier*>(owner()->modifierById(skl::kComponent, i32(defaultSkeleton_))) : nullptr;
+    skeleton_ = owner() ? static_cast<LyN::Skeleton::Modifier*>(
+                              owner()->modifierById(LyN::Skeleton::kComponent, i32(defaultSkeleton_)))
+                        : nullptr;
     if (skeleton_ && !skeleton_->skeleton().edge()) skeleton_ = nullptr;
     lastMb_ = Gear::Mat4{};  // +0x190 (DAT_00DB9218)
     for (Slot& s : slots_) s.time = 0.0f;  // 0x75B020 -> 0x7970C0
@@ -71,7 +72,7 @@ void Modifier::apply(f32) {
     // TIME's dt (DAT_00D93A64); the events' part (0x75ADE0) has nothing to play
     const f32 dt = time_::TIME_GetDT();
     if (!skeleton_ || !slots_[current_].trl) return;
-    const skl::Skeleton& skel = skeleton_->skeleton();
+    const LyN::Skeleton::Skeleton& skel = skeleton_->skeleton();
     move_ = Gear::Mat4{};  // +0x148
     f32 left = dt;
     bool done = false;

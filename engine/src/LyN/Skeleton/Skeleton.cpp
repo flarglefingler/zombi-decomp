@@ -3,7 +3,7 @@
 #include "Gear/Logging/Log.h"
 #include "Math/matrix.h"
 
-namespace skl {
+namespace LyN::Skeleton {
 
 Skeleton Skeleton::load(const LyN::Resource::Resource& resource) {
     resource.expectTag("SKN_");
@@ -78,4 +78,4 @@ int Skeleton::find(u32 hash) const {
     return -1;
 }
 
-}  // namespace skl
+}  // namespace LyN::Skeleton

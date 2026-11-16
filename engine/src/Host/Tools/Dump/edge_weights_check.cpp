@@ -118,7 +118,7 @@ int edgeWeightsCheck(const LyN::BigFile::Library& lib) {
         return 1;
     }
 
-    const skl::Skeleton skeleton = skl::Skeleton::load(LyN::Resource::Resource(std::move(*bytes)));
+    const LyN::Skeleton::Skeleton skeleton = LyN::Skeleton::Skeleton::load(LyN::Resource::Resource(std::move(*bytes)));
     const LyN::EdgeAnimation::Skeleton& edgeSkeleton = *skeleton.edge();
     const LyN::EdgeAnimation::AnimationTrackList weighted =
         load(0xAF000D40);   // MC1_FGH_W01_STD_Select_In: weights 0, 51, 153, 204, 255

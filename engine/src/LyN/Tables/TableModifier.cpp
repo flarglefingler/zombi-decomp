@@ -62,7 +62,8 @@ void Modifier::init() {
     // 0x69EAC0
     LyN::Objects::GameObject* o = owner();
     if (!o || !o->inWorld()) return;
-    skeleton_ = static_cast<skl::Modifier*>(o->modifierById(skl::kComponent, i32(defaultSkeleton_)));  // 0x6339A0
+    skeleton_ = static_cast<LyN::Skeleton::Modifier*>(
+        o->modifierById(LyN::Skeleton::kComponent, i32(defaultSkeleton_)));  // 0x6339A0
     if (skeleton_) shapeSet(i32(defaultShape_) - 1);
 }
 
@@ -172,7 +173,7 @@ void Modifier::prepare() {
             for (const auto& m : l.object->modifiers()) m->prepare();
 }
 
-void Modifier::skinPlace(const Gear::Mat4& world, Gear::Vec3 position, skl::Modifier& skeleton) {
+void Modifier::skinPlace(const Gear::Mat4& world, Gear::Vec3 position, LyN::Skeleton::Modifier& skeleton) {
     // 0x69EBC0 -> 0x63DAC0 on each linked object with bit 2
     for (const Link& l : links_)
         if (l.type & 2)
@@ -227,7 +228,7 @@ u32 Modifier::linkCreate(u32 channel, LyN::Objects::GameObject& o) {
     // 0x6A0580: +0x18 | 0x100 and +0x58 first
     o.tableLink = LyN::Objects::GameObject::TableLink{owner(), skeleton_, this};
     u32 type = 1;
-    if (!o.modifier(skl::kComponent, 0) && skeleton_) {
+    if (!o.modifier(LyN::Skeleton::kComponent, 0) && skeleton_) {
         for (const auto& m : o.modifiers())
             if (const auto* v = dynamic_cast<const LyN::K3D::VisualModifier*>(m.get()); v && v->skinned()) {
                 type = 3;

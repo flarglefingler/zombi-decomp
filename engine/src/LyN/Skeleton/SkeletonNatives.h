@@ -7,7 +7,7 @@
 // (Skeleton/SkeletonModifier.h). The joint is a bone name's hash (the DLL pushes it sign-extended to 64 bits);
 // the exe finds the bone with 0x635660. A handle that isn't a skeleton, or an unknown bone, gives
 // identity and ignores writes.
-namespace skl {
+namespace LyN::Skeleton {
 
 void SKL_OwnerGet(MDF* skeleton, i64 joint, Gear::Mat4* out);
 i64 SKL_BoneExists(MDF* skeleton, i64 joint);  // 1886 (0x714A90): 0x635660 finds it
@@ -32,4 +32,4 @@ void SKL_LocalRotationSet(MDF* skeleton, i64 joint, const Gear::Mat4* matrix);
 void SKL_LocalBankingGet(MDF* skeleton, i64 joint, Gear::Vec3* out);
 void SKL_GlobalBankingGet(MDF* skeleton, i64 joint, Gear::Vec3* out);
 
-}  // namespace skl
+}  // namespace LyN::Skeleton

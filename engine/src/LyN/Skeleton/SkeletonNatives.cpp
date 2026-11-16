@@ -4,7 +4,7 @@
 #include "Objects/GameObject.h"
 #include "Skeleton/SkeletonModifier.h"
 
-namespace skl {
+namespace LyN::Skeleton {
 
 void SKL_OwnerGet(MDF* m, i64 joint, Gear::Mat4* out) {
     Modifier* s = LyN::Objects::modifierOf<Modifier>(m, kComponent);
@@ -179,4 +179,4 @@ void SKL_GlobalBankingGet(MDF* m, i64 joint, Gear::Vec3* out) {
     *out = {world.m[8], world.m[9], world.m[10]};
 }
 
-}  // namespace skl
+}  // namespace LyN::Skeleton

@@ -22,8 +22,8 @@
 namespace LyN::Events {
 namespace {
 
-void animationPose(const LyN::EdgeAnimation::AnimationTrackList& list, const skl::Skeleton& skeleton, f32 time,
-                   std::vector<Gear::Mat4>& locals, std::vector<Gear::Mat4>& owners) {
+void animationPose(const LyN::EdgeAnimation::AnimationTrackList& list, const LyN::Skeleton::Skeleton& skeleton,
+                   f32 time, std::vector<Gear::Mat4>& locals, std::vector<Gear::Mat4>& owners) {
     if (!list.hasAnimation() || !skeleton.edge()) return;
     const f32 duration = list.duration();
 
@@ -52,7 +52,7 @@ void animationPose(const LyN::EdgeAnimation::AnimationTrackList& list, const skl
 // 0x841C70 blends each local bone's 3x3 through 0xB61D70, and its
 // translation through 0x4A0830. Parent-owner matrices are rebuilt afterward.
 void animationBlend(std::vector<Gear::Mat4>& locals, std::vector<Gear::Mat4>& owners,
-                    const std::vector<Gear::Mat4>& previous, const skl::Skeleton& skeleton, f32 alpha) {
+                    const std::vector<Gear::Mat4>& previous, const LyN::Skeleton::Skeleton& skeleton, f32 alpha) {
     if (previous.size() != locals.size()) return;
     alpha = std::clamp(alpha, 0.0f, 1.0f);
     for (size_t j = 0; j < locals.size(); ++j) {
@@ -147,7 +147,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     if (key.flags & 2 || key.payloadSize != 17) return;
     LyN::Objects::GameObject* target = event.targetObject(track);
     if (!target) return;
-    auto* skeleton = dynamic_cast<skl::Modifier*>(target->modifier(skl::kComponent, 0));
+    auto* skeleton = dynamic_cast<LyN::Skeleton::Modifier*>(target->modifier(LyN::Skeleton::kComponent, 0));
     if (!skeleton || !skeleton->skeleton().edge()) return;
     wor::Objects& world = event.owner()->world();
     const auto data = file.trackList.data();

@@ -54,7 +54,7 @@ public:
 
     // vt+0x48 (0x69EBC0): handed on to the objects of the links with bit 2 (the shape links, and
     // the skinned ones TBL_LinkCreate makes) (0x63DAC0).
-    void skinPlace(const Gear::Mat4& world, Gear::Vec3 position, skl::Modifier& skeleton) override;
+    void skinPlace(const Gear::Mat4& world, Gear::Vec3 position, LyN::Skeleton::Modifier& skeleton) override;
 
     // vt+0x40 (0x69EF20): with flag 0x100 (the owner placed in other sectors, 0x63E1E0's
     // 0x63DB30(0x101), or the end of a shape's set, 0x104) the shape links' objects (+0x4C bit 0
@@ -92,7 +92,7 @@ public:
     // DLL deletes it at once, 0x6311A0; here it goes in the same flush, wor::Objects::flush), any
     // other linked object let go (+0x58 freed, +0x18 & ~0x100: its tableLink)
     void teardown();
-    skl::Modifier* tableSkeleton() const override { return skeleton_; }  // +0x3C
+    LyN::Skeleton::Modifier* tableSkeleton() const override { return skeleton_; }  // +0x3C
 
     // Tools: each link's bone hash, id and object, in the map's order (the headless mode's survivor look)
     template <class F>
@@ -150,7 +150,7 @@ private:
     std::shared_ptr<const ShapeTable> shapes_;  // +0x30
     u32 defaultShape_ = 0;                      // +0x34 po_New->mu32_Default (0: none, else the shape + 1)
     u32 defaultSkeleton_ = 0;                   // +0x38 po_New->mu32_DefaultSkl (the skeleton modifier's ID)
-    skl::Modifier* skeleton_ = nullptr;         // +0x3C
+    LyN::Skeleton::Modifier* skeleton_ = nullptr;         // +0x3C
     i32 shape_ = -1;                            // +0x64
     struct Link {                               // +0x40, a map by serial (0x6A06F0)
         u32 serial = 0;                         // +0x60 when it was made

@@ -222,12 +222,13 @@ std::unique_ptr<LyN::Objects::GameObject> Objects::read(u32 key, bool inWorld) {
                 }
 
                 break;
-            case skl::kComponent:
+            case LyN::Skeleton::kComponent:
                 try {
-                    o->modifierAdd(skl::Modifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::Skeleton::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<skl::Modifier>(ref.key, key, 0, skl::Skeleton{}));
+                    o->modifierAdd(
+                        std::make_unique<LyN::Skeleton::Modifier>(ref.key, key, 0, LyN::Skeleton::Skeleton{}));
                 }
 
                 break;
@@ -1834,7 +1835,7 @@ void Objects::renderUpdate(f32 dt, Gear::Vec3 viewBackward) {
     for (u32 index : lists_.levelSkeletons()) {
         const ObjectLists::LevelEntry& e = lists_.level()[index];
         if (e.object->destroyed) continue;
-        skl::Modifier* skeleton = e.skeleton;
+        LyN::Skeleton::Modifier* skeleton = e.skeleton;
         if (check) visitedSkeletons.push_back(skeleton);
         bool fresh = false;
         for (u32 i = e.visuals[0]; i < e.visuals[1]; i++) {

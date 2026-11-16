@@ -5,7 +5,7 @@
 #include "Objects/GameObject.h"
 #include "Resource/ResourceContainer.h"
 
-namespace skl {
+namespace LyN::Skeleton {
 
 namespace {
 constexpr u32 kHips = 0xDED10611;  // "Hips" (0x6382C0 pushes the hash)
@@ -304,4 +304,4 @@ void Modifier::boneTranslationSet(u32 boneHash, Gear::Vec3 t) {
     localsChanged();
 }
 
-}  // namespace skl
+}  // namespace LyN::Skeleton

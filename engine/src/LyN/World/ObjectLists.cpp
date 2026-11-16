@@ -33,7 +33,7 @@ u32 ObjectLists::kindsOf(const LyN::Objects::Modifier& modifier) {
     if (dynamic_cast<const LyN::K3D::LightModifier*>(&modifier)) kinds |= kLight;
     if (dynamic_cast<const LyN::K3D::LensFlareModifier*>(&modifier)) kinds |= kLensFlare;
     if (dynamic_cast<const rdp::Modifier*>(&modifier)) kinds |= kRenderParams;
-    if (dynamic_cast<const skl::Modifier*>(&modifier)) kinds |= kSkeleton;
+    if (dynamic_cast<const LyN::Skeleton::Modifier*>(&modifier)) kinds |= kSkeleton;
     modifier.kindsSet(kinds);
 
     return kinds;
@@ -97,7 +97,7 @@ void ObjectLists::update(const std::vector<std::unique_ptr<LyN::Objects::GameObj
             else if (kinds & kRenderParams)
                 entry.renderParams = static_cast<rdp::Modifier*>(modifier);  // (the last one's)
             if (kinds & kVisual) levelVisuals_.push_back(static_cast<LyN::K3D::VisualModifier*>(modifier));
-            if (kinds & kSkeleton) entry.skeleton = static_cast<skl::Modifier*>(modifier);  // (the last one)
+            if (kinds & kSkeleton) entry.skeleton = static_cast<LyN::Skeleton::Modifier*>(modifier);  // (the last one)
         }
 
         entry.lights[1] = u32(levelLights_.size());

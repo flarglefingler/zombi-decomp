@@ -23,7 +23,7 @@ class EventModifier;
 namespace rdp {
 class Modifier;
 }
-namespace skl {
+namespace LyN::Skeleton {
 class Modifier;
 }
 namespace vfx {
@@ -77,7 +77,7 @@ public:
     struct LevelEntry {
         LyN::Objects::GameObject* object;
         rdp::Modifier* renderParams;  // its last render-parameter modifier, null for none
-        skl::Modifier* skeleton;  // its last skeleton, null for none
+        LyN::Skeleton::Modifier* skeleton;  // its last skeleton, null for none
         u32 lights[2], flares[2], visuals[2];
     };
 

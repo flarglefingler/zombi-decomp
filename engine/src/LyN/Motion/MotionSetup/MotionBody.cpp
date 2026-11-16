@@ -310,7 +310,7 @@ Gear::Mat4 MotionBody::target() const {
     if (data_.linkedEntityType == 0) {
         t = owner_.objectMatrix();  // 0x73F3A0 -> 0x638CD0
     } else if (data_.linkedEntityType == 1) {
-        skl::Modifier* skeleton = owner_.skeleton();  // +0x2C
+        LyN::Skeleton::Modifier* skeleton = owner_.skeleton();  // +0x2C
         if (!skeleton || skeleton->skeleton().find(data_.boneChannel) < 0)
             t = Gear::Mat4::identity();  // "[PHYSICS] ... SKL ..." / "Body rank is invalid.", never printed
         else
@@ -349,7 +349,7 @@ Gear::Mat4 MotionBody::parentFrame() const {
 Gear::Mat4 MotionBody::animLocal() const {
     // 0x73CEF0: with the object's skeleton (mdf +0x2C), its bone's matrix in the object (0x635660,
     // 0x637F50), against its parent body's bone's
-    skl::Modifier* skeleton = owner_.skeleton();
+    LyN::Skeleton::Modifier* skeleton = owner_.skeleton();
     if (!skeleton) return Gear::Mat4::identity();  // [I] the caller's buffer is left as it was
     const Gear::Mat4 b = skeleton->bone(data_.boneChannel);
     if (data_.parentBodyIndex == -1) return b;
@@ -409,9 +409,9 @@ void MotionBody::bindInBetween() {
     // body's bone (excluded), each bone's local back at the skeleton's bind local (+0xC), the owners
     // out of date (skl+0x64 = 0, +0x65 = 1)
     if (data_.linkedEntityType != 1 || data_.parentBodyIndex == -1) return;
-    skl::Modifier* skeleton = owner_.skeleton();
+    LyN::Skeleton::Modifier* skeleton = owner_.skeleton();
     if (!skeleton) return;
-    const skl::Skeleton& s = skeleton->skeleton();
+    const LyN::Skeleton::Skeleton& s = skeleton->skeleton();
     const int own = s.find(data_.boneChannel);
     const MotionBody* p = parentBody();
     const int stop = s.find(p ? p->data_.boneChannel : 0);
@@ -444,9 +444,9 @@ void MotionBody::writeBack() {
         const Gear::Vec3 t{w.m[12], w.m[13], w.m[14]};
         o->posSet(&t);  // 0x62FBE0(W.T, 1, 1)
     } else if (data_.linkedEntityType == 1) {
-        skl::Modifier* skeleton = owner_.skeleton();
+        LyN::Skeleton::Modifier* skeleton = owner_.skeleton();
         if (!skeleton) return;
-        const skl::Skeleton& s = skeleton->skeleton();
+        const LyN::Skeleton::Skeleton& s = skeleton->skeleton();
         const int bone = s.find(data_.boneChannel);
         if (bone < 0) return;
         const int father = s.parents()[size_t(bone)];
