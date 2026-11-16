@@ -5,7 +5,7 @@
 
 #include <algorithm>
 
-#include "Rabbids/Behaviours/Player/behaviour_weapon_switch.h"
+#include "Rabbids/Behaviours/Player/PlayerWeapons.h"
 #include "Rabbids/UserInterface/GamePad/APPQuestItems.h"
 #include "Rabbids/UserInterface/GamePad/APPNotebook.h"
 #include "Rabbids/Gameplay/Loot/loot_trace.h"

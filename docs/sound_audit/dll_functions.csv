@@ -15,7 +15,7 @@ address,size,SND natives called,interfaces used,status,evidence (first citation)
 0x1004bc40,0x3a0,SND_Playx1,,MIRRORED,engine/src/Rabbids/Zombies/BunnyActor/BunnyActor.h:395,
 0x10053020,0x1a0,SND_InstanceParamSetx2,,MIRRORED,engine/src/Rabbids/Weapons/Weapon_Entity/weapon_entity.cpp:819,
 0x100531c0,0x1f0,SND_InstanceParamSetx2,,MIRRORED,engine/src/Rabbids/Weapons/Weapon_Entity/weapon_entity.cpp:819,
-0x100550f0,0x1d0,SND_InstanceStopx3,,MIRRORED,engine/src/Rabbids/Behaviours/Player/behaviour_shoot.cpp:73,
+0x100550f0,0x1d0,SND_InstanceStopx3,,MIRRORED,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp:87,
 0x10055fb0,0x130,SND_InstanceParamSetx1,,MIRRORED,engine/src/Rabbids/Weapons/Weapon_Entity/weapon_entity_reload.cpp:171,
 0x10056e20,0x400,SND_InstanceParamSetx1,,MIRRORED,engine/src/Rabbids/Weapons/Weapon_Entity/weapon_entity_reload.cpp:187,
 0x1005d8f0,0xb0,COB_GMATGetSoundx1,,MIRRORED,engine/src/Rabbids/Weapons/Weapon_Entity/weapon_entity.cpp:689,

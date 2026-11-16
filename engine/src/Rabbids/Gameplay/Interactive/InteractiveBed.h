@@ -10,7 +10,7 @@
 // rabbids::InteractiveBed (0x31DDF48F, 0x340 bytes, registration 0x1017CCB0, constructors
 // 0x1017C6E0 / 0x1017C750, vtable 0x10334298): the Safe House's and the three shelters' beds
 // (docs/gameplay/flow/saves.md 1). Its embedded callback (+0x30) offers "rest"; the use starts the
-// player's sleep (behaviour 0x4A, Rabbids/Behaviours/Player/behaviour_sleep.h), which switches the
+// player's sleep (behaviour 0x4A, Rabbids/Behaviours/Player/PlayerPosture.h), which switches the
 // bed's cinematic (m_CineToActivate) on, refills, snapshots and saves, with the resume state its
 // m_ResumeWogByMission picks.
 namespace Rabbids {

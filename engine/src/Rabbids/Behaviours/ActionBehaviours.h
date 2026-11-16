@@ -48,7 +48,7 @@ protected:
 };
 
 // Behaviour 0x3D, the paired action (0xB0 bytes, base constructor 0x1000C9A0, vtable 0x1031A318;
-// the zombie's class Rabbids/Behaviours/Zombies/behaviour_paired_bunny.h, the player's Rabbids/Behaviours/Player/behaviour_paired_player.h):
+// the zombie's class Rabbids/Behaviours/Zombies/behaviour_paired_bunny.h, the player's Rabbids/Behaviours/Player/PlayerPaired.h):
 // a generic action that two actors start together, each with the other as its partner, on the
 // same update of the managers (0x10284E80's count): each waits for that update and for the
 // partner's paired action of the same update, then plays its generic action, the puppet driving

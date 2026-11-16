@@ -3,7 +3,7 @@
 // flags' bit 6 (the versus modes) is taken as 0, the campaign's (docs/deviations.md T18).
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 
-#include "Rabbids/Behaviours/Player/behaviour_weapon_switch.h"
+#include "Rabbids/Behaviours/Player/PlayerWeapons.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"

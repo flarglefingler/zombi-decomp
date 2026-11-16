@@ -5,7 +5,7 @@
 
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 
-#include "Rabbids/Behaviours/Player/behaviour_weapon_switch.h"
+#include "Rabbids/Behaviours/Player/PlayerWeapons.h"
 #include "Rabbids/Math/Curves.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"

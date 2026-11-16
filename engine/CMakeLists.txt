@@ -667,18 +667,11 @@ add_library(rabbids SHARED
   src/Rabbids/Behaviours/BehaviourManager.cpp
   src/Rabbids/Behaviours/Behaviour.cpp
   src/Rabbids/Behaviours/Player/PlayerArms.cpp
-  src/Rabbids/Behaviours/Player/behaviour_forced_move.cpp
-  src/Rabbids/Behaviours/Player/behaviour_walk.cpp
-  src/Rabbids/Behaviours/Player/behaviour_stand_still.cpp
-  src/Rabbids/Behaviours/Player/behaviour_uturn.cpp
-  src/Rabbids/Behaviours/Player/behaviour_run.cpp
-  src/Rabbids/Behaviours/Player/behaviour_stamina_refill.cpp
+  src/Rabbids/Behaviours/Player/PlayerMovement.cpp
   src/Rabbids/Behaviours/Player/PlayerInteraction.cpp
-  src/Rabbids/Behaviours/Player/behaviour_fatal_fall.cpp
   src/Rabbids/Behaviours/Player/PlayerTraversal.cpp
-  src/Rabbids/Behaviours/Player/behaviour_mounted_weapon.cpp
-  src/Rabbids/Behaviours/Player/behaviour_crouch_in.cpp
-  src/Rabbids/Behaviours/Player/behaviour_crouched.cpp
+  src/Rabbids/Behaviours/Player/PlayerWeapons.cpp
+  src/Rabbids/Behaviours/Player/PlayerPosture.cpp
   src/Rabbids/Entity/EntityCommand.cpp
   src/Rabbids/Puppet/generic_action_map.cpp
   src/Rabbids/Player/HumanPuppetFPS/human_puppet_fps_generic_actions.cpp
@@ -710,10 +703,8 @@ add_library(rabbids SHARED
   src/Rabbids/Flow/check_point.cpp
   src/Rabbids/Gameplay/Traversal/obstacle_low.cpp
   src/Rabbids/Gameplay/Traversal/slide_area.cpp
-  src/Rabbids/Behaviours/Player/behaviour_slide.cpp
   src/Rabbids/Gameplay/Interactive/InteractiveCallback.cpp
   src/Rabbids/Gameplay/Traversal/ladder.cpp
-  src/Rabbids/Behaviours/Player/behaviour_sleep.cpp
   src/Rabbids/UserInterface/StringStruct.cpp
   src/Rabbids/UserInterface/Hud/hud.cpp
   src/Rabbids/UserInterface/Hud/hud_recap.cpp
@@ -847,14 +838,13 @@ add_library(rabbids SHARED
   src/Rabbids/Behaviours/Zombies/behaviour_hit_reaction_ragdoll.cpp
   src/Rabbids/Puppet/hit_action_map.cpp
   src/Rabbids/Behaviours/Zombies/behaviour_finish_him_freeze.cpp
-  src/Rabbids/Behaviours/Player/behaviour_finish_him.cpp
+  src/Rabbids/Behaviours/Player/PlayerFinishHim.cpp
   src/Rabbids/Zombies/BunnyController/bunny_controller_finish_him.cpp
   src/Rabbids/Zombies/BunnyActor/bunny_actor_finish_him.cpp
   src/Rabbids/Zombies/BunnyActor/bunny_actor_loot.cpp
   src/Rabbids/Zombies/BunnyActor/bunny_actor_push.cpp
   src/Rabbids/Zombies/BunnyActor/bunny_actor_specials.cpp
-  src/Rabbids/Behaviours/Player/behaviour_player_hit.cpp
-  src/Rabbids/Behaviours/Player/behaviour_player_hit_explosion.cpp
+  src/Rabbids/Behaviours/Player/PlayerHit.cpp
   src/Rabbids/Behaviours/DeathBehaviours.cpp
   src/Rabbids/Behaviours/Zombies/behaviour_prepare_attack.cpp
   src/Rabbids/Behaviours/Zombies/behaviour_punch.cpp
@@ -862,7 +852,7 @@ add_library(rabbids SHARED
   src/Rabbids/Behaviours/Zombies/behaviour_grab.cpp
   src/Rabbids/Behaviours/Zombies/behaviour_environment_grab.cpp
   src/Rabbids/Behaviours/Zombies/behaviour_paired_bunny.cpp
-  src/Rabbids/Behaviours/Player/behaviour_paired_player.cpp
+  src/Rabbids/Behaviours/Player/PlayerPaired.cpp
   src/Rabbids/Player/PlayableActor/playable_actor_attacked.cpp
   src/Rabbids/Player/PlayableActor/playable_actor_health.cpp
   src/Rabbids/Player/PlayableActor/playable_actor_burn.cpp
@@ -886,12 +876,7 @@ add_library(rabbids SHARED
   src/Rabbids/Weapons/weapon_puppet.cpp
   src/Rabbids/Weapons/weapon_puppet_idle.cpp
   src/Rabbids/Weapons/weapon_puppet_cartridges.cpp
-  src/Rabbids/Behaviours/Player/behaviour_shoot.cpp
-  src/Rabbids/Behaviours/Player/behaviour_shoot_release.cpp
-  src/Rabbids/Behaviours/Player/behaviour_melee_attack.cpp
-  src/Rabbids/Behaviours/Player/behaviour_push.cpp
-  src/Rabbids/Behaviours/Player/behaviour_refire.cpp
-  src/Rabbids/Behaviours/Player/behaviour_reload.cpp
+  src/Rabbids/Behaviours/Player/PlayerShooting.cpp
   src/Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp
   src/Rabbids/Entity/actor_detector.cpp
   src/Rabbids/Puppet/Puppet.cpp
@@ -1117,9 +1102,6 @@ add_library(rabbids SHARED
   src/Rabbids/Player/PlayableActor/playable_actor_inventory.cpp
   src/Rabbids/Player/PlayableActor/playable_actor_drop.cpp
   src/Rabbids/Player/PlayableActor/playable_actor_puppets.cpp
-  src/Rabbids/Behaviours/Player/behaviour_weapon_switch.cpp
-  src/Rabbids/Behaviours/Player/behaviour_weapon_current.cpp
-  src/Rabbids/Behaviours/Player/behaviour_weapon_clear.cpp
 )
 target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
@@ -1130,18 +1112,17 @@ set_target_properties(rabbids zd_reflx zd_core PROPERTIES CXX_VISIBILITY_PRESET 
 set_source_files_properties(src/Rabbids/Player/PlayableActor/playable_actor_flash_light.cpp src/Rabbids/Puppet/PuppetActions.cpp
                             src/Rabbids/Player/PlayableActor/playable_actor_blood.cpp
                             src/Rabbids/Managers/gmat_manager.cpp src/Rabbids/Player/HumanPuppetFPS/human_puppet_fps_footsteps.cpp
-                            src/Rabbids/Player/PlayableActor/playable_actor_landing.cpp src/Rabbids/Behaviours/Player/behaviour_walk.cpp
+                            src/Rabbids/Player/PlayableActor/playable_actor_landing.cpp src/Rabbids/Behaviours/Player/PlayerMovement.cpp
                             src/Rabbids/Player/PlayableActor/playable_actor_hit_indicators.cpp src/Rabbids/Player/PlayableActor/playable_actor_shakes.cpp
                             src/Rabbids/Player/HumanPuppetFPS/human_puppet_fps_idle_variations.cpp
                             src/Rabbids/Player/PlayableActor/playable_actor_breath.cpp src/Rabbids/Player/PlayableActor/playable_actor_interaction.cpp
                             src/Rabbids/Player/PlayableActor/playable_actor_explore.cpp src/Rabbids/Entity/EntityCommand.cpp
-                            src/Rabbids/Behaviours/Player/behaviour_crouch_in.cpp src/Rabbids/Behaviours/Player/PlayerTraversal.cpp
-                            src/Rabbids/Behaviours/Player/behaviour_stand_still.cpp src/Rabbids/Behaviours/Player/behaviour_uturn.cpp
+                            src/Rabbids/Behaviours/Player/PlayerPosture.cpp src/Rabbids/Behaviours/Player/PlayerTraversal.cpp
                             src/Rabbids/Player/HumanPuppetFPS/human_puppet_fps_crouch.cpp
                             src/Rabbids/Player/HumanPuppetFPS/human_puppet_fps_recoil.cpp src/Rabbids/Player/HumanPuppetFPS/human_puppet_fps_arms.cpp
                             src/Rabbids/Gameplay/Interactive/interactive_objects_manager.cpp src/Rabbids/Gameplay/Interactive/InteractiveTemplate.cpp
                             src/Rabbids/Gameplay/Traversal/crouch_area.cpp src/Rabbids/Gameplay/Traversal/obstacle_low.cpp
-                            src/Rabbids/Gameplay/Traversal/slide_area.cpp src/Rabbids/Behaviours/Player/behaviour_slide.cpp
+                            src/Rabbids/Gameplay/Traversal/slide_area.cpp
                             src/Rabbids/Gameplay/Interactive/InteractiveCallback.cpp src/Rabbids/Gameplay/Traversal/ladder.cpp
                             src/Rabbids/Gameplay/Doors/door.cpp src/Rabbids/Gameplay/Doors/door_states.cpp src/Rabbids/Entity/Entity.cpp src/Rabbids/Gameplay/Traversal/crossable_gen.cpp
                             src/Rabbids/Gameplay/Doors/door_zombies.cpp src/Rabbids/Behaviours/Zombies/behaviour_path_move_links.cpp
@@ -1160,7 +1141,7 @@ set_source_files_properties(src/Rabbids/Player/PlayableActor/playable_actor_flas
                             src/Rabbids/Player/PlayableActor/playable_actor_stimuli.cpp
                             src/Rabbids/Behaviours/Zombies/behaviour_prepare_attack.cpp src/Rabbids/Behaviours/Zombies/behaviour_punch.cpp
                             src/Rabbids/Behaviours/Zombies/behaviour_grab.cpp src/Rabbids/Behaviours/ActionBehaviours.cpp
-                            src/Rabbids/Behaviours/Zombies/behaviour_paired_bunny.cpp src/Rabbids/Behaviours/Player/behaviour_paired_player.cpp
+                            src/Rabbids/Behaviours/Zombies/behaviour_paired_bunny.cpp src/Rabbids/Behaviours/Player/PlayerPaired.cpp
                             src/Rabbids/Camera/cam_base_camera.cpp src/Rabbids/Camera/cam_playable_actor_camera.cpp
                             src/Rabbids/Camera/cam_playable_actor_camera_modes.cpp src/Rabbids/Camera/viewport_manager.cpp
                             src/Rabbids/Camera/cam_playable_actor_camera_third.cpp src/Rabbids/Camera/cam_playable_actor_camera_collision.cpp

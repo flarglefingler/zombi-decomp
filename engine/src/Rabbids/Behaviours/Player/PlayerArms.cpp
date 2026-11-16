@@ -3,7 +3,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
-#include "Rabbids/Behaviours/Player/behaviour_refire.h"
+#include "Rabbids/Behaviours/Player/PlayerShooting.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
@@ -237,7 +237,7 @@ i32 BehaviourAfterRaise::update(f32, bool) {
     if (a.behaviours().pendingNow(0x2D)) a.runCommand();
 
     // The aim held (0x100DC4B0) with 30 Weapon_TakeOut the puppet's action: +8 set and done, and the
-    // stop starts the aim (the same test as the weapon switch's, behaviour_weapon_switch.cpp); else
+    // stop starts the aim (the same test as the weapon switch's, PlayerWeapons.cpp); else
     // running, whatever the abort (the original ignores it)
     if (!a.aimWanted() || acts.action() != kTakeOut) return kRunning;
     aimed_ = true;

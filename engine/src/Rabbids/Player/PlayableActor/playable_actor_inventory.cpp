@@ -1,7 +1,7 @@
 // rabbids::PlayableActor's inventory (docs/gameplay/inventory.md 3, 4): its creation and the save's
 // state at the spawn (0x100E2BD0), the selection (0x100E6BE0) and the wheel's (0x100E6B20,
 // 0x100E6B80), behaviour 0x26's weapon (0x100E5740), the switch's end (0x100E6AC0).
-#include "Rabbids/Behaviours/Player/behaviour_weapon_current.h"
+#include "Rabbids/Behaviours/Player/PlayerWeapons.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Library/Interfaces.h"

@@ -4,9 +4,9 @@
 
 #include "Rabbids/Behaviours/Zombies/behaviour_paired_bunny.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_play_generic.h"
-#include "Rabbids/Behaviours/Player/behaviour_crouched.h"
+#include "Rabbids/Behaviours/Player/PlayerPosture.h"
 #include "Rabbids/Behaviours/Player/PlayerTraversal.h"
-#include "Rabbids/Behaviours/Player/behaviour_paired_player.h"
+#include "Rabbids/Behaviours/Player/PlayerPaired.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Entity/EntityCommand.h"
 #include "Rabbids/Flow/cheat_gate.h"

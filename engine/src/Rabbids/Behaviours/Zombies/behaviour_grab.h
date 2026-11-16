@@ -37,7 +37,7 @@ public:
 
 private:
     // 0x100A1920 (the zombie, the default class Rabbids/Behaviours/Zombies/behaviour_paired_bunny.h) / 0x100A1970
-    // (the player, Rabbids/Behaviours/Player/behaviour_paired_player.h): the actor's table's 0x3D (0x1025D300) or the
+    // (the player, Rabbids/Behaviours/Player/PlayerPaired.h): the actor's table's 0x3D (0x1025D300) or the
     // default; 0x100A3360(generic, partner, update, 0, align, the identity, done); started at once
     // (0x10253F60), its handle kept in `keep` or dropped
     void pair(Actor& on, bool zombie, Actor& partner, i32 generic, u32 update, i32 align, bool done,

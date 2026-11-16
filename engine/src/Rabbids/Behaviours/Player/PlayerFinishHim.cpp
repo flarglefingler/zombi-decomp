@@ -1,4 +1,4 @@
-#include "Rabbids/Behaviours/Player/behaviour_finish_him.h"
+#include "Rabbids/Behaviours/Player/PlayerFinishHim.h"
 
 #include <cmath>
 

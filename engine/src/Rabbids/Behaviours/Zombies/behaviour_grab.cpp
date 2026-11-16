@@ -5,7 +5,7 @@
 #include "Rabbids/Zombies/EnemyManager.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_paired_bunny.h"
-#include "Rabbids/Behaviours/Player/behaviour_paired_player.h"
+#include "Rabbids/Behaviours/Player/PlayerPaired.h"
 #include "Rabbids/Behaviours/Zombies/behaviour_play_generic.h"
 #include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"

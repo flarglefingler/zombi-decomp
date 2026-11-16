@@ -3,8 +3,7 @@
 // docs/gameplay/melee.md 7; docs/player.md, Heartbeat.
 
 #include "Rabbids/Behaviours/DeathBehaviours.h"
-#include "Rabbids/Behaviours/Player/behaviour_player_hit_explosion.h"
-#include "Rabbids/Behaviours/Player/behaviour_player_hit_third.h"
+#include "Rabbids/Behaviours/Player/PlayerHit.h"
 #include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Math/Curves.h"

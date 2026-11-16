@@ -1,4 +1,4 @@
-#include "Rabbids/Behaviours/Player/behaviour_paired_player.h"
+#include "Rabbids/Behaviours/Player/PlayerPaired.h"
 
 #include <cmath>
 

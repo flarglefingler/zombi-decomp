@@ -1,4 +1,4 @@
-#include "Rabbids/Behaviours/Player/behaviour_mounted_weapon.h"
+#include "Rabbids/Behaviours/Player/PlayerWeapons.h"
 
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/UserInterface/GamePad/MountedWeapon/AppMountedWeapon.h"
@@ -9,6 +9,17 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
+#include "Rabbids/Behaviours/Player/PlayerArms.h"
+#include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
+#include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
+
+// PlayerWeapons (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   PlayerWeapons.cpp       (no class of its own)
+//   PlayerWeapons.cpp        (no class of its own)
+//   PlayerWeapons.cpp       (no class of its own)
+//   PlayerWeapons.cpp         (no class of its own)
 
 namespace Rabbids {
 
@@ -150,6 +161,94 @@ void BehaviourMountedWeapon::exit(bool) {
 
     actor_->raiseWeapon(true);
     if (CAM_PlayableActorCamera* camera = actor_->camera()) camera->firstPersonRequest(false);
+}
+
+namespace {
+constexpr i32 kTakeOut = 0x1E;
+}
+
+void BehaviourWeaponSwitch::enter(bool) {
+    // 0x100F83A0: PA+0xDF8 the weapon in use's type; a type: its selection (0x100E6BE0(type, 1));
+    // else mode 0 the next melee weapon (0x100E6B20), mode 1 the previous gun (0x100E6B80)
+    PlayableActor* a = actor_;
+    if (a) {
+        if (Weapon_Entity* w = a->weaponInUse()) a->lastWeaponTypeSet(w->weaponType());
+        if (type_ != -1)
+            a->selectWeapon(type_, true);
+        else if (mode_ == 0)
+            a->selectNextMelee();
+        else if (mode_ == 1)
+            a->selectPreviousGun();
+    }
+
+    aimAfter_ = false;
+}
+
+i32 BehaviourWeaponSwitch::update(f32, bool abort) {
+    // 0x10104290: done once the switch is over (0x100E6AC0); while it isn't, with the aim wanted
+    // (0x100DC4B0) and 30 Weapon_TakeOut the puppet's action, +8 and done; else running (done when
+    // aborted: the function returns the abort as its bool)
+    PlayableActor* a = actor_;
+    if (!a || a->switchOver()) return kDone;
+    const HumanPuppet* p = a->puppet();
+    if (!a->aimWanted() || !p || p->actions().action() != kTakeOut) return abort ? kDone : kRunning;
+    aimAfter_ = true;
+
+    return kDone;
+}
+
+i32 BehaviourWeaponSwitch::stop(i32 reason) {
+    // 0x100F8F40: done with +8: the aim (0x100EB600, its +8 = 0: the take-out's) started
+    // (0x10253F60); aborted: failed (no resumption)
+    if (reason == kDone) {
+        if (aimAfter_ && actor_) {
+            auto aim = std::make_unique<BehaviourAim>();
+            aim->modeSet(0);
+            BehaviourHandle h;
+            actor_->startDirect(h, std::move(aim));
+        }
+    } else if (reason == kAborted) {
+        return kFailed;
+    }
+
+    return reason;
+}
+
+void BehaviourWeaponCurrent::enter(bool) {
+    // 0x100F69E0: each type that isn't −1 made current (0x1024A800(type, 1)); with its instance's
+    // weapon (0x1024A360, 0x100D9000, 0x10169600, 0x100D9140), 0x100E5740(type, 0, +8)
+    PlayableActor* a = actor_;
+    Inventory* inv = a ? a->inventory() : nullptr;
+    if (!inv) return;
+    for (const i32 t : types_) {
+        if (t == -1) continue;
+        inv->currentSet(t, true);
+        const i32 i = inv->indexOf(t);
+        if (i != -1 && inv->weaponOf(i)) a->weaponPrepare(t, false, sound_);
+    }
+}
+
+i32 BehaviourWeaponCurrent::update(f32, bool abort) {
+    // 0x100FA8B0: done once the switch is over (0x100E6AC0); else aborted on abort
+    if (!actor_ || actor_->switchOver()) return kDone;
+    return abort ? kAborted : kRunning;
+}
+
+void BehaviourWeaponClear::enter(bool) {
+    // 0x100F7F40: repeatedly remove the first weapon. Inventory::remove also removes its app slot.
+    Inventory* inventory = actor_ ? actor_->inventory() : nullptr;
+    if (!inventory) return;
+    for (i32 index = inventory->firstWeapon(); index != -1; index = inventory->firstWeapon()) {
+        const i32 type = inventory->itemType(index);
+        actor_->weaponRemove(index);
+        inventory->remove(type, index);
+    }
+}
+
+i32 BehaviourWeaponClear::update(f32, bool abort) {
+    // 0x100FA8B0, shared with behaviour 0x26.
+    if (!actor_ || actor_->switchOver()) return kDone;
+    return abort ? kAborted : kRunning;
 }
 
 }  // namespace Rabbids

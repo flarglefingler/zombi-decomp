@@ -247,7 +247,7 @@ def compose(group, parts, header_target, mapping, in_group):
     if project:
         block += ['#include "%s"' % n for _, n in project] + [""]
     out += block
-    out += file_comment(group, parts)
+    out += file_comment(group, parts) + [""]
     out += ["namespace Rabbids {", ""]
     fwd = []
     for p in parts:

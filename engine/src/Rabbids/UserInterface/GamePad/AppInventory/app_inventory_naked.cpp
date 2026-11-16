@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "Rabbids/Behaviours/Player/behaviour_weapon_clear.h"
+#include "Rabbids/Behaviours/Player/PlayerWeapons.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
