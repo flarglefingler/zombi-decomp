@@ -6,7 +6,7 @@
 #include "Bink/Binkw32.h"
 #include "Sound/SLib/SLibMixer.h"
 
-namespace bink {
+namespace LyN::Bink {
 
 // bink::BinkPlayerInterface / BinkPlayer in ZOMBI.exe. Its "BinkLyN" thread (0x6AF4A0) opens the
 // clip (0x6AED50) and runs the frame worker 0x6AF890 until it returns 0 (0x6AFA10 instead with an
@@ -48,4 +48,4 @@ private:
     bool finished_ = false;
 };
 
-}  // namespace bink
+}  // namespace LyN::Bink

@@ -6,7 +6,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace bink {
+namespace LyN::Bink {
 
 // Decoded planes from one Bink frame. The PC player registers four Bink frame buffers
 // (0x6AED50 -> BinkGetFrameBuffersInfo/BinkRegisterFrameBuffers); this keeps the planes
@@ -50,4 +50,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace bink
+}  // namespace LyN::Bink

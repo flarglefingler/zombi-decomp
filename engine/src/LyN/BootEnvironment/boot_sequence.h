@@ -39,7 +39,7 @@ public:
 
     // The current entry (+0xC)
     size_t entry() const { return entry_; }
-    const bink::Frame* frame() const { return video_ ? video_->frame() : nullptr; }
+    const LyN::Bink::Frame* frame() const { return video_ ? video_->frame() : nullptr; }
 
     // An image entry's texture and its alpha, none for the others
     u32 imageKey() const { return kTable[entry_].type == 2 ? kTable[entry_].key : 0; }
@@ -53,7 +53,7 @@ private:
 
     const LyN::BigFile::Library& library_;
     snd::Mixer* mixer_ = nullptr;
-    std::unique_ptr<bink::Player> video_;
+    std::unique_ptr<LyN::Bink::Player> video_;
     size_t entry_ = 0;
     double entryTime_ = 0;      // since the entry began (+0x10)
     double imageStepTime_ = 0;  // 0xBC1F10's Sleep(0x21) redraw cadence

@@ -5,7 +5,7 @@
 #include <mutex>
 #include <stdexcept>
 
-namespace bink {
+namespace LyN::Bink {
 
 // The sound track's PCM as the mixer reads it
 class Bink::AudioSource final : public snd::Source {
@@ -156,4 +156,4 @@ void BinkPause(Bink& bink, bool pause) {
     if (bink.voice) bink.mixer->setPaused(bink.voice, pause);
 }
 
-}  // namespace bink
+}  // namespace LyN::Bink

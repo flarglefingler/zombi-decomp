@@ -98,7 +98,7 @@ void EventModifier::videoFramesAppend(std::vector<EventVideoFrame>& out) const {
     for (const auto& track : file_->videos) {
         const size_t i = track.trackIndex;
         if (i < tracks_.size())
-            if (const bink::Frame* frame = tracks_[i]->videoFrame())
+            if (const LyN::Bink::Frame* frame = tracks_[i]->videoFrame())
                 out.push_back({track.targetKey, track.videoTarget, track.fullScreen, frame});
     }
 }

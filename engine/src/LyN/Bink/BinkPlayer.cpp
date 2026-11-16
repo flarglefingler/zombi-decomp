@@ -1,6 +1,6 @@
 #include "Bink/BinkPlayer.h"
 
-namespace bink {
+namespace LyN::Bink {
 
 Player::Player(const LyN::BigFile::Library& library, u32 bikKey, snd::Mixer* mixer, u32 flags)
     : bink_(BinkOpen(library, bikKey, mixer)), flags_(flags) {
@@ -58,4 +58,4 @@ void Player::close() {
     finished_ = true;
 }
 
-}  // namespace bink
+}  // namespace LyN::Bink

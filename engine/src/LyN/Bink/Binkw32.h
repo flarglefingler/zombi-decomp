@@ -13,7 +13,7 @@
 // the host's decoder (Bink/BinkStream.h, FFmpeg). [I, T111] The host streams the clip: it decodes up to
 // a quarter-second ahead of the clip's clock, which the caller advances (binkAdvance) where
 // Bink keeps its own timer, and it knows the frame count once it has decoded the last frame.
-namespace bink {
+namespace LyN::Bink {
 
 // HBINK: the fields the worker reads, and the host's decoding state
 struct Bink {
@@ -66,4 +66,4 @@ bool BinkShouldSkip(const Bink& bink);
 // BinkPause (0x6AF270): the sound paused with the frames
 void BinkPause(Bink& bink, bool pause);
 
-}  // namespace bink
+}  // namespace LyN::Bink

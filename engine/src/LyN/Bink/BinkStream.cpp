@@ -14,7 +14,7 @@ extern "C" {
 #include <libavutil/samplefmt.h>
 }
 
-namespace bink {
+namespace LyN::Bink {
 
 namespace {
 
@@ -257,4 +257,4 @@ u32 Stream::audioTrackCount() const {
     return count;
 }
 
-}  // namespace bink
+}  // namespace LyN::Bink

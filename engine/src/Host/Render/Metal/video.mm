@@ -5,7 +5,7 @@
 
 namespace render {
 
-void Renderer::Impl::uploadVideoPlanes(VideoTexture& video, const bink::Frame* frame) {
+void Renderer::Impl::uploadVideoPlanes(VideoTexture& video, const LyN::Bink::Frame* frame) {
     if (!frame) return;
     const std::vector<u8>* pixels[4] = {&frame->y, &frame->v, &frame->u, &frame->a};
     for (int i = 0; i < 4; ++i) {
@@ -32,7 +32,7 @@ void Renderer::Impl::uploadVideoPlanes(VideoTexture& video, const bink::Frame* f
 void Renderer::Impl::encodeFullScreenVideo(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h) {
     // 0x796900 uses the same Bink planes as a subtype-1 TEX but selects the
     // full-window target. 0x4B64B0 centers the clip at its native aspect.
-    const bink::Frame* frame = nullptr;
+    const LyN::Bink::Frame* frame = nullptr;
     for (const auto& event : eventVideoFrames)
         if (event.fullScreen && event.frame && event.display == 0) frame = event.frame;
     if (!frame || !w || !h) return;

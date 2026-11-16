@@ -8,7 +8,7 @@
 #include "Events/Transport.h"
 #include "Objects/modifier.h"
 
-namespace bink {
+namespace LyN::Bink {
 struct Frame;
 }
 namespace obj {
@@ -43,7 +43,7 @@ struct EventVideoFrame {
     u32 textureKey = 0;
     u32 display = 0;
     bool fullScreen = false;
-    const bink::Frame* frame = nullptr;
+    const LyN::Bink::Frame* frame = nullptr;
 };
 
 // The event modifier: its list's transport and one track object per track (tracks/track.h),

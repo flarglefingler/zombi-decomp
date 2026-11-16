@@ -16,7 +16,7 @@ void BootSequence::next() {
     ++entry_;
     const Entry& e = kTable[entry_];
     if (e.type == 1) {
-        video_ = std::make_unique<bink::Player>(library_, e.key, mixer_);  // 0xBC1DD0
+        video_ = std::make_unique<LyN::Bink::Player>(library_, e.key, mixer_);  // 0xBC1DD0
     } else if (e.type == 2) {
         alpha_ = 0;  // +0x14
         alphaStep_ = 15;  // +0x18

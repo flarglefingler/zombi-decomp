@@ -1421,7 +1421,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         bootEnvironment::BootSequence startup(library);
         constexpr f32 tick = 1.0f / 60.0f;
         for (f32 at = 0; at < bootTime && !startup.done(); at += tick) startup.update(std::min(tick, bootTime - at));
-        if (const bink::Frame* frame = startup.frame()) bootRenderer.setEventVideoFrames({{0, 0, true, frame}});
+        if (const LyN::Bink::Frame* frame = startup.frame()) bootRenderer.setEventVideoFrames({{0, 0, true, frame}});
         bootRenderer.setBootImage(startup.imageKey(), startup.imageAlpha());
         render::Camera bootCamera;
         const bool ok = bootRenderer.renderToPng(bootCamera, width, height, screenshot);

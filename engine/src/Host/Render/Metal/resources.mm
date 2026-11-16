@@ -104,8 +104,8 @@ id<MTLTexture> Renderer::Impl::texture(u32 texKey, k3d::Assets& assets) {
         if (auto t = assets.texture(texKey)) {
             if (t->desc.videoKey) {
                 VideoTexture video;
-                video.player = std::make_unique<bink::Player>(assets.library(), t->desc.videoKey);
-                if (const bink::Frame* frame = video.player->frame()) {
+                video.player = std::make_unique<LyN::Bink::Player>(assets.library(), t->desc.videoKey);
+                if (const LyN::Bink::Frame* frame = video.player->frame()) {
                     MTLTextureDescriptor* d =
                         [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
                                                                            width:frame->width

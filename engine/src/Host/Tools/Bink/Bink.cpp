@@ -27,7 +27,7 @@
 
 namespace {
 
-uint64_t frameHash(const bink::Frame& frame) {
+uint64_t frameHash(const LyN::Bink::Frame& frame) {
     uint64_t h = 14695981039346656037ull;
     auto bytes = [&h](const std::vector<u8>& plane) {
         for (u8 b : plane) {
@@ -49,11 +49,11 @@ uint64_t check(const LyN::BigFile::Library& lib, std::string_view name, int fram
     if (!key) throw std::runtime_error("Bink clip not found: " + std::string(name));
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("Bink clip unreadable: " + std::string(name));
-    bink::Stream video(std::move(*bytes));
+    LyN::Bink::Stream video(std::move(*bytes));
     if (Gear::debugTraces().bink)
         std::cerr << name << " audio tracks " << video.audioTrackCount() << " first rate " << video.audioSampleRate()
                   << " channels " << video.audioChannels() << '\n';
-    bink::Frame frame;
+    LyN::Bink::Frame frame;
     for (int i = 0; i <= frameNumber; ++i)
         if (!video.nextFrame(frame)) throw std::runtime_error("Bink clip ended before requested frame");
     const uint64_t hash = frameHash(frame);
@@ -284,7 +284,7 @@ void snapshotCheck() {
 void workerCheck(const LyN::BigFile::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("clip not found: " + std::string(name));
-    bink::Player player(lib, key, nullptr, 0x40);
+    LyN::Bink::Player player(lib, key, nullptr, 0x40);
     std::cout << name << " update 0 frame " << player.frameNumber() << " willLoop " << player.willLoop() << '\n';
     for (int update = 1; update <= 100000 && !player.finished(); ++update) {
         const bool changed = player.update(update == 30 ? 0.5 : 1.0 / 60.0);
@@ -608,7 +608,7 @@ void audioAudit(const LyN::BigFile::Library& lib) {
                 continue;
             auto bytes = lib.read(entry.key);
             if (!bytes) throw std::runtime_error("Bink clip unreadable");
-            const bink::Stream stream(std::move(*bytes));
+            const LyN::Bink::Stream stream(std::move(*bytes));
             std::cout << entry.name << " tracks " << stream.audioTrackCount() << " first " << stream.audioSampleRate()
                       << " Hz " << stream.audioChannels() << " channels\n";
         }

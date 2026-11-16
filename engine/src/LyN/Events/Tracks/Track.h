@@ -4,7 +4,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace bink {
+namespace LyN::Bink {
 struct Frame;
 }
 
@@ -36,7 +36,7 @@ public:
     virtual void stop(EventModifier& event) { (void)event; }
 
     // A video track's current frame for the renderer, none for the other types
-    virtual const bink::Frame* videoFrame() const { return nullptr; }
+    virtual const LyN::Bink::Frame* videoFrame() const { return nullptr; }
 };
 
 // 0x791590: a track of the type its reference names

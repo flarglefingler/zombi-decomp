@@ -4,7 +4,7 @@
 
 #include "Events/Tracks/Track.h"
 
-namespace bink {
+namespace LyN::Bink {
 class Player;
 }
 
@@ -19,10 +19,10 @@ public:
     ~VideoTrack() override;
     void apply(EventModifier& event, size_t track, size_t cue, f32 fraction) override;
     void stop(EventModifier& event) override;
-    const bink::Frame* videoFrame() const override;
+    const LyN::Bink::Frame* videoFrame() const override;
 
 private:
-    std::unique_ptr<bink::Player> player_;
+    std::unique_ptr<LyN::Bink::Player> player_;
     f32 cueTime_ = 0;
 };
 
