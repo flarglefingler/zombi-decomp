@@ -10,7 +10,7 @@ namespace LyN::Script {
 class Registry;
 }
 
-namespace time_ {
+namespace LyN::Time {
 
 // 0x469930's bookkeeping: the frame's dt, and the clock: on the first frame the system clock
 // (0x462670: seconds since start-up), then + dt each frame (unless paused, DAT_00D93A6C).
@@ -26,4 +26,4 @@ i64 TIME_Elapsed(f32 since, f32 duration);
 // TIME_GetDT and TIME_Get's stack wrappers, which 0x657520 registers for the scripts
 void scrRegister(LyN::Script::Registry& registry);
 
-}  // namespace time_
+}  // namespace LyN::Time

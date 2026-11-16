@@ -883,8 +883,8 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // Keep the gamecode's operation/delay polls, but finish each worker before its next poll.
     if (deterministicSaveJobs_) saves_.waitForWorker();
     saves_.update();
-    time_::frame(dt);
-    projectors_.setClock(time_::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
+    LyN::Time::frame(dt);
+    projectors_.setClock(LyN::Time::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
     if (Gear::debugFeature(Gear::DebugFeature::Menu)) debugKeysFrame(input);
     io::set(input);
 
@@ -966,13 +966,13 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
         return Gear::Vec3{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
     };
 
-    renderParams_.viewUpdate(0, time_::TIME_Get(), cameraOf(0));
+    renderParams_.viewUpdate(0, LyN::Time::TIME_Get(), cameraOf(0));
 
     // The later display entries' views (0x63C260 -> 0x607270 for each CAM view making one: without its
     // flag 0x80), the minimap's picture in picture's
     for (u32 v = 1; v < 4; v++)
         if (const LyN::Camera::View* view = LyN::Camera::view(v); view && !(view->flags & 0x80))
-            renderParams_.viewUpdate(v, time_::TIME_Get(), cameraOf(v));
+            renderParams_.viewUpdate(v, LyN::Time::TIME_Get(), cameraOf(v));
     objects_.flush();
 
     // [I] The render's update of the registered K3D items (the run-time particle systems' steps,

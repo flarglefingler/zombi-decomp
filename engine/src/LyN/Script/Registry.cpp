@@ -27,7 +27,7 @@ const Registry& natives() {
 
         // 0x657520's natives
         LyN::Script::scrRegister(r);
-        time_::scrRegister(r);
+        LyN::Time::scrRegister(r);
         LyN::Strings::scrRegister(r);
         LyN::Math::scrRegister(r);
         LyN::Camera::scrRegister(r);

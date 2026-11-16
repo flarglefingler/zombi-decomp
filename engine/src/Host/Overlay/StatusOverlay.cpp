@@ -135,7 +135,7 @@ std::vector<std::string> StatusOverlay::lines() {
         out.push_back(zombieLine_);
     }
 
-    out.push_back(format("time: %.2f s", time_::TIME_Get()));
+    out.push_back(format("time: %.2f s", LyN::Time::TIME_Get()));
     return out;
 }
 

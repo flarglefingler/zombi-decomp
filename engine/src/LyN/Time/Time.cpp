@@ -3,7 +3,7 @@
 #include "Script/Evaluator.h"
 #include "Script/Registry.h"
 
-namespace time_ {
+namespace LyN::Time {
 
 namespace {
 f32 g_dt = 0;       // DAT_00D93A64
@@ -39,4 +39,4 @@ void scrRegister(LyN::Script::Registry& r) {
     });
 }
 
-}  // namespace time_
+}  // namespace LyN::Time

@@ -196,8 +196,8 @@ AIFunctionTable build() {
     t.SND_InstanceRqPlay = LyN::Sound::SND_InstanceRqPlay;
     t.SND_Play = LyN::Sound::SND_Play;
     t.SND_Stop = LyN::Sound::SND_Stop;
-    t.TIME_Get = time_::TIME_Get;
-    t.TIME_GetDT = time_::TIME_GetDT;
+    t.TIME_Get = LyN::Time::TIME_Get;
+    t.TIME_GetDT = LyN::Time::TIME_GetDT;
     t.SKL_OwnerGet = LyN::Skeleton::SKL_OwnerGet;
     t.SKL_GlobalGet = LyN::Skeleton::SKL_GlobalGet;
     t.SKL_GlobalSet = LyN::Skeleton::SKL_GlobalSet;
@@ -314,7 +314,7 @@ AIFunctionTable build() {
     t.OBJ_HieResetFather = LyN::Objects::OBJ_HieResetFather;
     t.OBJ_Rejoin = LyN::Objects::OBJ_Rejoin;
     t.OBJ_RejoinAndOrient = LyN::Objects::OBJ_RejoinAndOrient;
-    t.TIME_Elapsed = time_::TIME_Elapsed;
+    t.TIME_Elapsed = LyN::Time::TIME_Elapsed;
 
     t.TBL_LinkOffsetSet = LyN::Tables::TBL_LinkOffsetSet;
     t.ZDE_LocalPosGet = zde::ZDE_LocalPosGet;

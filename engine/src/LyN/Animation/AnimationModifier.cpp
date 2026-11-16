@@ -70,7 +70,7 @@ void Modifier::apply(f32) {
 #pragma clang fp contract(off)
     // 0x75A900 (the skeleton's pending job dropped, 0x638C30: none here), then 0x75AA20 with
     // TIME's dt (DAT_00D93A64); the events' part (0x75ADE0) has nothing to play
-    const f32 dt = time_::TIME_GetDT();
+    const f32 dt = LyN::Time::TIME_GetDT();
     if (!skeleton_ || !slots_[current_].trl) return;
     const LyN::Skeleton::Skeleton& skel = skeleton_->skeleton();
     move_ = Gear::Mat4{};  // +0x148

@@ -146,7 +146,7 @@ void Modifier::apply(f32) {
     // 0x805DE0, with TIME's dt (DAT_00D93A64). (0x638C30 first drops the skeleton's pending job: the
     // job runs here, at once.)
     if (!skeleton_ || !tree_.root) return;
-    const f32 dt = time_::TIME_GetDT();
+    const f32 dt = LyN::Time::TIME_GetDT();
     tree_.preUpdate();
     tree_.weights();
     tree_.goForward(dt, 1);

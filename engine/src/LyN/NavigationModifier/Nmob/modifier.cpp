@@ -19,7 +19,7 @@ bool g_stepped = false;
 f32 systemTime() {
     // 0x462670: elapsed high-resolution wall-clock seconds since process startup.
     // The platform replacement uses steady_clock instead of QueryPerformanceCounter.
-    if (g_stepped) return time_::TIME_Get();  // [I] test-only, see nmobClockStepped
+    if (g_stepped) return LyN::Time::TIME_Get();  // [I] test-only, see nmobClockStepped
     return std::chrono::duration<f32>(std::chrono::steady_clock::now() - kSystemStart).count();
 }
 
