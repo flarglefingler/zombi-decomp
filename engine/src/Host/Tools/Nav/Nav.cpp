@@ -89,8 +89,8 @@ int check(const LyN::BigFile::Library& lib) {
                 }
 
                 // each file into its own manager, as nav.py reads them one by one
-                navigation::Implementation nav;
-                navigation::EditorImplementation editor(nav);
+                LyN::Navigation::Implementation nav;
+                LyN::Navigation::EditorImplementation editor(nav);
                 const LyN::NavigationModifier::NavFile f = LyN::NavigationModifier::parse(r);
                 std::vector<u64> ids;
 
@@ -216,8 +216,8 @@ int main(int argc, char** argv) {
         worlds.insert(worlds.end(), w.begin(), w.end());
     }
 
-    navigation::Implementation navigation;
-    navigation::EditorImplementation editor(navigation);
+    LyN::Navigation::Implementation navigation;
+    LyN::Navigation::EditorImplementation editor(navigation);
     std::vector<std::unique_ptr<LyN::NavigationModifier::Modifier>> modifiers;
 
     for (u32 w : worlds) {
@@ -266,7 +266,7 @@ int main(int argc, char** argv) {
     }
 
     navigation::Path* path = navigation.pathNew();
-    auto* impl = static_cast<navigation::PathImplementation*>(path);
+    auto* impl = static_cast<LyN::Navigation::PathImplementation*>(path);
     for (const auto& [from, to] : paths) {
         navigation::PathRequest req;
         req.start = from;

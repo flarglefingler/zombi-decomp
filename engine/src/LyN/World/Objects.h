@@ -34,7 +34,7 @@ struct ParticleItem;
 namespace LyN::Sound {
 class System;
 }
-namespace navigation {
+namespace LyN::Navigation {
 class EditorImplementation;
 }
 namespace LyN::K3D {
@@ -60,8 +60,8 @@ public:
 
     const LyN::BigFile::Library& library() const { return library_; }
     const LyN::AiNative::ClassRegistrator& classes() const { return classes_; }
-    void setNavigationEditor(navigation::EditorImplementation* editor) { navigationEditor_ = editor; }
-    navigation::EditorImplementation* navigationEditor() const { return navigationEditor_; }
+    void setNavigationEditor(LyN::Navigation::EditorImplementation* editor) { navigationEditor_ = editor; }
+    LyN::Navigation::EditorImplementation* navigationEditor() const { return navigationEditor_; }
     void setEventSound(LyN::Sound::System* sound) { eventSound_ = sound; }
     LyN::Sound::System* eventSound() const { return eventSound_; }
 
@@ -476,7 +476,7 @@ private:
     friend class ObjectsCheck;
 
     const LyN::BigFile::Library& library_;
-    navigation::EditorImplementation* navigationEditor_ = nullptr;
+    LyN::Navigation::EditorImplementation* navigationEditor_ = nullptr;
     LyN::Sound::System* eventSound_ = nullptr;
     const LyN::AiNative::ClassRegistrator& classes_;
     LyN::AiNative::Curves curves_;

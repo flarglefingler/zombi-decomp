@@ -6,7 +6,7 @@
 
 namespace tools {
 
-void navigationListing(navigation::Implementation& navigation, u32 frame, f32 dt) {
+void navigationListing(LyN::Navigation::Implementation& navigation, u32 frame, f32 dt) {
     for (const LyN::Pilot::NavMesh* mesh : navigation.meshes().meshes()) {
         if (mesh->actorId() == -1 || mesh->triangleCount() == 0) continue;
         const Gear::Mat4 transform = mesh->frame();

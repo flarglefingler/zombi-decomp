@@ -3,7 +3,7 @@
 #include "Navigation/Implementation.h"
 #include "Resource/ResourceContainer.h"
 
-namespace navigation {
+namespace LyN::Navigation {
 
 bool EditorImplementation::loadBlob(LyN::Resource::Reader& r, std::vector<u64>* ids) {
     const u16 count = r.readU16();
@@ -46,7 +46,7 @@ void EditorImplementation::release(const std::vector<u64>& ids) {
 }
 
 // vt+0x60 -> 0xB9A5F0
-bool EditorImplementation::navLinkAdd(const LinkDescriptor& desc) { return navigation_.linkMake(desc); }
+bool EditorImplementation::navLinkAdd(const ::navigation::LinkDescriptor& desc) { return navigation_.linkMake(desc); }
 
 bool EditorImplementation::actorHasMeshes(u16 id) const {
     // 0xB9F440 -> NavMeshManager vt+0x78: any registered mesh with this actor id.
@@ -65,4 +65,4 @@ void EditorImplementation::actorPlace(u16 id, const void* owner, const Gear::Mat
     navigation_.actors().place(id, owner, frame);
 }
 
-}  // namespace navigation
+}  // namespace LyN::Navigation

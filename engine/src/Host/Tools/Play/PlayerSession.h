@@ -359,8 +359,8 @@ public:
     // as the world load does (NavigationModifier/NavModifier.h), whose master navmeshes navigation::Interface (in the
     // registry since the start) paths over.
     void loadNavigation(const std::vector<u32>& worldKeys);
-    navigation::Implementation& navigation() { return navigation_; }
-    const navigation::Implementation& navigation() const { return navigation_; }
+    LyN::Navigation::Implementation& navigation() { return navigation_; }
+    const LyN::Navigation::Implementation& navigation() const { return navigation_; }
 
     // MOTION's manager, its worlds and the run-time objects' entities in them (tools)
     const LyN::Motion::Physics& motion() const { return motion_; }
@@ -814,9 +814,9 @@ private:
     LyN::Sound::SnfInterface snf_;
     LyN::Sound::SnlInterface snl_;
     LyN::Texts::DialogSdk texts_;
-    navigation::Implementation navigation_;
+    LyN::Navigation::Implementation navigation_;
     LyN::K3D::TextureProjectorManager projectors_;
-    navigation::EditorImplementation navEditor_{navigation_};
+    LyN::Navigation::EditorImplementation navEditor_{navigation_};
     std::vector<std::unique_ptr<LyN::NavigationModifier::Modifier>> navModifiers_;
     std::vector<u32> navWorlds_;  // each navigation modifier's world
     LyN::World::WorldCallbacks callbacks_;

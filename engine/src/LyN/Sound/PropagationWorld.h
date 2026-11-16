@@ -34,8 +34,8 @@ public:
 private:
     LyN::Motion::Physics physics_;
     LyN::Physics::Queries queries_;
-    navigation::Implementation navigation_;
-    navigation::EditorImplementation editor_{navigation_};
+    LyN::Navigation::Implementation navigation_;
+    LyN::Navigation::EditorImplementation editor_{navigation_};
     LyN::Motion::Physics* previous_ = nullptr;
     std::vector<std::unique_ptr<LyN::Motion::Modifier>> bodies_;
     std::vector<std::unique_ptr<LyN::NavigationModifier::Modifier>> nav_;

@@ -4,7 +4,7 @@
 
 #include "Navigation/Path.h"
 
-namespace navigation {
+namespace LyN::Navigation {
 
 Implementation::Implementation() : pathfinder_(meshes_) {
     meshes_.linksSet(&links_);
@@ -13,7 +13,7 @@ Implementation::Implementation() : pathfinder_(meshes_) {
 
 Implementation::~Implementation() = default;
 
-Path* Implementation::pathNew() {
+::navigation::Path* Implementation::pathNew() {
     // 0xB9C500: a path object, kept in the list (0xB98DD0)
     paths_.push_back(std::make_unique<PathImplementation>(*this));
     return paths_.back().get();
@@ -24,14 +24,14 @@ void Implementation::release(PathImplementation* path) {
     if (it != paths_.end()) paths_.erase(it);
 }
 
-bool Implementation::linkMake(const LinkDescriptor& desc) {
+bool Implementation::linkMake(const ::navigation::LinkDescriptor& desc) {
     // 0xB9A5F0: the descriptor's ends as Pilot's endpoints (0x401510's defaults: the 2 m ray from
     // 1 m above, the 0.5 m near search, no hint), each searched for along its normal reversed, on
     // its surface and the link's layer; a segment link's second points after each; the link
     // enabled (state 1); NavMeshManager vt+0x7C with the near search; the layer kept by client id
     LyN::Pilot::NavLinkDesc pd;
     size_t k = 0;
-    for (const LinkDescriptor::Extremity& x : desc.extremities) {
+    for (const ::navigation::LinkDescriptor::Extremity& x : desc.extremities) {
         LyN::Pilot::PathEndpoint& e = pd.ends[k];
         e.pos = {x.position.x, x.position.y, x.position.z, 0.0f};
         e.dir = {-x.normal.x, -x.normal.y, -x.normal.z, 0.0f};  // each lane's sign flipped
@@ -59,7 +59,7 @@ bool Implementation::linkMake(const LinkDescriptor& desc) {
     return true;
 }
 
-bool Implementation::linkCreate(const LinkDescriptor* desc) {
+bool Implementation::linkCreate(const ::navigation::LinkDescriptor* desc) {
     // 0xB9A580: 0xB9A5F0, and the id kept in the created set (+8, 0xB995C0)
     if (!linkMake(*desc)) return false;
     created_.insert(desc->id);
@@ -88,7 +88,7 @@ const LyN::Pilot::NavLink* Implementation::firstLink(u64 id, u8* layer) const {
     return v->front();
 }
 
-bool Implementation::linkInfoGet(u64 id, LinkInfo* out) {
+bool Implementation::linkInfoGet(u64 id, ::navigation::LinkInfo* out) {
     // 0xB9C380
     const LyN::Pilot::NavLink* l = firstLink(id, nullptr);
     if (!l) return false;
@@ -133,4 +133,4 @@ bool Implementation::linkStateGet(u64 id, u16* state) {
     return true;
 }
 
-}  // namespace navigation
+}  // namespace LyN::Navigation

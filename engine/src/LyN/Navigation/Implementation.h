@@ -16,19 +16,19 @@
 // Its constructor makes Pilot's managers (0x403980): the NavMeshManager, the Pathfinder and the
 // GlobalNavLinksManager and ActorManager ([I] the thread pool is not made: paths are synchronous).
 // The .nav world modifiers register their meshes and links through navigation::EditorImplementation.
-namespace navigation {
+namespace LyN::Navigation {
 
 class PathImplementation;
 
-class Implementation final : public Interface {
+class Implementation final : public ::navigation::Interface {
 public:
     Implementation();
     ~Implementation();
 
-    Path* pathNew() override;
-    bool linkCreate(const LinkDescriptor* desc) override;
+    ::navigation::Path* pathNew() override;
+    bool linkCreate(const ::navigation::LinkDescriptor* desc) override;
     bool linkRemove(u64 id) override;
-    bool linkInfoGet(u64 id, LinkInfo* out) override;
+    bool linkInfoGet(u64 id, ::navigation::LinkInfo* out) override;
     bool linkEnable(u64 id, bool on) override;
     bool linkStateSet(u64 id, u16 state) override;
     bool linkStateGet(u64 id, u16* state) override;
@@ -43,7 +43,7 @@ public:
 
     // 0xB9A5F0: a link made from a descriptor (the gamecode's, through vt+0x10, and the .nav's LyN
     // links, through EditorInterface vt+0x60)
-    bool linkMake(const LinkDescriptor& desc);
+    bool linkMake(const ::navigation::LinkDescriptor& desc);
 
     // the path object releases itself through this (0xBC5380: unregistered from the list)
     void release(PathImplementation* path);
@@ -61,4 +61,4 @@ private:
     std::vector<std::unique_ptr<PathImplementation>> paths_;  // the path objects' list (0xB98DD0)
 };
 
-}  // namespace navigation
+}  // namespace LyN::Navigation

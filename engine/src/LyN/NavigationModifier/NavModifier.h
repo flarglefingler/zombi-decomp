@@ -8,7 +8,7 @@
 namespace LyN::BigFile {
 class Library;
 }
-namespace navigation {
+namespace LyN::Navigation {
 class EditorImplementation;
 }
 
@@ -27,13 +27,13 @@ public:
     // The load (0x76A690): the file read, its Pilot blob into the navmesh manager (EditorInterface
     // vt+0xC) and the ids kept (+0x8C). Throws core::LoadError.
     static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 key,
-                                          navigation::EditorImplementation& editor);
+                                          LyN::Navigation::EditorImplementation& editor);
 
     // The world's .nav modifiers in its .mdf's order, each loaded, then its AfterLoading and Attach
     // run, as the world's load does (0x60E2F0: vt+0xC0 then vt+0xC4). A .nav that can't be read is
     // logged and skipped.
     static std::vector<std::unique_ptr<Modifier>> loadWorld(const LyN::BigFile::Library& library, u32 worldKey,
-                                                            navigation::EditorImplementation& editor,
+                                                            LyN::Navigation::EditorImplementation& editor,
                                                             bool deferAttach = false);
 
     // vt+0xC0 (0x769160): the owner resolved, the meshes placed by its matrix (EditorInterface
@@ -57,12 +57,12 @@ public:
     const std::vector<u64>& meshIds() const { return ids_; }
 
 private:
-    Modifier(u32 key, NavFile file, navigation::EditorImplementation& editor)
+    Modifier(u32 key, NavFile file, LyN::Navigation::EditorImplementation& editor)
         : key_(key), file_(std::move(file)), editor_(editor) {}
 
     u32 key_ = 0;
     NavFile file_;
-    navigation::EditorImplementation& editor_;
+    LyN::Navigation::EditorImplementation& editor_;
     std::vector<u64> ids_;  // +0x8C
     Gear::Mat4 ownerTransform_;
     bool attached_ = false;

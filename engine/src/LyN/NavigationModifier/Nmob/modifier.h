@@ -7,7 +7,7 @@
 namespace LyN::BigFile {
 class Library;
 }
-namespace navigation {
+namespace LyN::Navigation {
 class EditorImplementation;
 }
 
@@ -34,7 +34,7 @@ public:
 private:
     void place();
     Nmob file_;
-    navigation::EditorImplementation* editor_ = nullptr;
+    LyN::Navigation::EditorImplementation* editor_ = nullptr;
     bool registered_ = false;
     bool active_ = false;
     Gear::Mat4 frame_;

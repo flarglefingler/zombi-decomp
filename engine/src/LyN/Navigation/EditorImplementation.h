@@ -13,7 +13,7 @@ class Reader;
 // navigation::EditorInterface, DAT_00DBC3D8): what the engine's .nav and .nmo modifiers do with
 // Pilot: load a .nav's Pilot blob into the NavMeshManager, destroy a non-master .nav's meshes, add
 // its navlinks. The gamecode never asks for it.
-namespace navigation {
+namespace LyN::Navigation {
 
 class Implementation;
 
@@ -45,11 +45,11 @@ public:
     void release(const std::vector<u64>& ids);
 
     // vt+0x60 (0xB9EE40 → 0xB9A5F0): a .nav's LyN navlink added as the gamecode's are
-    bool navLinkAdd(const LinkDescriptor& desc);
+    bool navLinkAdd(const ::navigation::LinkDescriptor& desc);
 
 private:
     Implementation& navigation_;
     std::unordered_set<u64> gone_;  // +4
 };
 
-}  // namespace navigation
+}  // namespace LyN::Navigation

@@ -1501,8 +1501,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     // the world load registers them: NavigationModifier/NavModifier.h) drawn over the frame, and with
     // ZD_NAV_PATH=x,y,z:x,y,z a path asked of navigation::Interface as the zombies ask it (the
     // behaviour's retry: radius 0.5, partial) (debug.mm)
-    navigation::Implementation navigation;
-    navigation::EditorImplementation navEditor(navigation);
+    LyN::Navigation::Implementation navigation;
+    LyN::Navigation::EditorImplementation navEditor(navigation);
     std::vector<std::unique_ptr<LyN::NavigationModifier::Modifier>> navModifiers;
 
     if (const char* layerText = std::getenv("ZD_SHOW_NAVMESH")) {
