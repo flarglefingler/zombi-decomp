@@ -34,7 +34,7 @@ target_include_directories(zd_reflx PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(zd_reflx PUBLIC zd_core)
 
 # The codec behind the original Bink call layer, built from a pinned, unmodified release.
-include(src/LyN/bink/ffmpeg.cmake)
+include(src/LyN/Bink/ffmpeg.cmake)
 # The demuxer and codecs live beside the dev tools in the build directory (ZOMBI.app carries its
 # own copies, src/Host/app/zombi_app.cmake). Imported dylibs do not supply a build rpath to our
 # tool targets on macOS.
@@ -46,466 +46,466 @@ endif()
 # isn't in it: it reaches the engine through the AI function table and the interfaces in src/Abi,
 # which the engine implements (the natives with their modules, registered in ai/function_table).
 add_library(zd_engine STATIC
-  src/LyN/big/lzo.cpp
-  src/LyN/big/archive.cpp
-  src/LyN/big/chunk_cache.cpp
-  src/LyN/big/open_files.cpp
-  src/LyN/res/resource.cpp
-  src/LyN/reflx/node_stream.cpp
-  src/LyN/reflx/identifiable_services.cpp
-  src/LyN/bink/stream.cpp
-  src/LyN/bink/binkw32.cpp
-  src/LyN/bink/player.cpp
-  src/LyN/boot_environment/boot_sequence.cpp
-  src/LyN/boot_environment/implementation.cpp
-  src/LyN/ai/instance.cpp
-  src/LyN/ai/reflection_files.cpp
-  src/LyN/ai/config.cpp
-  src/LyN/ai/modifier.cpp
-  src/LyN/ai/class_registrator.cpp
-  src/LyN/ai/curves.cpp
-  src/LyN/ai/engine.cpp
-  src/LyN/ai/function_table.cpp
-  src/LyN/ai/interface_registry.cpp
-  src/LyN/ai/library.cpp
-  src/LyN/ai/universe.cpp
-  src/LyN/edgeanim/track_list.cpp
-  src/LyN/edgeanim/skeleton.cpp
-  src/LyN/edgeanim/animation.cpp
-  src/LyN/edgeanim/blend.cpp
-  src/LyN/act/action.cpp
-  src/LyN/act/kit.cpp
-  src/LyN/act/tree/node.cpp
-  src/LyN/act/tree/node_action.cpp
-  src/LyN/act/tree/node_item.cpp
-  src/LyN/act/tree/node_anim.cpp
-  src/LyN/act/tree/node_mix.cpp
-  src/LyN/act/tree/node_blend.cpp
-  src/LyN/act/tree/tree.cpp
-  src/LyN/act/modifier.cpp
-  src/LyN/act/signal_sounds.cpp
-  src/LyN/act/natives.cpp
-  src/LyN/act/cur_signals.cpp
-  src/LyN/act/magic_box.cpp
-  src/LyN/ani/modifier.cpp
-  src/LyN/eve/track_list.cpp
-  src/LyN/eve/transport.cpp
-  src/LyN/eve/event_modifier.cpp
-  src/LyN/eve/natives.cpp
-  src/LyN/eve/tracks/track.cpp
-  src/LyN/eve/tracks/animation.cpp
-  src/LyN/eve/tracks/action.cpp
-  src/LyN/eve/tracks/camera_order.cpp
-  src/LyN/eve/tracks/cina.cpp
-  src/LyN/eve/tracks/script.cpp
-  src/LyN/eve/tracks/snapshot.cpp
-  src/LyN/eve/tracks/sound.cpp
-  src/LyN/eve/tracks/parameter.cpp
-  src/LyN/eve/tracks/transform.cpp
-  src/LyN/eve/tracks/trigger.cpp
-  src/LyN/eve/tracks/video.cpp
-  src/LyN/cam/view.cpp
-  src/LyN/cam/natives.cpp
-  src/LyN/cam/modifier.cpp
-  src/LyN/cam/display_interface.cpp
-  src/LyN/io/input.cpp
-  src/LyN/io/last_device.cpp
-  src/LyN/io/pad.cpp
-  src/LyN/time/time.cpp
-  src/LyN/lyn/user_manager.cpp
-  src/LyN/mth/trmatrix.cpp
-  src/LyN/mth/matrix.cpp
-  src/LyN/mth/matrix_interp.cpp
-  src/LyN/mth/vec_angle.cpp
-  src/LyN/mth/wml.cpp
-  src/LyN/mth/float.cpp
-  src/LyN/mth/float_curve.cpp
-  src/LyN/mth/float_math.cpp
-  src/LyN/mth/random_seed.cpp
-  src/LyN/mth/vec_math.cpp
-  src/LyN/mth/natives.cpp
-  src/LyN/mth/quaternion.cpp
-  src/LyN/cob/gmat.cpp
-  src/LyN/cob/cob.cpp
-  src/LyN/cob/reaper.cpp
-  src/LyN/cob/modifier.cpp
-  src/LyN/dyn/dyn.cpp
-  src/LyN/dyn/modifier.cpp
-  src/LyN/dyn/natives.cpp
-  src/LyN/net/modifier.cpp
-  src/LyN/net/natives.cpp
-  src/LyN/physics/queries.cpp
-  src/LyN/physics/capsule_cast.cpp
-  src/LyN/pilot/nav_mesh.cpp
-  src/LyN/pilot/nav_mesh_locate.cpp
-  src/LyN/pilot/geometry.cpp
-  src/LyN/pilot/nav_mesh_manager.cpp
-  src/LyN/pilot/astar_node_hash_map.cpp
-  src/LyN/pilot/astar_open_list.cpp
-  src/LyN/pilot/astar_with_fanning.cpp
-  src/LyN/pilot/pathfinder.cpp
-  src/LyN/pilot/pathfinder_corners.cpp
-  src/LyN/pilot/global_nav_links_manager.cpp
-  src/LyN/pilot/nav_link_builder.cpp
-  src/LyN/pilot/nav_link_id.cpp
-  src/LyN/pilot/edge_link_builder.cpp
-  src/LyN/pilot/edge_link_geometry.cpp
-  src/LyN/pilot/nav_mesh_query.cpp
-  src/LyN/navigation/implementation.cpp
-  src/LyN/navigation/path.cpp
-  src/LyN/navigation/editor_implementation.cpp
-  src/LyN/nav/nav_file.cpp
-  src/LyN/nav/modifier.cpp
-  src/LyN/nav/nmob.cpp
-  src/LyN/nav/nmob/modifier.cpp
-  src/LyN/nav/nmob/delayed_placement.cpp
-  src/LyN/pilot/actor_manager.cpp
-  src/LyN/pilot/nav_mesh_frame.cpp
-  src/LyN/motion/mtn/file.cpp
-  src/LyN/motion/collision_group.cpp
-  src/LyN/motion/mtn/modifier.cpp
-  src/LyN/motion/geometry.cpp
-  src/LyN/motion/hit_surface.cpp
-  src/LyN/motion/game_materials.cpp
-  src/LyN/motion/mtn/motion_body.cpp
-  src/LyN/motion/joint.cpp
-  src/LyN/motion/mtn/mtn_constraint.cpp
-  src/LyN/motion/physics.cpp
-  src/LyN/motion/physics_world.cpp
-  src/LyN/motion/physics_entity.cpp
-  src/LyN/motion/physics_body.cpp
-  src/LyN/motion/physics_body_ignore.cpp
-  src/LyN/motion/body_box_query.cpp
-  src/LyN/motion/zone_repulsive.cpp
-  src/LyN/motion/zone_door.cpp
-  src/LyN/motion/zone_floating.cpp
-  src/LyN/motion/sound_play.cpp
-  src/LyN/motion/physics_shape.cpp
-  src/LyN/motion/mtn/effector.cpp
-  src/LyN/motion/contact_report.cpp
-  src/LyN/motion/contact_analysis.cpp
-  src/LyN/motion/extraction.cpp
-  src/LyN/mot/world.cpp
-  src/LyN/mot/entity.cpp
-  src/LyN/mot/body.cpp
-  src/LyN/mot/rigid_body.cpp
-  src/LyN/mot/shapes/shape_sphere.cpp
-  src/LyN/mot/shapes/shape_box.cpp
-  src/LyN/mot/shapes/shape_capsule.cpp
-  src/LyN/mot/shapes/shape_convex.cpp
-  src/LyN/mot/shapes/convex/quickhull.cpp
-  src/LyN/mot/shapes/convex/convex_polytope.cpp
-  src/LyN/mot/shapes/convex/face_planes.cpp
-  src/LyN/mot/shapes/convex/mass_properties.cpp
-  src/LyN/mot/shapes/convex/support_map.cpp
-  src/LyN/mot/shapes/shape_mesh.cpp
-  src/LyN/mot/shapes/mesh_data.cpp
-  src/LyN/mot/shapes/mesh_tree.cpp
-  src/LyN/mot/shapes/mesh_tree_walk.cpp
-  src/LyN/mot/collision/closest_point_triangle.cpp
-  src/LyN/mot/collision/collide_triangle_sphere.cpp
-  src/LyN/mot/collision/collide_triangle_capsule.cpp
-  src/LyN/mot/collision/mesh_patch_filter.cpp
-  src/LyN/mot/collision/collide_mesh_sphere.cpp
-  src/LyN/mot/collision/collide_mesh_capsule.cpp
-  src/LyN/mot/collision/collide_mesh_box.cpp
-  src/LyN/mot/collision/mpr.cpp
-  src/LyN/mot/collision/polygon_clip.cpp
-  src/LyN/mot/collision/collide_box_box.cpp
-  src/LyN/mot/collision/collide_sphere_box.cpp
-  src/LyN/mot/collision/collide_sphere_sphere.cpp
-  src/LyN/mot/collision/collide_sphere_capsule.cpp
-  src/LyN/mot/collision/collide_capsule_capsule.cpp
-  src/LyN/mot/collision/collide_triangle_hull.cpp
-  src/LyN/mot/collision/collide_mesh_hull.cpp
-  src/LyN/mot/collision/collide_box_hull.cpp
-  src/LyN/mot/collision/collide_hull_hull.cpp
-  src/LyN/mot/collision/box_polytope.cpp
-  src/LyN/mot/collision/polytope_sat.cpp
-  src/LyN/mot/collision/polytope_contacts.cpp
-  src/LyN/mot/collision/collide_triangle_box.cpp
-  src/LyN/mot/collision/gjk_simplex.cpp
-  src/LyN/mot/collision/gjk_box_segment.cpp
-  src/LyN/mot/collision/gjk_hull.cpp
-  src/LyN/mot/collision/collide_box_capsule.cpp
-  src/LyN/mot/collision/polytope_segment.cpp
-  src/LyN/mot/collision/collide_sphere_hull.cpp
-  src/LyN/mot/collision/collide_capsule_hull.cpp
-  src/LyN/mot/collision/collision_dispatcher.cpp
-  src/LyN/mot/rotation.cpp
-  src/LyN/mot/collision/manifold.cpp
-  src/LyN/mot/collision/contact_record.cpp
-  src/LyN/mot/collision/broadphase.cpp
-  src/LyN/mot/collision/narrowphase.cpp
-  src/LyN/mot/collision/narrowphase_overlaps.cpp
-  src/LyN/mot/collision/overlap_record.cpp
-  src/LyN/mot/collision/overlap_tests.cpp
-  src/LyN/mot/collision/overlap_mesh_box.cpp
-  src/LyN/mot/collision/overlap_mesh_sphere.cpp
-  src/LyN/mot/collision/overlap_triangle_box.cpp
-  src/LyN/mot/solver/island.cpp
-  src/LyN/mot/solver/island_manager.cpp
-  src/LyN/mot/solver/solver_rows.cpp
-  src/LyN/mot/solver/solver_contacts.cpp
-  src/LyN/mot/solver/solver.cpp
-  src/LyN/mot/joints/constraint.cpp
-  src/LyN/mot/joints/joint_rows.cpp
-  src/LyN/mot/body_contacts.cpp
-  src/LyN/mot/body_overlaps.cpp
-  src/LyN/mot/joints/cone_limit.cpp
-  src/LyN/mot/joints/joint_point_to_point.cpp
-  src/LyN/mot/joints/joint_hinge.cpp
-  src/LyN/mot/joints/joint_spherical.cpp
-  src/LyN/mot/queries/ray_near.cpp
-  src/LyN/mot/queries/ray_sphere.cpp
-  src/LyN/mot/queries/ray_box.cpp
-  src/LyN/mot/queries/ray_capsule.cpp
-  src/LyN/mot/queries/ray_hull.cpp
-  src/LyN/mot/queries/ray_mesh.cpp
-  src/LyN/mot/queries/world_query.cpp
-  src/LyN/mot/queries/world_sweeps.cpp
-  src/LyN/mot/queries/contact_query.cpp
-  src/LyN/mot/queries/contact_shapes.cpp
-  src/LyN/mot/queries/contact_round.cpp
-  src/LyN/mot/queries/contact_polytope.cpp
-  src/LyN/mot/queries/contact_mesh.cpp
-  src/LyN/mot/queries/contact_box.cpp
-  src/LyN/mot/queries/box_descriptor.cpp
-  src/LyN/mot/joints/joint_ccd.cpp
-  src/LyN/mot/ccd/ccd_pass.cpp
-  src/LyN/mot/queries/world_overlaps.cpp
-  src/LyN/mot/queries/sweep_shapes.cpp
-  src/LyN/mot/queries/sweep_mesh.cpp
-  src/LyN/crt/libm.cpp
-  src/LyN/crt/qsort.cpp
-  src/LyN/skl/skeleton.cpp
-  src/LyN/skl/modifier.cpp
-  src/LyN/skl/natives.cpp
-  src/LyN/tbl/group.cpp
-  src/LyN/tbl/shape.cpp
-  src/LyN/tbl/modifier.cpp
-  src/LyN/tbl/natives.cpp
-  src/LyN/obj/object.cpp
-  src/LyN/obj/group.cpp
-  src/LyN/obj/group/modifier.cpp
-  src/LyN/txt/modifier.cpp
-  src/LyN/txt/text_file.cpp
-  src/LyN/txt/dialog_sdk.cpp
-  src/LyN/zde/zone.cpp
-  src/LyN/zde/zone_point.cpp
-  src/LyN/zde/modifier.cpp
-  src/LyN/zde/natives.cpp
-  src/LyN/zde/world.cpp
-  src/LyN/scr/natives.cpp
-  src/LyN/scr/format.cpp
-  src/LyN/scr/program.cpp
-  src/LyN/scr/evaluator.cpp
-  src/LyN/scr/environment.cpp
-  src/LyN/scr/registry.cpp
-  src/LyN/scr/modifier.cpp
-  src/LyN/scr/rule_states.cpp
-  src/LyN/scr/runtime.cpp
-  src/LyN/scr/world_reinit.cpp
-  src/LyN/str/font_data.cpp
-  src/LyN/str/natives.cpp
-  src/LyN/str/layout.cpp
-  src/LyN/str/system.cpp
-  src/LyN/obj/modifier.cpp
-  src/LyN/obj/modifier_header.cpp
-  src/LyN/obj/game_object.cpp
-  src/LyN/obj/natives.cpp
-  src/LyN/wor/world.cpp
-  src/LyN/wor/sector.cpp
-  src/LyN/wor/group.cpp
-  src/LyN/wor/objects.cpp
-  src/LyN/wor/objects_check.cpp
-  src/LyN/wor/object_lists.cpp
-  src/LyN/wor/loading.cpp
-  src/LyN/savegame/files.cpp
-  src/LyN/savegame/jobs.cpp
-  src/LyN/wor/natives.cpp
-  src/LyN/wor/world_callbacks.cpp
-  src/LyN/wor/query_filters.cpp
-  src/LyN/k3d/texture.cpp
-  src/LyN/k3d/material.cpp
-  src/LyN/k3d/visual/visual.cpp
-  src/LyN/k3d/visual/geometric_ray.cpp
-  src/LyN/k3d/curve.cpp
-  src/LyN/k3d/natives.cpp
-  src/LyN/k3d/display_viewport.cpp
-  src/LyN/k3d/lensflare.cpp
-  src/LyN/k3d/lensflare_modifier.cpp
-  src/LyN/k3d/light.cpp
-  src/LyN/k3d/light_modifier.cpp
-  src/LyN/k3d/effect_modifier.cpp
-  src/LyN/k3d/trail.cpp
-  src/LyN/k3d/visual/skin.cpp
-  src/LyN/k3d/visual/visual_modifier.cpp
-  src/LyN/k3d/visual/visual_modifier_mat_anim.cpp
-  src/LyN/k3d/material_anim/material_anim.cpp
-  src/LyN/k3d/material_anim/material_anim_layer.cpp
-  src/LyN/k3d/material_anim/material_anim_projector.cpp
-  src/LyN/k3d/material_anim/material_anim_commands.cpp
-  src/LyN/k3d/material_anim/material_anim_natives.cpp
-  src/LyN/k3d/visual/natives.cpp
-  src/LyN/k3d/lightmap.cpp
-  src/LyN/k3d/visibility.cpp
-  src/LyN/k3d/occluder/hull.cpp
-  src/LyN/k3d/occluder/occluder.cpp
-  src/LyN/k3d/occluder/occluder_narrow.cpp
-  src/LyN/k3d/occluder/occluder_select.cpp
-  src/LyN/k3d/occluder/occluder_file.cpp
-  src/LyN/k3d/occluder/occlusion_view.cpp
-  src/LyN/k3d/render_list.cpp
-  src/LyN/k3d/object_volume.cpp
-  src/LyN/k3d/scene.cpp
-  src/LyN/k3d/world_visuals.cpp
-  src/LyN/k3d/gpu_sprite/shape_sprite_gen_file.cpp
-  src/LyN/k3d/gpu_sprite/shape_sprite_gen.cpp
-  src/LyN/k3d/gpu_sprite/shape_sprite_gen_modifier.cpp
-  src/LyN/k3d/gpu_sprite/sprite_pack.cpp
-  src/LyN/k3d/gpu_sprite/sprite_pack_manager.cpp
-  src/LyN/snd/slib/wave.cpp
-  src/LyN/snd/slib/set.cpp
-  src/LyN/snd/slib/smp.cpp
-  src/LyN/snd/slib/random_draws.cpp
-  src/LyN/snd/slib/micro_config.cpp
-  src/LyN/snd/slib/mic_angle.cpp
-  src/LyN/snd/slib/system_micro.cpp
-  src/LyN/snd/slib/system_objects.cpp
-  src/LyN/snd/slib/system_keyed_probes.cpp
-  src/LyN/snd/slib/system_propagation.cpp
-  src/LyN/snd/slib/gain_tables.cpp
-  src/LyN/snd/slib/smx.cpp
-  src/LyN/snd/slib/aux_bus.cpp
-  src/LyN/snd/slib/attenuation.cpp
-  src/LyN/snd/slib/mix_files.cpp
-  src/LyN/snd/slib/mix_param_volume.cpp
-  src/LyN/snd/slib/pan.cpp
-  src/LyN/snd/slib/category.cpp
-  src/LyN/snd/slib/mixer.cpp
-  src/LyN/snd/slib/mixer/kernel.cpp
-  src/LyN/snd/slib/mixer/voice.cpp
-  src/LyN/snd/slib/mixer/stats.cpp
-  src/LyN/snd/slib/reverb.cpp
-  src/LyN/snd/slib/echo.cpp
-  src/LyN/snd/slib/stream.cpp
-  src/LyN/snd/slib/propagation.cpp
-  src/LyN/snd/propagation_world.cpp
-  src/LyN/snd/slib/chain_source.cpp
-  src/LyN/snd/slib/play_modes.cpp
-  src/LyN/snd/slib/signal_tracks.cpp
-  src/LyN/snd/slib/system.cpp
-  src/LyN/snd/snk/kit.cpp
-  src/LyN/snd/snk/kit_localizer.cpp
-  src/LyN/snd/snf/field.cpp
-  src/LyN/snd/snf/bind_shape.cpp
-  src/LyN/snd/snf/bind_geometry.cpp
-  src/LyN/snd/snf/bind_progress.cpp
-  src/LyN/snd/snf/bind_perimeter.cpp
-  src/LyN/snd/snf/area_ray.cpp
-  src/LyN/snd/snf/layer_update.cpp
-  src/LyN/snd/snf/global_snf.cpp
-  src/LyN/snd/world.cpp
-  src/LyN/snd/snk/kit_modifier.cpp
-  src/LyN/snd/slib/slib_ai.cpp
-  src/LyN/snd/snk/snk_interface.cpp
-  src/LyN/snd/snf/snf_interface.cpp
-  src/LyN/snd/snl/link.cpp
-  src/LyN/snd/snl/modifier.cpp
-  src/LyN/snd/snl/snl_interface.cpp
-  src/LyN/snd/natives.cpp
-  src/LyN/vfx/par.cpp
-  src/LyN/vfx/pam.cpp
-  src/LyN/vfx/particle_volume.cpp
-  src/LyN/vfx/particles.cpp
-  src/LyN/vfx/modifier.cpp
-  src/LyN/vfx/natives.cpp
-  src/LyN/k3d/texture_projector.cpp
-  src/LyN/k3d/texture_projector_manager.cpp
-  src/LyN/k3d/render_params_manager.cpp
-  src/LyN/rdp/modifier.cpp
-  src/LyN/fire/matrix.cpp
-  src/LyN/fire/scale_rotation.cpp
-  src/LyN/fire/swf/records.cpp
-  src/LyN/fire/swf/shape.cpp
-  src/LyN/fire/swf/morph_shape.cpp
-  src/LyN/fire/swf/edit_text.cpp
-  src/LyN/fire/swf/place_object.cpp
-  src/LyN/fire/movie.cpp
-  src/LyN/fire/font.cpp
-  src/LyN/fire/manager_file.cpp
-  src/LyN/fire/manager.cpp
-  src/LyN/fire/localizer.cpp
-  src/LyN/fire/dps_registry.cpp
-  src/LyN/fire/interface.cpp
-  src/LyN/fire/display_list/display_object.cpp
-  src/LyN/fire/display_list/movie_clip.cpp
-  src/LyN/fire/display_list/text_field.cpp
-  src/LyN/fire/tessellator.cpp
-  src/LyN/fire/gradient_ramp.cpp
-  src/LyN/fire/fscommand2.cpp
-  src/LyN/fire/tess/fix16.cpp
-  src/LyN/fire/tess/scale.cpp
-  src/LyN/fire/tess/edge.cpp
-  src/LyN/fire/tess/segments.cpp
-  src/LyN/fire/tess/sweep.cpp
-  src/LyN/fire/tess/strip.cpp
-  src/LyN/fire/tess/mesh.cpp
-  src/LyN/fire/tess/trig.cpp
-  src/LyN/fire/tess/stroke.cpp
-  src/LyN/fire/tess/coverage.cpp
-  src/LyN/fire/tess/shape_paths.cpp
-  src/LyN/fire/html_text.cpp
-  src/LyN/fire/text_break.cpp
-  src/LyN/fire/text_lines.cpp
-  src/LyN/fire/text_layout.cpp
-  src/LyN/fire/draw.cpp
-  src/LyN/fire/player.cpp
-  src/LyN/fire/movie_element.cpp
-  src/LyN/fire/debug_run.cpp
-  src/LyN/fire/as/arithmetic.cpp
-  src/LyN/fire/as/conversions.cpp
-  src/LyN/fire/as/number_string.cpp
-  src/LyN/fire/as/x87.cpp
-  src/LyN/fire/as/coverage.cpp
-  src/LyN/fire/as/gc.cpp
-  src/LyN/fire/as/object.cpp
-  src/LyN/fire/as/array_object.cpp
-  src/LyN/fire/as/function.cpp
-  src/LyN/fire/as/scope.cpp
-  src/LyN/fire/as/super_object.cpp
-  src/LyN/fire/as/operators.cpp
-  src/LyN/fire/as/action_names.cpp
-  src/LyN/fire/as/activation.cpp
-  src/LyN/fire/as/action_queue.cpp
-  src/LyN/fire/as/runtime.cpp
-  src/LyN/fire/as/stage_object.cpp
-  src/LyN/fire/as/display_bounds.cpp
-  src/LyN/fire/as/extended_events.cpp
-  src/LyN/fire/as/intervals.cpp
-  src/LyN/fire/as/tween/tweens.cpp
-  src/LyN/fire/as/tween/ease.cpp
-  src/LyN/fire/as/timeline_scripts.cpp
-  src/LyN/fire/as/builtins/builtins.cpp
-  src/LyN/fire/as/builtins/object_class.cpp
-  src/LyN/fire/as/builtins/function_class.cpp
-  src/LyN/fire/as/builtins/array.cpp
-  src/LyN/fire/as/builtins/string_class.cpp
-  src/LyN/fire/as/builtins/number_class.cpp
-  src/LyN/fire/as/builtins/boolean_class.cpp
-  src/LyN/fire/as/builtins/math.cpp
-  src/LyN/fire/as/builtins/global_functions.cpp
-  src/LyN/fire/as/builtins/as_broadcaster.cpp
-  src/LyN/fire/as/builtins/movie_clip.cpp
-  src/LyN/fire/as/builtins/text_field.cpp
-  src/LyN/fire/as/builtins/text_format.cpp
-  src/LyN/fire/as/builtins/error.cpp
-  src/LyN/fire/as/builtins/color.cpp
-  src/LyN/fire/as/builtins/sound.cpp
-  src/LyN/fire/as/builtins/fire_globals.cpp
+  src/LyN/BigFile/lzo.cpp
+  src/LyN/BigFile/archive.cpp
+  src/LyN/BigFile/chunk_cache.cpp
+  src/LyN/BigFile/open_files.cpp
+  src/LyN/Resource/resource.cpp
+  src/LyN/Reflection/node_stream.cpp
+  src/LyN/Reflection/identifiable_services.cpp
+  src/LyN/Bink/stream.cpp
+  src/LyN/Bink/binkw32.cpp
+  src/LyN/Bink/player.cpp
+  src/LyN/BootEnvironment/boot_sequence.cpp
+  src/LyN/BootEnvironment/implementation.cpp
+  src/LyN/AiNative/instance.cpp
+  src/LyN/AiNative/reflection_files.cpp
+  src/LyN/AiNative/config.cpp
+  src/LyN/AiNative/modifier.cpp
+  src/LyN/AiNative/class_registrator.cpp
+  src/LyN/AiNative/curves.cpp
+  src/LyN/AiNative/engine.cpp
+  src/LyN/AiNative/function_table.cpp
+  src/LyN/AiNative/interface_registry.cpp
+  src/LyN/AiNative/library.cpp
+  src/LyN/AiNative/universe.cpp
+  src/LyN/EdgeAnimation/track_list.cpp
+  src/LyN/EdgeAnimation/skeleton.cpp
+  src/LyN/EdgeAnimation/animation.cpp
+  src/LyN/EdgeAnimation/blend.cpp
+  src/LyN/Actions/action.cpp
+  src/LyN/Actions/kit.cpp
+  src/LyN/Actions/Tree/node.cpp
+  src/LyN/Actions/Tree/node_action.cpp
+  src/LyN/Actions/Tree/node_item.cpp
+  src/LyN/Actions/Tree/node_anim.cpp
+  src/LyN/Actions/Tree/node_mix.cpp
+  src/LyN/Actions/Tree/node_blend.cpp
+  src/LyN/Actions/Tree/tree.cpp
+  src/LyN/Actions/modifier.cpp
+  src/LyN/Actions/signal_sounds.cpp
+  src/LyN/Actions/natives.cpp
+  src/LyN/Actions/cur_signals.cpp
+  src/LyN/Actions/magic_box.cpp
+  src/LyN/Animation/modifier.cpp
+  src/LyN/Events/track_list.cpp
+  src/LyN/Events/transport.cpp
+  src/LyN/Events/event_modifier.cpp
+  src/LyN/Events/natives.cpp
+  src/LyN/Events/Tracks/track.cpp
+  src/LyN/Events/Tracks/animation.cpp
+  src/LyN/Events/Tracks/action.cpp
+  src/LyN/Events/Tracks/camera_order.cpp
+  src/LyN/Events/Tracks/cina.cpp
+  src/LyN/Events/Tracks/script.cpp
+  src/LyN/Events/Tracks/snapshot.cpp
+  src/LyN/Events/Tracks/sound.cpp
+  src/LyN/Events/Tracks/parameter.cpp
+  src/LyN/Events/Tracks/transform.cpp
+  src/LyN/Events/Tracks/trigger.cpp
+  src/LyN/Events/Tracks/video.cpp
+  src/LyN/Camera/view.cpp
+  src/LyN/Camera/natives.cpp
+  src/LyN/Camera/modifier.cpp
+  src/LyN/Camera/display_interface.cpp
+  src/LyN/Input/input.cpp
+  src/LyN/Input/last_device.cpp
+  src/LyN/Input/pad.cpp
+  src/LyN/Time/time.cpp
+  src/LyN/UserManager/user_manager.cpp
+  src/LyN/Math/trmatrix.cpp
+  src/LyN/Math/matrix.cpp
+  src/LyN/Math/matrix_interp.cpp
+  src/LyN/Math/vec_angle.cpp
+  src/LyN/Math/wml.cpp
+  src/LyN/Math/float.cpp
+  src/LyN/Math/float_curve.cpp
+  src/LyN/Math/float_math.cpp
+  src/LyN/Math/random_seed.cpp
+  src/LyN/Math/vec_math.cpp
+  src/LyN/Math/natives.cpp
+  src/LyN/Math/quaternion.cpp
+  src/LyN/CollisionObject/gmat.cpp
+  src/LyN/CollisionObject/cob.cpp
+  src/LyN/CollisionObject/reaper.cpp
+  src/LyN/CollisionObject/modifier.cpp
+  src/LyN/Dynamics/dyn.cpp
+  src/LyN/Dynamics/modifier.cpp
+  src/LyN/Dynamics/natives.cpp
+  src/LyN/NodeNetwork/modifier.cpp
+  src/LyN/NodeNetwork/natives.cpp
+  src/LyN/Physics/queries.cpp
+  src/LyN/Physics/capsule_cast.cpp
+  src/LyN/Pilot/nav_mesh.cpp
+  src/LyN/Pilot/nav_mesh_locate.cpp
+  src/LyN/Pilot/geometry.cpp
+  src/LyN/Pilot/nav_mesh_manager.cpp
+  src/LyN/Pilot/astar_node_hash_map.cpp
+  src/LyN/Pilot/astar_open_list.cpp
+  src/LyN/Pilot/astar_with_fanning.cpp
+  src/LyN/Pilot/pathfinder.cpp
+  src/LyN/Pilot/pathfinder_corners.cpp
+  src/LyN/Pilot/global_nav_links_manager.cpp
+  src/LyN/Pilot/nav_link_builder.cpp
+  src/LyN/Pilot/nav_link_id.cpp
+  src/LyN/Pilot/edge_link_builder.cpp
+  src/LyN/Pilot/edge_link_geometry.cpp
+  src/LyN/Pilot/nav_mesh_query.cpp
+  src/LyN/Navigation/implementation.cpp
+  src/LyN/Navigation/path.cpp
+  src/LyN/Navigation/editor_implementation.cpp
+  src/LyN/NavigationModifier/nav_file.cpp
+  src/LyN/NavigationModifier/modifier.cpp
+  src/LyN/NavigationModifier/Nmob/nmob.cpp
+  src/LyN/NavigationModifier/Nmob/modifier.cpp
+  src/LyN/NavigationModifier/Nmob/delayed_placement.cpp
+  src/LyN/Pilot/actor_manager.cpp
+  src/LyN/Pilot/nav_mesh_frame.cpp
+  src/LyN/Motion/MotionSetup/file.cpp
+  src/LyN/Motion/collision_group.cpp
+  src/LyN/Motion/MotionSetup/modifier.cpp
+  src/LyN/Motion/geometry.cpp
+  src/LyN/Motion/hit_surface.cpp
+  src/LyN/Motion/game_materials.cpp
+  src/LyN/Motion/MotionSetup/motion_body.cpp
+  src/LyN/Motion/joint.cpp
+  src/LyN/Motion/MotionSetup/mtn_constraint.cpp
+  src/LyN/Motion/physics.cpp
+  src/LyN/Motion/physics_world.cpp
+  src/LyN/Motion/physics_entity.cpp
+  src/LyN/Motion/physics_body.cpp
+  src/LyN/Motion/physics_body_ignore.cpp
+  src/LyN/Motion/body_box_query.cpp
+  src/LyN/Motion/zone_repulsive.cpp
+  src/LyN/Motion/zone_door.cpp
+  src/LyN/Motion/zone_floating.cpp
+  src/LyN/Motion/sound_play.cpp
+  src/LyN/Motion/physics_shape.cpp
+  src/LyN/Motion/MotionSetup/effector.cpp
+  src/LyN/Motion/contact_report.cpp
+  src/LyN/Motion/contact_analysis.cpp
+  src/LyN/Motion/extraction.cpp
+  src/LyN/MotionLibrary/world.cpp
+  src/LyN/MotionLibrary/entity.cpp
+  src/LyN/MotionLibrary/body.cpp
+  src/LyN/MotionLibrary/rigid_body.cpp
+  src/LyN/MotionLibrary/Shapes/shape_sphere.cpp
+  src/LyN/MotionLibrary/Shapes/shape_box.cpp
+  src/LyN/MotionLibrary/Shapes/shape_capsule.cpp
+  src/LyN/MotionLibrary/Shapes/shape_convex.cpp
+  src/LyN/MotionLibrary/Shapes/Convex/quickhull.cpp
+  src/LyN/MotionLibrary/Shapes/Convex/convex_polytope.cpp
+  src/LyN/MotionLibrary/Shapes/Convex/face_planes.cpp
+  src/LyN/MotionLibrary/Shapes/Convex/mass_properties.cpp
+  src/LyN/MotionLibrary/Shapes/Convex/support_map.cpp
+  src/LyN/MotionLibrary/Shapes/shape_mesh.cpp
+  src/LyN/MotionLibrary/Shapes/mesh_data.cpp
+  src/LyN/MotionLibrary/Shapes/mesh_tree.cpp
+  src/LyN/MotionLibrary/Shapes/mesh_tree_walk.cpp
+  src/LyN/MotionLibrary/Collision/closest_point_triangle.cpp
+  src/LyN/MotionLibrary/Collision/collide_triangle_sphere.cpp
+  src/LyN/MotionLibrary/Collision/collide_triangle_capsule.cpp
+  src/LyN/MotionLibrary/Collision/mesh_patch_filter.cpp
+  src/LyN/MotionLibrary/Collision/collide_mesh_sphere.cpp
+  src/LyN/MotionLibrary/Collision/collide_mesh_capsule.cpp
+  src/LyN/MotionLibrary/Collision/collide_mesh_box.cpp
+  src/LyN/MotionLibrary/Collision/mpr.cpp
+  src/LyN/MotionLibrary/Collision/polygon_clip.cpp
+  src/LyN/MotionLibrary/Collision/collide_box_box.cpp
+  src/LyN/MotionLibrary/Collision/collide_sphere_box.cpp
+  src/LyN/MotionLibrary/Collision/collide_sphere_sphere.cpp
+  src/LyN/MotionLibrary/Collision/collide_sphere_capsule.cpp
+  src/LyN/MotionLibrary/Collision/collide_capsule_capsule.cpp
+  src/LyN/MotionLibrary/Collision/collide_triangle_hull.cpp
+  src/LyN/MotionLibrary/Collision/collide_mesh_hull.cpp
+  src/LyN/MotionLibrary/Collision/collide_box_hull.cpp
+  src/LyN/MotionLibrary/Collision/collide_hull_hull.cpp
+  src/LyN/MotionLibrary/Collision/box_polytope.cpp
+  src/LyN/MotionLibrary/Collision/polytope_sat.cpp
+  src/LyN/MotionLibrary/Collision/polytope_contacts.cpp
+  src/LyN/MotionLibrary/Collision/collide_triangle_box.cpp
+  src/LyN/MotionLibrary/Collision/gjk_simplex.cpp
+  src/LyN/MotionLibrary/Collision/gjk_box_segment.cpp
+  src/LyN/MotionLibrary/Collision/gjk_hull.cpp
+  src/LyN/MotionLibrary/Collision/collide_box_capsule.cpp
+  src/LyN/MotionLibrary/Collision/polytope_segment.cpp
+  src/LyN/MotionLibrary/Collision/collide_sphere_hull.cpp
+  src/LyN/MotionLibrary/Collision/collide_capsule_hull.cpp
+  src/LyN/MotionLibrary/Collision/collision_dispatcher.cpp
+  src/LyN/MotionLibrary/rotation.cpp
+  src/LyN/MotionLibrary/Collision/manifold.cpp
+  src/LyN/MotionLibrary/Collision/contact_record.cpp
+  src/LyN/MotionLibrary/Collision/broadphase.cpp
+  src/LyN/MotionLibrary/Collision/narrowphase.cpp
+  src/LyN/MotionLibrary/Collision/narrowphase_overlaps.cpp
+  src/LyN/MotionLibrary/Collision/overlap_record.cpp
+  src/LyN/MotionLibrary/Collision/overlap_tests.cpp
+  src/LyN/MotionLibrary/Collision/overlap_mesh_box.cpp
+  src/LyN/MotionLibrary/Collision/overlap_mesh_sphere.cpp
+  src/LyN/MotionLibrary/Collision/overlap_triangle_box.cpp
+  src/LyN/MotionLibrary/Solver/island.cpp
+  src/LyN/MotionLibrary/Solver/island_manager.cpp
+  src/LyN/MotionLibrary/Solver/solver_rows.cpp
+  src/LyN/MotionLibrary/Solver/solver_contacts.cpp
+  src/LyN/MotionLibrary/Solver/solver.cpp
+  src/LyN/MotionLibrary/Joints/constraint.cpp
+  src/LyN/MotionLibrary/Joints/joint_rows.cpp
+  src/LyN/MotionLibrary/body_contacts.cpp
+  src/LyN/MotionLibrary/body_overlaps.cpp
+  src/LyN/MotionLibrary/Joints/cone_limit.cpp
+  src/LyN/MotionLibrary/Joints/joint_point_to_point.cpp
+  src/LyN/MotionLibrary/Joints/joint_hinge.cpp
+  src/LyN/MotionLibrary/Joints/joint_spherical.cpp
+  src/LyN/MotionLibrary/Queries/ray_near.cpp
+  src/LyN/MotionLibrary/Queries/ray_sphere.cpp
+  src/LyN/MotionLibrary/Queries/ray_box.cpp
+  src/LyN/MotionLibrary/Queries/ray_capsule.cpp
+  src/LyN/MotionLibrary/Queries/ray_hull.cpp
+  src/LyN/MotionLibrary/Queries/ray_mesh.cpp
+  src/LyN/MotionLibrary/Queries/world_query.cpp
+  src/LyN/MotionLibrary/Queries/world_sweeps.cpp
+  src/LyN/MotionLibrary/Queries/contact_query.cpp
+  src/LyN/MotionLibrary/Queries/contact_shapes.cpp
+  src/LyN/MotionLibrary/Queries/contact_round.cpp
+  src/LyN/MotionLibrary/Queries/contact_polytope.cpp
+  src/LyN/MotionLibrary/Queries/contact_mesh.cpp
+  src/LyN/MotionLibrary/Queries/contact_box.cpp
+  src/LyN/MotionLibrary/Queries/box_descriptor.cpp
+  src/LyN/MotionLibrary/Joints/joint_ccd.cpp
+  src/LyN/MotionLibrary/Ccd/ccd_pass.cpp
+  src/LyN/MotionLibrary/Queries/world_overlaps.cpp
+  src/LyN/MotionLibrary/Queries/sweep_shapes.cpp
+  src/LyN/MotionLibrary/Queries/sweep_mesh.cpp
+  src/LyN/CRuntime/libm.cpp
+  src/LyN/CRuntime/qsort.cpp
+  src/LyN/Skeleton/skeleton.cpp
+  src/LyN/Skeleton/modifier.cpp
+  src/LyN/Skeleton/natives.cpp
+  src/LyN/Tables/group.cpp
+  src/LyN/Tables/shape.cpp
+  src/LyN/Tables/modifier.cpp
+  src/LyN/Tables/natives.cpp
+  src/LyN/Objects/object.cpp
+  src/LyN/Objects/group.cpp
+  src/LyN/Objects/group_modifier.cpp
+  src/LyN/Texts/modifier.cpp
+  src/LyN/Texts/text_file.cpp
+  src/LyN/Texts/dialog_sdk.cpp
+  src/LyN/Zones/zone.cpp
+  src/LyN/Zones/zone_point.cpp
+  src/LyN/Zones/modifier.cpp
+  src/LyN/Zones/natives.cpp
+  src/LyN/Zones/world.cpp
+  src/LyN/Script/natives.cpp
+  src/LyN/Script/format.cpp
+  src/LyN/Script/program.cpp
+  src/LyN/Script/evaluator.cpp
+  src/LyN/Script/environment.cpp
+  src/LyN/Script/registry.cpp
+  src/LyN/Script/modifier.cpp
+  src/LyN/Script/rule_states.cpp
+  src/LyN/Script/runtime.cpp
+  src/LyN/Script/world_reinit.cpp
+  src/LyN/Strings/font_data.cpp
+  src/LyN/Strings/natives.cpp
+  src/LyN/Strings/layout.cpp
+  src/LyN/Strings/system.cpp
+  src/LyN/Objects/modifier.cpp
+  src/LyN/Objects/modifier_header.cpp
+  src/LyN/Objects/game_object.cpp
+  src/LyN/Objects/natives.cpp
+  src/LyN/World/world.cpp
+  src/LyN/World/sector.cpp
+  src/LyN/World/group.cpp
+  src/LyN/World/objects.cpp
+  src/LyN/World/objects_check.cpp
+  src/LyN/World/object_lists.cpp
+  src/LyN/World/loading.cpp
+  src/LyN/SaveGame/files.cpp
+  src/LyN/SaveGame/jobs.cpp
+  src/LyN/World/natives.cpp
+  src/LyN/World/world_callbacks.cpp
+  src/LyN/World/query_filters.cpp
+  src/LyN/K3D/texture.cpp
+  src/LyN/K3D/material.cpp
+  src/LyN/K3D/Visual/visual.cpp
+  src/LyN/K3D/Visual/geometric_ray.cpp
+  src/LyN/K3D/curve.cpp
+  src/LyN/K3D/natives.cpp
+  src/LyN/K3D/display_viewport.cpp
+  src/LyN/K3D/lensflare.cpp
+  src/LyN/K3D/lensflare_modifier.cpp
+  src/LyN/K3D/light.cpp
+  src/LyN/K3D/light_modifier.cpp
+  src/LyN/K3D/effect_modifier.cpp
+  src/LyN/K3D/trail.cpp
+  src/LyN/K3D/Visual/skin.cpp
+  src/LyN/K3D/Visual/visual_modifier.cpp
+  src/LyN/K3D/Visual/visual_modifier_mat_anim.cpp
+  src/LyN/K3D/MaterialAnimation/material_anim.cpp
+  src/LyN/K3D/MaterialAnimation/material_anim_layer.cpp
+  src/LyN/K3D/MaterialAnimation/material_anim_projector.cpp
+  src/LyN/K3D/MaterialAnimation/material_anim_commands.cpp
+  src/LyN/K3D/MaterialAnimation/material_anim_natives.cpp
+  src/LyN/K3D/Visual/natives.cpp
+  src/LyN/K3D/lightmap.cpp
+  src/LyN/K3D/visibility.cpp
+  src/LyN/K3D/Occluder/hull.cpp
+  src/LyN/K3D/Occluder/occluder.cpp
+  src/LyN/K3D/Occluder/occluder_narrow.cpp
+  src/LyN/K3D/Occluder/occluder_select.cpp
+  src/LyN/K3D/Occluder/occluder_file.cpp
+  src/LyN/K3D/Occluder/occlusion_view.cpp
+  src/LyN/K3D/render_list.cpp
+  src/LyN/K3D/object_volume.cpp
+  src/LyN/K3D/scene.cpp
+  src/LyN/K3D/world_visuals.cpp
+  src/LyN/K3D/GpuSprite/shape_sprite_gen_file.cpp
+  src/LyN/K3D/GpuSprite/shape_sprite_gen.cpp
+  src/LyN/K3D/GpuSprite/shape_sprite_gen_modifier.cpp
+  src/LyN/K3D/GpuSprite/sprite_pack.cpp
+  src/LyN/K3D/GpuSprite/sprite_pack_manager.cpp
+  src/LyN/Sound/SLib/wave.cpp
+  src/LyN/Sound/SLib/set.cpp
+  src/LyN/Sound/SLib/smp.cpp
+  src/LyN/Sound/SLib/random_draws.cpp
+  src/LyN/Sound/SLib/micro_config.cpp
+  src/LyN/Sound/SLib/mic_angle.cpp
+  src/LyN/Sound/SLib/system_micro.cpp
+  src/LyN/Sound/SLib/system_objects.cpp
+  src/LyN/Sound/SLib/system_keyed_probes.cpp
+  src/LyN/Sound/SLib/system_propagation.cpp
+  src/LyN/Sound/SLib/gain_tables.cpp
+  src/LyN/Sound/SLib/smx.cpp
+  src/LyN/Sound/SLib/aux_bus.cpp
+  src/LyN/Sound/SLib/attenuation.cpp
+  src/LyN/Sound/SLib/mix_files.cpp
+  src/LyN/Sound/SLib/mix_param_volume.cpp
+  src/LyN/Sound/SLib/pan.cpp
+  src/LyN/Sound/SLib/category.cpp
+  src/LyN/Sound/SLib/mixer.cpp
+  src/LyN/Sound/SLib/Mixer/kernel.cpp
+  src/LyN/Sound/SLib/Mixer/voice.cpp
+  src/LyN/Sound/SLib/Mixer/stats.cpp
+  src/LyN/Sound/SLib/reverb.cpp
+  src/LyN/Sound/SLib/echo.cpp
+  src/LyN/Sound/SLib/stream.cpp
+  src/LyN/Sound/SLib/propagation.cpp
+  src/LyN/Sound/propagation_world.cpp
+  src/LyN/Sound/SLib/chain_source.cpp
+  src/LyN/Sound/SLib/play_modes.cpp
+  src/LyN/Sound/SLib/signal_tracks.cpp
+  src/LyN/Sound/SLib/system.cpp
+  src/LyN/Sound/Snk/kit.cpp
+  src/LyN/Sound/Snk/kit_localizer.cpp
+  src/LyN/Sound/Snf/field.cpp
+  src/LyN/Sound/Snf/bind_shape.cpp
+  src/LyN/Sound/Snf/bind_geometry.cpp
+  src/LyN/Sound/Snf/bind_progress.cpp
+  src/LyN/Sound/Snf/bind_perimeter.cpp
+  src/LyN/Sound/Snf/area_ray.cpp
+  src/LyN/Sound/Snf/layer_update.cpp
+  src/LyN/Sound/Snf/global_snf.cpp
+  src/LyN/Sound/world.cpp
+  src/LyN/Sound/Snk/kit_modifier.cpp
+  src/LyN/Sound/SLib/slib_ai.cpp
+  src/LyN/Sound/Snk/snk_interface.cpp
+  src/LyN/Sound/Snf/snf_interface.cpp
+  src/LyN/Sound/Snl/link.cpp
+  src/LyN/Sound/Snl/modifier.cpp
+  src/LyN/Sound/Snl/snl_interface.cpp
+  src/LyN/Sound/natives.cpp
+  src/LyN/Particles/par.cpp
+  src/LyN/Particles/pam.cpp
+  src/LyN/Particles/particle_volume.cpp
+  src/LyN/Particles/particles.cpp
+  src/LyN/Particles/modifier.cpp
+  src/LyN/Particles/natives.cpp
+  src/LyN/K3D/texture_projector.cpp
+  src/LyN/K3D/texture_projector_manager.cpp
+  src/LyN/K3D/render_params_manager.cpp
+  src/LyN/RenderParams/modifier.cpp
+  src/LyN/FIRe/matrix.cpp
+  src/LyN/FIRe/scale_rotation.cpp
+  src/LyN/FIRe/Swf/records.cpp
+  src/LyN/FIRe/Swf/shape.cpp
+  src/LyN/FIRe/Swf/morph_shape.cpp
+  src/LyN/FIRe/Swf/edit_text.cpp
+  src/LyN/FIRe/Swf/place_object.cpp
+  src/LyN/FIRe/movie.cpp
+  src/LyN/FIRe/font.cpp
+  src/LyN/FIRe/manager_file.cpp
+  src/LyN/FIRe/manager.cpp
+  src/LyN/FIRe/localizer.cpp
+  src/LyN/FIRe/dps_registry.cpp
+  src/LyN/FIRe/interface.cpp
+  src/LyN/FIRe/DisplayList/display_object.cpp
+  src/LyN/FIRe/DisplayList/movie_clip.cpp
+  src/LyN/FIRe/DisplayList/text_field.cpp
+  src/LyN/FIRe/tessellator.cpp
+  src/LyN/FIRe/gradient_ramp.cpp
+  src/LyN/FIRe/fscommand2.cpp
+  src/LyN/FIRe/Tessellation/fix16.cpp
+  src/LyN/FIRe/Tessellation/scale.cpp
+  src/LyN/FIRe/Tessellation/edge.cpp
+  src/LyN/FIRe/Tessellation/segments.cpp
+  src/LyN/FIRe/Tessellation/sweep.cpp
+  src/LyN/FIRe/Tessellation/strip.cpp
+  src/LyN/FIRe/Tessellation/mesh.cpp
+  src/LyN/FIRe/Tessellation/trig.cpp
+  src/LyN/FIRe/Tessellation/stroke.cpp
+  src/LyN/FIRe/Tessellation/coverage.cpp
+  src/LyN/FIRe/Tessellation/shape_paths.cpp
+  src/LyN/FIRe/html_text.cpp
+  src/LyN/FIRe/text_break.cpp
+  src/LyN/FIRe/text_lines.cpp
+  src/LyN/FIRe/text_layout.cpp
+  src/LyN/FIRe/draw.cpp
+  src/LyN/FIRe/player.cpp
+  src/LyN/FIRe/movie_element.cpp
+  src/LyN/FIRe/debug_run.cpp
+  src/LyN/FIRe/ActionScript/arithmetic.cpp
+  src/LyN/FIRe/ActionScript/conversions.cpp
+  src/LyN/FIRe/ActionScript/number_string.cpp
+  src/LyN/FIRe/ActionScript/x87.cpp
+  src/LyN/FIRe/ActionScript/coverage.cpp
+  src/LyN/FIRe/ActionScript/gc.cpp
+  src/LyN/FIRe/ActionScript/object.cpp
+  src/LyN/FIRe/ActionScript/array_object.cpp
+  src/LyN/FIRe/ActionScript/function.cpp
+  src/LyN/FIRe/ActionScript/scope.cpp
+  src/LyN/FIRe/ActionScript/super_object.cpp
+  src/LyN/FIRe/ActionScript/operators.cpp
+  src/LyN/FIRe/ActionScript/action_names.cpp
+  src/LyN/FIRe/ActionScript/activation.cpp
+  src/LyN/FIRe/ActionScript/action_queue.cpp
+  src/LyN/FIRe/ActionScript/runtime.cpp
+  src/LyN/FIRe/ActionScript/stage_object.cpp
+  src/LyN/FIRe/ActionScript/display_bounds.cpp
+  src/LyN/FIRe/ActionScript/extended_events.cpp
+  src/LyN/FIRe/ActionScript/intervals.cpp
+  src/LyN/FIRe/ActionScript/Tween/tweens.cpp
+  src/LyN/FIRe/ActionScript/Tween/ease.cpp
+  src/LyN/FIRe/ActionScript/timeline_scripts.cpp
+  src/LyN/FIRe/ActionScript/Builtins/builtins.cpp
+  src/LyN/FIRe/ActionScript/Builtins/object_class.cpp
+  src/LyN/FIRe/ActionScript/Builtins/function_class.cpp
+  src/LyN/FIRe/ActionScript/Builtins/array.cpp
+  src/LyN/FIRe/ActionScript/Builtins/string_class.cpp
+  src/LyN/FIRe/ActionScript/Builtins/number_class.cpp
+  src/LyN/FIRe/ActionScript/Builtins/boolean_class.cpp
+  src/LyN/FIRe/ActionScript/Builtins/math.cpp
+  src/LyN/FIRe/ActionScript/Builtins/global_functions.cpp
+  src/LyN/FIRe/ActionScript/Builtins/as_broadcaster.cpp
+  src/LyN/FIRe/ActionScript/Builtins/movie_clip.cpp
+  src/LyN/FIRe/ActionScript/Builtins/text_field.cpp
+  src/LyN/FIRe/ActionScript/Builtins/text_format.cpp
+  src/LyN/FIRe/ActionScript/Builtins/error.cpp
+  src/LyN/FIRe/ActionScript/Builtins/color.cpp
+  src/LyN/FIRe/ActionScript/Builtins/sound.cpp
+  src/LyN/FIRe/ActionScript/Builtins/fire_globals.cpp
 )
-# Includes are module-relative ("mot/body.h"): src for abi/ and gear/, and src/LyN for LyN's modules
+# Includes are module-relative ("MotionLibrary/body.h"): src for abi/ and gear/, and src/LyN for LyN's modules
 # (docs/engine.md, Layout). The host's root (src/Host) isn't among them.
 target_include_directories(zd_engine PUBLIC src src/LyN)
 target_include_directories(zd_engine PRIVATE ${ZD_FFMPEG_PREFIX}/include)
@@ -514,77 +514,77 @@ target_link_libraries(zd_engine PUBLIC zd_core)
 target_link_libraries(zd_engine PUBLIC zd_ffmpeg_avformat zd_ffmpeg_avcodec zd_ffmpeg_avutil)
 # Physics (docs/formats/physics.md) mirrors the exe's SSE single-precision arithmetic operation by
 # operation: no fused multiply-adds, so every product and sum rounds on its own as it does there.
-set_source_files_properties(src/LyN/mth/trmatrix.cpp src/LyN/mth/wml.cpp src/LyN/cob/gmat.cpp src/LyN/cob/cob.cpp src/LyN/cob/reaper.cpp
-                            src/LyN/dyn/dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/LyN/Math/trmatrix.cpp src/LyN/Math/wml.cpp src/LyN/CollisionObject/gmat.cpp src/LyN/CollisionObject/cob.cpp src/LyN/CollisionObject/reaper.cpp
+                            src/LyN/Dynamics/dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # So do the animation job (Edge's SSE code), the action tree's timing and the skeleton's matrices
 # (docs/formats/animation.md).
-set_source_files_properties(src/LyN/edgeanim/animation.cpp src/LyN/edgeanim/blend.cpp src/LyN/act/tree/node_action.cpp src/LyN/act/tree/node_item.cpp
-                            src/LyN/act/tree/node_anim.cpp src/LyN/act/tree/node_mix.cpp src/LyN/act/tree/node_blend.cpp src/LyN/act/tree/node.cpp
-                            src/LyN/act/tree/tree.cpp src/LyN/act/modifier.cpp src/LyN/act/cur_signals.cpp src/LyN/act/magic_box.cpp src/LyN/ani/modifier.cpp src/LyN/mth/matrix.cpp
-                            src/LyN/mth/matrix_interp.cpp src/LyN/mth/vec_angle.cpp src/LyN/skl/modifier.cpp
+set_source_files_properties(src/LyN/EdgeAnimation/animation.cpp src/LyN/EdgeAnimation/blend.cpp src/LyN/Actions/Tree/node_action.cpp src/LyN/Actions/Tree/node_item.cpp
+                            src/LyN/Actions/Tree/node_anim.cpp src/LyN/Actions/Tree/node_mix.cpp src/LyN/Actions/Tree/node_blend.cpp src/LyN/Actions/Tree/node.cpp
+                            src/LyN/Actions/Tree/tree.cpp src/LyN/Actions/modifier.cpp src/LyN/Actions/cur_signals.cpp src/LyN/Actions/magic_box.cpp src/LyN/Animation/modifier.cpp src/LyN/Math/matrix.cpp
+                            src/LyN/Math/matrix_interp.cpp src/LyN/Math/vec_angle.cpp src/LyN/Skeleton/modifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And MOTION: the engine's layer, the library and the CRT's maths they use (docs/formats/motion.md 11.1).
-set_source_files_properties(src/LyN/motion/mtn/motion_body.cpp src/LyN/motion/joint.cpp src/LyN/motion/mtn/mtn_constraint.cpp src/LyN/motion/physics.cpp src/LyN/motion/physics_world.cpp
-                            src/LyN/motion/physics_entity.cpp src/LyN/motion/physics_body.cpp src/LyN/motion/zone_repulsive.cpp src/LyN/motion/zone_door.cpp src/LyN/motion/zone_floating.cpp src/LyN/motion/physics_shape.cpp
-                            src/LyN/motion/mtn/effector.cpp src/LyN/motion/contact_report.cpp src/LyN/motion/contact_analysis.cpp
-                            src/LyN/motion/extraction.cpp src/LyN/mot/body_contacts.cpp src/LyN/mot/body_overlaps.cpp
-                            src/LyN/motion/body_box_query.cpp src/LyN/motion/physics_body_ignore.cpp
-                            src/LyN/mot/world.cpp src/LyN/mot/entity.cpp src/LyN/mot/body.cpp src/LyN/mot/rigid_body.cpp
-                            src/LyN/mot/shapes/shape_sphere.cpp src/LyN/mot/shapes/shape_box.cpp src/LyN/mot/shapes/shape_capsule.cpp
-                            src/LyN/mot/shapes/shape_convex.cpp src/LyN/mot/shapes/convex/quickhull.cpp src/LyN/mot/shapes/convex/convex_polytope.cpp src/LyN/mot/shapes/convex/face_planes.cpp src/LyN/mot/shapes/convex/mass_properties.cpp src/LyN/mot/shapes/convex/support_map.cpp
-                            src/LyN/mot/shapes/shape_mesh.cpp src/LyN/mot/shapes/mesh_data.cpp src/LyN/mot/shapes/mesh_tree.cpp src/LyN/mot/shapes/mesh_tree_walk.cpp src/LyN/crt/libm.cpp
-                            src/LyN/mot/collision/closest_point_triangle.cpp src/LyN/mot/collision/collide_triangle_sphere.cpp
-                            src/LyN/mot/collision/collide_triangle_capsule.cpp src/LyN/mot/collision/mesh_patch_filter.cpp
-                            src/LyN/mot/collision/collide_mesh_sphere.cpp src/LyN/mot/collision/collide_mesh_capsule.cpp
-                            src/LyN/mot/collision/polytope_sat.cpp src/LyN/mot/collision/polytope_contacts.cpp src/LyN/mot/collision/collide_triangle_box.cpp src/LyN/mot/collision/collide_mesh_box.cpp src/LyN/mot/collision/mpr.cpp src/LyN/mot/collision/polygon_clip.cpp src/LyN/mot/collision/collide_box_box.cpp src/LyN/mot/collision/collide_sphere_box.cpp src/LyN/mot/collision/collide_triangle_hull.cpp src/LyN/mot/collision/box_polytope.cpp src/LyN/mot/collision/collide_mesh_hull.cpp src/LyN/mot/collision/collide_box_hull.cpp src/LyN/mot/collision/collide_hull_hull.cpp
-                            src/LyN/mot/collision/gjk_box_segment.cpp src/LyN/mot/collision/collide_box_capsule.cpp
-                            src/LyN/mot/collision/collide_sphere_sphere.cpp src/LyN/mot/collision/collide_sphere_capsule.cpp src/LyN/mot/collision/collide_capsule_capsule.cpp
-                            src/LyN/mot/collision/gjk_simplex.cpp src/LyN/mot/collision/gjk_hull.cpp
-                            src/LyN/mot/collision/polytope_segment.cpp src/LyN/mot/collision/collide_sphere_hull.cpp src/LyN/mot/collision/collide_capsule_hull.cpp
-                            src/LyN/mot/collision/collision_dispatcher.cpp src/LyN/mot/rotation.cpp src/LyN/mot/collision/manifold.cpp
-                            src/LyN/mot/collision/contact_record.cpp src/LyN/mot/collision/broadphase.cpp src/LyN/mot/collision/narrowphase.cpp
-                            src/LyN/mot/collision/narrowphase_overlaps.cpp src/LyN/mot/collision/overlap_record.cpp src/LyN/mot/collision/overlap_tests.cpp
-                            src/LyN/mot/collision/overlap_mesh_box.cpp src/LyN/mot/collision/overlap_mesh_sphere.cpp src/LyN/mot/collision/overlap_triangle_box.cpp
-                            src/LyN/mot/solver/island.cpp src/LyN/mot/solver/island_manager.cpp src/LyN/mot/solver/solver_rows.cpp
-                            src/LyN/mot/solver/solver_contacts.cpp src/LyN/mot/solver/solver.cpp src/LyN/crt/qsort.cpp
-                            src/LyN/mot/joints/constraint.cpp src/LyN/mot/joints/joint_rows.cpp src/LyN/mot/joints/cone_limit.cpp
-                            src/LyN/mot/joints/joint_point_to_point.cpp src/LyN/mot/joints/joint_hinge.cpp src/LyN/mot/joints/joint_spherical.cpp
-                            src/LyN/mot/queries/ray_near.cpp src/LyN/mot/queries/ray_sphere.cpp src/LyN/mot/queries/ray_box.cpp
-                            src/LyN/mot/queries/ray_capsule.cpp src/LyN/mot/queries/ray_hull.cpp src/LyN/mot/queries/ray_mesh.cpp
-                            src/LyN/mot/queries/world_query.cpp src/LyN/mot/queries/world_sweeps.cpp
-                            src/LyN/mot/queries/contact_query.cpp src/LyN/mot/queries/contact_shapes.cpp src/LyN/mot/queries/contact_round.cpp src/LyN/mot/queries/contact_polytope.cpp src/LyN/mot/queries/contact_mesh.cpp
-                            src/LyN/mot/queries/contact_box.cpp src/LyN/mot/queries/box_descriptor.cpp
-                            src/LyN/mot/joints/joint_ccd.cpp src/LyN/mot/ccd/ccd_pass.cpp
-  src/LyN/mot/queries/world_overlaps.cpp
-                            src/LyN/mot/queries/sweep_shapes.cpp src/LyN/mot/queries/sweep_mesh.cpp
+set_source_files_properties(src/LyN/Motion/MotionSetup/motion_body.cpp src/LyN/Motion/joint.cpp src/LyN/Motion/MotionSetup/mtn_constraint.cpp src/LyN/Motion/physics.cpp src/LyN/Motion/physics_world.cpp
+                            src/LyN/Motion/physics_entity.cpp src/LyN/Motion/physics_body.cpp src/LyN/Motion/zone_repulsive.cpp src/LyN/Motion/zone_door.cpp src/LyN/Motion/zone_floating.cpp src/LyN/Motion/physics_shape.cpp
+                            src/LyN/Motion/MotionSetup/effector.cpp src/LyN/Motion/contact_report.cpp src/LyN/Motion/contact_analysis.cpp
+                            src/LyN/Motion/extraction.cpp src/LyN/MotionLibrary/body_contacts.cpp src/LyN/MotionLibrary/body_overlaps.cpp
+                            src/LyN/Motion/body_box_query.cpp src/LyN/Motion/physics_body_ignore.cpp
+                            src/LyN/MotionLibrary/world.cpp src/LyN/MotionLibrary/entity.cpp src/LyN/MotionLibrary/body.cpp src/LyN/MotionLibrary/rigid_body.cpp
+                            src/LyN/MotionLibrary/Shapes/shape_sphere.cpp src/LyN/MotionLibrary/Shapes/shape_box.cpp src/LyN/MotionLibrary/Shapes/shape_capsule.cpp
+                            src/LyN/MotionLibrary/Shapes/shape_convex.cpp src/LyN/MotionLibrary/Shapes/Convex/quickhull.cpp src/LyN/MotionLibrary/Shapes/Convex/convex_polytope.cpp src/LyN/MotionLibrary/Shapes/Convex/face_planes.cpp src/LyN/MotionLibrary/Shapes/Convex/mass_properties.cpp src/LyN/MotionLibrary/Shapes/Convex/support_map.cpp
+                            src/LyN/MotionLibrary/Shapes/shape_mesh.cpp src/LyN/MotionLibrary/Shapes/mesh_data.cpp src/LyN/MotionLibrary/Shapes/mesh_tree.cpp src/LyN/MotionLibrary/Shapes/mesh_tree_walk.cpp src/LyN/CRuntime/libm.cpp
+                            src/LyN/MotionLibrary/Collision/closest_point_triangle.cpp src/LyN/MotionLibrary/Collision/collide_triangle_sphere.cpp
+                            src/LyN/MotionLibrary/Collision/collide_triangle_capsule.cpp src/LyN/MotionLibrary/Collision/mesh_patch_filter.cpp
+                            src/LyN/MotionLibrary/Collision/collide_mesh_sphere.cpp src/LyN/MotionLibrary/Collision/collide_mesh_capsule.cpp
+                            src/LyN/MotionLibrary/Collision/polytope_sat.cpp src/LyN/MotionLibrary/Collision/polytope_contacts.cpp src/LyN/MotionLibrary/Collision/collide_triangle_box.cpp src/LyN/MotionLibrary/Collision/collide_mesh_box.cpp src/LyN/MotionLibrary/Collision/mpr.cpp src/LyN/MotionLibrary/Collision/polygon_clip.cpp src/LyN/MotionLibrary/Collision/collide_box_box.cpp src/LyN/MotionLibrary/Collision/collide_sphere_box.cpp src/LyN/MotionLibrary/Collision/collide_triangle_hull.cpp src/LyN/MotionLibrary/Collision/box_polytope.cpp src/LyN/MotionLibrary/Collision/collide_mesh_hull.cpp src/LyN/MotionLibrary/Collision/collide_box_hull.cpp src/LyN/MotionLibrary/Collision/collide_hull_hull.cpp
+                            src/LyN/MotionLibrary/Collision/gjk_box_segment.cpp src/LyN/MotionLibrary/Collision/collide_box_capsule.cpp
+                            src/LyN/MotionLibrary/Collision/collide_sphere_sphere.cpp src/LyN/MotionLibrary/Collision/collide_sphere_capsule.cpp src/LyN/MotionLibrary/Collision/collide_capsule_capsule.cpp
+                            src/LyN/MotionLibrary/Collision/gjk_simplex.cpp src/LyN/MotionLibrary/Collision/gjk_hull.cpp
+                            src/LyN/MotionLibrary/Collision/polytope_segment.cpp src/LyN/MotionLibrary/Collision/collide_sphere_hull.cpp src/LyN/MotionLibrary/Collision/collide_capsule_hull.cpp
+                            src/LyN/MotionLibrary/Collision/collision_dispatcher.cpp src/LyN/MotionLibrary/rotation.cpp src/LyN/MotionLibrary/Collision/manifold.cpp
+                            src/LyN/MotionLibrary/Collision/contact_record.cpp src/LyN/MotionLibrary/Collision/broadphase.cpp src/LyN/MotionLibrary/Collision/narrowphase.cpp
+                            src/LyN/MotionLibrary/Collision/narrowphase_overlaps.cpp src/LyN/MotionLibrary/Collision/overlap_record.cpp src/LyN/MotionLibrary/Collision/overlap_tests.cpp
+                            src/LyN/MotionLibrary/Collision/overlap_mesh_box.cpp src/LyN/MotionLibrary/Collision/overlap_mesh_sphere.cpp src/LyN/MotionLibrary/Collision/overlap_triangle_box.cpp
+                            src/LyN/MotionLibrary/Solver/island.cpp src/LyN/MotionLibrary/Solver/island_manager.cpp src/LyN/MotionLibrary/Solver/solver_rows.cpp
+                            src/LyN/MotionLibrary/Solver/solver_contacts.cpp src/LyN/MotionLibrary/Solver/solver.cpp src/LyN/CRuntime/qsort.cpp
+                            src/LyN/MotionLibrary/Joints/constraint.cpp src/LyN/MotionLibrary/Joints/joint_rows.cpp src/LyN/MotionLibrary/Joints/cone_limit.cpp
+                            src/LyN/MotionLibrary/Joints/joint_point_to_point.cpp src/LyN/MotionLibrary/Joints/joint_hinge.cpp src/LyN/MotionLibrary/Joints/joint_spherical.cpp
+                            src/LyN/MotionLibrary/Queries/ray_near.cpp src/LyN/MotionLibrary/Queries/ray_sphere.cpp src/LyN/MotionLibrary/Queries/ray_box.cpp
+                            src/LyN/MotionLibrary/Queries/ray_capsule.cpp src/LyN/MotionLibrary/Queries/ray_hull.cpp src/LyN/MotionLibrary/Queries/ray_mesh.cpp
+                            src/LyN/MotionLibrary/Queries/world_query.cpp src/LyN/MotionLibrary/Queries/world_sweeps.cpp
+                            src/LyN/MotionLibrary/Queries/contact_query.cpp src/LyN/MotionLibrary/Queries/contact_shapes.cpp src/LyN/MotionLibrary/Queries/contact_round.cpp src/LyN/MotionLibrary/Queries/contact_polytope.cpp src/LyN/MotionLibrary/Queries/contact_mesh.cpp
+                            src/LyN/MotionLibrary/Queries/contact_box.cpp src/LyN/MotionLibrary/Queries/box_descriptor.cpp
+                            src/LyN/MotionLibrary/Joints/joint_ccd.cpp src/LyN/MotionLibrary/Ccd/ccd_pass.cpp
+  src/LyN/MotionLibrary/Queries/world_overlaps.cpp
+                            src/LyN/MotionLibrary/Queries/sweep_shapes.cpp src/LyN/MotionLibrary/Queries/sweep_mesh.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the occluders (0x4A4820, 0x4A4C80, 0x4A3A40, 0x4A5D60, 0xB72F10, the matrix routines 0x478AA0 ...: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
-set_source_files_properties(src/LyN/k3d/occluder/hull.cpp src/LyN/k3d/occluder/occluder.cpp src/LyN/k3d/occluder/occluder_narrow.cpp src/LyN/k3d/occluder/occluder_select.cpp src/LyN/k3d/occluder/occluder_file.cpp src/LyN/k3d/occluder/occlusion_view.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
-# And the skin palette (0x5199A0, k3d/visual/skin.h), the K3D mesh ray (0x512940, k3d/visual/geometric_ray.h) and the sound fields' bind shapes (snd/snf/bind_shape.h).
-set_source_files_properties(src/LyN/k3d/visual/skin.cpp src/LyN/k3d/visual/geometric_ray.cpp src/LyN/snd/snf/bind_shape.cpp src/LyN/snd/snf/bind_geometry.cpp src/LyN/snd/snf/bind_progress.cpp src/LyN/snd/snf/bind_perimeter.cpp src/LyN/snd/snf/area_ray.cpp src/LyN/snd/snk/kit_localizer.cpp src/LyN/zde/zone_point.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/LyN/K3D/Occluder/hull.cpp src/LyN/K3D/Occluder/occluder.cpp src/LyN/K3D/Occluder/occluder_narrow.cpp src/LyN/K3D/Occluder/occluder_select.cpp src/LyN/K3D/Occluder/occluder_file.cpp src/LyN/K3D/Occluder/occlusion_view.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And the skin palette (0x5199A0, K3D/Visual/skin.h), the K3D mesh ray (0x512940, K3D/Visual/geometric_ray.h) and the sound fields' bind shapes (Sound/Snf/bind_shape.h).
+set_source_files_properties(src/LyN/K3D/Visual/skin.cpp src/LyN/K3D/Visual/geometric_ray.cpp src/LyN/Sound/Snf/bind_shape.cpp src/LyN/Sound/Snf/bind_geometry.cpp src/LyN/Sound/Snf/bind_progress.cpp src/LyN/Sound/Snf/bind_perimeter.cpp src/LyN/Sound/Snf/area_ray.cpp src/LyN/Sound/Snk/kit_localizer.cpp src/LyN/Zones/zone_point.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And SLib's random draws (0x5CA5E0, 0x5EB6F0, 0x5C9510, 0x5F6C10: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
-set_source_files_properties(src/LyN/snd/slib/random_draws.cpp src/LyN/snd/slib/gain_tables.cpp src/LyN/snd/slib/mic_angle.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/LyN/Sound/SLib/random_draws.cpp src/LyN/Sound/SLib/gain_tables.cpp src/LyN/Sound/SLib/mic_angle.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the event tracks' positions and advance (0x6FF170, 0x791060: scalar SSE; the slaved tracks' step is a difference of two positions).
-set_source_files_properties(src/LyN/eve/transport.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/LyN/Events/transport.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the particle systems' volume (0x538730: the emitters' boxes carried by the elements' transforms; scalar SSE, no fused multiply-adds), which its golden compares to the bit.
-set_source_files_properties(src/LyN/vfx/particle_volume.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/LyN/Particles/particle_volume.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the views' projections (CAM_View3Dto2D 0x48C7A0, CAM_View2Dto3D 0x48C510) and the aim assist's snap vector (0x102B2750 over
 # them: the exe's and the DLL's scalar SSE), which tools/aim_snap_golden.py compares to the bit (aim_snap).
-set_source_files_properties(src/LyN/cam/view.cpp src/Rabbids/managers/aiming_help/aiming_helper_snap.cpp
+set_source_files_properties(src/LyN/Camera/view.cpp src/Rabbids/managers/aiming_help/aiming_helper_snap.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the GPU sprites' generation and packs (0xC16A30, 0x4EB7E0: the exe's scalar SSE, no fused multiply-adds).
-set_source_files_properties(src/LyN/k3d/gpu_sprite/shape_sprite_gen.cpp src/LyN/k3d/gpu_sprite/sprite_pack.cpp
+set_source_files_properties(src/LyN/K3D/GpuSprite/shape_sprite_gen.cpp src/LyN/K3D/GpuSprite/sprite_pack.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
-# And Pilot's navmesh locate, A* and string pull (pilot/vec4.h: the exe's SSE lanes), docs/formats/nav.md 3.
-set_source_files_properties(src/LyN/pilot/nav_mesh.cpp src/LyN/pilot/nav_mesh_locate.cpp src/LyN/pilot/geometry.cpp
-                            src/LyN/pilot/nav_mesh_manager.cpp src/LyN/pilot/astar_with_fanning.cpp src/LyN/pilot/pathfinder.cpp src/LyN/pilot/nav_link_builder.cpp
-                            src/LyN/pilot/nav_link_id.cpp src/LyN/pilot/edge_link_builder.cpp src/LyN/pilot/edge_link_geometry.cpp src/LyN/pilot/nav_mesh_query.cpp
-                            src/LyN/pilot/pathfinder_corners.cpp src/LyN/navigation/path.cpp
+# And Pilot's navmesh locate, A* and string pull (Pilot/vec4.h: the exe's SSE lanes), docs/formats/nav.md 3.
+set_source_files_properties(src/LyN/Pilot/nav_mesh.cpp src/LyN/Pilot/nav_mesh_locate.cpp src/LyN/Pilot/geometry.cpp
+                            src/LyN/Pilot/nav_mesh_manager.cpp src/LyN/Pilot/astar_with_fanning.cpp src/LyN/Pilot/pathfinder.cpp src/LyN/Pilot/nav_link_builder.cpp
+                            src/LyN/Pilot/nav_link_id.cpp src/LyN/Pilot/edge_link_builder.cpp src/LyN/Pilot/edge_link_geometry.cpp src/LyN/Pilot/nav_mesh_query.cpp
+                            src/LyN/Pilot/pathfinder_corners.cpp src/LyN/Navigation/path.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib in
 # ZOMBI.app's Contents/Frameworks (src/Host/app/zombi_app.cmake), which ZOMBI loads at start-up
-# (ai/library.h). Its includes reach only src/Abi, src/Gear and
+# (AiNative/library.h). Its includes reach only src/Abi, src/Gear and
 # src/Rabbids (docs/conventions.md, 2); it exports
 # rabbids_Library_start and the tools' rabbidsToolsGet.
 add_library(rabbids SHARED

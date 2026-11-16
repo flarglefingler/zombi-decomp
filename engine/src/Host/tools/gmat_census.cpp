@@ -5,15 +5,15 @@
 #include <map>
 #include <string>
 
-#include "big/archive.h"
-#include "cob/cob.h"
-#include "cob/gmat.h"
+#include "BigFile/archive.h"
+#include "CollisionObject/cob.h"
+#include "CollisionObject/gmat.h"
 #include "Gear/log.h"
-#include "k3d/scene.h"
-#include "motion/collision_group.h"
-#include "motion/geometry.h"
-#include "motion/mtn/file.h"
-#include "motion/mtn/modifier.h"
+#include "K3D/scene.h"
+#include "Motion/collision_group.h"
+#include "Motion/geometry.h"
+#include "Motion/MotionSetup/file.h"
+#include "Motion/MotionSetup/modifier.h"
 
 namespace tools {
 
@@ -22,7 +22,7 @@ namespace {
 bool wanted(const std::vector<u32>& ids, u32 id) { return std::find(ids.begin(), ids.end(), id) != ids.end(); }
 
 // The player's ground ray (0x102A8CF0: the query mask 0x801) answers for a shape whose query flags
-// share a bit with it (motion/collision_group.h)
+// share a bit with it (Motion/collision_group.h)
 constexpr u64 kGroundRayMask = 0x801;
 
 }  // namespace

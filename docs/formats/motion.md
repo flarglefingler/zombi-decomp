@@ -529,7 +529,7 @@ floating: below VelocityUpMaxNorm, an upward impulse volume × f² × Density·1
     submerged fraction; the water level waves within 20 m of the camera); entering plays its effects and sounds
 ```
 
-The floating zones in full (the parameters, entering and leaving, the buoyancy's point, the splash, ripples and sound, the deactivation's exits `0x799F00`, the gamecode's vt+`0x130`) are in [../gameplay/water.md](../gameplay/water.md) 2; `motion/zone_floating.cpp` mirrors them.
+The floating zones in full (the parameters, entering and leaving, the buoyancy's point, the splash, ripples and sound, the deactivation's exits `0x799F00`, the gamecode's vt+`0x130`) are in [../gameplay/water.md](../gameplay/water.md) 2; `Motion/zone_floating.cpp` mirrors them.
 
 **What the repulsive push does to a dead body** [V: the formula above with the data; the headless mode]: the player's zone has Strength 1 and Movement 1, and every body of the zombie's ragdoll a repulsive sensibility of 1.2 (`Fixed_Part_skeleton.mtn` +0xD0, which `0x743090` hands to the wrapper's +0x90; none of the sensibilities' setters is virtual, so the gamecode can't change them), so each push sets a body ahead of the player to 1.2 × vR, about 3.6 m/s at the 3 m/s walk; between the pushes the floor's friction and the joints to the bodies behind slow it. A body straight ahead stays ahead (the push turns only half way toward it) until the zone's centre passes its own, so walking through the middle of a lying body shoves it along at about 2.4 m/s for as long as the player keeps walking into it: 3.4 m in `zombie_dead_body` (the `_4` body's hips from y 2.33 to −1.05; the push ends at frame 185 as the player passes the hips, which stop within 0.25 m), 1.2 m in `player_corpse_push` (the player stopping 0.7 m past where it lay). A body to the side of the walk is pushed half way out of it and escapes. A zombie's zone (Strength 1.5) throws the bodies ahead of it at 1.8 × its speed. 12.11 asks retail.
 
@@ -684,13 +684,13 @@ TBL / SHP (not physics: the outfit tables, [visual.md](visual.md#the-first-perso
 
 ## 10. Engine implementation
 
-`engine/src/LyN/motion` implements the engine wrappers and `.mtn` resources; `engine/src/LyN/mot` implements the rigid-body library. Gamecode reaches them through `Abi/physics.h`.
+`engine/src/LyN/Motion` implements the engine wrappers and `.mtn` resources; `engine/src/LyN/MotionLibrary` implements the rigid-body library. Gamecode reaches them through `Abi/physics.h`.
 
 - `mtn/file`, `mtn/modifier`, `physics_entity` and `physics_body`: file loading, object/bone-linked bodies, activation and the pre/post-frame lists (`0x7C8150`, `0x7506C0`, `0x72F9A0`, `0x729E10`).
 - `physics`, `physics_world`: both worlds, gravity, step modes and dt clamp; `mot/` supplies the broadphase, narrowphase, islands, contact solver, integration and sleep (section 3; [motion_library.md](motion_library.md)).
 - `joint`, `mtn/mtn_constraint`, `mtn/effector`: joints, motors, move-mode drive, evolutions and effector commands; skeleton write-back and extraction follow sections 4.3–4.6.
 - `contact_report`, `contact_analysis`, `sound_play`: per-substep contacts, impact and slide sounds; `zone_repulsive`, `zone_door`, `zone_floating`: overlap reports and the zones' consumers (4.7–4.8).
-- `mot/queries/` and `physics/queries.cpp`: library rays, sphere/capsule sweeps and sphere overlaps, with hit bodies, parts, materials and surfaces (`0x7336A0`, `0x7331B0`, `0x7348A0`). COB/bone-capsule query stand-ins are retired.
+- `MotionLibrary/Queries/` and `Physics/queries.cpp`: library rays, sphere/capsule sweeps and sphere overlaps, with hit bodies, parts, materials and surfaces (`0x7336A0`, `0x7331B0`, `0x7348A0`). COB/bone-capsule query stand-ins are retired.
 - The puppet and enemy manager implement ragdoll transitions, the awake cap, cadaver tracking and decay (section 5); props, hats, ropes and hanging meshes use the same bodies (section 6).
 
 Remaining library limits are the broadphase's k-d tree and so the bodies' candidate order (T52), 6-DOF joints (T55), actions/callback constraints (T54) and the capsule's mesh overlap for the zones (T60). Type-7 contacts (T53) are proved unreachable (2026-11-13, [motion_library.md](motion_library.md) 8.1); the round-shape pairs came with the B7 audit (2026-11-11), the sphere–mesh overlap query and the meshes' AABB trees (so every mesh pair's, ray's, sweep's and contact query's triangle order) with the 2026-11-13 passes, the zones' sphere and box against a mesh (T60) with them. Other wrapper and host limits remain in T49–T51, T55 and T59 in [deviations.md](../deviations.md).

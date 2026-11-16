@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "fire/gradient_ramp.h"
+#include "FIRe/gradient_ramp.h"
 
 namespace tools {
 

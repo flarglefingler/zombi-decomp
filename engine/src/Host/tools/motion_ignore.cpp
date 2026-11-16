@@ -4,14 +4,14 @@
 #include <cstdio>
 #include <memory>
 
-#include "mot/rigid_body.h"
-#include "mot/shapes/shape_box.h"
-#include "motion/physics.h"
-#include "motion/physics_body.h"
-#include "motion/physics_entity.h"
-#include "motion/physics_shape.h"
-#include "motion/physics_world.h"
-#include "physics/queries.h"
+#include "MotionLibrary/rigid_body.h"
+#include "MotionLibrary/Shapes/shape_box.h"
+#include "Motion/physics.h"
+#include "Motion/physics_body.h"
+#include "Motion/physics_entity.h"
+#include "Motion/physics_shape.h"
+#include "Motion/physics_world.h"
+#include "Physics/queries.h"
 
 namespace tools {
 

@@ -3,7 +3,7 @@
 #include <cmath>
 #include <cstdio>
 
-#include "vfx/particles.h"
+#include "Particles/particles.h"
 
 namespace tools {
 

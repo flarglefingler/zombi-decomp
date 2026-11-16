@@ -1,0 +1,52 @@
+#include "Script/registry.h"
+
+#include "Camera/natives.h"
+#include "K3D/MaterialAnimation/material_anim_natives.h"
+#include "K3D/Visual/natives.h"
+#include "Math/natives.h"
+#include "Objects/natives.h"
+#include "Script/natives.h"
+#include "Sound/natives.h"
+#include "Strings/natives.h"
+#include "Time/time.h"
+#include "Particles/natives.h"
+#include "World/natives.h"
+
+namespace scr {
+
+void Registry::add(u32 word, Native native) { natives_[word] = std::move(native); }
+
+const Native* Registry::find(u32 word) const {
+    const auto found = natives_.find(word);
+    return found == natives_.end() ? nullptr : &found->second;
+}
+
+const Registry& natives() {
+    static const Registry table = [] {
+        Registry r;
+
+        // 0x657520's natives
+        scr::scrRegister(r);
+        time_::scrRegister(r);
+        str::scrRegister(r);
+        mth::scrRegister(r);
+        cam::scrRegister(r);
+
+        // 0xB7E6E0's AI native wrappers
+        obj::scrRegister(r);
+        wor::scrRegister(r);
+
+        // the components' interfaces: visual 3 (0x7D7630), particles 10 (0x7EEA90), sound kits
+        // 22 (0x80CDC0)
+        k3d::visScrRegister(r);
+        k3d::matAnimScrRegister(r);
+        vfx::scrRegister(r);
+        snd::scrRegister(r);
+
+        return r;
+    }();
+
+    return table;
+}
+
+}  // namespace scr

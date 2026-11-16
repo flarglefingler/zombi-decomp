@@ -1,8 +1,8 @@
 // Debug output: ZD_PICK, ZD_SHOW_COLLISION, ZD_SHOW_NAVMESH, ZD_ENV_DUMP, ZD_SHADOW_DUMP and ZD_SHADOW_HASH.
 #include "render/metal/renderer_impl.h"
 
-#include "cob/cob.h"
-#include "pilot/nav_mesh_manager.h"
+#include "CollisionObject/cob.h"
+#include "Pilot/nav_mesh_manager.h"
 #include "render/debug_collision.h"
 
 #include <cstdio>

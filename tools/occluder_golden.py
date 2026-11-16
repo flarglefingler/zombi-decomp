@@ -14,7 +14,7 @@ tools/motion_pairs_golden.py, whose emulator this uses) on invented cameras and 
   B  0xB70D30, an oriented box under a matrix against plane groups (the exe's box test).
 
 The file is the input of `zd_dump --check-occluders` (tools/regress.sh, occluders), which runs the engine's
-k3d/occluder code on the same input and compares every output to the bit. Floats are hex bits. Line formats:
+K3D/Occluder code on the same input and compares every output to the bit. Floats are hex bits. Line formats:
 
     H <weld> <n> <points x y z> | <count> <points>
     V <projection 16> <cameraToWorld 16> | <toClip 16> <fromClip 16>

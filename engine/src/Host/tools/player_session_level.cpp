@@ -7,14 +7,14 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#include "cob/cob.h"
+#include "CollisionObject/cob.h"
 #include "Gear/log.h"
 #include "Gear/thread_qos.h"
-#include "k3d/world_visuals.h"
+#include "K3D/world_visuals.h"
 #include "Abi/ai_model.h"
-#include "ai/modifier.h"
+#include "AiNative/modifier.h"
 #include "tools/player_session.h"
-#include "wor/group.h"
+#include "World/group.h"
 
 namespace tools {
 

@@ -3,10 +3,10 @@
 #include <string>
 #include <vector>
 
-#include "io/input.h"
+#include "Input/input.h"
 
 // A scripted input for offline runs of the player (ZOMBI --play --play-input, the headless mode):
-// not the game's. Each step is the IO input (io/input.h) held for a number of frames. One step
+// not the game's. Each step is the IO input (Input/input.h) held for a number of frames. One step
 // per line, `frames [keys] [mouseX,mouseY] [pad:button] [pad:axis=value]`:
 //
 //   # 2 s walking forward, then half a second sprinting while turning right

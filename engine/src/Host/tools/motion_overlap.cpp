@@ -6,19 +6,19 @@
 #include <memory>
 #include <vector>
 
-#include "mot/body.h"
-#include "mot/collision/collision_pair.h"
-#include "mot/collision/overlap_tests.h"
-#include "mot/entity.h"
-#include "mot/material.h"
-#include "mot/queries/world_query.h"
-#include "mot/shapes/mesh_data.h"
-#include "mot/shapes/shape_box.h"
-#include "mot/shapes/shape_capsule.h"
-#include "mot/shapes/shape_convex.h"
-#include "mot/shapes/shape_mesh.h"
-#include "mot/shapes/shape_sphere.h"
-#include "mot/world.h"
+#include "MotionLibrary/body.h"
+#include "MotionLibrary/Collision/collision_pair.h"
+#include "MotionLibrary/Collision/overlap_tests.h"
+#include "MotionLibrary/entity.h"
+#include "MotionLibrary/material.h"
+#include "MotionLibrary/Queries/world_query.h"
+#include "MotionLibrary/Shapes/mesh_data.h"
+#include "MotionLibrary/Shapes/shape_box.h"
+#include "MotionLibrary/Shapes/shape_capsule.h"
+#include "MotionLibrary/Shapes/shape_convex.h"
+#include "MotionLibrary/Shapes/shape_mesh.h"
+#include "MotionLibrary/Shapes/shape_sphere.h"
+#include "MotionLibrary/world.h"
 
 namespace tools {
 

@@ -57,7 +57,7 @@ The 19 classes the exe registers (the `K3D_material_<name>` strings `0xC6AA94`..
 
 ### BasicRabbids class data (version 17-19 shipped)
 
-`u32 version, u32 flags (+0x50)`, then 5 texture slots of 28 bytes: `{u32 texture key, 4 × u32, u32, u32}`, then `u32 transparency (+0x58)`, then the version-gated fields (read by `readBasicRabbids`, `k3d/material.cpp`).
+`u32 version, u32 flags (+0x50)`, then 5 texture slots of 28 bytes: `{u32 texture key, 4 × u32, u32, u32}`, then `u32 transparency (+0x58)`, then the version-gated fields (read by `readBasicRabbids`, `K3D/material.cpp`).
 
 Each slot is `{u32 texture key, f32 colour[4], f32 intensity (v ≥ 6), u32 enabled}`; a slot is used only when both its key and its flag are non-zero.
 
@@ -124,7 +124,7 @@ Load `0x5028F0`, defaults `0x5014B0`, compile `0x5017C0` (instances, defines, co
 
 Defaults: clock period 1, flags `0xC`, blend 1, slot colours 1 and slot 4's alpha 0.5, threshold 0.5, opacity 1, specular 0 / power 1, cube intensity 1 and blur 0.5, self-illumination 0, depth factor 1, sheet speed 1, 16 columns, 1 line, fades 1, noise scale 1, refraction intensity 1.
 
-Every shipped material reads to its last layer and ends exactly, bar the one whose second layer the exe has no class for: 3,944 of 3,945 (`zd_dump --check-materials`; it was 3,854 until the five classes of [Material layer classes](#material-layer-classes-ot-0144) were decoded), with 1,001 SplashRabbids layers. Parsers: `readSplashRabbids` in `engine/src/LyN/k3d/material.cpp` and `_slots_splash_rabbids` in [material.py](../../tools/zombi/material.py).
+Every shipped material reads to its last layer and ends exactly, bar the one whose second layer the exe has no class for: 3,944 of 3,945 (`zd_dump --check-materials`; it was 3,854 until the five classes of [Material layer classes](#material-layer-classes-ot-0144) were decoded), with 1,001 SplashRabbids layers. Parsers: `readSplashRabbids` in `engine/src/LyN/K3D/material.cpp` and `_slots_splash_rabbids` in [material.py](../../tools/zombi/material.py).
 
 **Flags (`+0x58`).**
 
@@ -197,7 +197,7 @@ PS `PS_MatConst` (c5): `f4_Params[0]` = (specular intensity × 4 when blend ≠ 
 | SinusRotation | `0x549E50` | f32 amplitude, frequency, centre u, v | angle `sin(freq · T) · amplitude` about the centre |
 | SinusScale | `0x549F60` | 6 × f32 (not shipped) | not decoded |
 
-Modifiers apply in list order, each to the result of the ones before (row vectors, `M = M · N`); the 2×3 result goes to `mat_UVn` as two rows. `USE_UV_TRANSFORM` is on when any of the draw's mappers has a modifier or is planar (`0x5A5190`). Shipped: Scale 326, Translation 265, Rotation 65, TileAnimation 15, Sinus 10, SinusRotation 2. `uvMatrix` in `engine/src/LyN/k3d/material.cpp` builds the matrix.
+Modifiers apply in list order, each to the result of the ones before (row vectors, `M = M · N`); the 2×3 result goes to `mat_UVn` as two rows. `USE_UV_TRANSFORM` is on when any of the draw's mappers has a modifier or is planar (`0x5A5190`). Shipped: Scale 326, Translation 265, Rotation 65, TileAnimation 15, Sinus 10, SinusRotation 2. `uvMatrix` in `engine/src/LyN/K3D/material.cpp` builds the matrix.
 
 **Planar mappers** (type 1; 23 shipped mappers in 20 SplashRabbids .mta files: `VFX_DarkWater2_Water_Foam`, `VFX_SEW_Liquids_Foam`, `VFX_Rain_Environment_SplashMesh_Horiz`, the blood, brain and flesh shapes' refraction mappers, TV halos, the DRC screens) take their UVs from the vertex position instead of the mesh UVs:
 - `0x4ED360` turns the mapper's second byte into the draw's UV block `+0x1A`:
@@ -259,7 +259,7 @@ Blend states (`0x4EF9A0`): SrcAlpha/InvSrcAlpha, SrcAlpha/One (mode 5), Zero/Src
 | UV mapper (`+0xA8`), u32 mask (`+0x104`), u32 enable (`+0x10C`) | v > 1 | –, 0, 0 | the mask's UVs `mat_UV2`, sampler 1 `samp_Mask` |
 | u32 flags (`+0x124`), f32 columns (`+0x128`), f32 speed (`+0x12C`) | v > 2 | 0, 16, 1 | 1 `USE_ANIMATED_TEXTURE`, 2 (with 1) `USE_ANIMATED_BLEND` |
 
-Every shipped layer reads exactly to its end (all 34 are reached; `Glass.mta`'s BasicOpaque base layer is now decoded). Parser: `readRefraction` in `engine/src/LyN/k3d/material.cpp`.
+Every shipped layer reads exactly to its end (all 34 are reached; `Glass.mta`'s BasicOpaque base layer is now decoded). Parser: `readRefraction` in `engine/src/LyN/K3D/material.cpp`.
 
 **Draw setup** (`0x4F48D0`):
 - Sampler 0: the distortion map when it's set and enabled, else the renderer's default texture `Internal/White` (`view+0x5C`, made by `0x4818C0`: 2×2, every byte `0xFF`); `+0x108` becomes "map set and enabled".
@@ -399,7 +399,7 @@ A render instance's own copy of one of its materials, which the gamecode drives 
 
 **Shaders.** On a skinned mesh a SplashRabbids layer draws with `SfxMat.fx`'s vertex shader with `USE_GEOM1` (the PC cache's forward variants with it, e.g. VS `0x01240200014800AE`, the putrefaction's define set, and `0x01240200020860AE`, the lit blood's: the position through the blend of the bones' matrices on the decompressed position, then `VS_Object_param`; the normal skinned and normalised, then through the world matrix and normalised again); the rest is the mesh variant's. The pixel shaders are the ones the scene uses (the putrefaction's, PS `0x…08AE` / `0x0000004000001580`: the two sheet frames blended, the alpha tested against the threshold, × `f4_Color`, × the self-illumination).
 
-**The engine** (`k3d/material_anim/material_anim.h`: the instance and `0x4D2610`'s walk; `k3d/material_anim/material_anim_layer.h`: a copied layer and its SplashRabbids values and update; `k3d/material_anim/material_anim_projector.h`: a Projector layer's projections and update; the renderer's `projector_material.mm` and `shaders/material/ProjectorMaterial.metal`; `k3d/material_anim/material_anim_commands.h`: the render list's messages, run by `wor::Objects::renderUpdate` before the items' updates; `k3d/visual/visual_modifier_mat_anim.cpp`: the render instance's container, `0x4D0B30`, the update; `k3d/material_anim/material_anim_natives.h`; the renderer's `visual_items.mm` and `forward.mm`; the gamecode's helpers `Rabbids/mat_anim_group.h`). What isn't the game's yet: [../deviations.md](../deviations.md) T44. Checked: `ZOMBI --headless --matanim zombie,0xB,1,1.5` on the Safe House subway's roaming zombie matches 10 levels (its outfit's, head's and accessory's entries); over 510 frames the clock is the frames since the switch × 1/60 and the threshold and opacity are the curves at that clock, evaluated independently of the engine, within the rows' four decimals; `--matanim weapon,0xE,1,1.5` with the cricket bat in hand matches its one level, over 815 frames the same; `--matanim arms,0xE,1,1.5` on the first-person arms matches their two levels (the jacket's sleeves and the skin, each its library's blood light), over 810 frames the same. The skinned arms draw their layers through `FW_vs_Main_Skinning` (render `bat_arms_blood`). The switch's frame reads its clock at 1/60 (the set runs at the render's start, then the update).
+**The engine** (`K3D/MaterialAnimation/material_anim.h`: the instance and `0x4D2610`'s walk; `K3D/MaterialAnimation/material_anim_layer.h`: a copied layer and its SplashRabbids values and update; `K3D/MaterialAnimation/material_anim_projector.h`: a Projector layer's projections and update; the renderer's `projector_material.mm` and `shaders/material/ProjectorMaterial.metal`; `K3D/MaterialAnimation/material_anim_commands.h`: the render list's messages, run by `wor::Objects::renderUpdate` before the items' updates; `K3D/Visual/visual_modifier_mat_anim.cpp`: the render instance's container, `0x4D0B30`, the update; `K3D/MaterialAnimation/material_anim_natives.h`; the renderer's `visual_items.mm` and `forward.mm`; the gamecode's helpers `Rabbids/mat_anim_group.h`). What isn't the game's yet: [../deviations.md](../deviations.md) T44. Checked: `ZOMBI --headless --matanim zombie,0xB,1,1.5` on the Safe House subway's roaming zombie matches 10 levels (its outfit's, head's and accessory's entries); over 510 frames the clock is the frames since the switch × 1/60 and the threshold and opacity are the curves at that clock, evaluated independently of the engine, within the rows' four decimals; `--matanim weapon,0xE,1,1.5` with the cricket bat in hand matches its one level, over 815 frames the same; `--matanim arms,0xE,1,1.5` on the first-person arms matches their two levels (the jacket's sleeves and the skin, each its library's blood light), over 810 frames the same. The skinned arms draw their layers through `FW_vs_Main_Skinning` (render `bat_arms_blood`). The switch's frame reads its clock at 1/60 (the set runs at the render's start, then the update).
 
 ### The PC shader cache (`Cache/fxlist_PC.fxl`)
 
@@ -447,4 +447,4 @@ Formats (`zd_K3D_FormatToD3D`, `0x5BAA60`):
 
 `0x5A09C8` picks the caps-dependent formats: it defaults to DXT1/DXT5, checks the GPU vendor (AMD `0x1002`, NVIDIA `0x10DE`, Intel `0x8086`) and calls `CheckDeviceFormat` for ATI1/ATI2.
 
-25,153 textures parse exactly. The 151 cube maps (kind 6) read their six faces (`k3d/texture.cpp`).
+25,153 textures parse exactly. The 151 cube maps (kind 6) read their six faces (`K3D/texture.cpp`).

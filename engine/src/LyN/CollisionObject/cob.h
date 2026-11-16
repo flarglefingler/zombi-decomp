@@ -1,0 +1,140 @@
+#pragma once
+
+#include <array>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "CollisionObject/gmat.h"
+#include "K3D/visibility.h"
+#include "K3D/Visual/visual.h"
+#include "Math/trmatrix.h"
+#include "Resource/resource.h"
+
+namespace big {
+class Library;
+}
+namespace k3d {
+struct SceneCollisionObject;
+}
+
+// COB: collision objects (Jade's COB, JD4 COB_*.cpp). A COB is a modifier (object reference role 20,
+// .coi) naming a collision mesh (.geo) and two game-material lists. The DYN character controller
+// sweeps its spheres against them. Format and behaviour: docs/formats/physics.md, sections 1-3.
+namespace cob {
+
+// The .coi (COB v27, loader 0x74CF40).
+struct CobFile {
+    u32 mdfFlags = 0;   // the modifier header's flags, | 2 | 8 as the loader sets them (mdf+0xC);
+                        // 2 applied, 0x20000 a character on its ground is parented to it (lifts)
+    u32 geoKey = 0;     // cob+0x30: the collision mesh
+    u32 gmlKey = 0;     // cob+0x34: layer-0 materials (.gml; 0 none)
+    u32 gml2Key = 0;    // cob+0x38: layer-1 (sound) materials (.gms)
+    u16 type = 0;       // cob+0x3C mu16_Cob_Type: DYN only collides with type 0
+    u32 crossable = 0;  // cob+0x40 mu32_Crossable: a DYN whose mask shares a bit goes through
+};
+
+CobFile parseCob(const res::Resource& resource);  // throws core::LoadError
+
+// A collision mesh: the parts of the .geo (K3D_geometric) that collision reads.
+struct Geometry {
+    std::vector<core::Vec3> points;  // geo+0x30
+    struct Element {                 // geo+0x6C, 0x1C bytes each
+        u16 materialId = 0;          // +4: the visual material (RAY_MatIdGet)
+        u16 flags = 0;               // +6
+        std::vector<std::array<u16, 3>> triangles;  // +8: the point indices (the first 3 of 15 u16)
+
+        // +0xC: face normals as the file has them; empty: the element is skipped. 0x7BA650 snaps a
+        // triangle's in place (components under 1e-5 become 0) at its first test, so a neighbour the
+        // mesh reaper reads before then is unsnapped: `snapped` marks the tested ones
+        std::vector<core::Vec3> normals;
+        mutable std::vector<u8> snapped;
+    };
+
+    std::vector<Element> elements;
+    std::vector<u32> firstTriangle;  // per element, the global index of its first triangle
+    u32 triangleCount = 0;           // 0x512040
+
+    // Per-triangle game-material ids (geo+0x8C): per element, per triangle, {layer 0, layer 1}.
+    // Empty when the file has none (then every id is 0 and the crossable filter is off).
+    std::vector<std::vector<std::pair<u16, u16>>> materials;
+    k3d::Octree octree;  // no nodes: the triangles are tested one by one
+
+    // The visual's bounding volume (geo+0x10), mesh space: the broadphase box (0x6B3CB0).
+    core::Vec3 boundsMin, boundsMax;
+
+    // 0x7BA650's first lines: the triangle's normal with its components under 1e-5 set to 0, in
+    // place (the mesh is shared by every COB that names it), as the exe does at each test
+    const core::Vec3& normalSnapped(u32 element, u32 triangle) const;
+
+    // 0x511E00: a triangle's id in a layer (0 or 1), 0 when absent.
+    u16 materialId(int layer, u32 element, u32 triangle) const;
+
+    // Edge adjacency (geo+0x88, 0x52A5D0), built on first use: for each triangle and each edge k
+    // (points k and (k+1) % 3), the last other triangle in element and triangle order that has both
+    // points; tri −1 / element 0xFFFF when there's none. The mesh reaper walks it.
+    struct Adjacent {
+        u32 tri[3] = {0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF};
+        u16 elem[3] = {0xFFFF, 0xFFFF, 0xFFFF};
+    };
+
+    const std::vector<std::vector<Adjacent>>& adjacency() const;
+
+private:
+    mutable std::vector<std::vector<Adjacent>> adjacency_;
+    mutable bool adjacencyBuilt_ = false;
+};
+
+// Builds a collision mesh from a parsed .geo. Throws core::LoadError when it has no triangles.
+Geometry buildGeometry(const k3d::GeometricMesh& mesh);
+
+// A COB placed in the level: one object's role-20 component.
+struct Instance {
+    u32 objectKey = 0;
+    u32 coiKey = 0;
+    std::string name;  // the object's file name, for logs and tools
+    CobFile cob;
+    std::shared_ptr<const Geometry> geometry;
+    std::shared_ptr<const GameMaterialList> gml, gml2;  // null: none (the default material)
+    mth::TrMatrix matrix;     // the object's transform (obj+0x74)
+    mth::TrMatrix oldMatrix;  // its old transform (0x633B20): the same while nothing moves it
+    u32 controlFlags = 0;     // the object's mu32_ControlFlags
+    // 0x602FE0's flags (see World); a run-time object's follow it (CollisionObject/modifier.h)
+    bool active = true;
+
+    // The object's sectors (obj+0x3C, count +0x4C), which 0x602FE0 tests against the sectors' update
+    // counters; a linked run-time object's own are read instead (Dynamics/modifier.cpp)
+    k3d::SectorList sectors;
+
+    // Linked to a run-time object's collision modifier (CollisionObject/modifier.h): it follows that object
+    bool followsObject = false;
+
+    // [I] The collision modifier it's linked to (a DYN report's COB, DYN_ReportGetI field 206 is that
+    // modifier in the exe: MDF_OwnerGet gives its object); null for a level's COB no object runs
+    void* modifier = nullptr;
+    core::Vec3 boxMin, boxMax;  // world box: the bounding volume through the matrix
+};
+
+// Every COB of the loaded worlds. The DYN takes its candidates here (the game uses a
+// sweep-and-prune broadphase, SnP_Manager, whose pairs are a subset of the boxes that overlap).
+class World {
+public:
+    std::vector<Instance> instances;
+
+    // The instances whose world box overlaps [lo, hi], in the order they were added.
+    void query(core::Vec3 lo, core::Vec3 hi, std::vector<const Instance*>& out) const;
+    size_t triangleCount() const;
+};
+
+// Loads the .coi, meshes and material lists of the scene's collision objects. An object is active
+// when its run-time control flags have 0x400 and not 0x20000000 (0x602FE0; the sector activity it
+// also tests isn't modelled: every sector counts as active). The run-time 0x400 is the object
+// initialisation's (k3d::SceneCollisionObject::applied: from the file's 0x4, 0x632250 → 0x632BA0),
+// not the file's 0x400, which 22 never-applied objects carry (docs/formats/physics.md 2.4).
+World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionObject>& objects);
+
+// World box of a mesh-space box through a transform.
+void transformBox(const mth::TrMatrix& m, core::Vec3 lo, core::Vec3 hi, core::Vec3& outLo, core::Vec3& outHi);
+
+}  // namespace cob

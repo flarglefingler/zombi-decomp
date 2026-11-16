@@ -5,7 +5,7 @@
 
 #include <unordered_map>
 
-#include "k3d/render_list.h"
+#include "K3D/render_list.h"
 
 namespace render {
 

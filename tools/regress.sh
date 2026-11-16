@@ -688,9 +688,9 @@ TEXTS=(
   "str_timed|zd_dump --check-str-timed"
   # the view list sort against the exe's own (0x4A6BA0, run under Unicorn): 172 key sets, ties included
   "render_sort|zd_dump --check-render-sort tools/render_sort_golden.txt"
-  # the occluders (k3d/occluder/) against the exe's own (0xB72F10, 0x4A5860, 0x4A1E60, 0x4A52E0, 0x4A3960, 0xB65A20 under Unicorn): 1,920 cases
+  # the occluders (K3D/Occluder/) against the exe's own (0xB72F10, 0x4A5860, 0x4A1E60, 0x4A52E0, 0x4A3960, 0xB65A20 under Unicorn): 1,920 cases
   "occluders|zd_dump --check-occluders tools/occluder_golden.txt"
-  # the particle systems' volume (vfx/particle_volume.h) against the exe's own (0x538730 and 0xB6FCC0 under Unicorn): 3,301 cases
+  # the particle systems' volume (Particles/particle_volume.h) against the exe's own (0x538730 and 0xB6FCC0 under Unicorn): 3,301 cases
   "particle_volume|zd_dump --check-particle-volume tools/particle_volume_golden.txt"
   # The world volumes (OT-0010, OT-0066, OT-0073, OT-0081): who can name a hidden visual's object (184 of 264 are named, 80
   # by nothing), the 737 masked particle objects by their apply bits, and the Safe House VFX world's placements by the item's box
@@ -1397,7 +1397,7 @@ TEXTS=(
   "sound_snf_binds_gas|zd_sound --wog M11_GasStationtoGasStationSAS1 --scan-binds"
   "sound_snf_perimeter|check_snf_perimeter.py"
   "sound_echo|zd_sound --selftest-echo"
-  # SLib random draws and gain tables (snd/slib/random_draws.cpp: the weighted draw 0x5CA5E0, the random multi-player's pick 0x5EB6F0, the
+  # SLib random draws and gain tables (Sound/SLib/random_draws.cpp: the weighted draw 0x5CA5E0, the random multi-player's pick 0x5EB6F0, the
   # start delay 0x5C9510, the pitch insert 0x5F6C10) and the gain tables (linearToMb 0x5C2C30, log10 0x5C4BB0) against the exe's own
   # functions on the shared table, 8,259 results with the cursor at many starts, to the bit (tools/sound_rng_golden.py)
   "sound_rng|zd_sound --rng-check tools/sound_rng_golden.txt"

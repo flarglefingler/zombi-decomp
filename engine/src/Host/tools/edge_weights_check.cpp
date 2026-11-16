@@ -6,10 +6,10 @@
 #include <cstdio>
 #include <vector>
 
-#include "edgeanim/track_list.h"
-#include "edgeanim/blend.h"
-#include "res/resource.h"
-#include "skl/skeleton.h"
+#include "EdgeAnimation/track_list.h"
+#include "EdgeAnimation/blend.h"
+#include "Resource/resource.h"
+#include "Skeleton/skeleton.h"
 
 // The per-joint weights of the first-person take-in animations (docs/formats/census.md 3): the two
 // animations that carry them (MC1_FGH_W01_STD_Select_In AF000D40, MC1_FGH_W02_STD_Select_In 1A200E97)

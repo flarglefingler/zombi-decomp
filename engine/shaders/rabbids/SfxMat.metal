@@ -303,7 +303,7 @@ vertex SfxVertexOut FW_vs_Main_Skinning(SkinnedVertexIn in [[stage_in]],
     return sfxVertex(v, frame, u, lights);
 }
 
-// FW_vs_Main for the particles: the quads the CPU builds each frame (vfx/particles.cpp), shaded
+// FW_vs_Main for the particles: the quads the CPU builds each frame (Particles/particles.cpp), shaded
 // like any SplashRabbids draw with the particle's normalised age in NORMAL.w for
 // USE_PARTICLE_TIME (BO_vs_Input.f4_Normal). Positions are already in the world (SfxUniforms.model
 // is the identity).

@@ -11,9 +11,9 @@
 #include <utility>
 
 #include "Gear/log.h"
-#include "fire/draw.h"
-#include "fire/player.h"
-#include "k3d/natives.h"
+#include "FIRe/draw.h"
+#include "FIRe/player.h"
+#include "K3D/natives.h"
 
 namespace render {
 

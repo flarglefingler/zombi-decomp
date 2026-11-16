@@ -1,6 +1,6 @@
 // zd_nav <Data dir> [--wog <level state>] [world key hex...] [options]
 // Checks the navigation without a window: the level state's .nav world modifiers registered with
-// Pilot as the game's world load does (nav/modifier.h), then paths asked of navigation::Interface
+// Pilot as the game's world load does (NavigationModifier/modifier.h), then paths asked of navigation::Interface
 // as the gamecode asks them (Abi/navigation.h: one path object, compute with the request the
 // zombies' path behaviour builds). docs/formats/nav.md.
 //
@@ -34,15 +34,15 @@
 #include <vector>
 
 #include "Gear/fatal.h"
-#include "big/archive.h"
+#include "BigFile/archive.h"
 #include "Gear/log.h"
-#include "nav/modifier.h"
-#include "nav/nmob.h"
-#include "navigation/editor_implementation.h"
-#include "navigation/implementation.h"
-#include "navigation/path.h"
-#include "pilot/nav_mesh_manager.h"
-#include "wor/group.h"
+#include "NavigationModifier/modifier.h"
+#include "NavigationModifier/Nmob/nmob.h"
+#include "Navigation/editor_implementation.h"
+#include "Navigation/implementation.h"
+#include "Navigation/path.h"
+#include "Pilot/nav_mesh_manager.h"
+#include "World/group.h"
 #include "tools/nav_edge_check.h"
 #include "tools/nav_nmob_check.h"
 

@@ -1,5 +1,5 @@
 // K3D_material_Projector's draw (shaders/material/ProjectorMaterial.metal): a run-time item's Projector
-// layer with projections (a material animation instance's, k3d/material_anim/material_anim_projector.h), drawn in the
+// layer with projections (a material animation instance's, K3D/MaterialAnimation/material_anim_projector.h), drawn in the
 // forward pass with the transparent list (its pass mask, 0x4FE890: 0x808088, 0x20808088 lit, with a
 // projection or FORCE_PROJECTION, else nothing), never into the spot shadow maps (vt+0x2C 0x54A8B0
 // excludes pass 2). docs/formats/material.md, Projector; docs/gameplay/gore.md 7.2.
@@ -108,7 +108,7 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawIt
     for (int i = 0; i < 16; i++) (&u.sh[0][0])[i] *= precompFactor(d);  // 0x5AF630
     u.features[0] = m.features;
     u.features[1] = d.uniforms.params[0] > 0 ? 1 : 0;  // USE_SH
-    u.features[2] = count;                              // USE_PROJ2..4
+    u.features[2] = count;  // USE_PROJ2..4
     if (m.features & (Proj::kDiffuseLighting | Proj::kSpecularLighting)) {
         // The lit forward pass (pass mask 0x20000000): the draw's forward lights
         const ForwardLights fl = pickForwardLightsFor(d);
@@ -136,7 +136,7 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawIt
         [enc setViewport:(MTLViewport){0, 0, double(hdrRT.width), double(hdrRT.height), 0, double(d.maxZ)}];
     if (d.palette) {
         [enc setVertexBuffer:d.mesh->blend offset:0 atIndex:5];  // include/OpGeom.h kSkinBlendBuffer
-        [enc setVertexBuffer:d.palette offset:0 atIndex:6];      // kSkinPaletteBuffer
+        [enc setVertexBuffer:d.palette offset:0 atIndex:6];  // kSkinPaletteBuffer
     }
 
     drawIndexed(enc, d, stats);

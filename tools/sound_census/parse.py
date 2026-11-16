@@ -1,5 +1,5 @@
 """Sound census, step 1 (docs/sound_audit/census.md): parses every set, multi-player, bank and scene mix with the engine's own
-format rules (snd/slib/set.cpp, smx.cpp, smp.cpp) and writes census_parsed.pkl to $ZD_CENSUS_OUT (default out/sound_census).
+format rules (Sound/SLib/set.cpp, smx.cpp, smp.cpp) and writes census_parsed.pkl to $ZD_CENSUS_OUT (default out/sound_census).
 Run from the repo root: python tools/sound_census/parse.py   (ZD_DATA = the Data directory)
 """
 import os, sys

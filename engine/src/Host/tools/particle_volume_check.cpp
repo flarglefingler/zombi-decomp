@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include "vfx/particle_volume.h"
+#include "Particles/particle_volume.h"
 
 namespace tools {
 

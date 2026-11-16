@@ -8,36 +8,36 @@
 #include <string>
 #include <unordered_map>
 
-#include "cam/view.h"
-#include "cob/cob.h"
+#include "Camera/view.h"
+#include "CollisionObject/cob.h"
 #include "Gear/debug_switches.h"
 #include "Gear/log.h"
 #include "Gear/perf.h"
-#include "mot/entity.h"
-#include "motion/physics_body.h"
-#include "motion/physics_entity.h"
-#include "motion/physics_world.h"
-#include "ai/instance.h"
-#include "dyn/modifier.h"
-#include "fire/manager.h"
-#include "fire/manager_file.h"
-#include "io/input.h"
-#include "fire/player.h"
-#include "mth/matrix.h"
-#include "nav/nmob/modifier.h"
-#include "obj/game_object.h"
-#include "obj/natives.h"
-#include "obj/object.h"
-#include "skl/modifier.h"
-#include "snd/natives.h"
-#include "snd/world.h"
-#include "time/time.h"
-#include "wor/natives.h"
-#include "str/system.h"
-#include "wor/group.h"
-#include "wor/world.h"
-#include "zde/modifier.h"
-#include "zde/world.h"
+#include "MotionLibrary/entity.h"
+#include "Motion/physics_body.h"
+#include "Motion/physics_entity.h"
+#include "Motion/physics_world.h"
+#include "AiNative/instance.h"
+#include "Dynamics/modifier.h"
+#include "FIRe/manager.h"
+#include "FIRe/manager_file.h"
+#include "Input/input.h"
+#include "FIRe/player.h"
+#include "Math/matrix.h"
+#include "NavigationModifier/Nmob/modifier.h"
+#include "Objects/game_object.h"
+#include "Objects/natives.h"
+#include "Objects/object.h"
+#include "Skeleton/modifier.h"
+#include "Sound/natives.h"
+#include "Sound/world.h"
+#include "Time/time.h"
+#include "World/natives.h"
+#include "Strings/system.h"
+#include "World/group.h"
+#include "World/world.h"
+#include "Zones/modifier.h"
+#include "Zones/world.h"
 #include "Rabbids/reflx/reflection.h"
 #include <chrono>
 #include <thread>
@@ -314,7 +314,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
     if (!loadKitObject(requireKey(library, "Mng_Sound.obj"))) LOG_WARN("player: no sound manager");
 
     // The music manager (Mng_Music.obj, in _kit_interne, [I] by name), whose SNL modifier is the
-    // music (snd/snl/modifier.h), and the kit's own music player, SND_Music_AllMap.obj (the
+    // music (Sound/Snl/modifier.h), and the kit's own music player, SND_Music_AllMap.obj (the
     // silence, music 0 at priority 1, asked for once each world's reinit)
     if (!loadKitObject(requireKey(library, "Mng_Music.obj"))) LOG_WARN("player: no music manager");
     if (!loadKitObject(requireKey(library, "SND_Music_AllMap.obj"))) LOG_WARN("player: no kit music player");
@@ -910,7 +910,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
         objects_.endFrame();
     }
 
-    // The physics (0x647E00(1)): MOTION's worlds step (motion/physics.h) unless the world's pause
+    // The physics (0x647E00(1)): MOTION's worlds step (Motion/physics.h) unless the world's pause
     // stopped them (+0x20 / +0x21), then the queries the gamecode queued in the asynchronous
     // context 1 (iface vt+0xFC(1): the zombies' obstacle avoidance rays, read on the next frame,
     // 0x1026FAE0). [I] What runs those in the exe (its worker, 0x87EA90) isn't traced

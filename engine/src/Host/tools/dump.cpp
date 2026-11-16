@@ -12,9 +12,9 @@
 // (docs/formats/census.md 3): a joint weighed 0 is the bind pose, 0xFF the pose, between the pose
 // towards the bind pose; a blend rescales alpha by the weights.
 // zd_dump <Data dir> --check-render-sort <file>
-// The view's list sort (k3d/render_list.h) against the exe's own results (tools/render_sort_golden.py).
+// The view's list sort (K3D/render_list.h) against the exe's own results (tools/render_sort_golden.py).
 // zd_dump <Data dir> --check-occluders <file>
-// The occluders (k3d/occluder/) against the exe's own results (tools/occluder_golden.py).
+// The occluders (K3D/Occluder/) against the exe's own results (tools/occluder_golden.py).
 // zd_dump <Data dir> --check-view-pointer
 // A cursor on the game's viewport rows in letterboxed windows reads as that row through the IO pointer.
 // zd_dump <Data dir> --check-lights
@@ -22,7 +22,7 @@
 // zd_dump <Data dir> --check-worlds
 // Parses every .wor up to its sector block and lists the worlds with sectors.
 // zd_dump <Data dir> --check-texts
-// Parses every .txd (txt/text_file.h) and prints how many read to their last byte, their entries
+// Parses every .txd (Texts/text_file.h) and prints how many read to their last byte, their entries
 // and those marked as messages (mu16_User0 1) with their English line.
 // zd_dump <Data dir> --check-text-markup
 // The markup in every language of every text line the .txd files list (the HTML the movies' text
@@ -35,7 +35,7 @@
 // Prints character-controller shapes (.dyn, docs/formats/physics.md).
 // zd_dump <Data dir> --skin <.vii, .lod or .geo> <.skn>
 // Prints a skinned mesh's skin (docs/formats/visual.md, Skinned meshes) and checks it in the
-// skeleton's bind pose: its vertices through the palette the draws take (k3d/visual/skin.h, with each
+// skeleton's bind pose: its vertices through the palette the draws take (K3D/Visual/skin.h, with each
 // bone's bind matrix as its owner) and the vertex shader's blend (shaders/include/OpGeom.h), which
 // must give the mesh's own positions back. Prints the largest difference.
 
@@ -60,24 +60,24 @@
 #include <string>
 #include <vector>
 
-#include "ai/reflection_files.h"
+#include "AiNative/reflection_files.h"
 #include "Rabbids/reflx/reflection.h"
-#include "dyn/dyn.h"
+#include "Dynamics/dyn.h"
 #include <unordered_set>
 
-#include "big/archive.h"
+#include "BigFile/archive.h"
 #include "Gear/log.h"
-#include "k3d/light.h"
-#include "k3d/light_modifier.h"
-#include "k3d/material.h"
-#include "k3d/visual/skin.h"
-#include "k3d/visual/visual.h"
-#include "mth/matrix.h"
-#include "skl/skeleton.h"
-#include "txt/text_file.h"
-#include "vfx/pam.h"
-#include "vfx/par.h"
-#include "wor/world.h"
+#include "K3D/light.h"
+#include "K3D/light_modifier.h"
+#include "K3D/material.h"
+#include "K3D/Visual/skin.h"
+#include "K3D/Visual/visual.h"
+#include "Math/matrix.h"
+#include "Skeleton/skeleton.h"
+#include "Texts/text_file.h"
+#include "Particles/pam.h"
+#include "Particles/par.h"
+#include "World/world.h"
 
 static int checkLights(const big::Library& lib) {
     std::unordered_set<u32> seen;
@@ -263,7 +263,7 @@ static int checkMaterials(const big::Library& lib) {
 }
 
 // Parses every .par and .pam: how many read exactly to their end.
-// Every world's sector block (wor/sector.h): how many worlds read, and their sectors and portals.
+// Every world's sector block (World/sector.h): how many worlds read, and their sectors and portals.
 static int checkWorlds(const big::Library& lib) {
     std::unordered_set<u32> seen;
     size_t worlds = 0, withBlock = 0, withSectors = 0, sectors = 0, portals = 0, failed = 0;
@@ -568,7 +568,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
         unbound, skeleton.bones().size());
 
     // The owners in the bind pose: each bone's bind matrix, its local times its father's (as the
-    // skeleton's inverse bind is made, skl/skeleton.cpp)
+    // skeleton's inverse bind is made, Skeleton/skeleton.cpp)
     std::vector<core::Mat4> owners(skeleton.bones().size());
     for (size_t i = 0; i < owners.size(); i++) {
         const i32 p = skeleton.bones()[i].parent;

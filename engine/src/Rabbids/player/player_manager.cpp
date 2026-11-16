@@ -174,7 +174,7 @@ PlayerManager::~PlayerManager() {
 }
 
 void PlayerManager::init() {
-    // vt+0x14 (0x102DD2B0). Run at the modifier's init and again at every WOR_Reinit (ai/modifier.cpp).
+    // vt+0x14 (0x102DD2B0). Run at the modifier's init and again at every WOR_Reinit (AiNative/modifier.cpp).
     // Of its work: the sound helper (+0x11A4) on m_LoadingSoundBank's object (+0x1018, 0x10039B30),
     // which the camera's death flag plays from (0x10191E10)
     loadingSounds_.init(g_ai_EngineInterface->objectGet(m_LoadingSoundBank));

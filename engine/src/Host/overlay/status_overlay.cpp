@@ -5,11 +5,11 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "big/archive.h"
-#include "obj/game_object.h"
+#include "BigFile/archive.h"
+#include "Objects/game_object.h"
 #include "overlay/build_info.h"
 #include "render/renderer.h"
-#include "time/time.h"
+#include "Time/time.h"
 #include "tools/player_session.h"
 
 namespace overlay {

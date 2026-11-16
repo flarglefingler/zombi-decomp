@@ -13,10 +13,10 @@
 
 #include "Gear/fatal.h"
 #include "Gear/log.h"
-#include "k3d/object_volume.h"
-#include "k3d/scene.h"
-#include "obj/object.h"
-#include "wor/group.h"
+#include "K3D/object_volume.h"
+#include "K3D/scene.h"
+#include "Objects/object.h"
+#include "World/group.h"
 
 int main(int argc, char** argv) {
     core::installFatalHandler();
@@ -54,7 +54,7 @@ int main(int argc, char** argv) {
         k3d::buildScene(assets, worlds, asLoaded ? k3d::BuildActivity::AsLoaded : k3d::BuildActivity::Everywhere);
 
     // ZD_PARTICLE_VOLUMES=1 (and nothing else is done): every object with a sector mask and a particle system (component
-    // class 10) the worlds place, with its .par's header flags, its item's box (vfx/particle_volume.h), how the scene placed
+    // class 10) the worlds place, with its .par's header flags, its item's box (Particles/particle_volume.h), how the scene placed
     // it and what each volume would place it by: its position (the volume object as made, a point), and the item's box.
     // One line per object, then the totals (tools/data_census.py particles, docs/formats/census.md 7.2)
     if (std::getenv("ZD_PARTICLE_VOLUMES")) {
@@ -572,7 +572,7 @@ int main(int argc, char** argv) {
 
     // ZD_SECTORS=1: the loaded sectors, their boxes, visible lists and portals, and how many
     // instances each holds. ZD_SECTOR_CAMERA=x,y,z,yawDeg,pitchDeg[,fovDeg[,aspect]]: the
-    // sectors a view from there reaches (k3d/visibility.h) and the instances it keeps.
+    // sectors a view from there reaches (K3D/visibility.h) and the instances it keeps.
     if (std::getenv("ZD_SECTORS")) {
         scene.sectors.print();
         std::map<u16, size_t> perSector;
@@ -596,7 +596,7 @@ int main(int argc, char** argv) {
     }
 
     // ZD_OCCLUDERS=1: the occluders the worlds place (component class 35): polygon in the world, sectors, whether
-    // registered with the visibility manager (k3d/occluder/)
+    // registered with the visibility manager (K3D/Occluder/)
     if (std::getenv("ZD_OCCLUDERS")) {
         size_t registered = 0;
         for (const auto& o : scene.occluders) {

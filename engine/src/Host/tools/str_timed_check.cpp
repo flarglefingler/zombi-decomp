@@ -6,10 +6,10 @@
 #include <cstdio>
 
 #include "Gear/math.h"
-#include "str/font_data.h"
-#include "str/layout.h"
-#include "str/natives.h"
-#include "str/system.h"
+#include "Strings/font_data.h"
+#include "Strings/layout.h"
+#include "Strings/natives.h"
+#include "Strings/system.h"
 
 namespace tools {
 

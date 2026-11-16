@@ -10,16 +10,16 @@
 #include <string>
 #include <vector>
 
-#include "mot/collision/collision_pair.h"
-#include "mot/collision/overlap_mesh_box.h"
-#include "mot/collision/overlap_mesh_sphere.h"
-#include "mot/collision/overlap_tests.h"
-#include "mot/material.h"
-#include "mot/shapes/mesh_data.h"
-#include "mot/shapes/mesh_tree.h"
-#include "mot/shapes/shape_box.h"
-#include "mot/shapes/shape_mesh.h"
-#include "mot/shapes/shape_sphere.h"
+#include "MotionLibrary/Collision/collision_pair.h"
+#include "MotionLibrary/Collision/overlap_mesh_box.h"
+#include "MotionLibrary/Collision/overlap_mesh_sphere.h"
+#include "MotionLibrary/Collision/overlap_tests.h"
+#include "MotionLibrary/material.h"
+#include "MotionLibrary/Shapes/mesh_data.h"
+#include "MotionLibrary/Shapes/mesh_tree.h"
+#include "MotionLibrary/Shapes/shape_box.h"
+#include "MotionLibrary/Shapes/shape_mesh.h"
+#include "MotionLibrary/Shapes/shape_sphere.h"
 
 namespace tools {
 

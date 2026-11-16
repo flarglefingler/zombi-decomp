@@ -6,9 +6,9 @@
 #include <sstream>
 #include <string>
 
-#include "fire/as/conversions.h"
-#include "fire/as/number_string.h"
-#include "fire/as/x87.h"
+#include "FIRe/ActionScript/conversions.h"
+#include "FIRe/ActionScript/number_string.h"
+#include "FIRe/ActionScript/x87.h"
 
 namespace tools {
 

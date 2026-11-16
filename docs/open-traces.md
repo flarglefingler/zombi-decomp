@@ -47,10 +47,10 @@ IDs are `OT-0001` and up, numbered by category, group and source, and are stable
 
 | Agent | File | Items | Size S/M/L | Modules touched (items) |
 |---|---|---:|---|---|
-| Agent A1: physics, world, navigation, AI, data | [a-physics-world.md](open-traces/a-physics-world.md) | 34 | 13 / 10 / 11 | `LyN/wor` 20, `LyN/mot` 9, `LyN/obj` 8, `LyN/motion` 4, `LyN/dyn` 3, `LyN/txt` 3 |
-| Agent A2: rendering and effects | [a-rendering.md](open-traces/a-rendering.md) | 93 | 45 / 39 / 9 | `Host/render/metal` 23, `LyN/k3d` 19, `LyN/vfx` 14, `engine/graphics/render` 8, `Rabbids/vfx` 5, `LyN/cam` 3 |
-| Agent A3: sound, animation, base, host, tools, abi, reflection | [a-sound-misc.md](open-traces/a-sound-misc.md) | 32 | 25 / 6 / 1 | `LyN/snd` 30, `LyN/act` 11, `LyN/eve` 6, `LyN/skl` 3, `Host/tools` 2, `Rabbids/reflx` 2 |
-| Agent A4: player, GamePad and UI | [a-player-ui.md](open-traces/a-player-ui.md) | 24 | 11 / 11 / 2 | `Rabbids/player` 30, `LyN/fire` 22, `Rabbids/drc` 20, `Rabbids/camera` 2, `Rabbids/player (player_manager_touch)` 2, `Rabbids/inventory` 2 |
+| Agent A1: physics, world, navigation, AI, data | [a-physics-world.md](open-traces/a-physics-world.md) | 34 | 13 / 10 / 11 | `LyN/World` 20, `LyN/MotionLibrary` 9, `LyN/Objects` 8, `LyN/Motion` 4, `LyN/Dynamics` 3, `LyN/Texts` 3 |
+| Agent A2: rendering and effects | [a-rendering.md](open-traces/a-rendering.md) | 93 | 45 / 39 / 9 | `Host/render/metal` 23, `LyN/K3D` 19, `LyN/Particles` 14, `engine/graphics/render` 8, `Rabbids/vfx` 5, `LyN/Camera` 3 |
+| Agent A3: sound, animation, base, host, tools, abi, reflection | [a-sound-misc.md](open-traces/a-sound-misc.md) | 32 | 25 / 6 / 1 | `LyN/Sound` 30, `LyN/Actions` 11, `LyN/Events` 6, `LyN/Skeleton` 3, `Host/tools` 2, `Rabbids/reflx` 2 |
+| Agent A4: player, GamePad and UI | [a-player-ui.md](open-traces/a-player-ui.md) | 24 | 11 / 11 / 2 | `Rabbids/player` 30, `LyN/FIRe` 22, `Rabbids/drc` 20, `Rabbids/camera` 2, `Rabbids/player (player_manager_touch)` 2, `Rabbids/inventory` 2 |
 | Agent A5: enemies and combat | [a-enemies-combat.md](open-traces/a-enemies-combat.md) | 16 | 14 / 2 / 0 | `Rabbids/bunny` 12, `Rabbids/weapons` 7, `Rabbids/behaviours` 6, `Rabbids/entity` 5, `Rabbids/puppet` 4, `Rabbids/projectiles` 1 |
 | Agent A6: game flow, world gameplay and scripts | [a-flow-gpe.md](open-traces/a-flow-gpe.md) | 1 | 1 / 0 / 0 | `Rabbids/gpe` 15, `Rabbids/managers` 13, `Rabbids/flow` 13, `Rabbids/scripts` 6, `Rabbids/missions` 4, `Rabbids/gpe (door_blocker)` 2 |
 

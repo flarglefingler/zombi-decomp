@@ -10,44 +10,44 @@
 #include <vector>
 
 #include "Abi/tools.h"
-#include "boot_environment/implementation.h"
-#include "ai/class_registrator.h"
-#include "ai/engine.h"
-#include "ai/interface_registry.h"
-#include "ai/library.h"
-#include "ai/msvcr110.h"
-#include "ai/universe.h"
-#include "big/archive.h"
+#include "BootEnvironment/implementation.h"
+#include "AiNative/class_registrator.h"
+#include "AiNative/engine.h"
+#include "AiNative/interface_registry.h"
+#include "AiNative/library.h"
+#include "AiNative/msvcr110.h"
+#include "AiNative/universe.h"
+#include "BigFile/archive.h"
 #include "Gear/math.h"
-#include "fire/interface.h"
-#include "fire/localizer.h"
-#include "fire/manager.h"
-#include "io/input.h"
-#include "io/pad.h"
-#include "k3d/scene.h"
-#include "k3d/effect_modifier.h"
-#include "k3d/render_params_manager.h"
-#include "k3d/texture_projector_manager.h"
-#include "cam/display_interface.h"
-#include "lyn/user_manager.h"
-#include "motion/mtn/modifier.h"
-#include "motion/physics.h"
-#include "nav/modifier.h"
-#include "navigation/editor_implementation.h"
-#include "navigation/implementation.h"
-#include "physics/queries.h"
-#include "snd/slib/slib_ai.h"
-#include "snd/snf/snf_interface.h"
-#include "snd/snk/snk_interface.h"
-#include "snd/snl/modifier.h"
-#include "snd/snl/snl_interface.h"
-#include "txt/dialog_sdk.h"
-#include "vfx/modifier.h"
-#include "wor/loading.h"
-#include "savegame/files.h"
-#include "reflx/identifiable_services.h"
-#include "wor/objects.h"
-#include "wor/world_callbacks.h"
+#include "FIRe/interface.h"
+#include "FIRe/localizer.h"
+#include "FIRe/manager.h"
+#include "Input/input.h"
+#include "Input/pad.h"
+#include "K3D/scene.h"
+#include "K3D/effect_modifier.h"
+#include "K3D/render_params_manager.h"
+#include "K3D/texture_projector_manager.h"
+#include "Camera/display_interface.h"
+#include "UserManager/user_manager.h"
+#include "Motion/MotionSetup/modifier.h"
+#include "Motion/physics.h"
+#include "NavigationModifier/modifier.h"
+#include "Navigation/editor_implementation.h"
+#include "Navigation/implementation.h"
+#include "Physics/queries.h"
+#include "Sound/SLib/slib_ai.h"
+#include "Sound/Snf/snf_interface.h"
+#include "Sound/Snk/snk_interface.h"
+#include "Sound/Snl/modifier.h"
+#include "Sound/Snl/snl_interface.h"
+#include "Texts/dialog_sdk.h"
+#include "Particles/modifier.h"
+#include "World/loading.h"
+#include "SaveGame/files.h"
+#include "Reflection/identifiable_services.h"
+#include "World/objects.h"
+#include "World/world_callbacks.h"
 
 namespace cob {
 class World;
@@ -59,7 +59,7 @@ class Dyn;
 // The game session as ZOMBI's headless mode and window run it. At start-up it sets up the engine's side (the
 // world's objects, the interfaces, the loader) and loads and starts the gamecode library
 // (librabbids.dylib, in ZOMBI.app's Contents/Frameworks). The session's start makes the AI universe
-// (ai/universe.h), loads the kit's managers (Mng_Player.obj, MNG_CharactersCycling.obj... [I] by name,
+// (AiNative/universe.h), loads the kit's managers (Mng_Player.obj, MNG_CharactersCycling.obj... [I] by name,
 // for the kit worlds _kit_fixe and _kit_interne: docs/deviations.md T10), the level's objects and the
 // worlds' own modifiers, as the boot's load of a level state does; their init starts the game flow's
 // session (the direct start: docs/gameplay/flow/campaign.md 2), which then runs in the frames:
@@ -220,7 +220,7 @@ public:
         return out;
     }
 
-    // Tools: the music, _kit_interne's Mng_Music.obj's SNL modifier (snd/snl/modifier.h); null
+    // Tools: the music, _kit_interne's Mng_Music.obj's SNL modifier (Sound/Snl/modifier.h); null
     // before the kit is in
     const snd::SnlModifier* music() const;
 
@@ -320,11 +320,11 @@ public:
         renderParams_.setVolumes(renderParams);
     }
 
-    // The texture projectors the gamecode made (the effects' decals; k3d/texture_projector_manager.h),
+    // The texture projectors the gamecode made (the effects' decals; K3D/texture_projector_manager.h),
     // for the renderer (render::Renderer::setTextureProjectors), as they are after the last frame.
     std::vector<k3d::TextureProjector> textureProjectors() const { return projectors_.projectors(); }
 
-    // The render parameters' view 0 (the TV's) after the last frame's update (k3d/render_params_manager.h):
+    // The render parameters' view 0 (the TV's) after the last frame's update (K3D/render_params_manager.h):
     // each parameter group's block and cross-fade, for the renderer (render::Renderer::setRenderParams)
     const k3d::RenderParamsManager::View& renderParams() const { return renderParams_.view(0); }
 
@@ -351,7 +351,7 @@ public:
     }
 
     // The level state's navigation: its worlds' .nav world modifiers, loaded in the worlds' order
-    // as the world load does (nav/modifier.h), whose master navmeshes navigation::Interface (in the
+    // as the world load does (NavigationModifier/modifier.h), whose master navmeshes navigation::Interface (in the
     // registry since the start) paths over.
     void loadNavigation(const std::vector<u32>& worldKeys);
     navigation::Implementation& navigation() { return navigation_; }
@@ -691,7 +691,7 @@ private:
     std::unique_ptr<fire::Manager> fire_;
     std::unique_ptr<fire::Interface> fireInterface_;
 
-    // MOTION's manager (motion/physics.h): before the objects, whose MOTION modifiers' entities
+    // MOTION's manager (Motion/physics.h): before the objects, whose MOTION modifiers' entities
     // are in its worlds
     motion::Physics motion_;
     std::vector<std::unique_ptr<motion::Modifier>> levelMotion_;  // setLevelMotion's

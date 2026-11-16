@@ -5,21 +5,21 @@
 #include <memory>
 #include <string>
 
-#include "big/archive.h"
+#include "BigFile/archive.h"
 #include "Gear/log.h"
-#include "k3d/scene.h"
-#include "mot/body.h"
-#include "mot/collision/contact_record.h"
-#include "mot/solver/island.h"
-#include "mot/rigid_body.h"
-#include "mot/world.h"
-#include "motion/mtn/modifier.h"
-#include "motion/mtn/motion_body.h"
-#include "motion/physics.h"
-#include "motion/physics_body.h"
-#include "motion/physics_entity.h"
-#include "motion/physics_world.h"
-#include "mth/matrix.h"
+#include "K3D/scene.h"
+#include "MotionLibrary/body.h"
+#include "MotionLibrary/Collision/contact_record.h"
+#include "MotionLibrary/Solver/island.h"
+#include "MotionLibrary/rigid_body.h"
+#include "MotionLibrary/world.h"
+#include "Motion/MotionSetup/modifier.h"
+#include "Motion/MotionSetup/motion_body.h"
+#include "Motion/physics.h"
+#include "Motion/physics_body.h"
+#include "Motion/physics_entity.h"
+#include "Motion/physics_world.h"
+#include "Math/matrix.h"
 
 namespace tools {
 

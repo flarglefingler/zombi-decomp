@@ -4,8 +4,8 @@
 
 #include <bit>
 
-#include "k3d/material.h"
-#include "k3d/visibility.h"
+#include "K3D/material.h"
+#include "K3D/visibility.h"
 
 namespace render {
 

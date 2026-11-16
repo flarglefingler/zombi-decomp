@@ -12,7 +12,7 @@
 //   --dyn <file or key>     the .dyn (default Puppet_HM_First($38D)_0.dyn, the live player's)
 //   --quiet                 only the first and last frames
 //   --dump text             the world triangles of the COBs whose object name contains the text
-//   --motion-check          every .mtn read to its last byte (motion/mtn/file.h), with the counts
+//   --motion-check          every .mtn read to its last byte (Motion/MotionSetup/file.h), with the counts
 //   --motion-pairs-check F  the narrowphase's sphere/capsule pair routines against the exe's own
 //                           (tools/motion_pairs.h; F = tools/motion_pairs_golden.txt)
 //   --motion-ignore-check   the pairs a body ignores while it overlaps (0x726080, the post-frame's re-test
@@ -60,10 +60,10 @@
 #include <vector>
 
 #include "Gear/fatal.h"
-#include "cob/cob.h"
+#include "CollisionObject/cob.h"
 #include "Gear/log.h"
-#include "dyn/dyn.h"
-#include "k3d/scene.h"
+#include "Dynamics/dyn.h"
+#include "K3D/scene.h"
 #include "tools/cob_census.h"
 #include "tools/gmat_census.h"
 #include "tools/motion_census.h"
@@ -79,7 +79,7 @@
 #include "tools/motion_ignore.h"
 #include "tools/reaper_check.h"
 #include "tools/motion_listing.h"
-#include "wor/group.h"
+#include "World/group.h"
 
 namespace {
 

@@ -1,6 +1,6 @@
 // The live window (docs/engine.md, Build and run): SDL3's window, events and gamepads, with the
 // frame drawn into the CAMetalLayer of SDL's Metal view. It stands in for the exe's window and
-// input layer; the game reads what it gathers through the engine's IO (LyN/io).
+// input layer; the game reads what it gathers through the engine's IO (LyN/Input).
 
 #include "platform/app.h"
 
@@ -14,7 +14,7 @@
 
 #include "Gear/log.h"
 #include "Gear/perf.h"
-#include "io/input.h"
+#include "Input/input.h"
 #include "platform/sdl/gamepad.h"
 #include "platform/sdl/keyboard.h"
 #include "platform/sdl/mouse_diag.h"

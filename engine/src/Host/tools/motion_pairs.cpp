@@ -11,14 +11,14 @@
 #include <string>
 #include <vector>
 
-#include "mot/body.h"
-#include "mot/collision/collision_dispatcher.h"
-#include "mot/collision/collision_pair.h"
-#include "mot/entity.h"
-#include "mot/rigid_body.h"
-#include "mot/shapes/shape_capsule.h"
-#include "mot/shapes/shape_sphere.h"
-#include "mot/world.h"
+#include "MotionLibrary/body.h"
+#include "MotionLibrary/Collision/collision_dispatcher.h"
+#include "MotionLibrary/Collision/collision_pair.h"
+#include "MotionLibrary/entity.h"
+#include "MotionLibrary/rigid_body.h"
+#include "MotionLibrary/Shapes/shape_capsule.h"
+#include "MotionLibrary/Shapes/shape_sphere.h"
+#include "MotionLibrary/world.h"
 
 namespace tools {
 

@@ -1,6 +1,6 @@
 # GPU sprites: shape sprite generators (.ssg), sprite packs and the GPUSprite material
 
-The rain's surface splashes ([../gameplay/weather.md](../gameplay/weather.md) 4). A **shape sprite generator** (`.ssg`, component class `0x56`) spawns sprites every render update on a shape's triangles near the cameras; it hands them to the device's **sprite packs**, rings of sprites that the GPU moves and fades from their birth with the **GPUSprite** material (`material/GPUSprite.fx`). The CPU never touches a sprite after its birth except to drop it once its material's lifetime is over. `[V]` means traced from `ZOMBI.exe` or settled by the data; `[I]` marks an inference ([../deviations.md](../deviations.md) T230–T232). Engine: `engine/src/LyN/k3d/gpu_sprite/`; renderer: `render/metal/gpu_sprites.mm`, `shaders/material/GPUSprite.metal`.
+The rain's surface splashes ([../gameplay/weather.md](../gameplay/weather.md) 4). A **shape sprite generator** (`.ssg`, component class `0x56`) spawns sprites every render update on a shape's triangles near the cameras; it hands them to the device's **sprite packs**, rings of sprites that the GPU moves and fades from their birth with the **GPUSprite** material (`material/GPUSprite.fx`). The CPU never touches a sprite after its birth except to drop it once its material's lifetime is over. `[V]` means traced from `ZOMBI.exe` or settled by the data; `[I]` marks an inference ([../deviations.md](../deviations.md) T230–T232). Engine: `engine/src/LyN/K3D/GpuSprite/`; renderer: `render/metal/gpu_sprites.mm`, `shaders/material/GPUSprite.metal`.
 
 ## 1. The class and the modifier [V]
 
@@ -17,7 +17,7 @@ The rain's surface splashes ([../gameplay/weather.md](../gameplay/weather.md) 4)
 | vt+`0x8C` | `0x834E60` | `MDF_Getf`: 1 its rate (`0xC157D0`), 5 its file's rate (`0xC157F0`) |
 | vt+`0x9C` | `0xBC68D0` | the apply change: nothing, so the update list membership is the init's for good |
 
-The messages go to the render command list (`0xC16680`, `0xC166D0`, `0xC16730` → `0x477AF0` → `0xB60BA0`, command `0x100C01`, the key `(index << 24) | message`), which the render runs at its next start (`0xB60CF0`), before the update list, into the generator's vt+4 (`0xC16270`). The engine posts them to the same list as the material animations (`k3d/material_anim/material_anim_commands.h`). Of `0xC16270`'s sets, the messages the natives post are 3 (`+0xC = value`), 5 (`+0xC = value × +8`) and `0x1A` (flag `0x10`); the others (the subsystem's fields one by one, `0x17` its count) are the editor's.
+The messages go to the render command list (`0xC16680`, `0xC166D0`, `0xC16730` → `0x477AF0` → `0xB60BA0`, command `0x100C01`, the key `(index << 24) | message`), which the render runs at its next start (`0xB60CF0`), before the update list, into the generator's vt+4 (`0xC16270`). The engine posts them to the same list as the material animations (`K3D/MaterialAnimation/material_anim_commands.h`). Of `0xC16270`'s sets, the messages the natives post are 3 (`+0xC = value`), 5 (`+0xC = value × +8`) and `0x1A` (flag `0x10`); the others (the subsystem's fields one by one, `0x17` its count) are the editor's.
 
 ## 2. The .ssg file (tag `SSG`, resource version 1) [V]
 

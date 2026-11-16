@@ -85,7 +85,7 @@ Body vt+`0x130` (`0x7257B0`) returns the zone a body is in (`+0x98`). The projec
 
 ### 2.6 In the engine and checks
 
-`motion/zone_floating.cpp` mirrors `0x79C0F0`, `0x79C010`, `0x79C6D0`, `0x79D140`, `0x79D6C0`, `0x79BC20`, `0x79BB30`, `0x79BD50`, `0x79BDD0`, `0x79C5A0` and `0x799F00` in the exe's scalar order; `motion/sound_play.cpp` is `0x72ED60` (the contact sounds' too); the world runs the buoyancy as its pre-substep and the exits and zones as post-frame steps 1 and 8. The visual templates are the world's models of the keys (`wor::Objects::model`, [I] T235).
+`Motion/zone_floating.cpp` mirrors `0x79C0F0`, `0x79C010`, `0x79C6D0`, `0x79D140`, `0x79D6C0`, `0x79BC20`, `0x79BB30`, `0x79BD50`, `0x79BDD0`, `0x79C5A0` and `0x799F00` in the exe's scalar order; `Motion/sound_play.cpp` is `0x72ED60` (the contact sounds' too); the world runs the buoyancy as its pre-substep and the exits and zones as post-frame steps 1 and 8. The visual templates are the world's models of the keys (`wor::Objects::model`, [I] T235).
 
 - `water_prop_float` (the headless mode, the front swamp): the swamp's props in the water at load (the red water canister at (−128.44, −31.78)) take the zone, bob with its wave at the surface (−6.51 … −6.53 against the zone's top at −6.53) and get their ripples (15 in the swamp zone) without a splash or sound (they entered within 20 physics frames of their activation).
 - `water_corpse_float` (the headless mode): a zombie placed in 1.2 m of swamp water and killed; when its ragdoll goes limp (3.55 s) its hips enter, the zone plays `GPE_PHY_FallOnWater_Rd` and copies the splash and a sixteenth ripple; the corpse sinks to the bottom and floats back up, its hips at −6.72, 93% under.

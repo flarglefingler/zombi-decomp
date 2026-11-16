@@ -2,12 +2,12 @@
 // encodeScene) and the offscreen renders. Renderer::Impl is declared in renderer_impl.h, and its
 // other parts are in the files next to this one, by subsystem.
 #include "render/metal/renderer_impl.h"
-#include "fire/draw.h"
-#include "fire/player.h"
-#include "str/system.h"
-#include "k3d/display_viewport.h"
-#include "k3d/natives.h"
-#include "k3d/render_list.h"
+#include "FIRe/draw.h"
+#include "FIRe/player.h"
+#include "Strings/system.h"
+#include "K3D/display_viewport.h"
+#include "K3D/natives.h"
+#include "K3D/render_list.h"
 
 #import <CoreGraphics/CoreGraphics.h>
 #import <ImageIO/ImageIO.h>
@@ -1196,7 +1196,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                 state.pipeline(d.palette ? sfxGBufferSkinned : sfxGBuffer);
                 const SfxMaterial& m = *d.material->sfx;
                 SfxUniforms u = sfxUniforms(m, d.uniforms, ForwardLights{}, false, precompFactor(d));
-                if (d.matAnim) {  // an instance's values (k3d/material_anim/material_anim.h)
+                if (d.matAnim) {  // an instance's values (K3D/MaterialAnimation/material_anim.h)
                     std::copy(d.matAnim->curves, d.matAnim->curves + 4, u.curves);
                     u.color[3] = d.matAnim->colorAlpha;
                 }

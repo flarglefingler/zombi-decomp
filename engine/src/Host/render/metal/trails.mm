@@ -1,6 +1,6 @@
 // The XMen trail's dynamic strips (ZOMBI.exe 0x543F40 / 0x53B300 / 0x543C50).
 #include "render/metal/renderer_impl.h"
-#include "k3d/effect_modifier.h"
+#include "K3D/effect_modifier.h"
 
 namespace render {
 

@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-#include "snd/snk/kit.h"
+#include "Sound/Snk/kit.h"
 #include "tools/player_session.h"
 
 namespace tools {

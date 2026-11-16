@@ -59,7 +59,7 @@ set_target_properties(ZOMBI PROPERTIES
   BUILD_WITH_INSTALL_RPATH ON
   INSTALL_RPATH "@executable_path/../Frameworks")
 
-# The gamecode library is built straight into Contents/Frameworks (ai/library.cpp loads it from
+# The gamecode library is built straight into Contents/Frameworks (AiNative/library.cpp loads it from
 # there); FFmpeg's dylibs are copied there when they change
 set_target_properties(rabbids PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${ZD_APP_FRAMEWORKS})
 set(ZD_APP_FFMPEG)

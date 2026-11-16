@@ -5,10 +5,10 @@
 #include <string>
 
 #include "Gear/math.h"
-#include "k3d/render_params_manager.h"
-#include "k3d/scene.h"
-#include "k3d/trail.h"
-#include "eve/event_modifier.h"
+#include "K3D/render_params_manager.h"
+#include "K3D/scene.h"
+#include "K3D/trail.h"
+#include "Events/event_modifier.h"
 
 namespace vfx {
 class ParticleWorld;
@@ -244,7 +244,7 @@ public:
     FrameStats encode(void* commandBuffer, void* pass, const Camera& camera, u32 width, u32 height);
 
     // The last frame's sectors: where the camera is and how many it sees ("" without sectors;
-    // k3d/visibility.h).
+    // K3D/visibility.h).
     const std::string& sectorStatus() const;
 
     // Renders one frame offscreen and writes it as a PNG.

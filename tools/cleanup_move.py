@@ -158,36 +158,39 @@ class Plan:
 
 
 def whole_dir_moves(moves, files):
-    """{old folder: new folder} for every folder under engine/src whose tracked files all move to one new folder
-    (the file names under it unchanged or not: a folder is named by its files' new parent). A folder that is spread
-    over several new folders (a gamecode family) is not in it."""
-    below = collections.defaultdict(list)
+    """{old folder: new folder} for every folder under engine/src that moves whole: the files directly in it all move to
+    one new folder, and so do its sub-folders' new places (a sub-folder may be renamed: `slib` to `SLib`, `gpu_sprite`
+    to `GpuSprite`). A folder that is spread over several new folders (a gamecode family) is not in the result."""
+    direct = collections.defaultdict(set)  # folder -> {new folder of each file directly in it}
+    children = collections.defaultdict(set)
     for f in files:
         if not f.startswith("engine/src/"):
             continue
-        parts = f.split("/")
-        for k in range(3, len(parts)):
-            below["/".join(parts[:k])].append(f)
+        d = os.path.dirname(f)
+        direct[d].add(os.path.dirname(moves.get(f, f)))
+        while d.count("/") > 2:
+            parent = os.path.dirname(d)
+            children[parent].add(d)
+            d = parent
+    memo = {}
+
+    def newdir(d):
+        if d in memo:
+            return memo[d]
+        memo[d] = None
+        news = set(direct.get(d, ()))
+        for c in children.get(d, ()):
+            nc = newdir(c)
+            if nc is None:
+                return None
+            news.add(os.path.dirname(nc))
+        memo[d] = news.pop() if len(news) == 1 else None
+        return memo[d]
     out = {}
-    for d, fs in below.items():
-        news = set()
-        for f in fs:
-            n = moves.get(f, f)
-            rest = f[len(d):]
-            rest_dir = os.path.dirname(rest)  # "/" for a file directly in d, else "/sub"
-            if rest_dir == "/":
-                rest_dir = ""
-            nd = os.path.dirname(n)
-            if rest_dir and nd.endswith(rest_dir):
-                nd = nd[:-len(rest_dir)]
-            elif rest_dir:
-                news.add(None)
-                break
-            news.add(nd)
-        if len(news) == 1 and None not in news:
-            nd = news.pop()
-            if nd != d:
-                out[d] = nd
+    for d in set(direct) | set(children):
+        n = newdir(d)
+        if n and n != d:
+            out[d] = n
     return out
 
 
@@ -354,10 +357,14 @@ def main(argv=None):
     dir_variants = {}
     if a.folders:
         for dold, dnew in whole_dir_moves(plan.moves, files).items():
-            for strip in ("engine/", ""):
-                if dold.startswith("engine/") and (strip == "" or True):
-                    o, n = (dold[len(strip):], dnew[len(strip):]) if strip else (dold, dnew)
-                    dir_variants.setdefault(o, n)
+            if not dold.startswith("engine/"):
+                continue
+            dir_variants.setdefault(dold, dnew)
+            dir_variants.setdefault(dold[len("engine/"):], dnew[len("engine/"):])
+            # relative to an include root, when that takes two or more segments (a bare module name is ambiguous in prose)
+            for (prefix, rd), (nprefix, nrd) in zip(roots, plan.roots_new):
+                if dold.startswith(rd + "/") and dnew.startswith(nrd + "/") and "/" in dold[len(rd) + 1:]:
+                    dir_variants.setdefault(prefix + dold[len(rd) + 1:], nprefix + dnew[len(nrd) + 1:])
     token_rx = re.compile(r"(?<![A-Za-z0-9_./~-])[A-Za-z0-9_][A-Za-z0-9_.+/-]*")
     mention_counts = collections.defaultdict(collections.Counter)
 
@@ -462,7 +469,12 @@ def main(argv=None):
             with open(a.ledger, "a") as f:
                 for s, d in sorted(changed.items()):
                     f.write("%s,%s\n" % (s, d))
-        # empty folders left behind
+        # empty folders left behind: the old parents of the files that moved (and the folder rows' trees)
+        for s in {os.path.dirname(x) for x in changed}:
+            d = os.path.join(cc.ROOT, s)
+            while d.startswith(cc.ROOT + os.sep) and os.path.isdir(d) and not os.listdir(d):
+                os.rmdir(d)
+                d = os.path.dirname(d)
         for s in plan.folder_moves:
             p = os.path.join(cc.ROOT, s)
             for dp, dn, fn in sorted(os.walk(p, topdown=False)):

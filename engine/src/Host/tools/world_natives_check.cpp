@@ -2,9 +2,9 @@
 
 #include <cstdio>
 
-#include "cob/cob.h"
-#include "k3d/visual/visual.h"
-#include "txt/dialog_sdk.h"
+#include "CollisionObject/cob.h"
+#include "K3D/Visual/visual.h"
+#include "Texts/dialog_sdk.h"
 
 namespace tools {
 

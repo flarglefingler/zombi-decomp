@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "Abi/tools.h"
-#include "cam/view.h"
+#include "Camera/view.h"
 #include "tools/player_session.h"
 
 namespace tools {

@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include "mot/collision/overlap_triangle_box.h"
+#include "MotionLibrary/Collision/overlap_triangle_box.h"
 
 namespace tools {
 

@@ -159,7 +159,7 @@ Needs: a **new game** (a new profile; back your real saves up first), played fro
   (b) Find a door that swings through a spot light's shadow (a Safe House or shelter door with a spot nearby) and watch its shadow while it moves.
   (c) In a lit yard and in the dark fire the pistol and the shotgun and look for a trail from the muzzle.
   Look at: (a) a change in ambience with the torch (our torch changes none; no script links the torch to those volumes); (b) the shadow updating smoothly each frame; (c) any visible bullet trail streak.
-  Same: close the player.md lines and T317 (4). Differs: (a) the volumes are linked to the torch somewhere we did not find; (b) the spot's shadow map must redraw every frame, not only when casters change (T26 (2)); (c) trails need drawing: the unapplied header read for trails is wrong (`k3d/trail.cpp`). Repeat (a) in the supermarket (Sitting 4) and the Buckingham bunker (Sitting 6).
+  Same: close the player.md lines and T317 (4). Differs: (a) the volumes are linked to the torch somewhere we did not find; (b) the spot's shadow map must redraw every frame, not only when casters change (T26 (2)); (c) trails need drawing: the unapplied header read for trails is wrong (`K3D/trail.cpp`). Repeat (a) in the supermarket (Sitting 4) and the Buckingham bunker (Sitting 6).
 
 - [ ] **2.7 The Safe House's doors, shutters and keycards.** Settles OT-0929 (Safe House part), OT-0807 (the lone-player half), OT-0757.
   Do:
@@ -324,7 +324,7 @@ These need no particular level. Do them on the side whenever you have the weapon
 - [ ] **3.21 Which device's glyphs show (a pad plugged in).** Settles OT-1218 (T356).
   Do: plug in a pad and, without touching it, start the game. (a) At the start screen read the prompt ("Press A" or "Press Enter"). (b) Press a key (not Enter), then Enter: in the menus, does "ESC BACK / ENTER OK" turn into the pad's buttons when you use the pad, and back when you use the keyboard? (c) In play stand where a prompt shows (a door: "Press E to open"). Use only the keyboard; then move the stick (not a button) until the prompt goes and come back; then press only keys (W, S) and come back again; then move the mouse a little with the pad's stick still. Try the pad's A button and a trigger in place of the stick, and unplug the pad while a prompt is not showing.
   Look at: the glyph each time the prompt first shows again; whether a prompt already on screen changes at once when you switch (ours: it keeps its glyph until it shows again); what switches back to the keyboard (a key, a mouse move, a click, the wheel?) and what switches to the pad (the stick out of its dead zone, a button, a trigger?); whether the pad's glyph is there with the pad untouched at the first prompt in play.
-  Same: close OT-1218's check and T356's "guessed" list. Differs: say which input flipped it (or didn't) and the glyph shown; that fixes the rule in `io/last_device.cpp`.
+  Same: close OT-1218's check and T356's "guessed" list. Differs: say which input flipped it (or didn't) and the glyph shown; that fixes the rule in `Input/last_device.cpp`.
 
 ---
 

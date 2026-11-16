@@ -71,31 +71,31 @@
 #include <string>
 #include <vector>
 
-#include "cob/cob.h"
-#include "cam/display_interface.h"
-#include "cam/view.h"
-#include "motion/physics_world.h"
-#include "nav/modifier.h"
-#include "navigation/editor_implementation.h"
-#include "navigation/implementation.h"
+#include "CollisionObject/cob.h"
+#include "Camera/display_interface.h"
+#include "Camera/view.h"
+#include "Motion/physics_world.h"
+#include "NavigationModifier/modifier.h"
+#include "Navigation/editor_implementation.h"
+#include "Navigation/implementation.h"
 #include "Gear/debug_switches.h"
 #include "Gear/log.h"
 #include "Gear/perf.h"
 #include "debugfeatures/debug_features.h"  // the retail game's own developer features (ZD_DEBUG)
 #include "overlay/status_overlay.h"  // ZD_OVERLAY: build, frame rate, level and player text over the frame
-#include "dyn/dyn.h"
-#include "fire/movie.h"
-#include "k3d/material.h"
-#include "str/font_data.h"
-#include "str/system.h"
-#include "fire/display_list/movie_clip.h"
-#include "fire/debug_run.h"
-#include "fire/movie_element.h"
-#include "fire/player.h"
-#include "k3d/scene.h"
-#include "k3d/world_visuals.h"
-#include "res/resource.h"
-#include "wor/group.h"
+#include "Dynamics/dyn.h"
+#include "FIRe/movie.h"
+#include "K3D/material.h"
+#include "Strings/font_data.h"
+#include "Strings/system.h"
+#include "FIRe/DisplayList/movie_clip.h"
+#include "FIRe/debug_run.h"
+#include "FIRe/movie_element.h"
+#include "FIRe/player.h"
+#include "K3D/scene.h"
+#include "K3D/world_visuals.h"
+#include "Resource/resource.h"
+#include "World/group.h"
 #include "platform/app.h"
 #include "app/bench_run.h"
 #include "app/bench_stats.h"
@@ -103,15 +103,15 @@
 #include "platform/audio.h"
 #include "render/frame_pool.h"
 #include "render/renderer.h"
-#include "snd/world.h"
-#include "snd/propagation_world.h"
+#include "Sound/world.h"
+#include "Sound/propagation_world.h"
 #include "app/bundle.h"
 #include "app/data_folder.h"
 #include "app/viewer.h"
 #include "tools/input_script.h"
 #include "tools/player_session.h"
-#include "vfx/particles.h"
-#include "boot_environment/boot_sequence.h"
+#include "Particles/particles.h"
+#include "BootEnvironment/boot_sequence.h"
 
 namespace {
 
@@ -165,10 +165,10 @@ u32 findByName(const big::Library& lib, const std::string& text, const std::stri
 
 // ZD_FIRE=<movie>[:frame] (docs/engine.md, docs/formats/fire.md): a FIRe movie by name or key, its
 // root at that frame (1-based), drawn over every frame; ZD_FIRE_SET sets movie element properties
-// ("path:prop=value,...;...", fire/movie_element.h), ZD_FIRE_SOLO=path hides everything beside the
+// ("path:prop=value,...;...", FIRe/movie_element.h), ZD_FIRE_SOLO=path hides everything beside the
 // path's clips, ZD_FIRE_ADVANCE=seconds runs its clock first. Without ActionScript the movie shows
 // its timelines' own state; ZD_FIRE_SCRIPTS=1 runs it (its classes, frame scripts, tweens), and
-// ZD_FIRE_RUN="frames N;event NAME ARG,...;..." (fire/debug_run.h, which implies the scripts) runs
+// ZD_FIRE_RUN="frames N;event NAME ARG,...;..." (FIRe/debug_run.h, which implies the scripts) runs
 // frames and sends it the gamecode's events first, on the engine's clock (getTimer included).
 std::unique_ptr<fire::Player> makeFirePlayer(const big::Library& library, const std::string& spec) {
     std::string name = spec;
@@ -1494,7 +1494,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     if (std::getenv("ZD_SHOW_COLLISION")) renderer.setCollision(&collision);
 
     // ZD_SHOW_NAVMESH=<layer>: the level state's navigation (its worlds' .nav world modifiers, as
-    // the world load registers them: nav/modifier.h) drawn over the frame, and with
+    // the world load registers them: NavigationModifier/modifier.h) drawn over the frame, and with
     // ZD_NAV_PATH=x,y,z:x,y,z a path asked of navigation::Interface as the zombies ask it (the
     // behaviour's retry: radius 0.5, partial) (debug.mm)
     navigation::Implementation navigation;
@@ -2104,7 +2104,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         snd::System* system = soundSystem.get();
         if (frontEndPlay.empty()) {  // (--front-end-play pulls the audio itself, below)
             // The mixer's calls from the game thread queue, and its blocks on the audio thread take the queue
-            // (snd/slib/mixer.h); a run with no device keeps the mixer's own-thread calls
+            // (Sound/SLib/mixer.h); a run with no device keeps the mixer's own-thread calls
             system->mixer().setRenderOnAudioThread(true);
             audio = platform::AudioOutput::open(system->outputRate(),
                                                 [system](f32* out, u32 n) { system->render(out, n); });
@@ -2124,7 +2124,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     }
 
     // The player's objects outlive the sound system (playState is declared first) and the music's
-    // SNL modifier destroys its instances when its object goes (snd/snl/modifier.h): they forget
+    // SNL modifier destroys its instances when its object goes (Sound/Snl/modifier.h): they forget
     // the system before it's destroyed
     struct SoundDetach {
         Play& play;

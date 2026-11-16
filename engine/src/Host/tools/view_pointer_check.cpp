@@ -5,8 +5,8 @@
 #include <cstdlib>
 #include <cstdio>
 
-#include "io/input.h"
-#include "k3d/display_viewport.h"
+#include "Input/input.h"
+#include "K3D/display_viewport.h"
 
 namespace tools {
 

@@ -23,10 +23,10 @@
 #include <vector>
 
 #include "Gear/log.h"
-#include "bink/player.h"
-#include "k3d/texture_projector.h"
-#include "k3d/gpu_sprite/sprite_pack_manager.h"
-#include "vfx/particles.h"
+#include "Bink/player.h"
+#include "K3D/texture_projector.h"
+#include "K3D/GpuSprite/sprite_pack_manager.h"
+#include "Particles/particles.h"
 
 namespace render {
 
@@ -692,7 +692,7 @@ struct DrawItem {
     // together (0x480EF0) and sorts the item as one entry (0x4A9F40). The parts and layers of an
     // instance share an id; a mesh particle has none: it belongs to its emitter's mesh item (`system` and
     // `emitterIndex`, `meshItem` the mesh's index + 1), a child of the particle system's item that the lists
-    // add after it and key on its own (vfx/particles.h, meshItemCentre)
+    // add after it and key on its own (Particles/particles.h, meshItemCentre)
     u32 item = 0;
     const vfx::ParticleSystem* system = nullptr;
     u32 emitterIndex = 0;
@@ -714,7 +714,7 @@ struct DrawItem {
     u32 paletteBytes = 0;  // what of it the draw reads
     f32 maxZ = 1;
 
-    // A run-time object's layer of a material animation instance (k3d/material_anim/material_anim.h): its
+    // A run-time object's layer of a material animation instance (K3D/MaterialAnimation/material_anim.h): its
     // SplashRabbids values (f4_Curves at its own clock, f4_Color.w), which replace the material's
     const k3d::MatAnimDraw::Layer* matAnim = nullptr;
 
@@ -811,7 +811,7 @@ struct Renderer::Impl {
     id<MTLTexture> tvViewCopy;
     id<MTLTexture> gammaTarget;
 
-    // The game's viewport in a window of another aspect (k3d/display_viewport.h): the whole frame is
+    // The game's viewport in a window of another aspect (K3D/display_viewport.h): the whole frame is
     // drawn at the viewport's size into viewportTarget, then set into the window over the uncovered
     // part's colour by viewportPass (zd/core/gamma.metal, ps_DisplayViewport)
     id<MTLRenderPipelineState> viewportPass;
@@ -1112,7 +1112,7 @@ struct Renderer::Impl {
 
     std::vector<ShadowJob> shadowJobs;
 
-    // Lights an event track turns (eve/track_list.h, the Ravens Flat disco lights): their axes at load
+    // Lights an event track turns (Events/track_list.h, the Ravens Flat disco lights): their axes at load
     // and how many loops of the track have been applied.
     struct SpinningLight {
         u32 light = 0;  // in lights
@@ -1271,7 +1271,7 @@ struct Renderer::Impl {
     bool firstLayerOnly = false;  // ZD_FIRST_LAYER=1 draws only the first active layer of each material (debug)
     u32 targetWidth = 0, targetHeight = 0;
 
-    // Sector visibility (k3d/visibility.h, the view traversal 0x47DDD0): each frame the sectors
+    // Sector visibility (K3D/visibility.h, the view traversal 0x47DDD0): each frame the sectors
     // the camera reaches and through which volumes; an item (draw, light, particle system, lens
     // flare) shows only when one of its object's sectors is reached with it inside the volume
     // (0x47D820). ZD_NO_SECTORS=1 turns it off (debug.sectors); ZD_LOG_SECTORS=1 logs the camera's

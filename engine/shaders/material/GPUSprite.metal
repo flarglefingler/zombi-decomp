@@ -1,5 +1,5 @@
 // material/GPUSprite.fx, tech_Forward (PC cache file 21, technique 0): the GPU sprite packs'
-// sprites (k3d/gpu_sprite/sprite_pack.h), the rain's surface splashes. The vertex stage moves each
+// sprites (K3D/GpuSprite/sprite_pack.h), the rain's surface splashes. The vertex stage moves each
 // sprite from its birth (FW_vs_Main), the pixel stage colours it (FW_ps_Main). The defines are
 // feature bits (GpuSpriteUniforms.features.x), set by the renderer as the draw setup 0x4FB890 sets
 // them (render/metal/gpu_sprites.mm).

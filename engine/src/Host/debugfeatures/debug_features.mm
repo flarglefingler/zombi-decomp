@@ -6,8 +6,8 @@
 #include "Abi/tools.h"
 #include "Gear/debug_switches.h"
 #include "overlay/text_renderer.h"
-#include "k3d/display_viewport.h"
-#include "k3d/natives.h"
+#include "K3D/display_viewport.h"
+#include "K3D/natives.h"
 #include "render/renderer.h"
 #include "tools/player_session.h"
 

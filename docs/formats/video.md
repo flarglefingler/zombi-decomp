@@ -18,7 +18,7 @@ flags' bit `0x40` (`+0x2C`, given to `0x6AD7F0`/`0x6ADD70`) and `BinkDoFrame`; w
 time, and then ends at the last frame (`FrameNum == Frames`) or calls
 `BinkNextFrame` for the next pass. `0x40` only lets Bink read on past the last
 frame: the full-screen worker still ends there. `bink::Player::update` runs those
-passes for the host clock's time over the same calls (`bink/binkw32.h`, on the host's
+passes for the host clock's time over the same calls (`Bink/binkw32.h`, on the host's
 decoder: frames due by their stream timestamps, the last one ending at the clip's
 duration, `FrameNum == Frames` once the decoder has reached the end); `zd_bink --worker-check` (case
 `video_bink_worker`) plays the Ubisoft logo at 60 Hz with one half-second update,
@@ -354,7 +354,7 @@ teleported out of the bed, and comes back on the first-person get-up. The host
 ran the header's words until 2026-10-16 (its `0` word ended the script), so the
 sleeps had no fade (the user's report), nor any other cue that works on its
 track's linked modifier (`eve::EventModifier::linkedModifier`,
-`eve/tracks/script.cpp`; [I, T108] the main world's rank is the host's combined
+`Events/Tracks/script.cpp`; [I, T108] the main world's rank is the host's combined
 list of the worlds' modifiers, as for SCR's packed references).
 The EVE owner supplies the track's binding ID, type and key (`0x6FE970`),
 resolving type 1 as an OBJ and type 2 through OBJRef (`0x6FFBF0`). The parser's
@@ -728,7 +728,7 @@ applies the current cue through `+0x38`, moves at the serialized frame delay,
 loops at flag `0x200`, and calls `+0x54` to stop a completed track. `0x795490`
 seeks by cue and local time without executing passed cues. The last cue is a
 terminal marker. `eve::EventTransport` keeps this common timing and exposes the
-per-type apply and stop callbacks. `eve/tracks/` supplies sound, video, dialogue, camera, script, animation and world-action consumers, installed before the modifier advances. The running-sound synchronization of `0x770B90` is mirrored (SA-020): the first running type-10 track is advanced first and takes the playback position of its sound as its cue time (`0x839CD0`, the instance's vt+`0x7C`); `0x770770` advances every other track by the distance from its position (`0x6FF170`) to that track's, backwards (a negative step of `0x791060`) when it is ahead, or rewinding it (`0x795490`) when it has run out; the event's clock (+`0x2C`) is that position. A sound that starts late, or is paused, holds the picture, the cameras and the scripts; one that has ended, or a scene mix or multi-player (no clock: `0x404A30`), lets the track go by dt. Checks `video_sound_clock_intro`, `video_sound_clock_late_audio`, `video_sound_clock_loop`.
+per-type apply and stop callbacks. `Events/Tracks/` supplies sound, video, dialogue, camera, script, animation and world-action consumers, installed before the modifier advances. The running-sound synchronization of `0x770B90` is mirrored (SA-020): the first running type-10 track is advanced first and takes the playback position of its sound as its cue time (`0x839CD0`, the instance's vt+`0x7C`); `0x770770` advances every other track by the distance from its position (`0x6FF170`) to that track's, backwards (a negative step of `0x791060`) when it is ahead, or rewinding it (`0x795490`) when it has run out; the event's clock (+`0x2C`) is that position. A sound that starts late, or is paused, holds the picture, the cameras and the scripts; one that has ended, or a scene mix or multi-player (no clock: `0x404A30`), lets the track go by dt. Checks `video_sound_clock_intro`, `video_sound_clock_late_audio`, `video_sound_clock_loop`.
 
 The EVE AI-table functions currently mirrored are indices 451
 (`IsTrackRunning`, `0x7725C0`), 452 (`PlayAll`, `0x772760`), 453

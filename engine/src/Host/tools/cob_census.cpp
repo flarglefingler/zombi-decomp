@@ -6,11 +6,11 @@
 #include <string>
 #include <unordered_set>
 
-#include "big/archive.h"
-#include "cob/cob.h"
+#include "BigFile/archive.h"
+#include "CollisionObject/cob.h"
 #include "Gear/log.h"
-#include "k3d/visual/visual.h"
-#include "res/resource.h"
+#include "K3D/Visual/visual.h"
+#include "Resource/resource.h"
 
 namespace tools {
 

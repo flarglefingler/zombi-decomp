@@ -8,13 +8,13 @@
 #include <string>
 #include <vector>
 
-#include "fire/tess/coverage.h"
-#include "fire/tess/edge.h"
-#include "fire/tess/fix16.h"
-#include "fire/tess/mesh.h"
-#include "fire/tess/scale.h"
-#include "fire/tess/segments.h"
-#include "fire/tess/stroke.h"
+#include "FIRe/Tessellation/coverage.h"
+#include "FIRe/Tessellation/edge.h"
+#include "FIRe/Tessellation/fix16.h"
+#include "FIRe/Tessellation/mesh.h"
+#include "FIRe/Tessellation/scale.h"
+#include "FIRe/Tessellation/segments.h"
+#include "FIRe/Tessellation/stroke.h"
 
 namespace tools {
 

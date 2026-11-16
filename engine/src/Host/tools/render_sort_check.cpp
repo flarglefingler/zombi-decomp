@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-#include "k3d/render_list.h"
+#include "K3D/render_list.h"
 
 namespace tools {
 

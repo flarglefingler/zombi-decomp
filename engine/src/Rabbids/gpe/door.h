@@ -16,7 +16,7 @@
 // game. Its AI turns its own object about its initial Z axis (or slides it) at a speed read from a
 // curve, in a small state machine (Closed, Opening, Opened, Closing...); the player opens and
 // closes it with E through the embedded rabbids::InteractiveCallback, and it swings away from the
-// opener. Its collision object and visuals follow its object (the engine's, cob/modifier.h,
+// opener. Its collision object and visuals follow its object (the engine's, CollisionObject/modifier.h,
 // k3d::ObjectPlacement). The fields and states: docs/gpe/doors.md 3-9. The states' delegates are in
 // door_states.cpp.
 //

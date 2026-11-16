@@ -4,7 +4,7 @@
 //                           holds (the counts tools/zombi/feu.py, ffd.py and fir.py print)
 //   --movie <name or key>   one movie, a static view (no scripts): its header and counts, then with
 //     --frame N             the root at frame N (1-based) instead of the first
-//     --set "path:prop=value,...;..."   movie element properties (fire/movie_element.h), as ZD_FIRE_SET
+//     --set "path:prop=value,...;..."   movie element properties (FIRe/movie_element.h), as ZD_FIRE_SET
 //     --advance seconds     the player's clock run that long first, at 60 engine frames a second
 //                           (the timelines play; no scripts)
 //     --tree                the display list: every instance with its depth, name, character,
@@ -56,28 +56,28 @@
 #include <vector>
 
 #include "Gear/fatal.h"
-#include "big/archive.h"
+#include "BigFile/archive.h"
 #include "Gear/log.h"
-#include "fire/as/conversions.h"
-#include "fire/as/coverage.h"
-#include "fire/as/extended_events.h"
-#include "fire/as/runtime.h"
-#include "fire/as/stage_object.h"
-#include "fire/font.h"
-#include "fire/gradient_ramp.h"
-#include "fire/draw.h"
-#include "fire/manager_file.h"
-#include "fire/movie.h"
-#include "fire/display_list/movie_clip.h"
-#include "fire/movie_element.h"
-#include "fire/player.h"
-#include "fire/render_device.h"
-#include "fire/tess/coverage.h"
-#include "fire/tess/mesh.h"
-#include "fire/tess/shape_paths.h"
-#include "fire/tessellator.h"
-#include "fire/display_list/text_field.h"
-#include "res/resource.h"
+#include "FIRe/ActionScript/conversions.h"
+#include "FIRe/ActionScript/coverage.h"
+#include "FIRe/ActionScript/extended_events.h"
+#include "FIRe/ActionScript/runtime.h"
+#include "FIRe/ActionScript/stage_object.h"
+#include "FIRe/font.h"
+#include "FIRe/gradient_ramp.h"
+#include "FIRe/draw.h"
+#include "FIRe/manager_file.h"
+#include "FIRe/movie.h"
+#include "FIRe/DisplayList/movie_clip.h"
+#include "FIRe/movie_element.h"
+#include "FIRe/player.h"
+#include "FIRe/render_device.h"
+#include "FIRe/Tessellation/coverage.h"
+#include "FIRe/Tessellation/mesh.h"
+#include "FIRe/Tessellation/shape_paths.h"
+#include "FIRe/tessellator.h"
+#include "FIRe/DisplayList/text_field.h"
+#include "Resource/resource.h"
 #include "tools/fire_matrix.h"
 #include "tools/fire_number.h"
 #include "tools/fire_ramp.h"
@@ -246,7 +246,7 @@ void printMasks(const big::Library& lib, u32 key) {
 }
 
 // The gradient fills of a movie's shapes: the stops, the kind, the spread and interpolation bits the
-// SWF carries (FIRe reads neither), the texture made of them (fire/gradient_ramp.h); FIRe's own
+// SWF carries (FIRe reads neither), the texture made of them (FIRe/gradient_ramp.h); FIRe's own
 // gradient characters (tag 250) beside them (docs/formats/fire.md 8.9)
 void printGradients(const big::Library& lib, u32 key) {
     auto m = loadMovie(lib, key);

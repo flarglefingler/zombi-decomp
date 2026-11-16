@@ -217,41 +217,41 @@
 #include <tuple>
 #include <vector>
 
-#include "act/modifier.h"
-#include "act/tree/node_action.h"
-#include "act/tree/node_blend.h"
-#include "act/tree/node_item.h"
-#include "cob/cob.h"
-#include "cam/view.h"
-#include "bink/stream.h"
+#include "Actions/modifier.h"
+#include "Actions/Tree/node_action.h"
+#include "Actions/Tree/node_blend.h"
+#include "Actions/Tree/node_item.h"
+#include "CollisionObject/cob.h"
+#include "Camera/view.h"
+#include "Bink/stream.h"
 #include "tools/aim_snap_check.h"
 #include "tools/kit_triggers.h"
 #include "tools/motion_listing.h"
-#include "motion/mtn/modifier.h"
-#include "motion/physics_entity.h"
-#include "obj/game_object.h"
-#include "vfx/modifier.h"
+#include "Motion/MotionSetup/modifier.h"
+#include "Motion/physics_entity.h"
+#include "Objects/game_object.h"
+#include "Particles/modifier.h"
 #include "Gear/crt_rand.h"
 #include "Gear/log.h"
-#include "k3d/gpu_sprite/shape_sprite_gen_modifier.h"
-#include "k3d/scene.h"
-#include "k3d/visual/visual_modifier.h"
-#include "mth/matrix.h"
-#include "skl/modifier.h"
-#include "tbl/modifier.h"
-#include "dyn/dyn.h"
-#include "dyn/modifier.h"
-#include "snd/slib/system.h"
-#include "str/system.h"
-#include "snd/world.h"
-#include "savegame/files.h"
+#include "K3D/GpuSprite/shape_sprite_gen_modifier.h"
+#include "K3D/scene.h"
+#include "K3D/Visual/visual_modifier.h"
+#include "Math/matrix.h"
+#include "Skeleton/modifier.h"
+#include "Tables/modifier.h"
+#include "Dynamics/dyn.h"
+#include "Dynamics/modifier.h"
+#include "Sound/SLib/system.h"
+#include "Strings/system.h"
+#include "Sound/world.h"
+#include "SaveGame/files.h"
 #include "Rabbids/reflx/reflection.h"
 #include "tools/input_script.h"
 #include "tools/player_session.h"
 #include "tools/navigation_listing.h"
 #include "tools/player.h"
 #include "Gear/perf.h"
-#include "wor/group.h"
+#include "World/group.h"
 
 int headlessMain(int argc, char** argv) {
     if (argc < 2) {
@@ -3903,7 +3903,7 @@ int headlessMain(int argc, char** argv) {
         }
 
         if (renderParamsLog) {
-            // The render parameters' view 0 (k3d/render_params_manager.h): a line for each group whose
+            // The render parameters' view 0 (K3D/render_params_manager.h): a line for each group whose
             // block or fade changed
             const k3d::RenderParamsManager::View& v = player.renderParams();
             for (u32 g = 0; g < k3d::RenderParamsManager::kGroups; ++g) {
