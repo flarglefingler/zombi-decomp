@@ -4,15 +4,15 @@
 
 #include "Gear/Core/Types.h"
 
-namespace fire {
+namespace LyN::FIRe {
 class DisplayObject;
 class MovieClip;
-}  // namespace fire
+}  // namespace LyN::FIRe
 
 // The MovieClip operations the timeline actions share with the class's methods (movie_clip.cpp):
 // gotos (GotoFrame, GoToLabel, GotoFrame2; gotoAndStop, gotoAndPlay; nextFrame, prevFrame),
 // duplicateMovieClip (CloneSprite) and removeMovieClip (RemoveSprite).
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class Runtime;
 class Value;
@@ -34,4 +34,4 @@ MovieClip* duplicateClip(Runtime& rt, DisplayObject& source, const std::string& 
 // removeMovieClip: only what's at a script depth goes (Flash's rule)
 void removeClip(Runtime& rt, DisplayObject& d);
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

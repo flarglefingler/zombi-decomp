@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 
@@ -273,4 +273,4 @@ Affine deviceMatrix(const Matrix& world) {
     return m;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

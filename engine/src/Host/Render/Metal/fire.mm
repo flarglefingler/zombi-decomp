@@ -19,15 +19,15 @@ namespace render {
 
 namespace {
 
-u32 vertexSize(fire::VertexFormat f) {  // 0x4BF970
+u32 vertexSize(LyN::FIRe::VertexFormat f) {  // 0x4BF970
     switch (f) {
-        case fire::VertexFormat::XY:
+        case LyN::FIRe::VertexFormat::XY:
             return 8;
-        case fire::VertexFormat::XYUV:
+        case LyN::FIRe::VertexFormat::XYUV:
             return 16;
-        case fire::VertexFormat::XYColor:
+        case LyN::FIRe::VertexFormat::XYColor:
             return 12;
-        case fire::VertexFormat::XYUVColor:
+        case LyN::FIRe::VertexFormat::XYUVColor:
             return 20;
     }
 
@@ -84,7 +84,7 @@ FirePass::FirePass(id<MTLDevice> device, id<MTLLibrary> library, std::function<i
 FirePass::~FirePass() = default;
 
 // A gradient's ramp as a texture (0xB48650's A8R8G8B8, one mip level: 0x482130), made once
-id<MTLTexture> FirePass::rampTexture(const fire::GradientRamp& ramp) {
+id<MTLTexture> FirePass::rampTexture(const LyN::FIRe::GradientRamp& ramp) {
     __strong id<MTLTexture>& t = ramps_[ramp.id];
     if (!t && ramp.width && ramp.height) {
         MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
@@ -118,13 +118,13 @@ id<MTLSamplerState> FirePass::sampler(bool smooth, bool repeat) {
 }
 
 // The key of a pipeline: the vertex format, BC4, mask and blend (a mask's draws have no blend of their own)
-u32 FirePass::pipelineKey(fire::VertexFormat format, const fire::DrawState& s, bool mask) {
+u32 FirePass::pipelineKey(LyN::FIRe::VertexFormat format, const LyN::FIRe::DrawState& s, bool mask) {
     const bool bc4 = !mask && s.textureBc4;
     const u32 blend = mask ? 0xFF : u32(s.blend);
     return u32(format) | u32(bc4) << 2 | u32(mask) << 3 | blend << 4;
 }
 
-bool FirePass::pipelineMade(fire::VertexFormat format, const fire::DrawState& s, bool mask) const {
+bool FirePass::pipelineMade(LyN::FIRe::VertexFormat format, const LyN::FIRe::DrawState& s, bool mask) const {
     return pipelines_.count(pipelineKey(format, s, mask)) != 0;
 }
 
@@ -133,12 +133,13 @@ bool FirePass::pipelineMade(fire::VertexFormat format, const fire::DrawState& s,
 // format), FIRE_USE_TEX | FIRE_USE_COLOR always, FIRE_USE_MULT_ALPHABLEND for the multiply blend
 // (its shader byte 8), TEX_IN_BC4 for a BC4 texture; a mask's draws take no defines and write no
 // colour. And its blend state (+0x3C0, 0x4C1EA0; separate alpha never on).
-id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const fire::DrawState& s, bool mask) {
-    const bool uvGen = format == fire::VertexFormat::XY || format == fire::VertexFormat::XYColor;
+id<MTLRenderPipelineState> FirePass::pipeline(LyN::FIRe::VertexFormat format, const LyN::FIRe::DrawState& s,
+                                              bool mask) {
+    const bool uvGen = format == LyN::FIRe::VertexFormat::XY || format == LyN::FIRe::VertexFormat::XYColor;
     const bool uvInput = !uvGen;
-    const bool colorInput = format == fire::VertexFormat::XYColor || format == fire::VertexFormat::XYUVColor;
+    const bool colorInput = format == LyN::FIRe::VertexFormat::XYColor || format == LyN::FIRe::VertexFormat::XYUVColor;
     const bool defines = !mask;
-    const bool bc4 = defines && s.textureBc4, multiply = defines && s.blend == fire::BlendMode::Multiply;
+    const bool bc4 = defines && s.textureBc4, multiply = defines && s.blend == LyN::FIRe::BlendMode::Multiply;
     const u32 key = pipelineKey(format, s, mask);
     auto it = pipelines_.find(key);
 
@@ -194,7 +195,7 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
         c.destinationRGBBlendFactor = c.destinationAlphaBlendFactor = dst;
     };
 
-    using B = fire::BlendMode;
+    using B = LyN::FIRe::BlendMode;
     if (mask) {
         c.writeMask = MTLColorWriteMaskNone;  // global blend 0x14
     } else if (s.blend == B::Normal) {
@@ -231,26 +232,26 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
 // movie with another blend mode, the formats the player never asks for) still makes its pipeline when it draws.
 bool FirePass::prepare() {
     struct Wanted {
-        fire::VertexFormat format;
+        LyN::FIRe::VertexFormat format;
         bool bc4;
-        fire::BlendMode blend;
+        LyN::FIRe::BlendMode blend;
         bool mask;
     };
 
     static const Wanted kWanted[] = {
-        {fire::VertexFormat::XYUV, false, fire::BlendMode::Normal, false},
-        {fire::VertexFormat::XYUV, true, fire::BlendMode::Normal, false},
-        {fire::VertexFormat::XYUVColor, false, fire::BlendMode::Normal, false},
-        {fire::VertexFormat::XYUVColor, true, fire::BlendMode::Normal, false},
-        {fire::VertexFormat::XYUV, false, fire::BlendMode::Multiply, false},
-        {fire::VertexFormat::XYUV, true, fire::BlendMode::Multiply, false},
-        {fire::VertexFormat::XYUVColor, false, fire::BlendMode::Multiply, false},
-        {fire::VertexFormat::XYUVColor, true, fire::BlendMode::Multiply, false},
-        {fire::VertexFormat::XYUV, false, fire::BlendMode::Normal, true},
-        {fire::VertexFormat::XYUVColor, false, fire::BlendMode::Normal, true},
+        {LyN::FIRe::VertexFormat::XYUV, false, LyN::FIRe::BlendMode::Normal, false},
+        {LyN::FIRe::VertexFormat::XYUV, true, LyN::FIRe::BlendMode::Normal, false},
+        {LyN::FIRe::VertexFormat::XYUVColor, false, LyN::FIRe::BlendMode::Normal, false},
+        {LyN::FIRe::VertexFormat::XYUVColor, true, LyN::FIRe::BlendMode::Normal, false},
+        {LyN::FIRe::VertexFormat::XYUV, false, LyN::FIRe::BlendMode::Multiply, false},
+        {LyN::FIRe::VertexFormat::XYUV, true, LyN::FIRe::BlendMode::Multiply, false},
+        {LyN::FIRe::VertexFormat::XYUVColor, false, LyN::FIRe::BlendMode::Multiply, false},
+        {LyN::FIRe::VertexFormat::XYUVColor, true, LyN::FIRe::BlendMode::Multiply, false},
+        {LyN::FIRe::VertexFormat::XYUV, false, LyN::FIRe::BlendMode::Normal, true},
+        {LyN::FIRe::VertexFormat::XYUVColor, false, LyN::FIRe::BlendMode::Normal, true},
     };
     for (const Wanted& w : kWanted) {
-        fire::DrawState s;
+        LyN::FIRe::DrawState s;
         s.textureBc4 = w.bc4;
         s.blend = w.blend;
         if (pipelineMade(w.format, s, w.mask)) continue;
@@ -264,8 +265,8 @@ bool FirePass::prepare() {
     return true;
 }
 
-void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, u32 ratio, fire::Player& player,
-                      const f32 rect[4], const f32* clip, u64 frame) {
+void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, u32 ratio,
+                      LyN::FIRe::Player& player, const f32 rect[4], const f32* clip, u64 frame) {
     cb_ = cb;
     frame_ = frame;
     target_ = target;
@@ -276,8 +277,8 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
     // (the whole target here, the viewport's size) is stretched over (flush)
     // (ZD_FIRE_DISPLAY_RATIO=0, diagnostic: the display at the target's size, the engine's old layout)
     static const char* overrideRatio = std::getenv("ZD_FIRE_DISPLAY_RATIO");
-    fire::fireDisplaySize(overrideRatio ? u32(std::atoi(overrideRatio)) : ratio, w, h, w, h, displayWidth_,
-                          displayHeight_);
+    LyN::FIRe::fireDisplaySize(overrideRatio ? u32(std::atoi(overrideRatio)) : ratio, w, h, w, h, displayWidth_,
+                               displayHeight_);
     if (std::getenv("ZD_LOG_FIRE_DISPLAY"))
         LOG_INFO("fire display ratio %u: %ux%u over target %ux%u", ratio, displayWidth_, displayHeight_, w, h);
 
@@ -342,7 +343,8 @@ void FirePass::beginDisplay() {
     clearPending_ = false;
 }
 
-void FirePass::drawTriangles(const fire::DrawState& s, fire::VertexFormat format, const void* vertices, u32 count) {
+void FirePass::drawTriangles(const LyN::FIRe::DrawState& s, LyN::FIRe::VertexFormat format, const void* vertices,
+                             u32 count) {
     if (!count) return;
     const size_t bytes = size_t(count) * vertexSize(format);
     const size_t offset = vertices_.size();
@@ -440,7 +442,7 @@ void FirePass::flush() {
             cleanPass = true;
         }
 
-        const fire::DrawState& s = c.state;
+        const LyN::FIRe::DrawState& s = c.state;
         const bool mask = c.stencil == kReplace || c.stencil == kIncrement;
         id<MTLRenderPipelineState> pipe = pipeline(c.format, s, mask);
 
@@ -448,9 +450,9 @@ void FirePass::flush() {
         id<MTLTexture> tex = s.ramp ? rampTexture(*s.ramp) : s.texture ? textures_(s.texture) : white_;
         if (!tex) continue;  // [I] a texture that didn't load: the draw is skipped
         FireConst k{};
-        const fire::Affine& m = s.matrix;
+        const LyN::FIRe::Affine& m = s.matrix;
         affine4x4(kx * m.a, ky * m.b, kx * m.c, ky * m.d, kx * m.tx + bx, ky * m.ty + by, k.wvp);
-        const fire::Affine& u = s.uvMatrix;
+        const LyN::FIRe::Affine& u = s.uvMatrix;
         affine4x4(u.a, u.b, u.c, u.d, u.tx, u.ty, k.uv);
         for (int i = 0; i < 4; i++) {
             k.colorTransformMul[i] = s.color[i] * s.mult[i];  // 0x4C0800: +0x50 x +0x60
@@ -478,9 +480,9 @@ void FirePass::flush() {
 // debug overlays, into its output, as the exe draws its HUD players after 0x4B8BE0's post chain
 // and the cinematic bars (0x47FD00 -> 0x4C1050 -> 0x62A6D0)
 void Renderer::Impl::encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h,
-                                const std::vector<fire::Player*>& players, const f32 rect[4], const f32* clip) {
+                                const std::vector<LyN::FIRe::Player*>& players, const f32 rect[4], const f32* clip) {
     FirePass& fire = fireDevice();
-    for (fire::Player* p : players)
+    for (LyN::FIRe::Player* p : players)
         fire.encode(cb, output.colorAttachments[0].texture, w, h, k3d::renderGlobals().ratio, *p, rect, clip,
                     shFrameStamp);
     fire.finish();  // (the players' displays share a pass where they can: the next pass starts after it)

@@ -5,7 +5,7 @@
 #include "FIRe/Swf/SwfShape.h"
 #include "FIRe/Tessellation/Segments.h"
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 // What a style record of the exe's shape data is: a fill or a line of the SWF shape
 struct StyleRef {
@@ -21,6 +21,6 @@ struct ShapePaths {
     std::vector<StyleRef> styles;
 };
 
-ShapePaths buildShapePaths(const fire::Shape& shape);
+ShapePaths buildShapePaths(const LyN::FIRe::Shape& shape);
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

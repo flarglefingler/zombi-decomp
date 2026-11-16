@@ -4,7 +4,7 @@
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 #include "FIRe/ActionScript/StageObject.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 namespace {
 bool removedClip(Object* o) {
@@ -62,4 +62,4 @@ void Scope::trace(Tracer& t) {
     t.mark(object_);
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

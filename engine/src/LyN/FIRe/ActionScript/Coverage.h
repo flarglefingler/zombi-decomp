@@ -11,7 +11,7 @@
 // often each action runs and each native function is called, summed over every runtime that ran
 // (the regression's `zd_fire --run-all --as-coverage`, and ZD_FIRE_COVERAGE=<file> on a game run, %p in it the process id,
 // which writes the totals at exit).
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class Runtime;
 
@@ -62,4 +62,4 @@ std::map<std::string, u64> nativesOf(Runtime& rt);
 // The totals as text: actions by name, natives by path
 std::string describeCoverage();
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

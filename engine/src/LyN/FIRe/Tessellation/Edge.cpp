@@ -2,7 +2,7 @@
 
 #include "FIRe/Tessellation/fix16.h"
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 namespace {
 
@@ -271,4 +271,4 @@ void ActiveEdge::advanceTo(i32 rowRaw) {
     steps = left;
 }
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

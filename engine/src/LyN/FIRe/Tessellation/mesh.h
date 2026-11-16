@@ -4,7 +4,7 @@
 
 #include "FIRe/Tessellation/Segments.h"
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 // The device byte +0x12E (4: the glyph place's subpixels, docs/formats/fire.md 4.1) shifted left
 // 14 is the curves' tolerance (0xB3F210)
@@ -16,4 +16,4 @@ constexpr i32 kTolerance = 4 << 14;
 // ones of no area that 0xB3E2B0 makes (strip.h).
 std::vector<std::vector<f32>> tessellateFills(const std::vector<FillPaths>& records, u32 scale);
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

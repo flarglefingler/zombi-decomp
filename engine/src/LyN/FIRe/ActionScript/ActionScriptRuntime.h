@@ -13,19 +13,19 @@
 #include "FIRe/ActionScript/ActionScriptObject.h"
 #include "FIRe/ActionScript/Value.h"
 
-namespace fire {
+namespace LyN::FIRe {
 class DisplayObject;
 class MovieClip;
 class Movie;
 class TextField;
 struct TextLayout;
-}  // namespace fire
+}  // namespace LyN::FIRe
 
 // A movie's ActionScript runtime (docs/formats/fire.md 8.5): the heap, `_global` and the
 // built-in classes, the conversions and calls that run script code, the action queue, the
 // classes registered for symbols, and the link to the player it runs in. One per player, as
 // FIRe gives each player its own (the global set-up 0xAF9170 runs per player root).
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class ActionQueue;
 class ArrayObject;
@@ -206,4 +206,4 @@ private:
     u32 randomState_ = 0;  // 0xB32DF0: seeded from the clock at first use
 };
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

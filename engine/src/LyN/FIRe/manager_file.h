@@ -14,7 +14,7 @@ class Resource;
 // player argument, 0x6E5580). One in the game, FireGlobalMng.fir (44D02AB8), a component of
 // FireGlobalMng.obj in the kit world _kit_fixe; the manager at run time is FIRe/manager.h. Reader:
 // tools/zombi/fir.py.
-namespace fire {
+namespace LyN::FIRe {
 
 struct ManagerFile {
     struct MovieEntry {
@@ -42,4 +42,4 @@ struct ManagerFile {
 // core::LoadError.
 ManagerFile parseManager(const res::Resource& resource);
 
-}  // namespace fire
+}  // namespace LyN::FIRe

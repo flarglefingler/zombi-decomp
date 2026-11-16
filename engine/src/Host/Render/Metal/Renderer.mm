@@ -553,13 +553,13 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
             // [I, T282] Map geometry and STR share the authored FIRe stage's bounds.
             // 0x4772B0 scissors to the display rectangle, and 0xADF8F0 fits its stage.
             // Apply the same fit when the native drawable is taller or wider than the stage.
-            const fire::Rect& stage = d.fire.front()->movie().stage();
+            const LyN::FIRe::Rect& stage = d.fire.front()->movie().stage();
 
             // The fit is on FIRe's display (800 x 450 for the game's ratio, 0x4C1620), which the entry's
             // rectangle is stretched over, so its places are fractions of the display
             u32 dw = 0, dh = 0;
-            fire::fireDisplaySize(globals.ratio, w, h, w, h, dw, dh);
-            const fire::Affine fit = fire::stageFit(stage, dw, dh);
+            LyN::FIRe::fireDisplaySize(globals.ratio, w, h, w, h, dw, dh);
+            const LyN::FIRe::Affine fit = LyN::FIRe::stageFit(stage, dw, dh);
             const f32 x = stage.xMin * fit.a + fit.tx;
             const f32 y = stage.yMin * fit.d + fit.ty;
             const f32 width = (stage.xMax - stage.xMin) * fit.a;
@@ -1753,7 +1753,7 @@ void Renderer::Impl::pickWithMeshParticles(const Camera& cam, u32 w, u32 h, u32 
     pick(cam, w, h, x, y, meshOpaque);
 }
 
-void Renderer::setFire(std::vector<fire::Player*> players) { impl_->firePlayers = std::move(players); }
+void Renderer::setFire(std::vector<LyN::FIRe::Player*> players) { impl_->firePlayers = std::move(players); }
 void Renderer::setDisplays(std::vector<Display> displays) { impl_->displays = std::move(displays); }
 void Renderer::setViewMasks(u32 required, u32 excluded) {
     impl_->viewRequired = required;

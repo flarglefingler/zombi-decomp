@@ -18,7 +18,7 @@
 #include "FIRe/DisplayList/TextField.h"
 #include "FIRe/TextLayout.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 namespace {
 
@@ -265,4 +265,4 @@ void installTextFieldClass(Runtime& rt, Object* global) {
     });
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

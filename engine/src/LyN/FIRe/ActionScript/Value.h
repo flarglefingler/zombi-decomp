@@ -9,7 +9,7 @@
 // undefined, null, a boolean, a number (an IEEE double), a string or an object. Strings are kept
 // in UTF-8 here; ActionScript's are UTF-16, which the String methods index (strings.h). Movie
 // clips and text fields are objects (StageObject) that lose their display object when it goes.
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class Object;
 
@@ -58,4 +58,4 @@ private:
     std::string s_;
 };
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

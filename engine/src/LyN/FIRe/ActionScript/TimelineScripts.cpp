@@ -10,7 +10,7 @@
 #include "FIRe/Movie.h"
 #include "FIRe/DisplayList/MovieClip.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 // A clip or text field placed without an instance name gets "instance" and N, N counting from 1 in
 // the player [V 0xADE670 (the display list's place): a node of type 6 (sprite), 9 (edit text), 2
@@ -124,4 +124,4 @@ void TimelineScripts::constructByScript(MovieClip& clip, Object* initObject) {
     if (Function* ctor = symbol.empty() ? nullptr : rt_.registeredClass(symbol)) ctor->constructOn(rt_, object, {}, 1);
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

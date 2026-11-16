@@ -15,7 +15,7 @@
 // (get, set, has, delete, enumerate) follow Flash 8's rules (case-sensitive names: all nine movies
 // are SWF 8), with Ruffle (MIT) read for the edge cases. Subclasses: functions (function.h),
 // arrays, boxed primitives, `super` (builtins) and the display objects' (stage_object.h).
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class Runtime;
 class Function;
@@ -125,4 +125,4 @@ private:
     Value value_;
 };
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

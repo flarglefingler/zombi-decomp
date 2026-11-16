@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 namespace {
 
@@ -376,4 +376,4 @@ bool sweep(Arena& arena, EdgeNode* edges, i32 tolerance, RegionList& out) {
     return out.head != nullptr;
 }
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

@@ -6,7 +6,7 @@
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 #include "FIRe/ActionScript/Tween/Tweens.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 void installFireGlobals(Runtime& rt, Object* global) {
     // Localizer.getText(id, args...): the host's text for the id (0xB10030 -> the host's +0x510
@@ -52,4 +52,4 @@ void installFireGlobals(Runtime& rt, Object* global) {
     global->define("FireTween", Value(static_cast<Object*>(rt.makeNative(tween, tween, rt.makeObject()))), kDontEnum);
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

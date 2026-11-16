@@ -10,7 +10,7 @@
 #include "FIRe/FIRePlayer.h"
 #include "FIRe/DisplayList/TextField.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 constexpr u32 kFlag80 = 0x80, kActive = 0x10, kDrawn = 0x100;  // the players' +0x18
@@ -102,14 +102,14 @@ namespace {
 // object and its player's runtime, or none
 struct Target {
     DisplayObject* object = nullptr;
-    as::Runtime* rt = nullptr;
+    ActionScript::Runtime* rt = nullptr;
 };
 
 Target target(Manager& manager, u32 player, i32 element) {
     Manager::PlayerSlot* p = manager.player(player);
     if (!p) return {};
     DisplayObject* o = manager.elementObject(*p, element);
-    as::Runtime* rt = p->player ? p->player->runtime() : nullptr;
+    ActionScript::Runtime* rt = p->player ? p->player->runtime() : nullptr;
     if (!o || !rt) return {};
 
     return {o, rt};
@@ -119,8 +119,8 @@ Target target(Manager& manager, u32 player, i32 element) {
 // property setter stands in for it (FIRe/ActionScript/StageObject.h): the units are the same (_x in
 // pixels, _xscale in percent, _alpha 0-100, _rotation in degrees), its own clamps and caches
 // aren't traced (docs/deviations.md T30 (10)).
-bool set(const Target& t, const char* property, as::Value value) {
-    return as::setDisplayProperty(*t.rt, *t.object, property, value);
+bool set(const Target& t, const char* property, ActionScript::Value value) {
+    return ActionScript::setDisplayProperty(*t.rt, *t.object, property, value);
 }
 
 // The tools' log: a value as text
@@ -151,7 +151,7 @@ bool Interface::movieElementRemove(u32 player, i32 element) {
     Manager::PlayerSlot* p = manager_.player(player);
     if (!p || element < 0 || size_t(element) >= p->elements.size() || !p->elements[size_t(element)].used) return false;
     const Target t = target(manager_, player, element);
-    if (t.object) logged(player, element, "visible", "0", set(t, "_visible", as::Value(0.0)));
+    if (t.object) logged(player, element, "visible", "0", set(t, "_visible", ActionScript::Value(0.0)));
 
     return manager_.elementRemove(*p, element);
 }
@@ -160,7 +160,7 @@ namespace {
 
 bool posXY(const Target& t, f32 x, f32 y) {
     if (!t.object) return false;
-    return set(t, "_x", as::Value(f64(x))) && set(t, "_y", as::Value(f64(y)));
+    return set(t, "_x", ActionScript::Value(f64(x))) && set(t, "_y", ActionScript::Value(f64(y)));
 }
 
 }  // namespace
@@ -173,8 +173,8 @@ bool Interface::movieElementSetPosXY(u32 player, i32 element, f32 x, f32 y) {
 // 0x6E4FD0 -> 0x70DD50 -> 0xAB49B0: property 0x1B, both scales x 100
 bool Interface::movieElementSetScale(u32 player, i32 element, f32 x, f32 y) {
     const Target t = target(manager_, player, element);
-    const bool ok =
-        t.object && set(t, "_xscale", as::Value(f64(x) * 100.0)) && set(t, "_yscale", as::Value(f64(y) * 100.0));
+    const bool ok = t.object && set(t, "_xscale", ActionScript::Value(f64(x) * 100.0)) &&
+                    set(t, "_yscale", ActionScript::Value(f64(y) * 100.0));
 
     return logged(player, element, "scale", num(x) + "," + num(y), ok);
 }
@@ -182,21 +182,22 @@ bool Interface::movieElementSetScale(u32 player, i32 element, f32 x, f32 y) {
 // 0x6E5030 -> 0x70DD90 -> 0xAB4B90: property 0x1C, the width and the height
 bool Interface::movieElementSetSize(u32 player, i32 element, f32 width, f32 height) {
     const Target t = target(manager_, player, element);
-    const bool ok = t.object && set(t, "_width", as::Value(f64(width))) && set(t, "_height", as::Value(f64(height)));
+    const bool ok = t.object && set(t, "_width", ActionScript::Value(f64(width))) &&
+                    set(t, "_height", ActionScript::Value(f64(height)));
     return logged(player, element, "size", num(width) + "," + num(height), ok);
 }
 
 // 0x6E4F70: radians x 57.295776 -> 0x70DD20 -> 0xAB4910: property 10
 bool Interface::movieElementSetRotation(u32 player, i32 element, f32 radians) {
     const Target t = target(manager_, player, element);
-    const bool ok = t.object && set(t, "_rotation", as::Value(f64(radians * 57.295776f)));
+    const bool ok = t.object && set(t, "_rotation", ActionScript::Value(f64(radians * 57.295776f)));
     return logged(player, element, "rotation", num(radians), ok);
 }
 
 // 0x6E5230 -> 0x70DE00 -> 0xAB4E80: property 7
 bool Interface::movieElementSetVisible(u32 player, i32 element, bool visible) {
     const Target t = target(manager_, player, element);
-    const bool ok = t.object && set(t, "_visible", as::Value(visible ? 1.0 : 0.0));
+    const bool ok = t.object && set(t, "_visible", ActionScript::Value(visible ? 1.0 : 0.0));
     return logged(player, element, "visible", visible ? "1" : "0", ok);
 }
 
@@ -204,7 +205,7 @@ bool Interface::movieElementSetVisible(u32 player, i32 element, bool visible) {
 bool Interface::movieElementSetAlpha(u32 player, i32 element, f32 alpha) {
     const Target t = target(manager_, player, element);
     const f64 a = f64(alpha);
-    const bool ok = t.object && a <= 1.0 && a >= 0.0 && set(t, "_alpha", as::Value(a * 100.0));
+    const bool ok = t.object && a <= 1.0 && a >= 0.0 && set(t, "_alpha", ActionScript::Value(a * 100.0));
 
     return logged(player, element, "alpha", num(alpha), ok);
 }
@@ -265,8 +266,9 @@ bool Interface::isMovieElementVisible(u32 player, i32 element) {
 namespace {
 bool elementPair(const Target& t, const char* first, const char* second, f32* a, f32* b) {
     if (!t.object || !a || !b) return false;
-    as::Value va, vb;
-    if (!as::getDisplayProperty(*t.rt, *t.object, first, va) || !as::getDisplayProperty(*t.rt, *t.object, second, vb))
+    ActionScript::Value va, vb;
+    if (!ActionScript::getDisplayProperty(*t.rt, *t.object, first, va) ||
+        !ActionScript::getDisplayProperty(*t.rt, *t.object, second, vb))
         return false;
     *a = f32(t.rt->toNumber(va));
     *b = f32(t.rt->toNumber(vb));
@@ -294,7 +296,7 @@ bool Interface::movieElementPosGet(u32 player, i32 element, f32* x, f32* y) {
 
 // 0x6E5490: a registered listener (its +4 not −1) is refused with 2, a full table with 3; else
 // the first free slot (the interface's free list, +0x28 / +0x2C [I: lowest first])
-i32 Interface::listenerAdd(FIRe::Listener* listener) {
+i32 Interface::listenerAdd(::FIRe::Listener* listener) {
     if (listener->slot != -1) return 2;
     for (size_t i = 0; i < listeners_.size(); i++)
         if (!listeners_[i]) {
@@ -307,7 +309,7 @@ i32 Interface::listenerAdd(FIRe::Listener* listener) {
 }
 
 // 0x6E5890
-bool Interface::listenerRemove(FIRe::Listener* listener) {
+bool Interface::listenerRemove(::FIRe::Listener* listener) {
     if (listener->slot == -1) return true;
     listeners_[size_t(listener->slot)] = nullptr;
     listener->slot = -1;
@@ -319,8 +321,8 @@ bool Interface::listenerRemove(FIRe::Listener* listener) {
 void Interface::fsCommand(u16 player, const std::vector<std::string>& args) {
     std::vector<const char*> argv;
     for (const std::string& a : args) argv.push_back(a.c_str());
-    for (FIRe::Listener* l : listeners_)
+    for (::FIRe::Listener* l : listeners_)
         if (l && l->slot != -1) l->fsCommand(player, u16(argv.size()), argv.data());
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

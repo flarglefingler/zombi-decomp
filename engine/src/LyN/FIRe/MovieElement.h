@@ -8,7 +8,7 @@
 // path (ZD_FIRE_SET) uses them now. [I] Their units are Flash's script properties' (_x and _y in
 // stage pixels, _xscale and _yscale in percent, _rotation in degrees, _alpha 0-100, htmlText);
 // the exe's conversions aren't traced (docs/deviations.md T30).
-namespace fire {
+namespace LyN::FIRe {
 
 class MovieClip;
 
@@ -22,4 +22,4 @@ bool setElementProperty(MovieClip& root, const std::string& path, const std::str
 // "path:prop=value,prop=value;path:prop=value" (ZD_FIRE_SET); logs what it can't apply.
 void applyElementSettings(MovieClip& root, const std::string& settings);
 
-}  // namespace fire
+}  // namespace LyN::FIRe

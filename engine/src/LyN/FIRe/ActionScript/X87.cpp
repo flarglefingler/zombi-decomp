@@ -3,7 +3,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace fire::as::x87 {
+namespace LyN::FIRe::ActionScript::x87 {
 
 namespace {
 
@@ -330,4 +330,4 @@ i32 ftol(const Extended& v) {
     return i32(d);
 }
 
-}  // namespace fire::as::x87
+}  // namespace LyN::FIRe::ActionScript::x87

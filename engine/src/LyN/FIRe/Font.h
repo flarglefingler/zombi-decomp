@@ -15,7 +15,7 @@ class Resource;
 // FIRe's fonts (.ffd, tag FFD_, version 0; docs/formats/fire.md 2.2): a SWF DefineFont3 tag's
 // payload, which the exe hands to its SWF font parser (0xAE1940 -> 0xAE4580, tag 0x4B), and the
 // glyphs' places in BC4 atlas pages, the textures FIRe draws text from. Reader: tools/zombi/ffd.py.
-namespace fire {
+namespace LyN::FIRe {
 
 struct Glyph {
     u16 code = 0;
@@ -74,4 +74,4 @@ private:
     std::unordered_map<u64, i16> kerning_;
 };
 
-}  // namespace fire
+}  // namespace LyN::FIRe

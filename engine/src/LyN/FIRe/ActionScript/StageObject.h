@@ -4,18 +4,18 @@
 
 #include "FIRe/ActionScript/ActionScriptObject.h"
 
-namespace fire {
+namespace LyN::FIRe {
 class DisplayObject;
 class MovieClip;
 class TextField;
-}  // namespace fire
+}  // namespace LyN::FIRe
 
 // The script object of a display object (a movie clip or a text field; docs/formats/fire.md 8.5):
 // besides its own properties, it answers the path names (_root, _parent, _global, _levelN), its
 // children by instance name and the display properties (_x, _y, _alpha... and FIRe's
 // _fireDPSId), in Flash 8's order (Ruffle's stage_object.rs, MIT, read for it). It outlives its
 // display object when the scripts keep it: then it has none and answers only its properties.
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class StageObject : public Object {
 public:
@@ -62,4 +62,4 @@ void setScaleX(DisplayObject& d, f64 percent);
 void setScaleY(DisplayObject& d, f64 percent);
 void setRotation(DisplayObject& d, f64 degrees);
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

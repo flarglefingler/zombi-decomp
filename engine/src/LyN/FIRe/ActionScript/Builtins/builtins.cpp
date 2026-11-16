@@ -3,7 +3,7 @@
 #include "FIRe/ActionScript/ExtendedEvents.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 void installBuiltins(Runtime& rt) {
     Runtime::Classes& c = rt.classes();
@@ -40,4 +40,4 @@ void installBuiltins(Runtime& rt) {
     for (auto& [name, p] : global->properties().entries()) p.attributes |= kDontEnum;
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

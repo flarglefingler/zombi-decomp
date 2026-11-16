@@ -6,7 +6,7 @@
 #include "FIRe/Swf/EditText.h"
 #include "FIRe/TextBreak.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 
@@ -357,4 +357,4 @@ PlacedLine placeLine(const TextLine& line, const TextLine* previous, const TextB
     return out;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

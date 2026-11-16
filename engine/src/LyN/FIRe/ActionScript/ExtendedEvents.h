@@ -14,7 +14,7 @@
 // the order they were added, `onEvent(arguments...)`, every argument a string (0xB0F8E0).
 // removeListener drops a listener; the last one gone, the event's member is deleted (0xB0FD90,
 // 0xB0FF00).
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class Object;
 class Runtime;
@@ -54,4 +54,4 @@ private:
     std::vector<Listener> listeners_;
 };
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

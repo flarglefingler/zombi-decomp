@@ -1,6 +1,6 @@
 #include "FIRe/ActionScript/Tween/Tweens.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 namespace {
 double bounce(double x) {  // 0xACC6C0
     if (x < 1.0 / 2.75) return 7.5625 * x * x;
@@ -90,4 +90,4 @@ double tweenEase(unsigned ease, double time, double begin, double change, double
 
     return begin + change * y;
 }
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

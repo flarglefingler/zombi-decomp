@@ -6,7 +6,7 @@
 #include "FIRe/ActionScript/Conversions.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 ArrayObject::ArrayObject(Value proto) : Object(std::move(proto)) {
     define("length", Value(0), kDontEnum | kDontDelete);
@@ -29,7 +29,7 @@ bool ArrayObject::setLocal(Runtime& rt, const std::string& name, const Value& va
         const i32 newLength = rt.toInt32(value);
         const Property* old = properties().find("length");
         if (old && old->value.isNumber()) {
-            const i32 oldLength = as::toInt32(old->value.number());
+            const i32 oldLength = ActionScript::toInt32(old->value.number());
 
             // deleted as `delete` does: a DontDelete element stays (Ruffle's set_length, MIT)
             for (i32 i = std::max(newLength, 0); i < oldLength; i++) {
@@ -44,7 +44,7 @@ bool ArrayObject::setLocal(Runtime& rt, const std::string& name, const Value& va
     const i32 index = arrayIndex(name);
     if (index >= 0) {
         const Property* len = properties().find("length");
-        const i32 length = len && len->value.isNumber() ? as::toInt32(len->value.number()) : 0;
+        const i32 length = len && len->value.isNumber() ? ActionScript::toInt32(len->value.number()) : 0;
         if (index >= length) properties().insert("length").value = Value(f64(index) + 1);
     }
 
@@ -63,4 +63,4 @@ void setArrayElement(Runtime& rt, Object* o, i32 index, const Value& value) {
 
 void deleteArrayElement(Runtime& rt, Object* o, i32 index) { o->remove(rt, std::to_string(index)); }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

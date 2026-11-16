@@ -8,7 +8,7 @@
 // Text fields: the DefineEditText tag (37), as the SWF specification lays it out. Every field in
 // the shipped movies is read-only with a font, a colour and a layout, and all use outlines (the
 // font's .ffd atlas, docs/formats/fire.md 2.2, 4); 288 of 323 are HTML (`tools/zombi/feu.py`).
-namespace fire {
+namespace LyN::FIRe {
 
 struct EditTextDef {
     enum Flag : u16 {
@@ -52,4 +52,4 @@ struct EditTextDef {
 // Throws core::LoadError.
 EditTextDef parseEditText(std::span<const u8> payload);
 
-}  // namespace fire
+}  // namespace LyN::FIRe

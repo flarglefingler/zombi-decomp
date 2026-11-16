@@ -9,7 +9,7 @@
 #include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 namespace {
 
@@ -245,4 +245,4 @@ void installArrayClass(Runtime& rt, Object* global) {
     });
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

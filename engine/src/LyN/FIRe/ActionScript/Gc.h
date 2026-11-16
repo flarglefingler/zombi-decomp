@@ -12,7 +12,7 @@
 // so the roots are the runtime's globals, the display list's objects and the queued actions.
 // [I] FIRe's own collector isn't traced; collection is unobservable to the scripts (AVM1 has no
 // finalisers or weak references).
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class Value;
 class Tracer;
@@ -78,4 +78,4 @@ private:
     std::vector<GcCell*> cells_;
 };
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

@@ -6,7 +6,7 @@
 
 // Counts of the tessellator's branches taken, to show which paths a run reaches (zd_fire
 // --tess-coverage, --tess-check: docs/formats/fire.md 8.7). They change nothing.
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 struct Coverage {
     // 0xADD5D0: curves cut where they turn, halved when long, dropped past the depth, their control
@@ -38,4 +38,4 @@ inline Coverage& coverage() {
     return c;
 }
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

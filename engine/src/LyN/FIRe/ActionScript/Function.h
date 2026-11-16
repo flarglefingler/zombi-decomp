@@ -13,7 +13,7 @@
 // the movies' (DefineFunction, DefineFunction2: their parameters, registers and preload flags,
 // the scope and constant pool they close over, the clip they were defined on). A function is an
 // object; `new F` makes an object whose __proto__ is F.prototype and runs F on it.
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class Scope;
 class StageObject;
@@ -124,4 +124,4 @@ private:
     u8 swfVersion_;
 };
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

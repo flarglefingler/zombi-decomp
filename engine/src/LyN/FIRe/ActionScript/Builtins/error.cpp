@@ -4,7 +4,7 @@
 #include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 void installErrorClasses(Runtime& rt, Object* global) {
     auto make = [&](const std::string& name, Object* parentProto) {
@@ -33,4 +33,4 @@ void installErrorClasses(Runtime& rt, Object* global) {
     for (const char* n : {"EvalError", "ReferenceError", "SyntaxError", "TypeError", "URIError"}) make(n, errorProto);
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

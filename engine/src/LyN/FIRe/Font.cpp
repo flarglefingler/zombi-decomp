@@ -6,7 +6,7 @@
 #include "FIRe/Swf/Records.h"
 #include "Resource/ResourceContainer.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 // The .ffd's layout [I: read off the data, every byte of the five fonts accounted for; the exe
 // reads the DefineFont3 part through 0xAE1940]:
@@ -108,4 +108,4 @@ i32 Font::kerning(u32 left, u32 right) const {
     return it == kerning_.end() ? 0 : it->second;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

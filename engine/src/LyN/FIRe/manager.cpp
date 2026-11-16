@@ -6,7 +6,7 @@
 #include "FIRe/FIRePlayer.h"
 #include "Resource/ResourceContainer.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 // The movies' flags word: 4 the movie runs and draws (the interface's vt+0x30), 8 [I] loaded
@@ -48,8 +48,8 @@ Manager::Manager(const LyN::BigFile::Library& library, const ManagerFile& file, 
         const MovieSlot& m = movies_[p.movie];
         if (!m.movie || m.key != e.movieKey) continue;
         const u16 index = p.index;
-        p.player = std::make_unique<Player>(m.movie, library, language, true, std::function<void(as::Runtime&)>{},
-                                            engineClock);
+        p.player = std::make_unique<Player>(m.movie, library, language, true,
+                                            std::function<void(ActionScript::Runtime&)>{}, engineClock);
         p.player->setFlags(e.a);
         p.player->setFsCommand2Handler([this, index](const std::string&, const std::vector<std::string>& args) {
             if (fsCommandSink_) fsCommandSink_(index, args);
@@ -156,4 +156,4 @@ void Manager::useEngineClock(bool on) {
         if (p.player) p.player->useEngineClock(on);
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

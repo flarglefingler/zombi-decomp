@@ -2,7 +2,7 @@
 
 #include "Gear/Core/Bytes.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 bool ColorTransform::isIdentity() const {
     for (int i = 0; i < 4; i++)
@@ -147,4 +147,4 @@ void TagReader::skip(size_t n) {
     pos_ += n;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

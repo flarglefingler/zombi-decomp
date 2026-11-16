@@ -127,9 +127,9 @@ PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::Collisio
     try {
         const u32 fir = library.keyByName("FireGlobalMng.fir");
         if (!fir) throw Gear::LoadError("no FireGlobalMng.fir in the archives");
-        fire_ = std::make_unique<fire::Manager>(library, fire::parseManager(res::Resource(readFile(library, fir))),
-                                                "English", fireEngineClock);
-        fireInterface_ = std::make_unique<fire::Interface>(*fire_);
+        fire_ = std::make_unique<LyN::FIRe::Manager>(
+            library, LyN::FIRe::parseManager(res::Resource(readFile(library, fir))), "English", fireEngineClock);
+        fireInterface_ = std::make_unique<LyN::FIRe::Interface>(*fire_);
         registry_.add("FIRe::FIRe_Interface", static_cast<FIRe::FIRe_Interface*>(fireInterface_.get()));
     } catch (const std::exception& e) {
         LOG_WARN("player: no FIRe: %s", e.what());
@@ -995,7 +995,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
         if (fire_) {
             // FIRe's own mouse feed (0x70EB90) and then the players' advance
             const io::Input& in = io::current();
-            fire::Manager::PointerInput pointer;
+            LyN::FIRe::Manager::PointerInput pointer;
             pointer.x = in.pointerX;
             pointer.y = in.pointerY;
             pointer.moved = in.mouseX != 0 || in.mouseY != 0;

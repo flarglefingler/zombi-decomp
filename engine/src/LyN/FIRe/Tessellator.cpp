@@ -11,7 +11,7 @@
 #include "FIRe/Tessellation/Strip.h"
 #include "FIRe/Tessellation/Sweep.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 
@@ -28,7 +28,7 @@ constexpr size_t kMaxStrokeSets = 64;
 
 struct ShapeMeshes::Impl {
     const Shape& shape;
-    tess::ShapePaths paths;  // 0xB3E990: read once
+    Tessellation::ShapePaths paths;  // 0xB3E990: read once
     bool started = false;    // a mesh exists (the list +0x20)
     i32 cachedScale = 0;     // +0x34
     struct FillMesh {
@@ -41,7 +41,7 @@ struct ShapeMeshes::Impl {
     std::map<std::array<i32, 5>, ShapeMesh> composites;          // by the exponent and the matrix
     bool hasLines = false;
 
-    explicit Impl(const Shape& s) : shape(s), paths(tess::buildShapePaths(s)) {
+    explicit Impl(const Shape& s) : shape(s), paths(Tessellation::buildShapePaths(s)) {
         for (size_t i = 0; i < paths.records.size(); i++)
             if (paths.styles[i].line && !paths.records[i].paths.empty()) hasLines = true;
     }
@@ -49,7 +49,7 @@ struct ShapeMeshes::Impl {
     // 0xB3D1B0 -> 0xB3CDB0: the fills' meshes at a scale
     FillMesh buildFills(i32 scale) const {
         FillMesh mesh;
-        const std::vector<std::vector<f32>> verts = tess::tessellateFills(paths.records, u32(scale));
+        const std::vector<std::vector<f32>> verts = Tessellation::tessellateFills(paths.records, u32(scale));
         for (size_t i = 0; i < verts.size(); i++) {
             if (verts[i].empty() || paths.styles[i].line) continue;
             IdBatch b;
@@ -59,7 +59,7 @@ struct ShapeMeshes::Impl {
             mesh.batches.push_back(std::move(b));
         }
 
-        mesh.toTwips = f32(i32(tess::inverseScale(scale))) * 1.5258789e-05f;
+        mesh.toTwips = f32(i32(Tessellation::inverseScale(scale))) * 1.5258789e-05f;
         return mesh;
     }
 
@@ -68,18 +68,18 @@ struct ShapeMeshes::Impl {
         std::vector<IdBatch> out;
         for (size_t i = 0; i < paths.records.size(); i++) {
             if (!paths.styles[i].line || paths.records[i].paths.empty()) continue;
-            tess::Arena arena;
-            tess::EdgeNode* edges =
-                tess::strokeEdges(arena, matrix, paths.records[i], shape.lines[paths.styles[i].index].width);
+            Tessellation::Arena arena;
+            Tessellation::EdgeNode* edges =
+                Tessellation::strokeEdges(arena, matrix, paths.records[i], shape.lines[paths.styles[i].index].width);
 
             if (!edges) continue;
-            tess::RegionList regions;
-            if (!tess::sweep(arena, edges, tess::kTolerance, regions)) continue;
+            Tessellation::RegionList regions;
+            if (!Tessellation::sweep(arena, edges, Tessellation::kTolerance, regions)) continue;
             IdBatch b;
             b.id = u32(i);
             b.batch.line = true;
             b.batch.style = paths.styles[i].index;
-            tess::triangulate(regions, nullptr, b.batch.xy);
+            Tessellation::triangulate(regions, nullptr, b.batch.xy);
             if (!b.batch.xy.empty()) out.push_back(std::move(b));
         }
 
@@ -97,15 +97,15 @@ const ShapeMesh* ShapeMeshes::at(const i32 matrix[4]) {
     if (det == 0) return nullptr;
 
     // 0xB3CCE0
-    const i32 request = i32(tess::matrixScale(matrix));
+    const i32 request = i32(Tessellation::matrixScale(matrix));
     int exponent = 0;
     if (!s.started)
         s.cachedScale = request;
     else
-        exponent = tess::scaleExponent(request, s.cachedScale);
+        exponent = Tessellation::scaleExponent(request, s.cachedScale);
     auto fill = s.fills.find(exponent);
     if (fill == s.fills.end()) {
-        fill = s.fills.emplace(exponent, s.buildFills(tess::scaleAtExponent(s.cachedScale, exponent))).first;
+        fill = s.fills.emplace(exponent, s.buildFills(Tessellation::scaleAtExponent(s.cachedScale, exponent))).first;
         s.started = true;
     }
 
@@ -143,4 +143,4 @@ const ShapeMesh* ShapeMeshes::at(const i32 matrix[4]) {
     return &s.composites.emplace(key, std::move(mesh)).first->second;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

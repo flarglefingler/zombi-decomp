@@ -8,7 +8,7 @@
 
 // A text field's text laid out into glyph quads from its fonts' .ffd atlases (docs/formats/fire.md
 // 4): FIRe draws text as textured quads cut from the atlas pages, not as the glyphs' outlines.
-namespace fire {
+namespace LyN::FIRe {
 
 class Font;
 class TextField;
@@ -39,4 +39,4 @@ using FontLookup = std::function<const Font*(const std::string& face, u16 fieldF
 
 TextLayout layoutText(const TextField& field, const FontLookup& fonts);
 
-}  // namespace fire
+}  // namespace LyN::FIRe

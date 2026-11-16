@@ -17,7 +17,7 @@
 #include "FIRe/Movie.h"
 #include "FIRe/DisplayList/MovieClip.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 Runtime::Runtime(Host& host, u8 swfVersion)
     : host_(host), swfVersion_(swfVersion), queue_(std::make_unique<ActionQueue>()),
@@ -126,7 +126,7 @@ bool Runtime::toBoolean(const Value& v) const {
     }
 }
 
-i32 Runtime::toInt32(const Value& v) { return as::toInt32(toNumber(v)); }
+i32 Runtime::toInt32(const Value& v) { return ActionScript::toInt32(toNumber(v)); }
 
 Value Runtime::toPrimitive(const Value& v) {
     Object* o = v.object();
@@ -278,4 +278,4 @@ size_t Runtime::collect(const std::function<void(Tracer&)>& roots) {
     });
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

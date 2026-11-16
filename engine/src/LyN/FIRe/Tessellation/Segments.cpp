@@ -3,7 +3,7 @@
 
 #include "FIRe/Tessellation/fix16.h"
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 namespace {
 
@@ -176,4 +176,4 @@ EdgeNode* buildEdges(Arena& arena, u32 scale, const FillPaths& fill) {
     return sink.finish();
 }
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

@@ -18,16 +18,16 @@
 namespace LyN::BigFile {
 class Library;
 }
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 class Runtime;
 class TimelineScripts;
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript
 
 // A player: a movie instance on a stage, the unit the gamecode addresses (docs/formats/fire.md
 // 2.3). It holds the movie's root clip and, when it runs scripts, the movie's ActionScript
 // runtime (stage 3), advances it at the movie's frame rate and draws it through a render device.
 // The manager (FIRe/manager.h) runs the .fir's ten; the interface (FIRe/Interface.h) reaches them.
-namespace fire {
+namespace LyN::FIRe {
 
 class RenderDevice;
 class TextField;
@@ -41,12 +41,13 @@ public:
     // `engineClock`: getTimer from the engine's clock from the start (useEngineClock); the first
     // frame runs inside the constructor and may already read it (FIRe's Math.random seeds from it)
     Player(std::shared_ptr<const Movie> movie, const LyN::BigFile::Library& library, std::string language = "English",
-           bool scripts = false, const std::function<void(as::Runtime&)>& setup = {}, bool engineClock = false);
+           bool scripts = false, const std::function<void(ActionScript::Runtime&)>& setup = {},
+           bool engineClock = false);
     ~Player();
 
     const Movie& movie() const { return *movie_; }
     MovieClip& root() { return *root_; }
-    as::Runtime* runtime() { return runtime_.get(); }
+    ActionScript::Runtime* runtime() { return runtime_.get(); }
 
     // The player's flags: the .fir player's 0x137 [I: that this word is the player's +0x18; bit 0
     // screen space, bit 2 every bitmap smoothed (0x4BF700)]
@@ -137,8 +138,8 @@ private:
     const LyN::BigFile::Library& library_;
     std::string language_;
     std::unique_ptr<Host> host_;
-    std::unique_ptr<as::Runtime> runtime_;
-    std::unique_ptr<as::TimelineScripts> scripts_;
+    std::unique_ptr<ActionScript::Runtime> runtime_;
+    std::unique_ptr<ActionScript::TimelineScripts> scripts_;
     DpsRegistry dps_;                  // before the root: its objects leave it as they go
     std::unique_ptr<MovieClip> root_;  // after the runtime: the display list goes first
     u32 flags_ = 0x137;
@@ -170,4 +171,4 @@ private:
     std::unordered_map<u32, std::unique_ptr<Font>> fonts_;  // by .ffd key (nullptr: failed)
 };
 
-}  // namespace fire
+}  // namespace LyN::FIRe

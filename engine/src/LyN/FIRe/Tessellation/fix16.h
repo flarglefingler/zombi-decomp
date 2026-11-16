@@ -8,7 +8,7 @@
 // products are not (a x b) >> 16: the low halves' product is rounded and the other three terms
 // are exact, all in 32-bit wrap-around arithmetic, so a result is reproduced only by the same
 // terms (docs/formats/fire.md 8.7).
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 inline i32 lo16(u32 v) { return i32(v & 0xFFFF); }
 inline i32 hi16(u32 v) { return i32(i16(v >> 16)); }
@@ -47,4 +47,4 @@ inline void fixLerp(const i32* p1, const i32* p0, u32 t, i32* out) {
 // then one step more, less one where its square passes)
 u32 isqrt(u32 v);
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

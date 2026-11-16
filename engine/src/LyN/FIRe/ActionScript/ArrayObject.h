@@ -6,7 +6,7 @@
 // DontDelete) a property too; setting an index past the end raises `length`, setting `length`
 // drops the elements past it (Flash 8's, after Ruffle's set_local, MIT). The Array methods are
 // generic over any object's `length` and indices (builtins/array.cpp).
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class ArrayObject : public Object {
 public:
@@ -27,4 +27,4 @@ void deleteArrayElement(Runtime& rt, Object* o, i32 index);
 // "0", "1", ... as an index (no sign, no leading zeros), -1 if not one
 i32 arrayIndex(const std::string& name);
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

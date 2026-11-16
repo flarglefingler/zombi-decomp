@@ -14,7 +14,7 @@
 #include "FIRe/RenderDevice.h"
 #include "FIRe/DisplayList/TextField.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 // 0xB0E700 (the SWF's blend byte to FIRe's) then 0xC3C4E0 (FIRe's to the device's index)
 BlendMode blendModeOf(u8 swf) {
@@ -490,4 +490,4 @@ void drawPlayer(Player& player, RenderDevice& device) {
     device.endDisplay();
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

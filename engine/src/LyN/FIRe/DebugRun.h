@@ -7,11 +7,11 @@
 // frames, the engine's clock at 60 Hz), "seconds S", "event NAME ARG,ARG,..." (the event call, the
 // arguments ','-separated, empty ones allowed), "set PATH:PROP=VALUE,..." (movie element
 // properties, as ZD_FIRE_SET).
-namespace fire {
+namespace LyN::FIRe {
 
 class Player;
 
 // Logs what it can't do; false on a malformed step
 bool runDebugSteps(Player& player, const std::string& steps);
 
-}  // namespace fire
+}  // namespace LyN::FIRe

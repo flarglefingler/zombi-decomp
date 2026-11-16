@@ -4,7 +4,7 @@
 
 #include "FIRe/Tessellation/fix16.h"
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 namespace {
 
@@ -206,4 +206,4 @@ void scaleToLength(Point2& v, i32 length) {
 
 Point2 scaleBy(const Point2& v, i32 factor) { return {fixMul(u32(v.x), u32(factor)), fixMul(u32(v.y), u32(factor))}; }
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

@@ -9,7 +9,7 @@
 #include "FIRe/ActionScript/Intervals.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 namespace {
 
@@ -161,4 +161,4 @@ void installGlobalFunctions(Runtime& rt, Object* global) {
     rt.defineMethod(global, "clearTimeout", clear);
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

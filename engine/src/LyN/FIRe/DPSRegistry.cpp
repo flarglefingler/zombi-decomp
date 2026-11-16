@@ -2,7 +2,7 @@
 
 #include "FIRe/DisplayList/DisplayObject.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 DpsRegistry::~DpsRegistry() {
     for (const auto& e : entries_)
@@ -36,4 +36,4 @@ void DpsRegistry::forget(DisplayObject& object) {
         if (e->object == &object) e->object = nullptr;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

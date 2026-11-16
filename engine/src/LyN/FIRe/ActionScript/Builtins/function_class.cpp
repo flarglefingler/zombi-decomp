@@ -5,7 +5,7 @@
 #include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 namespace {
 // call / apply's `this`: an object as it is, a primitive boxed, else _global
@@ -49,4 +49,4 @@ void installFunctionClass(Runtime& rt, Object* global) {
         kDontEnum | kDontDelete);
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

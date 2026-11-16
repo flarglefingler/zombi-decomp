@@ -1,6 +1,6 @@
 #include "FIRe/Tessellation/fix16.h"
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 namespace {
 
@@ -43,4 +43,4 @@ u32 isqrt(u32 v) {
     return guess;
 }
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

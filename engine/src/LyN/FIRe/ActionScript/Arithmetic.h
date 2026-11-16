@@ -8,7 +8,7 @@
 // the precision of the call (as/x87.h) and the result is stored as a double and pushed through the
 // number maker (0xB07100 / 0xB07070), which turns a negative zero into 0.
 // docs/formats/fire.md 8.11.
-namespace fire::as::arith {
+namespace LyN::FIRe::ActionScript::arith {
 
 // The number maker: a result is an int when it is a non-negative whole number below 2^28 (which has
 // no sign of zero) and a double otherwise
@@ -25,4 +25,4 @@ f64 divide(f64 a, f64 b);
 // 0xB32C90: NaN for a zero divisor, else fmod
 f64 modulo(f64 a, f64 b);
 
-}  // namespace fire::as::arith
+}  // namespace LyN::FIRe::ActionScript::arith

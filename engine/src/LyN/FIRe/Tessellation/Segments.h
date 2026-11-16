@@ -4,7 +4,7 @@
 
 #include "FIRe/Tessellation/Edge.h"
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 // What 0xB4E410 lays a fill's paths out as: per path the start point, then per node the control
 // point and the end point (the control point equal to the end for a straight edge), in the
@@ -46,4 +46,4 @@ private:
     EdgeNode* head_ = nullptr;
 };
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

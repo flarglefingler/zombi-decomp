@@ -11,7 +11,7 @@
 // &nbsp; &quot; &apos;; the parser also takes <br>, <b>, <i>, <u>, <textformat> (leading, indent,
 // leftmargin, rightmargin), <span> and &lt; &gt; &amp; &#n;, the rest of Flash's tags as plain
 // containers [I: FIRe's parser (the HTML strings at 0xD05694) isn't traced; Flash's rules].
-namespace fire {
+namespace LyN::FIRe {
 
 struct TextFormat {
     std::string font;      // the face name
@@ -45,4 +45,4 @@ std::vector<TextParagraph> plainText(const std::string& text, const TextFormat& 
 
 std::u32string decodeUtf8(const std::string& s);
 
-}  // namespace fire
+}  // namespace LyN::FIRe

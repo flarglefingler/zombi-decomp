@@ -6,7 +6,7 @@
 #include "FIRe/ActionScript/Coverage.h"
 #include "FIRe/ActionScript/X87.h"
 
-namespace fire::as::arith {
+namespace LyN::FIRe::ActionScript::arith {
 
 using x87::Extended;
 using x87::Precision;
@@ -76,4 +76,4 @@ f64 modulo(f64 a, f64 b) {
     return made(std::fmod(a, b));
 }
 
-}  // namespace fire::as::arith
+}  // namespace LyN::FIRe::ActionScript::arith

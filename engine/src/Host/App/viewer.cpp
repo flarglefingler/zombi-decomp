@@ -170,7 +170,7 @@ u32 findByName(const LyN::BigFile::Library& lib, const std::string& text, const 
 // its timelines' own state; ZD_FIRE_SCRIPTS=1 runs it (its classes, frame scripts, tweens), and
 // ZD_FIRE_RUN="frames N;event NAME ARG,...;..." (FIRe/DebugRun.h, which implies the scripts) runs
 // frames and sends it the gamecode's events first, on the engine's clock (getTimer included).
-std::unique_ptr<fire::Player> makeFirePlayer(const LyN::BigFile::Library& library, const std::string& spec) {
+std::unique_ptr<LyN::FIRe::Player> makeFirePlayer(const LyN::BigFile::Library& library, const std::string& spec) {
     std::string name = spec;
     u32 frame = 1;
     if (const size_t colon = spec.rfind(':'); colon != std::string::npos) {
@@ -189,33 +189,34 @@ std::unique_ptr<fire::Player> makeFirePlayer(const LyN::BigFile::Library& librar
     try {
         auto bytes = library.read(key);
         if (!bytes) throw Gear::LoadError("not in the archives");
-        std::shared_ptr<const fire::Movie> movie = fire::Movie::fromResource(res::Resource(std::move(*bytes)));
+        std::shared_ptr<const LyN::FIRe::Movie> movie =
+            LyN::FIRe::Movie::fromResource(res::Resource(std::move(*bytes)));
         const char* run = std::getenv("ZD_FIRE_RUN");
         const bool scripts = run || std::getenv("ZD_FIRE_SCRIPTS");
-        auto player = std::make_unique<fire::Player>(movie, library, "English", scripts);
+        auto player = std::make_unique<LyN::FIRe::Player>(movie, library, "English", scripts);
 
         if (run) player->useEngineClock(true);  // the steps run at once: getTimer follows the frames
         player->root().gotoFrame(frame - 1);
         if (const char* t = std::getenv("ZD_FIRE_ADVANCE"))  // at 60 engine frames a second
             for (f32 s = 0, end = f32(std::atof(t)); s + 1e-6f < end; s += 1.0f / 60.0f) player->advance(1.0f / 60.0f);
-        if (run) fire::runDebugSteps(*player, run);
+        if (run) LyN::FIRe::runDebugSteps(*player, run);
         if (const char* path = std::getenv("ZD_FIRE_SOLO")) {
             // along the path, every other child hidden
-            fire::MovieClip* clip = &player->root();
+            LyN::FIRe::MovieClip* clip = &player->root();
             std::string rest = path;
             while (clip && !rest.empty()) {
                 const size_t dot = rest.find('.');
                 const std::string part = rest.substr(0, dot);
                 rest = dot == std::string::npos ? "" : rest.substr(dot + 1);
-                fire::DisplayObject* keep = clip->childByName(part);
+                LyN::FIRe::DisplayObject* keep = clip->childByName(part);
                 for (const auto& [depth, child] : clip->children()) child->setVisible(child.get() == keep);
-                clip = keep && keep->kind() == fire::DisplayObject::Kind::MovieClip
-                           ? static_cast<fire::MovieClip*>(keep)
+                clip = keep && keep->kind() == LyN::FIRe::DisplayObject::Kind::MovieClip
+                           ? static_cast<LyN::FIRe::MovieClip*>(keep)
                            : nullptr;
             }
         }
 
-        if (const char* set = std::getenv("ZD_FIRE_SET")) fire::applyElementSettings(player->root(), set);
+        if (const char* set = std::getenv("ZD_FIRE_SET")) LyN::FIRe::applyElementSettings(player->root(), set);
         LOG_INFO("ZD_FIRE: %s (%08X), frame %u", library.nameOf(key).c_str(), key, frame);
         return player;
     } catch (const std::exception& e) {
@@ -267,7 +268,7 @@ render::Camera pcPlayerCamera(const tools::PlayerSession& player, u32 captureDis
     return playerCamera(player, pcPlayerView(captureDisplay));
 }
 
-std::vector<fire::Player*> pcPlayerFire(tools::PlayerSession& player, u32 captureDisplay = 0) {
+std::vector<LyN::FIRe::Player*> pcPlayerFire(tools::PlayerSession& player, u32 captureDisplay = 0) {
     return player.fireDrawn(i16(captureDisplay));
 }
 
@@ -732,7 +733,7 @@ public:
     // The gamecode asked the display to quit (a test run's end; the window quits through platform)
     bool quitAsked() const { return play_.player && play_.player->quitRequested(); }
     void setStatusOverlay(overlay::StatusOverlay* overlay) { statusOverlay_ = overlay; }
-    void setHud(fire::Player* player, bool plays) {
+    void setHud(LyN::FIRe::Player* player, bool plays) {
         hud_ = player;
         hudPlays_ = plays;
     }
@@ -820,7 +821,7 @@ private:
     app::MouseLog mouseLog_;  // ZD_MOUSE_LOG: the touch's state, and a line when it looks stuck
     u32 mouseLogFrame_ = 0;
     bool flyKeyHeld_ = false;
-    fire::Player* hud_ = nullptr;
+    LyN::FIRe::Player* hud_ = nullptr;
     bool hudPlays_ = false;
     overlay::StatusOverlay* statusOverlay_ = nullptr;
 
@@ -1528,7 +1529,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         renderer.setNavMesh(&navigation.meshes(), pathPoints);
     }
 
-    std::unique_ptr<fire::Player> hud;
+    std::unique_ptr<LyN::FIRe::Player> hud;
     if (const char* spec = std::getenv("ZD_FIRE")) hud = makeFirePlayer(library, spec);
     if (hud) renderer.setFire({hud.get()});
 

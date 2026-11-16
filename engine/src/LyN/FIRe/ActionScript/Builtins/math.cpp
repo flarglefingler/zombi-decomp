@@ -8,7 +8,7 @@
 #include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 void installMath(Runtime& rt, Object* global) {
     Object* math = rt.makeObject();
@@ -103,4 +103,4 @@ void installMath(Runtime& rt, Object* global) {
     }
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

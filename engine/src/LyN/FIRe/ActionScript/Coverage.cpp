@@ -12,7 +12,7 @@
 #include "FIRe/ActionScript/ActionScriptObject.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 std::string describeCoverage();
 
@@ -160,4 +160,4 @@ std::string describeCoverage() {
     return out;
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

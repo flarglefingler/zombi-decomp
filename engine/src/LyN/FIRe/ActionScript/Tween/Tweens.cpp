@@ -9,7 +9,7 @@
 #include "FIRe/ActionScript/StageObject.h"
 #include "FIRe/DisplayList/DisplayObject.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 namespace {
 const char* properties[] = {"_x",     "_y",     "_xscale", "_yscale", "_alpha", "_width", "_height", "_rotation",
                             "_multA", "_multR", "_multG",  "_multB",  "_addA",  "_addR",  "_addG",   "_addB"};
@@ -150,4 +150,4 @@ void Tweens::trace(Tracer& tracer) {
     for (const Tween& tween : pending_) tracer.mark(tween.target);
     for (const Tween& tween : active_) tracer.mark(tween.target);
 }
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

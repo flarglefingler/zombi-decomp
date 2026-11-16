@@ -7,7 +7,7 @@
 
 // The objects FIRe's tessellator sweeps (docs/formats/fire.md 8.7): the edges a path becomes at
 // the mesh's scale, and what walks along them.
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 struct EdgeRec;
 
@@ -87,4 +87,4 @@ struct Arena {
     std::deque<ActiveEdge> actives;
 };
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

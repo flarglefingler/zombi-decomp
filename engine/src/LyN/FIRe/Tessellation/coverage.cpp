@@ -2,7 +2,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 std::string Coverage::describe() const {
     std::string s;
@@ -49,4 +49,4 @@ std::string Coverage::describe() const {
     return s;
 }
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

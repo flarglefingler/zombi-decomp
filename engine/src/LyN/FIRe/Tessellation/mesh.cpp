@@ -4,7 +4,7 @@
 #include "FIRe/Tessellation/Strip.h"
 #include "FIRe/Tessellation/Sweep.h"
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 std::vector<std::vector<f32>> tessellateFills(const std::vector<FillPaths>& records, u32 scale) {
     const size_t count = records.size();
@@ -43,4 +43,4 @@ std::vector<std::vector<f32>> tessellateFills(const std::vector<FillPaths>& reco
     return out;
 }
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

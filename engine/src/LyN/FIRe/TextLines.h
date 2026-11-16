@@ -11,7 +11,7 @@
 // the line records (0xB16040 breaks them, 0xB12270 measures them), the runs of 0xB11930 and the
 // pen of 0xB13630. Left to right only (the right to left branches, +0x378, are Arabic and Hebrew
 // fields, which no shipped movie has).
-namespace fire {
+namespace LyN::FIRe {
 
 // One character of a line, with what the layout reads of its format
 struct TextChar {
@@ -82,4 +82,4 @@ struct PlacedLine {
 
 PlacedLine placeLine(const TextLine& line, const TextLine* previous, const TextBox& box);
 
-}  // namespace fire
+}  // namespace LyN::FIRe

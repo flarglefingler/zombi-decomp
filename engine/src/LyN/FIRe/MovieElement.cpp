@@ -8,7 +8,7 @@
 #include "FIRe/DisplayList/MovieClip.h"
 #include "FIRe/DisplayList/TextField.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 bool setElementProperty(MovieClip& root, const std::string& path, const std::string& property,
                         const std::string& value) {
@@ -24,17 +24,17 @@ bool setElementProperty(MovieClip& root, const std::string& path, const std::str
     }
 
     if (property == "xscale") {
-        as::setScaleX(*obj, v);  // the scripts' own property setters (0xAFDAE0 -> 0xAED0A0)
+        ActionScript::setScaleX(*obj, v);  // the scripts' own property setters (0xAFDAE0 -> 0xAED0A0)
         return true;
     }
 
     if (property == "yscale") {
-        as::setScaleY(*obj, v);
+        ActionScript::setScaleY(*obj, v);
         return true;
     }
 
     if (property == "rotation") {
-        as::setRotation(*obj, v);
+        ActionScript::setRotation(*obj, v);
         return true;
     }
 
@@ -132,4 +132,4 @@ void applyElementSettings(MovieClip& root, const std::string& settings) {
     }
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

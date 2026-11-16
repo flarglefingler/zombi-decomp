@@ -651,9 +651,9 @@ public:
     // through FIRe::FIRe_Interface (in the registry since the start); the frame advances them
     // (the render's step, 0x4C1050 -> 0x62A9A0), the renderer draws fireDrawn(0)'s (0x62A6D0).
     // Null when FireGlobalMng.fir can't be loaded.
-    fire::Manager* fire() { return fire_.get(); }
-    std::vector<fire::Player*> fireDrawn(i16 display) {
-        return fire_ ? fire_->drawn(display) : std::vector<fire::Player*>{};
+    LyN::FIRe::Manager* fire() { return fire_.get(); }
+    std::vector<LyN::FIRe::Player*> fireDrawn(i16 display) {
+        return fire_ ? fire_->drawn(display) : std::vector<LyN::FIRe::Player*>{};
     }
 
     bool quitRequested() const { return displays_.quitRequested(); }
@@ -673,12 +673,12 @@ public:
     }
 
     // Tools: every event call the gamecode makes (ZOMBI --headless --hud)
-    void setFireEventLog(fire::Interface::EventLog log) {
+    void setFireEventLog(LyN::FIRe::Interface::EventLog log) {
         if (fireInterface_) fireInterface_->setEventLog(std::move(log));
     }
 
     // Tools: every movie element property the gamecode sets (ZOMBI --headless --hud)
-    void setFireElementLog(fire::Interface::ElementLog log) {
+    void setFireElementLog(LyN::FIRe::Interface::ElementLog log) {
         if (fireInterface_) fireInterface_->setElementLog(std::move(log));
     }
 
@@ -690,8 +690,8 @@ public:
 private:
     // First, so they outlive the objects (the gamecode's FireManager leaves the interface's
     // listeners when its object goes)
-    std::unique_ptr<fire::Manager> fire_;
-    std::unique_ptr<fire::Interface> fireInterface_;
+    std::unique_ptr<LyN::FIRe::Manager> fire_;
+    std::unique_ptr<LyN::FIRe::Interface> fireInterface_;
 
     // MOTION's manager (Motion/physics.h): before the objects, whose MOTION modifiers' entities
     // are in its worlds
@@ -824,7 +824,7 @@ private:
 
     // FIRe's localizer (the FIR modifier's) with the gamecode's FireLocalizer: after the library, so
     // that its instance goes before the library does
-    fire::Localizer fireLocalizer_;
+    LyN::FIRe::Localizer fireLocalizer_;
     void frameRun(f32 dt, const io::Input& input);
     std::array<bool, 256> debugKeysPrev_{};  // the last frame's keys, for debugKeysFrame's presses
 

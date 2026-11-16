@@ -4,7 +4,7 @@
 #include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 void installSoundClass(Runtime& rt, Object* global) {
     Object* proto = rt.makeObject();
@@ -19,4 +19,4 @@ void installSoundClass(Runtime& rt, Object* global) {
         rt.defineMethod(proto, n, [](Runtime& rt, const Value&, Args) -> Value { return Value(); });
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

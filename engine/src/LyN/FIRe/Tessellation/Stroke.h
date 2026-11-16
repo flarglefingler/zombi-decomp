@@ -2,7 +2,7 @@
 
 #include "FIRe/Tessellation/Segments.h"
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 // 0xB03F40: a line's width in units of the matrix's output (a b c d, 16.16): the length of the
 // width carried across by the matrix, as (w, w), times 1/sqrt 2; a width of 0 stays 0
@@ -15,4 +15,4 @@ i32 strokeWidth(const i32 matrix[4], u16 widthTwips);
 // winding rule
 EdgeNode* strokeEdges(Arena& arena, const i32 matrix[4], const FillPaths& record, u16 widthTwips);
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

@@ -8,7 +8,7 @@
 
 #include "FIRe/Tessellation/fix16.h"
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 namespace {
 
@@ -348,4 +348,4 @@ void triangulate(const RegionList& regions, const RowMask* mask, std::vector<f32
     }
 }
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

@@ -12,7 +12,7 @@
 // credits' CreditsFinished, the notebook's NotebookPage and NotebookIsFlipping); the rest of the
 // table answers what the player's state gives it (the device, the clock, the network) and isn't
 // reproduced (docs/formats/fire.md 8.10).
-namespace fire {
+namespace LyN::FIRe {
 
 constexpr i32 kFsCommand2Send = 0x30;
 constexpr i32 kFsCommand2Unknown = -1;
@@ -25,4 +25,4 @@ i32 fsCommand2Id(const std::string& name);
 // from state the engine has no counterpart of (the clock, the network, the dialogs)
 bool fsCommand2Fixed(i32 id, i32& answer);
 
-}  // namespace fire
+}  // namespace LyN::FIRe

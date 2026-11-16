@@ -13,7 +13,7 @@
 // DoInitAction 0xAE4670) through the player's ScriptHost. The semantics are the SWF
 // specification's and Flash 8's (Ruffle, MIT, read for the gotos); where FIRe's own handling
 // isn't traced the code says [I].
-namespace fire {
+namespace LyN::FIRe {
 
 struct SpriteDef;
 struct PlaceObject;
@@ -95,4 +95,4 @@ private:
     std::map<i32, std::unique_ptr<DisplayObject>> children_;
 };
 
-}  // namespace fire
+}  // namespace LyN::FIRe

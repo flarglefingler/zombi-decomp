@@ -23,7 +23,7 @@ class Resource;
 // characters by id (shapes, sprites, text fields, and FIRe's bitmaps, fonts and gradients), the
 // sprites' frames as their control tags, the exports and the init actions. The exe reads the tags
 // as the timeline plays them (0xAE5710); the definitions it makes are the same.
-namespace fire {
+namespace LyN::FIRe {
 
 // FIRe's bitmap (tag 246, 0xAE4250): a texture by key, in place of the SWF's DefineBits tags.
 struct BitmapDef {
@@ -147,4 +147,4 @@ private:
     size_t tagCount_ = 0;
 };
 
-}  // namespace fire
+}  // namespace LyN::FIRe

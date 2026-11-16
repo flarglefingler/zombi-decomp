@@ -7,7 +7,7 @@
 // prototype level above the method's (Ruffle's SuperObject, MIT, read for it). `super(args)` runs
 // that level's __constructor__ on `this`; `super.m(args)` finds `m` from that level up and runs it
 // with `this`; `super.name` reads from that level up (so `super.__proto__` is the level's own).
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class SuperObject : public Object {
 public:
@@ -36,4 +36,4 @@ private:
     u8 depth_;
 };
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

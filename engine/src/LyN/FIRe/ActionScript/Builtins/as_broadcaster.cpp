@@ -8,7 +8,7 @@
 #include "FIRe/ActionScript/Operators.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 namespace {
 
@@ -98,4 +98,4 @@ void installAsBroadcaster(Runtime& rt, Object* global) {
     for (auto& [name, p] : b->properties().entries()) p.attributes |= kHidden;
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

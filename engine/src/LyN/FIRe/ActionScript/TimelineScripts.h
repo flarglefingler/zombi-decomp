@@ -12,7 +12,7 @@
 // (0xAE5E30), then the queued actions (the init list ahead, 0xADF030; 0xB22D00 -> 0xB201F0).
 // [I] The timelines' order, from the most recently made clip, is Flash 8's as Ruffle (MIT)
 // reproduces it (its AVM1 execution list, core/src/avm1/runtime.rs).
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class Runtime;
 class Object;
@@ -44,4 +44,4 @@ private:
     u32 instanceCounter_ = 1;
 };
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

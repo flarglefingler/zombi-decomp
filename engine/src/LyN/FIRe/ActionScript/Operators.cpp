@@ -8,7 +8,7 @@
 #include "FIRe/ActionScript/ActionScriptObject.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 Value add2(Runtime& rt, const Value& a, const Value& b) {
     // the right operand (the stack's top) made primitive first (FIRe's 0xB231E0, as Flash)
@@ -123,4 +123,4 @@ bool instanceOf(Runtime& rt, const Value& object, const Value& ctor) {
     return false;
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

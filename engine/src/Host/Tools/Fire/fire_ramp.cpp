@@ -25,8 +25,9 @@ u64 hashTexels(const std::vector<u32>& words) {
     return h;
 }
 
-bool parseKey(u32 mode, const std::string& ratios, const std::vector<std::string>& colors, fire::GradientKey& key) {
-    key = fire::GradientKey{};
+bool parseKey(u32 mode, const std::string& ratios, const std::vector<std::string>& colors,
+              LyN::FIRe::GradientKey& key) {
+    key = LyN::FIRe::GradientKey{};
     key.mode = u8(mode);
     const size_t n = ratios == "-" ? 0 : ratios.size() / 2;
     if (n > 16 || colors.size() != n) return false;
@@ -54,7 +55,7 @@ int fireRampCheck(const char* file) {
     }
 
     std::string line;
-    fire::GradientKey key;
+    LyN::FIRe::GradientKey key;
     int cases = 0, failures = 0, radial = 0, linear = 0, refused = 0;
     bool haveKey = false;
     while (std::getline(in, line)) {
@@ -76,7 +77,7 @@ int fireRampCheck(const char* file) {
 
             ss >> w >> h >> status >> hash;
             cases++;
-            fire::GradientRamp ramp = fire::makeGradientRamp(key);
+            LyN::FIRe::GradientRamp ramp = LyN::FIRe::makeGradientRamp(key);
             const u64 expected = std::strtoull(hash.c_str(), nullptr, 16);
             const bool sizeOk = ramp.width == w && ramp.height == h;
             const bool texelsOk =
@@ -107,9 +108,9 @@ int fireRampPrint(int argc, char** argv) {
     if (argc < 2) return 2;
     std::vector<std::string> colors;
     for (int i = 2; i < argc; i++) colors.push_back(argv[i]);
-    fire::GradientKey key;
+    LyN::FIRe::GradientKey key;
     if (!parseKey(u32(std::atoi(argv[0])), argv[1], colors, key)) return 2;
-    const fire::GradientRamp r = fire::makeGradientRamp(key);
+    const LyN::FIRe::GradientRamp r = LyN::FIRe::makeGradientRamp(key);
     std::printf("%ux%u%s\n", r.width, r.height, r.refused ? " refused" : "");
     for (size_t i = 0; i < r.pixels.size() && i < 4096; i++)
         std::printf("%08x%c", r.pixels[i], (i % 8 == 7) ? '\n' : ' ');

@@ -2,7 +2,7 @@
 
 #include <deque>
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 namespace {
 
@@ -288,7 +288,7 @@ private:
 
 }  // namespace
 
-ShapePaths buildShapePaths(const fire::Shape& shape) {
+ShapePaths buildShapePaths(const LyN::FIRe::Shape& shape) {
     // the exe numbers the styles table by table: a table's fills, then its lines, after the
     // earlier tables' (0xAE7240, 0xB0CC50)
     ShapePaths result;
@@ -350,4 +350,4 @@ ShapePaths buildShapePaths(const fire::Shape& shape) {
     return result;
 }
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

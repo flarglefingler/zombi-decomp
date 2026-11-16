@@ -6,7 +6,7 @@
 #include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 void installObjectClass(Runtime& rt, Object* global) {
     Runtime::Classes& c = rt.classes();
@@ -97,4 +97,4 @@ void installObjectClass(Runtime& rt, Object* global) {
     });
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

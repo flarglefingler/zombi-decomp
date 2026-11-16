@@ -3,7 +3,7 @@
 #include "FIRe/ActionScript/ActionScriptObject.h"
 #include "FIRe/ActionScript/Value.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 void Tracer::mark(const Value& v) {
     if (Object* o = v.object()) mark(o);
@@ -39,4 +39,4 @@ size_t Heap::sweep() {
     return freed;
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

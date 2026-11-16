@@ -4,7 +4,7 @@
 
 #include "FIRe/Tessellation/Edge.h"
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 // A stretch of rows over which a region is bounded by the same two edges (or by the edges that
 // continue them): 0x10 bytes in the exe, [0] the y it ends at (16.16)
@@ -35,4 +35,4 @@ struct RegionList {
 // edge walkers; `tolerance` is the device byte +0x12E << 14 (0x10000 with the byte 4).
 bool sweep(Arena& arena, EdgeNode* edges, i32 tolerance, RegionList& out);
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

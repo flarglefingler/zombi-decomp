@@ -2,7 +2,7 @@
 
 #include <iterator>
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 
@@ -100,4 +100,4 @@ bool breakBetween(char32_t cc, char32_t nn, bool complex) {
     return joinsBreak(c) || joinsBreak(n);
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

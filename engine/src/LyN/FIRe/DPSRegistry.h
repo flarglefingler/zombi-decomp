@@ -14,7 +14,7 @@
 // (vt+0x58 -> 0x628A90 -> 0x70D110 -> 0xAB3B00 -> 0xAC3610 with "create"), so the gamecode can
 // make an element before the movie's script registers its clip. An element is valid while its
 // entry holds a clip (0xAB41E0).
-namespace fire {
+namespace LyN::FIRe {
 
 class DisplayObject;
 
@@ -45,4 +45,4 @@ private:
     std::vector<std::unique_ptr<Entry>> entries_;  // stable: the movie elements point at them
 };
 
-}  // namespace fire
+}  // namespace LyN::FIRe

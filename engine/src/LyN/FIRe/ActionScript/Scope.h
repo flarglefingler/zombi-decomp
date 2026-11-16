@@ -8,7 +8,7 @@
 // The scope chain variables resolve through (docs/formats/fire.md 8.5): a function's locals, the
 // scopes it closed over (SWF 6+), the target clip, and _global at the bottom. Ruffle's (MIT)
 // Scope was read for the rules of `set` and `defineLocal`.
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class Object;
 class Runtime;
@@ -47,4 +47,4 @@ private:
     Object* object_;
 };
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

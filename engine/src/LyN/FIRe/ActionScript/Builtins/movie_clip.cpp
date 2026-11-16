@@ -22,7 +22,7 @@
 #include "FIRe/DisplayList/MovieClip.h"
 #include "FIRe/DisplayList/TextField.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 namespace {
 
@@ -295,7 +295,7 @@ void installMovieClipClass(Runtime& rt, Object* global) {
         if (!parent || args.empty()) return Value();
         i32 depth;
         if (args[0].isNumber()) {
-            depth = as::toInt32(args[0].number()) + kScriptDepthOffset;
+            depth = ActionScript::toInt32(args[0].number()) + kScriptDepthOffset;
         } else {
             DisplayObject* other = displayOf(args[0]);
             if (!other) {
@@ -350,4 +350,4 @@ void installMovieClipClass(Runtime& rt, Object* global) {
     }
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

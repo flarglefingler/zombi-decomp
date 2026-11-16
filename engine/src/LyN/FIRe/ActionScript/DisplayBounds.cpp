@@ -9,7 +9,7 @@
 #include "FIRe/DisplayList/TextField.h"
 #include "FIRe/TextLayout.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 namespace {
 
@@ -75,4 +75,4 @@ bool boundsInParent(Runtime& rt, DisplayObject& d, Rect& out) {
     return true;
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

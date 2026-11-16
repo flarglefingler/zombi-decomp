@@ -5,7 +5,7 @@
 #include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 // The bootstrap's ExtendedEvents (0xCFE390, decoded in docs/formats/fire.md 8.5): an object, its
 // __resolve(name) making ExtendedEvents[name] = {} and filling it through ASnative(2400, 0)
@@ -120,4 +120,4 @@ void ExtendedEvents::trace(Tracer& t) {
     for (const Listener& l : listeners_) t.mark(l.target);
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

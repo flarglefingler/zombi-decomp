@@ -1,6 +1,6 @@
 #include "FIRe/Swf/SwfShape.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 
@@ -181,4 +181,4 @@ Shape parseShape(u16 tagCode, std::span<const u8> payload) {
     return s;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

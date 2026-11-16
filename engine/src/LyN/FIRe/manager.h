@@ -19,7 +19,7 @@ class Library;
 // gamecode addresses by index through the interface (FIRe/Interface.h), advanced and drawn over
 // the frame after the post chain (0x4C1050: 0x62A9A0 then 0x62A6D0; docs/formats/fire.md 2.4,
 // 8). One in the game, from FireGlobalMng.fir.
-namespace fire {
+namespace LyN::FIRe {
 
 class Movie;
 class Player;
@@ -116,4 +116,4 @@ private:
     FsCommandSink fsCommandSink_;
 };
 
-}  // namespace fire
+}  // namespace LyN::FIRe

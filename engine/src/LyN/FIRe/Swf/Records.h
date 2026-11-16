@@ -9,7 +9,7 @@
 // The SWF file format's basic records as FIRe's movies store them (docs/formats/fire.md 2.1): the
 // bit-packed RECT, MATRIX and CXFORM, colours and strings. Their layouts are the public SWF
 // specification's (version 8); the tag reader that reads them is 0xAE5710.
-namespace fire {
+namespace LyN::FIRe {
 
 // Twips (1/20 of a stage pixel).
 struct Rect {
@@ -79,4 +79,4 @@ private:
     size_t pos_;
 };
 
-}  // namespace fire
+}  // namespace LyN::FIRe

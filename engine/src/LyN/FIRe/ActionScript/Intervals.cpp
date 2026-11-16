@@ -6,7 +6,7 @@
 #include "FIRe/ActionScript/ActionScriptObject.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 u32 Intervals::add(Value function, Value object, std::string method, u32 intervalMs, std::vector<Value> args,
                    u32 nowMs) {
@@ -49,4 +49,4 @@ void Intervals::trace(Tracer& t) {
     }
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

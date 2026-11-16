@@ -2,7 +2,7 @@
 
 #include "FIRe/Tessellation/fix16.h"
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 u32 matrixScale(const i32 m[4]) {
     // d a - c b as 64 bits (IMUL), negated if below 0
@@ -55,4 +55,4 @@ u32 inverseScale(i32 scale) {
     return u32(i64(1) * (i64(1) << 32) / i64(scale));
 }
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

@@ -10,7 +10,7 @@
 #include "FIRe/Swf/EditText.h"
 #include "FIRe/TextLines.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 
@@ -309,4 +309,4 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
     return out;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

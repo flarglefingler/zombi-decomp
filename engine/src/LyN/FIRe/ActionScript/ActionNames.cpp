@@ -1,6 +1,6 @@
 #include "FIRe/ActionScript/ActionNames.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 const char* actionName(u8 code) {
     switch (code) {
@@ -211,4 +211,4 @@ const char* actionName(u8 code) {
     }
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

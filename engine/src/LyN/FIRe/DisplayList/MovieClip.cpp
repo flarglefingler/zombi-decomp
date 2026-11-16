@@ -10,7 +10,7 @@
 #include "FIRe/ScriptHost.h"
 #include "FIRe/DisplayList/TextField.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 const char* kindName(DisplayObject::Kind k) {
@@ -61,12 +61,12 @@ void MovieClip::firstFrame() {
 // apply_place_object, MIT; the name and clip depth only at the first placement)
 void MovieClip::applyPlace(DisplayObject& target, const PlaceObject& p) {
     if (target.scripted()) {
-        if (as::coverageOn()) as::noteEvent("place: a tag's change dropped on a scripted object");
+        if (ActionScript::coverageOn()) ActionScript::noteEvent("place: a tag's change dropped on a scripted object");
         return;
     }
 
-    if (p.matrix && target.alphaScripted() && as::coverageOn())
-        as::noteEvent("place: a move applied to an object whose _alpha a script set (deviation 13)");
+    if (p.matrix && target.alphaScripted() && ActionScript::coverageOn())
+        ActionScript::noteEvent("place: a move applied to an object whose _alpha a script set (deviation 13)");
     if (p.matrix) target.setMatrix(*p.matrix);
 
     // [I] a script's _alpha keeps the colour transform only (DisplayObject::markAlphaScripted, deviation 13)
@@ -79,7 +79,8 @@ void MovieClip::applyPlace(DisplayObject& target, const PlaceObject& p) {
 // placement is dropped], its first frame run at once (0xAE5E30), its class's constructor queued
 DisplayObject* MovieClip::placeNew(u16 characterId, const PlaceObject& p) {
     if (children_.count(p.depth)) {
-        if (as::coverageOn()) as::noteEvent("place: a character at an occupied depth dropped (0xADE670)");
+        if (ActionScript::coverageOn())
+            ActionScript::noteEvent("place: a character at an occupied depth dropped (0xADE670)");
         return nullptr;
     }
 
@@ -116,11 +117,11 @@ void MovieClip::place(const PlaceObject& p) {
     }
 
     if (!target) {
-        if (as::coverageOn()) as::noteEvent("place: a move at a free depth ignored (0xADE520)");
+        if (ActionScript::coverageOn()) ActionScript::noteEvent("place: a move at a free depth ignored (0xADE520)");
         return;
     }
 
-    if (p.character && as::coverageOn()) {
+    if (p.character && ActionScript::coverageOn()) {
         // a move with a character: replaced by the exe when the kinds match, or neither is a
         // sprite or a button (0xADE520); only shapes are swapped here
         const Movie& m = movie();
@@ -130,9 +131,9 @@ void MovieClip::place(const PlaceObject& p) {
                          : m.morphShape(*p.character) ? "morph shape"
                                                       : "?";
 
-        as::noteEvent(*p.character == target->characterId()
-                          ? std::string("place: replace ") + kindName(target->kind()) + " by itself"
-                          : std::string("place: replace ") + kindName(target->kind()) + " by " + to);
+        ActionScript::noteEvent(*p.character == target->characterId()
+                                    ? std::string("place: replace ") + kindName(target->kind()) + " by itself"
+                                    : std::string("place: replace ") + kindName(target->kind()) + " by " + to);
     }
 
     if (p.character && *p.character != target->characterId() && target->kind() == Kind::Shape) {
@@ -246,7 +247,8 @@ void MovieClip::gotoFrame(u32 target) {
     target = std::min(target, frameCount() - 1);
     if (target == frame_) return;
     const bool rewind = target < frame_;
-    if (as::coverageOn()) as::noteEvent(rewind ? "goto: back to an earlier frame" : "goto: forward over frames");
+    if (ActionScript::coverageOn())
+        ActionScript::noteEvent(rewind ? "goto: back to an earlier frame" : "goto: forward over frames");
     const u32 from = rewind ? 0 : frame_ + 1;
     std::vector<GotoPlace> commands;
     u32 index = 0;
@@ -317,15 +319,15 @@ void MovieClip::gotoFrame(u32 target) {
 
         for (i32 d : gone) {
             if (const DisplayObject* c = childAt(d))
-                if (as::coverageOn())
-                    as::noteEvent(std::string("goto: a rewind removes a ") + kindName(c->kind()) +
-                                  (c->placedByScript() ? " made by a script" : " of the timeline"));
+                if (ActionScript::coverageOn())
+                    ActionScript::noteEvent(std::string("goto: a rewind removes a ") + kindName(c->kind()) +
+                                            (c->placedByScript() ? " made by a script" : " of the timeline"));
             erase(d);
         }
 
         for (const auto& [depth, child] : children_)
-            if (depth < kScriptDepthOffset && as::coverageOn())
-                as::noteEvent(std::string("goto: a rewind keeps a ") + kindName(child->kind()));
+            if (depth < kScriptDepthOffset && ActionScript::coverageOn())
+                ActionScript::noteEvent(std::string("goto: a rewind keeps a ") + kindName(child->kind()));
     }
 
     std::sort(commands.begin(), commands.end(),
@@ -428,4 +430,4 @@ void MovieClip::moveChild(i32 from, i32 to) {
 
 i32 MovieClip::highestDepth() const { return children_.empty() ? -1 : children_.rbegin()->first; }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

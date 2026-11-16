@@ -2,7 +2,7 @@
 
 #include "FIRe/Swf/EditText.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 TextField::TextField(const Movie& movie, u16 id, const EditTextDef& def)
     : DisplayObject(Kind::TextField, movie, id), def_(def), text_(def.initialText), html_(def.has(EditTextDef::kHtml)),
@@ -89,4 +89,4 @@ void TextField::setNewFormat(const Format& f) {
     revision_++;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

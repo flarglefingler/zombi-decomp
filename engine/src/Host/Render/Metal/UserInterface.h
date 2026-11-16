@@ -13,13 +13,13 @@
 #include "FIRe/RenderDevice.h"
 #include "Render/Metal/FrameBuffers.h"
 
-namespace fire {
+namespace LyN::FIRe {
 class Player;
 }
 
 namespace render {
 
-class FirePass : public fire::RenderDevice {
+class FirePass : public LyN::FIRe::RenderDevice {
 public:
     // library: shaders/material/G0/basic_Rendering's; textures: a .tex by key, uploaded as stored;
     // buffers: where the displays' vertices go (recycled once the frame's command buffer completes)
@@ -33,7 +33,7 @@ public:
     // `frame` is the renderer's frame (FrameBuffers). The players of one loop of encode()s share a render
     // pass where the stencil's clear can't be seen (a display whose first draws use no stencil), so a pass
     // stays open after encode() until finish(), which the caller calls before it encodes anything else.
-    void encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, u32 ratio, fire::Player& player,
+    void encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, u32 ratio, LyN::FIRe::Player& player,
                 const f32 rect[4], const f32* clip, u64 frame);
     void finish();
 
@@ -46,7 +46,7 @@ public:
     void displaySize(u32& width, u32& height) const override;
     void beginDisplay() override;
     void endDisplay() override;
-    void drawTriangles(const fire::DrawState& state, fire::VertexFormat format, const void* vertices,
+    void drawTriangles(const LyN::FIRe::DrawState& state, LyN::FIRe::VertexFormat format, const void* vertices,
                        u32 count) override;
     void beginSubmitMask() override;
     void nextNestedMask() override;
@@ -58,8 +58,8 @@ private:
     // INCR), the masked draws' (EQUAL, KEEP)
     enum Stencil : u8 { kNone, kReplace, kIncrement, kTest };
     struct Command {
-        fire::DrawState state;
-        fire::VertexFormat format;
+        LyN::FIRe::DrawState state;
+        LyN::FIRe::VertexFormat format;
         size_t offset;  // into vertices_
         u32 count;
         Stencil stencil;
@@ -67,9 +67,9 @@ private:
         bool clearStencil;  // before it (0x5A0460 flag 0x20)
     };
 
-    static u32 pipelineKey(fire::VertexFormat format, const fire::DrawState& s, bool mask);
-    bool pipelineMade(fire::VertexFormat format, const fire::DrawState& s, bool mask) const;
-    id<MTLRenderPipelineState> pipeline(fire::VertexFormat format, const fire::DrawState& s, bool mask);
+    static u32 pipelineKey(LyN::FIRe::VertexFormat format, const LyN::FIRe::DrawState& s, bool mask);
+    bool pipelineMade(LyN::FIRe::VertexFormat format, const LyN::FIRe::DrawState& s, bool mask) const;
+    id<MTLRenderPipelineState> pipeline(LyN::FIRe::VertexFormat format, const LyN::FIRe::DrawState& s, bool mask);
     id<MTLSamplerState> sampler(bool smooth, bool repeat);
     void flush();
 
@@ -82,7 +82,7 @@ private:
     id<MTLSamplerState> samplers_[2][2] = {};
     id<MTLDepthStencilState> stencilStates_[4] = {};
     id<MTLTexture> stencil_;
-    id<MTLTexture> rampTexture(const fire::GradientRamp& ramp);
+    id<MTLTexture> rampTexture(const LyN::FIRe::GradientRamp& ramp);
     std::map<u64, id<MTLTexture>> ramps_;  // the gradient ramps, by the key's hash (FIRe/GradientRamp.h)
     id<MTLTexture> white_;  // the default texture (solid fills)
 

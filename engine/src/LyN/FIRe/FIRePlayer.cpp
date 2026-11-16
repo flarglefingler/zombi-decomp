@@ -20,7 +20,7 @@
 #include "FIRe/DisplayList/TextField.h"
 #include "Resource/ResourceContainer.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 u64 wallClockUs() {
@@ -31,7 +31,7 @@ u64 wallClockUs() {
 }  // namespace
 
 // What the movie's ActionScript asks of the player
-struct Player::Host : as::Host {
+struct Player::Host : ActionScript::Host {
     explicit Host(Player& p) : player(p) {}
     u32 timer() override { return player.timerMs(); }
     MovieClip& root() override { return *player.root_; }
@@ -44,36 +44,37 @@ struct Player::Host : as::Host {
     // 0xAD2010 gets as 0x511 from 0xAC2040 for every movie [V]; without arguments it answers -1. A
     // name the table has not answers -1 through 0xB01950's default; the commands that read the
     // device (the clock, the battery, the network) aren't reproduced.
-    as::Value fscommand2(as::Runtime& rt, const std::string& command, as::Args args) override {
+    ActionScript::Value fscommand2(ActionScript::Runtime& rt, const std::string& command,
+                                   ActionScript::Args args) override {
         const i32 id = fsCommand2Id(command);
         if (id == kFsCommand2Send) {
-            if (args.empty()) return as::Value(-1);
+            if (args.empty()) return ActionScript::Value(-1);
             std::vector<std::string> strings;
-            for (const as::Value& a : args) strings.push_back(rt.toString(a));
+            for (const ActionScript::Value& a : args) strings.push_back(rt.toString(a));
             if (player.fscommand2_) player.fscommand2_(command, strings);
 
-            return as::Value(1);
+            return ActionScript::Value(1);
         }
 
         i32 answer = -1;
         if (!fsCommand2Fixed(id, answer)) rt.error("fscommand2 %s isn't implemented", command.c_str());
-        return as::Value(answer);
+        return ActionScript::Value(answer);
     }
 
     const TextLayout& layout(const TextField& field) override { return player.layout(field); }
-    as::Value localize(as::Runtime& rt, as::Args args) override {
+    ActionScript::Value localize(ActionScript::Runtime& rt, ActionScript::Args args) override {
         if (Gear::debugTraces().fireLocalize) {
             std::fprintf(stderr, "FIRe Localizer.getText");
-            for (const as::Value& a : args) std::fprintf(stderr, " |%s", rt.toString(a).c_str());
+            for (const ActionScript::Value& a : args) std::fprintf(stderr, " |%s", rt.toString(a).c_str());
             std::fprintf(stderr, "\n");
         }
 
-        if (!player.localize_) return as::Value();
+        if (!player.localize_) return ActionScript::Value();
         std::vector<std::string> strings;
-        for (const as::Value& a : args) strings.push_back(rt.toString(a));
+        for (const ActionScript::Value& a : args) strings.push_back(rt.toString(a));
         const std::optional<std::string> text = player.localize_(strings);
 
-        return text ? as::Value(*text) : as::Value();
+        return text ? ActionScript::Value(*text) : ActionScript::Value();
     }
 
     bool pointerInto(const DisplayObject& d, i32& x, i32& y) override { return player.pointerInto(d, x, y); }
@@ -87,15 +88,15 @@ struct Player::Host : as::Host {
 };
 
 Player::Player(std::shared_ptr<const Movie> movie, const LyN::BigFile::Library& library, std::string language,
-               bool scripts, const std::function<void(as::Runtime&)>& setup, bool engineClock)
+               bool scripts, const std::function<void(ActionScript::Runtime&)>& setup, bool engineClock)
     : movie_(std::move(movie)), library_(library), language_(std::move(language)), engineClock_(engineClock),
       loadedAtUs_(wallClockUs()) {
     // the movie starts inside 0xACD3C0, which sets the x87 to 64-bit precision (docs/formats/fire.md 8.11)
-    const as::x87::PrecisionScope extended(as::x87::Precision::Extended);
+    const ActionScript::x87::PrecisionScope extended(ActionScript::x87::Precision::Extended);
     if (scripts) {
         host_ = std::make_unique<Host>(*this);
-        runtime_ = std::make_unique<as::Runtime>(*host_, movie_->version());
-        scripts_ = std::make_unique<as::TimelineScripts>(*runtime_);
+        runtime_ = std::make_unique<ActionScript::Runtime>(*host_, movie_->version());
+        scripts_ = std::make_unique<ActionScript::TimelineScripts>(*runtime_);
         if (setup) setup(*runtime_);
     }
 
@@ -137,7 +138,7 @@ void Player::advance(f32 dt) {
         nextFrameMs_ = lastFrameMs_ + period;
         framesRun_++;
         if (scripts_) {
-            const as::x87::PrecisionScope extended(as::x87::Precision::Extended);  // 0xABFC30
+            const ActionScript::x87::PrecisionScope extended(ActionScript::x87::Precision::Extended);  // 0xABFC30
             runtime_->intervals().run(*runtime_, timerMs());
             scripts_->runFrame();
             collectGarbage();
@@ -172,7 +173,7 @@ bool Player::pointerEvent(PointerEvent kind, i32 x, i32 y) {
     pointer_.valid = true;
     pointer_.x = x;  // the display rectangle's corner is (0, 0) here
     pointer_.y = y;
-    const as::x87::PrecisionScope extended(as::x87::Precision::Extended);
+    const ActionScript::x87::PrecisionScope extended(ActionScript::x87::Precision::Extended);
     runtime_->queue().run(*runtime_);
 
     return true;
@@ -214,15 +215,15 @@ bool Player::callMethod(const std::string& path, const std::vector<std::string>&
     DisplayObject* d = dot == std::string::npos ? root_.get() : root_->find(path.substr(0, dot));
     if (!d) return false;
     const std::string name = dot == std::string::npos ? path : path.substr(dot + 1);
-    std::vector<as::Value> values;
+    std::vector<ActionScript::Value> values;
     for (const std::string& a : args) {
         char* end = nullptr;
         const double n = std::strtod(a.c_str(), &end);
-        values.push_back(!a.empty() && end && *end == '\0' ? as::Value(n) : as::Value(a));
+        values.push_back(!a.empty() && end && *end == '\0' ? ActionScript::Value(n) : ActionScript::Value(a));
     }
 
-    const as::Value self = as::objectOf(*runtime_, d);
-    const as::Value result = runtime_->call(self.object()->get(*runtime_, name), self, values);
+    const ActionScript::Value self = ActionScript::objectOf(*runtime_, d);
+    const ActionScript::Value result = runtime_->call(self.object()->get(*runtime_, name), self, values);
     answer = runtime_->toString(result);
     collectGarbage();
 
@@ -236,13 +237,13 @@ void Player::collectGarbage() {
     if (!runtime_) return;
     static const bool always = std::getenv("ZD_FIRE_GC") != nullptr;
     if (!always && runtime_->heap().size() < std::max<size_t>(heapAfterCollect_ * 2, 8192)) return;
-    std::function<void(as::Tracer&, DisplayObject&)> mark = [&](as::Tracer& t, DisplayObject& d) {
+    std::function<void(ActionScript::Tracer&, DisplayObject&)> mark = [&](ActionScript::Tracer& t, DisplayObject& d) {
         t.mark(d.scriptObject());
         if (d.kind() == DisplayObject::Kind::MovieClip)
             for (const auto& [depth, child] : static_cast<MovieClip&>(d).children()) mark(t, *child);
     };
 
-    runtime_->collect([&](as::Tracer& t) { mark(t, *root_); });
+    runtime_->collect([&](ActionScript::Tracer& t) { mark(t, *root_); });
     heapAfterCollect_ = runtime_->heap().size();
 }
 
@@ -311,4 +312,4 @@ const Font* Player::font(const std::string& face, u16 fieldFontId) {
     return it->second.get();
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

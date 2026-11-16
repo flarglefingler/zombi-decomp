@@ -5,7 +5,7 @@
 // The fixed-point trigonometry FIRe's stroker uses (docs/formats/fire.md 8.7): angles in degrees
 // as 16.16, the tables built as the exe's are (0xD098C0: floor(2^31 sin(i / 4 degrees)), 0xD07290:
 // 2^20 sqrt(1 + (i / 64)^2) rounded).
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 struct Point2 {
     i32 x = 0, y = 0;
@@ -37,4 +37,4 @@ void scaleToLength(Point2& v, i32 length);
 // 0xB043C0: a vector times a 16.16 factor
 Point2 scaleBy(const Point2& v, i32 factor);
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

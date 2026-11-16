@@ -8,7 +8,7 @@
 // renderer implements here (Render/Metal/fire.mm). The player hands it triangle lists in one of
 // four vertex formats (0x4BF970) with a draw's state: its matrix to the display, the colour
 // constants of basic_Rendering.fx's Fire techniques, a texture and how to sample it, a blend mode.
-namespace fire {
+namespace LyN::FIRe {
 
 // 0x4BF970: 8, 16, 12 and 20 bytes a vertex
 enum class VertexFormat : u8 {
@@ -87,4 +87,4 @@ public:
     virtual void disableMask() = 0;
 };
 
-}  // namespace fire
+}  // namespace LyN::FIRe

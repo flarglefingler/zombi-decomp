@@ -22,8 +22,8 @@ i32 word(std::istringstream& in) {
     return i32(u32(std::strtoul(s.c_str(), nullptr, 16)));
 }
 
-fire::Matrix matrix(std::istringstream& in) {
-    fire::Matrix m;
+LyN::FIRe::Matrix matrix(std::istringstream& in) {
+    LyN::FIRe::Matrix m;
     m.a = word(in);
     m.b = word(in);
     m.c = word(in);
@@ -45,7 +45,7 @@ std::string text(const std::vector<i32>& words) {
     return s;
 }
 
-std::vector<i32> words(const fire::Matrix& m) { return {m.a, m.b, m.c, m.d, m.tx, m.ty}; }
+std::vector<i32> words(const LyN::FIRe::Matrix& m) { return {m.a, m.b, m.c, m.d, m.tx, m.ty}; }
 
 f64 doubleOf(const std::string& hex) {
     const u64 b = std::strtoull(hex.c_str(), nullptr, 16);
@@ -69,10 +69,10 @@ std::string hex32(i32 v) {
     return s;
 }
 
-fire::as::x87::Precision precisionOf(int pc) {
-    return pc == 24   ? fire::as::x87::Precision::Single
-           : pc == 53 ? fire::as::x87::Precision::Double
-                      : fire::as::x87::Precision::Extended;
+LyN::FIRe::ActionScript::x87::Precision precisionOf(int pc) {
+    return pc == 24   ? LyN::FIRe::ActionScript::x87::Precision::Single
+           : pc == 53 ? LyN::FIRe::ActionScript::x87::Precision::Double
+                      : LyN::FIRe::ActionScript::x87::Precision::Extended;
 }
 
 }  // namespace
@@ -98,14 +98,14 @@ int fireMatrixCheck(const char* file) {
         std::string got;
         const std::string want = line.substr(4);
         if (kind == "mul") {
-            const fire::Matrix p1 = matrix(rq), p2 = matrix(rq);
-            got = text(words(fire::Matrix::concat(p1, p2)));
+            const LyN::FIRe::Matrix p1 = matrix(rq), p2 = matrix(rq);
+            got = text(words(LyN::FIRe::Matrix::concat(p1, p2)));
             counts[0]++;
         } else if (kind == "inv") {
             got = text(words(matrix(rq).inverse()));
             counts[1]++;
         } else if (kind == "pt" || kind == "vec") {
-            const fire::Matrix m = matrix(rq);
+            const LyN::FIRe::Matrix m = matrix(rq);
             const i32 x = word(rq), y = word(rq);
             i32 ox = 0, oy = 0;
 
@@ -119,18 +119,18 @@ int fireMatrixCheck(const char* file) {
 
             got = text({ox, oy});
         } else if (kind == "stage") {
-            fire::StageRect stage, display;
+            LyN::FIRe::StageRect stage, display;
             stage.xMin = word(rq), stage.xMax = word(rq), stage.yMin = word(rq), stage.yMax = word(rq);
             display.xMin = word(rq), display.xMax = word(rq), display.yMin = word(rq), display.yMax = word(rq);
             u32 shift = 0, mode = 0;
             rq >> shift >> mode;
-            const fire::Matrix user = matrix(rq);
-            got = text(words(fire::computeStageMatrix(stage, display, shift, mode, user)));
+            const LyN::FIRe::Matrix user = matrix(rq);
+            got = text(words(LyN::FIRe::computeStageMatrix(stage, display, shift, mode, user)));
             counts[4]++;
         } else if (kind == "refresh") {
-            fire::Matrix m;
+            LyN::FIRe::Matrix m;
             m.a = word(rq), m.b = word(rq), m.c = word(rq), m.d = word(rq);
-            const fire::ScaleRotation s = fire::scaleRotationOf(m);
+            const LyN::FIRe::ScaleRotation s = LyN::FIRe::scaleRotationOf(m);
             got = bitsOf(s.xscale) + " " + bitsOf(s.yscale) + " " + bitsOf(s.rotation) + " " + hex32(s.rotation16) +
                   " " + hex32(s.yRotation16);
             counts[5]++;
@@ -139,7 +139,7 @@ int fireMatrixCheck(const char* file) {
             std::string xs, ys, rot, value;
 
             rq >> pc >> prop >> xs >> ys >> rot;
-            fire::ScaleRotation s;
+            LyN::FIRe::ScaleRotation s;
             s.xscale = doubleOf(xs);
             s.yscale = doubleOf(ys);
             s.rotation = doubleOf(rot);
@@ -149,8 +149,8 @@ int fireMatrixCheck(const char* file) {
             if (prop == 2) s.xscale = doubleOf(value);
             if (prop == 3) s.yscale = doubleOf(value);
             if (prop == 10) s.rotation = doubleOf(value);
-            fire::as::x87::PrecisionScope scope(precisionOf(pc));
-            const fire::Matrix m = fire::matrixFromScaleRotation(fire::Matrix{}, s);
+            LyN::FIRe::ActionScript::x87::PrecisionScope scope(precisionOf(pc));
+            const LyN::FIRe::Matrix m = LyN::FIRe::matrixFromScaleRotation(LyN::FIRe::Matrix{}, s);
             got =
                 text({m.a, m.b, m.c, m.d}) + " " + bitsOf(s.xscale) + " " + bitsOf(s.yscale) + " " + bitsOf(s.rotation);
             counts[6]++;

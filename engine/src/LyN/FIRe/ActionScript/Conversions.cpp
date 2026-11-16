@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 i32 toInt32(f64 n) { return i32(toUint32(n)); }
 
@@ -95,4 +95,4 @@ bool isAscii(const std::string& s) {
     return true;
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

@@ -6,7 +6,7 @@
 #include "FIRe/ActionScript/StageObject.h"
 #include "FIRe/DPSRegistry.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 // Deviation 13 (docs/deviations.md): the exe's _alpha setter (0xAFDAE0 case 6) sets the node's +0xDC bit 0, and
 // 0xADE520 then drops every later PlaceObject move of it, so a clip whose timeline moves a child per frame and
@@ -78,4 +78,4 @@ void DisplayObject::setMatrix(const Matrix& m) {
     scaleRotation_ = scaleRotationOf(matrix_);
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

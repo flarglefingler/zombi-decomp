@@ -7,7 +7,7 @@
 #include "FIRe/MovieElement.h"
 #include "FIRe/FIRePlayer.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 std::vector<std::string> split(const std::string& s, char sep) {
@@ -77,4 +77,4 @@ bool runDebugSteps(Player& player, const std::string& steps) {
     return true;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

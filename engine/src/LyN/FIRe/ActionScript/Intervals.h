@@ -10,7 +10,7 @@
 // object's method by name, called every so many milliseconds of getTimer's clock. [I] FIRe's
 // timers aren't traced: they're run at the start of a frame, each once when it's due (a late
 // one doesn't catch up), as Flash's run between frames.
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class Runtime;
 class Tracer;
@@ -35,4 +35,4 @@ private:
     u32 nextId_ = 1;
 };
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

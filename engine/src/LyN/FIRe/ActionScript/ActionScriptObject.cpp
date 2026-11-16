@@ -7,7 +7,7 @@
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 #include "FIRe/ActionScript/StageObject.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 Property* PropertyMap::find(const std::string& name) {
     auto it = index_.find(name);
@@ -211,4 +211,4 @@ void Object::trace(Tracer& t) {
     for (Object* i : interfaces_) t.mark(i);
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

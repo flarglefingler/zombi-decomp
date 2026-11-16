@@ -14,7 +14,7 @@
 // `_controlfp_s(&x, 0, _MCW_PC)`, ..., `_controlfp_s(&x, old, _MCW_PC)`), and everything else runs
 // with whatever the thread had, which Direct3D 9 set to 24 bits when the game created its device
 // without D3DCREATE_FPU_PRESERVE [I] (0x59FDF0 passes 0x54).
-namespace fire::as::x87 {
+namespace LyN::FIRe::ActionScript::x87 {
 
 // The PC field of the x87 control word: the mantissa width every operation rounds to.
 enum class Precision : u8 {
@@ -95,4 +95,4 @@ private:
 // 0x80000000 when it doesn't fit or is NaN).
 i32 ftol(const Extended& v);
 
-}  // namespace fire::as::x87
+}  // namespace LyN::FIRe::ActionScript::x87

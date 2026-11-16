@@ -8,7 +8,7 @@
 // strings over the engine's UTF-8 ones. The number conversions are FIRe's own x87 routines,
 // transcribed (number_string.cpp, docs/formats/fire.md 8.11); they round at the precision
 // x87::precision() holds.
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 // ToString of a number (0xAF2E10): integers in the int32 range as such, others with 15 significant
 // digits, rounded half up on the 16th, exponential below 1e-5 and from 1e15 ("1e+21", "1.5e-7").
@@ -37,4 +37,4 @@ std::string toUtf8(char16_t c);
 // True when every byte is ASCII (then UTF-16 indices are byte indices)
 bool isAscii(const std::string& s);
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

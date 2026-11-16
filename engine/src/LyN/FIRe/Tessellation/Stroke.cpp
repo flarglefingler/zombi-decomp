@@ -7,7 +7,7 @@
 #include "FIRe/Tessellation/fix16.h"
 #include "FIRe/Tessellation/trig.h"
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 namespace {
 
@@ -323,4 +323,4 @@ EdgeNode* strokeEdges(Arena& arena, const i32 m[4], const FillPaths& record, u16
     return sink.finish();
 }
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

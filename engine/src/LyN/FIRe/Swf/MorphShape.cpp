@@ -1,6 +1,6 @@
 #include "FIRe/Swf/MorphShape.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 
@@ -225,4 +225,4 @@ Shape MorphShape::at(u16 ratio) const {
     return s;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

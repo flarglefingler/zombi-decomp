@@ -3,7 +3,7 @@
 #include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 namespace {
 const Value* primitiveOf(const Value& thisVal, Object::Class cls) {
@@ -37,4 +37,4 @@ void installBooleanClass(Runtime& rt, Object* global) {
     });
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

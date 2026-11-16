@@ -7,7 +7,7 @@
 // What a timeline asks of the ActionScript of the player it runs in (docs/formats/fire.md 8.5;
 // as::TimelineScripts implements it). A player without scripts (the static views of stages 1-2)
 // gives its clips none, and their timelines only place and remove.
-namespace fire {
+namespace LyN::FIRe {
 
 class DisplayObject;
 class MovieClip;
@@ -41,4 +41,4 @@ public:
     virtual void destroyed(MovieClip& clip) = 0;
 };
 
-}  // namespace fire
+}  // namespace LyN::FIRe

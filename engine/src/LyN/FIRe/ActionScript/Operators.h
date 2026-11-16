@@ -4,7 +4,7 @@
 
 // The operators' algorithms (ECMA-262 2nd edition's, with Flash 8's differences; Ruffle's value.rs,
 // MIT, read for them): Add2, Equals2, StrictEquals, Less2 / Greater, InstanceOf.
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class Runtime;
 
@@ -26,4 +26,4 @@ bool instanceOf(Runtime& rt, const Value& object, const Value& ctor);
 // An object's own stored `prototype`, made an object (instanceof's, ImplementsOp's)
 Object* ownPrototype(Runtime& rt, Object* o);
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

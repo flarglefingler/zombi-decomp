@@ -13,7 +13,7 @@
 // specification's (each coordinate, colour and matrix linear in ratio / 65535; a straight edge
 // paired with a curve taken as a curve with its control point at its middle; docs/deviations.md
 // T30 (13)). HUD.feu has one: the battery gauge's mask (#480, docs/formats/fire.md 7.5).
-namespace fire {
+namespace LyN::FIRe {
 
 struct MorphFillStyle {
     u8 type = FillStyle::kSolid;
@@ -43,4 +43,4 @@ struct MorphShape {
 // Throws core::LoadError. DefineMorphShape2 (84), which no movie has, isn't read.
 MorphShape parseMorphShape(u16 tagCode, std::span<const u8> payload);
 
-}  // namespace fire
+}  // namespace LyN::FIRe

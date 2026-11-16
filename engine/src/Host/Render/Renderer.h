@@ -20,7 +20,7 @@ class World;
 namespace mot {
 class World;
 }
-namespace fire {
+namespace LyN::FIRe {
 class Player;
 }
 namespace k3d {
@@ -139,7 +139,7 @@ public:
     // The FIRe players drawn over every frame from now on, in order, after the post chain
     // (Render/Metal/fire.mm; docs/formats/fire.md 2.4: the manager's, 0x62A6D0), or none. The
     // players must outlive the renderer's use. Without one the frame is unchanged.
-    void setFire(std::vector<fire::Player*> players);
+    void setFire(std::vector<LyN::FIRe::Player*> players);
 
     // A further display entry the TV shows after view 0's (0x480830 renders the views' entries in
     // order, 0x63BD40: a CAM view without flag 0x80 nor 0x800 / 0x1000): its rectangle of the window
@@ -151,7 +151,7 @@ public:
     // FIRe and STR alone
     struct Display {
         f32 rect[4] = {0, 0, 1, 1};
-        std::vector<fire::Player*> fire;
+        std::vector<LyN::FIRe::Player*> fire;
         u32 strViewport = 0;
         bool scene = false;
         Camera camera;

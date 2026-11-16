@@ -9,7 +9,7 @@
 // A shape's fills and strokes as triangle lists, one batch per style in the order FIRe draws them
 // (by style id: each table's fills, then its lines): the exe's own tessellation (docs/formats/fire.md
 // 8.7).
-namespace fire {
+namespace LyN::FIRe {
 
 struct Shape;
 
@@ -49,4 +49,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace fire
+}  // namespace LyN::FIRe

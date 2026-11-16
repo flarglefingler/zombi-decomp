@@ -17,7 +17,7 @@
 #include "FIRe/ActionScript/SuperObject.h"
 #include "FIRe/DisplayList/MovieClip.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 namespace {
 
@@ -1243,4 +1243,4 @@ Value Activation::run(std::span<const u8> code) {
     return Value();
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

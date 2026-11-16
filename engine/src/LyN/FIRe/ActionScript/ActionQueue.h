@@ -16,7 +16,7 @@
 // everything else in one first-in-first-out list. The construct bucket of Flash 8 (as Ruffle (MIT)
 // reproduces it, core/src/context.rs) ran the constructors ahead of the frame's actions;
 // ZD_FIRE_QUEUE_BUCKETS=1 brings that order back to compare.
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class Runtime;
 class StageObject;
@@ -54,4 +54,4 @@ private:
     std::deque<QueuedAction> buckets_[kBuckets];
 };
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

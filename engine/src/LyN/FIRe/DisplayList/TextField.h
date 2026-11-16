@@ -9,7 +9,7 @@
 // A text field (DefineEditText) on a display list: its definition and its current text, which
 // starts as the tag's (HTML in 288 of the 323 fields) and which the scripts, the interface's
 // movieElementSetText and the debug path replace. Its layout is text_layout.h's.
-namespace fire {
+namespace LyN::FIRe {
 
 struct EditTextDef;
 
@@ -87,4 +87,4 @@ private:
     mutable Rect bounds_;
 };
 
-}  // namespace fire
+}  // namespace LyN::FIRe

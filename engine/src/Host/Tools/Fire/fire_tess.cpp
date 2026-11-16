@@ -20,7 +20,7 @@ namespace tools {
 
 namespace {
 
-using namespace fire::tess;
+using namespace LyN::FIRe::Tessellation;
 
 // FNV-1a over the 32-bit words, as the generator hashes the exe's output
 u64 hashWords(const std::vector<u32>& words) {

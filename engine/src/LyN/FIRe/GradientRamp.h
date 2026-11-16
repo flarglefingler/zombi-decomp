@@ -9,7 +9,7 @@
 // texture the fill samples as it draws (0xB3C4B0). The kind is linear (0), radial (1) or focal (2);
 // the spread and interpolation modes of the SWF are not read and the focal point is skipped
 // (0xAE7770), so a focal gradient is a radial one.
-namespace fire {
+namespace LyN::FIRe {
 
 struct GradientKey {
     u8 ratio[16] = {};
@@ -41,4 +41,4 @@ void gradientRampSize(const GradientKey& key, u32& width, u32& height);
 // 0xB48650 takes (0 RGBA, 1 ARGB as the game's textures, 2 ABGR); the host asks for 1.
 GradientRamp makeGradientRamp(const GradientKey& key, u32 format = 1);
 
-}  // namespace fire
+}  // namespace LyN::FIRe

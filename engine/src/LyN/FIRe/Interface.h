@@ -11,11 +11,11 @@
 // gets as "FIRe::FIRe_Interface" (Abi/FIRe.h), over the manager's players (FIRe/manager.h):
 // events, the players' and movies' flags, the movie elements, and the eight listeners the
 // movies' fscommand2 goes to (0x6E5350). docs/formats/fire.md 3.
-namespace fire {
+namespace LyN::FIRe {
 
 class Manager;
 
-class Interface final : public FIRe::FIRe_Interface {
+class Interface final : public ::FIRe::FIRe_Interface {
 public:
     explicit Interface(Manager& manager);
     ~Interface();
@@ -47,8 +47,8 @@ public:
     bool movieElementSizeGet(u32 player, i32 element, f32* width, f32* height) override;
     bool movieElementScaleGet(u32 player, i32 element, f32* x, f32* y) override;
     bool movieElementPosGet(u32 player, i32 element, f32* x, f32* y) override;
-    i32 listenerAdd(FIRe::Listener* listener) override;
-    bool listenerRemove(FIRe::Listener* listener) override;
+    i32 listenerAdd(::FIRe::Listener* listener) override;
+    bool listenerRemove(::FIRe::Listener* listener) override;
 
     // Tools: every event call as it's made (ZOMBI --headless --hud), with whether the movie took it
     using EventLog =
@@ -70,9 +70,9 @@ private:
     bool logged(u32 player, i32 element, const char* property, const std::string& value, bool taken);
 
     Manager& manager_;
-    std::array<FIRe::Listener*, 8> listeners_{};  // +4...+0x20
+    std::array<::FIRe::Listener*, 8> listeners_{};  // +4...+0x20
     EventLog eventLog_;
     ElementLog elementLog_;
 };
 
-}  // namespace fire
+}  // namespace LyN::FIRe

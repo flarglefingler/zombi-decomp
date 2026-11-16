@@ -10,7 +10,7 @@
 #include "FIRe/ActionScript/NumberString.h"
 #include "FIRe/ActionScript/X87.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 namespace {
 
@@ -438,4 +438,4 @@ f64 parseIntString(const std::string& str, i32 radixArg, bool radixGiven) {
     return negative ? -result : result;
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

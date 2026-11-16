@@ -2,7 +2,7 @@
 
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 // No `__proto__` of its own: what it reads comes from the level above's prototype, getters run
 // with `this` (Ruffle's SuperObject::proto and get_opt)
@@ -58,4 +58,4 @@ void SuperObject::trace(Tracer& t) {
     t.mark(this_);
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

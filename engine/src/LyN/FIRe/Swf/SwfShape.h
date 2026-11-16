@@ -8,7 +8,7 @@
 // Shapes: the DefineShape, DefineShape2, DefineShape3 and DefineShape4 tags (2, 22, 32, 83), as
 // the public SWF specification lays them out: the fill and line styles, then the shape records,
 // kept here as edges with the styles on their two sides (docs/formats/fire.md 2.1).
-namespace fire {
+namespace LyN::FIRe {
 
 struct GradientRecord {
     u8 ratio = 0;
@@ -86,4 +86,4 @@ struct Shape {
 // Throws core::LoadError.
 Shape parseShape(u16 tagCode, std::span<const u8> payload);
 
-}  // namespace fire
+}  // namespace LyN::FIRe

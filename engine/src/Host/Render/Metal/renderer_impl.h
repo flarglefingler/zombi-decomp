@@ -1608,7 +1608,7 @@ struct Renderer::Impl {
     bool makeCollisionPipeline();
 
     // The FIRe players over the frame, in order (fire.mm, Renderer::setFire)
-    std::vector<fire::Player*> firePlayers;
+    std::vector<LyN::FIRe::Player*> firePlayers;
 
     // The later display entries (Renderer::setDisplays)
     std::vector<Renderer::Display> displays;
@@ -1625,7 +1625,7 @@ struct Renderer::Impl {
 
     // The players over the frame in a view's rectangle of the window (x, y, width, height)
     void encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h,
-                    const std::vector<fire::Player*>& players, const f32 rect[4], const f32* clip = nullptr);
+                    const std::vector<LyN::FIRe::Player*>& players, const f32 rect[4], const f32* clip = nullptr);
     id<MTLRenderPipelineState> strPipeline;
 
     // STR's 2D text of a viewport in its view's rectangle (view 0's: the whole window)

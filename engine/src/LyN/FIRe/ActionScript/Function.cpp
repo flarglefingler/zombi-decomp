@@ -6,7 +6,7 @@
 #include "FIRe/ActionScript/Scope.h"
 #include "FIRe/ActionScript/StageObject.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 // Ruffle's FunctionObject::construct (core/src/avm1/function.rs, MIT): the new object's
 // __proto__ is the function's `prototype`; `__constructor__` (DontEnum) is the function (SWF 7+
@@ -46,4 +46,4 @@ void ScriptFunction::trace(Tracer& t) {
     t.mark(baseClip_);
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

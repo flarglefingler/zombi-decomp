@@ -10,7 +10,7 @@
 // tools/fire_matrix_golden.py (regress fire_matrix).
 //
 // x' = a x + c y + tx, y' = b x + d y + ty (the exe's words [0] to [5] are a, b, c, d, tx, ty).
-namespace fire {
+namespace LyN::FIRe {
 
 struct Matrix {
     static constexpr i32 kOne = 0x10000;
@@ -106,4 +106,4 @@ struct Affine {
 // matrix of twips to the display's pixels
 Affine deviceMatrix(const Matrix& world);
 
-}  // namespace fire
+}  // namespace LyN::FIRe

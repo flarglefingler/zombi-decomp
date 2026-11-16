@@ -6,7 +6,7 @@
 
 #include "FIRe/ActionScript/Function.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 class Runtime;
 class Tracer;
 
@@ -33,4 +33,4 @@ private:
 
 double tweenEase(unsigned ease, double time, double begin, double change, double duration, double point1,
                  double point2);
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

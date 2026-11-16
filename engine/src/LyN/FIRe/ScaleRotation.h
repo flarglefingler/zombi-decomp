@@ -7,7 +7,7 @@
 // +0x30, +0x38, +0x28) and the x axis' and y axis' angles as 16.16 degrees (+0x8C, +0x90). The timeline's
 // matrices refresh them (0xAEA030); a script's set stores its number as it is and rebuilds the matrix
 // (0xAED0A0). Both are checked against the exe by `zd_fire --matrix-check`.
-namespace fire {
+namespace LyN::FIRe {
 
 struct ScaleRotation {
     f64 xscale = 100, yscale = 100, rotation = 0;
@@ -32,4 +32,4 @@ Matrix matrixFromScaleRotation(const Matrix& current, const ScaleRotation& s);
 // kept angles
 Matrix unitScaleMatrix(const Matrix& current, const ScaleRotation& s);
 
-}  // namespace fire
+}  // namespace LyN::FIRe

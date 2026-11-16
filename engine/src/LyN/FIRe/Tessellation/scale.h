@@ -4,7 +4,7 @@
 
 // The scale a shape's mesh is built at (docs/formats/fire.md 8.7). The matrix is FIRe's, twips to
 // quarter pixels, its four elements in 16.16.
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 // 0xB53950: the square root of the matrix's determinant, |a d - b c|, as 16.16
 u32 matrixScale(const i32 matrix[4]);
@@ -21,4 +21,4 @@ i32 scaleAtExponent(i32 cached, int exponent);
 // (x 1 / 65536)
 u32 inverseScale(i32 scale);
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

@@ -7,7 +7,7 @@
 #include "Gear/Logging/Log.h"
 #include "Resource/ResourceContainer.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 
@@ -271,4 +271,4 @@ std::string Movie::exportName(u16 id) const {
     return "";
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

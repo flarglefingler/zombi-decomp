@@ -3,7 +3,7 @@
 #include <cctype>
 #include <cstring>
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 
@@ -119,4 +119,4 @@ bool fsCommand2Fixed(i32 id, i32& answer) {
     }
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

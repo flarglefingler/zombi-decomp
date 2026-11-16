@@ -2,7 +2,7 @@
 
 #include "Resource/ResourceContainer.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 ManagerFile parseManager(const res::Resource& resource) {
     resource.expectTag("FIR");
@@ -39,4 +39,4 @@ ManagerFile parseManager(const res::Resource& resource) {
     return m;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

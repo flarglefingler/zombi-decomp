@@ -3,7 +3,7 @@
 #include <cctype>
 #include <cstdlib>
 
-namespace fire {
+namespace LyN::FIRe {
 
 std::u32string decodeUtf8(const std::string& s) {
     std::u32string out;
@@ -302,4 +302,4 @@ std::vector<TextParagraph> plainText(const std::string& text, const TextFormat& 
     return out;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

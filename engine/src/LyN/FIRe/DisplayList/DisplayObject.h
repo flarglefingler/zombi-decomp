@@ -5,7 +5,7 @@
 #include "FIRe/ScaleRotation.h"
 #include "FIRe/Swf/Records.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 class StageObject;
 }
 
@@ -13,7 +13,7 @@ class StageObject;
 // the timeline's PlaceObject tags, the scripts and the interface's movie elements set. The kinds
 // are the characters a movie places: shapes, morph shapes, sprites (MovieClip, movie_clip.h) and
 // text fields (TextField, text_field.h).
-namespace fire {
+namespace LyN::FIRe {
 
 class DpsRegistry;
 class Movie;
@@ -101,13 +101,13 @@ public:
     // +0x30, +0x38, with the two angles +0x8C and +0x90 in 16.16 degrees): percent, percent, degrees.
     // The timeline's matrix refreshes them (0xAEA030, the lengths of the matrix's columns by 0xB04130
     // and their angles by 0xB44050); a script's set stores its number as it is
-    using ScaleRotation = fire::ScaleRotation;
+    using ScaleRotation = LyN::FIRe::ScaleRotation;
     const ScaleRotation& scaleRotation() const { return scaleRotation_; }
     void setScaleRotation(const ScaleRotation& s) { scaleRotation_ = s; }
 
     // The script object (as::StageObject) when the player runs scripts
-    as::StageObject* scriptObject() const { return scriptObject_; }
-    void setScriptObject(as::StageObject* o) { scriptObject_ = o; }
+    ActionScript::StageObject* scriptObject() const { return scriptObject_; }
+    void setScriptObject(ActionScript::StageObject* o) { scriptObject_ = o; }
 
     // FIRe's _fireDPSId (property 0x18, 0xAFDFB0): the name the player registers the object under
     // (0xC3A150, FIRe/DPSRegistry.h), whose entry the interface's movie elements reach it through
@@ -155,7 +155,7 @@ private:
     u32 placeFrame_ = 0;
 
     ScaleRotation scaleRotation_;
-    as::StageObject* scriptObject_ = nullptr;
+    ActionScript::StageObject* scriptObject_ = nullptr;
     std::string fireDPSId_;
     DpsRegistry* dpsRegistry_ = nullptr;
     DisplayObject* maskPartner_ = nullptr;
@@ -184,4 +184,4 @@ private:
     const MorphShape& morph_;
 };
 
-}  // namespace fire
+}  // namespace LyN::FIRe

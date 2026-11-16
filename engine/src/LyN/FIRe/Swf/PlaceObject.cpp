@@ -1,6 +1,6 @@
 #include "FIRe/Swf/PlaceObject.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 
@@ -77,4 +77,4 @@ PlaceObject parsePlaceObject(u16 tagCode, std::span<const u8> payload) {
     return p;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

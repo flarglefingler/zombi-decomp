@@ -10,7 +10,7 @@
 // A sprite's control tags that change its display list: PlaceObject2 (26) and PlaceObject3 (70),
 // both read by 0xAEABB0 (0xAE5710: tag 0x1A with 1, 0x46 with 0), and RemoveObject2 (28, with
 // RemoveObject 5, 0xAEBF60). Layouts are the SWF specification's.
-namespace fire {
+namespace LyN::FIRe {
 
 struct PlaceObject {
     u16 depth = 0;
@@ -39,4 +39,4 @@ struct PlaceObject {
 // tagCode 26 or 70. Throws core::LoadError.
 PlaceObject parsePlaceObject(u16 tagCode, std::span<const u8> payload);
 
-}  // namespace fire
+}  // namespace LyN::FIRe

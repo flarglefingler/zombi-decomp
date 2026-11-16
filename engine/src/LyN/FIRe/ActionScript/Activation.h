@@ -8,10 +8,10 @@
 #include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/Value.h"
 
-namespace fire {
+namespace LyN::FIRe {
 class DisplayObject;
 class MovieClip;
-}  // namespace fire
+}  // namespace LyN::FIRe
 
 // One running piece of ActionScript: a frame script, an init action, an event's code or a call
 // of a script function, and the action dispatcher that runs its bytecode (the SWF specification's
@@ -19,7 +19,7 @@ class MovieClip;
 // pool, the scope chain, `this`, the clip the code belongs to (its base) and the SetTarget one.
 // FIRe's dispatcher is 0xB201F0; where its actions differ from Flash 8's and that's traced, the
 // code follows the exe (Trace is a Pop, GetTime the wall clock since the movie loaded).
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class Runtime;
 class Scope;
@@ -93,4 +93,4 @@ private:
     std::vector<Value> stack_;
 };
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

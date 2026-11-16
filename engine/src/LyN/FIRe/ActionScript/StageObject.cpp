@@ -15,7 +15,7 @@
 #include "FIRe/DisplayList/MovieClip.h"
 #include "FIRe/DisplayList/TextField.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 namespace {
 
@@ -437,4 +437,4 @@ void StageObject::localKeys(std::vector<std::string>& keys) {
         if (!it->second->name().empty()) keys.push_back(it->second->name());
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

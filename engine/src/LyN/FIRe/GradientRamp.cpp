@@ -5,7 +5,7 @@
 
 #include "FIRe/Tessellation/trig.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 
@@ -193,7 +193,7 @@ GradientRamp makeGradientRamp(const GradientKey& key, u32 format) {
         if (half != 0) {
             for (u32 col = 0; col < half; col++) {
                 const i32 x = i32(std::nearbyint(scaleX * f32(col + 1)));
-                const i32 distance = tess::hypot16(x * 0x10000 - 0x10000, yFix);
+                const i32 distance = Tessellation::hypot16(x * 0x10000 - 0x10000, yFix);
                 const u32 index = u32(distance >> 15);
 
                 if (N - 1 <= index) {
@@ -226,4 +226,4 @@ GradientRamp makeGradientRamp(const GradientKey& key, u32 format) {
     return ramp;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

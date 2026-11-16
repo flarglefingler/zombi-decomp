@@ -13,7 +13,7 @@
 #include "FIRe/Swf/EditText.h"
 #include "FIRe/Movie.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 namespace {
 constexpr const char* kFields[] = {"font",    "size",        "color",  "bold",       "italic",        "underline",
@@ -127,4 +127,4 @@ void installTextFormatClass(Runtime& rt, Object* global) {
     global->define("TextFormat", Value(static_cast<Object*>(ctor)), kDontEnum);
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

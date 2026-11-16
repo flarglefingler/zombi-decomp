@@ -9,7 +9,7 @@
 #include "FIRe/ActionScript/StageObject.h"
 #include "FIRe/DisplayList/DisplayObject.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 namespace {
 DisplayObject* targetOf(Runtime& rt, const Value& thisVal) {
@@ -89,4 +89,4 @@ void installColorClass(Runtime& rt, Object* global) {
     });
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

@@ -1,6 +1,6 @@
 #include "FIRe/Swf/EditText.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 EditTextDef parseEditText(std::span<const u8> payload) {
     EditTextDef e;
@@ -33,4 +33,4 @@ EditTextDef parseEditText(std::span<const u8> payload) {
     return e;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

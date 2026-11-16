@@ -7,7 +7,7 @@
 // [I] The bootstrap makes most classes on first use (its _global.__resolve); here they're made at
 // once, which the scripts can't tell apart but by enumerating _global (all DontEnum either way:
 // 0xAF9170 flags every _global property it finds).
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 class Runtime;
 class Object;
@@ -32,4 +32,4 @@ void installColorClass(Runtime& rt, Object* global);
 void installSoundClass(Runtime& rt, Object* global);
 void installFireGlobals(Runtime& rt, Object* global);
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

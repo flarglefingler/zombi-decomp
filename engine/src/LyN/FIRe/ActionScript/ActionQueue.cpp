@@ -8,7 +8,7 @@
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 #include "FIRe/ActionScript/StageObject.h"
 
-namespace fire::as {
+namespace LyN::FIRe::ActionScript {
 
 bool ActionQueue::flash8Buckets() {
     static const bool on = std::getenv("ZD_FIRE_QUEUE_BUCKETS") != nullptr;
@@ -83,4 +83,4 @@ void ActionQueue::trace(Tracer& t) {
         }
 }
 
-}  // namespace fire::as
+}  // namespace LyN::FIRe::ActionScript

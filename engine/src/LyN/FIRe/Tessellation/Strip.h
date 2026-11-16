@@ -4,7 +4,7 @@
 
 #include "FIRe/Tessellation/Sweep.h"
 
-namespace fire::tess {
+namespace LyN::FIRe::Tessellation {
 
 // The rows where a fill with an edge shared with another fill is cut: the first row (16.16 >> 16)
 // and a bit per row from it (0xB3D920)
@@ -29,4 +29,4 @@ void hairlines(const RegionList& regions, std::vector<f32>& out);
 // writing a triangle).
 void triangulate(const RegionList& regions, const RowMask* mask, std::vector<f32>& out);
 
-}  // namespace fire::tess
+}  // namespace LyN::FIRe::Tessellation

@@ -5,7 +5,7 @@
 // as their tessellated fills, text fields as glyph quads from the font atlases.
 #include "FIRe/Swf/Records.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 class Player;
 class RenderDevice;
@@ -36,4 +36,4 @@ Affine stageFit(const Rect& stage, u32 width, u32 height);
 void fireDisplaySize(u32 ratio, u32 viewportWidth, u32 viewportHeight, u32 targetWidth, u32 targetHeight, u32& width,
                      u32& height);
 
-}  // namespace fire
+}  // namespace LyN::FIRe

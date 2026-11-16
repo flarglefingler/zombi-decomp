@@ -3,7 +3,7 @@
 #include "FIRe/ActionScript/X87.h"
 #include "FIRe/Tessellation/trig.h"
 
-namespace fire {
+namespace LyN::FIRe {
 
 namespace {
 
@@ -20,23 +20,24 @@ f64 axisLength(i32 element) { return f64(i32(u32(absolute(element)) * 100u)) * k
 f64 hypotLength(i32 x, i32 y) {
     if (x == i32(0x80000000u)) x = 0x7FFFFFFF;
     if (y == i32(0x80000000u)) y = 0x7FFFFFFF;
-    return f64(i32(u32(tess::hypot16(x, y)) * 100u)) * kUnit;
+    return f64(i32(u32(Tessellation::hypot16(x, y)) * 100u)) * kUnit;
 }
 
 // ftol(value x 65536) with the multiplication in the registers
 i32 fixedOf(f64 value) {
-    const as::x87::Precision p = as::x87::precision();
-    return as::x87::ftol(
-        as::x87::Extended::mul(as::x87::Extended::fromDouble(value), as::x87::Extended::fromDouble(65536.0), p));
+    const ActionScript::x87::Precision p = ActionScript::x87::precision();
+    return ActionScript::x87::ftol(ActionScript::x87::Extended::mul(
+        ActionScript::x87::Extended::fromDouble(value), ActionScript::x87::Extended::fromDouble(65536.0), p));
 }
 
 // ftol(percent / 100 x 65536)
 i32 fixedOfPercent(f64 percent) {
-    const as::x87::Precision p = as::x87::precision();
-    const as::x87::Extended scale =
-        as::x87::Extended::div(as::x87::Extended::fromDouble(percent), as::x87::Extended::fromDouble(100.0), p);
+    const ActionScript::x87::Precision p = ActionScript::x87::precision();
+    const ActionScript::x87::Extended scale = ActionScript::x87::Extended::div(
+        ActionScript::x87::Extended::fromDouble(percent), ActionScript::x87::Extended::fromDouble(100.0), p);
 
-    return as::x87::ftol(as::x87::Extended::mul(scale, as::x87::Extended::fromDouble(65536.0), p));
+    return ActionScript::x87::ftol(
+        ActionScript::x87::Extended::mul(scale, ActionScript::x87::Extended::fromDouble(65536.0), p));
 }
 
 i32 negated(i32 v) { return i32(0u - u32(v)); }
@@ -50,7 +51,7 @@ ScaleRotation scaleRotationOf(const Matrix& m) {
         s.rotation16 = (0 < m.a ? 0 : -1) & 0xB40000;
     } else {
         s.xscale = hypotLength(m.a, m.b);
-        s.rotation16 = tess::atan16(m.b, m.a);
+        s.rotation16 = Tessellation::atan16(m.b, m.a);
     }
 
     s.rotation = f64(s.rotation16) * kUnit;
@@ -59,7 +60,7 @@ ScaleRotation scaleRotationOf(const Matrix& m) {
         s.yRotation16 = (0 < m.d ? 0 : -1) & 0xB40000;
     } else {
         s.yscale = hypotLength(m.c, m.d);
-        s.yRotation16 = tess::atan16(negated(m.c), m.d);
+        s.yRotation16 = Tessellation::atan16(negated(m.c), m.d);
     }
 
     return s;
@@ -72,10 +73,10 @@ Matrix matrixFromScaleRotation(const Matrix& current, const ScaleRotation& s) {
     const i32 skewed = i32(u32(s.skew16()) + u32(angle));
     Matrix m = current;
 
-    m.a = fixedMultiply(xscale, tess::cos16(angle));
-    m.b = fixedMultiply(tess::sin16(angle), xscale);
-    m.c = negated(fixedMultiply(yscale, tess::sin16(skewed)));
-    m.d = fixedMultiply(tess::cos16(skewed), yscale);
+    m.a = fixedMultiply(xscale, Tessellation::cos16(angle));
+    m.b = fixedMultiply(Tessellation::sin16(angle), xscale);
+    m.c = negated(fixedMultiply(yscale, Tessellation::sin16(skewed)));
+    m.d = fixedMultiply(Tessellation::cos16(skewed), yscale);
 
     return m;
 }
@@ -85,12 +86,12 @@ Matrix unitScaleMatrix(const Matrix& current, const ScaleRotation& s) {
     const i32 skewed = i32(u32(s.skew16()) + u32(angle));
     Matrix m = current;
 
-    m.a = fixedMultiply(Matrix::kOne, tess::cos16(angle));
-    m.b = fixedMultiply(Matrix::kOne, tess::sin16(angle));
-    m.c = negated(fixedMultiply(Matrix::kOne, tess::sin16(skewed)));
-    m.d = fixedMultiply(Matrix::kOne, tess::cos16(skewed));
+    m.a = fixedMultiply(Matrix::kOne, Tessellation::cos16(angle));
+    m.b = fixedMultiply(Matrix::kOne, Tessellation::sin16(angle));
+    m.c = negated(fixedMultiply(Matrix::kOne, Tessellation::sin16(skewed)));
+    m.d = fixedMultiply(Matrix::kOne, Tessellation::cos16(skewed));
 
     return m;
 }
 
-}  // namespace fire
+}  // namespace LyN::FIRe

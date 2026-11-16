@@ -14,8 +14,8 @@ namespace tools {
 
 namespace {
 
-using fire::as::x87::Extended;
-using fire::as::x87::Precision;
+using LyN::FIRe::ActionScript::x87::Extended;
+using LyN::FIRe::ActionScript::x87::Precision;
 
 Precision precisionOf(int pc) {
     switch (pc) {
@@ -81,7 +81,7 @@ int fireNumberCheck(const char* file) {
         int pc = 0;
 
         rq >> kind >> pc;
-        fire::as::x87::PrecisionScope scope(precisionOf(pc));
+        LyN::FIRe::ActionScript::x87::PrecisionScope scope(precisionOf(pc));
         bool ok = false;
         std::string got;
         const std::string want = line.substr(4);
@@ -89,7 +89,7 @@ int fireNumberCheck(const char* file) {
         if (kind == "fmt") {
             std::string bits;
             rq >> bits;
-            got = fire::as::numberToString(doubleOf(bits));
+            got = LyN::FIRe::ActionScript::numberToString(doubleOf(bits));
             ok = got == want;
             counts[0]++;
         } else if (kind == "parse") {
@@ -98,7 +98,7 @@ int fireNumberCheck(const char* file) {
             rq >> strict >> text;
             f64 value = 0;
             const std::string t = unhex(text);
-            const bool parsed = fire::as::parseDecimal(t.c_str(), strict != 0, value);
+            const bool parsed = LyN::FIRe::ActionScript::parseDecimal(t.c_str(), strict != 0, value);
             char b[64];
 
             std::snprintf(b, sizeof b, "%d %016llx", parsed ? 1 : 0, (unsigned long long)(parsed ? bitsOf(value) : 0));
@@ -133,7 +133,7 @@ int fireNumberCheck(const char* file) {
 
             rq >> n >> bits;
             u8 ext[10];
-            fire::as::scale10(n, doubleOf(bits)).toBytes(ext);
+            LyN::FIRe::ActionScript::scale10(n, doubleOf(bits)).toBytes(ext);
             got = hexBytes(ext, 10);
             ok = got == want;
             counts[3]++;
@@ -141,7 +141,8 @@ int fireNumberCheck(const char* file) {
             std::string bits;
             rq >> bits;
             char b[16];
-            std::snprintf(b, sizeof b, "%08x", (unsigned)fire::as::x87::ftol(Extended::fromDouble(doubleOf(bits))));
+            std::snprintf(b, sizeof b, "%08x",
+                          (unsigned)LyN::FIRe::ActionScript::x87::ftol(Extended::fromDouble(doubleOf(bits))));
             got = b;
             ok = got == want;
             counts[4]++;
