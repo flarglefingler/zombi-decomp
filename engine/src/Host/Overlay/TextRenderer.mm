@@ -10,7 +10,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace overlay {
+namespace Host::Overlay {
 
 namespace {
 
@@ -302,4 +302,4 @@ size_t TextRenderer::byteOffset(const std::string& s, size_t column) {
     return i;
 }
 
-}  // namespace overlay
+}  // namespace Host::Overlay

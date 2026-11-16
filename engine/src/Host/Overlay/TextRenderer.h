@@ -11,7 +11,7 @@
 // pixels from the top left, blended over the output with a small Metal pipeline of its own
 // (compiled from source at first use: it's ours, so it stays out of the game's shaders/ folder).
 // Not the game's FIRe HUD.
-namespace overlay {
+namespace Host::Overlay {
 
 struct Color {
     u8 r = 255, g = 255, b = 255, a = 255;
@@ -50,4 +50,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace overlay
+}  // namespace Host::Overlay

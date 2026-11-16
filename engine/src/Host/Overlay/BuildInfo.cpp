@@ -2,7 +2,7 @@
 
 #include "overlay/build_info_generated.h"  // the build directory's, from build_info.cmake
 
-namespace overlay {
+namespace Host::Overlay {
 
 std::string buildInfo() {
     std::string s = std::string(ZD_BUILD_COMMIT) + " " + ZD_BUILD_DATE;
@@ -10,4 +10,4 @@ std::string buildInfo() {
     return s;
 }
 
-}  // namespace overlay
+}  // namespace Host::Overlay

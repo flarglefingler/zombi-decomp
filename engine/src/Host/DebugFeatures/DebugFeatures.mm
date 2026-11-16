@@ -43,10 +43,10 @@ struct DebugFeatures::Impl {
         const f32 shadow = std::max(1.0f, std::round(font / 14.0f));
         for (i32 i = 0; i < n; ++i) {
             const DebugTextLineReport& l = lines[i];
-            const overlay::Color colour{u8(l.argb >> 16), u8(l.argb >> 8), u8(l.argb), u8(l.argb >> 24)};
+            const Host::Overlay::Color colour{u8(l.argb >> 16), u8(l.argb >> 8), u8(l.argb), u8(l.argb >> 24)};
 
             // Kept inside the screen: a row that would run off its right edge or below its bottom is moved in
-            const f32 columns = f32(overlay::TextRenderer::columns(l.text));
+            const f32 columns = f32(Host::Overlay::TextRenderer::columns(l.text));
             const f32 x = std::min(left + l.x * w, left + w - columns * text_.charWidth());
             const f32 y = std::min(top + l.y * h, top + h - text_.lineHeight());
 
@@ -58,7 +58,7 @@ struct DebugFeatures::Impl {
     }
 
     std::function<Host::Tools::PlayerSession*()> session_;
-    overlay::TextRenderer text_;
+    Host::Overlay::TextRenderer text_;
 };
 
 DebugFeatures::DebugFeatures() : impl_(std::make_unique<Impl>()) {

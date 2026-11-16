@@ -12,7 +12,7 @@
 #include "Time/Time.h"
 #include "Tools/Play/PlayerSession.h"
 
-namespace overlay {
+namespace Host::Overlay {
 
 namespace {
 
@@ -154,4 +154,4 @@ void StatusOverlay::refreshZombies() {
         format("zombies: %u alive, %u dead  spawners: %zu  ragdolls: %u/%u", alive, dead, zombies.size(), awake, cap);
 }
 
-}  // namespace overlay
+}  // namespace Host::Overlay

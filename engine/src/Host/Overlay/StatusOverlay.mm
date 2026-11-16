@@ -7,7 +7,7 @@
 
 #include "Render/Renderer.h"
 
-namespace overlay {
+namespace Host::Overlay {
 
 namespace {
 
@@ -48,4 +48,4 @@ void StatusOverlay::draw(void* commandBuffer, void* texture, u32 width, u32 heig
     text_.draw(commandBuffer, texture);
 }
 
-}  // namespace overlay
+}  // namespace Host::Overlay

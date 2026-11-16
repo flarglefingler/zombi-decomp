@@ -26,7 +26,7 @@ class PlayerSession;
 // flying, the free camera and the viewer's status. The values come through what the play session
 // already exposes (`PlayerState`, `ZombieState` from the tools' interface, the puppet's
 // matrix, the engine's objects' names and TIME), never the gamecode's internals.
-namespace overlay {
+namespace Host::Overlay {
 
 // What ZOMBI hands the overlay once the level is loaded
 struct Source {
@@ -76,4 +76,4 @@ private:
     TextRenderer text_{true};
 };
 
-}  // namespace overlay
+}  // namespace Host::Overlay

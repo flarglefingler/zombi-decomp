@@ -735,7 +735,7 @@ public:
 
     // The gamecode asked the display to quit (a test run's end; the window quits through platform)
     bool quitAsked() const { return play_.player && play_.player->quitRequested(); }
-    void setStatusOverlay(overlay::StatusOverlay* overlay) { statusOverlay_ = overlay; }
+    void setStatusOverlay(Host::Overlay::StatusOverlay* overlay) { statusOverlay_ = overlay; }
     void setHud(LyN::FIRe::Player* player, bool plays) {
         hud_ = player;
         hudPlays_ = plays;
@@ -826,7 +826,7 @@ private:
     bool flyKeyHeld_ = false;
     LyN::FIRe::Player* hud_ = nullptr;
     bool hudPlays_ = false;
-    overlay::StatusOverlay* statusOverlay_ = nullptr;
+    Host::Overlay::StatusOverlay* statusOverlay_ = nullptr;
 
     void flyFromPlayer() {
         playing_ = false;
@@ -966,7 +966,7 @@ private:
 int viewerMain(int argc, char** argv, const char* windowTitle) {
     // The benchmark runs' memory attribution (Host/App/bench_stats.h): the large blocks that stay, by call stack
     if (std::getenv("ZD_BENCH_LARGE")) Host::App::Bench::startLargeTracking();
-    overlay::StatusOverlay statusOverlay;  // ZD_OVERLAY: text over the frame, off without it
+    Host::Overlay::StatusOverlay statusOverlay;  // ZD_OVERLAY: text over the frame, off without it
     debugfeatures::DebugFeatures debugFeatures;  // ZD_DEBUG: prints which features are on
 
     // The plain boot (no options, as the Finder launches the app): the only run that may ask for
