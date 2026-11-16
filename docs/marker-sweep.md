@@ -243,7 +243,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-21. Host side: loader tables, manager reset order, boot quad, console cheats (removed), kit worlds
 
 - **Rows:** OT-0170, OT-0190, OT-0191, OT-0192, OT-0207 (S 3, M 1, L 1)
-- **Where:** Host/Tools (player_session, player_session_level), host/devconsole (removed 2026-11-14), Rabbids/Library/Tools.cpp, boot_sequence
+- **Where:** Host/Tools (player_session, player_session_level), host/devconsole (removed 2026-11-14), Rabbids/Inspection and Rabbids/TestSupport (was Library/Tools.cpp), boot_sequence
 - **Visible or audible?** none in play (tools and load ordering); OT-0207 is the console's `god` / `notarget`: `god` is the DLL's m_CheatMode_God (Universe +0x106B, 0x101242B0), `notarget` has no DLL counterpart.
 - **Start from:** 0x610FD0 / 0x601880 / 0x102E0D30 (manager reset and camera unregistration at the commit); 0x480D90 / 0x48DB00 (the launch screen quad; 0x48E770 already traced for STR); the kit worlds' remaining objects (OT-0170: the jingle's sequencer `SND_Seq_ActivateUpgradeWeapon` was not seen to evaluate its tests headless).
 

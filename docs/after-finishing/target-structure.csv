@@ -1890,7 +1890,7 @@ engine/src/rabbids/state_machine.cpp,engine/src/Rabbids/Library/StateMachine.cpp
 engine/src/rabbids/state_machine.h,engine/src/Rabbids/Library/StateMachine.h,move,,Rabbids,
 engine/src/rabbids/string_struct.cpp,engine/src/Rabbids/Library/StringStruct.cpp,move,,Rabbids,
 engine/src/rabbids/string_struct.h,engine/src/Rabbids/Library/StringStruct.h,move,,Rabbids,
-engine/src/rabbids/tools.cpp,engine/src/Rabbids/Library/Tools.cpp,move,,Rabbids,1649 lines: split by responsibility in its folder's wave (one class: may stay whole if it mirrors one original routine)
+engine/src/rabbids/tools.cpp,engine/src/Rabbids/Inspection/Tools.cpp,split,,Rabbids,wave 3b: the export in Inspection/Tools.cpp and the class in Inspection/Tools.h; the members by concern in Inspection/*Inspection.cpp and TestSupport/*TestSupport.cpp
 engine/src/rabbids/tuning.h,engine/src/Rabbids/Library/Tuning.h,move,,Rabbids,
 engine/src/rabbids/vector.h,engine/src/Rabbids/Math/Vector.h,move,,Rabbids,
 engine/src/rabbids/vfx/character_vfx.cpp,engine/src/Rabbids/Effects/CharacterVFX.cpp,merge-into,Effects/CharacterVFX,Rabbids,

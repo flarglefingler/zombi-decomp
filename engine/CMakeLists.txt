@@ -14,7 +14,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 
 # The base code both sides compile in (the DLL imports only system DLLs, so LyN's base code is
 # linked into it as well): types, byte readers, math, logging, the random table.
-add_library(zd_core STATIC src/Gear/Logging/Log.cpp src/Gear/Math/Random.cpp src/Gear/Logging/Fatal.cpp src/Gear/Logging/DebugSwitches.cpp src/Gear/Logging/DebugSwitchTable.cpp src/Gear/Logging/Trace.cpp)
+add_library(zd_core STATIC src/Gear/Logging/Log.cpp src/Gear/Math/Random.cpp src/Gear/Logging/Fatal.cpp src/Gear/Logging/DebugSwitches.cpp src/Gear/Logging/DebugSwitchTable.cpp src/Gear/Logging/Trace.cpp src/Gear/Core/PerfReport.cpp)
 
 # The gamecode's include root: only src/Abi, src/Gear and src/Rabbids (its reflection reader
 # is src/Rabbids/Reflection), so the gamecode can't include an engine or host module
@@ -350,6 +350,7 @@ add_library(zd_engine STATIC
   src/LyN/K3D/Visual/natives.cpp
   src/LyN/K3D/lightmap.cpp
   src/LyN/K3D/Visibility.cpp
+  src/LyN/K3D/VisibilityInspect.cpp
   src/LyN/K3D/Occluder/hull.cpp
   src/LyN/K3D/Occluder/occluder.cpp
   src/LyN/K3D/Occluder/OccluderNarrow.cpp
@@ -407,6 +408,7 @@ add_library(zd_engine STATIC
   src/LyN/Sound/Snf/LayerUpdate.cpp
   src/LyN/Sound/Snf/GlobalSnf.cpp
   src/LyN/Sound/SoundWorld.cpp
+  src/LyN/Sound/SoundWorldInspect.cpp
   src/LyN/Sound/Snk/kit_modifier.cpp
   src/LyN/Sound/SLib/SlibAI.cpp
   src/LyN/Sound/Snk/SnkInterface.cpp
@@ -600,7 +602,19 @@ add_library(rabbids SHARED
   src/Rabbids/Effects/character_vfx_hits.cpp
   src/Rabbids/Effects/character_vfx_cut.cpp
   src/Rabbids/Effects/gore_log.cpp
-  src/Rabbids/Library/Tools.cpp
+  src/Rabbids/Inspection/Tools.cpp
+  src/Rabbids/Inspection/DoorInspection.cpp
+  src/Rabbids/Inspection/EffectInspection.cpp
+  src/Rabbids/Inspection/FlowInspection.cpp
+  src/Rabbids/Inspection/InterfaceInspection.cpp
+  src/Rabbids/Inspection/LootInspection.cpp
+  src/Rabbids/Inspection/ObjectInspection.cpp
+  src/Rabbids/Inspection/PlayerInspection.cpp
+  src/Rabbids/Inspection/ZombieInspection.cpp
+  src/Rabbids/TestSupport/FlowTestSupport.cpp
+  src/Rabbids/TestSupport/InterfaceTestSupport.cpp
+  src/Rabbids/TestSupport/PlayerTestSupport.cpp
+  src/Rabbids/TestSupport/ZombieTestSupport.cpp
   src/Rabbids/Puppet/Steering.cpp
   src/Rabbids/Player/HumanPuppetFPS/human_puppet_fps.cpp
   src/Rabbids/Player/HumanPuppetFPS/human_puppet_fps_effects.cpp
