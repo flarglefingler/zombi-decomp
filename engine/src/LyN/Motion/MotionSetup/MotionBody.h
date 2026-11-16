@@ -12,7 +12,7 @@
 namespace LyN::MotionLibrary {
 class ShapeMesh;
 }
-namespace obj {
+namespace LyN::Objects {
 class GameObject;
 }
 
@@ -108,7 +108,7 @@ public:
     // +0xEC: the loader's objects of the keys at +0xE0, +0xE4, 0x742250 from its after-loading
     // 0x73CEB0; the splash and the ripples), null without; its sound (+0xF8: the key and SLib type
     // at +0xF0, +0xF4, 0x742140), null without
-    obj::GameObject* floatingEffect(u32 i) const { return i < 2 ? floatingEffects_[i] : nullptr; }
+    LyN::Objects::GameObject* floatingEffect(u32 i) const { return i < 2 ? floatingEffects_[i] : nullptr; }
     const SLibSound* floatingSound(u32 i) const;
 
 private:
@@ -125,7 +125,7 @@ private:
     const Body& data_;
     u32 index_;
     PhysicsBody* wrapper_ = nullptr;
-    obj::GameObject* floatingEffects_[2] = {};  // +0xE8, +0xEC
+    LyN::Objects::GameObject* floatingEffects_[2] = {};  // +0xE8, +0xEC
     snd::Bank::Item floatingSound_{};           // +0xF8 (as the key and type it was loaded from)
 };
 

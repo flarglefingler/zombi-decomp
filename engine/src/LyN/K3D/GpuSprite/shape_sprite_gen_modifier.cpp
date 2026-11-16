@@ -32,7 +32,7 @@ std::vector<ShapeSpriteGen::View> generatorViews() {
 
 ShapeSpriteGenModifier::ShapeSpriteGenModifier(u32 fileKey, u32 objectKey, u32 headerFlags,
                                                std::shared_ptr<const ShapeSpriteGenFile> file)
-    : obj::Modifier(kComponent, fileKey, objectKey), headerFlags_(headerFlags), file_(std::move(file)) {}
+    : LyN::Objects::Modifier(kComponent, fileKey, objectKey), headerFlags_(headerFlags), file_(std::move(file)) {}
 
 ShapeSpriteGenModifier::~ShapeSpriteGenModifier() {
     if (commands_ && generator_) commands_->forget(generator_.get());
@@ -43,13 +43,13 @@ std::unique_ptr<ShapeSpriteGenModifier> ShapeSpriteGenModifier::load(const LyN::
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
     const res::Resource r(std::move(*bytes));
-    const obj::ModifierHeader header = obj::readModifierHeader(r);
+    const LyN::Objects::ModifierHeader header = LyN::Objects::readModifierHeader(r);
 
     return std::make_unique<ShapeSpriteGenModifier>(key, objectKey, header.flags,
                                                     std::make_shared<const ShapeSpriteGenFile>(parseShapeSpriteGen(r)));
 }
 
-std::unique_ptr<obj::Modifier> ShapeSpriteGenModifier::copy() const {
+std::unique_ptr<LyN::Objects::Modifier> ShapeSpriteGenModifier::copy() const {
     auto m = std::make_unique<ShapeSpriteGenModifier>(fileKey(), objectKey(), headerFlags_, file_);
     m->setId(id());
     return m;
@@ -65,16 +65,16 @@ void ShapeSpriteGenModifier::init() {
     // 0x76FE90
     appliedSet((headerFlags_ & 1) != 0);   // 0x63EBC0: +0xC bit 2 from the header's bit 0
     renderedSet((headerFlags_ & 4) != 0);  // and bit 8 from its bit 2
-    const obj::GameObject* o = owner();
+    const LyN::Objects::GameObject* o = owner();
     ShapeSpriteGen* g = generatorMake();
     if (!o || !g) return;
-    registered_ = (o->control & obj::GameObject::kControlApplied) && applied();
+    registered_ = (o->control & LyN::Objects::GameObject::kControlApplied) && applied();
     g->reset();  // the item's visual's vt+0xC (0xC152E0)
 }
 
 void ShapeSpriteGenModifier::renderUpdate(f32 dt) {
     if (!registered_ || !generator_) return;
-    obj::GameObject* o = owner();
+    LyN::Objects::GameObject* o = owner();
     generator_->update(o->matrix, kViewportMask, generatorViews(), dt, o->world().spritePacks());
 }
 

@@ -21,7 +21,7 @@ Gear::Vec3 System::soundPosition(const Instance& inst, const SetPlay& sp) const 
 // translation of that bone's world matrix when the object has a skeleton modifier (the first of class 6 that applies,
 // 0x6338D0) that knows the bone (0x635660, 0x6379F0). False, and `out` left as it was, otherwise.
 bool System::objectPoint(OBJRef* ref, u32 bone, Gear::Vec3& out) const {
-    const obj::GameObject* object = obj::GameObject::resolve(ref);
+    const LyN::Objects::GameObject* object = LyN::Objects::GameObject::resolve(ref);
     if (!object) return false;
     if (bone == 0xFF) {
         out = object->posGet();
@@ -29,7 +29,7 @@ bool System::objectPoint(OBJRef* ref, u32 bone, Gear::Vec3& out) const {
     }
 
     skl::Modifier* skeleton = nullptr;
-    for (size_t i = 0; obj::Modifier* m = object->modifier(skl::kComponent, i); i++) {
+    for (size_t i = 0; LyN::Objects::Modifier* m = object->modifier(skl::kComponent, i); i++) {
         if (m->applied()) {
             skeleton = static_cast<skl::Modifier*>(m);
             break;

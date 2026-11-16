@@ -16,7 +16,7 @@
 // object's placement (deviations.md T165, T170).
 namespace rdp {
 
-class Modifier final : public obj::Modifier {
+class Modifier final : public LyN::Objects::Modifier {
 public:
     static constexpr u32 kType = 0x28;
 

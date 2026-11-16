@@ -3,7 +3,7 @@
 #include "Actions/CurSignals.h"
 #include "Gear/Core/Types.h"
 
-namespace obj {
+namespace LyN::Objects {
 class GameObject;
 }
 
@@ -21,7 +21,7 @@ public:
     // One apply's pass over the crossed signals; the instances follow the owner each frame. What
     // has started is on the crossed signals (CurSignal::soundStarted), which the component's
     // re-init (CurSignals::clear) drops with them
-    static void dispatch(const CurSignals& signals, obj::GameObject& owner);
+    static void dispatch(const CurSignals& signals, LyN::Objects::GameObject& owner);
 };
 
 }  // namespace LyN::Actions

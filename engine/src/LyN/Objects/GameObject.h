@@ -19,7 +19,7 @@ class Objects;
 // (World/Objects.h), either as a model, which the object pass doesn't run (a template the gamecode
 // copies: PC_Actor.obj, the survivor), or into the world. The gamecode reaches it through the
 // table's OBJ_* natives (Objects/ObjectNatives.h) and the methods of OBJ (Abi/Handles.h).
-namespace obj {
+namespace LyN::Objects {
 
 // What a OBJRef points at: the object, null once it's destroyed. The world keeps them.
 struct ObjectRef {
@@ -312,4 +312,4 @@ private:
     const Modifier* volumeShared_ = nullptr;  // see modifierVolumeChanged
 };
 
-}  // namespace obj
+}  // namespace LyN::Objects

@@ -38,7 +38,7 @@ const TextFile::Entry* DialogSdk::entry(MDF* txt, i32 txtRank, i32 txdRank, i32 
     // 0x6E2680: the modifier's file of that rank; 0x6E2950: its entry with that rank field (0x709750);
     // `sub` (unsigned) below its variants' count (+0x30): that variant (+0x1C), else the entry itself.
     // [I] A variant is the entry of its id in the same file (the exe holds it as an entry already)
-    const Modifier* m = obj::modifierOf<Modifier>(txt, kComponent);
+    const Modifier* m = LyN::Objects::modifierOf<Modifier>(txt, kComponent);
     if (!m || txtRank < 0 || size_t(txtRank) >= m->files().size()) return nullptr;
     const TextFile* f = file(m->files()[size_t(txtRank)]);
     const TextFile::Entry* e = f ? f->byRank(u32(txdRank)) : nullptr;
@@ -101,7 +101,7 @@ const TextFile::Entry* DialogSdk::resolve(TeXTs::TextCursor& c) {
 
 bool DialogSdk::fileGet(MDF* txt, i32 rank, TeXTs::TextCursor* cursor) {
     // 0x6E2680: the file (0x70BFF0), its count (+0x1C), rank 0, no sub-entry, then 0x6E2950
-    const Modifier* m = obj::modifierOf<Modifier>(txt, kComponent);
+    const Modifier* m = LyN::Objects::modifierOf<Modifier>(txt, kComponent);
     const TextFile* f = m && rank >= 0 && size_t(rank) < m->files().size() ? file(m->files()[size_t(rank)]) : nullptr;
     *cursor = TeXTs::TextCursor{};
     cursor->count = f ? u32(f->entries.size()) : 0;
@@ -115,7 +115,7 @@ bool DialogSdk::fileGet(MDF* txt, i32 rank, TeXTs::TextCursor* cursor) {
 
 u32 DialogSdk::fileCountGet(MDF* txt) {
     // 0x6E28C0: the modifier's +0x30
-    const Modifier* m = obj::modifierOf<Modifier>(txt, kComponent);
+    const Modifier* m = LyN::Objects::modifierOf<Modifier>(txt, kComponent);
     return m ? u32(m->files().size()) : 0;
 }
 

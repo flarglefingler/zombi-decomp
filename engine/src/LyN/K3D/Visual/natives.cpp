@@ -10,24 +10,25 @@ namespace LyN::K3D {
 
 u32 VIS_DrawMaskGet(MDF* m) {
     // 0x7DA590 reads the instance's +0x18 unchecked
-    const VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual);
+    const VisualModifier* v = LyN::Objects::modifierOf<VisualModifier>(m, kComponentVisual);
     return v ? v->drawMask() : 0;
 }
 
 void VIS_DrawMaskSet(MDF* m, i64 set, i64 clear) {
-    if (VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual)) v->drawMaskSet(u32(set), u32(clear));
+    if (VisualModifier* v = LyN::Objects::modifierOf<VisualModifier>(m, kComponentVisual))
+        v->drawMaskSet(u32(set), u32(clear));
 }
 
 void VIS_InstanceColorSet(MDF* m, u32 rgba) {
-    if (VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual)) v->instanceColorSet(rgba);
+    if (VisualModifier* v = LyN::Objects::modifierOf<VisualModifier>(m, kComponentVisual)) v->instanceColorSet(rgba);
 }
 
 void VIS_InstanceExtraSet(MDF* m, f32 x, f32 y, f32 z) {
-    if (VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual)) v->instanceExtraSet(x, y, z);
+    if (VisualModifier* v = LyN::Objects::modifierOf<VisualModifier>(m, kComponentVisual)) v->instanceExtraSet(x, y, z);
 }
 
 MAT* VIS_MaterialGet(MDF* m) {
-    const VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual);
+    const VisualModifier* v = LyN::Objects::modifierOf<VisualModifier>(m, kComponentVisual);
     const std::vector<u32>* mat = v ? v->materialList() : nullptr;
     return reinterpret_cast<MAT*>(const_cast<std::vector<u32>*>(mat));
 }
@@ -42,7 +43,7 @@ void visScrRegister(scr::Registry& r) {
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR visual has no world host");
         const u32 handle = e.takeModifier();
-        obj::Modifier* selected = env->modifier(handle);
+        LyN::Objects::Modifier* selected = env->modifier(handle);
         if (handle && !selected) return scr::NativeResult::stop("SCR visual material is unresolved");
 
         // the .mat's pointer on PC: a token here, for STR_MaterialSet (T108)
@@ -55,7 +56,7 @@ void visScrRegister(scr::Registry& r) {
         if (!env) return scr::NativeResult::stop("SCR visual has no world host");
         const u32 rgba = e.popWord();
         const u32 handle = e.takeModifier();
-        obj::Modifier* selected = env->modifier(handle);
+        LyN::Objects::Modifier* selected = env->modifier(handle);
 
         if (handle && !selected) return scr::NativeResult::stop("SCR visual modifier is unresolved");
 

@@ -13,14 +13,14 @@
 namespace LyN::Actions {
 
 Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Kit> kit, u32 defaultSkeleton, u32 flags)
-    : obj::Modifier(kComponent, fileKey, objectKey), kit_(std::move(kit)), defaultSkeleton_(defaultSkeleton),
+    : LyN::Objects::Modifier(kComponent, fileKey, objectKey), kit_(std::move(kit)), defaultSkeleton_(defaultSkeleton),
       flags_(flags) {
     tree_.table = &table_;
     tree_.signals = &signals_;
 }
 
 Modifier::Modifier(const Modifier& o)
-    : obj::Modifier(o), kit_(o.kit_), defaultSkeleton_(o.defaultSkeleton_), flags_(o.flags_) {
+    : LyN::Objects::Modifier(o), kit_(o.kit_), defaultSkeleton_(o.defaultSkeleton_), flags_(o.flags_) {
     tree_.table = &table_;
     tree_.signals = &signals_;
 }
@@ -41,7 +41,7 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
     std::shared_ptr<const Kit> kit = kitKey ? Kit::load(library, kitKey) : nullptr;
 
     return std::make_unique<Modifier>(aciKey, objectKey, std::move(kit), defaultSkeleton,
-                                      obj::readModifierHeader(aci).flags);
+                                      LyN::Objects::readModifierHeader(aci).flags);
 }
 
 void Modifier::tableFromKit() {
@@ -117,7 +117,7 @@ constexpr u32 kRootMotionRotation = 0x100000;
 // object's X, Y and Z rows (0x479230) onto its position; then the rotation, the magic box's 3x3
 // times the object's (0x4B0D20, the row-vector product). The set is the object's matrix set
 // (0x62F880 with 1, 1).
-void ownerMagicBoxMove(obj::GameObject& owner, const Gear::Mat4& box, bool translate, bool rotate) {
+void ownerMagicBoxMove(LyN::Objects::GameObject& owner, const Gear::Mat4& box, bool translate, bool rotate) {
     Gear::Mat4 matrix = owner.matrix;
     if (translate) {
         const Gear::Vec3 move{box.m[12], box.m[13], box.m[14]};

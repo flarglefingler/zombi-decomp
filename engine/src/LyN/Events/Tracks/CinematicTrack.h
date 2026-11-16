@@ -4,7 +4,7 @@
 
 #include "Events/Tracks/Track.h"
 
-namespace obj {
+namespace LyN::Objects {
 class GameObject;
 }
 
@@ -22,7 +22,7 @@ public:
 
 private:
     struct Nested;
-    void applyChild(Nested& nested, obj::GameObject& target, size_t track, size_t cue, f32 fraction);
+    void applyChild(Nested& nested, LyN::Objects::GameObject& target, size_t track, size_t cue, f32 fraction);
 
     std::unique_ptr<Nested> nested_;
 };

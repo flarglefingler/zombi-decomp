@@ -13,7 +13,7 @@
 namespace LyN::K3D {
 
 Assets* VisualModifier::assets() const {
-    const obj::GameObject* o = owner();
+    const LyN::Objects::GameObject* o = owner();
     return o ? &o->world().assets() : nullptr;
 }
 

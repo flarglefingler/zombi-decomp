@@ -72,8 +72,8 @@ std::vector<u32> worldVisuals(const LyN::BigFile::Library& library, const std::v
         try {
             auto bytes = library.read(key);
             if (!bytes || !isObject(*bytes)) return;
-            const obj::Object object = obj::parse(res::Resource(*bytes));
-            for (const res::Ref* visual : object.components(obj::kComponentVisual))
+            const LyN::Objects::Object object = LyN::Objects::parse(res::Resource(*bytes));
+            for (const res::Ref* visual : object.components(LyN::Objects::kComponentVisual))
                 if (seen.insert(visual->key).second) visuals.push_back(visual->key);
 
             // An outfit's parts: the visuals of the objects its table's shapes name
@@ -84,8 +84,8 @@ std::vector<u32> worldVisuals(const LyN::BigFile::Library& library, const std::v
                     for (u32 partKey : tableParts(library, res::Resource(std::move(*tableBytes)))) {
                         auto partBytes = library.read(partKey);
                         if (!partBytes || !isObject(*partBytes)) continue;
-                        const obj::Object part = obj::parse(res::Resource(*partBytes));
-                        for (const res::Ref* visual : part.components(obj::kComponentVisual))
+                        const LyN::Objects::Object part = LyN::Objects::parse(res::Resource(*partBytes));
+                        for (const res::Ref* visual : part.components(LyN::Objects::kComponentVisual))
                             if (seen.insert(visual->key).second) visuals.push_back(visual->key);
                     }
                 }

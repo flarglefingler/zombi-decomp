@@ -6,10 +6,10 @@
 
 #include "Gear/Core/Types.h"
 
-namespace obj {
+namespace LyN::Objects {
 class GameObject;
 class Modifier;
-}  // namespace obj
+}  // namespace LyN::Objects
 namespace LyN::K3D {
 class EffectModifier;
 class LensFlareModifier;
@@ -62,35 +62,35 @@ class ObjectLists {
 public:
     template <class T>
     struct Entry {
-        obj::GameObject* object;
+        LyN::Objects::GameObject* object;
         T* modifier;
     };
 
     // A modifier with a render update (renderUpdate), with its trail view when it is one
     struct RenderUpdateEntry {
-        obj::GameObject* object;
-        obj::Modifier* modifier;
+        LyN::Objects::GameObject* object;
+        LyN::Objects::Modifier* modifier;
         LyN::K3D::TrailModifier* trail;
     };
 
     // A level object's modifiers by kind, as placements() reads them: [begin, end) into the flat lists
     struct LevelEntry {
-        obj::GameObject* object;
+        LyN::Objects::GameObject* object;
         rdp::Modifier* renderParams;  // its last render-parameter modifier, null for none
         skl::Modifier* skeleton;  // its last skeleton, null for none
         u32 lights[2], flares[2], visuals[2];
     };
 
     // The kinds of one modifier (ModifierKind): from its class the first time, then the stored answer
-    static u32 kindsOf(const obj::Modifier& modifier);
+    static u32 kindsOf(const LyN::Objects::Modifier& modifier);
 
     void invalidate() { valid_ = false; }
     bool valid() const { return valid_; }
 
     // Brings the lists up to date (a no-op while nothing changed): `objects` the world's, in order, `level` the
     // level objects loadLevel and levelObject took in
-    void update(const std::vector<std::unique_ptr<obj::GameObject>>& objects,
-                const std::vector<obj::GameObject*>& level);
+    void update(const std::vector<std::unique_ptr<LyN::Objects::GameObject>>& objects,
+                const std::vector<LyN::Objects::GameObject*>& level);
 
     const std::vector<Entry<LyN::K3D::VisualModifier>>& visuals() const { return visuals_; }
     const std::vector<Entry<vfx::Modifier>>& particles() const { return particles_; }
@@ -112,7 +112,7 @@ public:
 
     // The first level object of that key that isn't destroyed (placements() finds a hierarchy's father by it); null for
     // none
-    const obj::GameObject* levelObjectByKey(u32 key) const;
+    const LyN::Objects::GameObject* levelObjectByKey(u32 key) const;
 
 private:
     bool valid_ = false;
@@ -128,7 +128,7 @@ private:
     std::vector<LyN::K3D::LensFlareModifier*> levelFlares_;
     std::vector<LyN::K3D::VisualModifier*> levelVisuals_;
     std::vector<u32> levelSkeletons_;
-    std::vector<std::pair<u32, const obj::GameObject*>> levelKeys_;  // (key, object), by key, then level order
+    std::vector<std::pair<u32, const LyN::Objects::GameObject*>> levelKeys_;  // (key, object), by key, then level order
 };
 
 }  // namespace wor

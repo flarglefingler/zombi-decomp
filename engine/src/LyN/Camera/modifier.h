@@ -9,12 +9,12 @@
 namespace LyN::Camera {
 
 // Camera component class 0x34 (ZOMBI.exe 0x767AA0, vtable 0xCA55A0).
-class Modifier final : public obj::Modifier {
+class Modifier final : public LyN::Objects::Modifier {
 public:
     Modifier(u32 fileKey, u32 objectKey, u32 cameraFlags, f32 focal, f32 ratio)
-        : obj::Modifier(0x34, fileKey, objectKey), cameraFlags_(cameraFlags), focal_(focal), ratio_(ratio) {}
+        : LyN::Objects::Modifier(0x34, fileKey, objectKey), cameraFlags_(cameraFlags), focal_(focal), ratio_(ratio) {}
     static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 fileKey, u32 objectKey);
-    std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 
     u32 cameraFlags() const { return cameraFlags_; }
     f32 focal() const { return focal_; }

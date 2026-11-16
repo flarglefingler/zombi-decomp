@@ -19,7 +19,7 @@ namespace LyN::K3D {
 
 constexpr u32 kComponentLight = 9;
 
-class LightModifier final : public obj::Modifier {
+class LightModifier final : public LyN::Objects::Modifier {
 public:
     LightModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Light> light);
 
@@ -27,7 +27,7 @@ public:
     static std::unique_ptr<LightModifier> load(const LyN::BigFile::Library& library, u32 ligKey, u32 objectKey);
 
     // A copy has the light as it is now, not the registration.
-    std::unique_ptr<obj::Modifier> copy() const override;
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override;
 
     // 0x759340: with change flag 1 the light is active when it's enabled (flag 1) and live
     // (0x507140: not baking-only, +0x91 != 1), or the probe cloud (modifier flag 0x1000 when not);

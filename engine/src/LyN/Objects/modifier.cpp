@@ -2,7 +2,7 @@
 
 #include "Gear/Core/InlineVec.h"
 
-namespace obj {
+namespace LyN::Objects {
 
 void Modifier::callbackAdd(u32 id, Modifier* aiModifier, ai::ModifierCallback callback) {
     callbacks_.push_back({id, aiModifier, callback});
@@ -29,4 +29,4 @@ void Modifier::callbacksRun(u32 id) const {
         if (ai::Model* m = c.aiModifier->model()) c.callback(m);
 }
 
-}  // namespace obj
+}  // namespace LyN::Objects

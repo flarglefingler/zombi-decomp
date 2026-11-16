@@ -21,7 +21,7 @@ void ParameterTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     if (ref.type != 7 || cue + 1 >= ref.cues.size()) return;
 
     // 0x6FE970: the bound object's modifier of the class and rank the track names (+0xC); none: nothing
-    obj::Modifier* modifier = event.linkedModifier(track);
+    LyN::Objects::Modifier* modifier = event.linkedModifier(track);
     if (!modifier) return;
 
     // The cue and the one after it: cue 0 after the last before the terminal marker

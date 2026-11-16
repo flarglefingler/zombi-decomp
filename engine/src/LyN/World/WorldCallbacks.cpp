@@ -7,13 +7,13 @@
 
 namespace wor {
 
-void WorldCallbacks::add(obj::Modifier* aiModifier, u32 list, u32 event, ai::ModifierCallback callback) {
+void WorldCallbacks::add(LyN::Objects::Modifier* aiModifier, u32 list, u32 event, ai::ModifierCallback callback) {
     // 0x60C860: a record pushed at the head of the list
     if (list >= 64 || !aiModifier || !callback) return;
     lists_[list].insert(lists_[list].begin(), {event, aiModifier, callback});
 }
 
-void WorldCallbacks::remove(const obj::Modifier* aiModifier) {
+void WorldCallbacks::remove(const LyN::Objects::Modifier* aiModifier) {
     // 0x6059A0
     for (std::vector<Callback>& list : lists_)
         list.erase(
@@ -32,9 +32,9 @@ void WorldCallbacks::run(u32 event) const {
             if (c.event != event) continue;
             if (event == 1 || event == 2 || event == 6) {
                 if (!c.aiModifier->applied()) continue;
-                const obj::GameObject* o = c.aiModifier->owner();
-                if (o &&
-                    (!(o->control & obj::GameObject::kControlApplied) || (o->control & 0x20000000u) || o->destroyed))
+                const LyN::Objects::GameObject* o = c.aiModifier->owner();
+                if (o && (!(o->control & LyN::Objects::GameObject::kControlApplied) || (o->control & 0x20000000u) ||
+                          o->destroyed))
                     continue;
             }
 

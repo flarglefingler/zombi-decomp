@@ -47,7 +47,7 @@ Vec3 rotate(const Vec3& v, f32 angle, const Vec3& a) {
 }
 
 // The object of a body's entity (its MTN modifier's, +0x20), null without one
-const obj::GameObject* objectOf(const PhysicsBody& b) {
+const LyN::Objects::GameObject* objectOf(const PhysicsBody& b) {
     const Modifier* m = b.entity().owner;
     return m ? m->owner() : nullptr;
 }
@@ -56,7 +56,7 @@ const obj::GameObject* objectOf(const PhysicsBody& b) {
 
 void PhysicsBody::updateRepulsiveZone() {
     // 0x79D7D0
-    const obj::GameObject* self = objectOf(*this);
+    const LyN::Objects::GameObject* self = objectOf(*this);
     const size_t n = overlapReports_.size();  // +0x70, taken first
     for (size_t i = 0; i < n; i++) {
         const OverlapReport& report = overlapReports_[i];  // 0x799110
@@ -66,9 +66,9 @@ void PhysicsBody::updateRepulsiveZone() {
         // A body that moves (vt+0xC, vt+0x100), of another object, and not one the zone's object
         // holds by a table link (its +0x58's first entry)
         if (other.isStatic() || other.keyframed()) continue;
-        const obj::GameObject* object = objectOf(other);
+        const LyN::Objects::GameObject* object = objectOf(other);
         if (object == self) continue;
-        const obj::GameObject* linkOwner = object && object->tableLink ? object->tableLink->owner : nullptr;
+        const LyN::Objects::GameObject* linkOwner = object && object->tableLink ? object->tableLink->owner : nullptr;
         if (linkOwner == self) continue;
 
         // Its box (vt+0x1C) and centre, its velocity (vt+0x24; its length, 0x478EA0, unused)

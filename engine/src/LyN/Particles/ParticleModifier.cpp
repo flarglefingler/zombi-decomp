@@ -10,7 +10,7 @@
 namespace vfx {
 
 Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const ParticleSystemDef> def)
-    : obj::Modifier(kComponent, fileKey, objectKey), def_(std::move(def)) {
+    : LyN::Objects::Modifier(kComponent, fileKey, objectKey), def_(std::move(def)) {
     // 0x759960 -> 0x63EBC0: header bit 0 becomes apply, bit 2 render.
     // The particle item (+0x40) is its own update callback's owner (+0x70/+0x98,
     // 0x4DC540). 0x759960/0x759680 put it in the 0x48D630 update list only
@@ -26,14 +26,14 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
     return std::make_unique<Modifier>(parKey, objectKey, std::move(def));
 }
 
-std::unique_ptr<obj::Modifier> Modifier::copy() const {
+std::unique_ptr<LyN::Objects::Modifier> Modifier::copy() const {
     auto m = std::make_unique<Modifier>(fileKey(), objectKey(), def_);
     m->setId(id());
     return m;
 }
 
 void Modifier::enterWorld() {
-    obj::GameObject* o = owner();
+    LyN::Objects::GameObject* o = owner();
     if (!o || system_) return;
     wor::Objects& world = o->world();
     system_ = std::make_unique<ParticleSystem>(systemMake(*def_, objectKey(), fileKey(), o->matrix, world.assets(),
@@ -42,12 +42,12 @@ void Modifier::enterWorld() {
 
 void Modifier::stateChange(u32 changes) {
     // 0x7E9C00
-    const obj::GameObject* o = owner();
+    const LyN::Objects::GameObject* o = owner();
     if (!o) return;
     if ((changes & 2) && system_) systemPlace(*system_, o->matrix);  // 0x849990 on each, 0x4C2B90
     if (changes & 1) {
         // 0x4DCC80(registered, the object's sectors +0x3C, their count +0x4C)
-        const bool show = (o->flags & obj::GameObject::kFlagVisuals) != 0 && rendered();
+        const bool show = (o->flags & LyN::Objects::GameObject::kFlagVisuals) != 0 && rendered();
         registered_ = show && system_ != nullptr;
         sectors_ = registered_ ? o->sectors : LyN::K3D::SectorList{};
     }
@@ -55,8 +55,8 @@ void Modifier::stateChange(u32 changes) {
 
 void Modifier::renderUpdate(f32 dt) {
     if (!registered_ || !system_ || !applied()) return;
-    const obj::GameObject* o = owner();
-    if (!o || !(o->control & obj::GameObject::kControlApplied)) return;
+    const LyN::Objects::GameObject* o = owner();
+    if (!o || !(o->control & LyN::Objects::GameObject::kControlApplied)) return;
     if (!started_) {
         // [I] The first update: its prewarm (mf32_SimTimeInit, in steps of at most 1/30 s), as the
         // scene's systems have theirs at the load
@@ -71,7 +71,7 @@ void Modifier::prepare() {
     // 0x63D8B0 -> vt+0x3C (0x7E9B60), for an object the gate (0x602FE0) passes (0x63B9C0: the object's sectors
     // active, its applied bit 0x400 without 0x20000000)
     if (boxed_ || !applied()) return;
-    obj::GameObject* o = owner();
+    LyN::Objects::GameObject* o = owner();
     if (!o || !o->world().objectActive(*o)) return;
     const auto data = o->world().assets().particleVolume(fileKey());
     if (!data) return;

@@ -50,7 +50,7 @@ std::optional<size_t> eventCameraNextKey(const EventTrackRef& track, size_t cue)
 }
 
 void cameraOrderApply(const res::Resource& file, const EventTrackRef& track, size_t cueIndex, f32 fraction,
-                      obj::GameObject& target) {
+                      LyN::Objects::GameObject& target) {
     // 0x845900: neither an off cue (2) nor the terminal one
     if (cueIndex + 1 >= track.cues.size() || track.cues[cueIndex].flags & 2) return;
     auto current = eventCameraValue(file, track.cues[cueIndex]);
@@ -115,7 +115,7 @@ void cameraOrderApply(const res::Resource& file, const EventTrackRef& track, siz
 void CameraOrderTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
     // The parent event and a nested CINA use the same camera serializer.
     const EventTrackRef& ref = event.component().timeline.tracks[track];
-    obj::GameObject* target = event.targetObject(track);
+    LyN::Objects::GameObject* target = event.targetObject(track);
     if (Gear::debugTraces().eve && fraction < 0.02f)
         LOG_INFO("EVE camera %08X track %zu cue %zu target %08X", event.component().trackListKey, track, cue,
                  target ? target->key() : 0);

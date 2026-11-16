@@ -13,7 +13,7 @@
 // 0x102BAF10 sets their subsystems). docs/formats/gpu_sprite.md.
 namespace LyN::K3D {
 
-class ShapeSpriteGenModifier final : public obj::Modifier {
+class ShapeSpriteGenModifier final : public LyN::Objects::Modifier {
 public:
     static constexpr u32 kComponent = 0x56;
 
@@ -24,7 +24,7 @@ public:
 
     // Reads the .ssg (its loader 0xC15DF0). Throws core::LoadError.
     static std::unique_ptr<ShapeSpriteGenModifier> load(const LyN::BigFile::Library& library, u32 key, u32 objectKey);
-    std::unique_ptr<obj::Modifier> copy() const override;
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override;
 
     // vt+0x1C (0x76FE90): the header's apply and render bits (0x63EBC0), the visual item made
     // (0x76FFB0) and, when its object applies (+0x14 & 0x400) and it's applied (+0xC & 2), put

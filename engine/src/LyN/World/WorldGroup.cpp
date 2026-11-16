@@ -120,8 +120,8 @@ const std::vector<KitGroup>& kitGroups(const LyN::BigFile::Library& lib) {
             for (u32 key : world.objectKeys) {
                 auto obytes = lib.read(key);
                 if (!obytes) continue;
-                const obj::Object o = obj::parse(res::Resource(std::move(*obytes)));
-                if (o.component(obj::kComponentGroup)) out.push_back({worldKey, key});
+                const LyN::Objects::Object o = LyN::Objects::parse(res::Resource(std::move(*obytes)));
+                if (o.component(LyN::Objects::kComponentGroup)) out.push_back({worldKey, key});
             }
         } catch (const std::exception& e) {
             LOG_WARN("kit world %08X (%s): %s", worldKey, lib.nameOf(worldKey).c_str(), e.what());
@@ -163,10 +163,11 @@ const std::vector<u32>& worldObjects(const LyN::BigFile::Library& lib, u32 world
             try {
                 auto r = read(key);
                 if (!r) continue;
-                const obj::Object o = obj::parse(*r);
-                if (const res::Ref* g = o.component(obj::kComponentGroup))
+                const LyN::Objects::Object o = LyN::Objects::parse(*r);
+                if (const res::Ref* g = o.component(LyN::Objects::kComponentGroup))
                     if (auto gr = read(g->key))
-                        for (const obj::Group::Member& m : obj::parseGroup(*gr).members) queue.push_back(m.key);
+                        for (const LyN::Objects::Group::Member& m : LyN::Objects::parseGroup(*gr).members)
+                            queue.push_back(m.key);
                 for (const res::Ref* t : o.components(tbl::kComponent))
                     if (auto tr = read(t->key))
                         if (const u32 groupKey = tbl::Modifier::groupKey(*tr))

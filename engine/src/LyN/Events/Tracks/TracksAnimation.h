@@ -13,7 +13,7 @@ struct Signal;
 namespace LyN::EdgeAnimation {
 class Skeleton;
 }
-namespace obj {
+namespace LyN::Objects {
 class GameObject;
 }
 
@@ -32,7 +32,7 @@ public:
 
 private:
     void stopSounds(EventModifier& event);
-    void rootMotionApply(EventModifier& event, size_t track, obj::GameObject& target,
+    void rootMotionApply(EventModifier& event, size_t track, LyN::Objects::GameObject& target,
                          const LyN::EdgeAnimation::AnimationTrackList& list,
                          const LyN::EdgeAnimation::Skeleton& skeleton, f32 baseTime, f32 poseTime,
                          const Gear::Mat4& now);

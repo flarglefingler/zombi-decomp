@@ -22,7 +22,7 @@ namespace vfx {
 
 constexpr u32 kComponent = 10;
 
-class Modifier final : public obj::Modifier {
+class Modifier final : public LyN::Objects::Modifier {
 public:
     Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const ParticleSystemDef> def);
 
@@ -30,7 +30,7 @@ public:
     static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 parKey, u32 objectKey);
 
     // A copy has the .par, not the sub-systems' state.
-    std::unique_ptr<obj::Modifier> copy() const override;
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override;
 
     // In the world (a copy OBJ_Duplicate made): its sub-systems made from the .par at its object's
     // matrix, every element with a .pam (those without flag 0x4 wait for the gamecode), not stepped

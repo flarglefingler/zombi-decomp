@@ -33,7 +33,7 @@ const Registry& natives() {
         LyN::Camera::scrRegister(r);
 
         // 0xB7E6E0's AI native wrappers
-        obj::scrRegister(r);
+        LyN::Objects::scrRegister(r);
         wor::scrRegister(r);
 
         // the components' interfaces: visual 3 (0x7D7630), particles 10 (0x7EEA90), sound kits

@@ -31,7 +31,7 @@ class PhysicsEntity;
 struct GameMaterials;
 struct MeshGeometry;
 
-class Modifier final : public obj::Modifier {
+class Modifier final : public LyN::Objects::Modifier {
 public:
     Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const File> file, const LyN::BigFile::Library* library);
 
@@ -48,7 +48,7 @@ public:
     // load and init would).
     static std::unique_ptr<Modifier> level(const LyN::BigFile::Library& library, u32 mtnKey, u32 objectKey,
                                            const Gear::Mat4& world);
-    std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 
     const File& file() const { return *file_; }
 

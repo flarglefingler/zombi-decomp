@@ -1,6 +1,6 @@
 #include "Objects/modifier_header.h"
 
-namespace obj {
+namespace LyN::Objects {
 
 ModifierHeader readModifierHeader(const res::Resource& resource) {
     // 0x6ECC80
@@ -30,4 +30,4 @@ ModifierHeader readModifierHeader(const res::Resource& resource) {
     return h;
 }
 
-}  // namespace obj
+}  // namespace LyN::Objects

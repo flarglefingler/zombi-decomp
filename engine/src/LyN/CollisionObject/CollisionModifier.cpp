@@ -5,7 +5,7 @@
 
 namespace LyN::CollisionObject {
 
-std::unique_ptr<obj::Modifier> Modifier::copy() const {
+std::unique_ptr<LyN::Objects::Modifier> Modifier::copy() const {
     auto m = std::make_unique<Modifier>(fileKey(), objectKey());
     m->setId(id());
     return m;
@@ -16,13 +16,13 @@ void Modifier::link(Instance* instance) {
     if (instance_) {
         instance_->followsObject = true;
         instance_->modifier = handle();
-        obj::Modifier::appliedSet((instance_->cob.mdfFlags & 2) != 0);
+        LyN::Objects::Modifier::appliedSet((instance_->cob.mdfFlags & 2) != 0);
         activeUpdate();
     }
 }
 
 void Modifier::appliedSet(bool on) {
-    obj::Modifier::appliedSet(on);
+    LyN::Objects::Modifier::appliedSet(on);
     if (instance_) instance_->cob.mdfFlags = on ? (instance_->cob.mdfFlags | 2) : (instance_->cob.mdfFlags & ~2u);
     activeUpdate();
 }
@@ -41,7 +41,7 @@ void Modifier::applyChanged(bool applies, bool flag) {
     // itself isn't modelled (deviations.md #5): the linked instance's activity stands in for it
     if (!owner()) return;
     if (!flag && (owner()->flags & 0x10000)) return;
-    if (flag && !(owner()->control & obj::GameObject::kControlApplied)) return;
+    if (flag && !(owner()->control & LyN::Objects::GameObject::kControlApplied)) return;
     (void)applies;
     activeUpdate();
 }
@@ -58,7 +58,7 @@ void Modifier::activeUpdate() {
     // 0x602FE0's flags, the object's run-time ones: the applied bit 0x400, not 0x20000000
     if (!instance_ || !owner() || released_) return;
     const u32 control = owner()->control;
-    instance_->active = (control & obj::GameObject::kControlApplied) && !(control & 0x20000000);
+    instance_->active = (control & LyN::Objects::GameObject::kControlApplied) && !(control & 0x20000000);
 }
 
 void Modifier::stateChange(u32 flags) {

@@ -78,7 +78,7 @@ void animationBlend(std::vector<Gear::Mat4>& locals, std::vector<Gear::Mat4>& ow
 // in the exe (its running sum D is never read). After the pose, the move = the new box x the base, and
 // the object's matrix = that move x the object's matrix (0x4B0EE0 twice, 0xB652B0 reading the object's
 // block, 0xB647E0 and 0x62F880(1, 1) setting it).
-void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::GameObject& target,
+void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, LyN::Objects::GameObject& target,
                                      const LyN::EdgeAnimation::AnimationTrackList& list,
                                      const LyN::EdgeAnimation::Skeleton& skeleton, f32 baseTime, f32 poseTime,
                                      const Gear::Mat4& now) {
@@ -145,7 +145,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     if (cue >= ref.cues.size()) return;
     const EventCueRef& key = ref.cues[cue];
     if (key.flags & 2 || key.payloadSize != 17) return;
-    obj::GameObject* target = event.targetObject(track);
+    LyN::Objects::GameObject* target = event.targetObject(track);
     if (!target) return;
     auto* skeleton = dynamic_cast<skl::Modifier*>(target->modifier(skl::kComponent, 0));
     if (!skeleton || !skeleton->skeleton().edge()) return;

@@ -11,7 +11,7 @@
 namespace LyN::K3D {
 
 LensFlareModifier::LensFlareModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const LensFlare> flare)
-    : obj::Modifier(kComponentLensFlare, fileKey, objectKey), file_(std::move(flare)) {
+    : LyN::Objects::Modifier(kComponentLensFlare, fileKey, objectKey), file_(std::move(flare)) {
     intensity_ = file_->intensity;
 
     // 0x76D3E0 -> 0x63EBC0 (vt+0x1C, the object's init 0x632250): the render flag (+0xC & 8) the
@@ -27,7 +27,7 @@ std::unique_ptr<LensFlareModifier> LensFlareModifier::load(const LyN::BigFile::L
         lnsKey, objectKey, std::make_shared<const LensFlare>(parseLensFlare(res::Resource(std::move(*bytes)))));
 }
 
-std::unique_ptr<obj::Modifier> LensFlareModifier::copy() const {
+std::unique_ptr<LyN::Objects::Modifier> LensFlareModifier::copy() const {
     auto m = std::make_unique<LensFlareModifier>(fileKey(), objectKey(), file_);
     m->setId(id());
     m->renderedSet(rendered());
@@ -39,10 +39,10 @@ std::unique_ptr<obj::Modifier> LensFlareModifier::copy() const {
 void LensFlareModifier::stateChange(u32 flags) {
     // 0x76D550 -> 0x63F550 for its render instance (+0x71 == 0, the visual kind)
     if (!(flags & 1)) return;
-    const obj::GameObject* o = owner();
+    const LyN::Objects::GameObject* o = owner();
 
     // (+0xC & 0x1008) == 8 (nothing of the flare's sets 0x1000) and the object's +0x18 & 0x800
-    const bool show = o && rendered() && (o->flags & obj::GameObject::kFlagVisuals) != 0;
+    const bool show = o && rendered() && (o->flags & LyN::Objects::GameObject::kFlagVisuals) != 0;
     if (show) {
         registered_ = true;  // K3D_VisibilityManager vt+0x48(instance, the object's sectors +0x3C, +0x4C)
         sectors_ = o->sectors;

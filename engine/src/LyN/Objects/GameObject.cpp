@@ -8,7 +8,7 @@
 #include "Math/matrix.h"
 #include "World/Objects.h"
 
-namespace obj {
+namespace LyN::Objects {
 
 GameObject::~GameObject() {
     if (ref_) ref_->object = nullptr;
@@ -516,4 +516,4 @@ void GameObject::reinit() {
     for (const auto& m : modifiers_) m->objectReinit();
 }
 
-}  // namespace obj
+}  // namespace LyN::Objects

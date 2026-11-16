@@ -21,12 +21,12 @@ namespace ai {
 
 constexpr u32 kComponent = 69;
 
-class Modifier final : public obj::Modifier {
+class Modifier final : public LyN::Objects::Modifier {
 public:
     Modifier(Component component, u32 fileKey, u32 objectKey);
 
     // A copy has the component, not the instance.
-    Modifier(const Modifier& o) : obj::Modifier(o), component_(o.component_) {}
+    Modifier(const Modifier& o) : LyN::Objects::Modifier(o), component_(o.component_) {}
     ~Modifier() override;
 
     // Reads the .ai. Throws core::LoadError.
@@ -63,7 +63,7 @@ public:
     // callbacks of 0x14FFFF when its object applies, 0x15FFFF when it stops (the gamecode's
     // ApplyOn_CB / ApplyOff_CB, hooked by 0x1000B280)
     void applyChanged(bool applies, bool flag) override;
-    std::unique_ptr<obj::Modifier> copy() const override;
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override;
 
 private:
     Component component_;

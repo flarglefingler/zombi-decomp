@@ -5,7 +5,7 @@
 // The header a modifier file's data starts with (.dyn, .ai, .zde, .mtn, .aci...; read by
 // 0x6ECC80): which class it is and its ID, which an object's modifiers of one class are told
 // apart by (OBJ::mdfCopy finds them by it, 0x633930).
-namespace obj {
+namespace LyN::Objects {
 
 struct ModifierHeader {
     u16 version = 0;  // mu16_MDF_Version (+8)
@@ -18,4 +18,4 @@ struct ModifierHeader {
 // Throws core::LoadError.
 ModifierHeader readModifierHeader(const res::Resource& resource);
 
-}  // namespace obj
+}  // namespace LyN::Objects

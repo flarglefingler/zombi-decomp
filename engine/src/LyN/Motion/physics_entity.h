@@ -15,7 +15,7 @@
 namespace LyN::MotionLibrary {
 class Body;
 }
-namespace obj {
+namespace LyN::Objects {
 class GameObject;
 }
 namespace zde {
@@ -43,7 +43,7 @@ public:
     zde::Modifier* zone = nullptr;
 
     // The object of its owner, the MTN modifier's or the zone's (+0x20); null for neither
-    obj::GameObject* ownerObject() const;
+    LyN::Objects::GameObject* ownerObject() const;
     LyN::MotionLibrary::Entity& library() { return library_; }
 
     // A body made for it (0x7250B0 / 0x724F00): its wrapper, which the entity keeps, and the

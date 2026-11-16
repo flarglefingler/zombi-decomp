@@ -7,7 +7,7 @@
 namespace zde {
 
 namespace {
-Modifier* zoneOf(MDF* zde) { return obj::modifierOf<Modifier>(zde, kComponent); }
+Modifier* zoneOf(MDF* zde) { return LyN::Objects::modifierOf<Modifier>(zde, kComponent); }
 }  // namespace
 
 i64 ZDE_OverlapBvPos(MDF* zde, const Gear::Vec3* position) {
@@ -20,7 +20,7 @@ namespace {
 // (its radius, 0, 0) for the min and max, a box (1..3) its centre, min and max (from the centre),
 // no shape (0xFF) zeros
 void shapeRead(MDF* zde, int what, Gear::Vec3* out) {
-    const Modifier* m = obj::modifierOf<Modifier>(zde, kComponent);
+    const Modifier* m = LyN::Objects::modifierOf<Modifier>(zde, kComponent);
     if (!m || !out) return;
     const Zone& z = m->zone();
     if (z.shape == 0xFF) {

@@ -68,7 +68,7 @@ u32 requireKey(const LyN::BigFile::Library& library, const char* name) {
     return key;
 }
 
-const obj::GameObject* gameObject(OBJ* o) { return o ? obj::GameObject::from(o) : nullptr; }
+const LyN::Objects::GameObject* gameObject(OBJ* o) { return o ? LyN::Objects::GameObject::from(o) : nullptr; }
 
 }  // namespace
 
@@ -187,10 +187,10 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
     // in insertion order, so a reborn policeman could inherit the woman's bank.
     for (u32 old : kitBanks_)
         if (!requested.count(old))
-            if (obj::GameObject* bank = objects_.kitObject(old)) objects_.destroy(*bank);
+            if (LyN::Objects::GameObject* bank = objects_.kitObject(old)) objects_.destroy(*bank);
     kitBanks_ = requested;
     for (u32 key : requested) {
-        if (obj::GameObject* bank = objects_.kitObject(key)) {
+        if (LyN::Objects::GameObject* bank = objects_.kitObject(key)) {
             bank->reinit();
         } else if (!objects_.load(key)) {
             LOG_WARN("player: the voice kit's bank %08X can't be loaded", key);
@@ -262,8 +262,8 @@ void PlayerSession::kitLoad(bool defaultBank) {
     // The outgame WOG already took in several persistent kit objects.  The
     // direct-start tool path has none.  Both paths must hand gamecode the
     // same single instance for each kit key (0x610FD0 / 0x6311A0).
-    const auto loadKitObject = [this](u32 key) -> obj::GameObject* {
-        if (obj::GameObject* existing = objects_.kitObject(key)) return existing;
+    const auto loadKitObject = [this](u32 key) -> LyN::Objects::GameObject* {
+        if (LyN::Objects::GameObject* existing = objects_.kitObject(key)) return existing;
         return objects_.load(key);
     };
 
@@ -401,11 +401,11 @@ void PlayerSession::kitLoad(bool defaultBank) {
     // the scanner's look shows), and its m_BlueLight_Object (ScannerBlueLight.obj, a blue spot and
     // omni; docs/gameplay/scanner.md 3). [I] The kit world's hierarchy isn't made by the load by name:
     // the flares are put under the pad here, their files' transforms their locals
-    obj::GameObject* pad = loadKitObject(requireKey(library, "GPE_DRC.obj"));
+    LyN::Objects::GameObject* pad = loadKitObject(requireKey(library, "GPE_DRC.obj"));
     if (!pad) LOG_WARN("player: no scanner model");
     scannerPad_ = pad;
     for (const char* name : {"VFX_BlueLight_Third.obj", "VFX_BlueLight_Third_Flare.obj"}) {
-        obj::GameObject* flare = loadKitObject(requireKey(library, name));
+        LyN::Objects::GameObject* flare = loadKitObject(requireKey(library, name));
         if (!flare || !pad) continue;
         flare->fatherSet(pad);
         flare->hierarchyLocal = flare->matrix;
@@ -611,10 +611,10 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
     // What the player is made of (the actor, the camera, the puppet's fixed part and DYN, the
     // survivor's skeleton)
     const PlayerObjects p = tools_->playerObjectsGet();
-    const obj::GameObject* actor = gameObject(p.actor);
-    const obj::GameObject* camera = gameObject(p.camera);
-    const obj::GameObject* puppet = gameObject(p.puppet);
-    const obj::Modifier* dyn = puppet->modifier(LyN::Dynamics::kComponent, 0);
+    const LyN::Objects::GameObject* actor = gameObject(p.actor);
+    const LyN::Objects::GameObject* camera = gameObject(p.camera);
+    const LyN::Objects::GameObject* puppet = gameObject(p.puppet);
+    const LyN::Objects::Modifier* dyn = puppet->modifier(LyN::Dynamics::kComponent, 0);
     const auto* skeleton = static_cast<const skl::Modifier*>(puppet->modifier(skl::kComponent, 0));
 
     LOG_INFO("player: %s, %s, %s (DYN %s), skeleton %s", library.nameOf(actor->key()).c_str(),
@@ -684,7 +684,7 @@ void PlayerSession::zombieKitsLoad(u32 state) {
     const std::set<u32> wantedSet(wanted.begin(), wanted.end());
     for (u32 old : zombieKitObjects_)
         if (!wantedSet.count(old))
-            if (obj::GameObject* manager = objects_.kitObject(old)) objects_.destroy(*manager);
+            if (LyN::Objects::GameObject* manager = objects_.kitObject(old)) objects_.destroy(*manager);
     size_t managers = 0;
     for (u32 key : wanted)
         if (zombieKitObjects_.count(key) || objects_.load(key)) managers++;
@@ -816,11 +816,11 @@ std::optional<Gear::Mat4> PlayerSession::findStart(const LyN::BigFile::Library& 
             const wor::World world = wor::parse(w, res::Resource(readFile(library, w)));
             for (u32 key : world.objectKeys) {
                 if (lower(library.nameOf(key)) != want) continue;
-                const obj::Object o = obj::parse(res::Resource(readFile(library, key)));
+                const LyN::Objects::Object o = LyN::Objects::parse(res::Resource(readFile(library, key)));
                 Gear::Mat4 m = o.transform.matrix();
                 if (o.fatherKey) {
                     // (a child's transform is relative to its father's: the scene's rule)
-                    const obj::Object f = obj::parse(res::Resource(readFile(library, o.fatherKey)));
+                    const LyN::Objects::Object f = LyN::Objects::parse(res::Resource(readFile(library, o.fatherKey)));
                     m = f.transform.matrix() * m;
                 }
 
@@ -1019,14 +1019,15 @@ int PlayerSession::spawnerPlace(const LyN::BigFile::Library& library, const std:
     const Gear::Vec3 sight{std::cos(yaw), std::sin(yaw), 0.0f}, banking{0.0f, 0.0f, 1.0f};
 
     for (const ZombieState& z : zombies()) {
-        if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
+        if (!z.spawner ||
+            library.nameOf(LyN::Objects::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
             continue;
         z.spawner->posSet(&pos);
         z.spawner->sightBankingSet(&sight, &banking);
 
         // and its initial transform (+0x90), as if the level had placed it there: the session's
         // first world reinit puts every object back at it (0x632250 -> 0x62F470)
-        obj::GameObject::from(z.spawner)->initMatrix = obj::GameObject::from(z.spawner)->matrix;
+        LyN::Objects::GameObject::from(z.spawner)->initMatrix = LyN::Objects::GameObject::from(z.spawner)->matrix;
         moved++;
     }
 
@@ -1037,12 +1038,12 @@ int PlayerSession::spawnerApply(const LyN::BigFile::Library& library, const std:
     int applied = 0;
     for (const ZombieState& z : zombies()) {
         if (!z.spawner) continue;
-        obj::GameObject* o = obj::GameObject::from(z.spawner);
+        LyN::Objects::GameObject* o = LyN::Objects::GameObject::from(z.spawner);
         if (library.nameOf(o->key()).find(name) == std::string::npos) continue;
 
         // Startup fixture, like spawnerPlace's initial matrix: a level-authored active
         // spawner must remain active through 0x632250's file-control restoration.
-        o->control |= 4u | obj::kControlRenderInit;
+        o->control |= 4u | LyN::Objects::kControlRenderInit;
         o->controlApplySet(true);
         o->controlRenderSet(true);
         applied++;
@@ -1053,7 +1054,7 @@ int PlayerSession::spawnerApply(const LyN::BigFile::Library& library, const std:
 
 bool PlayerSession::customBitsSet(const LyN::BigFile::Library& library, const std::string& name, u32 set, u32 clear) {
     const u32 key = library.keyByName(name + ".obj");
-    obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
+    LyN::Objects::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
     if (!o) return false;
     o->customBits = (o->customBits | set) & ~clear;
 
@@ -1064,18 +1065,18 @@ bool PlayerSession::mdfActive(const LyN::BigFile::Library& library, const std::s
                               bool on) {
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16))
                                                : library.keyByName(object + ".obj");
-    obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
-    obj::Modifier* m = o && rank >= 0 ? o->modifier(u32(type), size_t(rank)) : nullptr;
+    LyN::Objects::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
+    LyN::Objects::Modifier* m = o && rank >= 0 ? o->modifier(u32(type), size_t(rank)) : nullptr;
 
     if (!m) return false;
-    obj::MDF_ControlApplySet(m->handle(), on ? 1 : 0);  // 0x752A30, including vt+0x9C
+    LyN::Objects::MDF_ControlApplySet(m->handle(), on ? 1 : 0);  // 0x752A30, including vt+0x9C
     return true;
 }
 
 std::string PlayerSession::zonePairs(const LyN::BigFile::Library& library, const std::string& object) {
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16))
                                                : library.keyByName(object + ".obj");
-    obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
+    LyN::Objects::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
     std::string text;
 
     for (size_t rank = 0; o; rank++) {
@@ -1101,7 +1102,7 @@ std::string PlayerSession::zonePairs(const LyN::BigFile::Library& library, const
         std::snprintf(line, sizeof line, " body %.4f,%.4f,%.4f pairs %zu:", at.x, at.y, at.z, n);
         text += line;
         for (size_t i = 0; i < n; i++) {
-            std::snprintf(line, sizeof line, " %08X", static_cast<obj::GameObject*>(found[i])->key());
+            std::snprintf(line, sizeof line, " %08X", static_cast<LyN::Objects::GameObject*>(found[i])->key());
             text += line;
         }
 
@@ -1115,8 +1116,8 @@ bool PlayerSession::lightMultiplierSet(const LyN::BigFile::Library& library, con
                                        f32 multiplier) {
     const bool hex = object.rfind("0x", 0) == 0;
     const u32 key = hex ? u32(std::strtoul(object.c_str(), nullptr, 16)) : library.keyByName(object + ".obj");
-    obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
-    obj::Modifier* m = o ? o->modifier(9, 0) : nullptr;  // the light's component class, rank 0
+    LyN::Objects::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
+    LyN::Objects::Modifier* m = o ? o->modifier(9, 0) : nullptr;  // the light's component class, rank 0
 
     if (!m) return false;
     m->setf(1, multiplier);
@@ -1127,13 +1128,13 @@ bool PlayerSession::objectApply(const LyN::BigFile::Library& library, const std:
                                 bool initial) {
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16))
                                                : library.keyByName(object + ".obj");
-    obj::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
+    LyN::Objects::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
 
     if (!found) return false;
 
     // --play-obj-apply is a startup fixture. Timed --obj-apply remains a runtime call.
     if (initial) found->control = on ? found->control | 4u : found->control & ~4u;
-    obj::OBJ_ControlApplySet(found, on);
+    LyN::Objects::OBJ_ControlApplySet(found, on);
     return true;
 }
 
@@ -1142,10 +1143,10 @@ i32 PlayerSession::scriptMethodCall(const LyN::BigFile::Library& library, const 
                                     u32 argument1, const std::string& stockObject) {
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16))
                                                : library.keyByName(object + ".obj");
-    obj::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
+    LyN::Objects::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
 
     if (!found) return -4;
-    obj::GameObject* named = nullptr;
+    LyN::Objects::GameObject* named = nullptr;
     if (!stockObject.empty()) {
         const u32 k = stockObject.rfind("0x", 0) == 0 ? u32(std::strtoul(stockObject.c_str(), nullptr, 16))
                                                       : library.keyByName(stockObject + ".obj");
@@ -1160,7 +1161,7 @@ i32 PlayerSession::sequencerTriggersRun(const LyN::BigFile::Library& library, co
                                         bool execution) {
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16))
                                                : library.keyByName(object + ".obj");
-    obj::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
+    LyN::Objects::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
 
     return found ? tools_->sequencerTriggersRun(found, sequence, execution) : -2;
 }
@@ -1168,7 +1169,8 @@ i32 PlayerSession::sequencerTriggersRun(const LyN::BigFile::Library& library, co
 int PlayerSession::spawnerEvolved(const LyN::BigFile::Library& library, const std::string& name) {
     int changed = 0;
     for (const ZombieState& z : zombies()) {
-        if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
+        if (!z.spawner ||
+            library.nameOf(LyN::Objects::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
             continue;
         if (tools_->zombieSpawnerEvolvedSet(z.spawner)) changed++;
     }
@@ -1179,7 +1181,8 @@ int PlayerSession::spawnerEvolved(const LyN::BigFile::Library& library, const st
 int PlayerSession::spawnerRoamingRadius(const LyN::BigFile::Library& library, const std::string& name, f32 radius) {
     int changed = 0;
     for (const ZombieState& z : zombies()) {
-        if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
+        if (!z.spawner ||
+            library.nameOf(LyN::Objects::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
             continue;
         if (tools_->zombieSpawnerRoamingRadiusSet(z.spawner, radius)) changed++;
     }
@@ -1190,7 +1193,8 @@ int PlayerSession::spawnerRoamingRadius(const LyN::BigFile::Library& library, co
 int PlayerSession::spawnerItem(const LyN::BigFile::Library& library, const std::string& name, i32 type, i32 count) {
     int changed = 0;
     for (const ZombieState& z : zombies()) {
-        if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
+        if (!z.spawner ||
+            library.nameOf(LyN::Objects::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
             continue;
         if (tools_->zombieSpawnerItemAdd(z.spawner, type, count)) changed++;
     }
@@ -1245,7 +1249,7 @@ void PlayerSession::setSound(snd::System* system) {
 
 const snd::SnlModifier* PlayerSession::music() const {
     const u32 key = objects_.library().keyByName("Mng_Music.obj");
-    const obj::GameObject* o = key ? objects_.kitObject(key) : nullptr;
+    const LyN::Objects::GameObject* o = key ? objects_.kitObject(key) : nullptr;
     return o ? dynamic_cast<const snd::SnlModifier*>(o->modifier(snd::kComponentMusic, 0)) : nullptr;
 }
 
@@ -1266,9 +1270,9 @@ const std::vector<LyN::Events::EventVideoFrame>& PlayerSession::eventVideoFrames
 
 bool PlayerSession::eventPlay(const LyN::BigFile::Library& library, const std::string& object) {
     const u32 key = library.keyByName(object + ".obj");
-    obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
+    LyN::Objects::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
     if (!o) return false;
-    auto* event = dynamic_cast<LyN::Events::EventModifier*>(o->modifier(obj::kComponentEvents, 0));
+    auto* event = dynamic_cast<LyN::Events::EventModifier*>(o->modifier(LyN::Objects::kComponentEvents, 0));
     if (!event) return false;
     o->controlApplySet(true);
     event->playAll();
@@ -1278,8 +1282,8 @@ bool PlayerSession::eventPlay(const LyN::BigFile::Library& library, const std::s
 
 bool PlayerSession::eventActivate(const LyN::BigFile::Library& library, const std::string& object) {
     const u32 key = library.keyByName(object + ".obj");
-    obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
-    if (!o || !o->modifier(obj::kComponentEvents, 0)) return false;
+    LyN::Objects::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
+    if (!o || !o->modifier(LyN::Objects::kComponentEvents, 0)) return false;
     o->controlApplySet(true);
 
     return true;
@@ -1290,13 +1294,13 @@ f32 PlayerSession::fovY() const { return LyN::Camera::view(0)->focal; }
 
 const Gear::Mat4& PlayerSession::puppetMatrix() const { return gameObject(tools_->playerObjectsGet().puppet)->matrix; }
 
-obj::GameObject* PlayerSession::puppetObject() const {
+LyN::Objects::GameObject* PlayerSession::puppetObject() const {
     OBJ* p = tools_->playerObjectsGet().puppet;
-    return p ? obj::GameObject::from(p) : nullptr;
+    return p ? LyN::Objects::GameObject::from(p) : nullptr;
 }
 
 const LyN::Dynamics::Dyn& PlayerSession::puppetDyn() const {
-    const obj::GameObject* puppet = gameObject(tools_->playerObjectsGet().puppet);
+    const LyN::Objects::GameObject* puppet = gameObject(tools_->playerObjectsGet().puppet);
     return static_cast<const LyN::Dynamics::Modifier*>(puppet->modifier(LyN::Dynamics::kComponent, 0))->dyn;
 }
 

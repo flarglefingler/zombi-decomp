@@ -31,7 +31,7 @@ namespace wor {
 class Objects;
 }
 
-namespace obj {
+namespace LyN::Objects {
 class GameObject;
 }
 namespace snd {
@@ -189,7 +189,7 @@ private:
 
     // The scene's emitter stands for a level object itself (a loaded one), not for a copy of it (OBJ_Duplicate): every
     // copy has its own kit player
-    static bool sceneKit(const obj::GameObject* object);
+    static bool sceneKit(const LyN::Objects::GameObject* object);
 
     System& system_;
     Listener listener_;

@@ -15,14 +15,14 @@ namespace {
 // The owner's hierarchy as BasicApply sees it (zd_OBJ_CreateHierarchy 0x62ED80, 0x62F1D0)
 class OwnerHierarchy final : public ObjectLayer {
 public:
-    explicit OwnerHierarchy(obj::GameObject& owner) : owner_(owner) {}
+    explicit OwnerHierarchy(LyN::Objects::GameObject& owner) : owner_(owner) {}
 
     bool hasFather() const override { return owner_.father != nullptr; }
 
     bool inRange(const LyN::CollisionObject::Instance& cob) const override {
         // A COB the world runs is its object's, with the sectors it is in now; the others' are the
         // scene's
-        if (obj::GameObject* o = objectOf(cob)) return o->world().sectorsActive(o->sectors, o->control);
+        if (LyN::Objects::GameObject* o = objectOf(cob)) return o->world().sectorsActive(o->sectors, o->control);
 
         // (the scene keeps the file's control flags; 0x602FE0 reads the object's run-time ones, whose
         // 0x40000, "active whatever the sectors", 0x632250 sets from the file's 0x20000)
@@ -40,7 +40,7 @@ public:
             return;
         }
 
-        obj::GameObject* father = objectOf(cob);
+        LyN::Objects::GameObject* father = objectOf(cob);
         if (!father || father == &owner_ || father == owner_.father) return;
 
         // 0x62ED80 / 0x62F1D0: the COB's object becomes the father and the owner keeps its place:
@@ -52,12 +52,12 @@ public:
 private:
     // The COB modifier's object: a COB the engine's world runs (a lift, a door) has its instance
     // linked to its modifier; a level COB that no object runs has none to parent to [I]
-    static obj::GameObject* objectOf(const LyN::CollisionObject::Instance& cob) {
-        obj::Modifier* m = obj::Modifier::from(reinterpret_cast<MDF*>(cob.modifier));
+    static LyN::Objects::GameObject* objectOf(const LyN::CollisionObject::Instance& cob) {
+        LyN::Objects::Modifier* m = LyN::Objects::Modifier::from(reinterpret_cast<MDF*>(cob.modifier));
         return m ? m->owner() : nullptr;
     }
 
-    obj::GameObject& owner_;
+    LyN::Objects::GameObject& owner_;
 };
 
 }  // namespace
@@ -70,7 +70,7 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
 
 void Modifier::apply(f32 dt) {
     // 0x74DA20 -> DYN::BasicApply (0x7BEC80), on the owner's matrix
-    obj::GameObject& o = *owner();
+    LyN::Objects::GameObject& o = *owner();
     Gear::Mat4 next = o.matrix;
     OwnerHierarchy hierarchy(o);
 

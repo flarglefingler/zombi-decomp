@@ -36,8 +36,8 @@ Component readComponent(const LyN::BigFile::Library& library, u32 aiKey) {
 
 std::optional<Component> findComponent(const LyN::BigFile::Library& library, u32 objectKey,
                                        std::string_view className) {
-    const obj::Object o = obj::parse(res::Resource(readFile(library, objectKey)));
-    for (const res::Ref* ref : o.components(obj::kComponentAi)) {
+    const LyN::Objects::Object o = LyN::Objects::parse(res::Resource(readFile(library, objectKey)));
+    for (const res::Ref* ref : o.components(LyN::Objects::kComponentAi)) {
         Component c = readComponent(library, ref->key);
         if (className.empty() || c.className == className) return c;
     }

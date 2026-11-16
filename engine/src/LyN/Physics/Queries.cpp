@@ -117,12 +117,12 @@ struct Queries::Params final : QueryParams {
     // bodies (by the object)
     void ignoreObject(OBJ* object) override {
         if (!object) return;
-        ignored.push_back(obj::GameObject::from(object)->key());
+        ignored.push_back(LyN::Objects::GameObject::from(object)->key());
         ignoredObjects.push_back(object);
 
         // 0x732740: each of the object's MOTION components' (class 0x44, by rank) entity (+0x40),
         // whose library entity (+8) the commit's filter holds (0x733D30 -> 0x735340)
-        const obj::GameObject& o = *obj::GameObject::from(object);
+        const LyN::Objects::GameObject& o = *LyN::Objects::GameObject::from(object);
         for (size_t i = 0; i < o.modifierCount(LyN::Motion::kComponent); i++)
             if (const auto* m = dynamic_cast<const LyN::Motion::Modifier*>(o.modifier(LyN::Motion::kComponent, i)))
                 if (LyN::Motion::PhysicsEntity* e = m->entity()) entities.push_back(&e->library());
@@ -179,7 +179,7 @@ struct Queries::BodyImplementation final : Body {
     void collisionSet(bool) override {}
     void queryFlagsSet(u64) override {} // Query-only fallback has no library shapes.
     void positionGet(Gear::Vec3* out) const override {
-        const obj::GameObject* o = modifier->owner();
+        const LyN::Objects::GameObject* o = modifier->owner();
         if (!o) {
             *out = {};
             return;
@@ -204,7 +204,7 @@ struct Queries::BodyImplementation final : Body {
     // [I] A bone-linked body's frame is its bone's (the .mtn's bodies' own frames aren't read), the
     // others' the object's
     void matrixGet(Gear::Mat4* out) const override {
-        const obj::GameObject* o = modifier->owner();
+        const LyN::Objects::GameObject* o = modifier->owner();
         if (!o) {
             *out = Gear::Mat4::identity();
             return;
@@ -290,7 +290,7 @@ u32 Queries::ragdollMaxCountGet() const {
 }
 
 Entity* Queries::entityGet(MDF* m) {
-    const auto* motion = m ? dynamic_cast<const LyN::Motion::Modifier*>(obj::Modifier::from(m)) : nullptr;
+    const auto* motion = m ? dynamic_cast<const LyN::Motion::Modifier*>(LyN::Objects::Modifier::from(m)) : nullptr;
     if (!motion) return nullptr;
 
     // 0x645300: the modifier's entity (+0x40) when it has made one (MOTION runs)
@@ -555,9 +555,9 @@ OBJ* Queries::levelObjectOf(const LyN::Motion::Modifier& m) {
     // A level object the world runs (one with a gamecode instance), else a stand-in of it
     for (const auto& up : objects_->all())
         if (up->level && !up->destroyed && up->key() == key) return up.get();
-    std::unique_ptr<obj::GameObject>& o = levelObjectsByKey_[key];
+    std::unique_ptr<LyN::Objects::GameObject>& o = levelObjectsByKey_[key];
     if (!o) {
-        o = std::make_unique<obj::GameObject>(*objects_, key, false);
+        o = std::make_unique<LyN::Objects::GameObject>(*objects_, key, false);
         o->matrix = m.objectMatrix();
         o->initMatrix = o->matrix;
     }
@@ -623,7 +623,7 @@ void Queries::libraryHitSet(Hit& h, LyN::Motion::PhysicsBody& body, u32 entry, u
     // engine's world doesn't run has none [I]: the level object the world runs, else a stand-in of
     // it (docs/deviations.md T22)
     const LyN::Motion::Modifier* m = body.entity().owner;
-    h.object = m && m->owner() ? const_cast<obj::GameObject*>(m->owner()) : (m ? levelObjectOf(*m) : nullptr);
+    h.object = m && m->owner() ? const_cast<LyN::Objects::GameObject*>(m->owner()) : (m ? levelObjectOf(*m) : nullptr);
 
     // The entity's vt+0xC (0x72DE40 -> 0x7510C0): its modifier's rank among its object's MTNs; the
     // body wrapper's vt+8 (0x725990): its index in its entity

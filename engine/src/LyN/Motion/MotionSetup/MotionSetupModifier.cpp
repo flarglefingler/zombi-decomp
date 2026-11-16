@@ -24,10 +24,10 @@
 namespace LyN::Motion {
 
 Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const File> file, const LyN::BigFile::Library* library)
-    : obj::Modifier(kComponent, fileKey, objectKey), file_(std::move(file)), library_(library) {}
+    : LyN::Objects::Modifier(kComponent, fileKey, objectKey), file_(std::move(file)), library_(library) {}
 
 Modifier::Modifier(const Modifier& o)
-    : obj::Modifier(o), file_(o.file_), library_(o.library_), levelMatrix_(o.levelMatrix_) {}
+    : LyN::Objects::Modifier(o), file_(o.file_), library_(o.library_), levelMatrix_(o.levelMatrix_) {}
 
 Modifier::~Modifier() {
     // vt+0x14 (0x751E80), then the entity destroyed (0x750E90) with its bodies (and so the
@@ -159,7 +159,7 @@ void Modifier::init() {
     const bool wasApplied = applied();
     appliedSet((file_->headerFlags & 1) != 0);
     renderedSet((file_->headerFlags & 4) != 0);
-    if (wasApplied && !applied() && owner() && (owner()->control & obj::GameObject::kControlApplied))
+    if (wasApplied && !applied() && owner() && (owner()->control & LyN::Objects::GameObject::kControlApplied))
         applyChanged(false, false);
     if (!entity_) return;
     if (owner()) skeleton_ = static_cast<skl::Modifier*>(owner()->modifier(skl::kComponent, 0));  // 0x752120
@@ -177,8 +177,9 @@ void Modifier::applyChanged(bool applies, bool flag) {
     // 0x7503F0: flag is set by the sector change path (0x632250), clear by the
     // object apply path (0x630A10). Sector changes require the object applied;
     // object changes are suppressed by object flag 0x10000.
-    const obj::GameObject* o = owner();
-    if (o && ((flag && !(o->control & obj::GameObject::kControlApplied)) || (!flag && (o->flags & 0x10000)))) return;
+    const LyN::Objects::GameObject* o = owner();
+    if (o && ((flag && !(o->control & LyN::Objects::GameObject::kControlApplied)) || (!flag && (o->flags & 0x10000))))
+        return;
     for (auto& body : bodies_) {
         PhysicsBody* b = body->wrapper();
         if (!b) continue;

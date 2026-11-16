@@ -387,7 +387,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     // (component class 4). Members are in world space and no world lists them; groups nest.
     struct Loaded {
         u32 key;
-        obj::Object object;
+        LyN::Objects::Object object;
         Gear::Mat4 world;  // the object's transform composed with its father's
         bool placed = false;
         int rendered = -1;  // -1 not worked out yet
@@ -428,12 +428,12 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             try {
                 auto bytes = lib.read(objectKey);
                 if (!bytes) throw Gear::LoadError("not in any archive");
-                obj::Object o = obj::parse(res::Resource(std::move(*bytes)));
-                if (const res::Ref* grp = o.component(obj::kComponentGroup)) {
+                LyN::Objects::Object o = LyN::Objects::parse(res::Resource(std::move(*bytes)));
+                if (const res::Ref* grp = o.component(LyN::Objects::kComponentGroup)) {
                     try {
                         auto gbytes = lib.read(grp->key);
                         if (!gbytes) throw Gear::LoadError("not in any archive");
-                        obj::Group group = obj::parseGroup(res::Resource(std::move(*gbytes)));
+                        LyN::Objects::Group group = LyN::Objects::parseGroup(res::Resource(std::move(*gbytes)));
                         scene.groups++;
                         for (auto it = group.members.rbegin(); it != group.members.rend(); ++it) {
                             if (!it->key) continue;
@@ -496,7 +496,8 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     std::function<bool(size_t)> rendered = [&](size_t i) -> bool {
         Loaded& l = objects[i];
         if (l.rendered >= 0) return l.rendered != 0;
-        l.rendered = (l.object.controlFlags & obj::kControlRenderInit) ? 1 : 0;  // set first: a cycle ends here
+        l.rendered =
+            (l.object.controlFlags & LyN::Objects::kControlRenderInit) ? 1 : 0;  // set first: a cycle ends here
         if (!hideNames.empty()) {
             const std::string name = lib.nameOf(l.key);
             for (const std::string& h : hideNames)
@@ -527,7 +528,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     std::function<bool(size_t)> applied = [&](size_t i) -> bool {
         Loaded& l = objects[i];
         if (l.applied >= 0) return l.applied != 0;
-        l.applied = (l.object.controlFlags & obj::kControlApplyInit) ? 1 : 0;  // set first: a cycle ends here
+        l.applied = (l.object.controlFlags & LyN::Objects::kControlApplyInit) ? 1 : 0;  // set first: a cycle ends here
         if (l.applied && l.object.fatherKey) {
             auto it = byKey.find(l.object.fatherKey);
             if (it != byKey.end() && it->second != i && !applied(it->second)) l.applied = 0;
@@ -545,14 +546,14 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     for (size_t li = 0; li < objects.size(); li++) {
         const Loaded& l = objects[li];
         const u32 objectKey = l.key;
-        const obj::Object& o = l.object;
+        const LyN::Objects::Object& o = l.object;
         const Gear::Mat4& world = l.world;
         const Gear::Vec3 position{world.m[12], world.m[13], world.m[14]};
 
         positions.push_back(position);
-        scene.placements.push_back({objectKey, position, (o.controlFlags & obj::kControlApplyInit) != 0});
+        scene.placements.push_back({objectKey, position, (o.controlFlags & LyN::Objects::kControlApplyInit) != 0});
         try {
-            if (const res::Ref* rdp = o.component(obj::kComponentRenderParams)) {
+            if (const res::Ref* rdp = o.component(LyN::Objects::kComponentRenderParams)) {
                 try {
                     auto rbytes = lib.read(rdp->key);
                     if (!rbytes) throw Gear::LoadError("not in any archive");
@@ -576,7 +577,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // Collision objects (role 20) likewise, for cob::World: before the render filter, since
             // collision-only objects don't render
             const size_t firstCollision = scene.collisionObjects.size();
-            for (const res::Ref* coi : o.components(obj::kComponentCollision)) {
+            for (const res::Ref* coi : o.components(LyN::Objects::kComponentCollision)) {
                 SceneCollisionObject sc;
                 sc.objectKey = objectKey;
                 sc.coiKey = coi->key;
@@ -586,7 +587,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 if (sc.hasFather) {
                     sc.transform = LyN::Math::TrMatrix::fromMat4(world);
                 } else {
-                    const obj::Transform& t = o.transform;
+                    const LyN::Objects::Transform& t = o.transform;
                     std::copy(t.transform, t.transform + 16, sc.transform.m);
                     std::copy(t.rotation, t.rotation + 16, sc.transform.r);
                     sc.transform.t = t.translation;
@@ -597,7 +598,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             }
 
             // MOTION components (role 68) likewise, for the rays' surface stand-in (motion/world.h)
-            for (const res::Ref* mtn : o.components(obj::kComponentMotion))
+            for (const res::Ref* mtn : o.components(LyN::Objects::kComponentMotion))
                 scene.motionObjects.push_back({objectKey, mtn->key, world, l.worldKey, applied(li)});
 
             // AI components (role 69) likewise, for the objects the engine's world runs
@@ -608,8 +609,9 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // is every object, or those the init walk left in sector 0 (it placed each by its position, as made)
             // or that are active whatever their sectors (control flag 0x20000)
             bool boxAtLoad = false;
-            if (applied(li) && !o.components(obj::kComponentParticles).empty()) {
-                boxAtLoad = activity == BuildActivity::Everywhere || (o.controlFlags & obj::kControlActiveInit) != 0;
+            if (applied(li) && !o.components(LyN::Objects::kComponentParticles).empty()) {
+                boxAtLoad =
+                    activity == BuildActivity::Everywhere || (o.controlFlags & LyN::Objects::kControlActiveInit) != 0;
                 if (!boxAtLoad) {
                     const SectorPlacement byPosition =
                         placeObject(scene.sectors, objectVolume(assets, o, false), o.controlFlags, o.sectoMask,
@@ -635,16 +637,16 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             placedObject.controlFlags = o.controlFlags;
             placedObject.hasAnimation = o.component(14) != nullptr;
             placedObject.hasNavigationActor = o.component(0x51) != nullptr;
-            placedObject.hasGroup = o.component(obj::kComponentGroup) != nullptr;
+            placedObject.hasGroup = o.component(LyN::Objects::kComponentGroup) != nullptr;
             placedObject.sectoMask = o.sectoMask;
             placedObject.sectoExceptions = o.sectoExceptions;
             placedObject.renderedAtLoad = !((!showHidden || !hideNames.empty()) && !rendered(li));
 
-            if (o.component(obj::kComponentAi))
+            if (o.component(LyN::Objects::kComponentAi))
                 scene.aiObjects.push_back(placedObject);
-            else if (o.component(obj::kComponentZone))
+            else if (o.component(LyN::Objects::kComponentZone))
                 scene.zoneObjects.push_back(placedObject);
-            else if (const res::Ref* eve = o.component(obj::kComponentEvents)) {
+            else if (const res::Ref* eve = o.component(LyN::Objects::kComponentEvents)) {
                 // 0x6FF6B0 copies track bit 0x100 into its running state at
                 // reset. An EVE needs no AI component to run: the menu's
                 // CineEVT_CamsSnap is one such placed object.
@@ -668,7 +670,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // with ZD_HIDE nothing is kept.
             bool hiddenAtLoad = false;
             if ((!showHidden || !hideNames.empty()) && !rendered(li)) {
-                if (!o.components(obj::kComponentVisual).empty() || o.component(obj::kComponentLight))
+                if (!o.components(LyN::Objects::kComponentVisual).empty() || o.component(LyN::Objects::kComponentLight))
                     scene.hiddenObjects++;
                 if (!hideNames.empty()) continue;
                 hiddenAtLoad = true;
@@ -709,17 +711,17 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 }
             }
 
-            for (const res::Ref* par : o.components(obj::kComponentParticles)) {
+            for (const res::Ref* par : o.components(LyN::Objects::kComponentParticles)) {
                 if (hiddenAtLoad) break;
                 SceneParticles sp;
                 sp.objectKey = objectKey;
                 sp.fatherKey = o.fatherKey;
                 sp.parKey = par->key;
                 sp.transform = world;
-                sp.scripted = o.component(obj::kComponentAi) != nullptr || (o.listFlagInit & 0x20) != 0;
+                sp.scripted = o.component(LyN::Objects::kComponentAi) != nullptr || (o.listFlagInit & 0x20) != 0;
                 sp.sectors = sectors;
                 sp.applied = applied(li);
-                sp.activeAlways = (o.controlFlags & obj::kControlActiveInit) != 0;
+                sp.activeAlways = (o.controlFlags & LyN::Objects::kControlActiveInit) != 0;
                 sp.boxAtLoad = boxAtLoad;
                 scene.particles.push_back(sp);
             }
@@ -727,7 +729,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // A flare is kept unregistered when its object isn't rendered from load or its file's
             // header lacks bit 2: a level object the engine's world runs registers it later
             // (OBJ_ControlRenderSet / MDF_ControlRenderSet, k3d::LensFlareModifier)
-            if (const res::Ref* lns = o.component(obj::kComponentLensFlare)) {
+            if (const res::Ref* lns = o.component(LyN::Objects::kComponentLensFlare)) {
                 if (auto flare = assets.lensFlare(lns->key)) {
                     SceneLensFlare sf;
                     sf.objectKey = objectKey;
@@ -763,7 +765,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
             // placeholders (a green and a red spot each) don't, nor 10 more live lights; the
             // engine's world registers them when MDF_ControlRenderSet renders them
             // (K3D/light_modifier.h)
-            for (const res::Ref* lig : o.components(obj::kComponentLight)) {
+            for (const res::Ref* lig : o.components(LyN::Objects::kComponentLight)) {
                 if (hiddenAtLoad) break;
                 auto light = assets.light(lig->key);
                 if (light && !(light->header.flags & 4)) {
@@ -783,7 +785,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                     sl.sectors = sectors;
 
                     // The object's event tracks (.eve -> .tre): only a spin is understood
-                    if (const res::Ref* eve = o.component(obj::kComponentEvents)) {
+                    if (const res::Ref* eve = o.component(LyN::Objects::kComponentEvents)) {
                         try {
                             if (auto ebytes = lib.read(eve->key)) {
                                 res::Resource eres(std::move(*ebytes));
@@ -809,7 +811,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
 
             // An object can carry several visuals (617 in the game: water surfaces with foam and
             // depth layers, for one); each is drawn.
-            const auto visuals = o.components(obj::kComponentVisual);
+            const auto visuals = o.components(LyN::Objects::kComponentVisual);
             if (visuals.empty() && !hiddenAtLoad) scene.objectsWithoutMesh++;
             for (const res::Ref* visual : visuals) {
                 auto vi = assets.visualInstance(visual->key);

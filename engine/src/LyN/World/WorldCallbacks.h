@@ -5,7 +5,7 @@
 #include "Abi/AiEngineInterface.h"
 #include "Gear/Core/Types.h"
 
-namespace obj {
+namespace LyN::Objects {
 class Modifier;
 }
 
@@ -24,7 +24,7 @@ public:
 
     // 0x60C860: a callback of `aiModifier`'s instance on `event`, at the head of list `list`
     // (0..63).
-    void add(obj::Modifier* aiModifier, u32 list, u32 event, ai::ModifierCallback callback);
+    void add(LyN::Objects::Modifier* aiModifier, u32 list, u32 event, ai::ModifierCallback callback);
 
     // 0x6056B0: every list in order, each from its head, the callbacks of that event; for events
     // 1, 2 and 6 only while the modifier applies and its object is active (0x602FE0, as the object
@@ -33,12 +33,12 @@ public:
 
     // 0x6059A0: every record of `aiModifier` taken out of every list (an AI modifier's teardown,
     // 0x706450(0) from its destructor 0x7049A0)
-    void remove(const obj::Modifier* aiModifier);
+    void remove(const LyN::Objects::Modifier* aiModifier);
 
 private:
     struct Callback {  // 0x24 bytes
         u32 event = 0;
-        obj::Modifier* aiModifier = nullptr;
+        LyN::Objects::Modifier* aiModifier = nullptr;
         ai::ModifierCallback callback = nullptr;
     };
 

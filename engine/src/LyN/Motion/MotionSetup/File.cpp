@@ -252,7 +252,7 @@ File parseFile(const res::Resource& resource) {
     // 0x7C8320 (only version 56 ships)
     resource.expectTag("MOTI");
     if (resource.version() != 56) throw Gear::LoadError(Gear::format("MOTI version %u", resource.version()));
-    const obj::ModifierHeader header = obj::readModifierHeader(resource);
+    const LyN::Objects::ModifierHeader header = LyN::Objects::readModifierHeader(resource);
     res::Reader r(resource.data());
     r.skip(18);  // the modifier header (0x6ECC80) with its prefab reference
     File f;

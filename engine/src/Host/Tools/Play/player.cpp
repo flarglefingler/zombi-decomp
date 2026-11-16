@@ -1778,7 +1778,7 @@ int headlessMain(int argc, char** argv) {
                 const std::string state = lib.nameOf(u32(e.c));
                 if (e.a == 2) return Gear::format("loading %s loaded", state.c_str());
                 const std::string name =
-                    e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                    e.object ? lib.nameOf(LyN::Objects::GameObject::from(e.object)->key()) : std::string("-");
                 return Gear::format("loading %s %s %s", name.c_str(), e.a ? "asks for" : "drops", state.c_str());
             }
             case FlowEvent::kDialog: {
@@ -1806,7 +1806,7 @@ int headlessMain(int argc, char** argv) {
             case FlowEvent::kHorde: {
                 if (!seqLog) return "";
                 const std::string name =
-                    e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                    e.object ? lib.nameOf(LyN::Objects::GameObject::from(e.object)->key()) : std::string("-");
                 switch (e.c) {
                     case 1:
                         return Gear::format("horde %s wave %d runs", name.c_str(), e.a);
@@ -1828,7 +1828,7 @@ int headlessMain(int argc, char** argv) {
             case FlowEvent::kScanner: {
                 if (!scannerLog) return "";
                 const std::string name =
-                    e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                    e.object ? lib.nameOf(LyN::Objects::GameObject::from(e.object)->key()) : std::string("-");
                 switch (e.a) {
                     case 1:
                         return "scanner opened";
@@ -1869,7 +1869,7 @@ int headlessMain(int argc, char** argv) {
             case FlowEvent::kMinimap: {
                 if (!minimapLog) return "";
                 const std::string name =
-                    e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                    e.object ? lib.nameOf(LyN::Objects::GameObject::from(e.object)->key()) : std::string("-");
                 static const char* lists[] = {"objectives", "dangers", "area texts", "sonar"};
                 switch (e.a) {
                     case 1:
@@ -1909,7 +1909,7 @@ int headlessMain(int argc, char** argv) {
             case FlowEvent::kDrop: {
                 if (!dropLog) return "";
                 const std::string name =
-                    e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                    e.object ? lib.nameOf(LyN::Objects::GameObject::from(e.object)->key()) : std::string("-");
                 switch (e.a) {
                     case 1:
                         return Gear::format("drop %s registered%s", name.c_str(), e.b ? " (special)" : "");
@@ -1924,7 +1924,7 @@ int headlessMain(int argc, char** argv) {
             case FlowEvent::kRessource: {
                 if (!ressLog) return "";
                 const std::string name =
-                    e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                    e.object ? lib.nameOf(LyN::Objects::GameObject::from(e.object)->key()) : std::string("-");
                 switch (e.a) {
                     case 1:
                         return Gear::format("ressources dealt: %d lost weapons, %d items", e.b, e.c);
@@ -1945,14 +1945,14 @@ int headlessMain(int argc, char** argv) {
             case FlowEvent::kSequence: {
                 if (!seqLog) return "";
                 const std::string name =
-                    e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                    e.object ? lib.nameOf(LyN::Objects::GameObject::from(e.object)->key()) : std::string("-");
                 if (e.a < 0) return Gear::format("seq %s all %s", name.c_str(), e.b ? "complete, rearmed" : "complete");
                 return Gear::format("seq %s %d complete", name.c_str(), e.a);
             }
             case FlowEvent::kMusic: {
                 if (!musicLog) return "";
                 const std::string name =
-                    e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                    e.object ? lib.nameOf(LyN::Objects::GameObject::from(e.object)->key()) : std::string("-");
                 switch (e.c) {
                     case 0:
                         return Gear::format("music %d priority %d refused", e.a, e.b);
@@ -2417,7 +2417,7 @@ int headlessMain(int argc, char** argv) {
 
             // The scanner's pad while it renders: its position from the view's, along the view's
             // X (across), Y (ahead) and Z (up)
-            if (const obj::GameObject* pad = player.scannerPad(); pad && pad->controlRenderGet()) {
+            if (const LyN::Objects::GameObject* pad = player.scannerPad(); pad && pad->controlRenderGet()) {
                 const f32 dx = pad->matrix.m[12] - cam.m[12], dy = pad->matrix.m[13] - cam.m[13],
                           dz = pad->matrix.m[14] - cam.m[14];
                 std::printf("%6u view pad across %.3f ahead %.3f up %.3f\n", frame,
@@ -2428,7 +2428,7 @@ int headlessMain(int argc, char** argv) {
         }
 
         if (anim) {
-            obj::GameObject* o = player.puppetObject();
+            LyN::Objects::GameObject* o = player.puppetObject();
             auto* kit = o ? static_cast<LyN::Actions::Modifier*>(o->modifier(LyN::Actions::kComponent, 0)) : nullptr;
             auto* skeleton = o ? static_cast<skl::Modifier*>(o->modifier(skl::kComponent, 0)) : nullptr;
 
@@ -2480,11 +2480,13 @@ int headlessMain(int argc, char** argv) {
         if (interact) {
             // The interactions: the prompt, player 0's selection, the actor's current interaction and
             // crouch area, the interaction behaviours running
-            auto name = [&](OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
+            auto name = [&](OBJ* o) {
+                return o ? lib.nameOf(LyN::Objects::GameObject::from(o)->key()) : std::string("-");
+            };
 
             // and how many nodes the puppet's action tree holds and sound instances live (what an
             // interaction leaves behind, if anything)
-            obj::GameObject* po = player.puppetObject();
+            LyN::Objects::GameObject* po = player.puppetObject();
             auto* pk = po ? static_cast<LyN::Actions::Modifier*>(po->modifier(LyN::Actions::kComponent, 0)) : nullptr;
             std::printf("%6s interact prompt \"%s\" sel %s cur %s area %s beh [%s] nodes %zu sounds %zu\n", "",
                         p.prompt, name(p.selectedObject).c_str(), name(p.interactionObject).c_str(),
@@ -2517,13 +2519,15 @@ int headlessMain(int argc, char** argv) {
             // The health, then the weapon in use and the front kick: their machines' states, their
             // puppets' actions, the shots counted and the entities reached; aiming; the action's
             // ratio and speed (the puppet's node)
-            obj::GameObject* po = player.puppetObject();
+            LyN::Objects::GameObject* po = player.puppetObject();
             auto* pk = po ? static_cast<LyN::Actions::Modifier*>(po->modifier(LyN::Actions::kComponent, 0)) : nullptr;
             f32 ratio = -1.0f;
 
             if (pk && pk->tree().root && pk->tree().root->type == LyN::Actions::Node::kAction)
                 ratio = static_cast<const LyN::Actions::NodeAction*>(pk->tree().root)->ratio;
-            auto nameOf = [&](OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
+            auto nameOf = [&](OBJ* o) {
+                return o ? lib.nameOf(LyN::Objects::GameObject::from(o)->key()) : std::string("-");
+            };
             std::printf(
                 "%6s melee hp %.3f/%.1f dead %d heart %d beh [%s] aim %d act %d ratio %.4f speed %.4f weapon %s st %d "
                 "pact %d shots %u reached %u kick st %d pact %d shots %u reached %u\n",
@@ -2535,7 +2539,7 @@ int headlessMain(int argc, char** argv) {
             // (as the arms' above), whether its visual draws with its own skeleton, and the bone
             // its pose moved furthest from the bind pose (its slide, magazine or bolt), in mm
             if (p.weaponPuppetObject) {
-                obj::GameObject* wo = obj::GameObject::from(p.weaponPuppetObject);
+                LyN::Objects::GameObject* wo = LyN::Objects::GameObject::from(p.weaponPuppetObject);
                 auto* wk = static_cast<LyN::Actions::Modifier*>(wo->modifier(LyN::Actions::kComponent, 0));
                 auto* ws = static_cast<skl::Modifier*>(wo->modifier(skl::kComponent, 0));
                 std::string tree = "-";
@@ -2587,7 +2591,7 @@ int headlessMain(int argc, char** argv) {
                         continue;
                     }
 
-                    const obj::GameObject* c = obj::GameObject::from(p.weaponCartridges[i]);
+                    const LyN::Objects::GameObject* c = LyN::Objects::GameObject::from(p.weaponCartridges[i]);
                     f32 d = -1.0f;
                     if (ws) {
                         const Gear::Mat4 b = wo->matrix * ws->boneDrawn(kShellBone[i]);
@@ -2598,7 +2602,7 @@ int headlessMain(int argc, char** argv) {
                     }
 
                     shells += Gear::format(" %s %d %.1f", kShell[i],
-                                           (c->control & obj::GameObject::kControlRender) ? 1 : 0, d);
+                                           (c->control & LyN::Objects::GameObject::kControlRender) ? 1 : 0, d);
                 }
 
                 if (p.weaponCartridges[0] || p.weaponCartridges[1] || p.weaponCartridges[2] || p.weaponCartridges[3])
@@ -2690,9 +2694,9 @@ int headlessMain(int argc, char** argv) {
     // --doors: each door's state, angle and progress as the last frame left them; a line whenever
     // they change (a door moving: every frame), the list itself on the first frame
     std::vector<DoorState> lastDoors;
-    auto doorName = [&](OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
+    auto doorName = [&](OBJ* o) { return o ? lib.nameOf(LyN::Objects::GameObject::from(o)->key()) : std::string("-"); };
     auto doorLine = [&](u32 f, const DoorState& d, const char* what) {
-        const Gear::Mat4& m = obj::GameObject::from(d.object)->matrix;
+        const Gear::Mat4& m = LyN::Objects::GameObject::from(d.object)->matrix;
         std::printf(
             "%6u %7.3f door %s %s state %d angle %.4f progress %.4f dir %+.0f enabled %d flags %05X locks %d on %X "
             "sight %.5f,%.5f\n",
@@ -2707,7 +2711,7 @@ int headlessMain(int argc, char** argv) {
             for (const DoorState& b : lastDoors)
                 if (b.object == d.object) before = &b;
             if (!before) {
-                const Gear::Mat4& m = obj::GameObject::from(d.object)->matrix;
+                const Gear::Mat4& m = LyN::Objects::GameObject::from(d.object)->matrix;
                 std::printf(
                     "%6u %7.3f door listed %s at %.3f,%.3f,%.3f sight %.4f,%.4f state %d enabled %d locks %d on %X\n",
                     f, f * dt, doorName(d.object).c_str(), m.at(0, 3), m.at(1, 3), m.at(2, 3), m.at(0, 1), m.at(1, 1),
@@ -2758,7 +2762,7 @@ int headlessMain(int argc, char** argv) {
         for (const CommodeState& c : player.commodes()) {
             Gear::Vec3 pos, sight;
             if (c.commode) {
-                const Gear::Mat4& m = obj::GameObject::from(c.commode)->matrix;
+                const Gear::Mat4& m = LyN::Objects::GameObject::from(c.commode)->matrix;
                 pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
                 sight = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
             }
@@ -2789,7 +2793,7 @@ int headlessMain(int argc, char** argv) {
         for (const CommodeState& c : player.commodes()) {
             CommodeSeen seen{c, {}, {}};
             if (c.commode) {
-                const Gear::Mat4& m = obj::GameObject::from(c.commode)->matrix;
+                const Gear::Mat4& m = LyN::Objects::GameObject::from(c.commode)->matrix;
                 seen.pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
                 seen.sight = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
             }
@@ -2804,11 +2808,12 @@ int headlessMain(int argc, char** argv) {
     auto lootCheck = [&](u32 f) {
         const auto rows = player.loots();
         for (const LootState& c : rows.loots) {
-            const std::string name = c.object ? lib.nameOf(obj::GameObject::from(c.object)->key()) : std::string("-");
+            const std::string name =
+                c.object ? lib.nameOf(LyN::Objects::GameObject::from(c.object)->key()) : std::string("-");
             if (lootFilter != "-" && name.find(lootFilter) == std::string::npos) continue;
             Gear::Vec3 pos, sight;
             if (c.object) {
-                const Gear::Mat4& m = obj::GameObject::from(c.object)->matrix;
+                const Gear::Mat4& m = LyN::Objects::GameObject::from(c.object)->matrix;
                 pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
                 sight = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
             }
@@ -2843,7 +2848,8 @@ int headlessMain(int argc, char** argv) {
     std::map<OBJ*, std::string> lastLootCallbacks;
     auto lootCallbacksCheck = [&](u32 f) {
         for (const LootCallbackState& c : player.lootCallbacks()) {
-            const std::string name = c.object ? lib.nameOf(obj::GameObject::from(c.object)->key()) : std::string("-");
+            const std::string name =
+                c.object ? lib.nameOf(LyN::Objects::GameObject::from(c.object)->key()) : std::string("-");
             if (lootCallbacksFilter != "-" && name.find(lootCallbacksFilter) == std::string::npos) continue;
             char line[256];
             std::snprintf(line, sizeof line,
@@ -2869,11 +2875,12 @@ int headlessMain(int argc, char** argv) {
     auto pickupCheck = [&](u32 f) {
         std::map<OBJ*, std::string> now;
         for (const PickupState& p : player.pickups()) {
-            const std::string name = p.object ? lib.nameOf(obj::GameObject::from(p.object)->key()) : std::string("-");
+            const std::string name =
+                p.object ? lib.nameOf(LyN::Objects::GameObject::from(p.object)->key()) : std::string("-");
             if (pickupFilter != "-" && name.find(pickupFilter) == std::string::npos) continue;
             Gear::Vec3 pos, x;
             if (p.object) {
-                const Gear::Mat4& m = obj::GameObject::from(p.object)->matrix;
+                const Gear::Mat4& m = LyN::Objects::GameObject::from(p.object)->matrix;
                 pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
                 x = {m.at(0, 0), m.at(1, 0), m.at(2, 0)};
             }
@@ -2937,11 +2944,11 @@ int headlessMain(int argc, char** argv) {
     // --zombies: the spawners as the last frame left them
     std::vector<ZombieState> lastZombies;
     std::set<OBJ*> omniscientDone;
-    auto objName = [&](OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
+    auto objName = [&](OBJ* o) { return o ? lib.nameOf(LyN::Objects::GameObject::from(o)->key()) : std::string("-"); };
 
     auto visibleMaterial = [](OBJ* o, u32 sub) {
         if (!o) return std::pair<u32, u32>{0, 0};
-        auto* v = dynamic_cast<LyN::K3D::VisualModifier*>(obj::GameObject::from(o)->modifier(3, 0));
+        auto* v = dynamic_cast<LyN::K3D::VisualModifier*>(LyN::Objects::GameObject::from(o)->modifier(3, 0));
         if (!v) return std::pair<u32, u32>{0, 0};
         const LyN::K3D::VisualItem it = v->item();
         u32 key = 0;
@@ -2956,7 +2963,7 @@ int headlessMain(int argc, char** argv) {
 
     auto visibleExtra = [](OBJ* o) -> u32 {
         if (!o) return 0;
-        auto* v = dynamic_cast<LyN::K3D::VisualModifier*>(obj::GameObject::from(o)->modifier(3, 0));
+        auto* v = dynamic_cast<LyN::K3D::VisualModifier*>(LyN::Objects::GameObject::from(o)->modifier(3, 0));
         if (!v) return 0;
         const LyN::K3D::VisualItem it = v->item();
         return u32(std::lround(it.extra[0] * 255)) | (u32(std::lround(it.extra[1] * 255)) << 8) |
@@ -2979,8 +2986,9 @@ int headlessMain(int argc, char** argv) {
         // what 0x1027A0C0 would colour its body parts with
         std::string firstParts;
         if (s.first)
-            if (const auto* table = dynamic_cast<const tbl::Modifier*>(obj::GameObject::from(s.first)->modifier(7, 0)))
-                table->linksVisit([&](u32 channel, u32 id, const obj::GameObject& o) {
+            if (const auto* table =
+                    dynamic_cast<const tbl::Modifier*>(LyN::Objects::GameObject::from(s.first)->modifier(7, 0)))
+                table->linksVisit([&](u32 channel, u32 id, const LyN::Objects::GameObject& o) {
                     auto* v = dynamic_cast<const LyN::K3D::VisualModifier*>(o.modifier(3, 0));
                     firstParts += Gear::format("%s%08X/%u=%s:%08X", firstParts.empty() ? "" : ",", channel, id,
                                                lib.nameOf(o.key()).c_str(), v ? v->item().instanceColor : 0u);
@@ -3010,7 +3018,7 @@ int headlessMain(int argc, char** argv) {
     auto armsCheck = [&](u32 f) {
         if (!armsLog) return;
         const PlayerState p = player.state();
-        const obj::GameObject* puppet = player.puppetObject();
+        const LyN::Objects::GameObject* puppet = player.puppetObject();
         const auto* kit =
             puppet ? static_cast<const LyN::Actions::Modifier*>(puppet->modifier(LyN::Actions::kComponent, 0))
                    : nullptr;
@@ -3020,7 +3028,8 @@ int headlessMain(int argc, char** argv) {
         // The weapon's kit the merge reads: its object's action kit of ID 5
         constexpr i32 kWeaponKitId = 5;
         constexpr u32 kFirstWeaponAction = 20, kLastWeaponAction = 100;
-        const obj::GameObject* weapon = p.weaponObject ? obj::GameObject::from(p.weaponObject) : nullptr;
+        const LyN::Objects::GameObject* weapon =
+            p.weaponObject ? LyN::Objects::GameObject::from(p.weaponObject) : nullptr;
         const auto* weaponKit = weapon ? static_cast<const LyN::Actions::Modifier*>(
                                              weapon->modifierById(LyN::Actions::kComponent, kWeaponKitId))
                                        : nullptr;
@@ -3034,7 +3043,7 @@ int headlessMain(int argc, char** argv) {
 
         // The depth range's bit on every visual of an object
         constexpr u32 kDepthRange = 0x100;
-        auto ranged = [&](const obj::GameObject& o, u32& on, u32& all) {
+        auto ranged = [&](const LyN::Objects::GameObject& o, u32& on, u32& all) {
             for (const auto& m : o.modifiers())
                 if (const auto* v = dynamic_cast<const LyN::K3D::VisualModifier*>(m.get())) {
                     all++;
@@ -3044,13 +3053,13 @@ int headlessMain(int argc, char** argv) {
 
         u32 armsOn = 0, armsAll = 0, weaponOn = 0, weaponAll = 0;
         if (const auto* table = dynamic_cast<const tbl::Modifier*>(puppet->modifier(7, 0)))
-            table->linksVisit([&](u32, u32, const obj::GameObject& o) {
+            table->linksVisit([&](u32, u32, const LyN::Objects::GameObject& o) {
                 // (the weapon's puppet hangs on the same table: counted apart)
-                if (!p.weaponPuppetObject || &o != obj::GameObject::from(p.weaponPuppetObject))
+                if (!p.weaponPuppetObject || &o != LyN::Objects::GameObject::from(p.weaponPuppetObject))
                     ranged(o, armsOn, armsAll);
             });
         ranged(*puppet, armsOn, armsAll);
-        if (p.weaponPuppetObject) ranged(*obj::GameObject::from(p.weaponPuppetObject), weaponOn, weaponAll);
+        if (p.weaponPuppetObject) ranged(*LyN::Objects::GameObject::from(p.weaponPuppetObject), weaponOn, weaponAll);
 
         const u32 slots = kLastWeaponAction - kFirstWeaponAction + 1;
         const std::string line =
@@ -3070,7 +3079,7 @@ int headlessMain(int argc, char** argv) {
         const SurvivorLook s = player.survivorLook();
         auto state = [&](const char* label, OBJ* object) {
             if (!object) return;
-            const obj::GameObject* o = obj::GameObject::from(object);
+            const LyN::Objects::GameObject* o = LyN::Objects::GameObject::from(object);
             const Gear::Vec3 p = object->posGet();
             std::string sectors;
 
@@ -3098,7 +3107,7 @@ int headlessMain(int argc, char** argv) {
         if (s.cine) {
             // The cinematic survivor's modifiers in their order (component classes; a copy the
             // preview inserted, 0x631CF0's flag 0x10, isn't marked), its head and its backpack
-            const obj::GameObject* c = obj::GameObject::from(s.cine);
+            const LyN::Objects::GameObject* c = LyN::Objects::GameObject::from(s.cine);
             std::string classes;
             for (const auto& m : c->modifiers()) classes += Gear::format("%s%u", classes.empty() ? "" : ",", m->type());
             std::printf("%6u %7.3f cine %s control %08X modifiers %s head-id %d bag %s visible %d level %d\n", f,
@@ -3113,7 +3122,7 @@ int headlessMain(int argc, char** argv) {
         }
 
         for (const auto& object : player.objects().all()) {
-            const obj::GameObject* o = object.get();
+            const LyN::Objects::GameObject* o = object.get();
             if (!o->duplicated || o->destroyed) continue;
             const std::string name = lib.nameOf(o->key());
             if (name.find("_FirstPlayer.obj") != std::string::npos ||
@@ -3132,7 +3141,8 @@ int headlessMain(int argc, char** argv) {
         // (neck: the Neck bone in the body's space, X right, Y the sight, Z up: the pose its skeleton plays)
         Gear::Vec3 neck;
         if (z.puppet)
-            if (auto* skl = static_cast<skl::Modifier*>(obj::GameObject::from(z.puppet)->modifier(skl::kComponent, 0)))
+            if (auto* skl =
+                    static_cast<skl::Modifier*>(LyN::Objects::GameObject::from(z.puppet)->modifier(skl::kComponent, 0)))
                 neck = [&] {
                     const Gear::Mat4 m = skl->boneDrawn(0x8023796D);
                     return Gear::Vec3{m.m[12], m.m[13], m.m[14]};
@@ -3151,15 +3161,15 @@ int headlessMain(int argc, char** argv) {
             // The Head bone's sight in the body's space (its owner matrix's Y row) and the target's
             // bearing from the body's sight, both about Z, left positive
             Gear::Vec3 head{0, 1, 0};
-            if (auto* skl =
-                    static_cast<skl::Modifier*>(obj::GameObject::from(z.puppet)->modifier(skl::kComponent, 0))) {
+            if (auto* skl = static_cast<skl::Modifier*>(
+                    LyN::Objects::GameObject::from(z.puppet)->modifier(skl::kComponent, 0))) {
                 const Gear::Mat4 h = skl->boneDrawn(0x07C159A2);
                 head = {h.m[4], h.m[5], h.m[6]};
             }
 
             f32 bearing = 0;
             if (z.target) {
-                const Gear::Vec3 t = obj::GameObject::from(z.target)->posGet();
+                const Gear::Vec3 t = LyN::Objects::GameObject::from(z.target)->posGet();
                 const f32 dx = t.x - z.position.x, dy = t.y - z.position.y;
                 bearing = std::atan2(z.sight.x * dy - z.sight.y * dx, z.sight.x * dx + z.sight.y * dy) * 57.29578f;
             }
@@ -3200,7 +3210,7 @@ int headlessMain(int argc, char** argv) {
             for (const ZombieState& z : now) {
                 applied += z.applied ? 1 : 0;
                 if (!zombieShown(z)) continue;
-                const Gear::Mat4& m = obj::GameObject::from(z.spawner)->matrix;
+                const Gear::Mat4& m = LyN::Objects::GameObject::from(z.spawner)->matrix;
                 std::printf("%6u %7.3f spawner %s applies %d delay %.3f type %d at %.3f,%.3f,%.3f\n", f, f * dt,
                             objName(z.spawner).c_str(), z.applied ? 1 : 0, z.delay, z.zombieType, m.at(0, 3),
                             m.at(1, 3), m.at(2, 3));
@@ -3252,7 +3262,7 @@ int headlessMain(int argc, char** argv) {
             if (z.puppet) {
                 // The body's components in their order (class ids: 69 AI, 15 action kit, 21 DYN, ...)
                 std::string mdf;
-                for (const auto& m : obj::GameObject::from(z.puppet)->modifiers())
+                for (const auto& m : LyN::Objects::GameObject::from(z.puppet)->modifiers())
                     mdf += Gear::format("%s%u", mdf.empty() ? "" : " ", m->type());
                 std::printf("%6u %7.3f spawner %s body components %s\n", f, f * dt, objName(z.spawner).c_str(),
                             mdf.c_str());
@@ -3316,7 +3326,7 @@ int headlessMain(int argc, char** argv) {
             if (std::find(bindsSaid.begin(), bindsSaid.end(), d.object) != bindsSaid.end()) continue;
             bindsSaid.push_back(d.object);
             std::printf("%6u %7.3f door bind %s L0 %s L1 %s\n", f, f * dt,
-                        lib.nameOf(obj::GameObject::from(d.object)->key()).c_str(),
+                        lib.nameOf(LyN::Objects::GameObject::from(d.object)->key()).c_str(),
                         soundWorld->bindName(0, d.fieldBind[0]).c_str(),
                         soundWorld->bindName(1, d.fieldBind[1]).c_str());
         }
@@ -3433,7 +3443,7 @@ int headlessMain(int argc, char** argv) {
             q->queryMaskSet(u32(pr.mask), 0);
 
             // (the player's first-person puppet ignored, as the weapons' rays ignore it)
-            if (obj::GameObject* self = player.puppetObject()) q->ignoreObject(self);
+            if (LyN::Objects::GameObject* self = player.puppetObject()) q->ignoreObject(self);
             r->commit();
             q->commit();
             physics::Result* res = phys.castRayWorld(0, phys.worldGet(0), r, pr.max, q);
@@ -4127,8 +4137,8 @@ int headlessMain(int argc, char** argv) {
                                         "state %d live %zu spawned %u rate %.3f scale %.3f pos %.3f,%.3f,%.3f\n",
                                         frame, frame * dt, name.c_str(),
                                         object->father ? lib.nameOf(object->father->key()).c_str() : "-",
-                                        int((object->control & obj::GameObject::kControlApply) != 0),
-                                        int((object->control & obj::GameObject::kControlRender) != 0),
+                                        int((object->control & LyN::Objects::GameObject::kControlApply) != 0),
+                                        int((object->control & LyN::Objects::GameObject::kControlRender) != 0),
                                         int(par->registered()), emitter.element.slot, emitter.state,
                                         emitter.particles.size(), emitter.spawned,
                                         emitter.def->nbPerSec * emitter.element.freqFactor, system.globalSize,
@@ -4207,8 +4217,8 @@ int headlessMain(int argc, char** argv) {
                     std::printf(
                         "%6u %7.3f fauna %s %08X copy %d applied %d rendered %d action %d signals %zu at %.3f,%.3f,%.3f body %.3f,%.3f,%.3f\n",
                         frame, frame * dt, name.c_str(), object->key(), int(object->duplicated),
-                        int((object->control & obj::GameObject::kControlApplied) != 0),
-                        int((object->control & obj::GameObject::kControlRendered) != 0),
+                        int((object->control & LyN::Objects::GameObject::kControlApplied) != 0),
+                        int((object->control & LyN::Objects::GameObject::kControlRendered) != 0),
                         node && node->number != 0xFFFF ? int(node->number) : -1, sounds ? sounds->size() : size_t(0),
                         position.x, position.y, position.z, body.x, body.y, body.z);
                 }
@@ -4229,9 +4239,9 @@ int headlessMain(int argc, char** argv) {
                     const Gear::Vec3 position = object->posGet();
                     std::printf("%6u %7.3f object-state %s copy %d applied %d rendered %d at %.4f,%.4f,%.4f\n", frame,
                                 frame * dt, name.c_str(), int(object->duplicated),
-                                int((object->control & obj::GameObject::kControlApplied) != 0),
-                                int((object->control & obj::GameObject::kControlRendered) != 0), position.x, position.y,
-                                position.z);
+                                int((object->control & LyN::Objects::GameObject::kControlApplied) != 0),
+                                int((object->control & LyN::Objects::GameObject::kControlRendered) != 0), position.x,
+                                position.y, position.z);
 
                     // (the hierarchy the object hangs in: a lift's rider, 0x62F1D0; a separate row, so the
                     // rows above keep their form)
@@ -4297,7 +4307,7 @@ int headlessMain(int argc, char** argv) {
                     std::printf("%6u %7.3f mounted %08X apply %d ammo %d heat %.3f occupied %d fire %d callbacks %d/%d "
                                 "type %u point %.3f,%.3f,%.3f sight %.3f,%.3f,%.3f range %.3f angles %.1f/%.1f\n",
                                 frame, frame * dt, object->saveKeyGet(),
-                                int((object->control & obj::GameObject::kControlApplied) != 0), gun.ammunition,
+                                int((object->control & LyN::Objects::GameObject::kControlApplied) != 0), gun.ammunition,
                                 gun.heat, gun.occupied, gun.canFire, gun.enterEnabled, gun.exitEnabled,
                                 gun.interactionType, gun.point.x, gun.point.y, gun.point.z, gun.direction.x,
                                 gun.direction.y, gun.direction.z, gun.range, gun.angle, gun.allowedAngle);
@@ -4352,8 +4362,8 @@ int headlessMain(int argc, char** argv) {
                     std::printf(
                         "%6u %7.3f mine %s (%08X) copy %d apply %d state %d safe %d pickup %d fuse %.3f at %.4f,%.4f,%.4f\n",
                         frame, frame * dt, lib.nameOf(o->key()).c_str(), o->key(), o->duplicated,
-                        int((o->control & obj::GameObject::kControlApplied) != 0), m.state, m.playerSafe, m.pickup,
-                        m.fuse, pos.x, pos.y, pos.z);
+                        int((o->control & LyN::Objects::GameObject::kControlApplied) != 0), m.state, m.playerSafe,
+                        m.pickup, m.fuse, pos.x, pos.y, pos.z);
                     if (pafRows)
                         std::printf("%6u %7.3f paf-records mine %08X copy %d records %u\n", frame, frame * dt, o->key(),
                                     o->duplicated, m.pafRecords);
@@ -4371,9 +4381,9 @@ int headlessMain(int argc, char** argv) {
                         "%6u %7.3f destructible %s (%08X) apply %d hp %.3f/%.1f st %d paf %d depleted %d destroyed %d "
                         "feedback %d first %d remove %d leak %.3f hit %.3f delay %.3f copies %d react %d at %.4f,%.4f,%.4f\n",
                         frame, frame * dt, lib.nameOf(o->key()).c_str(), o->key(),
-                        int((o->control & obj::GameObject::kControlApplied) != 0), d.health, d.totalHealth, d.state,
-                        d.paffed, d.depleted, d.destroyed, d.feedback, d.firstHit, d.removeAfterAction, d.leakTimer,
-                        d.hitTimer, d.delay, d.copies, d.reactType, pos.x, pos.y, pos.z);
+                        int((o->control & LyN::Objects::GameObject::kControlApplied) != 0), d.health, d.totalHealth,
+                        d.state, d.paffed, d.depleted, d.destroyed, d.feedback, d.firstHit, d.removeAfterAction,
+                        d.leakTimer, d.hitTimer, d.delay, d.copies, d.reactType, pos.x, pos.y, pos.z);
                 }
             }
 
@@ -4394,10 +4404,10 @@ int headlessMain(int argc, char** argv) {
             }
 
             if (motionRows) {
-                std::vector<const obj::GameObject*> puppets;
+                std::vector<const LyN::Objects::GameObject*> puppets;
                 if (motionZombies)
                     for (const ZombieState& z : lastZombies)
-                        if (z.puppet && zombieShown(z)) puppets.push_back(obj::GameObject::from(z.puppet));
+                        if (z.puppet && zombieShown(z)) puppets.push_back(LyN::Objects::GameObject::from(z.puppet));
                 tools::motionRows(lib, player.objects(), frame, frame * dt, motionFilter,
                                   motionZombies ? &puppets : nullptr);
             }
@@ -4413,7 +4423,7 @@ int headlessMain(int argc, char** argv) {
                     // (the object pass's activity: the sectors it's in and the inactive bit +0x10000, 0x602FE0)
                     auto where = [&](OBJ* h) {
                         if (!h) return std::string("-");
-                        const obj::GameObject* g = obj::GameObject::from(h);
+                        const LyN::Objects::GameObject* g = LyN::Objects::GameObject::from(h);
                         std::string w = (g->flags & 0x10000u) ? "inactive [" : "active [";
                         for (u8 i = 0; i < g->sectors.count; i++)
                             w += Gear::format("%s%u", i ? " " : "", g->sectors.sector[i]);
@@ -4429,7 +4439,7 @@ int headlessMain(int argc, char** argv) {
                     zombieRow(frame, z);
                     if (!reports || !z.puppet) continue;
                     if (auto* m = static_cast<const LyN::Dynamics::Modifier*>(
-                            obj::GameObject::from(z.puppet)->modifier(LyN::Dynamics::kComponent, 0)))
+                            LyN::Objects::GameObject::from(z.puppet)->modifier(LyN::Dynamics::kComponent, 0)))
                         dynReports(m->dyn);
                 }
         }
@@ -4511,7 +4521,7 @@ int headlessMain(int argc, char** argv) {
                     for (const ZombieState& z : player.zombies()) {
                         if (!z.puppet || z.status != 0 || !zombieShown(z)) continue;
                         auto* m = dynamic_cast<LyN::Motion::Modifier*>(
-                            obj::GameObject::from(z.puppet)->modifier(LyN::Motion::kComponent, 1));
+                            LyN::Objects::GameObject::from(z.puppet)->modifier(LyN::Motion::kComponent, 1));
                         if (!m || !m->entity()) continue;
                         m->entity()->command(c.id, c.value);
                         std::printf("%6u %7.3f zcmd %s %s 0x%X %.3f\n", frame, frame * dt, objName(z.spawner).c_str(),

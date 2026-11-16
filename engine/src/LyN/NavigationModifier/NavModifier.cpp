@@ -17,7 +17,7 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
     if (m->file_.owner) {
         auto ownerBytes = library.read(m->file_.owner);
         if (!ownerBytes) throw Gear::LoadError(Gear::format(".nav owner %08X is absent", m->file_.owner));
-        m->ownerTransform_ = obj::parse(res::Resource(std::move(*ownerBytes))).transform.matrix();
+        m->ownerTransform_ = LyN::Objects::parse(res::Resource(std::move(*ownerBytes))).transform.matrix();
     }
 
     if (m->file_.available) {

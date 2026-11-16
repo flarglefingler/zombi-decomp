@@ -3,7 +3,7 @@
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
 
-namespace obj {
+namespace LyN::Objects {
 
 GroupModifier::GroupModifier(u32 fileKey, u32 objectKey, Group group)
     : Modifier(4, fileKey, objectKey), group_(std::move(group)) {
@@ -63,4 +63,4 @@ void GroupModifier::viewportVisibilitySet(u32 value, u32 mask) {
         if (ref->object) ref->object->viewportVisibilitySet(value, mask);
 }
 
-}  // namespace obj
+}  // namespace LyN::Objects

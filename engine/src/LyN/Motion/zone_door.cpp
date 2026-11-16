@@ -15,7 +15,7 @@ namespace {
 using Gear::Vec3;
 
 // The object of a body's entity (its MTN modifier's, +0x20), null without one
-const obj::GameObject* objectOf(const PhysicsBody& b) {
+const LyN::Objects::GameObject* objectOf(const PhysicsBody& b) {
     const Modifier* m = b.entity().owner;
     return m ? m->owner() : nullptr;
 }
@@ -28,16 +28,16 @@ f32 dotXYZ(const Vec3& a, const Vec3& b) { return (a.x * b.x + a.y * b.y) + a.z 
 void PhysicsBody::updateDoorZone(f32 dt) {
     // 0x79ECB0: each overlapping body that moves, of another object (as the repulsive zone's),
     // on the side the door turns toward
-    const obj::GameObject* self = objectOf(*this);
+    const LyN::Objects::GameObject* self = objectOf(*this);
     const size_t n = overlapReports_.size();  // +0x70, taken first
     for (size_t i = 0; i < n; i++) {
         const OverlapReport& report = overlapReports_[i];  // 0x799110
         if (report.state == 3) continue;
         PhysicsBody& other = *report.other;
         if (other.isStatic() || other.keyframed()) continue;  // vt+0xC, vt+0x100
-        const obj::GameObject* object = objectOf(other);
+        const LyN::Objects::GameObject* object = objectOf(other);
         if (object == self) continue;
-        const obj::GameObject* linkOwner = object && object->tableLink ? object->tableLink->owner : nullptr;
+        const LyN::Objects::GameObject* linkOwner = object && object->tableLink ? object->tableLink->owner : nullptr;
         if (linkOwner == self) continue;
 
         // The zone's matrix (vt+0x7C: rows X, Y, Z, T), the body's box centre (vt+0x1C, 0x7255A0)

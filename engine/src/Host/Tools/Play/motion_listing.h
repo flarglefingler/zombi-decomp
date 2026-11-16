@@ -11,7 +11,7 @@ class Library;
 namespace LyN::K3D {
 struct SceneMotionObject;
 }
-namespace obj {
+namespace LyN::Objects {
 class GameObject;
 }
 namespace wor {
@@ -45,7 +45,7 @@ void motionListLevel(const LyN::BigFile::Library& library, const std::vector<LyN
 // matrix and its bone's world matrix (skeleton[bone] × object, SKL_GlobalGet); its move mode (m),
 // "asleep", its contact reports this frame (c); `only`: just those objects
 void motionRows(const LyN::BigFile::Library& library, const wor::Objects& objects, u32 frame, f32 time,
-                const std::string& filter, const std::vector<const obj::GameObject*>* only = nullptr);
+                const std::string& filter, const std::vector<const LyN::Objects::GameObject*>* only = nullptr);
 
 // ZOMBI --headless --motion-support: each dynamic MOTION body of the world's run-time objects (rigid,
 // not keyframed, not a zone; `filter` as --motion's), one line each: its object, index, whether

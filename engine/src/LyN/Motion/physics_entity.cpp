@@ -124,7 +124,7 @@ void PhysicsEntity::prePhysics(f32 dt) {
     }
 }
 
-obj::GameObject* PhysicsEntity::ownerObject() const {
+LyN::Objects::GameObject* PhysicsEntity::ownerObject() const {
     if (owner) return owner->owner();
     if (zone) return zone->owner();
     return nullptr;

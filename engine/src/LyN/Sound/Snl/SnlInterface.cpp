@@ -5,7 +5,7 @@
 namespace snd {
 
 namespace {
-SnlModifier* music(MDF* handle) { return obj::modifierOf<SnlModifier>(handle, kComponentMusic); }
+SnlModifier* music(MDF* handle) { return LyN::Objects::modifierOf<SnlModifier>(handle, kComponentMusic); }
 }  // namespace
 
 bool SnlInterface::start(MDF* snl, u32 name) {

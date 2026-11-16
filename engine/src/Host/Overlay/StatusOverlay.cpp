@@ -32,7 +32,7 @@ std::string format(const char* fmt, ...) {
 // An object's name: its .obj's (a copy's model's), without the extension
 std::string objectName(const LyN::BigFile::Library& library, OBJ* object) {
     if (!object) return "none";
-    std::string name = library.nameOf(obj::GameObject::from(object)->key());
+    std::string name = library.nameOf(LyN::Objects::GameObject::from(object)->key());
     if (name.size() > 4 && name.compare(name.size() - 4, 4, ".obj") == 0) name.resize(name.size() - 4);
     return name.empty() ? "?" : name;
 }

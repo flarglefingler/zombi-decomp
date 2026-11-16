@@ -18,7 +18,7 @@ namespace wor {
 
 using namespace ModifierKind;
 
-u32 ObjectLists::kindsOf(const obj::Modifier& modifier) {
+u32 ObjectLists::kindsOf(const LyN::Objects::Modifier& modifier) {
     if (const u32 known = modifier.kinds()) return known;
 
     // The classes the sweeps asked for, each as the dynamic_cast they did (every one is a final class: no class is
@@ -39,8 +39,8 @@ u32 ObjectLists::kindsOf(const obj::Modifier& modifier) {
     return kinds;
 }
 
-void ObjectLists::update(const std::vector<std::unique_ptr<obj::GameObject>>& objects,
-                         const std::vector<obj::GameObject*>& level) {
+void ObjectLists::update(const std::vector<std::unique_ptr<LyN::Objects::GameObject>>& objects,
+                         const std::vector<LyN::Objects::GameObject*>& level) {
     if (valid_) return;
     visuals_.clear();
     particles_.clear();
@@ -58,11 +58,11 @@ void ObjectLists::update(const std::vector<std::unique_ptr<obj::GameObject>>& ob
 
     // The world's objects, in order, each one's modifiers in its list's order: the order the sweeps walked
     for (const auto& owned : objects) {
-        obj::GameObject* object = owned.get();
+        LyN::Objects::GameObject* object = owned.get();
         if (!object) continue;
         for (const auto& m : object->modifiers()) {
             const u32 kinds = kindsOf(*m);
-            obj::Modifier* modifier = m.get();
+            LyN::Objects::Modifier* modifier = m.get();
             if (kinds & kVisual) visuals_.push_back({object, static_cast<LyN::K3D::VisualModifier*>(modifier)});
             if (kinds & kParticles) particles_.push_back({object, static_cast<vfx::Modifier*>(modifier)});
             if (kinds & kTrail) trails_.push_back({object, static_cast<LyN::K3D::TrailModifier*>(modifier)});
@@ -80,14 +80,14 @@ void ObjectLists::update(const std::vector<std::unique_ptr<obj::GameObject>>& ob
     }
 
     // The level objects, in their order, with what placements() and the level's render update read of each
-    for (obj::GameObject* object : level) {
+    for (LyN::Objects::GameObject* object : level) {
         LevelEntry entry{object, nullptr, nullptr, {}, {}, {}};
         entry.lights[0] = u32(levelLights_.size());
         entry.flares[0] = u32(levelFlares_.size());
         entry.visuals[0] = u32(levelVisuals_.size());
         for (const auto& m : object->modifiers()) {
             const u32 kinds = kindsOf(*m);
-            obj::Modifier* modifier = m.get();
+            LyN::Objects::Modifier* modifier = m.get();
 
             // (placements() asked light, then lens flare, then render parameters of each modifier: the first that fits)
             if (kinds & kLight)
@@ -113,7 +113,7 @@ void ObjectLists::update(const std::vector<std::unique_ptr<obj::GameObject>>& ob
     valid_ = true;
 }
 
-const obj::GameObject* ObjectLists::levelObjectByKey(u32 key) const {
+const LyN::Objects::GameObject* ObjectLists::levelObjectByKey(u32 key) const {
     auto it = std::lower_bound(levelKeys_.begin(), levelKeys_.end(), key,
                                [](const auto& entry, u32 k) { return entry.first < k; });
     for (; it != levelKeys_.end() && it->first == key; ++it)

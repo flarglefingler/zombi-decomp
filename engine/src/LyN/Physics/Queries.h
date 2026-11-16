@@ -10,7 +10,7 @@ namespace LyN::Motion {
 class Modifier;
 class PhysicsBody;
 }  // namespace LyN::Motion
-namespace obj {
+namespace LyN::Objects {
 class GameObject;
 }
 namespace wor {
@@ -112,7 +112,7 @@ private:
     // stand-in of it (its key and the scene's transform, no components), made once, which nothing
     // applies or draws (docs/deviations.md T22)
     OBJ* levelObjectOf(const LyN::Motion::Modifier& m);
-    std::map<u32, std::unique_ptr<obj::GameObject>> levelObjectsByKey_;
+    std::map<u32, std::unique_ptr<LyN::Objects::GameObject>> levelObjectsByKey_;
     wor::Objects* objects_ = nullptr;
     std::vector<Cast> queued_;
 };

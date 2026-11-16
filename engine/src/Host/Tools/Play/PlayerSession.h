@@ -259,11 +259,11 @@ public:
     const LyN::Dynamics::Dyn& puppetDyn() const;
 
     // The puppet's object, whose action kit and skeleton the headless mode's --anim reads.
-    obj::GameObject* puppetObject() const;
+    LyN::Objects::GameObject* puppetObject() const;
 
     // The scanner's pad model (GPE_DRC.obj, the scanner application's m_scannerObject), null when
     // it wasn't loaded; the headless mode's --view reads where it is in the view
-    const obj::GameObject* scannerPad() const { return scannerPad_; }
+    const LyN::Objects::GameObject* scannerPad() const { return scannerPad_; }
 
     // The light items the objects registered (the torch's), for the renderer
     // (render::Renderer::setLightItems), as they are after the last frame.
@@ -845,7 +845,7 @@ private:
     bool sessionKitsAsked_ = false;  // the loader's request carried a session's kits (setKits)
     bool sessionStateAsked_ = false;  // the loader was asked for a session's state (setRequested)
     bool outgameCommitted_ = false;  // the front end's first commit (the outgame's) ran without the kit
-    obj::GameObject* scannerPad_ = nullptr;
+    LyN::Objects::GameObject* scannerPad_ = nullptr;
 };
 
 }  // namespace tools

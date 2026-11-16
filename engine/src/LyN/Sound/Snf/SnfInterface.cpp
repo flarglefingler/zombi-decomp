@@ -9,7 +9,7 @@ namespace snd {
 namespace {
 // The field's object, from its sound field modifier (class 23); 0 for anything else
 u32 fieldObject(MDF* field) {
-    const obj::Modifier* m = obj::Modifier::from(field);
+    const LyN::Objects::Modifier* m = LyN::Objects::Modifier::from(field);
     return m && m->type() == kComponentSoundField ? m->objectKey() : 0;
 }
 }  // namespace

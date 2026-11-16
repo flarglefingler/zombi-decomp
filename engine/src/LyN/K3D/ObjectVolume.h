@@ -5,7 +5,7 @@
 #include "Gear/Math/Math.h"
 #include "K3D/Visibility.h"
 
-namespace obj {
+namespace LyN::Objects {
 struct Object;
 }
 
@@ -69,7 +69,7 @@ ObjectVolume lightVolume(const Light& l);
 // placement (0x63B9C0 -> 0x63D8B0: its object applied, 0x602FE0, and its .par with the apply bit), so that the
 // system's volume is its item's box (Particles/ParticleVolume.h); else it is the volume object as made, a point at the
 // origin. Which objects the pass has prepared at their first flush is the scene's (BuildActivity, K3D/Scene.h).
-ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool prepared = false);
+ObjectVolume objectVolume(Assets& assets, const LyN::Objects::Object& o, bool prepared = false);
 
 // 0x63E1E0 for an object at `world`: with its secto mask, the sectors its volume overlaps, or its
 // position when the volume gives none; with control flag 0x800000 (obj::kControlSectoByCenter) the

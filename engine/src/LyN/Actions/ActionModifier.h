@@ -24,7 +24,7 @@ namespace LyN::Actions {
 
 constexpr u32 kComponent = 15;
 
-class Modifier final : public obj::Modifier {
+class Modifier final : public LyN::Objects::Modifier {
 public:
     Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Kit> kit, u32 defaultSkeleton, u32 flags = 0);
 
@@ -34,7 +34,7 @@ public:
     // Reads the .aci and loads its kit (the actions and their track lists). Throws core::LoadError.
     static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 aciKey, u32 objectKey);
 
-    std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 
     // The component's (re)init (vt+0x1C, 0x75B7C0): the kit's actions into its table (0x75B9C0),
     // its skeleton (the object's skeleton modifier of index mu32_DefaultSkl, when it has an Edge

@@ -19,7 +19,7 @@
 #include "Particles/ParticleModifier.h"
 #include "World/Objects.h"
 
-namespace obj {
+namespace LyN::Objects {
 
 void OBJ_ControlApplySet(OBJ* object, i64 apply) {
     if (object) GameObject::from(object)->controlApplySet(apply != 0);
@@ -909,4 +909,4 @@ void scrRegister(scr::Registry& r) {
     });
 }
 
-}  // namespace obj
+}  // namespace LyN::Objects

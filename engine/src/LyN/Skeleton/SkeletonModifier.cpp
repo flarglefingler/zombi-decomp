@@ -15,7 +15,7 @@ ReadStats stats;
 ReadStats readStats() { return stats; }
 
 Modifier::Modifier(u32 fileKey, u32 objectKey, u32 sknKey, Skeleton skeleton)
-    : obj::Modifier(kComponent, fileKey, objectKey), sknKey_(sknKey), skeleton_(std::move(skeleton)) {
+    : LyN::Objects::Modifier(kComponent, fileKey, objectKey), sknKey_(sknKey), skeleton_(std::move(skeleton)) {
     // The bind pose: the bones' locals, the owners computed at the first access
     for (const Bone& b : skeleton_.bones()) locals_.push_back(b.local);
     owners_[0].resize(locals_.size());
@@ -132,7 +132,7 @@ void Modifier::prepare() {
 void Modifier::stateChange(u32 flags) {
     // 0x6382C0
     if (!(flags & 2) || !owner()) return;
-    obj::GameObject& o = *owner();
+    LyN::Objects::GameObject& o = *owner();
     const Gear::Mat4 world = o.matrix;  // 0xB652B0 of the object's transform block (+0x74)
     Gear::Vec3 position{world.m[12], world.m[13], world.m[14]};
 
@@ -166,7 +166,7 @@ void Modifier::enterWorld() {
     if (owner()) bind(*owner());  // 0x638050(+0x20)
 }
 
-void Modifier::bind(obj::GameObject& object) {
+void Modifier::bind(LyN::Objects::GameObject& object) {
     // 0x638050 -> 0x63DA50
     for (const auto& m : object.modifiers()) m->skinBind(*this);
 }

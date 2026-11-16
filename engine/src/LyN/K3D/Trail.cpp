@@ -62,7 +62,7 @@ TrailDef parseTrail(const res::Resource& resource) {
 }
 
 TrailModifier::TrailModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const TrailDef> def)
-    : obj::Modifier(obj::kComponentTrail, fileKey, objectKey), def_(std::move(def)) {
+    : LyN::Objects::Modifier(LyN::Objects::kComponentTrail, fileKey, objectKey), def_(std::move(def)) {
     // 0x761E10 starts with 0x63EBC0: the apply flag from the header's bit 0, the render flag from its bit 2
     // (the pistol's and the shotgun's bullet trails, header 0x20, are neither: docs/formats/census.md 2)
     appliedSet((def_->headerFlags & 1) != 0);
@@ -76,14 +76,14 @@ std::unique_ptr<TrailModifier> TrailModifier::load(const LyN::BigFile::Library& 
         key, objectKey, std::make_shared<const TrailDef>(parseTrail(res::Resource(std::move(*bytes)))));
 }
 
-std::unique_ptr<obj::Modifier> TrailModifier::copy() const {
+std::unique_ptr<LyN::Objects::Modifier> TrailModifier::copy() const {
     auto m = std::make_unique<TrailModifier>(fileKey(), objectKey(), def_);
     m->setId(id());
     return m;
 }
 
 void TrailModifier::enterWorld() {
-    const obj::GameObject* o = owner();
+    const LyN::Objects::GameObject* o = owner();
     if (!o || !points_.empty() || def_->type == 0) return;
     const Gear::Vec3 p{o->matrix.m[12], o->matrix.m[13], o->matrix.m[14]};
     points_.assign(def_->history, p);
@@ -93,17 +93,17 @@ void TrailModifier::enterWorld() {
 }
 
 void TrailModifier::stateChange(u32 flags) {
-    const obj::GameObject* o = owner();
+    const LyN::Objects::GameObject* o = owner();
     if (!o || !(flags & 1)) return;
 
     // 0x761E10: the item joins the update list only while the modifier applies (+0xC & 2) and its object does
-    registered_ = applied() && rendered() && (o->flags & obj::GameObject::kFlagVisuals) && !points_.empty();
+    registered_ = applied() && rendered() && (o->flags & LyN::Objects::GameObject::kFlagVisuals) && !points_.empty();
     sectors_ = registered_ ? o->sectors : SectorList{};
 }
 
 void TrailModifier::renderUpdate(f32 dt) {
     if (!registered_ || points_.empty()) return;
-    const obj::GameObject* o = owner();
+    const LyN::Objects::GameObject* o = owner();
     const Gear::Vec3 p{o->matrix.m[12], o->matrix.m[13], o->matrix.m[14]};
     clock_ += std::max(0.0f, dt);
 

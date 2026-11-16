@@ -16,7 +16,7 @@ void QueryFilters::clear() {
     for (auto& l : lists_) l.clear();
 }
 
-bool QueryFilters::objectPasses(const obj::GameObject& object) const {
+bool QueryFilters::objectPasses(const LyN::Objects::GameObject& object) const {
     // 0x63CDB0, each object filter in turn (the first that fails ends it). `has(c)` is 0x633D90's
     // lookup of a modifier of class c (c & 0xFFFF) in the object. An object is a 32-bit address in
     // the exe: a filter's object values are its handle's low word here.
@@ -84,7 +84,7 @@ bool QueryFilters::objectPasses(const obj::GameObject& object) const {
     return true;
 }
 
-bool QueryFilters::modifierPasses(const obj::Modifier& m) const {
+bool QueryFilters::modifierPasses(const LyN::Objects::Modifier& m) const {
     // 0x63CBF0: the modifier's class (+0x10) and ID (+0x14, a u16) against each modifier filter
     const u32 cls = m.type();
     for (const Filter& f : lists_[1]) {

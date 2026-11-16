@@ -545,7 +545,7 @@ void PhysicsBody::makeContactReports() {
 
         // 0x7A07F0 / 0x7A08E0: each side's object (its entity's MTN modifier's, +0x20), destroyed
         auto destroyed = [](const PhysicsBody* b) {
-            const obj::GameObject* o = b ? b->entity().ownerObject() : nullptr;
+            const LyN::Objects::GameObject* o = b ? b->entity().ownerObject() : nullptr;
             return o && o->destroyed;
         };
 
@@ -589,7 +589,7 @@ void PhysicsBody::makeOverlapReports() {
 
         // 0x846D50 / 0x846E80: each side's object (its entity's MTN modifier's, +0x20), destroyed
         auto destroyed = [](const PhysicsBody* b) {
-            const obj::GameObject* o = b ? b->entity().ownerObject() : nullptr;
+            const LyN::Objects::GameObject* o = b ? b->entity().ownerObject() : nullptr;
             return o && o->destroyed;
         };
 

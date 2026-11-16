@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace obj {
+namespace LyN::Objects {
 
 // 0x7E0D40: the modifier header, the group's own reference (0 in the files), the member
 // count, then per member a reference and a flag, a 0x40-byte name and, from version 2, the
@@ -29,4 +29,4 @@ Group parseGroup(const res::Resource& resource) {
     return g;
 }
 
-}  // namespace obj
+}  // namespace LyN::Objects

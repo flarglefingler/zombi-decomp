@@ -11,7 +11,7 @@ namespace snd {
 
 namespace {
 // A kit is its instances' switch owner (SLib's instance +0x14C)
-Owner ownerOf(MDF* kit) { return modifierOwner(obj::Modifier::from(kit)); }
+Owner ownerOf(MDF* kit) { return modifierOwner(LyN::Objects::Modifier::from(kit)); }
 }  // namespace
 
 void SlibAi::switchSet(MDF* owner, i32 variable, i32 value) {
@@ -32,7 +32,7 @@ i32 SlibAi::play(const SLibSound* sound, u32 flags, MDF* owner) {
     PlayParams params;
     params.deferred = true;  // 0xC33040: flags | 0x20
     params.owner = ownerOf(owner);
-    if (const obj::Modifier* kit = obj::Modifier::from(owner); kit && kit->owner()) {
+    if (const LyN::Objects::Modifier* kit = LyN::Objects::Modifier::from(owner); kit && kit->owner()) {
         params.positioned = true;
         params.position = kit->owner()->posGet();
     }
@@ -52,14 +52,14 @@ void SlibAi::instanceOwnerSet(i32 instance, OBJ* object, i32 position, i32 orien
     // instance's vt+0x2C). [I] The engine moves a following instance to the object each frame
     // (update); the orientation and the mode aren't mirrored.
     if (!system_ || !object || !instance || !position) return;
-    if (obj::GameObject::from(object)->destroyed) return;  // (+0x18 & 2: the exe reports it, 0xE)
-    system_->trackObject(System::InstanceId(instance), obj::GameObject::from(object));
-    system_->followObject(System::InstanceId(instance), obj::GameObject::from(object),
-                          obj::GameObject::from(object)->ref(), u32(mode),
+    if (LyN::Objects::GameObject::from(object)->destroyed) return;  // (+0x18 & 2: the exe reports it, 0xE)
+    system_->trackObject(System::InstanceId(instance), LyN::Objects::GameObject::from(object));
+    system_->followObject(System::InstanceId(instance), LyN::Objects::GameObject::from(object),
+                          LyN::Objects::GameObject::from(object)->ref(), u32(mode),
                           position != 0);  // the instance's +0x84 (vt+0x2C's first argument)
 
     // (the instance's position object and bone, 0x5D5700: the object when the position is not asked for, or the bone)
-    following_.push_back({System::InstanceId(instance), obj::GameObject::from(object)->ref(), u32(mode)});
+    following_.push_back({System::InstanceId(instance), LyN::Objects::GameObject::from(object)->ref(), u32(mode)});
 }
 
 f32 SlibAi::soundDurationGet(const SLibSound* sound) {
@@ -81,7 +81,7 @@ void SlibAi::instanceResume(i32 instance) {
 void SlibAi::emitterRegister(OBJ* object, u32 bone) {
     // 0xC33640 -> 0x5CD200 (the registry of the environment part, +0x181C: the keyed probes' table)
     if (!system_ || !object) return;
-    obj::GameObject* o = obj::GameObject::from(object);
+    LyN::Objects::GameObject* o = LyN::Objects::GameObject::from(object);
     system_->keyedWarm(o, bone, o->ref());
 }
 
@@ -148,11 +148,11 @@ void SlibAi::stop(const SLibSound* sound, OBJ* owner) {
     // interface made follow an object, following_; else none) asked to stop
     const auto* item = reinterpret_cast<const Bank::Item*>(sound);
     if (!system_ || !item) return;
-    const obj::GameObject* wanted = owner ? obj::GameObject::from(owner) : nullptr;
+    const LyN::Objects::GameObject* wanted = owner ? LyN::Objects::GameObject::from(owner) : nullptr;
     for (const System::InstanceId id : system_->instances(item->key)) {
-        const obj::GameObject* follows = nullptr;
+        const LyN::Objects::GameObject* follows = nullptr;
         for (const Following& f : following_)
-            if (f.instance == id) follows = obj::GameObject::resolve(f.object);
+            if (f.instance == id) follows = LyN::Objects::GameObject::resolve(f.object);
         if (follows == wanted) system_->stop(id);
     }
 }
@@ -167,7 +167,8 @@ void SlibAi::update() {
     if (!system_) return;
     following_.erase(std::remove_if(following_.begin(), following_.end(),
                                     [&](const Following& f) {
-                                        return !system_->playing(f.instance) || !obj::GameObject::resolve(f.object);
+                                        return !system_->playing(f.instance) ||
+                                               !LyN::Objects::GameObject::resolve(f.object);
                                     }),
                      following_.end());
 

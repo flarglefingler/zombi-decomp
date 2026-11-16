@@ -330,9 +330,9 @@ void eventPlaybackCheck(const LyN::BigFile::Library& lib, const std::filesystem:
     snd::System sound(lib, dataDir, false);
 
     world.setEventSound(&sound);
-    obj::GameObject* object = world.load(key);
+    LyN::Objects::GameObject* object = world.load(key);
     if (!object) throw std::runtime_error("event object failed to load");
-    auto* event = dynamic_cast<LyN::Events::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
+    auto* event = dynamic_cast<LyN::Events::EventModifier*>(object->modifier(LyN::Objects::kComponentEvents, 0));
     if (!event) throw std::runtime_error("event object has no EVE component");
     event->playAll();
     for (int frame = 0; frame < 60; ++frame) {
@@ -391,9 +391,9 @@ void cinaPlaybackCheck(const LyN::BigFile::Library& lib, const std::filesystem::
     wor::Objects world(lib, classes);
     if (sound) world.setEventSound(sound.get());
     if (!paramsWorld.empty()) world.loadWorldModifiers(lib.keyByName(std::string(paramsWorld)), true, true);
-    obj::GameObject* object = world.load(key);
+    LyN::Objects::GameObject* object = world.load(key);
     if (!object) throw std::runtime_error("event object failed to load");
-    auto* event = dynamic_cast<LyN::Events::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
+    auto* event = dynamic_cast<LyN::Events::EventModifier*>(object->modifier(LyN::Objects::kComponentEvents, 0));
     if (!event) throw std::runtime_error("event object has no EVE component");
     for (const auto& binding : event->component().bindings)
         if (binding.type == 1 && binding.key) world.load(binding.key);
@@ -440,7 +440,7 @@ void cinaPlaybackCheck(const LyN::BigFile::Library& lib, const std::filesystem::
 
         if (sounds && !skeletons) continue;
         for (const auto& binding : event->component().bindings) {
-            obj::GameObject* target = world.loadedObject(binding.key);
+            LyN::Objects::GameObject* target = world.loadedObject(binding.key);
             if (!target) continue;
             const Gear::Mat4& m = target->matrix;
             std::cout << name << " frame " << frames << " " << lib.nameOf(binding.key) << " position " << std::fixed
@@ -470,10 +470,10 @@ void eventWalkCheck(const LyN::BigFile::Library& lib, std::string_view name, int
     if (!key) throw std::runtime_error("event object not found: " + std::string(name));
     ai::ClassRegistrator classes;
     wor::Objects world(lib, classes);
-    obj::GameObject* object = world.load(key);
+    LyN::Objects::GameObject* object = world.load(key);
 
     if (!object) throw std::runtime_error("event object failed to load");
-    auto* event = dynamic_cast<LyN::Events::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
+    auto* event = dynamic_cast<LyN::Events::EventModifier*>(object->modifier(LyN::Objects::kComponentEvents, 0));
     if (!event) throw std::runtime_error("event object has no EVE component");
     for (const auto& binding : event->component().bindings)
         if (binding.type == 1 && binding.key) world.load(binding.key);
@@ -494,7 +494,7 @@ void eventWalkCheck(const LyN::BigFile::Library& lib, std::string_view name, int
     auto where = [&](u16 id) {
         for (const auto& binding : file.bindings)
             if (binding.id == id)
-                if (obj::GameObject* target = world.loadedObject(binding.key)) return target->posGet();
+                if (LyN::Objects::GameObject* target = world.loadedObject(binding.key)) return target->posGet();
         throw std::runtime_error("walker not loaded");
     };
 
@@ -535,7 +535,7 @@ void eventBindings(const LyN::BigFile::Library& lib, std::string_view name) {
         if (auto bytes = lib.read(binding.key)) {
             const res::Resource resource(std::move(*bytes));
             if (resource.tag() == "OBJ_") {
-                const auto object = obj::parse(resource);
+                const auto object = LyN::Objects::parse(resource);
                 std::cout << " transformFlags " << std::hex << object.transform.flags << std::dec;
                 const auto kits = object.components(snd::kComponentSoundKit);
                 std::cout << " soundKits " << kits.size();

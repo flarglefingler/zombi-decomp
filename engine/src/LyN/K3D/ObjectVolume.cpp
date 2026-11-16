@@ -145,11 +145,11 @@ ObjectVolume lensFlareVolume(const LensFlare& flare) {
     return v;
 }
 
-ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool prepared) {
+ObjectVolume objectVolume(Assets& assets, const LyN::Objects::Object& o, bool prepared) {
     ObjectVolume volume;
     for (const res::Ref& ref : o.refs) {
         if (!ref.resolvedByLoader()) continue;
-        if (ref.role == obj::kComponentVisual) {
+        if (ref.role == LyN::Objects::kComponentVisual) {
             auto vi = assets.visualInstance(ref.key);
             auto mesh = vi && vi->visualKey ? assets.mesh(vi->visualKey) : nullptr;
             if (!mesh) continue;
@@ -159,12 +159,12 @@ ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool prepared) {
             v.center = mv.center;
             v.half = mv.sphere ? Gear::Vec3{mv.radius, mv.radius, mv.radius} : mv.half;
             volume.add(v);
-        } else if (ref.role == obj::kComponentLight) {
+        } else if (ref.role == LyN::Objects::kComponentLight) {
             if (auto light = assets.light(ref.key)) {
                 const ObjectVolume v = lightVolume(*light);
                 if (v.kind != ObjectVolume::Kind::None) volume.add(v);
             }
-        } else if (ref.role == obj::kComponentLensFlare) {
+        } else if (ref.role == LyN::Objects::kComponentLensFlare) {
             if (auto flare = assets.lensFlare(ref.key)) volume.add(lensFlareVolume(*flare));
         } else if (ref.role == kComponentOccluder) {
             if (auto occ = assets.occluder(ref.key)) volume.add(occ->volume());
@@ -174,7 +174,7 @@ ObjectVolume objectVolume(Assets& assets, const obj::Object& o, bool prepared) {
             // first placement (the render follows the flush, 0x63BC00), so it places the object as made, a point.
             // [I] Later placements of a moved effect use that box (the item's +0x38 / +0x44), not mirrored.
             volume.add(volumeObjectAsMade());
-        } else if (ref.role == obj::kComponentParticles) {
+        } else if (ref.role == LyN::Objects::kComponentParticles) {
             // The particle system's volume (+0xD0, vt+0x4C 0x7E9BE0; Particles/ParticleVolume.h): the item's box once
             // the object pass has prepared the modifier (0x63B9C0 -> 0x63D8B0 -> vt+0x3C 0x7E9B60: its flags have
             // 0x2002, the header's apply bit and the always-set 0x2000 of 0x75A120, and its object is
@@ -202,7 +202,7 @@ SectorPlacement placeObject(const SectorSystem& sectors, const ObjectVolume& vol
     p.infinite = volume.kind == ObjectVolume::Kind::Infinite;
     p.hasVolume = volume.kind != ObjectVolume::Kind::None && !p.infinite;
     p.box = p.hasVolume ? worldBox(volume, world) : WorldBox{};
-    p.byCenter = p.hasVolume && (controlFlags & obj::kControlSectoByCenter);
+    p.byCenter = p.hasVolume && (controlFlags & LyN::Objects::kControlSectoByCenter);
     if (p.byCenter) p.point = volumeCenter(volume, world);
     p.sectors = sectors.objectSectors(sectoMask, exceptions, p.hasVolume && !p.byCenter ? &p.box : nullptr, p.infinite,
                                       p.point, &p.outside);

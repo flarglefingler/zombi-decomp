@@ -8,7 +8,7 @@ namespace LyN::Dynamics {
 
 namespace {
 Dyn* of(MDF* m) {
-    Modifier* d = obj::modifierOf<Modifier>(m, kComponent);
+    Modifier* d = LyN::Objects::modifierOf<Modifier>(m, kComponent);
     return d ? &d->dyn : nullptr;
 }
 }  // namespace
@@ -144,9 +144,9 @@ void DYN_TractionSet(MDF* m, const Gear::Vec3* traction) {
 
 void DYN_UnColAdd(MDF* m, OBJ* object) {
     // 0x7B50E0
-    Modifier* d = obj::modifierOf<Modifier>(m, kComponent);
+    Modifier* d = LyN::Objects::modifierOf<Modifier>(m, kComponent);
     if (!object || !d) return;
-    obj::GameObject* o = obj::GameObject::from(object);
+    LyN::Objects::GameObject* o = LyN::Objects::GameObject::from(object);
     d->dyn.unColAdd(o->key());
     if (auto* other = static_cast<Modifier*>(o->modifier(kComponent, 0)); other && d->owner())
         other->dyn.unColAdd(d->owner()->key());
@@ -154,9 +154,9 @@ void DYN_UnColAdd(MDF* m, OBJ* object) {
 
 void DYN_UnColRemove(MDF* m, OBJ* object) {
     // 0x7B5260
-    Modifier* d = obj::modifierOf<Modifier>(m, kComponent);
+    Modifier* d = LyN::Objects::modifierOf<Modifier>(m, kComponent);
     if (!object || !d) return;
-    obj::GameObject* o = obj::GameObject::from(object);
+    LyN::Objects::GameObject* o = LyN::Objects::GameObject::from(object);
     d->dyn.unColRemove(o->key());
     if (auto* other = static_cast<Modifier*>(o->modifier(kComponent, 0)); other && d->owner())
         other->dyn.unColRemove(d->owner()->key());
@@ -191,7 +191,7 @@ void DYN_ZDMGlobalPosGet(MDF* m, i64 zdm, Gear::Vec3* position) {
     // (0x498AD0); either flag-1 branch the same. Then 0x74D4E0, the DYN's box from its shapes [I: no
     // box is kept here]. Out untouched past the last
 #pragma clang fp contract(off)
-    Modifier* md = obj::modifierOf<Modifier>(m, kComponent);
+    Modifier* md = LyN::Objects::modifierOf<Modifier>(m, kComponent);
     Dyn* d = md ? &md->dyn : nullptr;
     if (!d || zdm < 0 || size_t(zdm) >= d->zdmCount() || !md->owner()) return;
     const Gear::Vec3 c = d->zdm(size_t(zdm)).center;

@@ -57,10 +57,10 @@ void World::pairs(const Modifier& zone, F f) {
         if (report.state == 3 || !report.other) continue;
         Modifier* other = report.other->entity().zone;
         if (!other || !other->owner()) continue;
-        obj::GameObject& o = *other->owner();
+        LyN::Objects::GameObject& o = *other->owner();
 
         // 0x602FE0, 0x63CDB0, 0x63CBF0
-        if (!(o.control & obj::GameObject::kControlApplied) || (o.control & 0x20000000u)) continue;
+        if (!(o.control & LyN::Objects::GameObject::kControlApplied) || (o.control & 0x20000000u)) continue;
         if (!filters.objectPasses(o) || !filters.modifierPasses(*other)) continue;
         if (!f(*other)) return;
     }
@@ -85,7 +85,7 @@ size_t World::overlapObjectsAt(const Modifier& zone, OBJ** out, size_t max) {
     if (!out) return 0;
     size_t n = 0;
     pairs(zone, [&](Modifier& other) {
-        obj::GameObject& o = *other.owner();
+        LyN::Objects::GameObject& o = *other.owner();
         const Gear::Vec3 at{o.matrix.at(0, 3), o.matrix.at(1, 3), o.matrix.at(2, 3)};
         if (!zone.overlapPos(at)) return true;
         OBJ* h = other.owner();

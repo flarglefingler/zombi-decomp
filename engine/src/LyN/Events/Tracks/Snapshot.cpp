@@ -274,7 +274,7 @@ void SnapshotTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fr
     // 76-frame track.
     const EventComponent& file = event.component();
     const EventTrackRef& ref = file.timeline.tracks[track];
-    obj::GameObject* target = event.targetObject(track);
+    LyN::Objects::GameObject* target = event.targetObject(track);
 
     if (Gear::debugTraces().eve && fraction < 0.03f)
         LOG_INFO("EVE snapshot %08X target %08X", event.fileKey(), target ? target->key() : 0);
@@ -296,7 +296,7 @@ void SnapshotTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fr
 
     auto source = [&](size_t c) -> std::optional<Gear::Mat4> {
         const size_t at = ref.cues[c].payload;
-        obj::GameObject* object =
+        LyN::Objects::GameObject* object =
             event.owner()->world().loadedObject(file.trackList.keyAt(at, Gear::readU32(data.data() + at)));
         if (!object) return std::nullopt;
         const u32 bone = Gear::readU32(data.data() + at + 4);

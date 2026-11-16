@@ -18,12 +18,12 @@ constexpr u32 kComponent = 20;
 
 struct Instance;
 
-class Modifier final : public obj::Modifier {
+class Modifier final : public LyN::Objects::Modifier {
 public:
-    Modifier(u32 fileKey, u32 objectKey) : obj::Modifier(kComponent, fileKey, objectKey) {}
+    Modifier(u32 fileKey, u32 objectKey) : LyN::Objects::Modifier(kComponent, fileKey, objectKey) {}
 
     // A copy isn't linked to an instance (the run-time copies' collision isn't implemented).
-    std::unique_ptr<obj::Modifier> copy() const override;
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override;
 
     // The COB world's instance of this component, null for none.
     void link(Instance* instance);

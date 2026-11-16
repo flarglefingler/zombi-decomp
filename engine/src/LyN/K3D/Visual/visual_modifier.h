@@ -21,7 +21,7 @@ namespace LyN::K3D {
 
 constexpr u32 kComponentVisual = 3;
 
-class VisualModifier final : public obj::Modifier {
+class VisualModifier final : public LyN::Objects::Modifier {
 public:
     // skin: the skin of its visual's mesh (the first level of a .lod), null when it isn't skinned;
     // volume: its visual's bounding volume (+0x10; a .lod's is its first level's, 0x4DBA70).
@@ -34,7 +34,7 @@ public:
     static std::unique_ptr<VisualModifier> load(const LyN::BigFile::Library& library, u32 viiKey, u32 objectKey);
 
     // A copy has the visual instance, not the registration or the binding.
-    std::unique_ptr<obj::Modifier> copy() const override;
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override;
 
     // vt+0x40 (0x7DDEE0 -> 0x63F550 for a visual item, +0x71 == 0): flag 8 the dynamic state
     // (the object's +0x4D: 1 to 4 kept, else 0), flag 4 the instance's volume (+0x60: its

@@ -16,7 +16,7 @@ i32 roundHalfAway(f32 f) { return i32(f <= 0 ? f - 0.5f : f + 0.5f); }
 }  // namespace
 
 SnlModifier::SnlModifier(u32 fileKey, u32 objectKey, u32 linkKey, std::shared_ptr<const SnlLink> link)
-    : obj::Modifier(kComponentMusic, fileKey, objectKey), linkKey_(linkKey), link_(std::move(link)) {}
+    : LyN::Objects::Modifier(kComponentMusic, fileKey, objectKey), linkKey_(linkKey), link_(std::move(link)) {}
 
 std::unique_ptr<SnlModifier> SnlModifier::load(const LyN::BigFile::Library& library, u32 snlKey, u32 objectKey) {
     // 0x819450: the modifier header (0x6ECBB0); u_Version, read only when the header's version is
@@ -42,7 +42,7 @@ std::unique_ptr<SnlModifier> SnlModifier::load(const LyN::BigFile::Library& libr
     return std::make_unique<SnlModifier>(snlKey, objectKey, linkKey, std::move(link));
 }
 
-std::unique_ptr<obj::Modifier> SnlModifier::copy() const {
+std::unique_ptr<LyN::Objects::Modifier> SnlModifier::copy() const {
     return std::make_unique<SnlModifier>(fileKey(), objectKey(), linkKey_, link_);
 }
 

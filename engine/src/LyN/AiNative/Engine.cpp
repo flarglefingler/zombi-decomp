@@ -17,28 +17,28 @@ const AIFunctionTable* Engine::functionTableGet() { return &functionTable(); }
 
 Model* Engine::modelGet(MDF* aiModifier) {
     if (!objects_.modifierHandleLive(aiModifier)) return nullptr;
-    obj::Modifier* m = obj::Modifier::from(aiModifier);
+    LyN::Objects::Modifier* m = LyN::Objects::Modifier::from(aiModifier);
     return m ? m->model() : nullptr;
 }
 
 void Engine::callbackAdd(MDF* modifier, u32 id, MDF* aiModifier, ModifierCallback callback) {
     if (modifier && aiModifier && callback)
-        obj::Modifier::from(modifier)->callbackAdd(id, obj::Modifier::from(aiModifier), callback);
+        LyN::Objects::Modifier::from(modifier)->callbackAdd(id, LyN::Objects::Modifier::from(aiModifier), callback);
 }
 
 void Engine::callbackRemove(MDF* modifier, u32 id, MDF* aiModifier, ModifierCallback callback) {
     if (objects_.modifierHandleLive(modifier))
-        obj::Modifier::from(modifier)->callbackRemove(id, obj::Modifier::from(aiModifier), callback);
+        LyN::Objects::Modifier::from(modifier)->callbackRemove(id, LyN::Objects::Modifier::from(aiModifier), callback);
 }
 
 void Engine::worldCallbackAdd(MDF* aiModifier, u32 list, u32 event, ModifierCallback callback) {
     // 0x6DA230 -> 0x60C860 on the world
-    callbacks_.add(obj::Modifier::from(aiModifier), list, event, callback);
+    callbacks_.add(LyN::Objects::Modifier::from(aiModifier), list, event, callback);
 }
 
 void Engine::worldCallbacksRemove(MDF* aiModifier) {
     // 0x6DB900 -> 0x6059A0 on the world
-    if (aiModifier) callbacks_.remove(obj::Modifier::from(aiModifier));
+    if (aiModifier) callbacks_.remove(LyN::Objects::Modifier::from(aiModifier));
 }
 
 bool Engine::applicationActive() {
@@ -64,10 +64,10 @@ OBJ* Engine::kitObjectGet(u32 key) { return key ? objects_.kitObject(key) : null
 
 OBJ* Engine::scrObjectGet(u32 word) { return objects_.scrObject(word); }
 
-u32 Engine::scrObjectWordGet(OBJ* object) { return objects_.scrObjectWord(obj::GameObject::from(object)); }
+u32 Engine::scrObjectWordGet(OBJ* object) { return objects_.scrObjectWord(LyN::Objects::GameObject::from(object)); }
 
 bool Engine::modelValuesRead(MDF* aiModifier, ModelValuesFn read, void* context) {
-    const auto* m = aiModifier ? dynamic_cast<const Modifier*>(obj::Modifier::from(aiModifier)) : nullptr;
+    const auto* m = aiModifier ? dynamic_cast<const Modifier*>(LyN::Objects::Modifier::from(aiModifier)) : nullptr;
     if (!m || !read || m->component().className.empty()) return false;
     try {
         const ReflectionFiles files(objects_.library(), m->component().reflxKey, m->component().className);
@@ -81,7 +81,7 @@ bool Engine::modelValuesRead(MDF* aiModifier, ModelValuesFn read, void* context)
 }
 
 const char* Engine::modelClassNameGet(MDF* aiModifier) {
-    const auto* m = aiModifier ? dynamic_cast<const Modifier*>(obj::Modifier::from(aiModifier)) : nullptr;
+    const auto* m = aiModifier ? dynamic_cast<const Modifier*>(LyN::Objects::Modifier::from(aiModifier)) : nullptr;
     return m ? m->component().className.c_str() : nullptr;
 }
 

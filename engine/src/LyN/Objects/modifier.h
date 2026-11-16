@@ -20,7 +20,7 @@ class Modifier;
 // skeleton, Skeleton/SkeletonModifier.h; the DYN, Dynamics/DynamicsModifier.h; the AI, AiNative/AiNativeModifier.h; the action kit,
 // Actions/ActionModifier.h). The others are kept in the list with their class, so that indices and
 // OBJ_MDFGet's counts are the original's, but do nothing.
-namespace obj {
+namespace LyN::Objects {
 
 class GameObject;
 
@@ -244,4 +244,4 @@ T* modifierOf(MDF* handle, u32 type) {
     return m && m->type() == type ? static_cast<T*>(m) : nullptr;
 }
 
-}  // namespace obj
+}  // namespace LyN::Objects

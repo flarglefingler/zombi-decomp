@@ -28,7 +28,8 @@ f32 systemTime() {
 void nmobClockStepped(bool on) { g_stepped = on; }
 
 
-NmobModifier::NmobModifier(u32 key, u32 object, Nmob file) : obj::Modifier(kNmobClass, key, object), file_(file) {}
+NmobModifier::NmobModifier(u32 key, u32 object, Nmob file)
+    : LyN::Objects::Modifier(kNmobClass, key, object), file_(file) {}
 
 NmobModifier::~NmobModifier() {
     // 0x76BE20 -> EditorInterface vt+0x2C (0xBA0290).
@@ -40,12 +41,12 @@ std::unique_ptr<NmobModifier> NmobModifier::load(const LyN::BigFile::Library& li
     if (!bytes) throw Gear::LoadError(".nmo not in the archives");
     const res::Resource resource(std::move(*bytes));
     auto result = std::make_unique<NmobModifier>(key, object, parseNmob(resource));
-    result->appliedSet((obj::readModifierHeader(resource).flags & 1) != 0);
+    result->appliedSet((LyN::Objects::readModifierHeader(resource).flags & 1) != 0);
 
     return result;
 }
 
-std::unique_ptr<obj::Modifier> NmobModifier::copy() const {
+std::unique_ptr<LyN::Objects::Modifier> NmobModifier::copy() const {
     // 0x76C630: copied components get a new actor id from CRT rand() (0x76C080), the game thread's
     // sequence the gamecode's draws share (Gear/Math/CrtRand.h, T335). The creation (0x76CA00, from the
     // loader) draws one too, on the loader thread's own state, and the file's id replaces it.

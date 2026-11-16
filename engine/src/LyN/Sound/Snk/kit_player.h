@@ -12,7 +12,7 @@
 #include "Sound/Snk/kit.h"
 #include "Zones/Zone.h"
 
-namespace obj {
+namespace LyN::Objects {
 class GameObject;
 }
 namespace zde {
@@ -51,7 +51,7 @@ struct KitPlayer {
 
     // The object that carries the kit when it is a run-time object's (null for the scene's sound objects, whose
     // transform is the scene's placement): its triggers run on it, and its matrix places the sound
-    obj::GameObject* owner = nullptr;
+    LyN::Objects::GameObject* owner = nullptr;
 
     // Whose switch values its instances read (SLib's instance +0x14C): a run-time kit's is its modifier (what the
     // gamecode's SND_SwitchSet names, Sound/SLib/modifier_owner.h), the scene's the player itself; 0: the player's address

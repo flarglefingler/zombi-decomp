@@ -20,7 +20,7 @@ namespace tbl {
 
 constexpr u32 kComponent = 7;
 
-class Modifier final : public obj::Modifier {
+class Modifier final : public LyN::Objects::Modifier {
 public:
     Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Group> group, std::shared_ptr<const ShapeTable> shapes,
              u32 defaultShape, u32 defaultSkeleton);
@@ -35,7 +35,7 @@ public:
     static u32 groupKey(const res::Resource& tbl);
 
     // vt+0x68 (0x6A0F60): the group, the shapes and the defaults; not the links.
-    std::unique_ptr<obj::Modifier> copy() const override;
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override;
 
     // vt+0x1C (0x69EAC0): the skeleton (its object's skeleton modifier with the ID
     // mu32_DefaultSkl, 0x6339A0), then the default shape (0x69EC70(mu32_Default): 1 is the first)
@@ -83,10 +83,10 @@ public:
     void viewportVisibilitySet(u32 value, u32 mask) override;
 
     // 0x6A0BA0: the bone hash of the first link whose object is `object` (+0x54), 0xFF for none
-    u32 linkChannel(const obj::GameObject& object) const override;
+    u32 linkChannel(const LyN::Objects::GameObject& object) const override;
 
     // The deletion of a linked object (0x632690: its +0x58's table, 0x6A0C70 its serial, 0x6A09F0)
-    void linkForget(const obj::GameObject& object) override;
+    void linkForget(const LyN::Objects::GameObject& object) override;
 
     // 0x6A0AA0 (vt+0x14, its object's deletion): each link undone: a shape's copy destroyed (the
     // DLL deletes it at once, 0x6311A0; here it goes in the same flush, wor::Objects::flush), any
@@ -110,7 +110,7 @@ public:
 
     // TBL_ObjGetById (0x73AC20 -> 0x6A0D50): the object of the first link with that channel and
     // id, null for none.
-    obj::GameObject* linkObject(u32 channel, u32 id) const;
+    LyN::Objects::GameObject* linkObject(u32 channel, u32 id) const;
 
     // TBL_LinkCreate (0x73A010 -> 0x6A0580): `o` linked to the bone of `channel` (its index in the
     // skeleton, 0x635660) with the identity offset and no id (-1), its +0x18 | 0x100 and its +0x58
@@ -119,7 +119,7 @@ public:
     // (0x638050) and hands it 0x63DB30(4), else a rigid one (1); the link's serial (0x6A06F0).
     // Its sectors stay its own: it isn't a shape object (no +0x18 & 0x200, no owner's sectors,
     // 0x63D960), so the flush places it by itself after each move (0x63E1E0), at its bone.
-    u32 linkCreate(u32 channel, obj::GameObject& o);
+    u32 linkCreate(u32 channel, LyN::Objects::GameObject& o);
 
     // TBL_LinkDestroy (0x6A09F0): the link of that serial undone (+0x58 freed, +0x18 & ~0x100); the
     // object isn't destroyed
@@ -131,8 +131,8 @@ public:
 
     // 0x6A0E10 / 0x6A0EB0: the objects of the links that are a shape's (+0x58 bit 0 clear), in the
     // map's order
-    std::vector<obj::GameObject*> shapeObjects() const {
-        std::vector<obj::GameObject*> v;
+    std::vector<LyN::Objects::GameObject*> shapeObjects() const {
+        std::vector<LyN::Objects::GameObject*> v;
         for (const Link& l : links_)
             if (!(l.type & 1)) v.push_back(l.object);
         return v;
@@ -141,7 +141,7 @@ public:
 private:
     // 0x6A0760: a world copy of a group object, with its owner's dynamic state and sectors,
     // bound to the skeleton (0x638050).
-    obj::GameObject* objectCopy(obj::GameObject& model);
+    LyN::Objects::GameObject* objectCopy(LyN::Objects::GameObject& model);
 
     // A bone's world matrix: its owner matrix through the object's (0x6379F0).
     Gear::Mat4 boneWorld(int bone) const;
@@ -157,7 +157,7 @@ private:
         u32 channel = 0;                        // +0xC: the bone's hash
         u32 id = 0;                             // +0x10
         Gear::Mat4 offset;                      // +0x14
-        obj::GameObject* object = nullptr;      // +0x54
+        LyN::Objects::GameObject* object = nullptr;      // +0x54
         u32 type = 0;                           // +0x58: 1 rigid, 2 a shape's, 3 skinned (bit 0: not a shape's)
     };
 

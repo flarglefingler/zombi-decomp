@@ -31,13 +31,13 @@ void post(MatAnimInstance* inst, F&& command) {
 }  // namespace
 
 i64 MATANIM_CreateInstanceAnim(MDF* m, i64 sub) {
-    VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual);
+    VisualModifier* v = LyN::Objects::modifierOf<VisualModifier>(m, kComponentVisual);
     if (!v) return 0;
     return reinterpret_cast<i64>(v->matAnimCreate(u32(sub)));
 }
 
 i64 MATANIM_CreateInstanceAnimSpec(MDF* m, i64 sub, const MaterialRef* material) {
-    VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual);
+    VisualModifier* v = LyN::Objects::modifierOf<VisualModifier>(m, kComponentVisual);
     if (!v || !material || !material->key) return 0;
     return reinterpret_cast<i64>(v->matAnimCreateSpec(u32(sub), material->key));
 }
@@ -88,7 +88,7 @@ void MATANIM_SetInt(i64 inst, i32 level, i64 param, i32 value) {
 }
 
 i64 MATANIM_CustomBitsGet(MDF* m, i64 sub, i64 level) {
-    const VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual);
+    const VisualModifier* v = LyN::Objects::modifierOf<VisualModifier>(m, kComponentVisual);
     if (!v) return 0;
     return v->matAnimCustomBits(u32(sub), level);
 }
@@ -131,7 +131,7 @@ void matAnimScrRegister(scr::Registry& r) {
         if (!env) return scr::NativeResult::stop("SCR material animation has no world host");
         const i32 sub = i32(e.popWord());
         const u32 handle = e.takeModifier();
-        obj::Modifier* selected = env->modifier(handle);
+        LyN::Objects::Modifier* selected = env->modifier(handle);
 
         if (handle && !selected) return scr::NativeResult::stop("SCR material animation modifier is unresolved");
         const i64 value = MATANIM_CreateInstanceAnim(selected ? selected->handle() : nullptr, sub);

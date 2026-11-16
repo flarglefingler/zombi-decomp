@@ -344,7 +344,7 @@ void motionListLevel(const LyN::BigFile::Library& lib, const std::vector<LyN::K3
 }
 
 void motionRows(const LyN::BigFile::Library& lib, const wor::Objects& objects, u32 frame, f32 time,
-                const std::string& filter, const std::vector<const obj::GameObject*>* only) {
+                const std::string& filter, const std::vector<const LyN::Objects::GameObject*>* only) {
     for (const auto& o : objects.all()) {
         const std::string name = lib.nameOf(o->key());
         if (!filter.empty() && name.find(filter) == std::string::npos) continue;
@@ -391,7 +391,7 @@ void motionRows(const LyN::BigFile::Library& lib, const wor::Objects& objects, u
                 for (size_t k = 0; k < w.contactCount(); k++) {
                     const LyN::Motion::ContactReport& r = w.contact(k);
                     const LyN::Motion::Modifier* om = r.other ? r.other->entity().owner : nullptr;
-                    const obj::GameObject* oo = om ? om->owner() : nullptr;
+                    const LyN::Objects::GameObject* oo = om ? om->owner() : nullptr;
                     u32 otherType = 0, otherGroup = 0;
 
                     if (r.other && r.otherShape < r.other->library().entries().size()) {

@@ -32,11 +32,11 @@ LineEffect parseLineEffect(const res::Resource& resource);
 // 0x52ECF0: the four corners of a type-2 effect for one camera position.
 std::array<Gear::Vec3, 4> lineEffectCorners(const LineEffect& line, Gear::Vec3 camera);
 
-class EffectModifier final : public obj::Modifier {
+class EffectModifier final : public LyN::Objects::Modifier {
 public:
     EffectModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const LineEffect> file);
     static std::unique_ptr<EffectModifier> load(const LyN::BigFile::Library& library, u32 key, u32 objectKey);
-    std::unique_ptr<obj::Modifier> copy() const override;
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override;
     void seti(u64 key, i64 value) override;
     void setf(u64 key, f32 value) override;
     bool setv(u64 key, const Gear::Vec3& value) override;

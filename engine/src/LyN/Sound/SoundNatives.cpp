@@ -83,10 +83,10 @@ void scrRegister(scr::Registry& r) {
         const u32 owner = e.popWord();
         const u32 item = e.popWord();
         const u32 kit = e.takeModifier();
-        obj::Modifier* selected = env->modifier(kit);
+        LyN::Objects::Modifier* selected = env->modifier(kit);
 
         if (kit && !selected) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
-        obj::GameObject* source = owner ? env->object(owner) : nullptr;
+        LyN::Objects::GameObject* source = owner ? env->object(owner) : nullptr;
         if (owner && !source) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
         e.pushWord(u32(SND_Play(selected ? selected->handle() : nullptr, item, source, flags)));
 
@@ -102,10 +102,10 @@ void scrRegister(scr::Registry& r) {
         const u32 owner = e.popWord();
         const u32 item = e.popWord();
         const u32 kit = e.takeModifier();
-        obj::Modifier* selected = env->modifier(kit);
+        LyN::Objects::Modifier* selected = env->modifier(kit);
 
         if (kit && !selected) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
-        obj::GameObject* source = owner ? env->object(owner) : nullptr;
+        LyN::Objects::GameObject* source = owner ? env->object(owner) : nullptr;
         if (owner && !source) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
         SND_Stop(selected ? selected->handle() : nullptr, item, source, flags);
         e.pushWord(0);

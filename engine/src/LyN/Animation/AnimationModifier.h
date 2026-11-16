@@ -21,7 +21,7 @@ namespace LyN::Animation {
 
 constexpr u32 kComponent = 14;
 
-class Modifier final : public obj::Modifier {
+class Modifier final : public LyN::Objects::Modifier {
 public:
     Modifier(u32 fileKey, u32 objectKey, u32 flags,
              std::array<std::shared_ptr<const LyN::EdgeAnimation::AnimationTrackList>, 3> anims, u32 defaultSkeleton);
@@ -32,7 +32,7 @@ public:
     // none in the data, not kept), u32 mu32_DefaultSkl (+0x144). Throws core::LoadError.
     static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 aniKey, u32 objectKey);
 
-    std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 
     // vt+0x1C (0x75AEE0): the base's (0x63EBC0: applied with the flags' bit 0), the skeleton
     // (0x75AFC0), each track list's player from its start (0x7970C0), the current one the first,

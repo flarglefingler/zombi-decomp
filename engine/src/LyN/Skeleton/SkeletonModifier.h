@@ -32,14 +32,14 @@ struct ReadStats {
 
 ReadStats readStats();
 
-class Modifier final : public obj::Modifier {
+class Modifier final : public LyN::Objects::Modifier {
 public:
     Modifier(u32 fileKey, u32 objectKey, u32 sknKey, Skeleton skeleton);
 
     // Loads the .skl and the .skn it references. Throws core::LoadError.
     static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 sklKey, u32 objectKey);
 
-    std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 
     u32 sknKey() const { return sknKey_; }  // the .skn
     const Skeleton& skeleton() const { return skeleton_; }
@@ -135,7 +135,7 @@ public:
     // 0x638050: binds an object's skinned visuals to this skeleton (0x63DA50: each of the object's
     // modifiers' vt+0x44 with the bone count, the matrix buffer, the inverse bind poses (skn+0x38)
     // and the bones' hashes; obj::Modifier::skinBind).
-    void bind(obj::GameObject& object);
+    void bind(LyN::Objects::GameObject& object);
 
 private:
     // 0x638420: the owner matrices from the locals, down the parents, into the buffer at the index

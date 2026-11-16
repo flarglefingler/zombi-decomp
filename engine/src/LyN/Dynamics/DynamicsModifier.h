@@ -16,17 +16,17 @@ namespace LyN::Dynamics {
 
 constexpr u32 kComponent = 21;
 
-class Modifier final : public obj::Modifier {
+class Modifier final : public LyN::Objects::Modifier {
 public:
     Modifier(Dyn dyn, u32 fileKey, u32 objectKey)
-        : obj::Modifier(kComponent, fileKey, objectKey), dyn(std::move(dyn)) {}
+        : LyN::Objects::Modifier(kComponent, fileKey, objectKey), dyn(std::move(dyn)) {}
 
     // Loads the .dyn. Throws core::LoadError.
     static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 dynKey, u32 objectKey);
 
     void apply(f32 dt) override;
     void frameEnd() override;
-    std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 
     Dyn dyn;
 };

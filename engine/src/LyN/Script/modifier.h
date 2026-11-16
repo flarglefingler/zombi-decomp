@@ -18,7 +18,7 @@ namespace scr {
 
 // The SCR instance in a world's .mdf (0x6178A0/0x638EC0). Its immutable
 // program is shared by all of that instance's rules and five function tracks.
-class Modifier final : public obj::Modifier {
+class Modifier final : public LyN::Objects::Modifier {
 public:
     Modifier(const LyN::BigFile::Library& library, wor::Objects& world, u32 instanceKey, u32 worldKey);
     void init() override;

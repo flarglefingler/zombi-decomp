@@ -10,7 +10,7 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: camera not in the archives", fileKey));
     const res::Resource file(std::move(*bytes));
     file.expectTag("CAM");
-    const obj::ModifierHeader header = obj::readModifierHeader(file);
+    const LyN::Objects::ModifierHeader header = LyN::Objects::readModifierHeader(file);
     if (file.version() != 0 || header.type != 0x34 || file.data().size() != 34)
         throw Gear::LoadError("unsupported camera component");
     res::Reader r(file.data());

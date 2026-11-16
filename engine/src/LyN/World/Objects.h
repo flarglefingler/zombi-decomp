@@ -68,7 +68,7 @@ public:
     // SLib's object events (0xC31AA0 cases 0xE .. 0x12, snd::System::ObjectEvent): the object is deleted (0xE), stops or
     // starts applying (0xF / 0x10: 0x630A10 from 0x632BA0), its sector goes inactive or active (0x11 / 0x12: 0x630A10
     // with the flag). The sets that follow the object are stopped or held by their flags (system_objects.cpp)
-    void soundObjectEvent(u32 code, const obj::GameObject& object) const;
+    void soundObjectEvent(u32 code, const LyN::Objects::GameObject& object) const;
 
     // The level's collision objects, which the DYNs collide with (null for none). The COBs of the
     // level objects the world runs follow them (CollisionObject/CollisionModifier.h).
@@ -106,7 +106,7 @@ public:
     // applied bit 0x400 without 0x20000000. The pass's own test (applies) also updates the inactive bit, which
     // the preparation leaves as the pass did (0x632E70). [I] The flag 0x4000000 without 0x400000 (a new copy not yet
     // in the world, which 0x602FE0 turns away) is the world's `destroyed` / `initPending` here.
-    bool objectActive(const obj::GameObject& o) const;
+    bool objectActive(const LyN::Objects::GameObject& o) const;
 
     // The listeners the object pass calls at its end (0x4632E0), null for none.
     void setUserManager(LyN::UserManager::UserManager* users) { users_ = users; }
@@ -118,11 +118,11 @@ public:
     // A modifier an object's list dropped (OBJ::mdfCopiesRemove, 0x631100): as an object's
     // deletion treats its modifiers (a table's links undone and its shape copies destroyed, its
     // world callbacks and listeners told, its handle forgotten), deleted at the next flush.
-    void modifierRelease(std::unique_ptr<obj::Modifier> modifier);
+    void modifierRelease(std::unique_ptr<LyN::Objects::Modifier> modifier);
 
     // A model object, loaded once from its .obj with its components; null (logged once) if it
     // can't be read.
-    obj::GameObject* model(u32 key);
+    LyN::Objects::GameObject* model(u32 key);
 
     // A template world (a kit world the game clones from: _kit_VFX_characters, _kit_VFX_weapons):
     // its objects loaded as models, which the gamecode copies (OBJ_Duplicate). [I] The game loads
@@ -134,7 +134,7 @@ public:
     // An object loaded into the world from its .obj: its AI instances are created and
     // initialised. `world`: its world matrix (a hierarchy's child's is its father's composed with
     // its own), else the file's. Null (logged) if it can't be read.
-    obj::GameObject* load(u32 key, const Gear::Mat4* world = nullptr);
+    LyN::Objects::GameObject* load(u32 key, const Gear::Mat4* world = nullptr);
 
     // The level's objects with a gamecode instance whose class the gamecode registered, loaded
     // into the world. [I] The game's world runs every object of its worlds; the level's others are
@@ -204,14 +204,14 @@ public:
     // here the world takes a level object in when the gamecode names it (a lock's commode, which its
     // door moves; docs/deviations.md T22). During the level load's adds, a placed object not added
     // yet is read and handed back without entering the world (levelLoadBegin).
-    obj::GameObject* levelObject(u32 key, bool model = true);
+    LyN::Objects::GameObject* levelObject(u32 key, bool model = true);
 
     // An object already in this world, without levelObject's on-demand placement/load.
-    obj::GameObject* loadedObject(u32 key) const;
+    LyN::Objects::GameObject* loadedObject(u32 key) const;
 
     // SCR's 32-bit modifier handles retain the object instance, including copies with the
     // same resource key. A destroyed object's serial no longer resolves after the flush.
-    obj::GameObject* loadedObjectBySerial(u32 serial) const;
+    LyN::Objects::GameObject* loadedObjectBySerial(u32 serial) const;
 
     // An SCR object word. ZOMBI.exe keeps a resolved object as its OBJ* in a 32-bit script word,
     // and the gamecode's raw-stock methods read and write the same words (0x1000B810 on a stock
@@ -219,17 +219,17 @@ public:
     // 32-bit token instead, never a shipped resource key, which keeps the live serial: a
     // destroyed object's token stops resolving. A word that is no token is the shipped key the
     // compiled code carries, resolved as OBJ_IsLoaded does (levelObject(key, false)).
-    u32 scrObjectWord(const obj::GameObject* object);
-    obj::GameObject* scrObject(u32 word);
+    u32 scrObjectWord(const LyN::Objects::GameObject* object);
+    LyN::Objects::GameObject* scrObject(u32 word);
 
     // 0x6CC520 / 0x6CC5F0: .obj m_ListFlagInit on the level's placed objects.
     size_t listCount(u32 list) const;
-    obj::GameObject* listObject(u32 list, size_t index);
+    LyN::Objects::GameObject* listObject(u32 list, size_t index);
 
     // An object the tools took into the world by its key (load: the kit's managers and the
     // GamePad's applications), not a copy and not destroyed; null without one (ai::EngineInterface's
     // kitObjectGet, docs/deviations.md T71)
-    obj::GameObject* kitObject(u32 key) const;
+    LyN::Objects::GameObject* kitObject(u32 key) const;
 
     // The level objects the world runs, for the renderer (Renderer::setObjectPlacements): each one's
     // matrix, sectors and the visuals that don't render, as the last flush left them. The list is the
@@ -238,7 +238,7 @@ public:
     const std::vector<LyN::K3D::ObjectPlacement>& placements() const;
 
     // Takes an object into the world (obj::GameObject::duplicate).
-    obj::GameObject* add(std::unique_ptr<obj::GameObject> o);
+    LyN::Objects::GameObject* add(std::unique_ptr<LyN::Objects::GameObject> o);
 
     // A world's own modifiers (its .mdf list), the AI ones applied at start (header flag 1): their
     // instances made (the kit world _kit_interne's rabbids::AIManager, which runs the gamecode's
@@ -278,20 +278,20 @@ public:
     // 0x6CC350: the worlds' own modifier of that class and ID, the worlds from the last one (each
     // world's 0x6A2900); null for none. [I] Only their AI modifiers are loaded (loadWorldModifiers)
     // and in one list: the last loaded first
-    obj::Modifier* worldModifierById(u32 type, i32 id) const;
-    obj::Modifier* worldModifierByIndex(u32 worldKey, u32 type, i32 index) const;
-    obj::Modifier* worldModifierByGlobalIndex(u32 type, i32 index) const;
+    LyN::Objects::Modifier* worldModifierById(u32 type, i32 id) const;
+    LyN::Objects::Modifier* worldModifierByIndex(u32 worldKey, u32 type, i32 index) const;
+    LyN::Objects::Modifier* worldModifierByGlobalIndex(u32 type, i32 index) const;
 
     // WOR_CountGet (0x6B25F0: the world table's count, PTR_DAT_00D32724 +0x10) and WOR_MDFGetByIndex
     // (0x755AB0 -> 0x6A2980: world `world`'s Nth own modifier of the type). [I] The worlds are those
     // whose own modifiers were loaded, in that order (the exe's table holds every loaded world)
     size_t worldCount() const { return worldOrder_.size(); }
-    obj::Modifier* worldModifierAt(size_t world, u32 type, i32 index) const;
-    bool worldModifierAlive(const obj::Modifier* modifier) const;
+    LyN::Objects::Modifier* worldModifierAt(size_t world, u32 type, i32 index) const;
+    bool worldModifierAlive(const LyN::Objects::Modifier* modifier) const;
 
     // The AI universe (the exe's ai::Manager +0x24, AiNative/universe.h): the world's frame applies it
     // first in the object pass, whatever the pause (0x601010 -> 0x61DDA0 for the main world, +8 & 1)
-    void setUniverse(obj::Modifier* universe);
+    void setUniverse(LyN::Objects::Modifier* universe);
 
     // The pause (WOR_PauseApply / WOR_UnPauseApply, World/WorldNatives.h) of level 0 or 1: the world's
     // flags (PTR_DAT_00D32724 +8) 0x1000 / 0x2000, and each object of the world then pausable (not
@@ -351,7 +351,7 @@ public:
 
     // An object's change (+0x6C: 2 its matrix, 1 its render state, 4 its volume), queued for the
     // flush (0x62F3F0 -> 0x60CEB0).
-    void changed(obj::GameObject& o, u32 flags);
+    void changed(LyN::Objects::GameObject& o, u32 flags);
 
     // Before the frame renders (0x63BC00 -> 0x610AE0): each changed object hands its modifiers the
     // changes but the render state's (0x63DB30), is placed in its sectors again when its matrix,
@@ -412,7 +412,7 @@ public:
 
     // The objects in the world, in the order they came in (the physics queries' stand-in reads the
     // run-time objects' MOTION bodies, Physics/Queries.h)
-    const std::vector<std::unique_ptr<obj::GameObject>>& all() const { return objects_; }
+    const std::vector<std::unique_ptr<LyN::Objects::GameObject>>& all() const { return objects_; }
 
     // An object's modifier list changed (obj::GameObject::modifierInsert, mdfCopiesRemove): the per-kind
     // lists (World/ObjectLists.h) are built again at the next sweep
@@ -420,10 +420,10 @@ public:
 
     // 0x632A60: the object is destroyed (a table's shape objects when the shape changes); the
     // world drops it at the next flush. Its reference (OBJ_ObjRefGet) resolves to null from now on.
-    void destroy(obj::GameObject& o);
+    void destroy(LyN::Objects::GameObject& o);
 
     // A new reference to the object (obj::GameObject::ref), kept for the world's life.
-    obj::ObjectRef* refMake(obj::GameObject& o);
+    LyN::Objects::ObjectRef* refMake(LyN::Objects::GameObject& o);
 
     // The world's end: its objects, models and world modifiers destroyed (their modifiers' and
     // gamecode instances' destructors run while the engine's interfaces still exist)
@@ -432,37 +432,38 @@ public:
     // Host lifetime index: a DLL trigger may retain a modifier handle across
     // an area unload. Its model lookup must return null once that modifier is
     // deleted (0x102FE8D0 / ai::EngineInterface vt+0x1C).
-    void modifierTrack(const obj::Modifier* modifier);
-    void modifierForget(const obj::Modifier* modifier);
+    void modifierTrack(const LyN::Objects::Modifier* modifier);
+    void modifierForget(const LyN::Objects::Modifier* modifier);
     bool modifierHandleLive(const MDF* handle) const;
 
 private:
-    std::unique_ptr<obj::GameObject> read(u32 key, bool inWorld);
+    std::unique_ptr<LyN::Objects::GameObject> read(u32 key, bool inWorld);
 
     // An object read into the world: at `world` (else its file's matrix), `prepare` run on it, placed,
     // added, its modifiers entering the world and initialised.
     // `deferInit`: added for the level load's init walk instead (levelLoadBegin).
-    obj::GameObject* enter(std::unique_ptr<obj::GameObject> o, const Gear::Mat4* world,
-                           const std::function<void(obj::GameObject&)>& prepare = {}, bool deferInit = false);
+    LyN::Objects::GameObject* enter(std::unique_ptr<LyN::Objects::GameObject> o, const Gear::Mat4* world,
+                                    const std::function<void(LyN::Objects::GameObject&)>& prepare = {},
+                                    bool deferInit = false);
 
     // The object's init (0x632250's part here): its modifiers', its rendered bit, its first changes.
-    void initialise(obj::GameObject& o, bool deferInit = false);
+    void initialise(LyN::Objects::GameObject& o, bool deferInit = false);
 
     // A level object taken into the world (loadLevel, levelObject): read (or the one levelObject
     // read before its turn), at its scene transform and volume, its COBs linked to the COB world's
     // instances, its visuals the scene's draws; during the level load's adds, its init left for the
     // walk; null (logged) if it can't be read.
-    obj::GameObject* takeIn(const LyN::K3D::SceneAiObject& so);
+    LyN::Objects::GameObject* takeIn(const LyN::K3D::SceneAiObject& so);
 
     // A placed object named during the level load's adds: read, at its scene transform, not in the
     // world (null, logged once, if it can't be read).
-    obj::GameObject* readAhead(const LyN::K3D::SceneAiObject& so);
+    LyN::Objects::GameObject* readAhead(const LyN::K3D::SceneAiObject& so);
 
     // 0x601E90's order: an object's father (still waiting) first, then the object.
-    void levelInit(obj::GameObject& o);
+    void levelInit(LyN::Objects::GameObject& o);
 
     // 0x63E1E0; `changes`: from the flush, which hands the modifiers 0x101 when the sectors changed.
-    void place(obj::GameObject& o, bool changes = false) const;
+    void place(LyN::Objects::GameObject& o, bool changes = false) const;
 
     // The visual items of the shown visuals, into `out`, kept between calls; `filtered`: only the items a view with
     // those viewport masks takes
@@ -490,11 +491,11 @@ private:
     // A host level rebuild replaces the sector table while the actor retains its previous
     // list. Reapply that list at its next ViD_SectoUpdateApply even when the indices agree.
     bool sectorRefresh_ = false;
-    std::vector<obj::GameObject*> level_;  // the level objects loadLevel and levelObject took in
+    std::vector<LyN::Objects::GameObject*> level_;  // the level objects loadLevel and levelObject took in
 
     // pass(): the objects by apply rank (the world's lists, 0x601010); the vectors keep their storage between passes
     struct PassEntry {
-        obj::GameObject* object;
+        LyN::Objects::GameObject* object;
         bool applied;  // applied at the pass's start, or made during it
     };
 
@@ -542,22 +543,22 @@ private:
     LevelLoad levelLoad_ = LevelLoad::None;
 
     // The placed objects levelObject read during the adds, until they enter the world (null: unreadable)
-    std::unordered_map<u32, std::unique_ptr<obj::GameObject>> levelAhead_;
+    std::unordered_map<u32, std::unique_ptr<LyN::Objects::GameObject>> levelAhead_;
     std::vector<u32> levelInits_;  // the walk: the added objects' serials, in their order
     size_t levelInitAt_ = 0;
     LyN::UserManager::UserManager* users_ = nullptr;
     WorldCallbacks* worldCallbacks_ = nullptr;
-    std::unordered_map<u32, std::unique_ptr<obj::GameObject>> models_;  // null: failed
-    std::unordered_set<const obj::Modifier*> modifierHandles_;
-    std::vector<std::unique_ptr<obj::Modifier>> releasedModifiers_;  // modifierRelease's, until the flush
-    std::vector<std::unique_ptr<obj::GameObject>> objects_;
-    std::vector<std::unique_ptr<obj::Modifier>> worldModifiers_;  // the worlds' own (each world's +0x58 list)
+    std::unordered_map<u32, std::unique_ptr<LyN::Objects::GameObject>> models_;  // null: failed
+    std::unordered_set<const LyN::Objects::Modifier*> modifierHandles_;
+    std::vector<std::unique_ptr<LyN::Objects::Modifier>> releasedModifiers_;  // modifierRelease's, until the flush
+    std::vector<std::unique_ptr<LyN::Objects::GameObject>> objects_;
+    std::vector<std::unique_ptr<LyN::Objects::Modifier>> worldModifiers_;  // the worlds' own (each world's +0x58 list)
     std::vector<u64> levelInitFinishes_;
-    std::vector<obj::Modifier*> worldModifiersPending_;  // loaded without their init (worldModifiersInit)
+    std::vector<LyN::Objects::Modifier*> worldModifiersPending_;  // loaded without their init (worldModifiersInit)
     std::vector<u32> worldOrder_;  // the worlds whose own modifiers were loaded (worldCount)
     std::unordered_set<u32> renderParamsWorlds_;  // the worlds whose render-parameter blocks were made
     LyN::K3D::RenderParamsManager* renderParams_ = nullptr;
-    obj::Modifier* universe_ = nullptr;
+    LyN::Objects::Modifier* universe_ = nullptr;
     u32 flags_ = 0;  // PTR_DAT_00D32724 +8: the pauses (0x1000, 0x2000)
 
     std::function<void(u32)> soundPause_;
@@ -567,15 +568,15 @@ private:
     i32 unpauseDeferred_ = 0;  // +0x760C
     bool reinit_ = false;  // +0x7600
     u32 serial_ = 0;  // the last object's obj::GameObject::serial
-    std::unordered_map<u32, obj::GameObject*> serialObjects_;
+    std::unordered_map<u32, LyN::Objects::GameObject*> serialObjects_;
     u32 nextScrToken_ = 0xF0000000u;  // scrObjectWord's tokens
     std::unordered_map<u32, u32> scrTokenSerials_;  // token -> live object serial
     std::unordered_map<u32, u32> scrSerialTokens_;  // serial -> token
     u32 applying_ = 0;  // the object being applied in the pass (its serial), 0 none
     size_t copiesDropped_ = 0;
-    std::vector<obj::GameObject*> changed_;  // the world's list at +0x483C
+    std::vector<LyN::Objects::GameObject*> changed_;  // the world's list at +0x483C
     std::unordered_set<u32> failedComponents_;  // logged once
-    std::vector<std::unique_ptr<obj::ObjectRef>> refs_;
+    std::vector<std::unique_ptr<LyN::Objects::ObjectRef>> refs_;
     std::unique_ptr<LyN::K3D::Assets> assets_;
     std::unique_ptr<vfx::EmitterDefs> emitterDefs_;
     u32 particleSeed_ = 0;

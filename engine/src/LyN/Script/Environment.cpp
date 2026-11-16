@@ -10,7 +10,7 @@
 
 namespace scr {
 
-Environment::Environment(wor::Objects& world, obj::Modifier* script) : world_(world), script_(script) {}
+Environment::Environment(wor::Objects& world, LyN::Objects::Modifier* script) : world_(world), script_(script) {}
 
 std::optional<u32> Environment::script() {
     return script_ && world_.worldModifierAlive(script_) ? std::optional<u32>(handle(script_)) : std::nullopt;
@@ -24,12 +24,12 @@ std::vector<u8>* Environment::scriptGlobals(u32 id) {
 
 bool Environment::sectionInactive(u16 sector) const { return world_.sectorInactive(sector); }
 
-obj::GameObject* Environment::object(u32 keyOrToken) {
+LyN::Objects::GameObject* Environment::object(u32 keyOrToken) {
     // A resolved SCR object reference is a pointer on PC. The world's 32-bit token retains
     // its live object serial, including copies that share a resource key (0x606D50); the
     // gamecode's raw-stock methods resolve the same words (wor::Objects::scrObject).
     const bool loaded = world_.loadedObject(keyOrToken) != nullptr;
-    obj::GameObject* result = world_.scrObject(keyOrToken);
+    LyN::Objects::GameObject* result = world_.scrObject(keyOrToken);
     if (result && !loaded && result->key() == keyOrToken && Gear::debugTraces().scr)
         LOG_INFO("SCR take-in %08X %s", keyOrToken, world_.library().nameOf(keyOrToken).c_str());
 
@@ -41,7 +41,7 @@ std::optional<u32> Environment::objectRef(u32 serial) {
     // Exec_GetPlayerObject (0x102DF010) obtains OBJ_ObjRefGet; its 64-bit host wrapper
     // returns the object's serial to the SCR interpreter [I, T108].
     if (!serial) return 0;
-    obj::GameObject* selected = world_.loadedObjectBySerial(serial);
+    LyN::Objects::GameObject* selected = world_.loadedObjectBySerial(serial);
     if (!selected) return 0;
     const u32 word = world_.scrObjectWord(selected);
     if (!word) return std::nullopt;
@@ -58,7 +58,7 @@ u32 Environment::nextToken() {
     return id;
 }
 
-u32 Environment::handle(obj::Modifier* modifier) {
+u32 Environment::handle(LyN::Objects::Modifier* modifier) {
     if (!modifier) return 0;
     if (const auto found = reverseHandles_.find(modifier); found != reverseHandles_.end()) return found->second;
     const u32 id = nextToken();
@@ -68,13 +68,13 @@ u32 Environment::handle(obj::Modifier* modifier) {
     return id;
 }
 
-obj::Modifier* Environment::modifier(u32 id) const {
+LyN::Objects::Modifier* Environment::modifier(u32 id) const {
     if (!id) return nullptr;
     const auto found = handles_.find(id);
     if (found == handles_.end()) return nullptr;
     if (!found->second.ownerSerial)
         return world_.worldModifierAlive(found->second.pointer) ? found->second.pointer : nullptr;
-    obj::GameObject* owner = world_.loadedObjectBySerial(found->second.ownerSerial);
+    LyN::Objects::GameObject* owner = world_.loadedObjectBySerial(found->second.ownerSerial);
     if (!owner) return nullptr;
     for (const auto& item : owner->modifiers())
         if (item.get() == found->second.pointer) return item.get();
@@ -89,7 +89,7 @@ std::optional<u32> Environment::modifierRef(u32 reference, u32 selectedObject) {
     if (!(reference & 1u)) return reference;
     const u32 type = reference >> 17;
     const i32 ordinal = i32((reference & 0xffffu) >> 1);
-    obj::Modifier* selected = nullptr;
+    LyN::Objects::Modifier* selected = nullptr;
 
     if (reference & 0x10000u) {
         // [I, T108] The host's combined world-modifier list represents the PC
@@ -97,8 +97,8 @@ std::optional<u32> Environment::modifierRef(u32 reference, u32 selectedObject) {
         // 0x6A2980 -> 0x6A2B50.
         selected = world_.worldModifierByGlobalIndex(type, ordinal);
     } else {
-        obj::GameObject* target = object(selectedObject);
-        selected = target ? obj::Modifier::from(obj::OBJ_MDFGet(target, type, ordinal)) : nullptr;
+        LyN::Objects::GameObject* target = object(selectedObject);
+        selected = target ? LyN::Objects::Modifier::from(LyN::Objects::OBJ_MDFGet(target, type, ordinal)) : nullptr;
     }
 
     return handle(selected);  // PC 0x6339A0 returns null for an absent component.

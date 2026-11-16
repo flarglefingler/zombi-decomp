@@ -6,7 +6,9 @@
 namespace LyN::Events {
 
 namespace {
-EventModifier* eventOf(MDF* handle) { return obj::modifierOf<EventModifier>(handle, obj::kComponentEvents); }
+EventModifier* eventOf(MDF* handle) {
+    return LyN::Objects::modifierOf<EventModifier>(handle, LyN::Objects::kComponentEvents);
+}
 }  // namespace
 
 i64 EVE_IsTrackRunning(MDF* event, i64 track) {

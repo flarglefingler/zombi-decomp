@@ -53,7 +53,7 @@ std::array<Gear::Vec3, 4> lineEffectCorners(const LineEffect& line, Gear::Vec3 c
 }
 
 EffectModifier::EffectModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const LineEffect> file)
-    : obj::Modifier(kComponentEffect, fileKey, objectKey), file_(std::move(file)), current_(*file_) {}
+    : LyN::Objects::Modifier(kComponentEffect, fileKey, objectKey), file_(std::move(file)), current_(*file_) {}
 
 std::unique_ptr<EffectModifier> EffectModifier::load(const LyN::BigFile::Library& library, u32 key, u32 objectKey) {
     auto bytes = library.read(key);
@@ -62,7 +62,7 @@ std::unique_ptr<EffectModifier> EffectModifier::load(const LyN::BigFile::Library
         key, objectKey, std::make_shared<const LineEffect>(parseLineEffect(res::Resource(std::move(*bytes)))));
 }
 
-std::unique_ptr<obj::Modifier> EffectModifier::copy() const {
+std::unique_ptr<LyN::Objects::Modifier> EffectModifier::copy() const {
     auto result = std::make_unique<EffectModifier>(fileKey(), objectKey(), file_);
     result->setId(id());
     result->current_ = current_; // 0x75C660 copies the type-specific data.
@@ -94,8 +94,8 @@ void EffectModifier::stateChange(u32 flags) {
     // The latter's bit-1 visibility path registers the item's owner's sectors
     // while the modifier's render bit and the object's visual bit are set.
     if (!(flags & 1)) return;
-    const obj::GameObject* object = owner();
-    registered_ = object && rendered() && (object->flags & obj::GameObject::kFlagVisuals);
+    const LyN::Objects::GameObject* object = owner();
+    registered_ = object && rendered() && (object->flags & LyN::Objects::GameObject::kFlagVisuals);
     sectors_ = registered_ ? object->sectors : SectorList{};
 }
 

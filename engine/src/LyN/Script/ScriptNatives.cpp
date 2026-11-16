@@ -45,12 +45,12 @@ void SCR_AddFilter(i64 filter, i64 a, i64 b, i64 c, i64 d) {
     wor::queryFilters().add(u32(filter), u32(a), u32(b), u32(c), u32(d));
 }
 
-OBJ* SCR_ObjRefResolve(OBJRef* ref) { return obj::GameObject::resolve(ref); }
+OBJ* SCR_ObjRefResolve(OBJRef* ref) { return LyN::Objects::GameObject::resolve(ref); }
 
 void mainActorsClear() { g_mainActors = {}; }
 
-i32 SCR_CallAINativeOperation(obj::GameObject& object, const ai::ClassRegistrator& classes, std::string_view name,
-                              std::span<u8> stock) {
+i32 SCR_CallAINativeOperation(LyN::Objects::GameObject& object, const ai::ClassRegistrator& classes,
+                              std::string_view name, std::span<u8> stock) {
     if (stock.size() != 0x8c) return -1;
     const u32 operation = methodHash(name);
     for (const auto& item : object.modifiers()) {
@@ -174,7 +174,7 @@ void scrRegister(Registry& r) {
         // 0x6688B0 receives the selected SCR object context. The PC has already loaded the
         // level's objects; the host takes a placed object in on demand (T22) before searching
         // class 69.
-        obj::GameObject* target = env->object(selected);
+        LyN::Objects::GameObject* target = env->object(selected);
         const std::span<u8> bytes{stock.bytes, 0x8c};
         const i32 result = target ? SCR_CallAINativeOperation(*target, env->world().classes(), method, bytes) : -1;
 

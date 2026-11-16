@@ -796,17 +796,17 @@ int main(int argc, char** argv) {
             // OBJ_RotateLocal (0x6D1A00) and OBJ_RotateGlobal (0x6D1500) scale their angles by the
             // event cue's fraction (DAT_00DAD3BC) while an event applies (DAT_00DAD3B8), and not
             // otherwise: a quarter turn at fraction 0.5 turns by an eighth
-            obj::GameObject* turned = world.loadedObject(0x60006592u);
+            LyN::Objects::GameObject* turned = world.loadedObject(0x60006592u);
             const Gear::Mat4 before = turned->matrix;
             auto& scale = LyN::Events::eventCueScale();
 
             scale = {true, 0.5f};
-            obj::OBJ_RotateLocal(turned, 0, 0, 1.5707964f);
+            LyN::Objects::OBJ_RotateLocal(turned, 0, 0, 1.5707964f);
             const f32 eventCos = turned->matrix.at(0, 0) * before.at(0, 0) + turned->matrix.at(1, 0) * before.at(1, 0) +
                                  turned->matrix.at(2, 0) * before.at(2, 0);
             turned->matrixSetM44(&before);
             scale = {false, 0.5f};
-            obj::OBJ_RotateGlobal(turned, 0, 0, 1.5707964f);
+            LyN::Objects::OBJ_RotateGlobal(turned, 0, 0, 1.5707964f);
             const f32 plainCos = turned->matrix.at(0, 0) * before.at(0, 0) + turned->matrix.at(1, 0) * before.at(1, 0) +
                                  turned->matrix.at(2, 0) * before.at(2, 0);
             turned->matrixSetM44(&before);
@@ -868,17 +868,17 @@ int main(int argc, char** argv) {
             return runOnWorld(env, {selection, word(on ? 1 : 0), {native}}).result.status == scr::EvalResult::kReturned;
         };
 
-        obj::GameObject* probeObject = world.loadedObject(0x60006592u);
+        LyN::Objects::GameObject* probeObject = world.loadedObject(0x60006592u);
         if (!probeObject) throw std::runtime_error("SCR native probe object vanished");
-        MDF* aiModifier = obj::OBJ_MDFGet(probeObject, ai::kComponent, 0);
+        MDF* aiModifier = LyN::Objects::OBJ_MDFGet(probeObject, ai::kComponent, 0);
         if (!modifierHandle || !*modifierHandle || (*modifierHandle & 1u) || !aiModifier ||
-            !control(modifier(*modifierHandle), 0x3A9AFFFF, false) || obj::MDF_IsApply(aiModifier) ||
+            !control(modifier(*modifierHandle), 0x3A9AFFFF, false) || LyN::Objects::MDF_IsApply(aiModifier) ||
             !control(modifier(*modifierHandle), 0x3A9BFFFF, true))
             throw std::runtime_error("SCR 32-bit modifier handle check failed");
         std::vector<u32> packed = object(0x60006592u);
         const std::vector<u32> packedModifier = modifier(1u | (0u << 1) | (ai::kComponent << 17));
         packed.insert(packed.end(), packedModifier.begin(), packedModifier.end());
-        if (!control(packed, 0x3A9AFFFF, true) || !obj::MDF_IsApply(aiModifier))
+        if (!control(packed, 0x3A9AFFFF, true) || !LyN::Objects::MDF_IsApply(aiModifier))
             throw std::runtime_error("SCR packed modifier reference check failed");
 
         // SCR_ObjRefResolve: a live object's serial to its SCR word
@@ -955,7 +955,7 @@ int main(int argc, char** argv) {
                     .result.status != scr::EvalResult::kReturned)
             throw std::runtime_error("Front Gates SCR material animation handle failed");
         world.matAnimCommands().run();
-        obj::GameObject* cloud = world.loadedObject(0x7DD06AA3u);
+        LyN::Objects::GameObject* cloud = world.loadedObject(0x7DD06AA3u);
         auto* visual = cloud ? dynamic_cast<LyN::K3D::VisualModifier*>(cloud->modifiers()[0].get()) : nullptr;
         const auto drawn = visual ? visual->item() : LyN::K3D::VisualItem{};
 

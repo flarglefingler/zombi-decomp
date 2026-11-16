@@ -9,7 +9,7 @@
 // member objects that no world lists; the game loads them with the object loader, in world
 // space (GRP loader 0x7E0D40, members through zd_OBJ_LoadCallback 0x6E9740). Members can be
 // groups themselves. Format notes: docs/formats/world.md.
-namespace obj {
+namespace LyN::Objects {
 
 struct Group {
     u32 flags = 0;
@@ -25,4 +25,4 @@ struct Group {
 
 Group parseGroup(const res::Resource& resource);  // throws core::LoadError
 
-}  // namespace obj
+}  // namespace LyN::Objects

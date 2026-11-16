@@ -140,7 +140,7 @@ void SoundWorld::activate() {
 
 SoundWorld* SoundWorld::active() { return gActiveSoundWorld; }
 
-bool SoundWorld::sceneKit(const obj::GameObject* object) { return !object->duplicated; }
+bool SoundWorld::sceneKit(const LyN::Objects::GameObject* object) { return !object->duplicated; }
 
 void SoundWorld::kitApplyChanged(u32 objectKey, u32 componentKey, bool applies, bool flag) {
     for (auto& ptr : emitters_) {
@@ -203,7 +203,7 @@ std::unique_ptr<KitPlayer> SoundWorld::kitPlayerMake(const KitModifier& modifier
     // The loader makes the player with the component (0x80B8B0) and its init resets it (0x75F340 -> 0x813BE0, which sets
     // the activation bits); the zones are the object's own class 19 components (0x6E1C60)
     auto e = std::make_unique<KitPlayer>();
-    obj::GameObject* object = modifier.owner();
+    LyN::Objects::GameObject* object = modifier.owner();
     e->objectKey = object->key();
     e->componentKey = modifier.fileKey();
     e->name = system_.library().nameOf(e->objectKey);
@@ -229,7 +229,7 @@ void SoundWorld::kitPlayerPlace(KitPlayer& e) const {
 void SoundWorld::kitApply(KitModifier& modifier, f32 dt) {
     // 0x63D530 applies the modifier (vt+0x38) at its object's turn, when the object and the modifier are applied
     if (sourceOnly_ || !modifier.owner()) return;
-    obj::GameObject* object = modifier.owner();
+    LyN::Objects::GameObject* object = modifier.owner();
     if (sceneKit(object) && sceneKit(object->key(), modifier.fileKey())) return;
     if (!modifier.player()) {
         modifier.playerSet(kitPlayerMake(modifier));
@@ -439,7 +439,7 @@ std::optional<Gear::Vec3> SoundWorld::activatorPosition(bool isMicro, u32 value)
     }
 
     if (!value || !objects_) return std::nullopt;
-    const obj::GameObject* object = objects_->loadedObject(value);
+    const LyN::Objects::GameObject* object = objects_->loadedObject(value);
     if (!object) return std::nullopt;
     return object->posGet();
 }
@@ -542,8 +542,8 @@ std::optional<Gear::Vec3> SoundWorld::localizerObject(u32 objectKey, bool needsA
     // The loader keeps the object's pointer (a reference nothing loaded is none). The world's own object, when the
     // gamecode runs one, carries the state the apply controls changed since the load.
     if (objects_) {
-        if (const obj::GameObject* object = objects_->loadedObject(objectKey)) {
-            if (needsApplied && !(object->control & obj::GameObject::kControlApply)) return std::nullopt;
+        if (const LyN::Objects::GameObject* object = objects_->loadedObject(objectKey)) {
+            if (needsApplied && !(object->control & LyN::Objects::GameObject::kControlApply)) return std::nullopt;
             return object->posGet();
         }
     }
@@ -625,7 +625,8 @@ void SoundWorld::playKit(Emitter& e) {
         if (System::InstanceId id = system_.play(key, type, p)) {
             // 0x6E0D70 gives every instance its kit's object to follow (vt+0x2C), which the object system's events
             // name; the scene's sound objects have one only where the gamecode runs the object too
-            obj::GameObject* follows = e.owner ? e.owner : (objects_ ? objects_->loadedObject(e.objectKey) : nullptr);
+            LyN::Objects::GameObject* follows =
+                e.owner ? e.owner : (objects_ ? objects_->loadedObject(e.objectKey) : nullptr);
 
             // (a scene object the gamecode doesn't run has none: the player stands for it in the sector events,
             // sectorsPass)

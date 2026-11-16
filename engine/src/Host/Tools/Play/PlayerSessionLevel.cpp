@@ -173,7 +173,7 @@ bool PlayerSession::levelSwap(u32 state) {
     // The host's area commit drops those camera objects before its deferred
     // WOR_Reinit, so release the slots before their owners are destroyed [I].
     if (!dropped.empty())
-        if (obj::GameObject* viewport = objects_.kitObject(library.keyByName("Mng_Viewport.obj")))
+        if (LyN::Objects::GameObject* viewport = objects_.kitObject(library.keyByName("Mng_Viewport.obj")))
             for (const auto& modifier : viewport->modifiers())
                 if (ai::Model* model = modifier->model()) model->reset();
 

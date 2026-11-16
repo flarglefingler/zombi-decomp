@@ -51,7 +51,7 @@ f32 dampingToLibrary(f32 d) {
 
 // 0x79C5A0(object, on, scale): the object's first PAR modifier (0x6339A0(10, 0)): its global size
 // (+0x1AC) × scale, then each of its sub-systems' emission on or off (0x7E96E0)
-void particlesSet(obj::GameObject* o, bool on, f32 scale) {
+void particlesSet(LyN::Objects::GameObject* o, bool on, f32 scale) {
     if (!o) return;
     auto* par = static_cast<vfx::Modifier*>(o->modifier(vfx::kComponent, 0));
     if (!par) return;
@@ -280,7 +280,7 @@ void PhysicsBody::updateFloatingZone() {
     Vec3 zoneBox[2];
     boxGet(zoneBox);
     for (size_t i = ripples_.size(); i-- > 0;) {
-        obj::GameObject* effect = obj::GameObject::resolve(ripples_[i].effect);
+        LyN::Objects::GameObject* effect = LyN::Objects::GameObject::resolve(ripples_[i].effect);
         if (!effect) {
             removeRipple(i);
             continue;
@@ -298,11 +298,11 @@ void PhysicsBody::spawnFloatingEffect(u32 i, PhysicsBody& body, Vec3 position, f
     // 0x79BC20: the zone's .mtn body's template i (+0xE8 + 4i) copied (vt+0x80(1)), placed there
     // (vt+0x1C), applied (vt+0x6C(1)) and rendered (vt+0x74(1)), its particles scaled and emitting
     // (0x79C5A0); the ripples' copy (i 1) kept with its body (+0x11C)
-    obj::GameObject* model = motionBody ? motionBody->floatingEffect(i) : nullptr;
+    LyN::Objects::GameObject* model = motionBody ? motionBody->floatingEffect(i) : nullptr;
     if (!model) return;
     OBJ* made = model->duplicate(true);
     if (!made) return;
-    obj::GameObject* copy = obj::GameObject::from(made);
+    LyN::Objects::GameObject* copy = LyN::Objects::GameObject::from(made);
     copy->posSet(&position);
     copy->controlApplySet(true);
     copy->controlRenderSet(true);
@@ -333,7 +333,8 @@ void PhysicsBody::stopRipples(const PhysicsBody* body) {
 void PhysicsBody::removeRipple(size_t i) {
     // 0x79BDD0: its effect, when still there, destroyed (vt+0x88, 0x7106A0(1)); the reference let
     // go and the entry taken out
-    if (obj::GameObject* effect = obj::GameObject::resolve(ripples_[i].effect)) obj::OBJ_DestroyRequest(effect);
+    if (LyN::Objects::GameObject* effect = LyN::Objects::GameObject::resolve(ripples_[i].effect))
+        LyN::Objects::OBJ_DestroyRequest(effect);
     ripples_.erase(ripples_.begin() + std::ptrdiff_t(i));
 }
 

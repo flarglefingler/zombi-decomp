@@ -53,7 +53,7 @@ void WOR_Reinit() {
 
 OBJ* OBJ_IsLoaded(i64 key) {
     if (!g_world || !key) return nullptr;
-    obj::GameObject* o = g_world->levelObject(u32(key), false);
+    LyN::Objects::GameObject* o = g_world->levelObject(u32(key), false);
     return o;  // (a GameObject is its OBJ)
 }
 
@@ -68,14 +68,14 @@ i64 LST_ObjectNbGet(i64 list, i64 world) {
 }
 
 MDF* WOR_MDFGetByID(i64 type, i64 id) {
-    obj::Modifier* m = g_world ? g_world->worldModifierById(u32(u16(type)), i32(id)) : nullptr;
+    LyN::Objects::Modifier* m = g_world ? g_world->worldModifierById(u32(u16(type)), i32(id)) : nullptr;
     return m ? m->handle() : nullptr;
 }
 
 i64 WOR_CountGet() { return g_world ? i64(g_world->worldCount()) : 0; }
 
 MDF* WOR_MDFGetByIndex(i64 world, i64 type, i64 index) {
-    obj::Modifier* m =
+    LyN::Objects::Modifier* m =
         g_world && world >= 0 ? g_world->worldModifierAt(size_t(world), u32(u16(type)), i32(index)) : nullptr;
     return m ? m->handle() : nullptr;
 }
@@ -96,7 +96,7 @@ void scrRegister(scr::Registry& r) {
         // 0x755780 checks bit 0x40 on its selected SCR world modifier, then 0x6A2980 indexes
         // that modifier's own world by type and ordinal
         const u32 script = e.takeModifier();
-        obj::Modifier* source = env->modifier(script);
+        LyN::Objects::Modifier* source = env->modifier(script);
         if (!source || source != env->scriptModifier())
             return scr::NativeResult::stop("SCR world modifier source is unresolved");
         e.pushWord(env->handle(env->world().worldModifierByIndex(source->objectKey(), type, index)));

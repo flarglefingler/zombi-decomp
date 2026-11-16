@@ -4,10 +4,10 @@
 
 #include "Gear/Core/Types.h"
 
-namespace obj {
+namespace LyN::Objects {
 class GameObject;
 class Modifier;
-}  // namespace obj
+}  // namespace LyN::Objects
 
 // The world's query filters (the world's +0x6958 context, JD4's ViD::AddFilter / ClearFilter): what
 // the scripts and the gamecode queue for the next zone or ray query (SCR_AddFilter), which that
@@ -29,12 +29,12 @@ public:
     // its run-time and control flags, 0x90000 to 0xC0000 it is not one of the objects a..d, 0xD0000 to
     // 0x100000 it doesn't have all of the classes a..d. The gamecode queues 0x10000, 0x90000 and
     // 0xA0000 (the strike's zone, the mines').
-    bool objectPasses(const obj::GameObject& object) const;
+    bool objectPasses(const LyN::Objects::GameObject& object) const;
 
     // 0x63CBF0: the modifier passes the modifier filters (type 1): 0x10001 of class a, 0x20001 of
     // class a or b, 0x30001 a, b or c, 0x40001 a, b, c or d, 0x90001 of ID a (its mu16_ID, +0x14);
     // 0x50001 of class a and its vt+0x2C(b, c, d) [I: not traced; it passes on the class alone].
-    bool modifierPasses(const obj::Modifier& modifier) const;
+    bool modifierPasses(const LyN::Objects::Modifier& modifier) const;
 
 private:
     struct Filter {

@@ -21,7 +21,7 @@ void notImplemented(const char* call, u64 key) {
 }  // namespace
 
 LightModifier::LightModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Light> light)
-    : obj::Modifier(kComponentLight, fileKey, objectKey), file_(std::move(light)),
+    : LyN::Objects::Modifier(kComponentLight, fileKey, objectKey), file_(std::move(light)),
       current_(std::make_shared<Light>(*file_)) {
     flags_ = file_->flags;
     multiplier_ = file_->multiplier;
@@ -39,7 +39,7 @@ std::unique_ptr<LightModifier> LightModifier::load(const LyN::BigFile::Library& 
                                            std::make_shared<const Light>(parseLight(res::Resource(std::move(*bytes)))));
 }
 
-std::unique_ptr<obj::Modifier> LightModifier::copy() const {
+std::unique_ptr<LyN::Objects::Modifier> LightModifier::copy() const {
     auto m = std::make_unique<LightModifier>(fileKey(), objectKey(), file_);
     m->setId(id());
     m->flags_ = flags_;
@@ -129,7 +129,7 @@ void LightModifier::enterWorld() {
     // owner's transform (0x63F550, change bit 2). The host's initial object entry
     // currently flushes only render bit 1; seed the same item matrix here so a
     // script-shown level light is not left at the constructor's origin.
-    if (const obj::GameObject* o = owner()) matrix_ = o->matrix;
+    if (const LyN::Objects::GameObject* o = owner()) matrix_ = o->matrix;
 }
 
 void LightModifier::stateChange(u32 changes) {
@@ -140,13 +140,13 @@ void LightModifier::stateChange(u32 changes) {
     }
 
     // 0x63F550 for a light item (+0x71 == 1)
-    const obj::GameObject* o = owner();
+    const LyN::Objects::GameObject* o = owner();
     if (!o) return;
     if (changes & 2) matrix_ = o->matrix;  // 0x50A4D0: the object's transform block
     if (changes & 1) {
         // (+0xC & 0x1008) == 8: the modifier renders (bit 8, the header's bit 2 since the object's
         // init, 0x63EBC0, or MDF_ControlRenderSet's) and is active
-        const bool show = (o->flags & obj::GameObject::kFlagLights) != 0 && rendered() && !inactive_;
+        const bool show = (o->flags & LyN::Objects::GameObject::kFlagLights) != 0 && rendered() && !inactive_;
         if (show) {
             // K3D_VisibilityManager vt+0x48(item, the object's sectors +0x3C, their count +0x4C)
             registered_ = true;
@@ -173,7 +173,7 @@ void LightModifier::seti(u64 key, i64 value) {
     }
 
     if ((flags_ & LightFlags::kEnabled) != (before & LightFlags::kEnabled))
-        if (obj::GameObject* o = owner()) o->stateChange(1);
+        if (LyN::Objects::GameObject* o = owner()) o->stateChange(1);
 }
 
 void LightModifier::setf(u64 key, f32 value) {
@@ -292,7 +292,7 @@ LightItem LightModifier::item() const {
 
 i64 LIG_TypeGet(MDF* light) {
     if (!light) return -1;
-    auto* modifier = reinterpret_cast<obj::Modifier*>(light);
+    auto* modifier = reinterpret_cast<LyN::Objects::Modifier*>(light);
     if (modifier->type() != kComponentLight) return -1;
     return i64(static_cast<LightModifier*>(modifier)->type());
 }

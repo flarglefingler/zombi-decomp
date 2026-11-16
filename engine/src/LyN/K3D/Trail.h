@@ -35,11 +35,11 @@ struct TrailEdge {
 };
 
 struct TrailItem;
-class TrailModifier final : public obj::Modifier {
+class TrailModifier final : public LyN::Objects::Modifier {
 public:
     TrailModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const TrailDef> def);
     static std::unique_ptr<TrailModifier> load(const LyN::BigFile::Library& library, u32 key, u32 objectKey);
-    std::unique_ptr<obj::Modifier> copy() const override;
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override;
     void enterWorld() override;
     void stateChange(u32 flags) override;
     void renderChanged(bool) override { stateChange(1); }

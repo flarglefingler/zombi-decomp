@@ -5,7 +5,7 @@
 #include "Events/EventModifier.h"
 #include "K3D/Scene.h"
 
-namespace obj {
+namespace LyN::Objects {
 class Modifier;
 }
 
@@ -21,17 +21,17 @@ public:
     static bool enabled();
 
     // `got`: the modifiers a sweep visited and kept, in order; `expected`: what the original sweep visits
-    static void compare(const char* sweep, const std::vector<const obj::Modifier*>& got,
-                        const std::vector<const obj::Modifier*>& expected);
-    static std::vector<const obj::Modifier*> shownVisuals(const Objects& world);
-    static std::vector<const obj::Modifier*> registeredParticles(const Objects& world);
-    static std::vector<const obj::Modifier*> registeredTrails(const Objects& world);
-    static std::vector<const obj::Modifier*> registeredEffects(const Objects& world);
-    static std::vector<const obj::Modifier*> registeredLights(const Objects& world);
-    static std::vector<const obj::Modifier*> renderUpdates(const Objects& world);
+    static void compare(const char* sweep, const std::vector<const LyN::Objects::Modifier*>& got,
+                        const std::vector<const LyN::Objects::Modifier*>& expected);
+    static std::vector<const LyN::Objects::Modifier*> shownVisuals(const Objects& world);
+    static std::vector<const LyN::Objects::Modifier*> registeredParticles(const Objects& world);
+    static std::vector<const LyN::Objects::Modifier*> registeredTrails(const Objects& world);
+    static std::vector<const LyN::Objects::Modifier*> registeredEffects(const Objects& world);
+    static std::vector<const LyN::Objects::Modifier*> registeredLights(const Objects& world);
+    static std::vector<const LyN::Objects::Modifier*> renderUpdates(const Objects& world);
 
     // The level objects with a skeleton: the skeleton, then the scene-drawn visuals
-    static std::vector<const obj::Modifier*> levelSkeletons(const Objects& world);
+    static std::vector<const LyN::Objects::Modifier*> levelSkeletons(const Objects& world);
     static std::vector<LyN::Events::EventVideoFrame> videoFrames(const Objects& world);
     static void compareVideoFrames(const std::vector<LyN::Events::EventVideoFrame>& got,
                                    const std::vector<LyN::Events::EventVideoFrame>& expected);

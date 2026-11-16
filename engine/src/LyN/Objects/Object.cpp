@@ -1,6 +1,6 @@
 #include "Objects/Object.h"
 
-namespace obj {
+namespace LyN::Objects {
 
 const res::Ref* Object::component(u32 role) const {
     for (const res::Ref& r : refs) {
@@ -64,4 +64,4 @@ Object parse(const res::Resource& resource) {
     return o;
 }
 
-}  // namespace obj
+}  // namespace LyN::Objects

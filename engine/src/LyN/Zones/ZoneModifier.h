@@ -20,7 +20,7 @@ class PhysicsEntity;
 
 namespace zde {
 
-class Modifier final : public obj::Modifier {
+class Modifier final : public LyN::Objects::Modifier {
 public:
     // 0x63EBC0, the first thing of the modifier's init (0x75CB80): the apply flag from the header's bit 0
     // (the 208 zones whose files lack it, the resource spawners' among them, wait for
@@ -38,7 +38,7 @@ public:
     // to the modifiers (0x630A10 -> vt+0x9C); [I] the engine's objects keep their file's 0x400
     // (T20 (4)): the zone takes that bit as the change would have handed it.
     void enterWorld() override;
-    std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 
     const Zone& zone() const { return zone_; }
     u8 flags() const { return flags_; }          // +0x34

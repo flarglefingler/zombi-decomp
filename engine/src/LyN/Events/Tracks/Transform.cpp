@@ -107,7 +107,7 @@ void TransformTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     // transform channels. (Their classes, vtables 0xCB09B8, 0xCA7910 and 0xCB0AA0, share the
     // keys' base, vt+0x58.)
     const EventTrackRef& ref = event.component().timeline.tracks[track];
-    obj::GameObject* target = event.targetObject(track);
+    LyN::Objects::GameObject* target = event.targetObject(track);
     if (!target || cue >= ref.cues.size()) return;
     const EventCueRef& key = ref.cues[cue];
     const auto bytes = event.component().trackList.data();

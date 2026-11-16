@@ -16,7 +16,7 @@ namespace LyN::Animation {
 Modifier::Modifier(u32 fileKey, u32 objectKey, u32 flags,
                    std::array<std::shared_ptr<const LyN::EdgeAnimation::AnimationTrackList>, 3> anims,
                    u32 defaultSkeleton)
-    : obj::Modifier(kComponent, fileKey, objectKey), flags_(flags), defaultSkeleton_(defaultSkeleton) {
+    : LyN::Objects::Modifier(kComponent, fileKey, objectKey), flags_(flags), defaultSkeleton_(defaultSkeleton) {
     for (size_t i = 0; i < 3; i++) slots_[i].trl = std::move(anims[i]);
 }
 
@@ -27,7 +27,7 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
     ani.expectTag("ANI");
 
     // 0x7F5350
-    const obj::ModifierHeader header = obj::readModifierHeader(ani);
+    const LyN::Objects::ModifierHeader header = LyN::Objects::readModifierHeader(ani);
     res::Reader r(ani.data());
     r.skip(18);
     std::array<std::shared_ptr<const LyN::EdgeAnimation::AnimationTrackList>, 3> anims;
@@ -145,7 +145,7 @@ void Modifier::objectMove(const Gear::Mat4& move) const {
 #pragma clang fp contract(off)
     // 0x7F56F0. [I] The rotation (0x20000: the move's 3x3 into the block's second matrix) isn't
     // mirrored: no shipped .ani has it
-    obj::GameObject* o = owner();
+    LyN::Objects::GameObject* o = owner();
     if (!o || (flags_ & 0x10000) == 0) return;
     Gear::Mat4 m;
     o->matrixGetM44(&m);

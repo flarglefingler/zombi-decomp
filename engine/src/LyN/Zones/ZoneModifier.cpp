@@ -26,12 +26,14 @@ std::array<f32, 9> dataOf(const Zone& z) {
 }  // namespace
 
 Modifier::Modifier(Zone zone, u32 fileKey, u32 objectKey)
-    : obj::Modifier(kComponent, fileKey, objectKey), zone_(zone), flags_(zone.flags), customBits_(zone.designFlags) {
+    : LyN::Objects::Modifier(kComponent, fileKey, objectKey), zone_(zone), flags_(zone.flags),
+      customBits_(zone.designFlags) {
     appliedSet((zone.headerFlags & 1) != 0);
     renderedSet((zone.headerFlags & 4) != 0);
 }
 
-Modifier::Modifier(const Modifier& o) : obj::Modifier(o), zone_(o.zone_), flags_(o.flags_), customBits_(o.customBits_) {
+Modifier::Modifier(const Modifier& o)
+    : LyN::Objects::Modifier(o), zone_(o.zone_), flags_(o.flags_), customBits_(o.customBits_) {
     appliedSet((zone_.headerFlags & 1) != 0);
     renderedSet((zone_.headerFlags & 4) != 0);
 }
@@ -49,13 +51,13 @@ void Modifier::enterWorld() {
     // run-time control flag 0x400 [I] (above); the body is made at the constructor in the exe (0x75CC90),
     // here when the zone enters its world
     physicsCreate();
-    controlApply(applied() && owner() && (owner()->control & obj::GameObject::kControlApplied) != 0);
+    controlApply(applied() && owner() && (owner()->control & LyN::Objects::GameObject::kControlApplied) != 0);
 }
 
 void Modifier::applyChanged(bool applies, bool flag) {
     // 0x75CA50
     if (!owner()) return;
-    if (flag && !(owner()->control & obj::GameObject::kControlApplied)) return;
+    if (flag && !(owner()->control & LyN::Objects::GameObject::kControlApplied)) return;
     if (!flag && (owner()->flags & 0x10000)) return;
     controlApply(applies);
 }

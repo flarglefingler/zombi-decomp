@@ -16,22 +16,22 @@
 // whole, are stepped by the world itself.
 namespace snd {
 
-class KitModifier final : public obj::Modifier {
+class KitModifier final : public LyN::Objects::Modifier {
 public:
     KitModifier(u32 fileKey, u32 objectKey, SoundKit kit)
-        : obj::Modifier(kComponentSoundKit, fileKey, objectKey), kit_(std::move(kit)) {
+        : LyN::Objects::Modifier(kComponentSoundKit, fileKey, objectKey), kit_(std::move(kit)) {
         appliedSet((kit_.modifierFlags & 1) != 0);
     }
 
     // A copy has the kit, not its player: that is made when it first steps
-    KitModifier(const KitModifier& o) : obj::Modifier(o), kit_(o.kit_), merged_(o.merged_) {}
+    KitModifier(const KitModifier& o) : LyN::Objects::Modifier(o), kit_(o.kit_), merged_(o.merged_) {}
 
     // The unload (vt+0x10, 0x75F140): the player's instances destroyed
     ~KitModifier() override;
 
     // Reads the .skm. Throws core::LoadError.
     static std::unique_ptr<KitModifier> load(const LyN::BigFile::Library& library, u32 skmKey, u32 objectKey);
-    std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<KitModifier>(*this); }
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override { return std::make_unique<KitModifier>(*this); }
     void applyChanged(bool applies, bool flag) override;
 
     // vt+0x38 (0x6E0240): the kit player's update

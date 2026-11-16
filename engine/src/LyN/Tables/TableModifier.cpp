@@ -15,7 +15,7 @@ namespace tbl {
 
 Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Group> group,
                    std::shared_ptr<const ShapeTable> shapes, u32 defaultShape, u32 defaultSkeleton)
-    : obj::Modifier(kComponent, fileKey, objectKey), group_(std::move(group)), shapes_(std::move(shapes)),
+    : LyN::Objects::Modifier(kComponent, fileKey, objectKey), group_(std::move(group)), shapes_(std::move(shapes)),
       defaultShape_(defaultShape), defaultSkeleton_(defaultSkeleton) {}
 
 std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 tblKey, u32 objectKey) {
@@ -30,7 +30,7 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
     // po_New->mu32_DefaultSkl, the modifier's tail (0x6ECC40)
     const res::Resource tbl = read(tblKey);
     res::Reader r(tbl.data());
-    obj::readModifierHeader(tbl);
+    LyN::Objects::readModifierHeader(tbl);
     r.skip(18);
     const u32 groupKey = tbl.keyAt(r.pos(), r.readU32());
     const u32 shapeKey = tbl.keyAt(r.pos(), r.readU32());
@@ -46,13 +46,13 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
 u32 Modifier::groupKey(const res::Resource& tbl) {
     // (0x73B780's first reference, as load reads it)
     res::Reader r(tbl.data());
-    obj::readModifierHeader(tbl);
+    LyN::Objects::readModifierHeader(tbl);
     r.skip(18);
 
     return tbl.keyAt(r.pos(), r.readU32());
 }
 
-std::unique_ptr<obj::Modifier> Modifier::copy() const {
+std::unique_ptr<LyN::Objects::Modifier> Modifier::copy() const {
     auto m = std::make_unique<Modifier>(fileKey(), objectKey(), group_, shapes_, defaultShape_, defaultSkeleton_);
     m->setId(id());
     return m;
@@ -60,7 +60,7 @@ std::unique_ptr<obj::Modifier> Modifier::copy() const {
 
 void Modifier::init() {
     // 0x69EAC0
-    obj::GameObject* o = owner();
+    LyN::Objects::GameObject* o = owner();
     if (!o || !o->inWorld()) return;
     skeleton_ = static_cast<skl::Modifier*>(o->modifierById(skl::kComponent, i32(defaultSkeleton_)));  // 0x6339A0
     if (skeleton_) shapeSet(i32(defaultShape_) - 1);
@@ -68,7 +68,7 @@ void Modifier::init() {
 
 void Modifier::shapeSet(i32 shape) {
     // 0x69EC70 (with shape + 1)
-    obj::GameObject* o = owner();
+    LyN::Objects::GameObject* o = owner();
     if (!o || !skeleton_ || skeleton_->skeleton().bones().empty() || !group_ || !shapes_) return;
 
     // 0x6A0460: each shape link's object loses its apply and render bits and is destroyed
@@ -79,7 +79,7 @@ void Modifier::shapeSet(i32 shape) {
             continue;
         }
 
-        obj::GameObject* linked = links_[i].object;
+        LyN::Objects::GameObject* linked = links_[i].object;
         linked->controlApplySet(false);
         linked->controlRenderSet(false);
         linked->world().destroy(*linked);
@@ -93,11 +93,11 @@ void Modifier::shapeSet(i32 shape) {
         for (const Shape::Entry& e : shapes_->shapes[size_t(shape)].entries) {
             // The group object by its id (0x6A1130) and the bone (0x635660)
             const int at = e.object != ~0u ? group_->find(e.object) : -1;
-            obj::GameObject* model = at >= 0 ? world.model(group_->objects[size_t(at)].key) : nullptr;
+            LyN::Objects::GameObject* model = at >= 0 ? world.model(group_->objects[size_t(at)].key) : nullptr;
             const int bone = skeleton_->skeleton().find(e.channel);
 
             if (!model || bone < 0) continue;
-            obj::GameObject* copy = objectCopy(*model);  // 0x6A0760
+            LyN::Objects::GameObject* copy = objectCopy(*model);  // 0x6A0760
             if (!copy) continue;
 
             // At the bone: the entry's offset times the bone's world matrix (0x6379F0, 0x4B0EE0),
@@ -119,19 +119,19 @@ void Modifier::shapeSet(i32 shape) {
     o->stateChange(0x104);
 }
 
-obj::GameObject* Modifier::objectCopy(obj::GameObject& model) {
+LyN::Objects::GameObject* Modifier::objectCopy(LyN::Objects::GameObject& model) {
     // 0x6A0760: a new object (+0x18 | 0x300, | 0x10) with the model's modifiers (0x631D70), its
     // control bits 0x4 and 0x10 (apply, render from load) from the model, the owner (+0x58: the
     // owner, its skeleton, this table), the owner's dynamic state (+0x4D) and sectors (0x63D960),
     // added to the world (0x610030) and initialised (0x632250); then the skeleton binds it
     // (0x638050). [I] +0x18's 0x300 is taken as "applied by its table, not the object pass".
-    obj::GameObject* owner = this->owner();
-    obj::GameObject* copy = model.duplicate();
+    LyN::Objects::GameObject* owner = this->owner();
+    LyN::Objects::GameObject* copy = model.duplicate();
     if (!copy) return nullptr;
     copy->appliedByOwner = true;
     copy->ownerSectors = true;
-    copy->tableLink = obj::GameObject::TableLink{owner, skeleton_, this};  // +0x18 | 0x100, +0x58
-    copy->flags |= obj::GameObject::kFlagTableShape;                     // +0x18 | 0x200
+    copy->tableLink = LyN::Objects::GameObject::TableLink{owner, skeleton_, this};  // +0x18 | 0x100, +0x58
+    copy->flags |= LyN::Objects::GameObject::kFlagTableShape;                     // +0x18 | 0x200
     copy->dynamicState = owner->dynamicState;
     copy->sectors = owner->sectors;
     skeleton_->bind(*copy);
@@ -152,7 +152,7 @@ Gear::Mat4 Modifier::boneWorld(int bone) const {
 void Modifier::apply(f32 dt) {
     // 0x69E710 (each link's object's 0x63D530)
     for (const Link& l : links_)
-        if (!(l.type & 1) && (l.object->control & obj::GameObject::kControlApplied)) l.object->apply(dt);
+        if (!(l.type & 1) && (l.object->control & LyN::Objects::GameObject::kControlApplied)) l.object->apply(dt);
 }
 
 void Modifier::prepare() {
@@ -168,7 +168,7 @@ void Modifier::prepare() {
 
     // then the shape links' objects with +0x14 & 0x400008 pass their modifiers' vt+0x3C
     for (const Link& l : links_)
-        if (!(l.type & 1) && (l.object->control & obj::GameObject::kControlApplied))
+        if (!(l.type & 1) && (l.object->control & LyN::Objects::GameObject::kControlApplied))
             for (const auto& m : l.object->modifiers()) m->prepare();
 }
 
@@ -223,9 +223,9 @@ void Modifier::stateChange(u32 flags) {
     box_ = v;
 }
 
-u32 Modifier::linkCreate(u32 channel, obj::GameObject& o) {
+u32 Modifier::linkCreate(u32 channel, LyN::Objects::GameObject& o) {
     // 0x6A0580: +0x18 | 0x100 and +0x58 first
-    o.tableLink = obj::GameObject::TableLink{owner(), skeleton_, this};
+    o.tableLink = LyN::Objects::GameObject::TableLink{owner(), skeleton_, this};
     u32 type = 1;
     if (!o.modifier(skl::kComponent, 0) && skeleton_) {
         for (const auto& m : o.modifiers())
@@ -317,7 +317,7 @@ void Modifier::teardown() {
     nextSerial_ = 0;  // (+0x60 = 0)
 }
 
-void Modifier::linkForget(const obj::GameObject& object) {
+void Modifier::linkForget(const LyN::Objects::GameObject& object) {
     // 0x632690's part: the object's link found (0x6A0C70: the first whose object it is, by serial)
     // and undone (0x6A09F0)
     for (const Link& l : links_)
@@ -327,14 +327,14 @@ void Modifier::linkForget(const obj::GameObject& object) {
         }
 }
 
-u32 Modifier::linkChannel(const obj::GameObject& object) const {
+u32 Modifier::linkChannel(const LyN::Objects::GameObject& object) const {
     // 0x6A0BA0: in the map's order (by serial)
     for (const Link& l : links_)
         if (l.object == &object) return l.channel;
     return 0xFF;
 }
 
-obj::GameObject* Modifier::linkObject(u32 channel, u32 id) const {
+LyN::Objects::GameObject* Modifier::linkObject(u32 channel, u32 id) const {
     // 0x6A0D50: in the map's order (by serial)
     for (const Link& l : links_)
         if (l.channel == channel && l.id == id) return l.object;

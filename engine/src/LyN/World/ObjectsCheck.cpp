@@ -67,8 +67,8 @@ bool ObjectsCheck::enabled() {
     return on;
 }
 
-void ObjectsCheck::compare(const char* sweep, const std::vector<const obj::Modifier*>& got,
-                           const std::vector<const obj::Modifier*>& expected) {
+void ObjectsCheck::compare(const char* sweep, const std::vector<const LyN::Objects::Modifier*>& got,
+                           const std::vector<const LyN::Objects::Modifier*>& expected) {
     tally().compared++;
     if (got == expected) return;
     size_t at = 0;
@@ -77,8 +77,8 @@ void ObjectsCheck::compare(const char* sweep, const std::vector<const obj::Modif
                              expected.size(), at));
 }
 
-std::vector<const obj::Modifier*> ObjectsCheck::shownVisuals(const Objects& w) {
-    std::vector<const obj::Modifier*> out;
+std::vector<const LyN::Objects::Modifier*> ObjectsCheck::shownVisuals(const Objects& w) {
+    std::vector<const LyN::Objects::Modifier*> out;
     for (const auto& o : w.objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers())
@@ -89,8 +89,8 @@ std::vector<const obj::Modifier*> ObjectsCheck::shownVisuals(const Objects& w) {
     return out;
 }
 
-std::vector<const obj::Modifier*> ObjectsCheck::registeredParticles(const Objects& w) {
-    std::vector<const obj::Modifier*> out;
+std::vector<const LyN::Objects::Modifier*> ObjectsCheck::registeredParticles(const Objects& w) {
+    std::vector<const LyN::Objects::Modifier*> out;
     for (const auto& o : w.objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers())
@@ -100,8 +100,8 @@ std::vector<const obj::Modifier*> ObjectsCheck::registeredParticles(const Object
     return out;
 }
 
-std::vector<const obj::Modifier*> ObjectsCheck::registeredTrails(const Objects& w) {
-    std::vector<const obj::Modifier*> out;
+std::vector<const LyN::Objects::Modifier*> ObjectsCheck::registeredTrails(const Objects& w) {
+    std::vector<const LyN::Objects::Modifier*> out;
     for (const auto& o : w.objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers())
@@ -112,8 +112,8 @@ std::vector<const obj::Modifier*> ObjectsCheck::registeredTrails(const Objects& 
     return out;
 }
 
-std::vector<const obj::Modifier*> ObjectsCheck::registeredEffects(const Objects& w) {
-    std::vector<const obj::Modifier*> out;
+std::vector<const LyN::Objects::Modifier*> ObjectsCheck::registeredEffects(const Objects& w) {
+    std::vector<const LyN::Objects::Modifier*> out;
     for (const auto& o : w.objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers())
@@ -124,10 +124,10 @@ std::vector<const obj::Modifier*> ObjectsCheck::registeredEffects(const Objects&
     return out;
 }
 
-std::vector<const obj::Modifier*> ObjectsCheck::registeredLights(const Objects& w) {
-    std::vector<const obj::Modifier*> out;
+std::vector<const LyN::Objects::Modifier*> ObjectsCheck::registeredLights(const Objects& w) {
+    std::vector<const LyN::Objects::Modifier*> out;
     for (const auto& o : w.objects_) {
-        const bool sceneLights = o->level && (o->control & obj::kControlRenderInit);
+        const bool sceneLights = o->level && (o->control & LyN::Objects::kControlRenderInit);
         for (const auto& m : o->modifiers())
             if (const auto* l = dynamic_cast<const LyN::K3D::LightModifier*>(m.get());
                 l && l->registered() && !(sceneLights && l->fileRendered()))
@@ -137,8 +137,8 @@ std::vector<const obj::Modifier*> ObjectsCheck::registeredLights(const Objects& 
     return out;
 }
 
-std::vector<const obj::Modifier*> ObjectsCheck::renderUpdates(const Objects& w) {
-    std::vector<const obj::Modifier*> out;
+std::vector<const LyN::Objects::Modifier*> ObjectsCheck::renderUpdates(const Objects& w) {
+    std::vector<const LyN::Objects::Modifier*> out;
     for (const auto& o : w.objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers()) {
@@ -153,9 +153,9 @@ std::vector<const obj::Modifier*> ObjectsCheck::renderUpdates(const Objects& w) 
     return out;
 }
 
-std::vector<const obj::Modifier*> ObjectsCheck::levelSkeletons(const Objects& w) {
-    std::vector<const obj::Modifier*> out;
-    for (const obj::GameObject* o : w.level_) {
+std::vector<const LyN::Objects::Modifier*> ObjectsCheck::levelSkeletons(const Objects& w) {
+    std::vector<const LyN::Objects::Modifier*> out;
+    for (const LyN::Objects::GameObject* o : w.level_) {
         if (o->destroyed) continue;
         const skl::Modifier* skeleton = nullptr;
         for (const auto& m : o->modifiers())
@@ -199,16 +199,16 @@ void ObjectsCheck::compareVideoFrames(const std::vector<LyN::Events::EventVideoF
 // The original placements(), as it was before the lists
 std::vector<LyN::K3D::ObjectPlacement> ObjectsCheck::placements(const Objects& w) {
     std::vector<LyN::K3D::ObjectPlacement> out;
-    std::unordered_map<u32, const obj::GameObject*> live;
+    std::unordered_map<u32, const LyN::Objects::GameObject*> live;
 
-    for (const obj::GameObject* o : w.level_) {
+    for (const LyN::Objects::GameObject* o : w.level_) {
         if (o->destroyed) continue;
         live.emplace(o->key(), o);
         LyN::K3D::ObjectPlacement p;
         p.objectKey = o->key();
         p.transform = o->matrix;
         p.sectors = o->sectors;
-        p.lightsVisible = (o->flags & obj::GameObject::kFlagLights) != 0;
+        p.lightsVisible = (o->flags & LyN::Objects::GameObject::kFlagLights) != 0;
         for (const auto& m : o->modifiers())
             if (const auto* l = dynamic_cast<const LyN::K3D::LightModifier*>(m.get()))
                 p.lightMultipliers.emplace_back(l->fileKey(), l->multiplier());
@@ -219,7 +219,7 @@ std::vector<LyN::K3D::ObjectPlacement> ObjectsCheck::placements(const Objects& w
                                                      r->settings().precompGroups[2], r->settings().precompGroups[3]};
         for (const auto& m : o->modifiers())
             if (const auto* v = dynamic_cast<const LyN::K3D::VisualModifier*>(m.get()); v && v->sceneDrawn()) {
-                if (!v->rendered() || !(o->flags & obj::GameObject::kFlagVisuals) || v->drawnAsItem())
+                if (!v->rendered() || !(o->flags & LyN::Objects::GameObject::kFlagVisuals) || v->drawnAsItem())
                     p.hiddenVisuals.push_back(v->fileKey());
                 p.viewports.emplace_back(v->fileKey(), v->viewportVisibility());
             }

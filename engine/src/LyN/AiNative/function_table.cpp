@@ -95,9 +95,9 @@ AIFunctionTable build() {
     t.NET_NodeGetObj = LyN::NodeNetwork::NET_NodeGetObj;
     t.NET_NodeGetPos = LyN::NodeNetwork::NET_NodeGetPos;
     t.NET_ShortPathDijkstra = LyN::NodeNetwork::NET_ShortPathDijkstra;
-    t.MDF_GetType = obj::MDF_GetType;
-    t.OBJ_MdfByRankGet = obj::OBJ_MdfByRankGet;
-    t.OBJ_MdfCountGet = obj::OBJ_MdfCountGet;
+    t.MDF_GetType = LyN::Objects::MDF_GetType;
+    t.OBJ_MdfByRankGet = LyN::Objects::OBJ_MdfByRankGet;
+    t.OBJ_MdfCountGet = LyN::Objects::OBJ_MdfCountGet;
 
     t.LST_ObjectGet = wor::LST_ObjectGet;
     t.LST_ObjectNbGet = wor::LST_ObjectNbGet;
@@ -124,9 +124,9 @@ AIFunctionTable build() {
     t.MATANIM_CustomBitsGetInst = LyN::K3D::MATANIM_CustomBitsGetInst;
     t.MATANIM_AddProjDesc = LyN::K3D::MATANIM_AddProjDesc;
     t.MATANIM_AddHole = LyN::K3D::MATANIM_AddHole;
-    t.MDF_ControlApplySet = obj::MDF_ControlApplySet;
-    t.OBJ_IsRender = obj::OBJ_IsRender;
-    t.OBJ_OldPosGet = obj::OBJ_OldPosGet;
+    t.MDF_ControlApplySet = LyN::Objects::MDF_ControlApplySet;
+    t.OBJ_IsRender = LyN::Objects::OBJ_IsRender;
+    t.OBJ_OldPosGet = LyN::Objects::OBJ_OldPosGet;
     t.SKL_BoneExists = skl::SKL_BoneExists;
     t.DYN_UnColRemove = LyN::Dynamics::DYN_UnColRemove;
     t.DYN_WallCosAngleSet = LyN::Dynamics::DYN_WallCosAngleSet;
@@ -140,12 +140,12 @@ AIFunctionTable build() {
     t.IO_MouseButtonPressed = io::IO_MouseButtonPressed;
 
     t.IO_MouseMove = io::IO_MouseMove;
-    t.MDF_Getf = obj::MDF_Getf;
-    t.MDF_OwnerGet = obj::MDF_OwnerGet;
-    t.MDF_Setf = obj::MDF_Setf;
+    t.MDF_Getf = LyN::Objects::MDF_Getf;
+    t.MDF_OwnerGet = LyN::Objects::MDF_OwnerGet;
+    t.MDF_Setf = LyN::Objects::MDF_Setf;
     t.LIG_TypeGet = LyN::K3D::LIG_TypeGet;
-    t.MDF_Seti = obj::MDF_Seti;
-    t.MDF_Setv = obj::MDF_Setv;
+    t.MDF_Seti = LyN::Objects::MDF_Seti;
+    t.MDF_Setv = LyN::Objects::MDF_Setv;
     t.MTH_FloatCurve = LyN::Math::MTH_FloatCurve;
     t.MTH_FloatCurveMaxXGet = LyN::Math::MTH_FloatCurveMaxXGet;
     t.MTH_FloatCurveMaxYGet = LyN::Math::MTH_FloatCurveMaxYGet;
@@ -161,35 +161,35 @@ AIFunctionTable build() {
     t.MTH_IntAbs = LyN::Math::MTH_IntAbs;
     t.MTH_IntRand = LyN::Math::MTH_IntRand;
     t.MTH_VecDistance = LyN::Math::MTH_VecDistance;
-    t.OBJ_ControlApplySet = obj::OBJ_ControlApplySet;
-    t.OBJ_ControlRenderSet = obj::OBJ_ControlRenderSet;
+    t.OBJ_ControlApplySet = LyN::Objects::OBJ_ControlApplySet;
+    t.OBJ_ControlRenderSet = LyN::Objects::OBJ_ControlRenderSet;
     t.TBL_SetShape = tbl::TBL_SetShape;
     t.TBL_ObjGetById = tbl::TBL_ObjGetById;
     t.TBL_DuplicateShapeObj = tbl::TBL_DuplicateShapeObj;
 
     t.TBL_NumShapesGet = tbl::TBL_NumShapesGet;
-    t.OBJ_ApplyRankGet = obj::OBJ_ApplyRankGet;
-    t.OBJ_ApplyRankSet = obj::OBJ_ApplyRankSet;
-    t.OBJ_CustomBitsGet = obj::OBJ_CustomBitsGet;
-    t.OBJ_CustomBitsSet = obj::OBJ_CustomBitsSet;
-    t.OBJ_Duplicate = obj::OBJ_Duplicate;
-    t.OBJ_DuplicatePosSet = obj::OBJ_DuplicatePosSet;
-    t.OBJ_BankingSet = obj::OBJ_BankingSet;
-    t.OBJ_ScaleSet = obj::OBJ_ScaleSet;
-    t.OBJ_BVCenterGet = obj::OBJ_BVCenterGet;
-    t.OBJ_BVView3Dto2DRect = obj::OBJ_BVView3Dto2DRect;
-    t.OBJ_OwnerGet = obj::OBJ_OwnerGet;
-    t.MDF_Geti = obj::MDF_Geti;
+    t.OBJ_ApplyRankGet = LyN::Objects::OBJ_ApplyRankGet;
+    t.OBJ_ApplyRankSet = LyN::Objects::OBJ_ApplyRankSet;
+    t.OBJ_CustomBitsGet = LyN::Objects::OBJ_CustomBitsGet;
+    t.OBJ_CustomBitsSet = LyN::Objects::OBJ_CustomBitsSet;
+    t.OBJ_Duplicate = LyN::Objects::OBJ_Duplicate;
+    t.OBJ_DuplicatePosSet = LyN::Objects::OBJ_DuplicatePosSet;
+    t.OBJ_BankingSet = LyN::Objects::OBJ_BankingSet;
+    t.OBJ_ScaleSet = LyN::Objects::OBJ_ScaleSet;
+    t.OBJ_BVCenterGet = LyN::Objects::OBJ_BVCenterGet;
+    t.OBJ_BVView3Dto2DRect = LyN::Objects::OBJ_BVView3Dto2DRect;
+    t.OBJ_OwnerGet = LyN::Objects::OBJ_OwnerGet;
+    t.MDF_Geti = LyN::Objects::MDF_Geti;
     t.PAR_AreAllSubFXDead = vfx::PAR_AreAllSubFXDead;
     t.PAR_NumActiveGet = vfx::PAR_NumActiveGet;
     t.PAR_SubFX_Setf = vfx::PAR_SubFX_Setf;
     t.PAR_SubFX_Seti = vfx::PAR_SubFX_Seti;
     t.PAR_SubFX_Geti = vfx::PAR_SubFX_Geti;
-    t.OBJ_MDFGet = obj::OBJ_MDFGet;
-    t.OBJ_MDFGetByID = obj::OBJ_MDFGetByID;
-    t.OBJ_PosSetCut = obj::OBJ_PosSetCut;
-    t.OBJ_VecGlobalToLocal = obj::OBJ_VecGlobalToLocal;
-    t.OBJ_VecLocalToGlobal = obj::OBJ_VecLocalToGlobal;
+    t.OBJ_MDFGet = LyN::Objects::OBJ_MDFGet;
+    t.OBJ_MDFGetByID = LyN::Objects::OBJ_MDFGetByID;
+    t.OBJ_PosSetCut = LyN::Objects::OBJ_PosSetCut;
+    t.OBJ_VecGlobalToLocal = LyN::Objects::OBJ_VecGlobalToLocal;
+    t.OBJ_VecLocalToGlobal = LyN::Objects::OBJ_VecLocalToGlobal;
     t.SND_InstanceIsPlaying = snd::SND_InstanceIsPlaying;
     t.SND_InstanceStop = snd::SND_InstanceStop;
 
@@ -224,7 +224,7 @@ AIFunctionTable build() {
     t.ACT_CurActionNodeSet = LyN::Actions::ACT_CurActionNodeSet;
     t.ACT_TreeVarFloatSet = LyN::Actions::ACT_TreeVarFloatSet;
     t.ACT_NodeActionIsFinished = LyN::Actions::ACT_NodeActionIsFinished;
-    t.OBJ_MdfCountGetByType = obj::OBJ_MdfCountGetByType;
+    t.OBJ_MdfCountGetByType = LyN::Objects::OBJ_MdfCountGetByType;
     t.ZDE_OverlapBvPos = zde::ZDE_OverlapBvPos;
     t.ACT_NodeActionIsTransition = LyN::Actions::ACT_NodeActionIsTransition;
     t.ACT_NodeActionNextGet = LyN::Actions::ACT_NodeActionNextGet;
@@ -247,37 +247,37 @@ AIFunctionTable build() {
 
     // The doors (docs/gpe/doors.md, stage 1)
     t.DYN_FlagsGet = LyN::Dynamics::DYN_FlagsGet;
-    t.MDF_ControlRenderSet = obj::MDF_ControlRenderSet;
-    t.MDF_IsApply = obj::MDF_IsApply;
-    t.OBJ_BankingInitGet = obj::OBJ_BankingInitGet;
-    t.OBJ_IsApply = obj::OBJ_IsApply;
-    t.OBJ_IsDuplicated = obj::OBJ_IsDuplicated;
-    t.OBJ_PosInitGet = obj::OBJ_PosInitGet;
-    t.OBJ_RenderRankGet = obj::OBJ_RenderRankGet;
-    t.OBJ_ControlOldPosSet = obj::OBJ_ControlOldPosSet;
-    t.OBJ_ControlSet = obj::OBJ_ControlSet;
-    t.OBJ_ObjRefGet = obj::OBJ_ObjRefGet;
-    t.OBJ_MdfMergeById = obj::OBJ_MdfMergeById;
-    t.OBJ_DestroyRequest = obj::OBJ_DestroyRequest;
+    t.MDF_ControlRenderSet = LyN::Objects::MDF_ControlRenderSet;
+    t.MDF_IsApply = LyN::Objects::MDF_IsApply;
+    t.OBJ_BankingInitGet = LyN::Objects::OBJ_BankingInitGet;
+    t.OBJ_IsApply = LyN::Objects::OBJ_IsApply;
+    t.OBJ_IsDuplicated = LyN::Objects::OBJ_IsDuplicated;
+    t.OBJ_PosInitGet = LyN::Objects::OBJ_PosInitGet;
+    t.OBJ_RenderRankGet = LyN::Objects::OBJ_RenderRankGet;
+    t.OBJ_ControlOldPosSet = LyN::Objects::OBJ_ControlOldPosSet;
+    t.OBJ_ControlSet = LyN::Objects::OBJ_ControlSet;
+    t.OBJ_ObjRefGet = LyN::Objects::OBJ_ObjRefGet;
+    t.OBJ_MdfMergeById = LyN::Objects::OBJ_MdfMergeById;
+    t.OBJ_DestroyRequest = LyN::Objects::OBJ_DestroyRequest;
     t.SCR_ObjRefResolve = scr::SCR_ObjRefResolve;
     t.TBL_LinkCreate = tbl::TBL_LinkCreate;
     t.TBL_LinkDestroy = tbl::TBL_LinkDestroy;
     t.TBL_LinkExists = tbl::TBL_LinkExists;
-    t.OBJ_RenderRankSet = obj::OBJ_RenderRankSet;
-    t.OBJ_SightInitGet = obj::OBJ_SightInitGet;
-    t.OBJ_SightGet = obj::OBJ_SightGet;
+    t.OBJ_RenderRankSet = LyN::Objects::OBJ_RenderRankSet;
+    t.OBJ_SightInitGet = LyN::Objects::OBJ_SightInitGet;
+    t.OBJ_SightGet = LyN::Objects::OBJ_SightGet;
 
     // The zombies' perception (docs/gameplay/zombies.md 5)
-    t.OBJ_IsDying = obj::OBJ_IsDying;
-    t.OBJ_PosGet = obj::OBJ_PosGet;
+    t.OBJ_IsDying = LyN::Objects::OBJ_IsDying;
+    t.OBJ_PosGet = LyN::Objects::OBJ_PosGet;
     t.MTH_VecNorm = LyN::Math::MTH_VecNorm;
 
     // The minimap (docs/gameplay/minimap.md)
     t.MTH_VecNullEpsilon = LyN::Math::MTH_VecNullEpsilon;
     t.MTH_IntMax = LyN::Math::MTH_IntMax;
     t.MTH_IntMin = LyN::Math::MTH_IntMin;
-    t.OBJ_BVMaxGet = obj::OBJ_BVMaxGet;
-    t.OBJ_BVMinGet = obj::OBJ_BVMinGet;
+    t.OBJ_BVMaxGet = LyN::Objects::OBJ_BVMaxGet;
+    t.OBJ_BVMinGet = LyN::Objects::OBJ_BVMinGet;
     t.ZDE_TypeGet = zde::ZDE_TypeGet;
     t.SCR_AddFilter = scr::SCR_AddFilter;
     t.ZDE_OverlapSnPBvBvGetAllObj = zde::ZDE_OverlapSnPBvBvGetAllObj;
@@ -288,7 +288,7 @@ AIFunctionTable build() {
     t.ACT_ItemSpeedGet = LyN::Actions::ACT_ItemSpeedGet;
     t.ACT_NodeMBMoveGet = LyN::Actions::ACT_NodeMBMoveGet;
     t.DYN_ZDMFlagsGet = LyN::Dynamics::DYN_ZDMFlagsGet;
-    t.MDF_IDGet = obj::MDF_IDGet;
+    t.MDF_IDGet = LyN::Objects::MDF_IDGet;
     t.MTH_FloatCos = LyN::Math::MTH_FloatCos;
     t.MTH_FloatRand = LyN::Math::MTH_FloatRand;
     t.MTH_IntRandSeed = LyN::Math::MTH_IntRandSeed;  // the horde's spawn points (rabbids::AI_Horde)
@@ -308,12 +308,12 @@ AIFunctionTable build() {
     t.IO_KeyboardKeyJustReleased = io::IO_KeyboardKeyJustReleased;
     t.IO_MouseButtonJustPressed = io::IO_MouseButtonJustPressed;
     t.IO_MouseButtonJustReleased = io::IO_MouseButtonJustReleased;
-    t.OBJ_HieSetFather = obj::OBJ_HieSetFather;
-    t.OBJ_HieGetFather = obj::OBJ_HieGetFather;
-    t.OBJ_SetViewportVisibility = obj::OBJ_SetViewportVisibility;
-    t.OBJ_HieResetFather = obj::OBJ_HieResetFather;
-    t.OBJ_Rejoin = obj::OBJ_Rejoin;
-    t.OBJ_RejoinAndOrient = obj::OBJ_RejoinAndOrient;
+    t.OBJ_HieSetFather = LyN::Objects::OBJ_HieSetFather;
+    t.OBJ_HieGetFather = LyN::Objects::OBJ_HieGetFather;
+    t.OBJ_SetViewportVisibility = LyN::Objects::OBJ_SetViewportVisibility;
+    t.OBJ_HieResetFather = LyN::Objects::OBJ_HieResetFather;
+    t.OBJ_Rejoin = LyN::Objects::OBJ_Rejoin;
+    t.OBJ_RejoinAndOrient = LyN::Objects::OBJ_RejoinAndOrient;
     t.TIME_Elapsed = time_::TIME_Elapsed;
 
     t.TBL_LinkOffsetSet = tbl::TBL_LinkOffsetSet;

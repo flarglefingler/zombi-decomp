@@ -12,7 +12,8 @@
 namespace LyN::Events {
 
 EventModifier::EventModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const EventComponent> file)
-    : obj::Modifier(obj::kComponentEvents, fileKey, objectKey), file_(std::move(file)), transport_(file_->timeline) {
+    : LyN::Objects::Modifier(LyN::Objects::kComponentEvents, fileKey, objectKey), file_(std::move(file)),
+      transport_(file_->timeline) {
     // 0x791590: each track's object, of its type's class
     for (const EventTrackRef& ref : file_->timeline.tracks) tracks_.push_back(makeEventTrack(ref));
     appliedSet((file_->modifierFlags & 1) != 0);
@@ -41,7 +42,7 @@ void EventModifier::stopTrack(size_t track) {
     if (track < tracks_.size()) tracks_[track]->stop(*this);
 }
 
-obj::GameObject* EventModifier::targetObject(size_t track) const {
+LyN::Objects::GameObject* EventModifier::targetObject(size_t track) const {
     if (!owner() || track >= file_->timeline.tracks.size()) return nullptr;
     const u32 id = file_->timeline.tracks[track].objectIndex;
     if (id == 0xffff || file_->bindings.empty()) return owner();
@@ -57,9 +58,9 @@ obj::GameObject* EventModifier::targetObject(size_t track) const {
     return nullptr;
 }
 
-obj::Modifier* EventModifier::linkedModifier(size_t track) const {
+LyN::Objects::Modifier* EventModifier::linkedModifier(size_t track) const {
     // 0x6FE970: the track state's +0xC
-    obj::GameObject* target = targetObject(track);
+    LyN::Objects::GameObject* target = targetObject(track);
     if (!target || track >= file_->timeline.tracks.size()) return nullptr;
     const EventTrackRef& ref = file_->timeline.tracks[track];
     if (!(ref.modifier & 1)) return nullptr;
@@ -180,12 +181,12 @@ std::unique_ptr<EventModifier> EventModifier::load(const LyN::BigFile::Library& 
 
     auto file = std::make_shared<EventComponent>(
         EventComponent{trackListKey, std::move(*timeline), std::move(trackList), std::move(sounds), std::move(videos),
-                       std::move(scripts), std::move(bindings), obj::readModifierHeader(event).flags});
+                       std::move(scripts), std::move(bindings), LyN::Objects::readModifierHeader(event).flags});
 
     return std::make_unique<EventModifier>(key, objectKey, std::move(file));
 }
 
-std::unique_ptr<obj::Modifier> EventModifier::copy() const {
+std::unique_ptr<LyN::Objects::Modifier> EventModifier::copy() const {
     auto result = std::make_unique<EventModifier>(fileKey(), objectKey(), file_);
     result->setId(id());
     return result;

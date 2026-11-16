@@ -20,12 +20,12 @@ namespace LyN::NavigationModifier {
 void nmobClockStepped(bool on);
 
 // NMOB object modifier, vtable 0xCA64D8 (constructor 0x76BC90).
-class NmobModifier final : public obj::Modifier {
+class NmobModifier final : public LyN::Objects::Modifier {
 public:
     NmobModifier(u32 key, u32 object, Nmob file);
     ~NmobModifier() override;
     static std::unique_ptr<NmobModifier> load(const LyN::BigFile::Library& library, u32 key, u32 object);
-    std::unique_ptr<obj::Modifier> copy() const override;
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override;
     void enterWorld() override;
     void init() override;
     void stateChange(u32 flags) override;

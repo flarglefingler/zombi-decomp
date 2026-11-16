@@ -3,7 +3,7 @@
 #include "Objects/group.h"
 #include "Objects/modifier.h"
 
-namespace obj {
+namespace LyN::Objects {
 
 struct ObjectRef;
 
@@ -25,4 +25,4 @@ private:
     std::vector<ObjectRef*> members_;
 };
 
-}  // namespace obj
+}  // namespace LyN::Objects

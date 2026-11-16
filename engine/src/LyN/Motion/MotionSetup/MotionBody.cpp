@@ -115,7 +115,7 @@ void MotionBody::resolveFloatingEffects() {
     // object-less (level) modifier has none. The sound (0x742140, at the file's read): its key and
     // SLib type, loaded as the contact sounds are
     if (!data_.floating) return;
-    obj::GameObject* o = owner_.owner();
+    LyN::Objects::GameObject* o = owner_.owner();
     for (u32 i = 0; i < 2; i++) {
         floatingEffects_[i] = nullptr;
         const u32 key = i < data_.floating->visualFx.size() ? data_.floating->visualFx[i] : 0;
@@ -434,7 +434,7 @@ void MotionBody::writeBack() {
 
     // 0x740540
     if (data_.linkedEntityType == 0) {
-        obj::GameObject* o = owner_.owner();
+        LyN::Objects::GameObject* o = owner_.owner();
         if (!o) return;
 
         // 0x740540 calls the rotation setter, not the full matrix setter.

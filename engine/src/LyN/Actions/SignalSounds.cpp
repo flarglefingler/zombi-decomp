@@ -12,7 +12,7 @@ constexpr u32 kEndCrossing = 2;    // CurSignal::kOut
 constexpr u32 kSoundSignal = 1;    // anim::Signal::type: 1 a sound
 }  // namespace
 
-void SignalSounds::dispatch(const CurSignals& signals, obj::GameObject& owner) {
+void SignalSounds::dispatch(const CurSignals& signals, LyN::Objects::GameObject& owner) {
     // [I] (the signal's start is kept on the signal itself, CurSignal::soundStarted: a signal
     // that stays crossed and is dispatched again, one that began and ended in the same step, doesn't
     // play twice, and the start goes with the signal when the render pass drops it)

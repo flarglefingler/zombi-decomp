@@ -1875,7 +1875,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 if (!playOmniscient.empty())
                     for (const ZombieState& z : player.zombies()) {
                         if (!z.actor || omniscientDone.count(z.spawner)) continue;
-                        if (library.nameOf(obj::GameObject::from(z.spawner)->key()).find(playOmniscient) ==
+                        if (library.nameOf(LyN::Objects::GameObject::from(z.spawner)->key()).find(playOmniscient) ==
                             std::string::npos)
                             continue;
                         if (player.zombieOmniscient(z.spawner)) omniscientDone.insert(z.spawner);
@@ -2373,8 +2373,9 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             if (frontEndPlayFlow)
                 for (const FlowEvent& e : playState.player->flowEvents()) {
                     if (e.kind == FlowEvent::kSequence) {
-                        const std::string name =
-                            e.object ? library.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                        const std::string name = e.object
+                                                     ? library.nameOf(LyN::Objects::GameObject::from(e.object)->key())
+                                                     : std::string("-");
                         if (e.a < 0)
                             say(Gear::format("front-end-play frame %u seq %s all complete", frame, name.c_str()));
                         else

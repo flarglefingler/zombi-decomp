@@ -14,7 +14,7 @@ namespace LyN::Actions {
 
 namespace {
 
-Modifier* kitOf(MDF* m) { return obj::modifierOf<Modifier>(m, kComponent); }
+Modifier* kitOf(MDF* m) { return LyN::Objects::modifierOf<Modifier>(m, kComponent); }
 
 // 0x75BAB0: 0 is the component's tree, anything else a tree's address (an item's, from
 // ACT_TreeGet)

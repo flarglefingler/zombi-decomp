@@ -20,7 +20,7 @@ namespace snd {
 
 constexpr u32 kComponentMusic = 0x29;
 
-class SnlModifier final : public obj::Modifier {
+class SnlModifier final : public LyN::Objects::Modifier {
 public:
     SnlModifier(u32 fileKey, u32 objectKey, u32 linkKey, std::shared_ptr<const SnlLink> link);
 
@@ -29,7 +29,7 @@ public:
     static std::unique_ptr<SnlModifier> load(const LyN::BigFile::Library& library, u32 snlKey, u32 objectKey);
 
     // SNL::po_Duplicate (0x762DF0): the key and the link (shared), no instance
-    std::unique_ptr<obj::Modifier> copy() const override;
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override;
 
     // SNL::Destroy (0x762590): every instance destroyed (SLib vt+8)
     ~SnlModifier() override;

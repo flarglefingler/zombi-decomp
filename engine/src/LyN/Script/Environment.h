@@ -10,10 +10,10 @@
 namespace LyN::K3D {
 class MatAnimInstance;
 }
-namespace obj {
+namespace LyN::Objects {
 class GameObject;
 class Modifier;
-}  // namespace obj
+}  // namespace LyN::Objects
 namespace wor {
 class Objects;
 }
@@ -31,13 +31,13 @@ namespace scr {
 
 class Environment {
 public:
-    explicit Environment(wor::Objects& world, obj::Modifier* script = nullptr);
+    explicit Environment(wor::Objects& world, LyN::Objects::Modifier* script = nullptr);
 
     wor::Objects& world() { return world_; }
 
     // +0x24014's handle while that SCR modifier lives (SCR_MdfMe), none without one
     std::optional<u32> script();
-    obj::Modifier* scriptModifier() const { return script_; }
+    LyN::Objects::Modifier* scriptModifier() const { return script_; }
 
     // The running or another SCR modifier's live variables (+0x104)
     std::vector<u8>* scriptGlobals(u32 handle);
@@ -46,13 +46,13 @@ public:
     bool sectionInactive(u16 sector) const;
 
     // An object word, shipped key or token, taking a placed object in on demand (T22)
-    obj::GameObject* object(u32 keyOrToken);
+    LyN::Objects::GameObject* object(u32 keyOrToken);
 
     // 0x66E120 -> 0x606D50: a live object serial (the DLL's OBJ_ObjRefGet result) to its SCR word;
     // 0 for none or a destroyed one
     std::optional<u32> objectRef(u32 serial);
-    obj::Modifier* modifier(u32 handle) const;
-    u32 handle(obj::Modifier* modifier);
+    LyN::Objects::Modifier* modifier(u32 handle) const;
+    u32 handle(LyN::Objects::Modifier* modifier);
 
     // 0x66E140: an ultramdf word, a handle or a packed reference (bit 0; bits 17..31 the component
     // type, 1..15 its ordinal, bit 16 the main world rather than the selected object)
@@ -78,16 +78,16 @@ public:
 private:
     struct Handle {
         u32 ownerSerial = 0;
-        obj::Modifier* pointer = nullptr;
+        LyN::Objects::Modifier* pointer = nullptr;
     };
 
     u32 nextToken();
 
     wor::Objects& world_;
-    obj::Modifier* script_ = nullptr;
+    LyN::Objects::Modifier* script_ = nullptr;
     u32 nextHandle_ = 2;
     std::unordered_map<u32, Handle> handles_;
-    std::unordered_map<obj::Modifier*, u32> reverseHandles_;
+    std::unordered_map<LyN::Objects::Modifier*, u32> reverseHandles_;
     std::unordered_map<u32, std::weak_ptr<LyN::K3D::MatAnimInstance>> animHandles_;
     std::unordered_map<LyN::K3D::MatAnimInstance*, u32> reverseAnimHandles_;
     std::unordered_map<u32, u32> materialTokens_;

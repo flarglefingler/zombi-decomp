@@ -39,7 +39,8 @@ void CinaTrack::stop(EventModifier& event) {
     nested_.reset();
 }
 
-void CinaTrack::applyChild(Nested& nested, obj::GameObject& target, size_t trackIndex, size_t cueIndex, f32 fraction) {
+void CinaTrack::applyChild(Nested& nested, LyN::Objects::GameObject& target, size_t trackIndex, size_t cueIndex,
+                           f32 fraction) {
     const EventTrackRef& track = nested.timeline.tracks[trackIndex];
 
     // An off cue (2) does nothing (0x83DD10, 0x83FBB0, 0x845900); a held one (0x10) applies
@@ -102,7 +103,7 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
     const EventComponent& file = event.component();
     const EventTrackRef& ref = file.timeline.tracks[track];
     if (cue >= ref.cues.size() || ref.cues[cue].payloadSize != 12) return;
-    obj::GameObject* target = event.targetObject(track);
+    LyN::Objects::GameObject* target = event.targetObject(track);
     const EventTransport::TrackState& state = event.transport().state(track);
     if (!target) {
         if (Gear::debugTraces().eve && !(state.flags & 4))

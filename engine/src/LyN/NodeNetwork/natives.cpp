@@ -6,7 +6,7 @@
 
 namespace LyN::NodeNetwork {
 namespace {
-Modifier* of(MDF* m) { return obj::modifierOf<Modifier>(m, kComponent); }
+Modifier* of(MDF* m) { return LyN::Objects::modifierOf<Modifier>(m, kComponent); }
 }  // namespace
 
 i64 NET_GetNodeCount(MDF* m) {

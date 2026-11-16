@@ -10,7 +10,7 @@ namespace scr {
 class Registry;
 }
 
-namespace obj {
+namespace LyN::Objects {
 
 void OBJ_ControlApplySet(OBJ* object, i64 apply);              // 0x6CD450
 void OBJ_ControlRenderSet(OBJ* object, i64 render);            // 0x6CD6A0 -> 0x63E620
@@ -115,4 +115,4 @@ i64 MDF_Geti(MDF* modifier, i64 param, i64 index);                 // 657, 0x753
 // words): on ultraobj's object and ultramdf's modifier (scr::Evaluator::takeObject, takeModifier)
 void scrRegister(scr::Registry& registry);
 
-}  // namespace obj
+}  // namespace LyN::Objects

@@ -36,13 +36,13 @@ MtnConstraint::~MtnConstraint() {
 
 void MtnConstraint::link() {
     // 0x7C2DA0
-    obj::GameObject* self = own.owner();
+    LyN::Objects::GameObject* self = own.owner();
     if (!self) {
         linkTo(&own, info.attachedBodyIndex);  // [I] a level component without its object (the tools)
         return;
     }
 
-    obj::GameObject* o = self->world().levelObject(info.ownerKey, false);  // DAT_00DB9258 vt+0x28
+    LyN::Objects::GameObject* o = self->world().levelObject(info.ownerKey, false);  // DAT_00DB9258 vt+0x28
     if (!o) o = self;  // [I] T55 (1)
     auto* m = static_cast<Modifier*>(o->modifier(kComponent, info.attachedModifierRank));  // 0x6339A0
     if (!m) {

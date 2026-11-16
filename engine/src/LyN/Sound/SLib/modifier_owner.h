@@ -12,6 +12,6 @@ namespace snd {
 // the modifier's identity instead, a number never reused, so a new kit starts at its variables' first
 // values and the run's output doesn't ride on the allocator (deviations.md T311). Bit 63 keeps it
 // apart from the addresses the other owners (the sound world's emitters, the tools') are.
-inline Owner modifierOwner(const obj::Modifier* kit) { return kit ? (u64(1) << 63) | kit->identity() : 0; }
+inline Owner modifierOwner(const LyN::Objects::Modifier* kit) { return kit ? (u64(1) << 63) | kit->identity() : 0; }
 
 }  // namespace snd

@@ -40,7 +40,7 @@ void SoundTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
     // The instance follows the track's object (slib::ai vt+0x90 with the track's +8, 0xC32AF0: its
     // localizer takes the object's position), the event's own object when the track binds none
     // (0x6FE970): an in-world video's sound plays at its monitor. None resolved: not positioned.
-    obj::GameObject* target = event.targetObject(track);
+    LyN::Objects::GameObject* target = event.targetObject(track);
 
     // The slot holds another cue's sound: it stops
     if (instance_ && slotCue_ != mark) {

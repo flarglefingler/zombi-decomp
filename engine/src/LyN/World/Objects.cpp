@@ -55,7 +55,7 @@ namespace {
 i32 modifierId(const LyN::BigFile::Library& library, u32 key) {
     try {
         auto bytes = library.read(key);
-        return bytes ? obj::readModifierHeader(res::Resource(std::move(*bytes))).id : -1;
+        return bytes ? LyN::Objects::readModifierHeader(res::Resource(std::move(*bytes))).id : -1;
     } catch (const std::exception&) {
         return -1;
     }
@@ -127,25 +127,25 @@ void Objects::clear() {
     models_.clear();
 }
 
-void Objects::modifierTrack(const obj::Modifier* modifier) { modifierHandles_.insert(modifier); }
+void Objects::modifierTrack(const LyN::Objects::Modifier* modifier) { modifierHandles_.insert(modifier); }
 
-void Objects::modifierForget(const obj::Modifier* modifier) { modifierHandles_.erase(modifier); }
+void Objects::modifierForget(const LyN::Objects::Modifier* modifier) { modifierHandles_.erase(modifier); }
 
 bool Objects::modifierHandleLive(const MDF* handle) const {
-    return handle && modifierHandles_.contains(obj::Modifier::from(const_cast<MDF*>(handle)));
+    return handle && modifierHandles_.contains(LyN::Objects::Modifier::from(const_cast<MDF*>(handle)));
 }
 
-void Objects::setUniverse(obj::Modifier* universe) {
+void Objects::setUniverse(LyN::Objects::Modifier* universe) {
     if (universe_) modifierForget(universe_);
     universe_ = universe;
     if (universe_) modifierTrack(universe_);
 }
 
-std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
+std::unique_ptr<LyN::Objects::GameObject> Objects::read(u32 key, bool inWorld) {
     auto bytes = library_.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
-    const obj::Object file = obj::parse(res::Resource(std::move(*bytes)));
-    auto o = std::make_unique<obj::GameObject>(*this, key, inWorld);
+    const LyN::Objects::Object file = LyN::Objects::parse(res::Resource(std::move(*bytes)));
+    auto o = std::make_unique<LyN::Objects::GameObject>(*this, key, inWorld);
 
     // (a child's transform is relative to its father's; the objects loaded here have none [I])
     o->matrix = file.transform.matrix();
@@ -178,12 +178,13 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     // init's (initialise: 0x632D10, GameObject::renderedUpdate), as a copy's is (GameObject::duplicate)
     u32 control = file.controlFlags;
     control = (control & 4) ? (control | 8) : (control & ~8u);
-    control = (control & obj::kControlRenderInit) ? (control | obj::GameObject::kControlRender)
-                                                  : (control & ~obj::GameObject::kControlRender);
+    control = (control & LyN::Objects::kControlRenderInit) ? (control | LyN::Objects::GameObject::kControlRender)
+                                                           : (control & ~LyN::Objects::GameObject::kControlRender);
     control = (control & 0x20000) ? (control | 0x40000) : (control & ~0x40000u);
     control &= ~0x1000u;
-    control = (control & obj::GameObject::kControlApply) ? (control | obj::GameObject::kControlApplied)
-                                                         : (control & ~obj::GameObject::kControlApplied);
+    control = (control & LyN::Objects::GameObject::kControlApply)
+                  ? (control | LyN::Objects::GameObject::kControlApplied)
+                  : (control & ~LyN::Objects::GameObject::kControlApplied);
     o->control = control;
 
     // Its components, in the file's order (zd_OBJ_Load 0x6E9850 loads each with its class's
@@ -200,15 +201,15 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
         };
 
         switch (ref.role) {
-            case obj::kComponentGroup:
+            case LyN::Objects::kComponentGroup:
                 try {
                     auto bytes = library_.read(ref.key);
                     if (!bytes) throw Gear::LoadError("group not in the archives");
-                    o->modifierAdd(std::make_unique<obj::GroupModifier>(
-                        ref.key, key, obj::parseGroup(res::Resource(std::move(*bytes)))));
+                    o->modifierAdd(std::make_unique<LyN::Objects::GroupModifier>(
+                        ref.key, key, LyN::Objects::parseGroup(res::Resource(std::move(*bytes)))));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -217,7 +218,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(LyN::Camera::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -244,7 +245,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(LyN::NodeNetwork::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -262,7 +263,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(LyN::NavigationModifier::NmobModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -274,7 +275,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(LyN::K3D::LightModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -283,7 +284,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(LyN::K3D::LensFlareModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -292,25 +293,25 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(LyN::K3D::EffectModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
-            case obj::kComponentEvents:
+            case LyN::Objects::kComponentEvents:
                 try {
                     o->modifierAdd(LyN::Events::EventModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
-            case obj::kComponentTrail:  // K3D_Trail, TRG (0x818F60)
+            case LyN::Objects::kComponentTrail:  // K3D_Trail, TRG (0x818F60)
                 try {
                     o->modifierAdd(LyN::K3D::TrailModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -319,7 +320,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(LyN::K3D::VisualModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -328,7 +329,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(tbl::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -337,7 +338,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(snd::KitModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -346,7 +347,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(snd::SnlModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -355,7 +356,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(txt::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -364,7 +365,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(zde::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -382,7 +383,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(LyN::Animation::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -391,7 +392,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(LyN::Motion::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -400,7 +401,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(vfx::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -409,7 +410,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(LyN::K3D::ShapeSpriteGenModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
@@ -420,16 +421,17 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     auto bytes = library_.read(ref.key);
                     if (!bytes) throw Gear::LoadError("not in the archives");
                     const res::Resource r(std::move(*bytes));
-                    o->modifierAdd(std::make_unique<rdp::Modifier>(ref.key, key, obj::readModifierHeader(r).flags,
+                    o->modifierAdd(std::make_unique<rdp::Modifier>(ref.key, key,
+                                                                   LyN::Objects::readModifierHeader(r).flags,
                                                                    wor::parseRenderParams(r).settings, nullptr));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
             default:
-                o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                o->modifierAdd(std::make_unique<LyN::Objects::Modifier>(ref.role, ref.key, key));
                 break;
         }
 
@@ -440,9 +442,9 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     return o;
 }
 
-obj::GameObject* Objects::model(u32 key) {
+LyN::Objects::GameObject* Objects::model(u32 key) {
     if (auto it = models_.find(key); it != models_.end()) return it->second.get();
-    std::unique_ptr<obj::GameObject> o;
+    std::unique_ptr<LyN::Objects::GameObject> o;
     try {
         o = read(key, false);
     } catch (const std::exception& e) {
@@ -485,8 +487,8 @@ vfx::EmitterDefs& Objects::emitterDefs() {
     return *emitterDefs_;
 }
 
-obj::GameObject* Objects::load(u32 key, const Gear::Mat4* world) {
-    std::unique_ptr<obj::GameObject> read;
+LyN::Objects::GameObject* Objects::load(u32 key, const Gear::Mat4* world) {
+    std::unique_ptr<LyN::Objects::GameObject> read;
     try {
         read = this->read(key, true);
     } catch (const std::exception& e) {
@@ -497,8 +499,9 @@ obj::GameObject* Objects::load(u32 key, const Gear::Mat4* world) {
     return enter(std::move(read), world);
 }
 
-obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const Gear::Mat4* world,
-                                const std::function<void(obj::GameObject&)>& prepare, bool deferInit) {
+LyN::Objects::GameObject* Objects::enter(std::unique_ptr<LyN::Objects::GameObject> read, const Gear::Mat4* world,
+                                         const std::function<void(LyN::Objects::GameObject&)>& prepare,
+                                         bool deferInit) {
     if (world) {
         read->matrix = *world;
         read->initMatrix = *world;
@@ -506,7 +509,7 @@ obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const Gea
 
     if (prepare) prepare(*read);
     if (world) place(*read);
-    obj::GameObject* o = add(std::move(read));
+    LyN::Objects::GameObject* o = add(std::move(read));
     for (const auto& m : o->modifiers()) m->enterWorld();
     if (deferInit) {
         o->initPending = true;
@@ -518,7 +521,7 @@ obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const Gea
     return o;
 }
 
-void Objects::initialise(obj::GameObject& o, bool deferInit) {
+void Objects::initialise(LyN::Objects::GameObject& o, bool deferInit) {
     o.appliedUpdate();
     o.renderedUpdate();
     o.stateChange(1);
@@ -526,7 +529,7 @@ void Objects::initialise(obj::GameObject& o, bool deferInit) {
     // 0x632250 queues all initial changes before the modifiers' init callbacks.
     // The later 0x610AE0 flush reaches SKL's 0x6382C0 with flag 2, placing its
     // bound skins through TBL (0x69EBC0), including objects added by streaming.
-    changed(o, obj::GameObject::kInitChanges);
+    changed(o, LyN::Objects::GameObject::kInitChanges);
     for (const auto& m : o.modifiers()) {
         if (deferInit)
             m->initReset();
@@ -584,7 +587,7 @@ bool Objects::levelInitStep() {
     // 0x601CF0: the list walked in its order (5 ms at a time in the asynchronous load), each object
     // still waiting initialised (0x601E90); one gone before its turn is skipped
     while (levelInitAt_ < levelInits_.size()) {
-        obj::GameObject* o = loadedObjectBySerial(levelInits_[levelInitAt_++]);
+        LyN::Objects::GameObject* o = loadedObjectBySerial(levelInits_[levelInitAt_++]);
         if (o && o->initPending) {
             levelInit(*o);
             return true;
@@ -606,17 +609,17 @@ void Objects::levelInitFinish() {
     const auto pending = std::move(levelInitFinishes_);
     levelInitFinishes_.clear();
     for (u64 serial : pending) {
-        obj::GameObject* object = loadedObjectBySerial(serial);
+        LyN::Objects::GameObject* object = loadedObjectBySerial(serial);
         if (object && !object->destroyed)
             for (const auto& modifier : object->modifiers()) modifier->initFinish();
     }
 
     // (every object of the load is applied from here: the objects pass runs after the whole init)
     for (u64 serial : pending)
-        if (obj::GameObject* object = loadedObjectBySerial(serial)) object->initFinishPending = false;
+        if (LyN::Objects::GameObject* object = loadedObjectBySerial(serial)) object->initFinishPending = false;
 }
 
-void Objects::levelInit(obj::GameObject& o) {
+void Objects::levelInit(LyN::Objects::GameObject& o) {
     // 0x601E90: its father first while the father waits (+0xC's object, flag 0x10), then the object:
     // the flags 0x40000 and 0x80000, its init (0x632250); its placement (0x63E1E0) is made as it
     // enters the world here (enter)
@@ -633,7 +636,7 @@ size_t Objects::loadLevel(const std::vector<LyN::K3D::SceneAiObject>& objects) {
         try {
             auto bytes = library_.read(so.objectKey);
             if (!bytes) continue;
-            const obj::Object file = obj::parse(res::Resource(std::move(*bytes)));
+            const LyN::Objects::Object file = LyN::Objects::parse(res::Resource(std::move(*bytes)));
             for (const res::Ref* ref : file.components(ai::kComponent))
                 if (classes_.find(ai::readComponent(library_, ref->key).className)) registered = true;
         } catch (const std::exception& e) {
@@ -645,7 +648,7 @@ size_t Objects::loadLevel(const std::vector<LyN::K3D::SceneAiObject>& objects) {
 
         // (already in the world when an object taken in before named it, levelObject)
         bool in = false;
-        for (const obj::GameObject* l : level_) in = in || l->key() == so.objectKey;
+        for (const LyN::Objects::GameObject* l : level_) in = in || l->key() == so.objectKey;
         if (in) continue;
         if (!takeIn(so)) continue;
         n++;
@@ -659,7 +662,7 @@ size_t Objects::loadLevelZones(const std::vector<LyN::K3D::SceneAiObject>& objec
     size_t n = 0;
     for (const LyN::K3D::SceneAiObject& so : objects) {
         bool in = false;
-        for (const obj::GameObject* l : level_) in = in || l->key() == so.objectKey;
+        for (const LyN::Objects::GameObject* l : level_) in = in || l->key() == so.objectKey;
         if (in) continue;
         if (takeIn(so)) n++;
     }
@@ -672,7 +675,7 @@ size_t Objects::loadLevelComponents(const std::vector<LyN::K3D::SceneAiObject>& 
     size_t n = 0;
     for (const LyN::K3D::SceneAiObject& so : objects) {
         bool in = false;
-        for (const obj::GameObject* o : level_) in = in || (!o->destroyed && o->key() == so.objectKey);
+        for (const LyN::Objects::GameObject* o : level_) in = in || (!o->destroyed && o->key() == so.objectKey);
         if (!in && takeIn(so)) ++n;
     }
 
@@ -684,7 +687,7 @@ size_t Objects::loadLevelBodies(const std::vector<LyN::K3D::SceneAiObject>& obje
     size_t n = 0;
     for (const LyN::K3D::SceneAiObject& so : objects) {
         bool in = false;
-        for (const obj::GameObject* l : level_) in = in || l->key() == so.objectKey;
+        for (const LyN::Objects::GameObject* l : level_) in = in || l->key() == so.objectKey;
         if (in) continue;
         if (takeIn(so)) n++;
     }
@@ -710,11 +713,11 @@ void Objects::setPlaced(const std::vector<LyN::K3D::SceneAiObject>* placed) {
 
 void Objects::linkLevelHierarchy() {
     if (!placed_) return;
-    std::unordered_map<u32, obj::GameObject*> live;
+    std::unordered_map<u32, LyN::Objects::GameObject*> live;
     auto liveRead = [&] {
         live.clear();
         live.reserve(level_.size());
-        for (obj::GameObject* o : level_)
+        for (LyN::Objects::GameObject* o : level_)
             if (!o->destroyed) live.emplace(o->key(), o);
     };
 
@@ -753,11 +756,11 @@ void Objects::linkLevelHierarchy() {
     }
 }
 
-obj::GameObject* Objects::readAhead(const LyN::K3D::SceneAiObject& so) {
+LyN::Objects::GameObject* Objects::readAhead(const LyN::K3D::SceneAiObject& so) {
     // DAT_00DB9258 vt+0x28 (0xB92EE0 -> 0xB88A00): the loader's resource of that key, which the load
     // step adds to the world at its turn
     if (auto it = levelAhead_.find(so.objectKey); it != levelAhead_.end()) return it->second.get();
-    std::unique_ptr<obj::GameObject> read;
+    std::unique_ptr<LyN::Objects::GameObject> read;
     try {
         read = this->read(so.objectKey, true);
         read->matrix = so.transform;
@@ -769,8 +772,8 @@ obj::GameObject* Objects::readAhead(const LyN::K3D::SceneAiObject& so) {
     return levelAhead_.emplace(so.objectKey, std::move(read)).first->second.get();
 }
 
-obj::GameObject* Objects::takeIn(const LyN::K3D::SceneAiObject& so) {
-    std::unique_ptr<obj::GameObject> read;
+LyN::Objects::GameObject* Objects::takeIn(const LyN::K3D::SceneAiObject& so) {
+    std::unique_ptr<LyN::Objects::GameObject> read;
     if (auto it = levelAhead_.find(so.objectKey); it != levelAhead_.end()) {
         // read before its turn (readAhead); null: it couldn't be read (logged then)
         read = std::move(it->second);
@@ -788,9 +791,9 @@ obj::GameObject* Objects::takeIn(const LyN::K3D::SceneAiObject& so) {
     // Before it enters the world (its instances' reset and init read it): its volume, which
     // places it as the scene did, its COBs linked to the world's instances (the scene's, by its
     // object and .coi), its visuals the scene's draws
-    obj::GameObject* o = enter(
+    LyN::Objects::GameObject* o = enter(
         std::move(read), &so.transform,
-        [&](obj::GameObject& g) {
+        [&](LyN::Objects::GameObject& g) {
             g.volume = so.volume;
             g.level = true;
             g.worldKey = so.worldKey;
@@ -815,9 +818,9 @@ obj::GameObject* Objects::takeIn(const LyN::K3D::SceneAiObject& so) {
     return o;
 }
 
-obj::GameObject* Objects::levelObject(u32 key, bool model) {
+LyN::Objects::GameObject* Objects::levelObject(u32 key, bool model) {
     if (!key) return nullptr;
-    for (obj::GameObject* o : level_)
+    for (LyN::Objects::GameObject* o : level_)
         if (o->key() == key && !o->destroyed) return o;
 
     // An object the world loaded from that file itself (a kit's: Triggers.obj, the managers), not a copy
@@ -830,7 +833,7 @@ obj::GameObject* Objects::levelObject(u32 key, bool model) {
         if (auto it = placedIndex_.find(key); it != placedIndex_.end()) {
             // During the level load's adds the object isn't added before its turn (levelLoadBegin)
             if (levelLoad_ == LevelLoad::Adding) return readAhead((*placed_)[it->second]);
-            if (obj::GameObject* o = takeIn((*placed_)[it->second])) {
+            if (LyN::Objects::GameObject* o = takeIn((*placed_)[it->second])) {
                 linkLevelHierarchy();
                 return o;
             }
@@ -854,7 +857,7 @@ bool Objects::loaderHolds(u32 key) const {
     return false;
 }
 
-obj::GameObject* Objects::loadedObject(u32 key) const {
+LyN::Objects::GameObject* Objects::loadedObject(u32 key) const {
     if (!key) return nullptr;
     for (const auto& object : objects_)
         if (object->key() == key && !object->destroyed && !object->unloaded && object->inWorld()) return object.get();
@@ -862,13 +865,13 @@ obj::GameObject* Objects::loadedObject(u32 key) const {
     return nullptr;
 }
 
-obj::GameObject* Objects::loadedObjectBySerial(u32 serial) const {
+LyN::Objects::GameObject* Objects::loadedObjectBySerial(u32 serial) const {
     const auto found = serialObjects_.find(serial);
     if (found == serialObjects_.end() || found->second->destroyed) return nullptr;
     return found->second;
 }
 
-u32 Objects::scrObjectWord(const obj::GameObject* object) {
+u32 Objects::scrObjectWord(const LyN::Objects::GameObject* object) {
     if (!object || object->destroyed) return 0;
     const u32 serial = object->debugSerialGet();
     if (const auto found = scrSerialTokens_.find(serial); found != scrSerialTokens_.end()) return found->second;
@@ -887,7 +890,7 @@ u32 Objects::scrObjectWord(const obj::GameObject* object) {
     return 0;
 }
 
-obj::GameObject* Objects::scrObject(u32 word) {
+LyN::Objects::GameObject* Objects::scrObject(u32 word) {
     if (!word) return nullptr;
     if (const auto found = scrTokenSerials_.find(word); found != scrTokenSerials_.end())
         return loadedObjectBySerial(found->second);
@@ -901,7 +904,7 @@ size_t Objects::listCount(u32 list) const {
                                 [bit](const LyN::K3D::SceneAiObject& o) { return (o.listFlagInit & bit) != 0; }));
 }
 
-obj::GameObject* Objects::listObject(u32 list, size_t index) {
+LyN::Objects::GameObject* Objects::listObject(u32 list, size_t index) {
     if (!placed_ || list >= 16) return nullptr;
     const u16 bit = u16(1u << list);
     for (const LyN::K3D::SceneAiObject& o : *placed_) {
@@ -912,7 +915,7 @@ obj::GameObject* Objects::listObject(u32 list, size_t index) {
     return nullptr;
 }
 
-obj::GameObject* Objects::kitObject(u32 key) const {
+LyN::Objects::GameObject* Objects::kitObject(u32 key) const {
     if (!key) return nullptr;
     for (const auto& o : objects_)
         if (o && o->key() == key && !o->duplicated && !o->destroyed) return o.get();
@@ -930,7 +933,7 @@ std::optional<Gear::Mat4> Objects::hierarchyWorld(const LyN::K3D::SceneAiObject&
     if (hierarchySlots_[own].visiting) return std::nullopt;
     hierarchySlots_[own].visiting = true;
     std::optional<Gear::Mat4> parent;
-    if (const obj::GameObject* father = lists_.levelObjectByKey(child.fatherKey)) {
+    if (const LyN::Objects::GameObject* father = lists_.levelObjectByKey(child.fatherKey)) {
         parent = father->matrix;
     } else if (auto it = placedIndex_.find(child.fatherKey); it != placedIndex_.end()) {
         parent = hierarchyWorld((*placed_)[it->second]);
@@ -959,7 +962,7 @@ const std::vector<LyN::K3D::ObjectPlacement>& Objects::placements() const {
         return out[count++];
     };
     for (const ObjectLists::LevelEntry& e : lists_.level()) {
-        const obj::GameObject* o = e.object;
+        const LyN::Objects::GameObject* o = e.object;
         if (o->destroyed) continue;
         LyN::K3D::ObjectPlacement& p = next();
         p.objectKey = o->key();
@@ -967,7 +970,7 @@ const std::vector<LyN::K3D::ObjectPlacement>& Objects::placements() const {
         p.sectors = o->sectors;
         p.hiddenVisuals.clear();
         p.viewports.clear();
-        p.lightsVisible = (o->flags & obj::GameObject::kFlagLights) != 0;
+        p.lightsVisible = (o->flags & LyN::Objects::GameObject::kFlagLights) != 0;
         p.lightMultipliers.clear();
         p.lensFlares.clear();
         p.precompGroups.reset();
@@ -990,7 +993,7 @@ const std::vector<LyN::K3D::ObjectPlacement>& Objects::placements() const {
         for (u32 i = e.visuals[0]; i < e.visuals[1]; i++) {
             const LyN::K3D::VisualModifier* v = lists_.levelVisuals()[i];
             if (!v->sceneDrawn()) continue;
-            if (!v->rendered() || !(o->flags & obj::GameObject::kFlagVisuals) || v->drawnAsItem())
+            if (!v->rendered() || !(o->flags & LyN::Objects::GameObject::kFlagVisuals) || v->drawnAsItem())
                 p.hiddenVisuals.push_back(v->fileKey());
             p.viewports.emplace_back(v->fileKey(), v->viewportVisibility());
         }
@@ -1050,7 +1053,7 @@ const std::vector<LyN::K3D::ObjectPlacement>& Objects::placements() const {
     return out;
 }
 
-obj::GameObject* Objects::add(std::unique_ptr<obj::GameObject> o) {
+LyN::Objects::GameObject* Objects::add(std::unique_ptr<LyN::Objects::GameObject> o) {
     // The object's init (0x632250, unless its control bit 0x4000000, which 0x633320 sets on a copy and
     // GameObject::duplicate answers by taking the model's bits instead): its pause
     // flags (+0x18 & 0x300000, and 0xC000) cleared, then set from the world's pauses for a pausable
@@ -1094,8 +1097,8 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
                     if (renderParamsMade) continue;
                     try {
                         const wor::RenderParams params = wor::parseRenderParams(r);
-                        auto rdp = std::make_unique<rdp::Modifier>(m.key, worldKey, obj::readModifierHeader(r).flags,
-                                                                   params.settings, renderParams_);
+                        auto rdp = std::make_unique<rdp::Modifier>(
+                            m.key, worldKey, LyN::Objects::readModifierHeader(r).flags, params.settings, renderParams_);
 
                         rdp->setId(modifierId(library_, m.key));
                         modifierTrack(rdp.get());
@@ -1111,8 +1114,8 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
 
                 // [I] Applied at start: the header's flag 1 (the world applies the modifiers with its
                 // run-time flag 2, 0x6A21D0)
-                if (!(obj::readModifierHeader(r).flags & 1)) continue;
-                std::unique_ptr<obj::Modifier> modifier;
+                if (!(LyN::Objects::readModifierHeader(r).flags & 1)) continue;
+                std::unique_ptr<LyN::Objects::Modifier> modifier;
                 if (r.tag() == "AI") {
                     auto ai = ai::Modifier::load(library_, m.key, worldKey);
                     ai->instantiate(*this);
@@ -1138,13 +1141,13 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
     return n;
 }
 
-obj::Modifier* Objects::worldModifierById(u32 type, i32 id) const {
+LyN::Objects::Modifier* Objects::worldModifierById(u32 type, i32 id) const {
     for (auto it = worldModifiers_.rbegin(); it != worldModifiers_.rend(); ++it)
         if ((*it)->type() == type && (*it)->id() == id) return it->get();
     return nullptr;
 }
 
-obj::Modifier* Objects::worldModifierByIndex(u32 worldKey, u32 type, i32 index) const {
+LyN::Objects::Modifier* Objects::worldModifierByIndex(u32 worldKey, u32 type, i32 index) const {
     // 0x755780 -> 0x6A2980: type's Nth modifier in the SCR modifier's own
     // world (+0x20), not a lookup across every loaded world.
     if (index < 0) return nullptr;
@@ -1154,19 +1157,19 @@ obj::Modifier* Objects::worldModifierByIndex(u32 worldKey, u32 type, i32 index) 
     return nullptr;
 }
 
-obj::Modifier* Objects::worldModifierAt(size_t world, u32 type, i32 index) const {
+LyN::Objects::Modifier* Objects::worldModifierAt(size_t world, u32 type, i32 index) const {
     // WOR_MDFGetByIndex (0x755AB0 -> 0x6A2980): the world's (the table's +0x34 + world * 4) Nth of the type
     return world < worldOrder_.size() ? worldModifierByIndex(worldOrder_[world], type, index) : nullptr;
 }
 
-obj::Modifier* Objects::worldModifierByGlobalIndex(u32 type, i32 index) const {
+LyN::Objects::Modifier* Objects::worldModifierByGlobalIndex(u32 type, i32 index) const {
     if (index < 0) return nullptr;
     for (const auto& modifier : worldModifiers_)
         if (modifier->type() == type && index-- == 0) return modifier.get();
     return nullptr;
 }
 
-bool Objects::worldModifierAlive(const obj::Modifier* modifier) const {
+bool Objects::worldModifierAlive(const LyN::Objects::Modifier* modifier) const {
     return std::any_of(worldModifiers_.begin(), worldModifiers_.end(),
                        [modifier](const auto& loaded) { return loaded.get() == modifier; });
 }
@@ -1177,7 +1180,7 @@ size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
     // pass's universe apply, which commits: the pass applies the worlds' modifiers after it)
     size_t n = 0;
     std::unordered_set<u32> gone;
-    for (obj::GameObject* o : level_)
+    for (LyN::Objects::GameObject* o : level_)
         if (!o->destroyed && worlds.count(o->worldKey)) {
             o->unloaded = true;
             destroy(*o);
@@ -1193,15 +1196,16 @@ size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
     // managers' reset at the loading's end
     for (const auto& o : objects_)
         if (o->duplicated && !o->destroyed && o->maker && gone.count(o->maker)) {
-            o->control |= obj::GameObject::kControlDestroyRequested;
+            o->control |= LyN::Objects::GameObject::kControlDestroyRequested;
             destroy(*o);
             gone.insert(o->serial);
             copiesDropped_++;
         }
-    std::erase_if(worldModifiersPending_, [&](const obj::Modifier* m) { return worlds.count(m->objectKey()) != 0; });
+    std::erase_if(worldModifiersPending_,
+                  [&](const LyN::Objects::Modifier* m) { return worlds.count(m->objectKey()) != 0; });
     std::erase_if(worldOrder_, [&](u32 w) { return worlds.count(w) != 0; });
     std::erase_if(renderParamsWorlds_, [&](u32 w) { return worlds.count(w) != 0; });
-    std::erase_if(worldModifiers_, [&](const std::unique_ptr<obj::Modifier>& m) {
+    std::erase_if(worldModifiers_, [&](const std::unique_ptr<LyN::Objects::Modifier>& m) {
         if (!worlds.count(m->objectKey())) return false;
         modifierForget(m.get());
         return true;
@@ -1220,7 +1224,7 @@ void Objects::levelSet(LyN::CollisionObject::World* collision, const LyN::K3D::S
     setSectors(sectors);
     setPlaced(placed);
     linkLevelHierarchy();
-    for (obj::GameObject* o : level_) {
+    for (LyN::Objects::GameObject* o : level_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers()) {
             auto* c = dynamic_cast<LyN::CollisionObject::Modifier*>(m.get());
@@ -1241,14 +1245,14 @@ void Objects::levelSet(LyN::CollisionObject::World* collision, const LyN::K3D::S
     }
 
     for (const auto& o : objects_)
-        if (!o->destroyed && !(o->flags & obj::GameObject::kFlagTableShape)) place(*o);
+        if (!o->destroyed && !(o->flags & LyN::Objects::GameObject::kFlagTableShape)) place(*o);
 }
 
 void Objects::worldModifiersInit() {
-    const std::vector<obj::Modifier*> pending = std::move(worldModifiersPending_);
+    const std::vector<LyN::Objects::Modifier*> pending = std::move(worldModifiersPending_);
     worldModifiersPending_.clear();
-    for (obj::Modifier* m : pending) m->initReset();
-    for (obj::Modifier* m : pending) m->initFinish();
+    for (LyN::Objects::Modifier* m : pending) m->initReset();
+    for (LyN::Objects::Modifier* m : pending) m->initFinish();
     levelInitFinish();
 }
 
@@ -1328,7 +1332,7 @@ void Objects::worldFrameEnd() {
         // newly loaded map. The initial transform is given back (below); the sectors and the change
         // flags aren't mirrored.
         for (const auto& o : objects_) {
-            if (o->destroyed || (o->flags & obj::GameObject::kFlagTableShape) || o->appliedByOwner) continue;
+            if (o->destroyed || (o->flags & LyN::Objects::GameObject::kFlagTableShape) || o->appliedByOwner) continue;
 
             // 0x632250: the run-time control flags from the file's again, as at the load: apply (8)
             // from 4, render (0x20) from 0x10, 0x40000 from 0x20000, 0x1000 and 0x4000000 cleared;
@@ -1346,7 +1350,7 @@ void Objects::worldFrameEnd() {
             c = (c & 0x20000u) ? (c | 0x40000u) : (c & ~0x40000u);
             o->control = c & ~(0x1000u | 0x4000000u);
             o->controlApplySet((c & 4u) != 0);
-            o->controlRenderSet((c & obj::kControlRenderInit) != 0);
+            o->controlRenderSet((c & LyN::Objects::kControlRenderInit) != 0);
             o->flags &= ~0x30C000u;
 
             // 0x632250 -> 0x62F470: every object back at its initial transform (zd_OBJ_GetInitTransform,
@@ -1356,7 +1360,8 @@ void Objects::worldFrameEnd() {
             // had opened (open in the level, or by its saved state after a load) was opened a second
             // time from there, the leaf turned 180 degrees into the wall (gpe/doors.md 11.4). A
             // child's (0x62F540, as its local transform) isn't mirrored: its father's set places it
-            if ((o->control & obj::GameObject::kControlInitCopy) && !o->father) o->matrixSetM44(&o->initMatrix);
+            if ((o->control & LyN::Objects::GameObject::kControlInitCopy) && !o->father)
+                o->matrixSetM44(&o->initMatrix);
             if ((flags_ & 0x1000u) && !(o->control & 0x4000u)) o->flags |= 0x100000u;
             if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
         }
@@ -1376,15 +1381,16 @@ void Objects::worldFrameEnd() {
         // 0x601B00 / 0x601E90: reinit walks the retained objects queued above. A reset
         // may OBJ_Duplicate (AI_MineTrap, 0x10167BF0), which appends to objects_. Keep
         // that walk stable; the new copies receive their own init when entering.
-        std::vector<obj::GameObject*> retained;
+        std::vector<LyN::Objects::GameObject*> retained;
         for (const auto& o : objects_)
-            if (!o->destroyed && !o->duplicated && !(o->flags & obj::GameObject::kFlagTableShape) && !o->appliedByOwner)
+            if (!o->destroyed && !o->duplicated && !(o->flags & LyN::Objects::GameObject::kFlagTableShape) &&
+                !o->appliedByOwner)
                 retained.push_back(o.get());
 
         // Each modifier's init starts with its own (0x63EBC0), which frees the callbacks hooked on
         // it (0x63E8F0) before anything of this reinit hooks one: the instances' resets, inits and
         // starts hook theirs again, once.
-        for (obj::GameObject* o : retained)
+        for (LyN::Objects::GameObject* o : retained)
             for (const auto& m : o->modifiers()) {
                 m->callbacksClear();
                 m->reinit();
@@ -1398,15 +1404,15 @@ void Objects::worldFrameEnd() {
         }
 
         for (const auto& m : worldModifiers_) m->reinitInit();
-        for (obj::GameObject* o : retained)
+        for (LyN::Objects::GameObject* o : retained)
             for (const auto& m : o->modifiers()) m->reinitInit();
         if (users_) users_->worldReinitEnd();  // 0x4639E0
     }
 }
 
-bool Objects::objectActive(const obj::GameObject& o) const {
+bool Objects::objectActive(const LyN::Objects::GameObject& o) const {
     if (o.appliedByOwner || o.destroyed || o.initPending || o.initFinishPending || (o.flags & 0x300000u)) return false;
-    return sectorsActive(o.sectors, o.control) && (o.control & obj::GameObject::kControlApplied) &&
+    return sectorsActive(o.sectors, o.control) && (o.control & LyN::Objects::GameObject::kControlApplied) &&
            !(o.control & 0x20000000u);
 }
 
@@ -1437,7 +1443,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
     // 0x632E70; on a transition 0x630A10 tells applied modifiers and their owners. Sector 0
     // and control +0x40000 are always active. The apply bit alone must not run an upstairs
     // sleeper whose sector has no active count.
-    auto applies = [this](obj::GameObject& o) {
+    auto applies = [this](LyN::Objects::GameObject& o) {
         if (o.appliedByOwner || o.destroyed || (o.flags & 0x300000u)) return false;
 
         // [I] Not before its init: the asynchronous load's walk runs in slices between the passes
@@ -1455,7 +1461,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
                 if (m->applied()) m->applyChanged(sectorActive, true);
         }
 
-        return sectorActive && (o.control & obj::GameObject::kControlApplied) && !(o.control & 0x20000000u);
+        return sectorActive && (o.control & LyN::Objects::GameObject::kControlApplied) && !(o.control & 0x20000000u);
     };
 
     // The world's lists by apply rank (+0x423C + rank × 0xC), walked rank after rank with each
@@ -1484,7 +1490,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
         lists[objects_[i]->applyRank].push_back({objects_[i].get(), applies(*objects_[i])});
     for (size_t rank = 0; rank < lists.size(); rank++) {
         for (size_t k = 0; k < lists[rank].size(); k++) {
-            obj::GameObject* o = lists[rank][k].object;
+            LyN::Objects::GameObject* o = lists[rank][k].object;
             if (!applies(*o) && (!lists[rank][k].applied || !o->duplicated)) continue;
 
             // A hierarchy's child at its local in its father as he is now (Objects/GameObject.h, [I])
@@ -1501,7 +1507,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
             o->apply(dt);
             applying_ = 0;
             for (; seen < objects_.size(); seen++) {
-                obj::GameObject& made = *objects_[seen];
+                LyN::Objects::GameObject& made = *objects_[seen];
                 if (applies(made) && rank <= made.applyRank) lists[made.applyRank].push_back({&made, true});
             }
         }
@@ -1528,7 +1534,7 @@ void Objects::prepare() {
     // sector) and the modifier flags aren't mirrored
     // (a table's shape objects get theirs from their table, 0x69E7C0)
     for (size_t i = 0; i < objects_.size(); i++) {
-        obj::GameObject* o = objects_[i].get();
+        LyN::Objects::GameObject* o = objects_[i].get();
         if (o->appliedByOwner || o->destroyed) continue;
         for (const auto& m : o->modifiers()) m->prepare();
     }
@@ -1542,21 +1548,21 @@ void Objects::prepare() {
     if (users_) users_->prepareEnd();
 }
 
-obj::ObjectRef* Objects::refMake(obj::GameObject& o) {
+LyN::Objects::ObjectRef* Objects::refMake(LyN::Objects::GameObject& o) {
     // A reference made for an object already destroyed (OBJ_ObjRefGet in a gamecode instance's
     // destructor at the flush: the DLL's lists' removals take one, 0x10006150) resolves to null like
     // those destroy() cleared, since the object is freed at the flush
-    refs_.push_back(std::make_unique<obj::ObjectRef>());
+    refs_.push_back(std::make_unique<LyN::Objects::ObjectRef>());
     refs_.back()->object = o.destroyed ? nullptr : &o;
 
     return refs_.back().get();
 }
 
-void Objects::soundObjectEvent(u32 code, const obj::GameObject& object) const {
+void Objects::soundObjectEvent(u32 code, const LyN::Objects::GameObject& object) const {
     if (eventSound_) eventSound_->objectEvent(static_cast<snd::System::ObjectEvent>(code), &object);
 }
 
-void Objects::destroy(obj::GameObject& o) {
+void Objects::destroy(LyN::Objects::GameObject& o) {
     // 0x632A60: flagged (+0x18 | 2), out of the world's lists, deleted later (0x614290). Its
     // pending changes are dropped; the world drops it at the next flush.
     o.destroyed = true;
@@ -1566,7 +1572,7 @@ void Objects::destroy(obj::GameObject& o) {
     changed_.erase(std::remove(changed_.begin(), changed_.end(), &o), changed_.end());
 }
 
-void Objects::modifierRelease(std::unique_ptr<obj::Modifier> m) {
+void Objects::modifierRelease(std::unique_ptr<LyN::Objects::Modifier> m) {
     if (!m) return;
     if (auto* t = dynamic_cast<tbl::Modifier*>(m.get())) t->teardown();
     if (worldCallbacks_) worldCallbacks_->remove(m.get());
@@ -1575,7 +1581,7 @@ void Objects::modifierRelease(std::unique_ptr<obj::Modifier> m) {
     releasedModifiers_.push_back(std::move(m));
 }
 
-void Objects::changed(obj::GameObject& o, u32 flags) {
+void Objects::changed(LyN::Objects::GameObject& o, u32 flags) {
     // 0x62F3F0: queued when it had no change pending (0x60CEB0)
     if (o.pendingChanges == 0) changed_.push_back(&o);
     o.pendingChanges |= flags;
@@ -1583,9 +1589,9 @@ void Objects::changed(obj::GameObject& o, u32 flags) {
 
 void Objects::flush() {
     // 0x610AE0
-    const std::vector<obj::GameObject*> list = std::move(changed_);
+    const std::vector<LyN::Objects::GameObject*> list = std::move(changed_);
     changed_.clear();
-    for (obj::GameObject* o : list) {
+    for (LyN::Objects::GameObject* o : list) {
         const u32 c = o->pendingChanges;
         if (c & ~1u) o->stateChange(c & ~1u);
         if (c & 7) place(*o, true);  // 0x63E1E0
@@ -1602,19 +1608,19 @@ void Objects::flush() {
     // 0x6014C0 rereads the queue's count, so they go too; here a pass in the world's order repeats
     // until none is left. The queue's order, its countdown (+0x90, a frame at least) and its 5 ms
     // budget aren't mirrored (docs/deviations.md T27).
-    std::vector<const obj::GameObject*> deleted;
+    std::vector<const LyN::Objects::GameObject*> deleted;
     for (bool more = true; more;) {
         more = false;
 
         // (by index: a callback can bring objects in)
         for (size_t i = 0; i < objects_.size(); ++i) {
-            obj::GameObject* o = objects_[i].get();
+            LyN::Objects::GameObject* o = objects_[i].get();
             if (!o->destroyed || std::find(deleted.begin(), deleted.end(), o) != deleted.end()) continue;
             deleted.push_back(o);
             more = true;
             soundObjectEvent(0xE, *o);  // 0x6311A0: SLib's event first (the instances that follow it let go)
             for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackBeforeDestroy);
-            if (o->control & obj::GameObject::kControlDestroyRequested)
+            if (o->control & LyN::Objects::GameObject::kControlDestroyRequested)
                 for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackBeforeDestroyRequested);
             if (o->tableLink && o->tableLink->table) o->tableLink->table->linkForget(*o);
 
@@ -1643,7 +1649,7 @@ void Objects::flush() {
 
     // Out of the level's list too (a picked-up item is the first level object a run destroys), its
     // scene draws hidden from then on (the world drops the object and its visuals with it)
-    for (const obj::GameObject* o : level_) {
+    for (const LyN::Objects::GameObject* o : level_) {
         if (!o->destroyed || o->unloaded) continue;
         LyN::K3D::ObjectPlacement g;
         g.objectKey = o->key();
@@ -1659,8 +1665,9 @@ void Objects::flush() {
     }
 
     const size_t levelBefore = level_.size(), objectsBefore = objects_.size();
-    level_.erase(std::remove_if(level_.begin(), level_.end(), [](const obj::GameObject* o) { return o->destroyed; }),
-                 level_.end());
+    level_.erase(
+        std::remove_if(level_.begin(), level_.end(), [](const LyN::Objects::GameObject* o) { return o->destroyed; }),
+        level_.end());
 
     // (out of their hierarchies first: 0x62F1D0's lists keep no deleted object)
     for (const auto& o : objects_)
@@ -1678,7 +1685,7 @@ void Objects::flush() {
     releasedModifiers_.clear();
 }
 
-void Objects::place(obj::GameObject& o, bool changes) const {
+void Objects::place(LyN::Objects::GameObject& o, bool changes) const {
     // 0x63E1E0: an object without a secto mask stays in sector 0 unless its exceptions add
     // sectors; with one, the sectors its volume (+0x64, obj::GameObject::volumeUpdate) overlaps, or
     // without one its position's. A table's shape object (+0x18 & 0x200) isn't placed: it keeps
@@ -1707,7 +1714,7 @@ void Objects::place(obj::GameObject& o, bool changes) const {
 void Objects::visualItemsInto(std::vector<LyN::K3D::VisualItem>& out, bool filtered, u32 required, u32 excluded) const {
     lists_.update(objects_, level_);
     const bool check = ObjectsCheck::enabled();
-    std::vector<const obj::Modifier*> expected, visited;
+    std::vector<const LyN::Objects::Modifier*> expected, visited;
     if (check) expected = ObjectsCheck::shownVisuals(*this);
     size_t count = 0;
 
@@ -1717,7 +1724,7 @@ void Objects::visualItemsInto(std::vector<LyN::K3D::VisualItem>& out, bool filte
         return out[count++];
     };
     for (const auto& e : lists_.visuals()) {
-        const obj::GameObject* o = e.object;
+        const LyN::Objects::GameObject* o = e.object;
         if (o->destroyed) continue;
         const LyN::K3D::VisualModifier* v = e.modifier;
         if (!v->itemShown()) continue;
@@ -1756,7 +1763,7 @@ const std::vector<LyN::K3D::VisualItem>& Objects::visualItems(u32 required, u32 
 const std::vector<vfx::ParticleItem>& Objects::particleItems() const {
     lists_.update(objects_, level_);
     const bool check = ObjectsCheck::enabled();
-    std::vector<const obj::Modifier*> visited;
+    std::vector<const LyN::Objects::Modifier*> visited;
     particleItems_.clear();
     for (const auto& e : lists_.particles()) {
         if (e.object->destroyed || !e.modifier->registered()) continue;
@@ -1771,7 +1778,7 @@ const std::vector<vfx::ParticleItem>& Objects::particleItems() const {
 const std::vector<LyN::K3D::TrailItem>& Objects::trailItems() const {
     lists_.update(objects_, level_);
     const bool check = ObjectsCheck::enabled();
-    std::vector<const obj::Modifier*> visited;
+    std::vector<const LyN::Objects::Modifier*> visited;
     trailItems_.clear();
     for (const auto& e : lists_.trails()) {
         if (e.object->destroyed || !e.modifier->registered()) continue;
@@ -1786,7 +1793,7 @@ const std::vector<LyN::K3D::TrailItem>& Objects::trailItems() const {
 const std::vector<const LyN::K3D::EffectModifier*>& Objects::effectItems() const {
     lists_.update(objects_, level_);
     const bool check = ObjectsCheck::enabled();
-    std::vector<const obj::Modifier*> visited;
+    std::vector<const LyN::Objects::Modifier*> visited;
     effectItems_.clear();
     for (const auto& e : lists_.effects()) {
         if (e.object->destroyed || !e.modifier->registered()) continue;
@@ -1814,7 +1821,7 @@ void Objects::renderUpdate(f32 dt, Gear::Vec3 viewBackward) {
     matAnimCommands_.run();
     lists_.update(objects_, level_);
     const bool check = ObjectsCheck::enabled();
-    std::vector<const obj::Modifier*> expectedSkeletons, visitedSkeletons, expectedUpdates, visitedUpdates;
+    std::vector<const LyN::Objects::Modifier*> expectedSkeletons, visitedSkeletons, expectedUpdates, visitedUpdates;
     if (check) {
         expectedSkeletons = ObjectsCheck::levelSkeletons(*this);
         expectedUpdates = ObjectsCheck::renderUpdates(*this);
@@ -1846,7 +1853,7 @@ void Objects::renderUpdate(f32 dt, Gear::Vec3 viewBackward) {
     // Every modifier of the world's objects had its renderUpdate called, in order; only these four classes have
     // one (a trail first takes the view's backward axis). An object destroyed is skipped whole: its flag is read when
     // the sweep reaches the object (its entries are together), not again for each modifier
-    const obj::GameObject* current = nullptr;
+    const LyN::Objects::GameObject* current = nullptr;
     bool skip = false;
     for (size_t i = 0; i < lists_.renderUpdates().size(); i++) {
         const ObjectLists::RenderUpdateEntry e = lists_.renderUpdates()[i];
@@ -1874,7 +1881,7 @@ void Objects::renderUpdate(f32 dt, Gear::Vec3 viewBackward) {
 const std::vector<LyN::K3D::LightItem>& Objects::lightItems() const {
     lists_.update(objects_, level_);
     const bool check = ObjectsCheck::enabled();
-    std::vector<const obj::Modifier*> visited;
+    std::vector<const LyN::Objects::Modifier*> visited;
     lightItems_.clear();
     for (const auto& e : lists_.lights()) {
         // Lights rendered from load are already in the scene's static light list. A level
@@ -1882,8 +1889,8 @@ const std::vector<LyN::K3D::LightItem>& Objects::lightItems() const {
         // its modifier later (0x630B40 -> 0x63DB30 -> 0x759340), as MDF_ControlRenderSet can a
         // light whose file doesn't render (0x752BE0 -> 0x6375C0). Take that registered item
         // through the same live visibility path as a duplicated object's light.
-        const obj::GameObject* o = e.object;
-        const bool sceneLights = o->level && (o->control & obj::kControlRenderInit);
+        const LyN::Objects::GameObject* o = e.object;
+        const bool sceneLights = o->level && (o->control & LyN::Objects::kControlRenderInit);
         const LyN::K3D::LightModifier* l = e.modifier;
 
         if (!l->registered() || (sceneLights && l->fileRendered())) continue;

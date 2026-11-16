@@ -13,7 +13,7 @@ namespace LyN::K3D {
 
 VisualModifier::VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi,
                                std::shared_ptr<const Skin> skin, const RenderMesh::Volume& volume)
-    : obj::Modifier(kComponentVisual, fileKey, objectKey), vi_(std::move(vi)), skin_(std::move(skin)),
+    : LyN::Objects::Modifier(kComponentVisual, fileKey, objectKey), vi_(std::move(vi)), skin_(std::move(skin)),
       storedVolume_(volume), volume_(volume) {  // the loader's (0x7DCB00 -> 0x4D0760: the visual's)
     drawMask_ = vi_ ? vi_->drawMask : 0;
     viewportVisibility_ = vi_ ? vi_->viewportVisibility : 0xFFFF;
@@ -81,7 +81,7 @@ std::unique_ptr<VisualModifier> VisualModifier::load(const LyN::BigFile::Library
     return m;
 }
 
-std::unique_ptr<obj::Modifier> VisualModifier::copy() const {
+std::unique_ptr<LyN::Objects::Modifier> VisualModifier::copy() const {
     // (the copy's instance has the visual's volume, as the loader's; [I] and no material animation
     // instances: the copy's render instance is a new one, 0x4D0790)
     auto m = std::make_unique<VisualModifier>(fileKey(), objectKey(), vi_, skin_, storedVolume_);
@@ -98,7 +98,7 @@ std::unique_ptr<obj::Modifier> VisualModifier::copy() const {
 
 void VisualModifier::stateChange(u32 changes) {
     // 0x7DDEE0 then 0x63F550 for a visual item (+0x71 == 0)
-    const obj::GameObject* o = owner();
+    const LyN::Objects::GameObject* o = owner();
     if (!o) return;
     if (changes & 8) dynamicState_ = o->dynamicState >= 1 && o->dynamicState <= 4 ? o->dynamicState : 0;
     if (changes & 4) {
@@ -114,7 +114,7 @@ void VisualModifier::stateChange(u32 changes) {
         // volume (0x7DDEE0) and bit 8 the render flag (0x63E740 starts the flags at 0x200F;
         // MDF_ControlRenderSet)
         const bool active = vi_->visualKey != 0 && rendered();
-        const bool show = (o->flags & obj::GameObject::kFlagVisuals) != 0 && active;
+        const bool show = (o->flags & LyN::Objects::GameObject::kFlagVisuals) != 0 && active;
         if (show) {
             // K3D_VisibilityManager vt+0x48(item, the object's sectors +0x3C, their count +0x4C)
             registered_ = true;
@@ -145,19 +145,19 @@ std::optional<ObjectVolume> VisualModifier::volume() const {
 
 void VisualModifier::boneVolume() {
     // 0x63EDD0
-    const obj::GameObject* o = owner();
+    const LyN::Objects::GameObject* o = owner();
     if (!o || !vi_->visualKey || !skin_) return;  // the first level's Skin mesh modifier (type 2)
-    auto firstApplied = [](const obj::GameObject& g, u32 type) -> obj::Modifier* {  // 0x6338D0
+    auto firstApplied = [](const LyN::Objects::GameObject& g, u32 type) -> LyN::Objects::Modifier* {  // 0x6338D0
         for (size_t i = 0;; i++) {  // 0x6339A0(type, i): the i-th of the class, until none
-            obj::Modifier* m = g.modifier(type, i);
+            LyN::Objects::Modifier* m = g.modifier(type, i);
             if (!m) return nullptr;
             if (m->applied()) return m;  // +0xC & 2
         }
     };
     if (firstApplied(*o, skl::kComponent)) return;  // it has a skeleton of its own
-    const obj::GameObject* linker = o->tableLink->owner;  // +0x58[0]
+    const LyN::Objects::GameObject* linker = o->tableLink->owner;  // +0x58[0]
     if (!linker) return;
-    const obj::Modifier* table = firstApplied(*linker, 7);  // the TBL modifier's class
+    const LyN::Objects::Modifier* table = firstApplied(*linker, 7);  // the TBL modifier's class
     if (!table) return;
     const u32 bone = table->linkChannel(*o);  // 0x6A0BA0
     if (bone == 0xFF || bone == 0x9D9EEAFFu) return;
@@ -197,8 +197,8 @@ void VisualModifier::boneVolume() {
 
 bool VisualModifier::itemShown() const {
     if (!sceneDrawn_) return registered_;
-    const obj::GameObject* o = owner();
-    return drawnAsItem() && rendered() && o && (o->control & obj::GameObject::kControlRender);
+    const LyN::Objects::GameObject* o = owner();
+    return drawnAsItem() && rendered() && o && (o->control & LyN::Objects::GameObject::kControlRender);
 }
 
 void VisualModifier::sceneDrawnSet() {

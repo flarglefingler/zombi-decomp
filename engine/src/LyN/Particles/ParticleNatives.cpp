@@ -94,7 +94,7 @@ i64 subFxGeti(const Emitter& e, u32 param, i64 index) {
 
 i64 PAR_NumActiveGet(MDF* par) {
     // 0x7EDB00: a missing first slot returns zero even if later slots have particles.
-    Modifier* m = obj::modifierOf<Modifier>(par, kComponent);
+    Modifier* m = LyN::Objects::modifierOf<Modifier>(par, kComponent);
     if (!m || !m->system() || !m->geti(0x33)) return 0;
     i32 count = 0;
     for (const Emitter& e : m->system()->emitters) count += i32(e.particles.size());
@@ -103,7 +103,7 @@ i64 PAR_NumActiveGet(MDF* par) {
 }
 
 i64 PAR_AreAllSubFXDead(MDF* par) {
-    const Modifier* m = obj::modifierOf<Modifier>(par, kComponent);
+    const Modifier* m = LyN::Objects::modifierOf<Modifier>(par, kComponent);
     return !m || m->allDead() ? 1 : 0;
 }
 

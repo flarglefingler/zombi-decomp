@@ -120,7 +120,7 @@ void scrRegister(scr::Registry& r) {
         const u8 option = u8(e.popWord());
         const u32 object = e.popWord();
         const i32 index = i32(e.popWord());
-        obj::GameObject* target = object ? env->object(object) : nullptr;
+        LyN::Objects::GameObject* target = object ? env->object(object) : nullptr;
 
         system().set3D(index, target ? target->debugSerialGet() : 0, option);
         return scr::NativeResult{};
@@ -139,7 +139,7 @@ void scrRegister(scr::Registry& r) {
 
         // VIS_MaterialGet's token for the visual's .mat (0x7DB960 returns the pointer)
         const auto visual = env->materialVisual(e.popWord());
-        obj::Modifier* selected = visual ? env->modifier(*visual) : nullptr;
+        LyN::Objects::Modifier* selected = visual ? env->modifier(*visual) : nullptr;
         MAT* mat = selected ? LyN::K3D::VIS_MaterialGet(selected->handle()) : nullptr;
 
         if (!mat) return scr::NativeResult::stop("SCR STR material is unresolved");
