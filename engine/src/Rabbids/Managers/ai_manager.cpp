@@ -9,7 +9,7 @@
 #include "Rabbids/Entity/EntityManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
-#include "Rabbids/Zombies/interest_manager.h"
+#include "Rabbids/Zombies/InterestManager.h"
 #include "Rabbids/Effects/WeatherManager.h"
 #include "Rabbids/Audio/MusicManager.h"
 #include "Rabbids/Player/PadRumble.h"

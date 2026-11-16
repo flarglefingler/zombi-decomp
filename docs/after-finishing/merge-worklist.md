@@ -116,7 +116,7 @@ Five sites per kind:
 **unnamed hex literals (gamecode)** (1828); five sites, from the five families with the most:
 
 - `Rabbids/UserInterface/GamePad/drc_application_icons.cpp:75` (Rabbids/UserInterface): `-1,    -1,    0xF0, 0xF1, 0xEB, 0xED,  0xF2,  0xF3,  0xEC,  0x112,`
-- `Rabbids/Zombies/base_enemy_puppet.cpp:42` (Rabbids/Zombies): `return HitActionMap::get().find(key, &generic) ? generic : 0x80000;`
+- `Rabbids/Zombies/BaseEnemy_Puppet.cpp:50` (Rabbids/Zombies): `return HitActionMap::get().find(key, &generic) ? generic : 0x80000;`
 - `Rabbids/Save/Records/records_options.cpp:15` (Rabbids/Save): `{"", reflx::hashName(""), 0x00201002, 0x00000000, 32},`
 - `Rabbids/Player/PlayerController/PlayerControllerWeapon.cpp:61` (Rabbids/Player): `drcFire = in->menuHeld(0x10B);`
 - `Rabbids/Gameplay/Interactive/cctv_office.cpp:20` (Rabbids/Gameplay): `m_UseCCTVCallback.genericActionSet(0x1000011);`
@@ -233,25 +233,27 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 
 Batches (about 50 sources each, cut between groups): **4.2a** (41 sources: `BaseEnemy_Puppet`, `ZombieNavigation`, `EnemyManager`, `InterestManager`, `BunnyActor`, `BunnyActorDamage`, ...); **4.2b** (34 sources: `BunnyControllerStates`, `BunnyPuppet`, `BunnyPuppetActions`, `AI_Horde`, `EnemyInWave`, `AI_Spawner_Template`, ...).
 
+**Status (4.2a merged, 2026-11-17)**: `BaseEnemy_Puppet`, `ZombieNavigation`, `EnemyManager`, `InterestManager`, `BunnyActor`, `BunnyActorDamage`, `BunnyActorSpecials` and `BunnyActorLoot` are merged ([cleanup-plan.md](cleanup-plan.md) section 12, "4.2a"). None of the eight targets differs from a source only by case, so no temporary name was needed (the ones of 4.2b that do: `AI_Horde`, `AI_Spawner_Template`, `Section_LD`). `tools/cleanup_merge.py` now handles a part that opens with its comment and then its includes, and writes the own-header include only for a header that exists; the one hand fix was the name clash `kNeck` (`kNeckBone`) and one `#pragma clang fp contract(on)` / `(off)` pair around `BunnyActor::smellSoundUpdate`.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `Rabbids/Zombies/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `BaseEnemy_Puppet` | 584 | `base_enemy_puppet` 200; `base_enemy_puppet_look_at` 193; `BaseEnemy_Puppet` 191 | pair split by name (`BaseEnemy_Puppet.h` / `base_enemy_puppet.cpp`); hub: header included by 44 files |
-| `ZombieNavigation` | 323 | `compass_rose` 109; `obstacle_avoidance` 214 |  |
-| `EnemyManager` | 732 | `enemy_manager` 456; `enemy_manager_methods` 85; `EnemyManager` 191 | pair split by name (`EnemyManager.h` / `enemy_manager.cpp`) |
-| `InterestManager` | 568 | `interest_manager` 487; `interest_point` 81 |  |
+| `BaseEnemy_Puppet` | 584 | `base_enemy_puppet` 200; `base_enemy_puppet_look_at` 193; `BaseEnemy_Puppet` 191 | pair split by name (`BaseEnemy_Puppet.h` / `base_enemy_puppet.cpp`); done (4.2a); hub: header included by 44 files |
+| `ZombieNavigation` | 323 | `compass_rose` 109; `obstacle_avoidance` 214 | done (4.2a) |
+| `EnemyManager` | 732 | `enemy_manager` 456; `enemy_manager_methods` 85; `EnemyManager` 191 | pair split by name (`EnemyManager.h` / `enemy_manager.cpp`); done (4.2a) |
+| `InterestManager` | 568 | `interest_manager` 487; `interest_point` 81 | done (4.2a) |
 
 `Rabbids/Zombies/BunnyActor/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `BunnyActor` | 1902 | `bunny_actor` 814; `bunny_actor_burn` 35; `bunny_actor_decay` 42; `bunny_actor_difficulty` 43; `bunny_actor_push` 67; `bunny_actor_sound` 50; `bunny_actor_stuck` 33; `BunnyActor` 818 | pair split by name (`BunnyActor.h` / `bunny_actor.cpp`); hub: header included by 66 files; 1084 lines in one file |
-| `BunnyActorDamage` | 691 | `bunny_actor_damage` 264; `bunny_actor_finish_him` 220; `bunny_actor_gamer_tag` 92; `bunny_actor_player_zombie` 115 |  |
-| `BunnyActorSpecials` | 599 | `bunny_actor_explosive` 95; `bunny_actor_jammer` 85; `bunny_actor_screamer` 92; `bunny_actor_specials` 262; `bunny_actor_spitter` 65 |  |
-| `BunnyActorLoot` | 321 | `bunny_actor_links` 103; `bunny_actor_loot` 84; `bunny_actor_virucide` 134 |  |
+| `BunnyActor` | 1902 | `bunny_actor` 814; `bunny_actor_burn` 35; `bunny_actor_decay` 42; `bunny_actor_difficulty` 43; `bunny_actor_push` 67; `bunny_actor_sound` 50; `bunny_actor_stuck` 33; `BunnyActor` 818 | pair split by name (`BunnyActor.h` / `bunny_actor.cpp`); done (4.2a); hub: header included by 66 files; 1084 lines in one file |
+| `BunnyActorDamage` | 691 | `bunny_actor_damage` 264; `bunny_actor_finish_him` 220; `bunny_actor_gamer_tag` 92; `bunny_actor_player_zombie` 115 | done (4.2a) |
+| `BunnyActorSpecials` | 599 | `bunny_actor_explosive` 95; `bunny_actor_jammer` 85; `bunny_actor_screamer` 92; `bunny_actor_specials` 262; `bunny_actor_spitter` 65 | done (4.2a) |
+| `BunnyActorLoot` | 321 | `bunny_actor_links` 103; `bunny_actor_loot` 84; `bunny_actor_virucide` 134 | done (4.2a) |
 
 `Rabbids/Zombies/BunnyController/`
 

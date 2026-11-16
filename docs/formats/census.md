@@ -140,7 +140,7 @@ The gamecode's callers (`grep ZDE_Overlap` in `engine/src/Rabbids`): 13 sites of
 | The explosion (`effect_explosion.cpp`) | objects | 16 | `0x10001` 0x13, `0x90001` 0xD |
 | The hand-to-hand weapons (strike, front strike) | objects | 5 | object `0x10000` class 0x13, `0x90001` 0xD, object `0xA0000` (the weapon's object and the owner puppet's) |
 | The mines (`mine_trap.cpp` ×2) | objects, modifiers | 4 | object `0x90000` (its own object) |
-| Soft collision, the actor push, the crawl zone (`SoftCol.cpp`, `bunny_actor_push.cpp`, `bunny_puppet.cpp`) | modifiers | 10, `kMaxZones`, 4 | `0x10001` 0x13, `0x90001` the soft-collision zone's ID / 0xE |
+| Soft collision, the actor push, the crawl zone (`SoftCol.cpp`, `BunnyActor.cpp`, `bunny_puppet.cpp`) | modifiers | 10, `kMaxZones`, 4 | `0x10001` 0x13, `0x90001` the soft-collision zone's ID / 0xE |
 | `Exec_SendPaf` mode 2 | objects | the target count | none |
 | `Test_PivotInBV`-style tests (`trigger_test_objects.cpp`) | objects whose position the zone holds | 30 | none |
 | 8 point tests (`ZDE_OverlapBvPos`: crouch, slide and low-obstacle areas, the crouched behaviour, the enemy manager's zones, the minimap, the pivot test, the crawl zone) | one position | – | – |

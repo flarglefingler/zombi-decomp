@@ -25,151 +25,151 @@ The 146 fields the registration lists, by offset. **mirrored**: ours reads it by
 | Offset | Field | Status | Ours / what reads it |
 |---|---|---|---|
 | `0x468` | `m_displayDebugAttack` | data only here | A debug-draw switch of the attack boxes. Read by `0x1009FDF0` (`0x100A0277`; the attack base's default hit, below), `0x100AE7F0` (`0x100AE952`) and the generic enemies' attacks (`0x100BB785..0x100BC9D3`); no zombie code. Shipped 0. |
-| `0x46C` | `m_SpeedCategory` | mirrored | read by name in `bunny_actor.cpp`, `ZombiTunning.cpp` |
+| `0x46C` | `m_SpeedCategory` | mirrored | read by name in `BunnyActor.cpp`, `ZombiTunning.cpp` |
 | `0x470` | `m_V1ToV2Limit` | unreachable | Speed limits read only by the generic enemies' behaviours `0x100C4C90`, `0x100C5AD0`, `0x100C75D0` (`0x100C4D21`, `0x100C5B62`, `0x100C7669`; vtables `0x103272A4..0x103275F4`) of a closed family: the vtables' only references are constructors in `0x100C3000..0x100C9000`, and none of the zombies' 42 factories makes one. Shipped 1. |
 | `0x474` | `m_V2ToV3Limit` | unreachable | As `m_V1ToV2Limit`, at `0x100C4CC2`, `0x100C5B03`, `0x100C760A`. Shipped 3. |
-| `0x478` | `m_RadarJammer_Enabled` | mirrored | read by name in `bunny_actor.cpp`, `ZombiTunning.cpp` |
+| `0x478` | `m_RadarJammer_Enabled` | mirrored | read by name in `BunnyActor.cpp`, `ZombiTunning.cpp` |
 | `0x47C` | `m_JammerType` | mirrored | read by name in `ZombiTunning.cpp` |
-| `0x480` | `m_RadarJammer_Radius` | mirrored | Replaced by the tuning's `m_JamRadius` at the take (`m_RadarJammer_Radius`, `bunny_actor_specials.cpp`); read at `0x100982E0`. |
-| `0x484` | `m_JammerDamageBeforeTeleport` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x488` | `m_JammerTimeBeforeReappearing` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x48C` | `m_JammerTimeBeforeReappearingMaxRand` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x490` | `m_JammerTimeBeforeReAttaquing` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x494` | `m_JammerTimeBeforeReAttaquingMaxRand` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x498` | `m_JammerTeleportPointsRadiusMin` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x49C` | `m_JammerDamageFirstattack_Punch` | mirrored | read by name in `bunny_actor.cpp`, `bunny_actor_specials.cpp` |
-| `0x4A0` | `m_JammerRadiusNotToFlick` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x4A4` | `m_JammerTimeBetween2Flick` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x4A8` | `m_JammerTimeBetween2FlickMaxRand` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x4AC` | `m_JammerHealth` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x4B0` | `m_Jammer_HeadShot` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x4B4` | `m_JammerFlashLight_OffsetPos` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x4C0` | `m_JammerFlashLight_OffsetRotations` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x4CC` | `m_Explosif_EffectZoneObj` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x4D4` | `m_Explosif_ExplodeOnMembersShoot` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x4D5` | `m_Explosif_ExplodeOnPush` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x4D6` | `m_Explosif_CanGrab` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x4D8` | `m_Explosif_Health` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x4DC` | `m_Explosif_HeadShot` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x4E0` | `m_Explosif_DamageFirstattack_Punch` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x4E4` | `m_Explosif_DistanceToStopSound` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x4E8` | `m_Armored_ArmorFactor` | mirrored | read by name in `bunny_actor.cpp` |
-| `0x4EC` | `m_Armored_CanGrab` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x4F0` | `m_Armored_HeadShotDamageMaxBeforeRemoveHelmet` | mirrored | read by name in `bunny_actor.cpp` |
-| `0x4F4` | `m_Armored_HeadShotDamage` | mirrored | read by name in `bunny_actor.cpp` |
-| `0x4F8` | `m_Armored` | mirrored | read by name in `bunny_actor.cpp`, `ZombiTunning.cpp` |
-| `0x4FC` | `m_Armored_Health` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x500` | `m_Armored_HeadShot` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x504` | `m_Armored_DamageFirstattack_Punch` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x508` | `m_Armored_BurnDuration` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x50C` | `m_Spitter_TooFarToSpitRadius` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x510` | `m_Spitter_ShootNorm` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x514` | `m_Spitter_LongRangeSpitRadius` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x518` | `m_Spitter_CloseRangeAttackRadius` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x51C` | `m_Spitter_TimeBetweenTwoSpits` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x520` | `m_Spitter_RandomTimeBetweenTwoSpits` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x524` | `m_Spitter_Projectile` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x52C` | `m_Spitter_DamageInYourFace` | mirrored | read by name in `bunny_actor_specials.cpp` |
+| `0x480` | `m_RadarJammer_Radius` | mirrored | Replaced by the tuning's `m_JamRadius` at the take (`m_RadarJammer_Radius`, `BunnyActorSpecials.cpp`); read at `0x100982E0`. |
+| `0x484` | `m_JammerDamageBeforeTeleport` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x488` | `m_JammerTimeBeforeReappearing` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x48C` | `m_JammerTimeBeforeReappearingMaxRand` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x490` | `m_JammerTimeBeforeReAttaquing` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x494` | `m_JammerTimeBeforeReAttaquingMaxRand` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x498` | `m_JammerTeleportPointsRadiusMin` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x49C` | `m_JammerDamageFirstattack_Punch` | mirrored | read by name in `BunnyActor.cpp`, `BunnyActorSpecials.cpp` |
+| `0x4A0` | `m_JammerRadiusNotToFlick` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x4A4` | `m_JammerTimeBetween2Flick` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x4A8` | `m_JammerTimeBetween2FlickMaxRand` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x4AC` | `m_JammerHealth` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x4B0` | `m_Jammer_HeadShot` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x4B4` | `m_JammerFlashLight_OffsetPos` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x4C0` | `m_JammerFlashLight_OffsetRotations` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x4CC` | `m_Explosif_EffectZoneObj` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x4D4` | `m_Explosif_ExplodeOnMembersShoot` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x4D5` | `m_Explosif_ExplodeOnPush` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x4D6` | `m_Explosif_CanGrab` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x4D8` | `m_Explosif_Health` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x4DC` | `m_Explosif_HeadShot` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x4E0` | `m_Explosif_DamageFirstattack_Punch` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x4E4` | `m_Explosif_DistanceToStopSound` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x4E8` | `m_Armored_ArmorFactor` | mirrored | read by name in `BunnyActor.cpp` |
+| `0x4EC` | `m_Armored_CanGrab` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x4F0` | `m_Armored_HeadShotDamageMaxBeforeRemoveHelmet` | mirrored | read by name in `BunnyActor.cpp` |
+| `0x4F4` | `m_Armored_HeadShotDamage` | mirrored | read by name in `BunnyActor.cpp` |
+| `0x4F8` | `m_Armored` | mirrored | read by name in `BunnyActor.cpp`, `ZombiTunning.cpp` |
+| `0x4FC` | `m_Armored_Health` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x500` | `m_Armored_HeadShot` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x504` | `m_Armored_DamageFirstattack_Punch` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x508` | `m_Armored_BurnDuration` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x50C` | `m_Spitter_TooFarToSpitRadius` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x510` | `m_Spitter_ShootNorm` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x514` | `m_Spitter_LongRangeSpitRadius` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x518` | `m_Spitter_CloseRangeAttackRadius` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x51C` | `m_Spitter_TimeBetweenTwoSpits` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x520` | `m_Spitter_RandomTimeBetweenTwoSpits` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x524` | `m_Spitter_Projectile` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x52C` | `m_Spitter_DamageInYourFace` | mirrored | read by name in `BunnyActorSpecials.cpp` |
 | `0x530` | `m_Spitter_DyingEffectZoneObj` | unreachable | The spitter's dying zone: duplicated at the start (`0x1009B4D0`) and the take (`0x100994A0`) into +0xCE8 when the key resolves, used by `0x10095E90` / `0x10098C60` (below). Shipped 0 (no object) in every spitter. |
-| `0x538` | `m_Spitter_Health` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x53C` | `m_Spitter_HeadShot` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x540` | `m_Spitter_DamageFirstattack_Punch` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x544` | `m_Evolve_Health` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x548` | `m_Evolve_HeadShot` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x54C` | `m_Evolve_DamageFirstattack_Punch` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x550` | `m_Evolve_DoorBreakCoeff` | mirrored | read by name in `bunny_actor.cpp` |
-| `0x554` | `m_SuperZombie_Health` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x558` | `m_SuperZombie_HeadShot` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x55C` | `m_SuperZombie_DamageFirstattack_Punch` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x560` | `m_Screamer_TimerToScream` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x564` | `m_Screamer_TimerToScreamRandMax` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x568` | `m_Screamer_NoScreamRadius` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x56C` | `m_Screamer_NbZombiToSpawn` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x570` | `m_Screamer_AwakeSleepersRadius` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x574` | `m_Screamer_Health` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x578` | `m_Screamer_HeadShot` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x57C` | `m_Screamer_DamageFirstattack_Punch` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x580` | `m_Screamer_TimeWithVFX` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x584` | `m_SpawnedFromScreamer_TimeWithVFX` | mirrored | read by name in `bunny_actor_specials.cpp` |
-| `0x588` | `m_AggressiveRadius` | mirrored | read by name in `bunny_actor.cpp` |
-| `0x58C` | `m_NormalRadius` | mirrored | read by name in `bunny_actor.cpp` |
+| `0x538` | `m_Spitter_Health` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x53C` | `m_Spitter_HeadShot` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x540` | `m_Spitter_DamageFirstattack_Punch` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x544` | `m_Evolve_Health` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x548` | `m_Evolve_HeadShot` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x54C` | `m_Evolve_DamageFirstattack_Punch` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x550` | `m_Evolve_DoorBreakCoeff` | mirrored | read by name in `BunnyActor.cpp` |
+| `0x554` | `m_SuperZombie_Health` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x558` | `m_SuperZombie_HeadShot` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x55C` | `m_SuperZombie_DamageFirstattack_Punch` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x560` | `m_Screamer_TimerToScream` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x564` | `m_Screamer_TimerToScreamRandMax` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x568` | `m_Screamer_NoScreamRadius` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x56C` | `m_Screamer_NbZombiToSpawn` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x570` | `m_Screamer_AwakeSleepersRadius` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x574` | `m_Screamer_Health` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x578` | `m_Screamer_HeadShot` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x57C` | `m_Screamer_DamageFirstattack_Punch` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x580` | `m_Screamer_TimeWithVFX` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x584` | `m_SpawnedFromScreamer_TimeWithVFX` | mirrored | read by name in `BunnyActorSpecials.cpp` |
+| `0x588` | `m_AggressiveRadius` | mirrored | read by name in `BunnyActor.cpp` |
+| `0x58C` | `m_NormalRadius` | mirrored | read by name in `BunnyActor.cpp` |
 | `0x590` | `m_ZdeRadius` | no reader | No access in the zombie code. `0x100B7BBB` is the behaviour table's entry 0x59 (`table + 0x590`), not the actor. Shipped 2. |
 | `0x594` | `m_ZdeOffset` | no reader | No access in the DLL's zombie or actor code. Shipped 1. |
 | `0x598` | `m_MinRadiusToEatDeadPlayer` | no reader | The cut "eat the dead player" feature ([zombies.md](zombies.md) 4.8). Shipped 5. |
-| `0x59C` | `m_DamageFirstattack` | mirrored | read by name in `bunny_actor.cpp` |
+| `0x59C` | `m_DamageFirstattack` | mirrored | read by name in `BunnyActor.cpp` |
 | `0x5A0` | `m_DamageFirstattack_NonLethal` | no reader | `0x100B88BB` is the behaviour table's entry 0x5A (`table + 0x5A0`), not the actor. Shipped 60. |
 | `0x5A4` | `m_WidthFirstattack` | unreachable | The attack base's default hit box (below). Shipped 1. |
 | `0x5A8` | `m_LengthFirstattack` | unreachable | As the width (`0x1009FFA8`). Zombie_Actor.reflx has 2, the class 3. |
 | `0x5AC` | `m_HeightFirstattack` | unreachable | As the width (`0x1009FFB5`). Shipped 1.5. |
-| `0x5B0` | `m_DistanceToLaunchFirstattack` | mirrored | read by name in `bunny_actor.cpp` |
-| `0x5B4` | `m_MargeToLaunchFirstattack` | mirrored | read by name in `bunny_actor.cpp` |
+| `0x5B0` | `m_DistanceToLaunchFirstattack` | mirrored | read by name in `BunnyActor.cpp` |
+| `0x5B4` | `m_MargeToLaunchFirstattack` | mirrored | read by name in `BunnyActor.cpp` |
 | `0x5B8` | `m_CooldownFirstattack` | unreachable | Read by `0x100BA580` (`0x100BA801`) of a class that reads fields past `0xEF8` (`0xF04..0xF20`): a derived actor, no object of which the data has (`BunnyActorShield`, `NemesisActor`). Shipped 1. |
 | `0x5BC` | `m_CurveDistanceDurationFirstattack` | unreachable | Read by `0x100AE7F0` (`0x100AE823`) and `0x100BA270` (the shield class's, as the cooldown). Shipped 0. |
-| `0x5C4` | `m_ScriptPhases` | mirrored | The data's own list (the reflection fills it at the object's creation: Zombie_Actor.reflx has one entry, Collector_Actor.reflx and GruntV2_Actor.reflx one with the wait animation 0x10000). Read into the constructor (`bunny_actor.cpp`); the take replaces it (`tuningTake`). Until 2026-11-13 the list started empty. |
+| `0x5C4` | `m_ScriptPhases` | mirrored | The data's own list (the reflection fills it at the object's creation: Zombie_Actor.reflx has one entry, Collector_Actor.reflx and GruntV2_Actor.reflx one with the wait animation 0x10000). Read into the constructor (`BunnyActor.cpp`); the take replaces it (`tuningTake`). Until 2026-11-13 the list started empty. |
 | `0x5D8` | `m_Trigger_ScriptedPhaseLoop` | mirrored | Read by `0x100B58A0` (the phase loop's test, `BunnyControllerStates.cpp`); empty in the three actors ([zombies.md](zombies.md) 11). |
 | `0x658` | `m_WhichController` | mirrored | 0 in Zombie_Actor.reflx (the default controller, `0x100AFAD0`), 3 in Collector_Actor, 4 in GruntV2_Actor (`0x102F7650..`: classes of the RTS bunnies, no spawner makes either). `0x10095AE0`, `0x10097A00`, `0x10097A90`. |
-| `0x660` | `m_finishHimCallback` | mirrored | read by name in `bunny_actor.cpp` |
-| `0x8D0` | `m_takeSerumCallback` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB40` | `m_Text_ExtractDoctorEye` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB54` | `m_AvoidGrabType` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB58` | `m_AvoidDistanceMin` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB5C` | `m_AvoidAngleMin` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB60` | `m_AvoidHeightMin_Grab` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB64` | `m_AvoidIsPossibleTime` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB68` | `m_StartQTETime` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB6C` | `m_DistanceThresholdForPrepareGrab` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB70` | `m_DebugPrepareGrab` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB74` | `m_PrepareGrabCoolDownTime` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB78` | `m_PrepareGrab_RepelCooldown` | mirrored | read by name in `bunny_actor.cpp` |
+| `0x660` | `m_finishHimCallback` | mirrored | read by name in `BunnyActor.cpp` |
+| `0x8D0` | `m_takeSerumCallback` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB40` | `m_Text_ExtractDoctorEye` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB54` | `m_AvoidGrabType` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB58` | `m_AvoidDistanceMin` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB5C` | `m_AvoidAngleMin` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB60` | `m_AvoidHeightMin_Grab` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB64` | `m_AvoidIsPossibleTime` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB68` | `m_StartQTETime` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB6C` | `m_DistanceThresholdForPrepareGrab` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB70` | `m_DebugPrepareGrab` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB74` | `m_PrepareGrabCoolDownTime` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB78` | `m_PrepareGrab_RepelCooldown` | mirrored | read by name in `BunnyActor.cpp` |
 | `0xB7C` | `m_AvoidDistance1MMin` | no reader | No access in the DLL's zombie code. Shipped 2. |
-| `0xB80` | `m_DistanceThresholdForCrouchGrab` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB84` | `m_DistanceThresholdForLadderUpGrab` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB88` | `m_DistanceThresholdForPlayerToLadderUpGrab` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB8C` | `m_DistanceThresholdForLadderDownGrab` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB90` | `m_DistanceThresholdForPlayerToLadderDownGrab` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB94` | `m_DistanceThresholdForLadderGrab` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB98` | `m_DistanceThresholdForPlayerToLadderDownForMidGrab` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xB9C` | `m_DistanceThresholdForPlayerToLadderUpForMidGrab` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBA0` | `m_PrepareGrab_RotationSpeedCoeffCurve` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBA8` | `m_ForbiddenGrabAngle` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBAC` | `m_AvoidPunchType` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBB0` | `m_AvoidDistanceMin_Punch` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBB4` | `m_AvoidAngleMin_Punch` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBBC` | `m_AvoidIsPossibleTime_Punch` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBC0` | `m_StartQTETime_Punch` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBC4` | `m_DebugPreparePunch` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBC8` | `m_DamageFirstattack_Punch` | mirrored | read by name in `bunny_actor.cpp` |
+| `0xB80` | `m_DistanceThresholdForCrouchGrab` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB84` | `m_DistanceThresholdForLadderUpGrab` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB88` | `m_DistanceThresholdForPlayerToLadderUpGrab` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB8C` | `m_DistanceThresholdForLadderDownGrab` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB90` | `m_DistanceThresholdForPlayerToLadderDownGrab` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB94` | `m_DistanceThresholdForLadderGrab` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB98` | `m_DistanceThresholdForPlayerToLadderDownForMidGrab` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xB9C` | `m_DistanceThresholdForPlayerToLadderUpForMidGrab` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBA0` | `m_PrepareGrab_RotationSpeedCoeffCurve` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBA8` | `m_ForbiddenGrabAngle` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBAC` | `m_AvoidPunchType` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBB0` | `m_AvoidDistanceMin_Punch` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBB4` | `m_AvoidAngleMin_Punch` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBBC` | `m_AvoidIsPossibleTime_Punch` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBC0` | `m_StartQTETime_Punch` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBC4` | `m_DebugPreparePunch` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBC8` | `m_DamageFirstattack_Punch` | mirrored | read by name in `BunnyActor.cpp` |
 | `0xBCC` | `m_PercentToPunch` | no reader | No access in the DLL's zombie code. Zombie_Actor.reflx has 60, the class 50 ([zombies.md](zombies.md) 4.5). |
-| `0xBD0` | `m_CurveToPunchFromPlayerHealth` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBD8` | `m_CurveToPunchFromPlayerHealth_Easy` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBE0` | `m_Health_EasyCoef` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBE4` | `m_DamageFirstAttack_Punch_EasyCoef` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBE8` | `m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Easy` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBEC` | `m_CurveToPunchFromPlayerHealth_Survivor` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBF4` | `m_Health_SurvivorCoef` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBF8` | `m_DamageFirstAttack_Punch_SurvivorCoef` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xBFC` | `m_ForceFirstPunch_Survivor` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xC00` | `m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Survivor` | mirrored | read by name in `bunny_actor.cpp` |
+| `0xBD0` | `m_CurveToPunchFromPlayerHealth` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBD8` | `m_CurveToPunchFromPlayerHealth_Easy` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBE0` | `m_Health_EasyCoef` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBE4` | `m_DamageFirstAttack_Punch_EasyCoef` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBE8` | `m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Easy` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBEC` | `m_CurveToPunchFromPlayerHealth_Survivor` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBF4` | `m_Health_SurvivorCoef` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBF8` | `m_DamageFirstAttack_Punch_SurvivorCoef` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xBFC` | `m_ForceFirstPunch_Survivor` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xC00` | `m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Survivor` | mirrored | read by name in `BunnyActor.cpp` |
 | `0xC04` | `m_TimeToExitFromWolfTrap` | unreachable | Read by `0x100B8BA0` (`0x100B8BB1`, the wolf-trap state's enter) and the generic enemies; the wolf trap needs a `rabbids::AI_WolfTrap` object (`A+0xE45`, set by `0x100A12D0`), of which the data has none. Shipped 5. |
-| `0xC08` | `m_Melee_HitCombo_PercentLife` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xC10` | `m_RoamingRadius` | mirrored | read by name in `bunny_actor.cpp`, `ZombiTunning.cpp` |
-| `0xC14` | `m_RoamingRadiusAfterAttack` | mirrored | read by name in `bunny_actor.cpp` |
+| `0xC08` | `m_Melee_HitCombo_PercentLife` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xC10` | `m_RoamingRadius` | mirrored | read by name in `BunnyActor.cpp`, `ZombiTunning.cpp` |
+| `0xC14` | `m_RoamingRadiusAfterAttack` | mirrored | read by name in `BunnyActor.cpp` |
 | `0xC18` | `m_DisplayRoamingRadius` | no reader | A debug switch; no access in the DLL's zombie code. Shipped 0. |
-| `0xC1C` | `m_RoamingCenter` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xC28` | `m_DistanceFarSee` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xC2C` | `m_TimeBeforeDecrementProba` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xC30` | `m_ProbaDecrementation` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xC34` | `m_sleeperDetectionDistance` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xC38` | `m_sleeperImmediateDetectionDistance` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xC3C` | `m_sleeperPlayerAngleMax` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xC40` | `m_SleeeperDetection_TargetLifeTime` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xC44` | `m_SleeperDetection_MinDuration` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xC48` | `m_SleeeperDetection_MaxDuration` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xC4C` | `m_RageSettings` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xC88` | `m_SmellDistanceOffset` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xC8C` | `m_StartProbaIfAutoInjectorFull` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xC90` | `m_StartProbaIfAutoInjectorEmpty` | mirrored | read by name in `bunny_actor.cpp` |
-| `0xC94` | `m_StartProbaByZombie` | mirrored | read by name in `bunny_actor.cpp` |
+| `0xC1C` | `m_RoamingCenter` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xC28` | `m_DistanceFarSee` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xC2C` | `m_TimeBeforeDecrementProba` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xC30` | `m_ProbaDecrementation` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xC34` | `m_sleeperDetectionDistance` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xC38` | `m_sleeperImmediateDetectionDistance` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xC3C` | `m_sleeperPlayerAngleMax` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xC40` | `m_SleeeperDetection_TargetLifeTime` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xC44` | `m_SleeperDetection_MinDuration` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xC48` | `m_SleeeperDetection_MaxDuration` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xC4C` | `m_RageSettings` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xC88` | `m_SmellDistanceOffset` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xC8C` | `m_StartProbaIfAutoInjectorFull` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xC90` | `m_StartProbaIfAutoInjectorEmpty` | mirrored | read by name in `BunnyActor.cpp` |
+| `0xC94` | `m_StartProbaByZombie` | mirrored | read by name in `BunnyActor.cpp` |
 
 ### The proofs behind "no reader", "unreachable" and "data only here"
 
@@ -186,7 +186,7 @@ The 146 fields the registration lists, by offset. **mirrored**: ours reads it by
 
 ## 4. The embedded callbacks (`0x660..0xB54`)
 
-`m_finishHimCallback` (`0x660`) and `m_takeSerumCallback` (`0x8D0`) are `rabbids::InteractiveCallback` instances of `0x270` bytes; their members are the class's own offsets plus the base (`Gameplay/Interactive/InteractiveCallback.h`). The offsets the old scan listed as unnamed are theirs: `0x680` and `0x8F0` the modifier (`+0x20`, `= +0x20` of the actor), `0x7C8..0x814` the finishing blow's five delegates (`+0x168` test `0x10095720`, `+0x178` last test `0x10097AE0`, `+0x188` begin `0x10098AD0`, `+0x198` use `0x10099080`, `+0x1A8` end `0x100991A0`; each {object, cookie, function, 0}), `0xA48..0xA60` the serum's two (last test `0x10097AE0`, begin check `0x10098B50`), `0x701` / `0x700` the offer and in-use flags, `0x838`, `0x87C`, `0x884`, `0x888`, `0x890` its point height, base direction and base point (`finishHimRefresh`), `0x944`, `0x971`, `0x978`, `0x9A0`, `0xA0C..0xA1C`, `0xAA8`, `0xAEC..0xB00` the serum callback's text, button, action and timed-message fields. `0xB40..0xB54` is `m_Text_ExtractDoctorEye`, a `StringStruct` (0x14 bytes). All mirrored, in the callback class and `bunny_actor_finish_him.cpp` / `bunny_actor_virucide.cpp`.
+`m_finishHimCallback` (`0x660`) and `m_takeSerumCallback` (`0x8D0`) are `rabbids::InteractiveCallback` instances of `0x270` bytes; their members are the class's own offsets plus the base (`Gameplay/Interactive/InteractiveCallback.h`). The offsets the old scan listed as unnamed are theirs: `0x680` and `0x8F0` the modifier (`+0x20`, `= +0x20` of the actor), `0x7C8..0x814` the finishing blow's five delegates (`+0x168` test `0x10095720`, `+0x178` last test `0x10097AE0`, `+0x188` begin `0x10098AD0`, `+0x198` use `0x10099080`, `+0x1A8` end `0x100991A0`; each {object, cookie, function, 0}), `0xA48..0xA60` the serum's two (last test `0x10097AE0`, begin check `0x10098B50`), `0x701` / `0x700` the offer and in-use flags, `0x838`, `0x87C`, `0x884`, `0x888`, `0x890` its point height, base direction and base point (`finishHimRefresh`), `0x944`, `0x971`, `0x978`, `0x9A0`, `0xA0C..0xA1C`, `0xAA8`, `0xAEC..0xB00` the serum callback's text, button, action and timed-message fields. `0xB40..0xB54` is `m_Text_ExtractDoctorEye`, a `StringStruct` (0x14 bytes). All mirrored, in the callback class and `BunnyActorDamage.cpp` / `BunnyActorLoot.cpp`.
 
 ## 5. The runtime fields (`0xC98..0xEF8`)
 
@@ -220,7 +220,7 @@ The 146 fields the registration lists, by offset. **mirrored**: ours reads it by
 | `0xE64..0xE70` | the pushed list (tag, begin, size, capacity) | `0x10094AC0`, `0x100953D0` | mirrored (`pushed_`) |
 | `0xE74..0xE79` | stuck type, stuck, fake player zombie |  | mirrored |
 | `0xE7A, 0xE7B` | former survivor's zombie, killed |  | mirrored |
-| `0xE7C..0xE88` | the former survivor's tag: id, score, name, latch | the constructor (`0x100933C0`: id -1, score 0, latch 0; `0x10093820` the name 0), `0x102373B0` sets id, score and name, `0x10094640` (vt+0x50's tail) makes and shows the tag | mirrored (`gamerTagId_`, `gamerTagScore_`, `gamerTagName_`, `gamerTagShown_`, `bunny_actor_gamer_tag.cpp`); nothing is drawn (6.7) |
+| `0xE7C..0xE88` | the former survivor's tag: id, score, name, latch | the constructor (`0x100933C0`: id -1, score 0, latch 0; `0x10093820` the name 0), `0x102373B0` sets id, score and name, `0x10094640` (vt+0x50's tail) makes and shows the tag | mirrored (`gamerTagId_`, `gamerTagScore_`, `gamerTagName_`, `gamerTagShown_`, `BunnyActorDamage.cpp`); nothing is drawn (6.7) |
 | `0xE89, 0xE8A, 0xE8B` | sleeper, dead stance, decaying |  | mirrored |
 | `0xE8C` | the dying zone's flag | `0x10095E90` | unreachable (below) |
 | `0xE90` | bolts in the loot |  | mirrored |
@@ -245,9 +245,9 @@ Each item is a branch of the DLL that ours did not have, with the case it change
 3. **The take's hanged-body and offset blocks** (`0x100994A0`): the loot callback's enter and exit saved actions set to the water search's `0x1000027` / `0x1000028` for a zombie with a rope (`+0xE5C`'s `+0x68` / `+0x2D8`, vt+0xFC; the head's cut, `0x10096850`, gives `0x1000008` / `0x1000009` back, `bodyDetached`), and `m_Offset` (the copy's `+0xE30..+0xE38`) into the callbacks' `m_PositionGlobal` (`+0x17C`, `+0x3EC`; `0x100986E0` writes the same two) when any of its three is above 1e-7 (`SPW_ZombieDeadScreen`, 1.25 up). Output change: none in the shipped scenes (a hung corpse is searched only after the cut; the dead-screen zombie is not searched).
 4. **The start** (`0x1009B4D0`): the loot callback's modifier off (`MDF_ControlApplySet(+0xE5C's +0x20, 0)`) until the first update decides. Output change: none.
 5. **vt+0xBC, `BunnyActor::deactivated`** (`0x10097D80`). A zombie with no health whose death clock counts (`deathCounting`: not `m_KeepCadaver`, a jammer's finished, a former survivor's killed with no loot left) is taken out of the enemy manager's lists (`0x10292B70`) and its sonar entry (`0x101F12C0`) and put on the entity manager's destroy list (`0x102A7010`) when its object stops applying (`Entity::activeUpdate`, `callbackApplyOff`, the reset). The death clears the object's run-time bit `0x40000` (`OBJ_ControlSet`, `deathStart`), so a zombie that dies where the sector system holds its object inactive is destroyed at once; ours left it as a husk the spawner never heard of. Output changes: **`zombie_type_stuck`** (the stuck zombie killed at 10 s is destroyed three frames later: its spawner's status 2 at frame 604, the zombie row's `st 2` from 660, where the baseline kept 1) and **`horde_m03`** (the wave's spawn point z 62.030 -> 62.181 at frame 2110 and the finishing wave's order: the horde kills by `--zpaf` zombies its sector system has inactive, which are now destroyed). `+0x18`'s optional lifetime gate is null in this game (6.8).
-6. **Stale comments**: `bunny_actor.cpp` (OT-1057: the armour is set by the take, `armouredTake`), `BunnyActor.h` and `bunny_actor.cpp` (OT-1058: the loot and serum callbacks and the auto-injector are mirrored).
+6. **Stale comments**: `BunnyActor.cpp` (OT-1057: the armour is set by the take, `armouredTake`), `BunnyActor.h` and `BunnyActor.cpp` (OT-1058: the loot and serum callbacks and the auto-injector are mirrored).
 
-7. **The former survivor's name tag** (`0x10094640`'s tail, `0x1012D2F0`, `0x1012FBC0`, `0x10097E10`; OT-0326 / OT-0351 / OT-0354, A-25) [V DLL, data]. Mirrored whole: `rabbids::Hud`'s tag list (`+0x90`, `UserInterface/Hud/hud_gamertag.cpp`: `gamerTagAdd` sends `gamerTagAdderEvent("gamertag_<id>", name, "<text 7/0x31> <score>", "<identity>")` to FIRe's player 4 and keeps a `HudElement` of that `_fireDPSId` with a reference to the zombie; `gamerTagRemove` sends `gamerTagRemoverEvent` and deletes the element, the HUD's own parts deletion (`0x1012E190`) doing it for every entry and making the zombie forget the element), the actor's fields `+0xE7C..+0xE88` and `+0xEB4`, the spawner's store (`0x102373B0`: the request index 0, the record's score, the name `0x102DA810` of the record's DNA), the per-frame part (`bunny_actor_gamer_tag.cpp`: the tag made once while the HUD's FIRe player is drawn, `vt+0x2C`; the zombie in front of the player along the player's sight, in its line of sight with no angle limit and with the player's view known; its eye 0.2 up through `CAM_View3Dto2D` (view 0, or 2 with the HUD on the GamePad's screen), shown, put at `(1280 x, 720 y)` (`0x10125570`) and its first frame played (`0x10096440(2, 1)`) when inside the screen, hidden otherwise; the element's update every frame) and the teardown's removal. **What it shows: nothing.** None of the nine HUD movies (`tools/zombi/feu.py`, every constant pool and name; FIRe's player 4 plays `HUD.feu`) holds a listener of `gamerTagAdderEvent` / `gamerTagRemoverEvent` or a display object with a `_fireDPSId` of `gamertag_<id>` (nor does any contain the string "gamer"): `zd_fire --run HUD --event gamerTagAdderEvent ...` says "no listener", the element's movie element is never made, and its update sends nothing while FIRe holds none. The tag is a leftover of the Wii U's network games (the survivor's gamertag over a player's zombie), so the live game draws no name over the infected former survivor, as ours. No render case: there is nothing to render. Checked by `ZOMBI --headless --hud --gamertag` (`tools/check_infected_survivor.py`, regress `infected_survivor`): the event with the name, the label and score and the identity flag once at the zombie's first frame, no element property, the removal when the area is left. Output change: none (the headless `--hud` log gains the two events for the infected survivor only).
+7. **The former survivor's name tag** (`0x10094640`'s tail, `0x1012D2F0`, `0x1012FBC0`, `0x10097E10`; OT-0326 / OT-0351 / OT-0354, A-25) [V DLL, data]. Mirrored whole: `rabbids::Hud`'s tag list (`+0x90`, `UserInterface/Hud/hud_gamertag.cpp`: `gamerTagAdd` sends `gamerTagAdderEvent("gamertag_<id>", name, "<text 7/0x31> <score>", "<identity>")` to FIRe's player 4 and keeps a `HudElement` of that `_fireDPSId` with a reference to the zombie; `gamerTagRemove` sends `gamerTagRemoverEvent` and deletes the element, the HUD's own parts deletion (`0x1012E190`) doing it for every entry and making the zombie forget the element), the actor's fields `+0xE7C..+0xE88` and `+0xEB4`, the spawner's store (`0x102373B0`: the request index 0, the record's score, the name `0x102DA810` of the record's DNA), the per-frame part (`BunnyActorDamage.cpp`: the tag made once while the HUD's FIRe player is drawn, `vt+0x2C`; the zombie in front of the player along the player's sight, in its line of sight with no angle limit and with the player's view known; its eye 0.2 up through `CAM_View3Dto2D` (view 0, or 2 with the HUD on the GamePad's screen), shown, put at `(1280 x, 720 y)` (`0x10125570`) and its first frame played (`0x10096440(2, 1)`) when inside the screen, hidden otherwise; the element's update every frame) and the teardown's removal. **What it shows: nothing.** None of the nine HUD movies (`tools/zombi/feu.py`, every constant pool and name; FIRe's player 4 plays `HUD.feu`) holds a listener of `gamerTagAdderEvent` / `gamerTagRemoverEvent` or a display object with a `_fireDPSId` of `gamertag_<id>` (nor does any contain the string "gamer"): `zd_fire --run HUD --event gamerTagAdderEvent ...` says "no listener", the element's movie element is never made, and its update sends nothing while FIRe holds none. The tag is a leftover of the Wii U's network games (the survivor's gamertag over a player's zombie), so the live game draws no name over the infected former survivor, as ours. No render case: there is nothing to render. Checked by `ZOMBI --headless --hud --gamertag` (`tools/check_infected_survivor.py`, regress `infected_survivor`): the event with the name, the label and score and the identity flag once at the zombie's first frame, no element property, the removal when the area is left. Output change: none (the headless `--hud` log gains the two events for the infected survivor only).
 8. **`+0x18`'s lifetime gate** (T203; `0x1006D370`, `0x10097D80`, `0x10254C90`, `0x10253DA0`) [V DLL, I exe]. AIBasic's `+0x18` (the constructor `0x10251ED0` clears it, the Entity's `0x1025AEA0` after it) is an optional object whose `vt+8` answers "may it go on" and whose `vt+0x48` rewrites a behaviour request: the network replica of an entity. Its four readers (the destruction after the decay, `0x1006D370`; the dead zombie's destruction, `0x10097D80`; the death's start, `0x10254C90`, which calls it and ignores the answer; the behaviour request, `0x10253DA0`) test it for null first. Nothing found stores a non-null into an AIBasic's `+0x18`: a byte sweep of `.text` finds 358 stores of a non-zero value to a `[reg+0x18]` in the DLL; those in the entity base's code (`0x10250000..0x102B0000`) are other structures' fields (the behaviour request's, the entity manager's lists', `0x1025A570`'s command copy, ...), and the two tiny setters, `0x1018E8E0` (called from the game flow, `0x101A9DE5` / `0x101A9E00`) and `0x1026FE80` (from the puppet, `0x100D072B`), are their own classes'; the sites outside that range were not each read [I]. The replica is made by the entity manager's request (`0x102A6A60`), which hands the new entity to gamenet (`vt+0x58`) only when `rabbids::NetworkManager`'s `m_NetworkEnabled` (`+0x39`, read through `DAT_1039526C`) is set; `Mng_Network.reflx` does not set it (its only own field is a base's, `0x40383F62`, 0) and the class's constructor (`0x102D5200`) never writes it (the allocation's zero, [I]), and every other network test (`0x102D5830`, `0x102D5860`, the spawner's, the entity manager's) is behind the same byte. So the gate is null in every offline run and the null-gate path is the path the DLL takes: nothing to represent. [I] only that the exe's gamenet implementation (`gamenet::Implementation`, `0xC9D6B0`) is not read: it would be the writer, and it is not reached without `m_NetworkEnabled`.
 9. **Sector activity at the dead zombie's destruction** (item 5's two output changes) [V DLL, exe, measured]. A zombie's object is "active whatever its sectors" while it lives (the data's control flag `0x20000` gives it the run-time bit `0x40000`; every `Zombie_Actor.obj` has it); `deathStart` (`0x10095D50`) clears the bit on the actor's object and its puppet's (`OBJ_ControlSet(object, 0, 0, 0x40000, 0)` twice), so from the death on the object pass's test (`0x602FE0`, mirrored in `World/Objects.cpp`) is the sectors': one of the object's sectors raised by `ViD_SectoUpdateApply` (`0x602340`, the player's landing `0x100DB340` with its position, the sector and its `au32_Actif` links), else the object goes inactive (`0x632E70` sets `+0x10000`, `0x630A10` hands the change to the applied modifiers, vt+`0x9C`, whose AI callbacks `0x15FFFF` reach `Entity::callbackApplyOff`, `0x1025AD80` -> `0x1025B8E0` -> vt+`0xBC`). So the DLL itself lets a dead zombie be destroyed once it is out of the active sectors; the exe's rule is what the host mirrors, nothing else deactivates an object. `ZOMBI --headless --object-activity NAME` prints, per frame, an object's run-time bit `0x40000`, `+0x10000` and its sectors with their counters. `zombie_type_stuck`: the stuck zombie's object is in sector 19, whose counter nothing raises (the player stands 10 m away); alive it keeps `0x40000` (frame 601: `keep-active 1`); the lethal paf lands at frame 601, the bit is clear at 602, the object inactive at 603, the spawner's status 2 at 604. `horde_m03`: of the 7,959 rows of `Zombie_Actor` objects (one every 10 frames) 4,009 are `keep-active 0 inactive 1`: the horde's dead zombies in sectors the player's position does not raise, destroyed by the same chain. In both runs the kills are the test harness's `--zpaf` (a paf sent to the zombie nearest the player wherever it stands, through walls and sectors); in play such a zombie would be killed by a thrown explosive, a fire or a shot where the player's sectors reach it, which keeps it active until the player leaves. Not a divergence: the diffs follow from the exe's activity rule and the DLL's clearing of `0x40000`; nothing to change.
 

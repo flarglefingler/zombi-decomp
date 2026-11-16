@@ -25,7 +25,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 #include "Rabbids/Zombies/EnemyManager.h"
-#include "Rabbids/Zombies/interest_manager.h"
+#include "Rabbids/Zombies/InterestManager.h"
 #include "Rabbids/Effects/WeatherManager.h"
 #include "Rabbids/Gameplay/Loot/RessourcesManager.h"
 #include "Rabbids/Gameplay/Doors/Door.h"

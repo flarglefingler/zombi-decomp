@@ -1,7 +1,7 @@
 #include "Rabbids/Weapons/Projectiles/effect_base.h"
 
 #include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Zombies/interest_manager.h"
+#include "Rabbids/Zombies/InterestManager.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Weapons/Projectiles/projectile_ray.h"
 #include "Rabbids/Reflection/Tuning.h"

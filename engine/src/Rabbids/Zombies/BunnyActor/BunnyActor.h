@@ -19,10 +19,10 @@
 // scripted phases, what its brain reads of it (Rabbids/Zombies/BunnyController/BunnyController.h), its hits and the
 // finishing blow's callback (docs/gameplay/melee.md 5.3, 6), the special types' tuning (bunny_actor_
 // specials.cpp, docs/gameplay/zombie_types.md; their own parts: deviations.md T65), its loot and serum
-// callbacks and the auto-injector's roll (bunny_actor_loot.cpp, bunny_actor_virucide.cpp), the deactivation
-// that takes a dead zombie out (bunny_actor_decay.cpp) and its reset's every clear. Every offset of the class
+// callbacks and the auto-injector's roll (BunnyActorLoot.cpp, BunnyActorLoot.cpp), the deactivation
+// that takes a dead zombie out (BunnyActor.cpp) and its reset's every clear. Every offset of the class
 // (0x468..0xEF8) is in docs/gameplay/zombie_actor_fields.md, with who reads it; what isn't mirrored there is
-// unreachable in the shipped data (the former survivor's name tag is mirrored, bunny_actor_gamer_tag.cpp), docs/deviations.md T32, T65.
+// unreachable in the shipped data (the former survivor's name tag is mirrored, BunnyActorDamage.cpp), docs/deviations.md T32, T65.
 // docs/gameplay/zombies.md 2, 4.
 namespace physics {
 class Joint;
@@ -64,7 +64,7 @@ public:
     // Entity's 0x1025CE00: its ranks 30, vt+0xC4 = 0x100A09B0), its own state (the special types'
     // flags and clocks, the jammer's, the screamer's, the spitter's, the explosive's, the armour's,
     // the doctor's, the rage, the sleeper, the pushed list, the sonar entry, the rope's references,
-    // the phases' loop mode; +0xE54 = 1, +0xD2C = 1: bunny_actor.cpp), then the health: the maximum
+    // the phases' loop mode; +0xE54 = 1, +0xD2C = 1: BunnyActor.cpp), then the health: the maximum
     // (+0x2C0) × m_Health_EasyCoef in Easy, × m_Health_SurvivorCoef in Survivor (the profile's
     // bytes +0xAFD / +0xAFE, 0x101BD080 / 0x101BD280), else × 1 (vt+0xE0; healthCoefficient). The
     // DLL runs it when the object is made, before the spawner's take (0x100994A0), and when a world
@@ -119,12 +119,12 @@ public:
     BaseEnemy_Puppet* body() const;                        // vt+0xA4
     bool hitReceived() const { return hitReceived_; }      // +0xEA8
 
-    // --- Damage (bunny_actor_damage.cpp; docs/gameplay/melee.md 5.3) ---
+    // --- Damage (BunnyActorDamage.cpp; docs/gameplay/melee.md 5.3) ---
     // vt+0x160 (0x10097F20): a sleeper's (or a jammer's) player attacker kept (+0x410), the
-    // explosive's trigger (+0xD26, bunny_actor_explosive.cpp) and the tank's weak point (+0xE94,
+    // explosive's trigger (+0xD26, BunnyActorSpecials.cpp) and the tank's weak point (+0xE94,
     // [I] not yet), then the ActorDetector's
     // (0x10258810): the dispatch by type (0x10255510), and the detector learns its attacker
-    // (bunny_actor_damage.cpp; docs/gameplay/melee.md 5.3)
+    // (BunnyActorDamage.cpp; docs/gameplay/melee.md 5.3)
     void pafReceive(const DamageInfo& paf) override;
     void burnStart(const DamageInfo& paf, bool quiet) override; // 0x10095920
 
@@ -132,7 +132,7 @@ public:
     // (7 standing and alive, 8 dead or down, 9 when a ragdoll may run)
     std::unique_ptr<Behaviour> hitBehaviour(const DamageInfo& paf) override;
 
-    // vt+0x140 (0x10096850): the generic action and the sound a hit plays (bunny_actor_damage.cpp)
+    // vt+0x140 (0x10096850): the generic action and the sound a hit plays (BunnyActorDamage.cpp)
     void hitAction(const DamageInfo& paf, HitReaction& r) override;
 
     // 0x10096E90: a melee hit's stance on a standing zombie: 0x23 below m_Melee_HitCombo_PercentLife
@@ -156,16 +156,16 @@ public:
     // +0xD2E, the doctor (the tuning's m_bIsDoctor)
     bool d2e() const { return doctor_; }
 
-    // --- The special types (bunny_actor_specials.cpp; docs/gameplay/zombie_types.md) ---
+    // --- The special types (BunnyActorSpecials.cpp; docs/gameplay/zombie_types.md) ---
     bool explosive() const { return explosive_; }      // +0xD26
 
-    // The explosive's (bunny_actor_explosive.cpp; docs/gameplay/zombie_types.md 6). 0x10096150:
+    // The explosive's (BunnyActorSpecials.cpp; docs/gameplay/zombie_types.md 6). 0x10096150:
     // once, its zone object's copy (+0xD28) moved to the zombie and its Effect_Explosion applied
     // and started; exploded (+0xD27)
     void explode();
     bool spitter() const { return spitter_; }          // +0xCD8
 
-    // The spitter's (bunny_actor_spitter.cpp; docs/gameplay/zombie_types.md 5). 0x10098FF0: in
+    // The spitter's (BunnyActorSpecials.cpp; docs/gameplay/zombie_types.md 5). 0x10098FF0: in
     // spitting range at the distance `d`: the close-range latch (+0xCE4) set under
     // m_Spitter_CloseRangeAttackRadius, cleared from m_Spitter_LongRangeSpitRadius on; true when
     // clear, under m_Spitter_TooFarToSpitRadius and not crossing a link
@@ -200,7 +200,7 @@ public:
         screamForced_ = true;
     }
 
-    // The stuck zombie (bunny_actor_stuck.cpp; docs/gameplay/zombie_types.md 10): +0xE78, its type
+    // The stuck zombie (BunnyActor.cpp; docs/gameplay/zombie_types.md 10): +0xE78, its type
     // (+0xE74: 1 and 3 under a counter, 2 under a shutter) and +0xE79, the fake player zombie's
     // (0x10098870, the PlayerZombieSpawner's: not mirrored, never set)
     bool stuck() const { return stuck_; }
@@ -212,7 +212,7 @@ public:
     bool playerZombie() const { return playerZombie_; }
     bool deadStance() const { return deadStance_; }  // +0xE8A
 
-    // The virucide (bunny_actor_virucide.cpp): 0x100974D0, it carries it (+0xEB0)
+    // The virucide (BunnyActorLoot.cpp): 0x100974D0, it carries it (+0xEB0)
     bool virucide() const { return virucide_; }
 
     // 0x10097840: once a local player's actor has an inventory (then +0xEE0 set), a plain zombie
@@ -247,7 +247,7 @@ public:
     // puppet's map for the type
     void stuckSet(bool on, i32 type);
 
-    // The screamer (bunny_actor_screamer.cpp; docs/gameplay/zombie_types.md 9)
+    // The screamer (BunnyActorSpecials.cpp; docs/gameplay/zombie_types.md 9)
     // 0x100B29B0: he may scream now, `distance` his target's
     bool screamDue(f32 distance) const;
 
@@ -294,7 +294,7 @@ public:
     const LastHit& lastHit() const { return lastHit_; }
     void hitRecord(const BehaviourHitReaction& b);
 
-    // --- The finishing blow (bunny_actor_finish_him.cpp; docs/gameplay/melee.md 6) ---
+    // --- The finishing blow (BunnyActorDamage.cpp; docs/gameplay/melee.md 6) ---
     // m_finishHimCallback (+0x660, an InteractiveCallback of template type 6) offered to the player
     // (its +0xA1, the eye-point update's)
     bool finishHimOffered() const;
@@ -330,7 +330,7 @@ public:
     // when the puppet has it), the turn it makes (±π/2, ±π, 0) and the angle; −1 without one
     i32 turnGeneric(Gear::Vec3 direction, bool alerted, f32* turn, f32* angle) const;
 
-    // --- The navigation links' crossing (bunny_actor_links.cpp) ---
+    // --- The navigation links' crossing (BunnyActorLoot.cpp) ---
     // vt+0xF8 (0x10096F80): the kit action of a link type's step `sub`, −1 for none: a door
     // (0x200) DOOR_LOOP_1, _2, _END; 0x10 / 0x20 the ladder-like 0x1EA / 0x1EB; 2, 4, 8, 0x40,
     // 0x80 from 0x10097020 (the climbs' random variant, +0xE60)
@@ -408,7 +408,7 @@ public:
         return explosive_ || m_RadarJammer_Enabled || m_Armored != 0 || spitter_ || screamer_ || superZombie_;
     }
 
-    // The radar jammer (bunny_actor_jammer.cpp; docs/gameplay/zombie_types.md 8)
+    // The radar jammer (BunnyActorSpecials.cpp; docs/gameplay/zombie_types.md 8)
     // vt+0xE0 (0x10097500): a jammer's losses that don't kill added up (+0xCBC), then the Actor's
     void healthSet(f32 value, bool head, bool notify) override;
 
@@ -514,11 +514,11 @@ protected:
     // vt+0x50 (0x10094640): (frozen: nothing) the command resolved into the puppet's target
     // (0x102531D0 -> 0x1025B300); with the first player, the explosive's gas leak and the jammer's
     // torch (every other zombie's clearing its curve), then the former survivor's name tag
-    // (+0xE7A, bunny_actor_gamer_tag.cpp)
+    // (+0xE7A, BunnyActorDamage.cpp)
     void update3(f32 dt) override;
     void controllerForget() override;
 
-    // vt+0xBC (0x10097D80, bunny_actor_decay.cpp): the Actor's (0x10255420: its paf record taken
+    // vt+0xBC (0x10097D80, BunnyActor.cpp): the Actor's (0x10255420: its paf record taken
     // out), then a zombie with no health left whose death's clock counts (vt+0x188, deathCounting)
     // is out of the enemy manager's lists (0x10292B70) and its sonar entry out of the players list's
     // (0x101F12C0) and on the entity manager's destroy list (0x102A7010): a corpse whose object stops
@@ -551,7 +551,7 @@ private:
     // 0x10098430: the rage by the speed category, and the run's start at full rage
     void rageUpdate(f32 dt);
 
-    // The special types (bunny_actor_specials.cpp): their reflected fields (the constructor's
+    // The special types (BunnyActorSpecials.cpp): their reflected fields (the constructor's
     // part), the take's armored block (0x100994A0, before the perception), its blocks of the
     // jammer, the explosive, the spitter, the evolved, the super zombie, the screamer and the
     // doctor (after m_KeepCadaver), and the path's link types (0x100975C0)
@@ -560,7 +560,7 @@ private:
     void specialsTake(const ZombiTunning& t);
     void linkTypesSet();
 
-    // The explosive (bunny_actor_explosive.cpp): its zone object's copy (the take's and the
+    // The explosive (BunnyActorSpecials.cpp): its zone object's copy (the take's and the
     // start's), the paf receiver's trigger (true when it exploded: the paf is now a kill, 0x80000)
     // and the gas leak (vt+0x50's part)
     void explosiveZoneMake();
@@ -571,14 +571,14 @@ private:
     // jammer beyond m_JammerRadiusNotToFlick starts one every m_JammerTimeBetween2Flick + a draw
     void jammerTorchUpdate(PlayableActor& player, f32 distance, f32 dt);
 
-    // vt+0x50's tail (0x10094640, bunny_actor_gamer_tag.cpp): the former survivor's name tag, made once and
+    // vt+0x50's tail (0x10094640, BunnyActorDamage.cpp): the former survivor's name tag, made once and
     // put at the zombie's head every frame it is in front of the player and the camera
     void gamerTagUpdate(PlayableActor& player, f32 dt);
 
     // 0x10097E10's part: the tag removed from the HUD (gamerTagRemoverEvent)
     void gamerTagRemove();
 
-    // The finishing blow's callback (bunny_actor_finish_him.cpp): its part of the reset (0x1009B940:
+    // The finishing blow's callback (BunnyActorDamage.cpp): its part of the reset (0x1009B940:
     // the modifier and object, 0x1015E270; its reset, vt+0x10; its five delegates), of the eye-point
     // update (0x1009A930: its base point and direction, its enable), and the delegates: the test
     // (+0x168, 0x10095720), the last test (+0x178, 0x10097AE0), the begin (+0x188, 0x10098AD0), the
@@ -586,7 +586,7 @@ private:
     void finishHimReset();
     void finishHimRefresh();
 
-    // 0x1009A930's loot part (bunny_actor_loot.cpp; docs/gameplay/loot.md 6): its container's
+    // 0x1009A930's loot part (BunnyActorLoot.cpp; docs/gameplay/loot.md 6): its container's
     // callbacks' bases (0x10098800: the object's position, or the finishing blow's point for the
     // fake player zombie; the sight), its AI modifier applied only on a corpse that may be searched
     // (dead, its puppet in category 2 or 1, not a jammer whose death isn't handled, +0xE8B clear),
@@ -600,7 +600,7 @@ private:
     void finishHimUse();
     void finishHimEnd();
 
-    // 0x100953D0 (bunny_actor_push.cpp): during a push reaction's window (the puppet's pushed id
+    // 0x100953D0 (BunnyActor.cpp): during a push reaction's window (the puppet's pushed id
     // `id`), each zombie whose body zone the puppet's soft collision zone overlaps, once, gets a
     // paf: 0x8002 in the id-1 part with the velocity toward it above 0.9, else 0x8004
     void pushNeighbours(i32 id);
@@ -762,7 +762,7 @@ private:
     bool playerZombie_ = false;  // +0xE7A
     bool playerZombieKilled_ = false;  // +0xE7B, 0x10098600
 
-    // The former survivor's name tag (bunny_actor_gamer_tag.cpp): the survivor's index (+0xE7C, −1 from
+    // The former survivor's name tag (BunnyActorDamage.cpp): the survivor's index (+0xE7C, −1 from
     // the constructor, 0x100933C0), score (+0xE80) and name (+0xE84, a copy of the localised string,
     // 0x10009CF0) the spawner stores (0x102373B0), the latch of the tag's first frame play (+0xE88) and
     // the HUD's element (+0xEB4; the HUD owns it)

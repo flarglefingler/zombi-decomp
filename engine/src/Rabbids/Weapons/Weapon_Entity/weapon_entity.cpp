@@ -13,7 +13,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Zombies/interest_manager.h"
+#include "Rabbids/Zombies/InterestManager.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"

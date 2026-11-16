@@ -5,9 +5,8 @@
 #include <vector>
 
 #include "Rabbids/Effects/character_vfx.h"
-#include "Rabbids/Zombies/compass_rose.h"
+#include "Rabbids/Zombies/ZombieNavigation.h"
 #include "Rabbids/Puppet/ActionMaps.h"
-#include "Rabbids/Zombies/obstacle_avoidance.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Puppet/SoftCol.h"
 #include "Rabbids/Puppet/Steering.h"
@@ -35,10 +34,10 @@ public:
     // vt+0xFC (0x100CF040): the head's horizontal sight: the Head bone's world sight
     // (SKL_GlobalSightGet, kept at +0x960), its z dropped and normalised (√((x² + y²) + 0)) when
     // |z| < 0.8 and a component is above 1e−4; else the object's sight (vt+0x2C). The detector's
-    // cone and the commands' default look (base_enemy_puppet_look_at.cpp)
+    // cone and the commands' default look (BaseEnemy_Puppet.cpp)
     Gear::Vec3 look() override;
 
-    // --- The look-at (docs/gameplay/zombies.md 7.6; base_enemy_puppet_look_at.cpp) ---
+    // --- The look-at (docs/gameplay/zombies.md 7.6; BaseEnemy_Puppet.cpp) ---
     // 0x100CF1F0 (the after-physics callback's, before the head's cache): with m_bLookAt_Enabled,
     // the head on (0x10266DA0: Head not in the effects' cut set) and the actor's look type 1 to 3
     // (the target's +0x4C: a direction, a point or an entity), the weight (+0x950) slews toward 1
