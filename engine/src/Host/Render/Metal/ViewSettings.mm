@@ -3,7 +3,7 @@
 
 #include <bit>
 
-namespace render {
+namespace Host::Render {
 
 // A DXT5 texture whose every block is zero: the PC build's LGT_vignette.PC.tdt.
 bool Renderer::Impl::isBlank(const LyN::K3D::TextureData& t) {
@@ -806,4 +806,4 @@ ViewSettings Renderer::Impl::settingsAt(Gear::Vec3 p) {
     return s;
 }
 
-}  // namespace render
+}  // namespace Host::Render

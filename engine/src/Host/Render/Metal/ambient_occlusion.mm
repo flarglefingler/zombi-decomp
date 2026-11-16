@@ -6,7 +6,7 @@
 #include <array>
 #include <limits>
 
-namespace render {
+namespace Host::Render {
 
 namespace {
 
@@ -165,4 +165,4 @@ void Renderer::Impl::encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camer
     [edgeEnc endEncoding];
 }
 
-}  // namespace render
+}  // namespace Host::Render

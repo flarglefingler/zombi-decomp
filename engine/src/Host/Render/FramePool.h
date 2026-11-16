@@ -2,7 +2,7 @@
 
 #include <functional>
 
-namespace render {
+namespace Host::Render {
 
 // Runs `body` as the window's frame runs its update and its render: inside an autorelease pool
 // (Platform/Sdl/App.mm, frame()). What Metal's calls make and drop (a load's texture descriptors) goes at the
@@ -10,4 +10,4 @@ namespace render {
 // has no window around it, so it asks for the pool here.
 void inFramePool(const std::function<void()>& body);
 
-}  // namespace render
+}  // namespace Host::Render

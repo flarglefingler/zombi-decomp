@@ -22,7 +22,7 @@ f32 pixelScale() {
 
 }  // namespace
 
-void StatusOverlay::attach(render::Renderer& renderer, Source source, std::string level) {
+void StatusOverlay::attach(Host::Render::Renderer& renderer, Source source, std::string level) {
     source_ = std::move(source);
     setLevel(std::move(level));
     if (!on_) return;

@@ -7,7 +7,7 @@
 
 #include "Render/Metal/renderer_impl.h"
 
-namespace render {
+namespace Host::Render {
 
 namespace {
 
@@ -287,4 +287,4 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
     [enc endEncoding];
 }
 
-}  // namespace render
+}  // namespace Host::Render

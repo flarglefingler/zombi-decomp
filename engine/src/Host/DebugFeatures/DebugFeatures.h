@@ -5,7 +5,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace render {
+namespace Host::Render {
 class Renderer;
 }
 namespace Host::Tools {
@@ -30,7 +30,7 @@ public:
     bool on() const;
 
     // Once the renderer and the play session exist (the session may be made later)
-    void attach(render::Renderer* renderer, std::function<Host::Tools::PlayerSession*()> session);
+    void attach(Host::Render::Renderer* renderer, std::function<Host::Tools::PlayerSession*()> session);
     struct Impl;
 
 private:

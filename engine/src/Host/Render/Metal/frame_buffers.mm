@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace render {
+namespace Host::Render {
 
 namespace {
 
@@ -119,4 +119,4 @@ void FrameBuffers::attach(u64 frame, id<MTLCommandBuffer> commandBuffer) {
     }];
 }
 
-}  // namespace render
+}  // namespace Host::Render

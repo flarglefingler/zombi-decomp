@@ -8,7 +8,7 @@
 #include <cstdio>
 #include <mutex>
 
-namespace render {
+namespace Host::Render {
 
 void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const std::vector<DrawItem>& extra) {
     if (!pickPipeline) {
@@ -621,4 +621,4 @@ void Renderer::Impl::hashShadowMaps(id<MTLCommandBuffer> cb, const char* path) {
     }];
 }
 
-}  // namespace render
+}  // namespace Host::Render

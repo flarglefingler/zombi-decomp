@@ -14,7 +14,7 @@
 #include "Render/Metal/renderer_impl.h"
 #include "Render/Renderer.h"
 
-namespace render {
+namespace Host::Render {
 
 // ---- the offscreen frames -------------------------------------------------------------------
 
@@ -515,4 +515,4 @@ Renderer::ResourceStats Renderer::resourceStats() const {
     return s;
 }
 
-}  // namespace render
+}  // namespace Host::Render

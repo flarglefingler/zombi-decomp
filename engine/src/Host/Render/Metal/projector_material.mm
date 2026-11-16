@@ -5,7 +5,7 @@
 // excludes pass 2). docs/formats/material.md, Projector; docs/gameplay/gore.md 7.2.
 #include "Render/Metal/renderer_impl.h"
 
-namespace render {
+namespace Host::Render {
 
 // The draw setup 0x4FDDB0's defines and textures: the diffuse (slot 0, +0x54) when it has a texture and
 // is enabled (USE_DIFFUSE), else Internal/White; the normal map (slot 1, +0x70) when it has a texture, is
@@ -143,4 +143,4 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawIt
     if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(hdrRT.width), double(hdrRT.height), 0, 1}];
 }
 
-}  // namespace render
+}  // namespace Host::Render

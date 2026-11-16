@@ -43,7 +43,7 @@ f64 mib(u64 bytes) { return f64(bytes) / (1024.0 * 1024.0); }
 
 }  // namespace
 
-Run::Run(render::Renderer& renderer, u32 warmup, bool allocSites)
+Run::Run(Host::Render::Renderer& renderer, u32 warmup, bool allocSites)
     : renderer_(renderer), warmup_(warmup), allocSites_(allocSites), created_(processStats()) {
     Gear::perf::keepAll = false;
 }
@@ -89,7 +89,7 @@ void Run::endFrame(f64 wallMs) {
 
         // (cycles over CPU seconds is the clock the process ran at: a fanless machine under sustained load shows it falling)
         const f64 cpuMs = (cpuSeconds(now) - cpuSeconds(lastTick_)) * 1000.0;
-        const render::Renderer::ResourceStats res = renderer_.resourceStats();
+        const Host::Render::Renderer::ResourceStats res = renderer_.resourceStats();
 
         // The malloc zones' live bytes and what they have taken from the system (a loop of level loads that is flat
         // in the first and rising in the second is the allocator's fragmentation, not a leak)
@@ -122,8 +122,8 @@ void Run::finish(u32 width, u32 height) {
     const f64 wall = nowSeconds() - wallStart_;
     const ProcessStats end = processStats();
     const AllocCounts alloc = allocCounts();
-    const render::Renderer::DrawCounters draws = renderer_.drawCounters();
-    const render::Renderer::ResourceStats res = renderer_.resourceStats();
+    const Host::Render::Renderer::DrawCounters draws = renderer_.drawCounters();
+    const Host::Render::Renderer::ResourceStats res = renderer_.resourceStats();
 
     std::printf("ZD_BENCH frames=%u size=%ux%u wall_s=%.3f\n", measured_, width, height, wall);
 

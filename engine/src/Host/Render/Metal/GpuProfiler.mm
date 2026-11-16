@@ -6,7 +6,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace render {
+namespace Host::Render {
 
 std::unique_ptr<GpuProfiler> GpuProfiler::create(id<MTLDevice> device) {
     if (![device supportsCounterSampling:MTLCounterSamplingPointAtStageBoundary]) {
@@ -146,4 +146,4 @@ void GpuProfiler::report() {
     framesSinceReport_ = 0;
 }
 
-}  // namespace render
+}  // namespace Host::Render

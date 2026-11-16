@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <unordered_map>
 
-namespace render {
+namespace Host::Render {
 
 void Renderer::Impl::drawParticles(id<MTLRenderCommandEncoder> enc, const ParticleDraw& p, id<MTLBuffer> vertices,
                                    FrameStats& stats) {
@@ -170,4 +170,4 @@ void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::v
     }
 }
 
-}  // namespace render
+}  // namespace Host::Render

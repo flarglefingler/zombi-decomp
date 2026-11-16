@@ -10,7 +10,7 @@
 #include "MotionLibrary/Shapes/shape_sphere.h"
 #include "MotionLibrary/world.h"
 
-namespace render {
+namespace Host::Render {
 
 std::vector<CollisionVertex> dynamicCollisionVertices(const LyN::MotionLibrary::World& world) {
     std::vector<CollisionVertex> vertices;
@@ -108,4 +108,4 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const LyN::MotionLibrary::
 
     return vertices;
 }
-}  // namespace render
+}  // namespace Host::Render

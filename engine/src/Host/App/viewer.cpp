@@ -228,8 +228,8 @@ std::unique_ptr<LyN::FIRe::Player> makeFirePlayer(const LyN::BigFile::Library& l
 // The render camera for the player's view: the viewport's, which the gamecode's camera sets from
 // the camera object's matrix (X right, Y the view, Z up) and its field of view. Yaw and pitch are
 // kept for the title and captures.
-render::Camera playerCamera(const Host::Tools::PlayerSession& player, u32 display = 0) {
-    render::Camera c;
+Host::Render::Camera playerCamera(const Host::Tools::PlayerSession& player, u32 display = 0) {
+    Host::Render::Camera c;
     const LyN::Camera::View* v = LyN::Camera::view(display);
 
     // A cinematic camera can own TV view 0 even when no playable actor exists
@@ -264,7 +264,7 @@ u32 pcPlayerView(u32 captureDisplay) {
     return u32(LyN::Camera::windowView());
 }
 
-render::Camera pcPlayerCamera(const Host::Tools::PlayerSession& player, u32 captureDisplay = 0) {
+Host::Render::Camera pcPlayerCamera(const Host::Tools::PlayerSession& player, u32 captureDisplay = 0) {
     return playerCamera(player, pcPlayerView(captureDisplay));
 }
 
@@ -278,13 +278,14 @@ std::vector<LyN::FIRe::Player*> pcPlayerFire(Host::Tools::PlayerSession& player,
 // and its STR viewport. While the GamePad's screen is on (the game player's +0x26) the views manager
 // gives the minimap's camera view 2, centred at 854/1280 of the window, and view 3, the whole of it:
 // HUD_COMMANDER (FIRe player 2) shows there, and the controller's pointer (STR viewport 3)
-std::vector<render::Renderer::Display> pcPlayerDisplays(Host::Tools::PlayerSession& player, u32 captureDisplay = 0) {
-    std::vector<render::Renderer::Display> out;
+std::vector<Host::Render::Renderer::Display> pcPlayerDisplays(Host::Tools::PlayerSession& player,
+                                                              u32 captureDisplay = 0) {
+    std::vector<Host::Render::Renderer::Display> out;
     if (captureDisplay != 0) return out;
     for (u32 v = 1; v < 4; v++) {
         const LyN::Camera::View* view = LyN::Camera::view(v);
         if (!view || (view->flags & 0x80) || (view->flags & 0x1800)) continue;
-        render::Renderer::Display d;
+        Host::Render::Renderer::Display d;
         for (int i = 0; i < 4; i++) d.rect[i] = view->rect[i];
         d.fire = player.fireDrawn(i16(v));
         d.strViewport = v;
@@ -341,7 +342,7 @@ f32 gameDt(f32 dt, bool first) {
 
 // The camera's place as the player's feet (the camera's position and yaw; the eye height isn't
 // known before a player exists)
-Gear::Mat4 cameraStart(const render::Camera& camera) {
+Gear::Mat4 cameraStart(const Host::Render::Camera& camera) {
     Gear::Mat4 m = Gear::Mat4::identity();
     const f32 c = std::cos(camera.yaw), s = std::sin(camera.yaw);
     const Gear::Vec3 axes[3] = {{s, -c, 0}, {c, s, 0}, {0, 0, 1}};  // right, sight, up
@@ -360,7 +361,7 @@ Gear::Mat4 cameraStart(const render::Camera& camera) {
 
 // The player with its eye where the free camera is, facing the camera's yaw: a player that's already
 // in the world moved there (and its fall stopped)
-void placePlayerAtCamera(Host::Tools::PlayerSession& player, const render::Camera& camera) {
+void placePlayerAtCamera(Host::Tools::PlayerSession& player, const Host::Render::Camera& camera) {
     Gear::Mat4 m = cameraStart(camera);
 
     // This is a viewer-only move. Measure the current eye offset before changing the puppet:
@@ -468,7 +469,7 @@ void applySpawners(Host::Tools::PlayerSession& player, const LyN::BigFile::Libra
 // Player_Start_LD in the loaded worlds, at the camera (the test switch: a level without a start).
 // --play-profile (the save's player state the spawn loads), --play-zplace, --play-zevolved and
 // --play-zapply before its first frame, --play-give at play. False (logged) when it can't start.
-bool startSession(Play& play, const render::Camera& camera) {
+bool startSession(Play& play, const Host::Render::Camera& camera) {
     Host::Tools::PlayerSession& player = *play.player;
     std::optional<Gear::Mat4> start;
     if (play.haveStart) {
@@ -536,7 +537,7 @@ class Viewer : public platform::AppHandler {
 public:
     // syncLoading: the level states load in the frame that commits them (a test run's, repeatable)
     // instead of on the loader's worker as the live window's do
-    Viewer(render::Renderer& renderer, LyN::Particles::ParticleWorld& particles, render::Camera camera,
+    Viewer(Host::Render::Renderer& renderer, LyN::Particles::ParticleWorld& particles, Host::Render::Camera camera,
            const std::unique_ptr<LyN::Sound::SoundWorld>& sound, Play& play, bool startPlaying,
            bool syncLoading = false)
         : play_(play), freeFovY_(camera.fovY), renderer_(renderer), particles_(particles), camera_(camera),
@@ -811,7 +812,7 @@ public:
     }
 
     // The view the frame renders, and whether it's the player's (the status overlay reads them)
-    render::Camera& camera() { return camera_; }
+    Host::Render::Camera& camera() { return camera_; }
     bool playing() const { return playing_; }
 
 private:
@@ -946,10 +947,10 @@ private:
     const void* spawnActor_ = nullptr;  // the actor spawnZ_ was taken for
     bool fallWarned_ = false;
 
-    render::Renderer& renderer_;
+    Host::Render::Renderer& renderer_;
     LyN::Particles::ParticleWorld& particles_;
-    render::Camera camera_;
-    render::FrameStats stats_;
+    Host::Render::Camera camera_;
+    Host::Render::FrameStats stats_;
 
     // The sound world heard: the owner's, read each time, as an area change replaces it (the level state's commit can come
     // inside the constructor's startPlay, before the owner has the viewer to tell)
@@ -1419,7 +1420,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         LyN::K3D::Assets bootAssets(library);
         LyN::K3D::Scene bootScene;
         void* bootDevice = platform::createMetalDevice();
-        render::Renderer bootRenderer(bootDevice, (app::resourcesDir() / "shaders").string());
+        Host::Render::Renderer bootRenderer(bootDevice, (app::resourcesDir() / "shaders").string());
 
         bootRenderer.setScene(bootScene, bootAssets);
         LyN::BootEnvironment::BootSequence startup(library);
@@ -1427,7 +1428,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         for (f32 at = 0; at < bootTime && !startup.done(); at += tick) startup.update(std::min(tick, bootTime - at));
         if (const LyN::Bink::Frame* frame = startup.frame()) bootRenderer.setEventVideoFrames({{0, 0, true, frame}});
         bootRenderer.setBootImage(startup.imageKey(), startup.imageAlpha());
-        render::Camera bootCamera;
+        Host::Render::Camera bootCamera;
         const bool ok = bootRenderer.renderToPng(bootCamera, width, height, screenshot);
         LOG_INFO("BootSequence entry %zu, %.2f seconds: %s", startup.entry(), bootTime,
                  ok ? screenshot.c_str() : "render failed");
@@ -1477,7 +1478,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
              scene.groupMembers, scene.groups, scene.hierarchyChildren, scene.helperMeshes);
 
     void* device = platform::createMetalDevice();
-    render::Renderer renderer(device, (app::resourcesDir() / "shaders").string());
+    Host::Render::Renderer renderer(device, (app::resourcesDir() / "shaders").string());
     renderer.setScene(scene, assets);
     if (!strTest.empty()) {
         const auto fontBytes = library.read(0xDB0110E3u);  // shipped FONTS.mat
@@ -1536,7 +1537,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     if (const char* spec = std::getenv("ZD_FIRE")) hud = makeFirePlayer(library, spec);
     if (hud) renderer.setFire({hud.get()});
 
-    render::Camera camera;
+    Host::Render::Camera camera;
     camera.position = scene.focus + Gear::Vec3{-8, -8, 4};
     camera.yaw = std::atan2(scene.focus.y - camera.position.y, scene.focus.x - camera.position.x);
     camera.pitch = -0.3f;
@@ -1648,7 +1649,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     statusOverlay.attach(renderer,
                          {&library,
                           playState.player.get(),
-                          [&camera]() -> render::Camera& { return camera; },
+                          [&camera]() -> Host::Render::Camera& { return camera; },
                           [play] { return play; },
                           {}},
                          !wogArg.empty()    ? wogArg
@@ -1843,7 +1844,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                         m.at(1, 3) = t.y;
                         m.at(2, 3) = t.z;
                         if (t.camera) {
-                            render::Camera target;
+                            Host::Render::Camera target;
                             target.position = {t.x, t.y, t.z};
                             target.yaw = t.yaw * kDegToRad;
                             placePlayerAtCamera(player, target);
@@ -1895,7 +1896,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     const Gear::Vec3 v = player.puppetDyn().speed();
                     const Gear::Mat4& pm = player.puppetMatrix();
                     const Gear::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
-                    const render::Camera c = playerCamera(player);
+                    const Host::Render::Camera c = playerCamera(player);
 
                     LOG_INFO(
                         "play %4zu: speed %.4f feet %.4f,%.4f,%.4f eye %.4f,%.4f,%.4f yaw %.3f pitch %.4f fov %.3f",
@@ -1941,7 +1942,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 // Every Nth frame rendered as it's played (out_000.png: the spawn)
                 const std::string stem =
                     screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;
-                std::vector<render::Camera> shots;
+                std::vector<Host::Render::Camera> shots;
                 std::vector<std::string> paths;
 
                 for (size_t i = 0; i <= inputs.size(); i += playShots) {
@@ -1968,8 +1969,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 // The last K frames rendered, as the window would: the first K-1 are drawn and let go (no paths), so the post
                 // chain's history (the remanence's accumulation buffer) is what K frames of the run make it
                 while (played + (playHistory - 1) < inputs.size()) playFrame();
-                std::vector<render::Camera> history(playHistory - 1,
-                                                    pcPlayerCamera(player, captureDisplay == 2 ? 0 : captureDisplay));
+                std::vector<Host::Render::Camera> history(
+                    playHistory - 1, pcPlayerCamera(player, captureDisplay == 2 ? 0 : captureDisplay));
                 showPlayer();
                 auto tick = [&](size_t i) {
                     if (i == 0) return;
@@ -2005,7 +2006,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
         if (!replay.empty()) {
             const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;
-            std::vector<render::Camera> cams;
+            std::vector<Host::Render::Camera> cams;
             std::vector<std::string> paths;
 
             for (size_t i = 0; i < replay.size(); i++) {
@@ -2045,7 +2046,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             }
 
             const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;
-            std::vector<render::Camera> cams;
+            std::vector<Host::Render::Camera> cams;
             std::vector<std::string> paths;
 
             for (u32 i = 0; i < frames; i++) {
@@ -2245,7 +2246,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
             for (const PlayTeleport& t : playTeleports)
                 if (frame == u32(std::lround(t.time / frontEndPlayDt))) {
-                    render::Camera target;
+                    Host::Render::Camera target;
                     target.position = {t.x, t.y, t.z};
                     target.yaw = t.yaw * kDegToRad;
                     playState.player->teleport(cameraStart(target));
@@ -2267,7 +2268,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
             // (the window's frame is an autorelease pool around its update and its render, Platform/Sdl/App.mm: what a
             // load's uploads autorelease goes at the end of the frame, not at the end of the run)
-            render::inFramePool([&] {
+            Host::Render::inFramePool([&] {
                 for (const PlayLoad& l : playLoads)
                     if (frame == u32(std::lround(l.time / frontEndPlayDt))) {
                         u32 key = findByName(library, l.state, ".wog");
@@ -2399,7 +2400,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     }
                 }
             if (frontEndPlayShots && frame % frontEndPlayShots == 0) {
-                const render::Camera& c = viewer.camera();
+                const Host::Render::Camera& c = viewer.camera();
                 std::printf("front-end-play frame %u camera %.3f %.3f %.3f look %.3f %.3f %.3f\n", frame, c.position.x,
                             c.position.y, c.position.z, c.look.x, c.look.y, c.look.z);
                 const std::string path = (shot.parent_path() / (shot.stem().string() + "_" + std::to_string(frame) +
@@ -2419,7 +2420,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         if (!untilSeen)
             std::printf("front-end-play: no line with \"%s\" in %u frames after the script\n",
                         frontEndPlayUntil.c_str(), frontEndPlayUntilFrames);
-        render::Camera probeCamera = viewer.camera();
+        Host::Render::Camera probeCamera = viewer.camera();
         if (!playCameraArg.empty()) {
             f32 yaw = 0, pitch = 0;
             std::sscanf(playCameraArg.c_str(), "%f,%f,%f,%f,%f", &probeCamera.position.x, &probeCamera.position.y,

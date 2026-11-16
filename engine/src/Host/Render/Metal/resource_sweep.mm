@@ -18,7 +18,7 @@
 
 #include <CoreFoundation/CoreFoundation.h>
 
-namespace render {
+namespace Host::Render {
 
 namespace {
 
@@ -131,4 +131,4 @@ void Renderer::Impl::sweepRun() {
                  meshes.size(), textures.size());
 }
 
-}  // namespace render
+}  // namespace Host::Render

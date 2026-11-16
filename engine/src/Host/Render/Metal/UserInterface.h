@@ -17,7 +17,7 @@ namespace LyN::FIRe {
 class Player;
 }
 
-namespace render {
+namespace Host::Render {
 
 class FirePass : public LyN::FIRe::RenderDevice {
 public:
@@ -109,4 +109,4 @@ private:
     bool clearPending_ = false;
 };
 
-}  // namespace render
+}  // namespace Host::Render

@@ -7,7 +7,7 @@
 
 #include "K3D/render_list.h"
 
-namespace render {
+namespace Host::Render {
 
 // A SplashRabbids draw's constants: the material's, this frame's clocks, the instance's.
 // A forward BasicRabbids draw with vertex lights (DIFFUSE_LIGHTING or SPECULAR_LIGHTING).
@@ -484,4 +484,4 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
     [enc endEncoding];
 }
 
-}  // namespace render
+}  // namespace Host::Render

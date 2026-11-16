@@ -51,7 +51,7 @@ u32 buttonBit(Uint8 button) {
 CAMetalLayer* setUpLayer(SDL_MetalView view, id<MTLDevice> device) {
     CAMetalLayer* layer = (__bridge CAMetalLayer*)SDL_Metal_GetLayer(view);
     layer.device = device;
-    layer.pixelFormat = MTLPixelFormat(render::Renderer::kColorFormat);
+    layer.pixelFormat = MTLPixelFormat(Host::Render::Renderer::kColorFormat);
     layer.framebufferOnly = NO;
     CGColorSpaceRef srgb = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     layer.colorspace = srgb;

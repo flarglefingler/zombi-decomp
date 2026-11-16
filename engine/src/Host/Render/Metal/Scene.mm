@@ -5,7 +5,7 @@
 #include <bit>
 #include <cstring>
 
-namespace render {
+namespace Host::Render {
 
 u32 Renderer::Impl::sectorListIndex(const LyN::K3D::SectorList& s) {
     if (s.count == 1 && s.sector[0] == 0) return 0;
@@ -731,4 +731,4 @@ bool Renderer::Impl::visible(const Frustum& frustum, const DrawItem& d) const {
     return frustum.overlaps(d.center, d.radius * 1.001f + 0.01f);
 }
 
-}  // namespace render
+}  // namespace Host::Render

@@ -4,7 +4,7 @@
 // docs/formats/material.md (LDRBloom class data and draw) and docs/formats/postprocess.md (Bloom).
 #include "Render/Metal/renderer_impl.h"
 
-namespace render {
+namespace Host::Render {
 
 // The material's draw setup (0x4F1460): PS_BloomColor (c7) is the colour (+0x174..+0x180) times the
 // intensity (+0x184), alpha too; the texture is samp_Bloom (sampler 2) only when the class's use flag
@@ -93,4 +93,4 @@ void Renderer::Impl::encodeLdrBloomComposite(id<MTLCommandBuffer> cb, id<MTLText
     [enc endEncoding];
 }
 
-}  // namespace render
+}  // namespace Host::Render

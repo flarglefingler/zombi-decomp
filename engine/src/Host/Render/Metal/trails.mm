@@ -2,7 +2,7 @@
 #include "Render/Metal/renderer_impl.h"
 #include "K3D/EffectModifier.h"
 
-namespace render {
+namespace Host::Render {
 
 id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<TrailVertex>& vertices,
                                           std::vector<TrailDraw>& draws) {
@@ -137,4 +137,4 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<LyN::P
                              vertices.size() * sizeof(LyN::Particles::ParticleVertex));
 }
 
-}  // namespace render
+}  // namespace Host::Render

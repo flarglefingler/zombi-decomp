@@ -15,7 +15,7 @@
 #include "FIRe/FIRePlayer.h"
 #include "K3D/natives.h"
 
-namespace render {
+namespace Host::Render {
 
 namespace {
 
@@ -502,4 +502,4 @@ bool Renderer::Impl::prepareFirePipelines() {
     return firePrepared;
 }
 
-}  // namespace render
+}  // namespace Host::Render

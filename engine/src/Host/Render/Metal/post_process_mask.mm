@@ -7,7 +7,7 @@
 // (FULLSCREENCOLOR_USE_MASK). docs/formats/postprocess.md (PostProcessMask), material.md (PostProcessMask).
 #include "Render/Metal/renderer_impl.h"
 
-namespace render {
+namespace Host::Render {
 
 // The draw setup's texture (0x4F3C20): the layer's mask +0xD8 when +0x1C8 is set, which the loader never does, else
 // the default texture (DAT_00D93CA0 + 0x5C, white), whose alpha clip passes everywhere. The channel constants and
@@ -156,4 +156,4 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
     return true;
 }
 
-}  // namespace render
+}  // namespace Host::Render

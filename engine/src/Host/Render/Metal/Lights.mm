@@ -2,7 +2,7 @@
 // the forward light pick and the environment lights with their run-time captures.
 #include "Render/Metal/renderer_impl.h"
 
-namespace render {
+namespace Host::Render {
 
 namespace {
 
@@ -959,4 +959,4 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
              e.capturePosition.x, e.capturePosition.y, e.capturePosition.z);
 }
 
-}  // namespace render
+}  // namespace Host::Render

@@ -28,7 +28,7 @@
 #include "K3D/GpuSprite/sprite_pack_manager.h"
 #include "Particles/ParticleSystem.h"
 
-namespace render {
+namespace Host::Render {
 
 // What renderer.mm kept in an anonymous namespace, shared by the renderer's files.
 namespace detail {
@@ -1950,4 +1950,4 @@ struct Renderer::Impl {
     void hashShadowMaps(id<MTLCommandBuffer> cb, const char* path);
 };
 
-}  // namespace render
+}  // namespace Host::Render

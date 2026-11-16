@@ -83,7 +83,7 @@ std::vector<std::string> StatusOverlay::lines() {
             weapon += format("  clip: %d/%d  reserve: %d", s.weaponClip, s.weaponClipCapacity, s.weaponReserve);
         out.push_back(weapon);
     } else if (source_.camera) {
-        const render::Camera& c = source_.camera();
+        const Host::Render::Camera& c = source_.camera();
         out.push_back(format("camera: %.3f %.3f %.3f (flying)", c.position.x, c.position.y, c.position.z));
         out.push_back(format("yaw: %.1f  pitch: %.1f", c.yaw * kRadToDeg, c.pitch * kRadToDeg));
 

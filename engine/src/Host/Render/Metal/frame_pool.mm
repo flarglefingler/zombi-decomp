@@ -2,7 +2,7 @@
 
 #import <Foundation/Foundation.h>
 
-namespace render {
+namespace Host::Render {
 
 void inFramePool(const std::function<void()>& body) {
     @autoreleasepool {
@@ -10,4 +10,4 @@ void inFramePool(const std::function<void()>& body) {
     }
 }
 
-}  // namespace render
+}  // namespace Host::Render

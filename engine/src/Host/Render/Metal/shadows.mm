@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace render {
+namespace Host::Render {
 
 id<MTLTexture> Renderer::Impl::makeShadowMaps(u32 slices) {
     MTLTextureDescriptor* d = [MTLTextureDescriptor new];
@@ -417,4 +417,4 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
     shadowsDirty = false;
 }
 
-}  // namespace render
+}  // namespace Host::Render

@@ -6,7 +6,7 @@
 #include "Strings/Layout.h"
 #include "Strings/StringSystem.h"
 
-namespace render {
+namespace Host::Render {
 namespace {
 
 struct StrGlyphUniform {
@@ -84,4 +84,4 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor*
     [enc endEncoding];
 }
 
-}  // namespace render
+}  // namespace Host::Render

@@ -30,7 +30,7 @@
 //   3. lighting: precomputed lighting * albedo + every live omni/spot light and the view's sun (0x4AEF60)
 //   4. forward: alpha-blended materials over the lit scene
 //   5. tone mapping (hdr_Rendering.fx) into the output
-namespace render {
+namespace Host::Render {
 
 static bool hasAxes(const Camera& c) { return c.up.x != 0 || c.up.y != 0 || c.up.z != 0; }
 
@@ -1797,4 +1797,4 @@ bool Renderer::renderSequenceToPngs(const std::vector<Camera>& cameras, u32 widt
     return impl_->renderSequenceToPngs(cameras, width, height, paths, beforeFrame);
 }
 
-}  // namespace render
+}  // namespace Host::Render

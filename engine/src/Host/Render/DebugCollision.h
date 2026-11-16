@@ -7,7 +7,7 @@ namespace LyN::MotionLibrary {
 class World;
 }
 
-namespace render {
+namespace Host::Render {
 // Host diagnostic triangles from live MOTION shapes, already in world space.
 struct CollisionVertex {
     f32 position[3];
@@ -16,4 +16,4 @@ struct CollisionVertex {
 
 static_assert(sizeof(CollisionVertex) == 16, "matches zd/debug/collision.metal");
 std::vector<CollisionVertex> dynamicCollisionVertices(const LyN::MotionLibrary::World& world);
-}  // namespace render
+}  // namespace Host::Render

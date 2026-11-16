@@ -24,7 +24,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace render {
+namespace Host::Render {
 
 class FrameBuffers {
 public:
@@ -52,4 +52,4 @@ private:
     u64 made_ = 0, reused_ = 0;
 };
 
-}  // namespace render
+}  // namespace Host::Render

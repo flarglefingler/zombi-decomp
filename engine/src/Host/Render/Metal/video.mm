@@ -3,7 +3,7 @@
 // material texture; only its contents change at the Bink frame cadence (0x6AFA10).
 #include "Render/Metal/renderer_impl.h"
 
-namespace render {
+namespace Host::Render {
 
 void Renderer::Impl::uploadVideoPlanes(VideoTexture& video, const LyN::Bink::Frame* frame) {
     if (!frame) return;
@@ -121,4 +121,4 @@ void Renderer::Impl::encodeVideo(id<MTLCommandBuffer> cb) {
     }
 }
 
-}  // namespace render
+}  // namespace Host::Render

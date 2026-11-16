@@ -13,7 +13,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace render {
+namespace Host::Render {
 
 class GpuProfiler {
 public:
@@ -50,4 +50,4 @@ private:
     u64 lastEnd_ = 0;  // the latest pass end so far, in any frame (frames overlap on the GPU)
 };
 
-}  // namespace render
+}  // namespace Host::Render

@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace render {
+namespace Host::Render {
 
 namespace {
 
@@ -390,4 +390,4 @@ void Renderer::Impl::encodeSunShadowMask(id<MTLCommandBuffer> cb, const FrameUni
     [enc endEncoding];
 }
 
-}  // namespace render
+}  // namespace Host::Render

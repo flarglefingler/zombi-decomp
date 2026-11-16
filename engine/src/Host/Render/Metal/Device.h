@@ -21,7 +21,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace render {
+namespace Host::Render {
 
 // A skinned draw's vertex slots (include/OpGeom.h kSkinBlendBuffer, kSkinPaletteBuffer)
 constexpr NSUInteger kSkinBlendSlot = 5, kSkinPaletteSlot = 6;
@@ -69,4 +69,4 @@ private:
     NSUInteger offsets_[kVertexBuffers] = {};
 };
 
-}  // namespace render
+}  // namespace Host::Render

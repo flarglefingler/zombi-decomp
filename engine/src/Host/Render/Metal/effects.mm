@@ -3,7 +3,7 @@
 
 #include "Gear/Math/Random.h"
 
-namespace render {
+namespace Host::Render {
 
 // K3D_ShaftVisual (0x4C6190), spot part, in light space (axis +Y, apex at the origin): 20
 // planes through the apex at x = -1..1, 20 at z = -1..1, and 40 squares across the axis at
@@ -466,4 +466,4 @@ bool Renderer::Impl::encodeRefraction(id<MTLCommandBuffer> cb, const FrameUnifor
     return true;
 }
 
-}  // namespace render
+}  // namespace Host::Render

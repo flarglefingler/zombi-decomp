@@ -10,10 +10,10 @@
 namespace LyN::BigFile {
 class Library;
 }
-namespace render {
+namespace Host::Render {
 class Renderer;
 struct Camera;
-}  // namespace render
+}  // namespace Host::Render
 namespace Host::Tools {
 class PlayerSession;
 }
@@ -34,7 +34,7 @@ struct Source {
     Host::Tools::PlayerSession* player = nullptr;  // the play session; null without the gamecode library
 
     // The view the frame renders (the free camera, or the player's) and whether it's the player's
-    std::function<render::Camera&()> camera;
+    std::function<Host::Render::Camera&()> camera;
     std::function<bool()> playing;
 
     // The viewer's status line: while flying, the camera as --camera takes it, the draws, the
@@ -51,7 +51,7 @@ public:
 
     // Once the level is loaded: what it reads, the level's name (--wog's level state, or --map's
     // text) and, when on, the renderer's drawing hook (render::Renderer::setOverlay)
-    void attach(render::Renderer& renderer, Source source, std::string level);
+    void attach(Host::Render::Renderer& renderer, Source source, std::string level);
 
     // An in-process area change: the new level state's name
     void setLevel(std::string level);

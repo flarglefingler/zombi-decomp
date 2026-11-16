@@ -35,7 +35,7 @@ namespace LyN::Pilot {
 class NavMeshManager;
 }
 
-namespace render {
+namespace Host::Render {
 
 // Z-up free camera, matching the game's coordinate system.
 struct Camera {
@@ -318,4 +318,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace render
+}  // namespace Host::Render

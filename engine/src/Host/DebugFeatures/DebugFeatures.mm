@@ -72,7 +72,7 @@ bool DebugFeatures::on() const {
     return Gear::debugFeature(Gear::DebugFeature::Menu) || Gear::debugFeature(Gear::DebugFeature::Displays);
 }
 
-void DebugFeatures::attach(render::Renderer* renderer, std::function<Host::Tools::PlayerSession*()> session) {
+void DebugFeatures::attach(Host::Render::Renderer* renderer, std::function<Host::Tools::PlayerSession*()> session) {
     impl_->session_ = std::move(session);
     if (!on() || !renderer) return;
     Impl* m = impl_.get();

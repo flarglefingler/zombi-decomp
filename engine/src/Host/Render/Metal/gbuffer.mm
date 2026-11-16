@@ -3,7 +3,7 @@
 #include "Render/Metal/renderer_impl.h"
 #include "Render/Metal/Device.h"
 
-namespace render {
+namespace Host::Render {
 
 // D3D culls clockwise triangles (the back faces); Metal's front face is clockwise by default,
 // so culling "front" keeps the outward faces
@@ -134,4 +134,4 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
     }
 }
 
-}  // namespace render
+}  // namespace Host::Render

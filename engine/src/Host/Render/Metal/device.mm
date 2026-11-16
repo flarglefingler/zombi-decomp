@@ -1,7 +1,7 @@
 // The device side: shader libraries, pipelines, depth states, samplers and render targets.
 #include "Render/Metal/renderer_impl.h"
 
-namespace render {
+namespace Host::Render {
 
 // A shader function: fn("rabbids/basic", "GM_vs_Main") is GM_vs_Main in rabbids/basic.metal.
 id<MTLLibrary> Renderer::Impl::shaderLibrary(const char* file) {
@@ -730,4 +730,4 @@ void Renderer::Impl::ensureTargets(u32 w, u32 h) {
     targetHeight = h;
 }
 
-}  // namespace render
+}  // namespace Host::Render

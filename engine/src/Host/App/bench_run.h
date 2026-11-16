@@ -10,7 +10,7 @@
 #include "App/bench_stats.h"
 #include "Gear/Core/Types.h"
 
-namespace render {
+namespace Host::Render {
 class Renderer;
 }
 
@@ -18,7 +18,7 @@ namespace app::bench {
 
 class Run {
 public:
-    Run(render::Renderer& renderer, u32 warmup, bool allocSites);
+    Run(Host::Render::Renderer& renderer, u32 warmup, bool allocSites);
 
     // frame: the loop's 1-based frame number; the measuring starts at frame warmup + 1
     void beginFrame(u32 frame);
@@ -38,7 +38,7 @@ public:
     bool measuring() const { return measuring_; }
 
 private:
-    render::Renderer& renderer_;
+    Host::Render::Renderer& renderer_;
     u32 warmup_;
     bool allocSites_;
     bool measuring_ = false;

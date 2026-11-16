@@ -3,7 +3,7 @@
 
 #include "Gear/Math/Random.h"
 
-namespace render {
+namespace Host::Render {
 
 // The noise texture (0x51FD50): 32x32, from the engine's shared generator (DAT_00D91CC0) where it
 // stands, not reseeded. Its initial 42 has already gone into the random table (0xB75A30, at
@@ -344,4 +344,4 @@ void Renderer::Impl::encodeBorder(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     [enc endEncoding];
 }
 
-}  // namespace render
+}  // namespace Host::Render

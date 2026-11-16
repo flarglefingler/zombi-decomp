@@ -23,7 +23,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace render {
+namespace Host::Render {
 
 namespace {
 
@@ -504,4 +504,4 @@ void Renderer::Impl::encodeGBufferDepth(id<MTLCommandBuffer> cb) {
     zReadRT = zFixRT;
 }
 
-}  // namespace render
+}  // namespace Host::Render

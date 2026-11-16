@@ -2,7 +2,7 @@
 // K3D_material_Refraction, SkyMat, CrackDirt).
 #include "Render/Metal/renderer_impl.h"
 
-namespace render {
+namespace Host::Render {
 
 namespace {
 
@@ -810,4 +810,4 @@ const GpuMesh& Renderer::Impl::uploadMesh(u32 key, const LyN::K3D::Assets::Mesh&
     return gm;
 }
 
-}  // namespace render
+}  // namespace Host::Render

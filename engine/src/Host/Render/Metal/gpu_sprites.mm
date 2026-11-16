@@ -7,7 +7,7 @@
 #include "K3D/Material.h"
 #include "K3D/Visibility.h"
 
-namespace render {
+namespace Host::Render {
 
 namespace {
 
@@ -229,4 +229,4 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<LyN
     return frameBuffers.take(device, shFrameStamp, sprites.data(), sprites.size() * sizeof(LyN::K3D::SpriteRecord));
 }
 
-}  // namespace render
+}  // namespace Host::Render

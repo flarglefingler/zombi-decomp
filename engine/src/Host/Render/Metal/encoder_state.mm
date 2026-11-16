@@ -28,7 +28,7 @@
 
 #include <cstdlib>
 
-namespace render {
+namespace Host::Render {
 
 namespace {
 
@@ -142,4 +142,4 @@ void EncoderState::forgetPipeline() {
     depthStencilKnown_ = false;
 }
 
-}  // namespace render
+}  // namespace Host::Render
