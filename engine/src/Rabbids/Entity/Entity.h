@@ -7,11 +7,15 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Abi/Handles.h"
 
-// Entity (header): Entity, EntityHandle.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   entity.h                           Entity
-//   Entity.h                    EntityHandle
+// The base of the gamecode's entities (the doors and the actors), and the handle on one:
+//   EntityHandle  an entity's object reference plus the entity itself: null once the object is destroyed.
+//   Entity        rabbids::Entity (hash 0x4C7B0298): holds the puppet and the move command, runs the life cycle
+//                 (reset, init, start), the frame's update, the active state and the follow of the puppet after
+//                 the physics. The class's own slots are vt+0x10..0x1C; the others are named where they stand.
+// The handle comes first on purpose: the entity uses it. This header is included by about 60 files (a hub): its
+// public and protected members and their order are the DLL's layout.
+// Was: entity.h, entity_handle.h (the code is in Entity.cpp).
+// docs/player.md, The actor's behaviours; docs/gameplay/zombies.md 2; docs/gameplay/melee.md 5.2; docs/gpe/doors.md 3.
 
 namespace Rabbids {
 
@@ -29,7 +33,7 @@ struct EntityHandle {
     // 0x102A6CC0 (single player, no network replica): the entity when its object reference
     // resolves (SCR_ObjRefResolve), else null
     Entity* get() const;
-    bool operator==(const EntityHandle& o) const { return ref == o.ref && entity == o.entity; }
+    bool operator==(const EntityHandle& other) const { return ref == other.ref && entity == other.entity; }
 };
 
 // rabbids::Entity (hash 0x4C7B0298, size 0x1A8, registration 0x1025D000, constructor 0x1025AEA0,
@@ -84,7 +88,7 @@ public:
     // the playable actor's 0x100E12F0)
     virtual void puppetChanged(Puppet* old) {
         (void)old;
-        viewportSet(0xFFFF, 0xFFFFFFFFu);
+        viewportSet(kEveryView, kEveryViewMask);
     }
 
     // vt+0xA0 (0x100574D0): its puppet's views (the puppet's vt+0x150)
@@ -107,7 +111,7 @@ public:
 
     // --- The move command (+0xC0; Rabbids/Entity/EntityCommand.h) ---
     // 0x1025B880: a behaviour's command merged into the entity's
-    void commandSubmit(const EntityCommand& c) { command_.merge(c); }
+    void commandSubmit(const EntityCommand& command) { command_.merge(command); }
 
     // --- Placement ---
     // vt+0x54 (0x1025B820): the object's apply and render (OBJ_ControlApplySet / RenderSet), then
@@ -146,7 +150,7 @@ public:
     // player on a ladder) the entity takes the puppet's position and axes (0x1025B140) and the
     // command isn't pushed into it (0x1025B300): the behaviour places the puppet itself
     i32 followMode() const { return followMode_; }
-    void followModeSet(i32 m) { followMode_ = m; }
+    void followModeSet(i32 mode) { followMode_ = mode; }
 
     // AfterPhysics_CB (0x1025AD50 -> 0x1025B8B0 -> vt+0xC0 = 0x1025B140, the world's event 1 with
     // TIME's dt): the entity's object follows its puppet (its move, its sight and banking), then the
@@ -224,9 +228,9 @@ protected:
     // vt+0x50's 0x102531D0 -> 0x1025B300: the command resolved into the puppet's target
     void commandResolve();
 
-    SoundKitPlayer sounds_;  // +0x78
+    SoundKitPlayer sounds_;     // +0x78
     Puppet* puppet_ = nullptr;  // +0xBC
-    EntityCommand command_;  // +0xC0
+    EntityCommand command_;     // +0xC0
     Gear::Vec3 lastPuppetPos_;  // +0x188: the puppet's position at the last follow
     i32 followMode_ = 0;        // +0x1A4 (the door's vt+0xD4, 0x1006D420: 0)
 
@@ -255,11 +259,15 @@ private:
     // (0x10274B00), then vt+0xC8 with the old one
     void puppetFromTemplate();
 
-    u32 m_aiPuppetObject = 0;      // +0x4C m_aiPuppetObject (an object reference)
-    EntityHandle handle_; // +0x198 / +0x19C
-    i32 m_type = -1;          // +0x54 m_type
-    bool active_ = false;    // +0x1A0: the object and the AI modifier apply (0x1025B980)
-    Gear::Vec3 position_;    // +0x68: the position the after-physics keeps (for the AI's perception)
+    // After a puppet change (puppetChanged): all the puppet's views (0xFFFF), every bit of the mask (-1), 0x1025C2D0
+    static constexpr u32 kEveryView = 0xFFFF;
+    static constexpr u32 kEveryViewMask = 0xFFFFFFFFu;
+
+    u32 m_aiPuppetObject = 0;  // +0x4C m_aiPuppetObject (an object reference)
+    EntityHandle handle_;      // +0x198 / +0x19C
+    i32 m_type = -1;           // +0x54 m_type
+    bool active_ = false;      // +0x1A0: the object and the AI modifier apply (0x1025B980)
+    Gear::Vec3 position_;      // +0x68: the position the after-physics keeps (for the AI's perception)
 };
 
 }  // namespace Rabbids

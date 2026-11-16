@@ -8,11 +8,12 @@
 #include "Abi/Handles.h"
 #include "Gear/Types.h"
 
-// ActionMaps (header): GenericActionMap, HitKey, HitActionMap.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ActionMaps.h               GenericActionMap
-//   ActionMaps.h                   HitKey, HitActionMap
+// ActionMaps (header): the two global tables that turn the gamecode's generic action ids into the actions of a
+// puppet's kit.
+//   GenericActionMap  one map per kind of puppet (11 of them), keyed by (generic id, puppet category)
+//   HitActionMap      the hit reactions' map, keyed by a HitKey (severity, side, bone, dead, fall)
+// Was: generic_action_map.h / .cpp, hit_action_map.h / .cpp.
+// Specified by docs/player.md and docs/gameplay/melee.md 5.3.
 
 namespace Rabbids {
 
@@ -70,11 +71,11 @@ private:
 // with the generic actions (Rabbids/Zombies/BunnyPuppet/bunny_puppet_generic_actions.cpp); the zombie's reaction
 // (BunnyActor vt+0x140) asks it through its puppet (0x100CEEF0). docs/gameplay/melee.md 5.3.
 struct HitKey {
-    i32 level = 0;    // +0x10: 1 light, 2 medium, 3 heavy
-    i32 back = 0;     // +0x14: the attacker behind
-    u32 bone = 0;     // +0x18: the hit bone's hash
+    i32 level = 0;      // +0x10: 1 light, 2 medium, 3 heavy
+    i32 back = 0;       // +0x14: the attacker behind
+    u32 bone = 0;       // +0x18: the hit bone's hash
     bool dead = false;  // +0x1C
-    i32 fall = 0;     // +0x20: 1 a leg's fall, 2 / 3 an armoured or a jammer's reaction
+    i32 fall = 0;       // +0x20: 1 a leg's fall, 2 / 3 an armoured or a jammer's reaction
 };
 
 class HitActionMap {
@@ -94,7 +95,7 @@ private:
     // The tree's order (0x100D0760's compares): the side, the severity, the bone (unsigned), the
     // dead flag, the fall
     using Order = std::tuple<i32, i32, u32, bool, i32>;
-    static Order order(const HitKey& k) { return {k.back, k.level, k.bone, k.dead, k.fall}; }
+    static Order order(const HitKey& key) { return {key.back, key.level, key.bone, key.dead, key.fall}; }
     std::map<Order, i32> entries_;
 };
 

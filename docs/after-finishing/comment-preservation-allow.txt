@@ -25,3 +25,9 @@ address 0x00200022 1
 address 0x00200023 1
 address 0x00200024 1
 address 0x00200025 1
+
+# wave 4.1d, the readability rewrite of the entities and puppets: a literal written at several places is now one named constant (the Head and Spine2 bone hashes, the MATANIM level parameters, the colour-absent value); the value stays in the constant definition
+address 0x07C159A2 1
+address 0x10000001 2
+address 0x1630ABF4 1
+address 0x7F000000 1

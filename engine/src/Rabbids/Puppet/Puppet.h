@@ -1,3 +1,9 @@
+// Puppet.h: rabbids::Puppet, the body an actor drives (the class comment below has the details). Its fields are the
+// DLL's layout (0x2B0 bytes, offsets in the comments), so the order of the members is not ours to change. The member
+// functions are in Puppet.cpp (the actor, categories, sounds, weapon, placement), PuppetEffects.cpp (the effects and
+// the water) and PuppetRagdoll.cpp (the signals and the ragdoll). The subclasses (HumanPuppetFPS, the survivors',
+// BunnyPuppet, BaseEnemy_Puppet, Weapon_Puppet) override the virtual ones. docs/player.md, Objects and frame order.
+
 #pragma once
 
 #include <utility>
@@ -96,7 +102,7 @@ public:
     // MagicBox) with a uniform scale m_Debug_WeaponScale / m_Debug_Scale (TBL_LinkCreate,
     // TBL_LinkOffsetSet), and held (vt+0x12C(this)). [I] The weapon's vt+0xA0 with vt+0x154(−1)
     // (the viewports' masks) isn't mirrored.
-    virtual void weaponSet(Weapon_Entity* weapon);
+    virtual void weaponSet(Weapon_Entity* newWeapon);
     Weapon_Entity* weapon() const { return weapon_; }
 
     // vt+0x198 (0x1005D350): the kit merge asked for (+0x2A8), which the next update does
@@ -105,7 +111,8 @@ public:
     // 0x10273FC0: pafs don't touch it: +0x260 set (0x102713F0 ors flags in; [I] its callers aren't
     // traced, 0 here), the game flow's sequences running (0x10288D60, [I] none), or signal list 1014
     // live now
-    bool pafImmune() const { return pafFlags_ != 0 || signalNow(0x3F6); }
+    static constexpr i64 kPafImmuneSignalList = 0x3F6;  // list 1014
+    bool pafImmune() const { return pafFlags_ != 0 || signalNow(kPafImmuneSignalList); }
 
     // vt+0x140 (0x10273790): plays the kit action its generic-action map gives `generic` for the
     // category (+0x130, its parents +0x134), through vt+0x128 without the variation pick
@@ -120,7 +127,7 @@ public:
 
     // --- The category (+0x130) and its tree (+0x134) ---
     // FUN_102720B0: the category is `c`, or one of its ancestors in the tree is
-    bool category(i32 c) const;
+    bool category(i32 categoryId) const;
     i32 categoryCurrent() const { return category_; }
 
     // vt+0x120 (Puppet 0x10272100: the category set as it is; BunnyPuppet 0x100865C0 picks a
@@ -167,7 +174,7 @@ public:
     // (OBJ_OldPosGet, OBJ_PosSetCut and vt+0x1C), or placed with the block's +0x51 (OBJ_PosSetCut);
     // the object's MOTION bodies moved (OBJ_MDFGet class 0x44 -> physics vt+0x2C -> vt+0x40: not
     // mirrored); the target (+0x68) the block
-    void placeObject(const SteeringTarget& cmd);
+    void placeObject(const SteeringTarget& command);
 
     // FUN_10272BF0: the steering follows the target (else it slows down, 0x102808F0): category
     // 0, 4, 5 or 3, and with a playable actor (vt+0xAC -> vt+0x12C), an action asked for with b1
@@ -240,12 +247,12 @@ public:
 
     // 0x10273E30: a bone's world matrix (SKL_GlobalGet on the skeleton) when the skeleton has it, else
     // the object's matrix (its vt+0x3C)
-    void boneMatrixGet(u32 bone, Gear::Mat4* m) const;
+    void boneMatrixGet(u32 bone, Gear::Mat4* out) const;
 
     // An object the DYN doesn't collide with (0x10272350: DYN_UnColAdd, kept in +0x254) / again
     // (0x102724B0)
-    void unColAdd(OBJ* o);
-    void unColRemove(OBJ* o);
+    void unColAdd(OBJ* uncollided);
+    void unColRemove(OBJ* uncollided);
 
     // 0x102725E0: every one taken out of the DYN (DYN_UnColRemove) and the list emptied
     void unColClear();
@@ -262,7 +269,7 @@ public:
 
     // 0x10272150: `o` linked to the bone of its table (TBL_LinkCreate), at `offset` from it when
     // given (TBL_LinkOffsetSet); the link's serial, -1 without a table (the backpack's bag, the hammer)
-    i32 boneLink(OBJ* o, u32 bone, const Gear::Mat4* offset);
+    i32 boneLink(OBJ* linked, u32 bone, const Gear::Mat4* offset);
 
     // 0x102722D0: the link undone when the table still has it (TBL_LinkExists, TBL_LinkDestroy), -1
     void boneUnlink(i32& link);
@@ -618,7 +625,7 @@ protected:
     u32 viewportMask_ = 0xFFFF;  // +0x230
 
     // The weapon (the registration 0x10276CF0's fields, read by the kinds that hold weapons)
-    void weaponFieldsRead(const reflx::View& puppetBase);
+    void weaponFieldsRead(const reflx::View& view);
     u32 m_Weapon_AttachmentBoneIndexes[3] = {u32(-1), u32(-1), u32(-1)};  // +0x30 m_Weapon_AttachmentBoneIndexes
     f32 m_Debug_Scale = 1, debugWeaponScale_ = 1;  // +0x3C m_Debug_Scale, +0x40 m_Debug_WeaponScale
     Weapon_Entity* weapon_ = nullptr;  // +0x27C
@@ -632,9 +639,7 @@ protected:
     bool m_bAuthorizeRagdoll = false;  // +0x44 m_bAuthorizeRagdoll
     bool m_bAuthorizeForcefield = false;  // +0x45 m_bAuthorizeForcefield
     bool ragdollSome_ = false;  // +0x280: some ragdoll body limp or powered (0x10275F30)
-    bool ragdollIdle_ = true;  // +0x281: those bodies asleep or disabled (0x10275F30; the
-
-    // constructor 0x102708B0's 1)
+    bool ragdollIdle_ = true;  // +0x281: those bodies asleep or disabled (0x10275F30; the constructor 0x102708B0's 1)
     bool ragdollFull_ = false;  // +0x282: all of them (0x10275F30); list 1007 ignored
     bool ragdoll283_ = false;  // +0x283
     bool ragdollUsed_ = false;  // +0x284

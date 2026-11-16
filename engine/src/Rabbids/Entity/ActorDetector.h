@@ -18,6 +18,7 @@
 namespace Rabbids {
 
 class PlayableActor;
+struct Player;
 
 class ActorDetector : public Actor {
 public:
@@ -29,9 +30,9 @@ public:
     f32 sightAngle() const { return m_SightAngle; }            // +0x38C m_SightAngle (degrees, a half angle)
     f32 targetLifeTime() const { return m_targetLifeTime; }    // +0x390 m_targetLifeTime
     u32 perceptionCapacity() const { return capacity_; }      // +0x3B8: the capacity the detector uses
-    f32 visualDetection(i32 i) const { return m_VisualDetection_Min[i]; }  // +0x39C / +0x3A0
-    f32 soundDetection(i32 i) const { return m_SoundDetection_Min[i]; }    // +0x3A4 / +0x3A8
-    f32 smellDetection(i32 i) const { return m_SmellDetection_Min[i]; }    // +0x3AC / +0x3B0
+    f32 visualDetection(i32 index) const { return m_VisualDetection_Min[index]; }  // +0x39C / +0x3A0
+    f32 soundDetection(i32 index) const { return m_SoundDetection_Min[index]; }    // +0x3A4 / +0x3A8
+    f32 smellDetection(i32 index) const { return m_SmellDetection_Min[index]; }    // +0x3AC / +0x3B0
 
     // 0x10258BC0 (capacity, `keep`): the capacity the detector uses (+0x3B8), with `keep` also its
     // saved copy (+0x3D8)
@@ -59,8 +60,8 @@ public:
     bool pointGet(Gear::Vec3* out) const;
 
     // The roaming destination (+0x428 / +0x463: 0x10096480 sets it, 0x100986D0 clears it)
-    void roamPointSet(Gear::Vec3 p) {
-        roamPoint_ = p;
+    void roamPointSet(Gear::Vec3 point) {
+        roamPoint_ = point;
         roamValid_ = true;
     }
 
@@ -118,7 +119,7 @@ public:
     bool ignored(OBJRef* emitter, u32 type) const;
 
     // 0x10258A50: the perceived type and the stimulus' entity (+0x414)
-    void stimulusEntitySet(const Entity* e, u32 type);
+    void stimulusEntitySet(const Entity* entity, u32 type);
 
     // The selection's end (0x102955A0): the stimulus' position, heard (+0x462), type, priority
     void stimulusSet(Gear::Vec3 position, u32 type, i32 priority);
@@ -138,7 +139,7 @@ public:
         u32 flags = 0;
     };
 
-    const Slot& slot(i32 i) const { return slots_[i]; }
+    const Slot& slot(i32 index) const { return slots_[index]; }
 
     // 0x10258810's part after the paf's dispatch: with no target (0x102583B0), a living player who
     // sent it is detected at once (its slot: flag 8, the timer 0, the distance: the horizontal one
@@ -210,6 +211,20 @@ protected:
     i32 omniscient_ = 0;            // (vt+0x150's last mode, tools)
 
     friend class InterestManager;
+
+private:
+    // The steps of perceptionUpdate (vt+0x204, 0x10258C60), in the order it runs them. PerceptionFrame is what
+    // one run reads once at its start (defined in ActorDetector.cpp).
+    struct PerceptionFrame;
+
+    void omniscienceTimerTick(f32 dt);
+    u32 stimulusSelect();
+    void playersBlind(i32 count);
+    void playersPerceive(Player* const* players, i32 count, u32 bits, f32 dt);
+    void playerPerceive(Slot& slot, PlayableActor* player, const PerceptionFrame& frame);
+    void detectedPlayerMemory(Slot& slot, PlayableActor* player, const PerceptionFrame& frame);
+    bool sightDetects(PlayableActor& player, const PerceptionFrame& frame, f32 dx, f32 dy, f32 dz, f32 distance) const;
+    void attackerForgetIfDying();
 };
 
 }  // namespace Rabbids

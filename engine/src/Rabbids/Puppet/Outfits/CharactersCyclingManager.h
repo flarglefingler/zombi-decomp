@@ -145,29 +145,33 @@ private:
     // 0x10 (vt+0xA0)
     void voiceMerge(OBJ* body, OBJ* fixedPart, bool male, bool armored);
 
-    u32 m_PlayerPuppetFixedPartThird = 0;               // +0x88 m_PlayerPuppetFixedPartThird
-    u32 m_PlayerPuppetFixedPartFirst = 0;               // +0x90 m_PlayerPuppetFixedPartFirst
-    u32 m_ZombiePuppetFixedPart = 0;              // +0x80 m_ZombiePuppetFixedPart
-    std::vector<u32> m_SoundBanks;          // +0x30 m_SoundBanks
-    std::vector<u32> m_FemaleSoundBanks;    // +0x40 m_FemaleSoundBanks
-    std::vector<u32> m_ArmoredSoundBanks;   // +0x50 m_ArmoredSoundBanks
-    std::vector<u32> m_CharacterMaleSoundBankWogs;   // +0xA8 m_CharacterMaleSoundBankWogs (+0xAC data)
-    std::vector<u32> m_CharacterFemaleSoundBankWogs; // +0xB8 m_CharacterFemaleSoundBankWogs (+0xBC data)
+    // The registration's fields (reflected: the game's own spelling), read by the constructor
+    u32 m_PlayerPuppetFixedPartThird = 0;  // +0x88 m_PlayerPuppetFixedPartThird
+    u32 m_PlayerPuppetFixedPartFirst = 0;  // +0x90 m_PlayerPuppetFixedPartFirst
+    u32 m_ZombiePuppetFixedPart = 0;       // +0x80 m_ZombiePuppetFixedPart
+    std::vector<u32> m_SoundBanks;         // +0x30 m_SoundBanks
+    std::vector<u32> m_FemaleSoundBanks;   // +0x40 m_FemaleSoundBanks
+    std::vector<u32> m_ArmoredSoundBanks;  // +0x50 m_ArmoredSoundBanks
+    std::vector<u32> m_CharacterMaleSoundBankWogs;    // +0xA8 m_CharacterMaleSoundBankWogs (+0xAC data)
+    std::vector<u32> m_CharacterFemaleSoundBankWogs;  // +0xB8 m_CharacterFemaleSoundBankWogs (+0xBC data)
 
     // +0x98 m_SpecialsZombies (rabbids::CharacterInfos {m_Family, m_ZombiePuppet}), in file order
     // (0x102BD340 takes the first of a family)
     std::vector<std::pair<i32, u32>> specials_;
-    ai::Model* soundBankObject_ = nullptr; // +0xF4
-    std::map<i32, EnumObjectManager*> outfits_;    // +0xC8
-    std::map<i32, EnumListEnumManager*> lists_;    // +0xD0
-    EnumObjectManager* heads_ = nullptr;           // +0xD8
-    EnumObjectManager* accessories_ = nullptr;     // +0xF0
-    EnumMtaManager* mta_ = nullptr;                // +0xE0
-    EnumColorManager* colors_ = nullptr;           // +0xDC
-    EnumSkinSetManager* skinSets_ = nullptr;       // +0xE4
-    EnumTextileSetManager* textileSets_ = nullptr; // +0xE8
-    MaterialAssociationManager* materialAssociations_ = nullptr; // +0xEC
-    i32 maleVoice_ = 0, femaleVoice_ = 0;          // +0xF8, +0xFC
+
+    // Recovered state
+    ai::Model* soundBankObject_ = nullptr;                        // +0xF4
+    std::map<i32, EnumObjectManager*> outfits_;                   // +0xC8
+    std::map<i32, EnumListEnumManager*> lists_;                   // +0xD0
+    EnumObjectManager* heads_ = nullptr;                          // +0xD8
+    EnumObjectManager* accessories_ = nullptr;                    // +0xF0
+    EnumMtaManager* mta_ = nullptr;                               // +0xE0
+    EnumColorManager* colors_ = nullptr;                          // +0xDC
+    EnumSkinSetManager* skinSets_ = nullptr;                      // +0xE4
+    EnumTextileSetManager* textileSets_ = nullptr;                // +0xE8
+    MaterialAssociationManager* materialAssociations_ = nullptr;  // +0xEC
+    i32 maleVoice_ = 0;                                           // +0xF8: the male voices' round-robin counter
+    i32 femaleVoice_ = 0;                                         // +0xFC: the female voices' round-robin counter
 };
 
 }  // namespace Rabbids

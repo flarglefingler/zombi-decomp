@@ -6,15 +6,17 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Abi/Handles.h"
 
-// EnumManagers (header): EnumColorManager, EnumListEnumManager, EnumMtaManager, EnumObjectManager, EnumSkinSetManager, EnumTextileSetManager.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   EnumManagers.h               EnumColorManager
-//   EnumManagers.h           EnumListEnumManager
-//   EnumManagers.h                 EnumMtaManager
-//   EnumManagers.h              EnumObjectManager
-//   EnumManagers.h            EnumSkinSetManager
-//   EnumManagers.h         EnumTextileSetManager
+// EnumManagers (header): the six outfit lists that the characters cycling manager registers with. Each is a
+// reflected manager of the gamecode, built from its values and registered with the cycling manager at its init:
+//   EnumColorManager        skin and garment colours by id
+//   EnumListEnumManager     weighted enum-id lists by list id (heads, skin sets, textile sets, accessories)
+//   EnumMtaManager          the outfits' materials by enum id
+//   EnumObjectManager       weighted objects by enum id (outfit templates, zombie heads, head accessories)
+//   EnumSkinSetManager      the skin sets (head, upper and lower body materials)
+//   EnumTextileSetManager   the textile sets (upper and lower body materials)
+// Was: enum_color_manager.h / .cpp, enum_list_enum_manager.h / .cpp, enum_mta_manager.h / .cpp,
+// enum_object_manager.h / .cpp, enum_skin_set_manager.h / .cpp, enum_textile_set_manager.h / .cpp.
+// Specified by docs/gameplay/zombies.md 3.1, 7.7.
 
 namespace Rabbids {
 
@@ -157,7 +159,7 @@ public:
     i32 headAccessoryList(i32 id) const;
 
 private:
-    OBJ* object(const ObjectId& e) const;
+    OBJ* object(const ObjectId& entry) const;
 
     i32 type_ = 0;
     i32 id_ = 0;

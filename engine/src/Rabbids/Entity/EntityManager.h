@@ -41,11 +41,12 @@ public:
     // 0x102A6B70: a request (0x40 bytes): `entity` itself (0x102A70E0: `duplicate` false) or `count`
     // copies of it (0x102A70A0) made ready, and `fn` called on `owner` for each on the update that
     // makes it; queued at the end, or with `priority` before the first request without one
-    void request(Entity* entity, bool duplicate, u32 count, ai::Model* owner, Callback fn, i32 param, bool priority);
+    void request(Entity* entity, bool duplicate, u32 count, ai::Model* owner, Callback callback, i32 param,
+                 bool priority);
 
     // 0x102A6940: the requests of that owner and callback dropped (their ready entities' objects
     // into the destroy list); whether there was one
-    bool cancel(ai::Model* owner, Callback fn);
+    bool cancel(ai::Model* owner, Callback callback);
 
     // 0x102A6EC0, from the entity's destructor (0x1025B0A0): the first request that asks for this entity itself
     // dropped from the list, the entity out of the map of the entities being made, and out of the destroy list.
@@ -84,14 +85,14 @@ private:
     // 0x102A6A60: the request's entity (itself, unless another request has it already: then none
     // and the count one less) or a copy of it (OBJ_Duplicate and its AI's instance), kept in the
     // map (+0x3C) under its request; null when none
-    Entity* make(Request& r);
+    Entity* make(Request& pendingRequest);
 
     // the entity's ready notice (its second vtable's +4, 0x1025CC40 -> 0x102A6F70): onto its
     // request's ready list
-    void readyNotice(Entity* e);
+    void readyNotice(Entity* readyEntity);
 
     // 0x102A7310: the callback on each ready entity, then out of the map; how many
-    u32 callbacksRun(Request& r);
+    u32 callbacksRun(Request& pendingRequest);
 
     bool lock_ = false;                      // +0x30
     std::list<Request*> requests_;           // +0x34

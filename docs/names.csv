@@ -107,6 +107,8 @@ type,Rabbids,,BehaviourId,engine/src/Rabbids/Behaviours/Behaviour.h,,,invented,,
 type,Rabbids,,FinishAction,engine/src/Rabbids/Behaviours/Player/PlayerFinishHim.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 type,Rabbids,,Pull,engine/src/Rabbids/Behaviours/Player/PlayerFinishHim.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 type,Rabbids,,BehaviourHitReaction,engine/src/Rabbids/Behaviours/Zombies/ZombieHitReactions.cpp,,,invented,,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
+type,Rabbids,,ActorDetector,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+type,Rabbids,E,CategoryEntry,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,wave 4 readability rewrite (4.1d): the name says what it is,applied
 type,Rabbids::BehaviourCrouchGrab,,Phase,engine/src/Rabbids/Behaviours/Zombies/ZombieEnvironmentGrabs.h,,,invented,,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
 type,Rabbids::BehaviourDeath,,JammerPhase,engine/src/Rabbids/Behaviours/DeathBehaviours.h,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 type,Rabbids::BehaviourGrab,,Phase,engine/src/Rabbids/Behaviours/Zombies/ZombieGrabs.h,,,invented,,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
@@ -348,10 +350,15 @@ function,Rabbids,,frameSight,engine/src/Rabbids/Behaviours/Player/PlayerInteract
 function,Rabbids,,frameUp,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 function,Rabbids,,isThrowable,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 function,Rabbids,,choose,engine/src/Rabbids/Behaviours/Player/PlayerTraversal.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
+function,Rabbids,,slotDetect,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+function,Rabbids,,partColourSet,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+function,Rabbids,,partMaterialSet,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+function,Rabbids,,isWaterMaterial,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 function,Rabbids,enumValue,,engine/src/Rabbids/Puppet/Outfits/enum_mta_manager.cpp,,,invented,the first copy stays in the merged file,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1d),applied
 function,Rabbids,enumValue,,engine/src/Rabbids/Puppet/Outfits/enum_object_manager.cpp,,,invented,the first copy stays in the merged file,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1d),applied
 function,Rabbids,enumValue,,engine/src/Rabbids/Puppet/Outfits/enum_skin_set_manager.cpp,,,invented,the first copy stays in the merged file,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1d),applied
 function,Rabbids,enumValue,,engine/src/Rabbids/Puppet/Outfits/enum_textile_set_manager.cpp,,,invented,the first copy stays in the merged file,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1d),applied
+function,Rabbids,has,containsBodyPart,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,wave 4 readability rewrite (4.1d): the name says what it is,applied
 function,Rabbids,kept,keptWhilePlaying,engine/src/Rabbids/Behaviours/Player/PlayerArms.cpp,,,invented,,wave 4 readability rewrite (4.1a-b): the name says what it is,applied
 function,Rabbids,letsGo,letsGoOfGrab,engine/src/Rabbids/Behaviours/Player/PlayerPaired.cpp,,,invented,,wave 4 readability rewrite (4.1a-b): the name says what it is,applied
 function,Rabbids,make,,engine/src/Rabbids/Behaviours/ZombieBehaviourTable.cpp,,,invented,"the table template, now only in Behaviour.cpp",removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1a),applied
@@ -468,6 +475,14 @@ method,FIRe::Model,zd_Init,init,engine/src/abi/ai_model.h,,,invented,,"D1: the z
 method,FIRe::Model,zd_Reset,reset,engine/src/abi/ai_model.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,FIRe::Model,zd_Start,start,engine/src/abi/ai_model.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,FIRe::Model,zd_Update,update,engine/src/abi/ai_model.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,Rabbids::ActorDetector,,attackerForgetIfDying,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+method,Rabbids::ActorDetector,,detectedPlayerMemory,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+method,Rabbids::ActorDetector,,omniscienceTimerTick,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+method,Rabbids::ActorDetector,,playerPerceive,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+method,Rabbids::ActorDetector,,playersBlind,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+method,Rabbids::ActorDetector,,playersPerceive,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+method,Rabbids::ActorDetector,,sightDetects,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+method,Rabbids::ActorDetector,,stimulusSelect,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,Rabbids::BehaviourHitReaction,,applyArmour,engine/src/Rabbids/Behaviours/Zombies/ZombieHitReactions.cpp,,,invented,,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
 method,Rabbids::BehaviourHitReaction,,applyDamage,engine/src/Rabbids/Behaviours/Zombies/ZombieHitReactions.cpp,,,invented,,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
 method,Rabbids::BehaviourHitReaction,,bloodOnPlayer,engine/src/Rabbids/Behaviours/Zombies/ZombieHitReactions.cpp,,,invented,,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
@@ -507,6 +522,13 @@ method,Rabbids::BehaviourScanner,,updateLowered,engine/src/Rabbids/Behaviours/Pl
 method,Rabbids::BehaviourScanner,,updateRaised,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 method,Rabbids::BehaviourScanner,,updateReleased,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 method,Rabbids::BehaviourScanner,,updateWaitingForWeapon,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
+method,Rabbids::Shape_Manager,,firstPersonSkinApply,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+method,Rabbids::Shape_Manager,,garmentsApply,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+method,Rabbids::Shape_Manager,,headAccessoryMake,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+method,Rabbids::Shape_Manager,,headLinkMake,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+method,Rabbids::Shape_Manager,,headObjectMake,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+method,Rabbids::Shape_Manager,,headSkinApply,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+method,Rabbids::Shape_Manager,,thirdPersonHeadMake,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 method,ai,zd_EventDialogueRun,eventDialogueRun,engine/src/rabbids/scripts/trigger.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,ai,zd_EventTriggerRun,eventTriggerRun,engine/src/rabbids/scripts/trigger.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,ai,zd_TriggerStockCreate,triggerStockCreate,engine/src/rabbids/scripts/trigger.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
@@ -1527,6 +1549,7 @@ member,Rabbids::BehaviourPathMove,request_,pathRequest_,engine/src/Rabbids/Behav
 member,Rabbids::BehaviourPathMove,state_,outcome_,engine/src/Rabbids/Behaviours/Zombies/ZombiePathMove.h,,,invented,,wave 4 readability rewrite (4.1c): the name says what it is,applied
 member,Rabbids::BehaviourPathMove,stuck_,stuckTimer_,engine/src/Rabbids/Behaviours/Zombies/ZombiePathMove.h,,,invented,,wave 4 readability rewrite (4.1c): the name says what it is,applied
 member,Rabbids::BehaviourPathMove,work_,submittedCommand_,engine/src/Rabbids/Behaviours/Zombies/ZombiePathMove.h,,,invented,,wave 4 readability rewrite (4.1c): the name says what it is,applied
+member,Rabbids::CharactersCyclingManager,,femaleVoice_,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 member,ai::AIFunctionTable,zd_unused_0_37,unused0To37,engine/src/abi/ai_function_table.h,,,invented,"plain-struct: generated padding: every zd_unused_<from>_<to> field (150) becomes unused<from>To<to>, written by tools/abi_table.py","D1: the zd_ prefix goes; the name is ours, not the game's",applied
 member,cob::Instance,zd_followsObject,followsObject,engine/src/lyn/cob/cob.h,,,invented,plain-struct: state,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 member,cob::Instance,zd_modifier,modifier,engine/src/lyn/cob/cob.h,,,invented,plain-struct: state,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
@@ -2898,13 +2921,210 @@ constant,Rabbids,,kTeleportDisappearVoice,engine/src/Rabbids/Behaviours/Zombies/
 constant,Rabbids,,kTeleportPresenceOffVoice,engine/src/Rabbids/Behaviours/Zombies/ZombieSpecials.cpp,,,invented,,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kPi,engine/src/Rabbids/Behaviours/Zombies/ZombieSpecials.cpp,,,invented,,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kSkeleton,engine/src/Rabbids/Behaviours/Zombies/ZombieSpecials.cpp,,,invented,,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPathSegmentEpsilon,engine/src/Rabbids/Entity/Actor.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPuppetPlaceKillChannels,engine/src/Rabbids/Entity/Actor.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kReportCob,engine/src/Rabbids/Entity/Actor.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kReportMaterial,engine/src/Rabbids/Entity/Actor.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kAchievementOfWeaponType4,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kAchievementOfWeaponType52,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kActionCustomFlag8,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCategoryAirborne,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCategoryClimbing,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCategoryCrawling,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCategoryGround,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCategoryNotStanding7,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCategoryUpright,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kComboLevelHeavy,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kComboLevelLight,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kComboLevelMedium,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMotionModifierType,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kNearZero,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPafTypeBullet,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPafTypeBurn,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPafTypeExplosion,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPafTypeFlag10000,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPafTypeFlag2000,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPafTypeFlag20000,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPafTypeFlag40000,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPafTypeKilled,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPafTypeMelee,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPafTypeObject,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPafTypePush,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPafTypeSurface,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRagdollLimp,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRandomScale,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kShallowWaterDepth,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kWeaponType4,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kWeaponType52,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kAuditionScale,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kBlockingPriority,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCapacityOmniscient,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCapacitySight,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCapacityTorch,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDegreesToRadians,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDetectorTypeBlind,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDetectorTypeCurve,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDetectorTypeOmniscient,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDetectorTypeRadius,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDetectorTypeRadiusAndSight,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDetectorTypeSight,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kEntityTypePlayer,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLastKnownPositionLife,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLastKnownPositionPriority,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMaxPlayers,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kModelModifierType,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kOmniscientAll,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kOmniscientBlind,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPi,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSightHeight,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSightRayMask,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSlotChase,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSlotCleared,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSlotDetected,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSlotDetectedAndCleared,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSmellScale,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStimulusLastKnownPosition,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTorchConeHalfAngle,engine/src/Rabbids/Entity/ActorDetector.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFollowModeNoPlacement,engine/src/Rabbids/Entity/Entity.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFollowModePuppet,engine/src/Rabbids/Entity/Entity.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPuppetResyncDistanceSquared,engine/src/Rabbids/Entity/Entity.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kAiModifierClass,engine/src/Rabbids/Entity/EntityCommand.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kNearZeroLength,engine/src/Rabbids/Entity/EntityCommand.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kEntityAiMdfType,engine/src/Rabbids/Entity/EntityManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMakeEntityCost,engine/src/Rabbids/Entity/EntityManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kUpdateBudget,engine/src/Rabbids/Entity/EntityManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kGenericActionMapCount,engine/src/Rabbids/Puppet/ActionMaps.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kGenericGroupMask,engine/src/Rabbids/Puppet/ActionMaps.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kVariationCustomBitIndex,engine/src/Rabbids/Puppet/ActionMaps.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kVariationCustomBitMask,engine/src/Rabbids/Puppet/ActionMaps.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kActionKit,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kAi,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kAimingHelperPlace,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDyn,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFamilyArmored,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFamilyBeefEaters,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFemaleOutfit,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kInfectedManagerOffset,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLogNoOutfitManager,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kManagerAccessories,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kManagerHeads,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kManagerOutfits,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMtn,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPlayerSoundKit0Place,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPlayerSoundKit1Place,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPuppetFirstPerson,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPuppetThirdPerson,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSoundKit,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kUninfectedManagerOffset,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kVoiceFixedKitPlace,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kZdeId11,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kZdeId13,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kZdeId14,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kZdeId4,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kColorAbsent,engine/src/Rabbids/Puppet/Outfits/EnumManagers.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kObjectPickThreshold,engine/src/Rabbids/Puppet/Outfits/EnumManagers.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kWeightsPerGroup,engine/src/Rabbids/Puppet/Outfits/EnumManagers.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 constant,Rabbids,,kVisual,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,added: wave 4.1d merge: the second declarator of a shared declaration the census had missed,applied
+constant,Rabbids,,kAllRegions,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kArmoredFamily,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kBodyPartHat,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kBodyPartHead,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kBodyPartLower,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kBodyPartUpper,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDepthRangeDrawMask,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFirstPerson,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kHatRollRange,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kHatRollShown,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kHead,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLevelEnable,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kListAccessories,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kListColours,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kListHeads,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kListSkinSets,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPoliceHeadMaterial,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSpine2,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTextileEnum,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kThirdPerson,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCategoryCount,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCategoryNoParent,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCategoryRoot,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCustomFlagProtected,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDrawMaskResetBit,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kGroundGraceTime,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kInstanceParameter10,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kOwnListFlushItem,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kReportFieldNormal,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kReportFieldSpeed,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kReportTypeGround,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSoundPlayFlags,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kTakeOverPlayFlags,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kVaultEndSignalList,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kVisualClass,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kWeaponAttachmentCount,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kZdmFlagOff,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDeepEnterDepth,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDeepEnterItem,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDeepExitDepth,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kDeepExitItem,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMaterialSwitchWaterMedium,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kMudMaterial,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPlayerLandItem,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSfxBloodUnderwater,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSfxHandMudSplash,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSfxHandWaterSplash,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSfxMudRipple,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSfxMudSplash,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSfxNone,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSfxWaterRipple,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSfxWaterSplash,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kWaterMaterialFirst,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kWaterMaterialLast,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kWaterQueryMask,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kWaterRayLength,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kWaterSurfaceLift,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kZombieLandItem,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kBodyMaskBits,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kBodySpeedSlots,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCategories,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kCategoryLyingDown,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kEffectSpawns,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kEffects,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kFootstepMinimumWeight,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kHitWindow,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kLinkSteps,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kPlayAllFlags,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRagdollCommands,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRagdollLimp33,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRagdollLimp35,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRagdollLimp3C,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRagdollLimp3E,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRagdollStiff32,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRagdollStiff34,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRagdollStiff36,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kRagdollStiff3D,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSignalCut,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSignalIn,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSignalInOrCut,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSignalOut,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSignalOutOrCut,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kSoundInstanceParameter,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStanceNone,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStanceRowXZAboveUp,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStanceRowXZBelowDown,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStanceRowYZAboveSide,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStanceRowYZBelowSide,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStanceRowZZFirst,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids,,kStanceRowZZSecond,engine/src/Rabbids/Puppet/PuppetRagdoll.cpp,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 constant,Rabbids,kCrouched,,engine/src/Rabbids/Behaviours/Player/PlayerPosture.cpp,,,invented,replaced by a shared name,removed: wave 4 readability rewrite (4.1a-b): the same value is named once elsewhere,applied
+constant,Rabbids,kDepthRange,kDrawMaskDepthRange,engine/src/Rabbids/Puppet/Puppet.cpp,,,invented,,wave 4 readability rewrite (4.1d): the name says what it is,applied
+constant,Rabbids,kHands,kHandBones,engine/src/Rabbids/Puppet/PuppetEffects.cpp,,,invented,,wave 4 readability rewrite (4.1d): the name says what it is,applied
+constant,Rabbids,kMotion,,engine/src/Rabbids/Entity/ActorDamage.cpp,,,invented,,removed: wave 4 readability rewrite (4.1d): folded into its caller or replaced by another name,applied
 constant,Rabbids,kPush,kPushAction,engine/src/Rabbids/Behaviours/Player/PlayerShooting.cpp,,,invented,,wave 4 readability rewrite (4.1a-b): the name says what it is,applied
 constant,Rabbids,kSlideUnder,kSlideUnderGenericAction,engine/src/Rabbids/Behaviours/Player/PlayerPosture.cpp,,,invented,,wave 4 readability rewrite (4.1a-b): the name says what it is,applied
 constant,Rabbids,kSnapBox1,,engine/src/Rabbids/Behaviours/Player/behaviour_commode.cpp,,,invented,0x9BD6CFAB; the ladder's copy in PlayerTraversal.cpp stays,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1a),applied
 constant,Rabbids,kTable,,engine/src/Rabbids/Puppet/Outfits/shape_manager_channels.cpp,,,invented,the first copy stays in the merged file,removed: the merge kept one copy of an identical definition that the merged files each had (wave 4.1d),applied
 constant,Rabbids,kTakeOut,,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.cpp,,,invented,replaced by a shared name,removed: wave 4 readability rewrite (4.1a-b): the same value is named once elsewhere,applied
+constant,Rabbids,kZde,,engine/src/Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp,,,invented,,removed: wave 4 readability rewrite (4.1d): folded into its caller or replaced by another name,applied
 constant,Rabbids::BehaviourBackpack,,kStateClosing,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.h,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 constant,Rabbids::BehaviourBackpack,,kStateSearch,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.h,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 constant,Rabbids::BehaviourBackpack,,kStateSearchEnd,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.h,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
@@ -2950,6 +3170,25 @@ constant,Rabbids::BehaviourScanner,,kStateReleased,engine/src/Rabbids/Behaviours
 constant,Rabbids::BehaviourScanner,,kStateWaitingForWeapon,engine/src/Rabbids/Behaviours/Player/PlayerInteraction.h,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 constant,Rabbids::BehaviourSleep,,kSlotId,engine/src/Rabbids/Behaviours/Player/PlayerPosture.h,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
 constant,Rabbids::BehaviourSlide,,kSlotId,engine/src/Rabbids/Behaviours/Player/PlayerPosture.h,,,invented,,"added: wave 4 readability rewrite (4.1a-b): a literal, a step or a type gets a name",applied
+constant,Rabbids::CommandOrientation,,kDefault,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::CommandOrientation,,kDirection,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::CommandOrientation,,kEntity,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::CommandOrientation,,kNone,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::CommandOrientation,,kObject,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::CommandOrientation,,kPoint,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::CommandSpeed,,kFactor,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::CommandSpeed,,kNone,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::CommandSpeed,,kValue,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::CommandSpeed,,kZero,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::Entity,,kEveryView,engine/src/Rabbids/Entity/Entity.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::Entity,,kEveryViewMask,engine/src/Rabbids/Entity/Entity.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::EntityCommand,,kTargetEntity,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::EntityCommand,,kTargetGoTo,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::EntityCommand,,kTargetMove,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::EntityCommand,,kTargetNone,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::EntityCommand,,kTargetObject,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::EntityCommand,,kTargetStay,engine/src/Rabbids/Entity/EntityCommand.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
+constant,Rabbids::Puppet,,kPafImmuneSignalList,engine/src/Rabbids/Puppet/Puppet.h,,,invented,,"added: wave 4 readability rewrite (4.1d): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::BehaviourCrouchGrab::Phase,,kPhaseBite,engine/src/Rabbids/Behaviours/Zombies/ZombieEnvironmentGrabs.h,,,invented,enum Phase,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::BehaviourCrouchGrab::Phase,,kPhaseEscaped,engine/src/Rabbids/Behaviours/Zombies/ZombieEnvironmentGrabs.h,,,invented,enum Phase,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied
 enumerator,Rabbids::BehaviourCrouchGrab::Phase,,kPhaseFeed,engine/src/Rabbids/Behaviours/Zombies/ZombieEnvironmentGrabs.h,,,invented,enum Phase,"added: wave 4 readability rewrite (4.1c): a literal, a step or a type gets a name",applied

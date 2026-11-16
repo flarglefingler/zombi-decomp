@@ -160,6 +160,8 @@ Batches (about 50 sources each, cut between groups): **4.1a** (45 sources: `Beha
 
 **Status (4.1c merged and rewritten, 2026-11-17)**: the zombies' files are merged and rewritten ([cleanup-plan.md](cleanup-plan.md) section 12, "4.1c"). Three differences from the table: `ZombieGrabs` is two files, `ZombieGrabs` (the grab-bite and the paired bunny: both were on CMake's `-ffp-contract=off` list) and `ZombieEnvironmentGrabs` (the crouch-area and ladder grabs and the finish-him freeze: neither was), because the header's inline functions inside the unflagged half cannot keep their contraction in a flagged unit; `ZombieActions` is off the flag list (it compiles to the same instructions without it); `ZombiePathMove` is the follower and `ZombiePathMoveLinks` its navigation links (988 lines merged, over the soft cap of 900). The rewrite cut `BehaviourHitReaction::enter`, `BehaviourPathMove::command` and `follow`; `BehaviourGrab::update` stays whole (its cut made the compiler inline three functions away); `BehaviourId` has an enumerator for every slot of the zombies' table now.
 
+**Status (4.1d merged and rewritten, 2026-11-17)**: `Entity`, `Puppet` and `Puppet/Outfits` are merged and rewritten (cleanup-plan.md section 12, "4.1d"). Three merges (`Actor`, `Entity.h`, `Shape_Manager`) went through a temporary name because the target differs from a source only by case (facelift-tools.md, "Wave 4 notes", item 10). `Puppet::waterUpdate` and `Puppet::signalsPlay` were not cut (protected members, `Puppet.h` frozen); `HumanPuppet`, `PuppetActions`, `SoftCol` and `Steering` are not in the table and are not rewritten.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `Rabbids/Behaviours/`

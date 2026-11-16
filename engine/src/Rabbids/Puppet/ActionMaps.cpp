@@ -6,16 +6,30 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Random.h"
 
-// ActionMaps (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   ActionMaps.cpp             (no class of its own)
-//   ActionMaps.cpp                 (no class of its own)
+// ActionMaps (source): the generic action maps (one per kind of puppet: add, replace, lookup with the category's
+// parents) and the hit reactions' map (find by HitKey); see ActionMaps.h.
+// Was: generic_action_map.h / .cpp, hit_action_map.h / .cpp.
+// Specified by docs/player.md and docs/gameplay/melee.md 5.3.
 
 namespace Rabbids {
 
+namespace {
+
+// How many generic action maps there are, one per kind of puppet (0x10273CF0: indexes 0..10).
+constexpr size_t kGenericActionMapCount = 11;
+
+// A generic id has its group in the high 16 bits: an entry for the group alone (generic & mask) answers for
+// every generic id of the group (0x100D14C0).
+constexpr u32 kGenericGroupMask = 0xFFFF0000u;
+
+// Custom bit 0x80 of an action's item 0 marks it as a variation of the action before it (0x100D12F0).
+constexpr i32 kVariationCustomBitIndex = 0;
+constexpr i32 kVariationCustomBitMask = 0x80;
+
+}  // namespace
+
 GenericActionMap& GenericActionMap::get(int index) {
-    static std::array<GenericActionMap, 11> maps;
+    static std::array<GenericActionMap, kGenericActionMapCount> maps;
     return maps[size_t(index)];
 }
 
@@ -30,26 +44,33 @@ void GenericActionMap::add(MDF* kit, u32 generic, i32 action, i32 category, bool
     // 0x100D12F0: the action, then its variations (the next actions while their item 0 has custom
     // bit 0x80), each once
     std::vector<i32>& list = it->second.actions;
-    auto push = [&](i32 a) {
-        for (i32 x : list)
-            if (x == a) return;
-        list.push_back(a);
+    auto pushOnce = [&](i32 candidate) {
+        for (i32 existing : list) {
+            if (existing == candidate) return;
+        }
+
+        list.push_back(candidate);
     };
 
-    push(action);
+    pushOnce(action);
     if (!kit) return;
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    for (i32 a = action + 1; ai.ACT_ActionExists(kit, a) != 0; a++) {
-        if ((ai.ACT_ActionCustomBitGet(kit, a, 0) & 0x80) == 0) return;
-        push(a);
+
+    const ai::AIFunctionTable& functions = *g_AIFunctionTable;
+    for (i32 variation = action + 1; functions.ACT_ActionExists(kit, variation) != 0; variation++) {
+        if ((functions.ACT_ActionCustomBitGet(kit, variation, kVariationCustomBitIndex) & kVariationCustomBitMask) ==
+            0) {
+            return;
+        }
+
+        pushOnce(variation);
     }
 }
 
 void GenericActionMap::replace(MDF* kit, u32 generic, i32 action, i32 category, bool reuse) {
     // 0x100D1650
-    Entry& e = entries_[{generic, category}];
-    e.reuse = reuse;
-    e.actions.clear();
+    Entry& entry = entries_[{generic, category}];
+    entry.reuse = reuse;
+    entry.actions.clear();
     add(kit, generic, action, category, reuse);
 }
 
@@ -61,13 +82,15 @@ const GenericActionMap::Entry* GenericActionMap::find(u32 generic, i32 category)
 i32 GenericActionMap::lookup(u32 generic, i32 category, const std::vector<i32>& parents, i32* pick) const {
     // 0x100D14C0
     for (;;) {
-        const Entry* e = find(generic, category);
-        if (!e && (generic & 0xFFFF0000u) != 0) e = find(generic & 0xFFFF0000u, category);
+        // The entry of the exact generic id, else the entry of its group
+        const Entry* entry = find(generic, category);
+        if (!entry && (generic & kGenericGroupMask) != 0) entry = find(generic & kGenericGroupMask, category);
+
         i32 action = -1;
-        if (e) {
-            const i32 count = i32(e->actions.size());
+        if (entry) {
+            const i32 count = i32(entry->actions.size());
             i32 index;
-            if (e->reuse && pick) {
+            if (entry->reuse && pick) {
                 index = *pick;
             } else if (count == 1) {
                 index = 0;
@@ -76,7 +99,7 @@ i32 GenericActionMap::lookup(u32 generic, i32 category, const std::vector<i32>& 
             }
 
             if (pick) *pick = index;
-            action = e->actions[size_t(index)];
+            action = entry->actions[size_t(index)];
         }
 
         if (action != -1) return action;

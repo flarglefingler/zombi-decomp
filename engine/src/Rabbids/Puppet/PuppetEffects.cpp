@@ -1,39 +1,40 @@
 #include "Abi/AiFunctionTable.h"
 #include "Abi/Physics.h"
-#include "Rabbids/Entity/Actor.h"
-#include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Effects/sfx_manager.h"
-
-// PuppetEffects (source): see the parts below.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   PuppetEffects.cpp                 (no class of its own)
-//   PuppetEffects.cpp                   (no class of its own)
-
-namespace Rabbids {}  // namespace Rabbids
-
-// rabbids::Puppet's effects: an effect object spawned from a kit's template (0x102728D0).
-// docs/gameplay/gore.md 2.3.
-
-#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
 #include "Rabbids/Effects/gore_log.h"
+#include "Rabbids/Effects/sfx_manager.h"
+#include "Rabbids/Entity/Actor.h"
+#include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Math/Matrix.h"
-#include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
 #include "Rabbids/Puppet/Outfits/Shape_Manager.h"
+#include "Rabbids/Puppet/Puppet.h"
+
+// The effects and the water of rabbids::Puppet (member functions of Puppet, declared in Puppet.h):
+//   the effects  an effect object spawned from a kit's template and linked to the puppet or one of its bones
+//                (0x102728D0), let go (0x10272820) or switched (0x10272890); the effects' reset (0x10274510) and
+//                the Shape_Manager channels the puppet forwards (0x10271400, 0x10274290, 0x102742D0, 0x102742F0).
+//   the water    the ray that finds the water under a character (0x102754D0) and what follows from it: the ripple,
+//                the splash, the hands' dips and the deep-water sounds (the part after the ray).
+// Was: puppet_effects.cpp, puppet_water.cpp.
+// docs/gameplay/gore.md 2.3 (the effects); docs/gameplay/water.md 3 (the water).
 
 namespace Rabbids {
 
 namespace {
+
 constexpr i64 kMotion = 0x44;  // the .mtn's component class
+
 }  // namespace
+
+// rabbids::Puppet's effects: an effect object spawned from a kit's template (0x102728D0).
+// docs/gameplay/gore.md 2.3.
 
 void Puppet::effectsReset(bool) {
     // 0x10274510
     categorySet(0);
     for (auto& sound : signalSounds_) soundListStop(sound);
+
     signalSounds_.clear();
     ragdollFlagsSet(false, ragdollUsed());
 }
@@ -43,13 +44,14 @@ OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const Gear::Mat4* matrix,
     // key, which the engine resolves to the kit's model (ai::EngineInterface's objectGet)
     OBJ* model = templateKey ? g_ai_EngineInterface->objectGet(templateKey) : nullptr;
     if (!model) return nullptr;
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    OBJ* o = ai.OBJ_Duplicate(model);
+
+    const ai::AIFunctionTable& functions = *g_AIFunctionTable;
+    OBJ* effect = functions.OBJ_Duplicate(model);
 
     // An effect object's "can be destroyed" (0x1003E560: its SFX_ParticuleAutoDestroy; 0x1011FDF0
     // without the stop)
-    if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(o))
-        fx->canBeDestroyedSet(canBeDestroyed, false);
+    if (SFX_ParticuleAutoDestroy* autoDestroy = instanceOf<SFX_ParticuleAutoDestroy>(effect))
+        autoDestroy->canBeDestroyedSet(canBeDestroyed, false);
 
     // The place (local_88): the matrix, or the puppet's object's (vt+0x3C)
     Gear::Mat4 place;
@@ -60,7 +62,7 @@ OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const Gear::Mat4* matrix,
     }
 
     if (bone == 0) {
-        o->matrixSetM44(&place);  // vt+0x40
+        effect->matrixSetM44(&place);  // vt+0x40
     } else {
         // Linked to the bone (TBL_LinkCreate on the puppet's table, +0x200) with an offset
         // (local_c8): the matrix relative to the bone's world matrix (SKL_GlobalGet, inverted by
@@ -70,66 +72,68 @@ OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const Gear::Mat4* matrix,
         Gear::Mat4 offset = Gear::Mat4::identity();
         if (matrix) {
             Gear::Mat4 boneMatrix = Gear::Mat4::identity();  // (0x1000C8C0 with 0x1035C090)
-            ai.SKL_GlobalGet(skeleton_, i64(u64(bone)), &boneMatrix);
+            functions.SKL_GlobalGet(skeleton_, i64(u64(bone)), &boneMatrix);
             offset = mulRows(*matrix, inverseRows(boneMatrix));
         } else {
             Gear::Vec3 rows[3];
             frameRows({0, 1, 0}, {1, 0, 0}, rows);  // DAT_1035C0DC, DAT_1035C0D0
-            for (int r = 0; r < 3; r++) {
-                offset.m[r * 4] = rows[r].x;
-                offset.m[r * 4 + 1] = rows[r].y;
-                offset.m[r * 4 + 2] = rows[r].z;
-                offset.m[r * 4 + 3] = 0;
+            for (int row = 0; row < 3; row++) {
+                offset.m[row * 4] = rows[row].x;
+                offset.m[row * 4 + 1] = rows[row].y;
+                offset.m[row * 4 + 2] = rows[row].z;
+                offset.m[row * 4 + 3] = 0;
             }
 
             offset.m[12] = offset.m[13] = offset.m[14] = 0;
             offset.m[15] = 1;
         }
 
-        o->matrixSetM44(&place);
-        const i64 link = ai.TBL_LinkCreate(table_, i64(u64(bone)), o);
-        ai.TBL_LinkOffsetSet(table_, link, &offset);
+        effect->matrixSetM44(&place);
+        const i64 link = functions.TBL_LinkCreate(table_, i64(u64(bone)), effect);
+        functions.TBL_LinkOffsetSet(table_, link, &offset);
     }
 
-    ai.OBJ_ControlApplySet(o, 1);
-    ai.OBJ_ControlRenderSet(o, 1);
+    functions.OBJ_ControlApplySet(effect, 1);
+    functions.OBJ_ControlRenderSet(effect, 1);
 
     // Every .mtn of it activated: physics::Interface vt+0x2C (the modifier's MOTION entity) and its
     // vt+0x40 (0x72CD10, the bodies each placed on their target, the pendulums' and the debris')
-    const i64 bodies = ai.OBJ_MdfCountGetByType(o, kMotion);
+    const i64 bodies = functions.OBJ_MdfCountGetByType(effect, kMotion);
     for (i64 i = 0; i < bodies; i++) {
-        MDF* motion = ai.OBJ_MDFGet(o, kMotion, i);
-        if (physics::Entity* entity = g_physics_Interface->entityGet(motion)) entity->resetBodiesToTargets();
+        MDF* motion = functions.OBJ_MDFGet(effect, kMotion, i);
+        if (physics::Entity* motionEntity = g_physics_Interface->entityGet(motion))
+            motionEntity->resetBodiesToTargets();
     }
 
-    OBJRef* ref = ai.OBJ_ObjRefGet(o);
+    OBJRef* ref = functions.OBJ_ObjRefGet(effect);
 
     // (tools: the spawn recorded for ZOMBI --headless --gore, Rabbids/Effects/gore_log.h)
-    GoreEvent e;
-    e.kind = GoreEvent::kSpawn;
-    e.object = o;
-    e.owner = object;
-    e.templateKey = templateKey;
-    e.bone = bone;
-    Gear::Mat4 m;
-    o->matrixGetM44(&m);
-    e.position = {m.m[12], m.m[13], m.m[14]};
-    e.axisX = {m.m[0], m.m[1], m.m[2]};
-    e.axisY = {m.m[4], m.m[5], m.m[6]};
-    e.axisZ = {m.m[8], m.m[9], m.m[10]};
-    goreLogAdd(e);
+    GoreEvent event;
+    event.kind = GoreEvent::kSpawn;
+    event.object = effect;
+    event.owner = object;
+    event.templateKey = templateKey;
+    event.bone = bone;
+
+    Gear::Mat4 effectMatrix;
+    effect->matrixGetM44(&effectMatrix);
+    event.position = {effectMatrix.m[12], effectMatrix.m[13], effectMatrix.m[14]};
+    event.axisX = {effectMatrix.m[0], effectMatrix.m[1], effectMatrix.m[2]};
+    event.axisY = {effectMatrix.m[4], effectMatrix.m[5], effectMatrix.m[6]};
+    event.axisZ = {effectMatrix.m[8], effectMatrix.m[9], effectMatrix.m[10]};
+    goreLogAdd(event);
 
     return ref;
 }
 
 void Puppet::effectDestroy(OBJRef*& ref) {
     // 0x10272820
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (OBJ* o = ref ? ai.SCR_ObjRefResolve(ref) : nullptr) {
-        if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(o))  // 0x1003E560
-            fx->canBeDestroyedSet(true, true);
+    const ai::AIFunctionTable& functions = *g_AIFunctionTable;
+    if (OBJ* effect = ref ? functions.SCR_ObjRefResolve(ref) : nullptr) {
+        if (SFX_ParticuleAutoDestroy* autoDestroy = instanceOf<SFX_ParticuleAutoDestroy>(effect))  // 0x1003E560
+            autoDestroy->canBeDestroyedSet(true, true);
         else
-            ai.OBJ_DestroyRequest(o);
+            functions.OBJ_DestroyRequest(effect);
     }
 
     ref = nullptr;
@@ -137,35 +141,32 @@ void Puppet::effectDestroy(OBJRef*& ref) {
 
 void Puppet::effectActiveSet(OBJRef* ref, bool on) {
     // 0x10272890
-    OBJ* o = ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr;
-    if (SFX_ParticuleAutoDestroy* fx = o ? instanceOf<SFX_ParticuleAutoDestroy>(o) : nullptr) fx->subFxActiveSet(on);
+    OBJ* effect = ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr;
+    if (SFX_ParticuleAutoDestroy* autoDestroy = effect ? instanceOf<SFX_ParticuleAutoDestroy>(effect) : nullptr)
+        autoDestroy->subFxActiveSet(on);
 }
 
 void Puppet::channelSet(i32 channel, bool on, u32 regions) {
     // 0x102742D0
-    if (Shape_Manager* m = instanceOf<Shape_Manager>(object)) m->channelSet(channel, on, regions);
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(object)) shapes->channelSet(channel, on, regions);
 }
 
 void Puppet::channelFloatSet(i32 channel, i32 param, f32 value) {
     // 0x102742F0
-    if (Shape_Manager* m = instanceOf<Shape_Manager>(object)) m->channelFloatSet(channel, param, value);
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(object)) shapes->channelFloatSet(channel, param, value);
 }
 
 f32 Puppet::channelFloatGet(i32 channel, i32 param) const {
     // 0x10274290
-    const Shape_Manager* m = instanceOf<Shape_Manager>(object);
-    return m ? m->channelFloatGet(channel, param) : 0.0f;
+    const Shape_Manager* shapes = instanceOf<Shape_Manager>(object);
+    return shapes ? shapes->channelFloatGet(channel, param) : 0.0f;
 }
 
 i32 Puppet::channelProjectionAdd(i32 region, i32 channel, const TextureProjectorDesc* desc, i32 rank, bool attach) {
     // 0x10271400
-    Shape_Manager* m = instanceOf<Shape_Manager>(object);
-    return m ? m->channelProjectionAdd(region, channel, desc, rank, attach) : 0;
+    Shape_Manager* shapes = instanceOf<Shape_Manager>(object);
+    return shapes ? shapes->channelProjectionAdd(region, channel, desc, rank, attach) : 0;
 }
-
-}  // namespace Rabbids
-
-namespace Rabbids {
 
 // rabbids::Puppet's water (docs/gameplay/water.md 3): the ray that finds the water under a
 // character (the player's at the object pass's end, 0x1007B6D0; a zombie's after the physics,
@@ -173,13 +174,49 @@ namespace Rabbids {
 namespace {
 
 constexpr i32 kMaterialSwitch = 4;  // the Material switch variable (Variables_SWITCH.sva)
-constexpr u32 kHands[2] = {0xB675F36Cu, 0x75F94D30u};  // the bones footsteps 2 and 3 use (the hands)
+constexpr i32 kMaterialSwitchWaterMedium = 0x12;  // its value Water_Medium, whatever the water (0x10274DE0)
+
+// The bones footsteps 2 and 3 use (the hands), the DLL's two hashes
+constexpr u32 kHandBones[2] = {0xB675F36Cu, 0x75F94D30u};
+
+// The ground's material ids the ray reads (+0x29C, the hit's vt+0xC): 0x12 and 0x13 water, 0x14 mud
+constexpr i32 kWaterMaterialFirst = 0x12;
+constexpr i32 kWaterMaterialLast = 0x13;
+constexpr i32 kMudMaterial = 0x14;
+
+// The water ray (0x102754D0)
+constexpr u32 kWaterQueryMask = 0x40000;  // only the floating zones' boxes answer it (group 15)
+constexpr f32 kWaterRayLength = 2.0f;     // 2 m straight down, from 2 m above the puppet's object
+constexpr f32 kWaterSurfaceLift = 0.02f;  // the surface 2 cm above the hit
+
+// SFX manager template types (0x1028E7A0; the water's effects)
+constexpr i32 kSfxNone = -1;                  // no template
+constexpr i32 kSfxBloodUnderwater = 0x75;     // the dead body's ripple: its blood
+constexpr i32 kSfxWaterRipple = 0x6E;         // the living one's ripple on water
+constexpr i32 kSfxMudRipple = 0x71;           // ... on mud
+constexpr i32 kSfxWaterSplash = 0x6F;         // the splash when off the ground, on water
+constexpr i32 kSfxMudSplash = 0x72;           // ... on mud
+constexpr i32 kSfxHandWaterSplash = 0x73;     // a zombie's hand dipping, in water
+constexpr i32 kSfxHandMudSplash = 0x74;       // ... in mud
+
+// The puppet's sound items of the water (0x10274DE0)
+constexpr i32 kPlayerLandItem = 5;    // PC_Fs_Male_Land_SWITCH
+constexpr i32 kZombieLandItem = 0xE;  // its body's land-fall
+constexpr i32 kDeepEnterItem = 7;     // PC_Fs_Male_Walk_WtrDeep_Enter
+constexpr i32 kDeepExitItem = 8;      // PC_Fs_Male_Walk_WtrDeep_Exit
+
+// The player's deep-water sounds: the entry above 1.2 m, the exit below 1.14 m (nothing in between)
+constexpr f32 kDeepEnterDepth = 1.2f;
+constexpr f32 kDeepExitDepth = 1.14f;
 
 // The SFX manager's template of that type (0x1028E7A0), 0 without the manager or the type
 u32 sfxTemplate(i32 type) {
     const SFXManager* sfx = SFXManager::instance();
     return sfx ? sfx->templateGet(type) : 0;
 }
+
+// Whether the ground material is the water's (0x12 or 0x13). Written as the DLL's test (0x11 < material < 0x14).
+bool isWaterMaterial(i32 material) { return kWaterMaterialFirst - 1 < material && material < kWaterMaterialLast + 1; }
 
 }  // namespace
 
@@ -198,38 +235,39 @@ void Puppet::waterReset() {
 
 void Puppet::waterRay() {
     // 0x102754D0
-    waterDepth_ = 0.0f;   // +0x294
-    waterLevel_ = 0.0f;   // +0x298
-    inWater_ = false;     // +0x28C
+    waterDepth_ = 0.0f;  // +0x294
+    waterLevel_ = 0.0f;  // +0x298
+    inWater_ = false;    // +0x28C
 
     // A 2 m ray straight down from 2 m above the puppet's object (its position, vt+0x18) for the
     // water (query mask 0x40000: only the floating zones' boxes answer it, group 15), one hit
-    physics::Interface& phys = *g_physics_Interface;
-    physics::QueryParams* params = phys.queryParamsNew();  // vt+0xF4
-    physics::Ray* ray = phys.rayNew();                     // vt+0xBC
-    const Gear::Vec3 delta{0.0f, 0.0f, -2.0f};
+    physics::Interface& physicsInterface = *g_physics_Interface;
+    physics::QueryParams* params = physicsInterface.queryParamsNew();  // vt+0xF4
+    physics::Ray* ray = physicsInterface.rayNew();                     // vt+0xBC
+    const Gear::Vec3 delta{0.0f, 0.0f, -kWaterRayLength};
     const Gear::Vec3 pos = object->posGet();
     const Gear::Vec3 start{pos.x - delta.x, pos.y - delta.y, pos.z - delta.z};
 
-    ray->set(&start, &delta);                // vt+8
-    params->queryMaskSet(0x40000, 0);        // +0x10 / +0x14
-    physics::World* world = phys.worldGet(0);  // vt+0x1C
-    ray->commit();                           // vt+0x10
-    params->commit();                        // vt+8
-    physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);  // vt+0x84
-    phys.queriesRun(0);                      // vt+0xFC
+    ray->set(&start, &delta);                              // vt+8
+    params->queryMaskSet(kWaterQueryMask, 0);              // +0x10 / +0x14
+    physics::World* world = physicsInterface.worldGet(0);  // vt+0x1C
+    ray->commit();                                         // vt+0x10
+    params->commit();                                      // vt+8
+    physics::Result* result = physicsInterface.castRayWorld(0, world, ray, 1, params);  // vt+0x84
+    physicsInterface.queriesRun(0);                        // vt+0xFC
     if (result && result->countGet() != 0) {
         const physics::CastHit* hit = result->hitGet(0);
-        waterDepth_ = 2.0f - hit->distance;                    // +0x294
-        waterLevel_ = (start.z - hit->distance) + 0.02f;       // +0x298: the surface, 2 cm up
-        waterMaterial_ = i32(hit->materialGet());           // +0x29C (vt+0xC: 18 water, 20 mud)
+        waterDepth_ = kWaterRayLength - hit->distance;                // +0x294
+        waterLevel_ = (start.z - hit->distance) + kWaterSurfaceLift;  // +0x298: the surface, 2 cm up
+        waterMaterial_ = i32(hit->materialGet());                     // +0x29C (vt+0xC: 18 water, 20 mud)
         inWater_ = true;
     }
 
     waterUpdate();
-    if (result) phys.resultRelease(result);  // vt+0xB8
-    phys.queryParamsRelease(params);         // vt+0xF8
-    phys.rayRelease(ray);                    // vt+0xC0
+    if (result) physicsInterface.resultRelease(result);  // vt+0xB8
+
+    physicsInterface.queryParamsRelease(params);  // vt+0xF8
+    physicsInterface.rayRelease(ray);             // vt+0xC0
 }
 
 void Puppet::waterUpdate() {
@@ -239,7 +277,9 @@ void Puppet::waterUpdate() {
         // (0x10272820), the word +0x290 0x100 (the deep exit's sound as played)
         handInWater_[0] = handInWater_[1] = false;
         if (ripple_) effectDestroy(ripple_);
+
         if (deadRipple_) effectDestroy(deadRipple_);
+
         deepEnterPlayed_ = false;
         deepExitPlayed_ = true;
 
@@ -257,6 +297,7 @@ void Puppet::waterUpdate() {
     OBJRef** slot = &ripple_;
     if (dead) {
         if (ripple_) effectDestroy(ripple_);
+
         slot = &deadRipple_;
     }
 
@@ -265,17 +306,18 @@ void Puppet::waterUpdate() {
         // None yet: made (0x102728D0 at the object's matrix, vt+0x3C, kept, not destroyable by
         // itself): the dead one's blood (SFX type 0x75), the living one's by the water's material:
         // 0x12 / 0x13 the water's ripples (0x6E), 0x14 the mud's (0x71), another none
-        i32 type = -1;
+        i32 type = kSfxNone;
         if (dead)
-            type = 0x75;
-        else if (0x11 < waterMaterial_ && waterMaterial_ < 0x14)
-            type = 0x6E;
-        else if (waterMaterial_ == 0x14)
-            type = 0x71;
-        if (type != -1) {
-            Gear::Mat4 m;
-            object->matrixGetM44(&m);
-            *slot = effectSpawn(sfxTemplate(type), 0, &m, false);
+            type = kSfxBloodUnderwater;
+        else if (isWaterMaterial(waterMaterial_))
+            type = kSfxWaterRipple;
+        else if (waterMaterial_ == kMudMaterial)
+            type = kSfxMudRipple;
+
+        if (type != kSfxNone) {
+            Gear::Mat4 matrix;
+            object->matrixGetM44(&matrix);
+            *slot = effectSpawn(sfxTemplate(type), 0, &matrix, false);
         }
 
         // Off the ground (vt+0x164): the splash on the surface (0x6F water, 0x72 mud; at the
@@ -283,28 +325,30 @@ void Puppet::waterUpdate() {
         // sound on the Material switch Water_Medium (0x12) whatever the water (0x10274DE0: the
         // player's item 5, PC_Fs_Male_Land_SWITCH; another's 0xE, its body's land-fall), into +0x1A0
         if (!onGround()) {
-            i32 splash = -1;
-            if (0x11 < waterMaterial_ && waterMaterial_ < 0x14)
-                splash = 0x6F;
-            else if (waterMaterial_ == 0x14)
-                splash = 0x72;
-            if (splash != -1) {
-                Gear::Mat4 m;
-                object->matrixGetM44(&m);
-                m.m[12] = pos.x;
-                m.m[13] = pos.y;
-                m.m[14] = waterLevel_;
-                effectSpawn(sfxTemplate(splash), 0, &m, true);
+            i32 splash = kSfxNone;
+            if (isWaterMaterial(waterMaterial_))
+                splash = kSfxWaterSplash;
+            else if (waterMaterial_ == kMudMaterial)
+                splash = kSfxMudSplash;
+
+            if (splash != kSfxNone) {
+                Gear::Mat4 matrix;
+                object->matrixGetM44(&matrix);
+                matrix.m[12] = pos.x;
+                matrix.m[13] = pos.y;
+                matrix.m[14] = waterLevel_;
+                effectSpawn(sfxTemplate(splash), 0, &matrix, true);
             }
 
-            playSound(isPlayer ? 5 : 0xE, stepSounds_, kMaterialSwitch, 0x12, 0);
+            playSound(isPlayer ? kPlayerLandItem : kZombieLandItem, stepSounds_, kMaterialSwitch,
+                      kMaterialSwitchWaterMedium, 0);
         }
     }
 
     // The ripple on the surface under the object, every frame (SCR_ObjRefResolve, vt+0x1C)
-    if (OBJ* r = *slot ? g_AIFunctionTable->SCR_ObjRefResolve(*slot) : nullptr) {
-        const Gear::Vec3 p{pos.x, pos.y, waterLevel_};
-        r->posSet(&p);
+    if (OBJ* ripple = *slot ? g_AIFunctionTable->SCR_ObjRefResolve(*slot) : nullptr) {
+        const Gear::Vec3 ripplePosition{pos.x, pos.y, waterLevel_};
+        ripple->posSet(&ripplePosition);
     }
 
     if (!dead && onGround()) {
@@ -314,22 +358,23 @@ void Puppet::waterUpdate() {
             // (0x73 water, 0x74 mud; destroyable), no sound; above it, the dip forgotten
             for (int i = 0; i < 2; i++) {
                 Gear::Vec3 hand;
-                g_AIFunctionTable->SKL_GlobalTranslationGet(skeleton_, i64(i32(kHands[i])), &hand);
+                g_AIFunctionTable->SKL_GlobalTranslationGet(skeleton_, i64(i32(kHandBones[i])), &hand);
                 if (hand.z < waterLevel_ || hand.z == waterLevel_) {
                     if (!handInWater_[i]) {
                         handInWater_[i] = true;
-                        i32 type = -1;
-                        if (0x11 < waterMaterial_ && waterMaterial_ < 0x14)
-                            type = 0x73;
-                        else if (waterMaterial_ == 0x14)
-                            type = 0x74;
-                        if (type != -1) {
-                            Gear::Mat4 m;
-                            object->matrixGetM44(&m);
-                            m.m[12] = hand.x;
-                            m.m[13] = hand.y;
-                            m.m[14] = waterLevel_;
-                            effectSpawn(sfxTemplate(type), 0, &m, true);
+                        i32 type = kSfxNone;
+                        if (isWaterMaterial(waterMaterial_))
+                            type = kSfxHandWaterSplash;
+                        else if (waterMaterial_ == kMudMaterial)
+                            type = kSfxHandMudSplash;
+
+                        if (type != kSfxNone) {
+                            Gear::Mat4 matrix;
+                            object->matrixGetM44(&matrix);
+                            matrix.m[12] = hand.x;
+                            matrix.m[13] = hand.y;
+                            matrix.m[14] = waterLevel_;
+                            effectSpawn(sfxTemplate(type), 0, &matrix, true);
                         }
                     }
                 } else {
@@ -346,9 +391,9 @@ void Puppet::waterUpdate() {
     // The player: deeper than 1.2 m its deep-water entry's sound once (item 7, PC_Fs_Male_Walk_
     // WtrDeep_Enter, into +0x18C; the word +0x290 then 1); between 1.14 and 1.2 nothing; shallower,
     // after an entry, the exit's (item 8, WtrDeep_Exit) once (the word +0x290 back to 0x100)
-    if (1.2f < waterDepth_) {
+    if (kDeepEnterDepth < waterDepth_) {
         if (!deepEnterPlayed_) {
-            playSound(7, wetSounds_, -1, -1, 0);
+            playSound(kDeepEnterItem, wetSounds_, -1, -1, 0);
             deepEnterPlayed_ = true;
             deepExitPlayed_ = false;
         }
@@ -356,9 +401,11 @@ void Puppet::waterUpdate() {
         return;
     }
 
-    if (1.14f < waterDepth_) return;
+    if (kDeepExitDepth < waterDepth_) return;
+
     if (deepExitPlayed_) return;
-    playSound(8, wetSounds_, -1, -1, 0);
+
+    playSound(kDeepExitItem, wetSounds_, -1, -1, 0);
     deepEnterPlayed_ = false;
     deepExitPlayed_ = true;
 }

@@ -1324,7 +1324,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x69eac0,0x50,snf_rt,"SNF field object (update 0x69DE00 / 0x69DF10, alone-update, class)",MIRRORED,engine/src/LyN/Tables/TableModifier.cpp:62,,
 0x69eb10,0xb0,snf_rt,"SNF field object (update 0x69DE00 / 0x69DF10, alone-update, class)",HELPER,,,
 0x69ebc0,0xb0,snf_rt,"SNF field object (update 0x69DE00 / 0x69DF10, alone-update, class)",MIRRORED,engine/src/LyN/Objects/modifier.h:149,,
-0x69ec70,0x1f0,snf_rt,"SNF field object (update 0x69DE00 / 0x69DF10, alone-update, class)",MIRRORED,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp:294,,
+0x69ec70,0x1f0,snf_rt,"SNF field object (update 0x69DE00 / 0x69DF10, alone-update, class)",MIRRORED,engine/src/Rabbids/Puppet/Outfits/Shape_Manager.cpp:407,,
 0x69ee60,0x20,snf_rt,"SNF field object (update 0x69DE00 / 0x69DF10, alone-update, class)",TRIVIAL,,,
 0x69ee80,0xa0,snf_rt,"SNF field object (update 0x69DE00 / 0x69DF10, alone-update, class)",MIRRORED,engine/src/LyN/Objects/modifier.h:76,,
 0x69ef20,0x540,snf_rt,"SNF field object (update 0x69DE00 / 0x69DF10, alone-update, class)",MIRRORED,engine/src/LyN/Tables/TableModifier.cpp:183,,

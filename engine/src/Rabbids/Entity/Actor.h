@@ -20,6 +20,8 @@
 // path finding's (m_PathFindLayer, m_PathFindRecomputeCoef): what's mirrored reads them where it
 // uses them. docs/player.md, The actor's behaviours; docs/gameplay/zombies.md 2.1;
 // docs/gameplay/melee.md 5.
+// The source is in Actor.cpp (the behaviours, the health, the path tests, the ground
+// material check) and ActorDamage.cpp (the damage). Was: actor.h / actor.cpp, actor_ground_material.cpp.
 namespace Rabbids {
 
 // What a hit's enter hands the actor's reaction (vt+0x140) and gets back (0x10260650's locals):
@@ -88,7 +90,7 @@ public:
 
     // vt+0x170 (0x1006D3B0): m_DeathDuration (+0x228)
     f32 deathDuration() const { return m_DeathDuration; }
-    void deathDurationSet(f32 d) { m_DeathDuration = d; }  // (the jammer's finished death: 0)
+    void deathDurationSet(f32 duration) { m_DeathDuration = duration; }  // (the jammer's finished death: 0)
 
     // vt+0x184 (0x10254C80: true; BunnyActor's 0x10095CC0): the death's time may run
     virtual bool deathClockOn() const { return true; }
@@ -140,20 +142,20 @@ public:
     bool canDo(i32 id, bool force) const;
     bool isRunning(i32 id) const { return behaviours_.isRunning(id); }             // 0x1025DA10
 
-    // 0x10253F60: `b` started, not resumable (its actor set, vt+0x30); deleted, `h` null, without a
+    // 0x10253F60: `behaviour` started, not resumable (its actor set, vt+0x30); deleted, `handle` null, without a
     // table slot
-    void startDirect(BehaviourHandle& h, std::unique_ptr<Behaviour> b);
+    void startDirect(BehaviourHandle& handle, std::unique_ptr<Behaviour> behaviour);
 
     // 0x10253DA0: a behaviour of `id` started resumable. The caller's object goes through its
     // serialize into a fresh one from the table's factory (none of the player's carry data that
     // way), so it's made from the table here.
-    void startResumable(BehaviourHandle& h, i32 id);
+    void startResumable(BehaviourHandle& handle, i32 id);
 
     // 0x10253DA0 with a configured behaviour (the brain's): serialized (vt+4) into a fresh one of
     // its id from the table's factory. The classes' serializes carry what their configuration sets
     // (the action, generic, sound and flags, the duration and mode, the command, the variant), and
-    // their constructors the rest, so `b` itself is scheduled here; dropped without a slot.
-    void startResumable(BehaviourHandle& h, std::unique_ptr<Behaviour> b);
+    // their constructors the rest, so `behaviour` itself is scheduled here; dropped without a slot.
+    void startResumable(BehaviourHandle& handle, std::unique_ptr<Behaviour> behaviour);
 
     // --- Where it is (the path following's and the interactions' tests) ---
     // vt+0xE8 (0x10256320): the actor's and the puppet's positions within `tolerance` of `pos`,
@@ -188,9 +190,9 @@ public:
     bool crossing(bool both) const { return crossing_[0] && (!both || crossing_[1]); }
 
     // 0x102559D0: +0x2C6 and +0x2C7
-    void crossingSet(bool a, bool b) {
-        crossing_[0] = a;
-        crossing_[1] = b;
+    void crossingSet(bool first, bool second) {
+        crossing_[0] = first;
+        crossing_[1] = second;
     }
 
     // vt+0x70 (0x10053A50): the puppet's velocity (its vt+0xB0); zero without one
@@ -242,10 +244,10 @@ public:
 
     // vt+0x140: the reaction a hit plays (the player's 0x100DF5C0: generic 0x80000, no sound; the
     // zombie's 0x10096850)
-    virtual void hitAction(const DamageInfo& paf, HitReaction& r) {
+    virtual void hitAction(const DamageInfo& paf, HitReaction& reaction) {
         (void)paf;
-        r.generic = -1;
-        r.sound = -1;
+        reaction.generic = -1;
+        reaction.sound = -1;
     }
 
     // vt+0x144: the generic action a dead hit turns into (the player's 0x100F69D0: -1; the
@@ -352,9 +354,9 @@ protected:
 
     // The special zombies' tuning (BunnyActor 0x100994A0, docs/gameplay/zombie_types.md): the
     // headshot multiplier (+0x1C0) and the jammer's combo thresholds ×3 (+0x1D4..+0x1DC)
-    void headshotMultiplierSet(f32 m) { m_Damage_HeadshotMultiplier = m; }
-    void comboThresholdsScale(f32 k) {
-        for (f32& t : comboThreshold_) t = t * k;
+    void headshotMultiplierSet(f32 multiplier) { m_Damage_HeadshotMultiplier = multiplier; }
+    void comboThresholdsScale(f32 factor) {
+        for (f32& threshold : comboThreshold_) threshold = threshold * factor;
     }
 
     BehaviourManager behaviours_;  // +0x320
