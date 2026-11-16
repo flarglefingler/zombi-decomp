@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace k3d {
+namespace LyN::K3D {
 
 using Gear::Vec3;
 
@@ -105,7 +105,7 @@ struct GeometricRay::Context {
 
 GeometricRay::GeometricRay(const GeometricMesh& mesh) {
     points_ = mesh.points;
-    for (const k3d::Element& e : mesh.elements) {
+    for (const LyN::K3D::Element& e : mesh.elements) {
         Part out;
         for (const Triangle& t : e.triangles) out.triangles.push_back({t.point[0], t.point[1], t.point[2]});
         out.tags = e.faceTags;
@@ -366,4 +366,4 @@ bool GeometricRay::cast(const mth::TrMatrix& matrix, Vec3 origin, Vec3 direction
     return hit;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

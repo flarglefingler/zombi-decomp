@@ -27,7 +27,7 @@
 #include "Particles/ParticleVolume.h"
 #include "World/World.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 // Loads parsed assets by key and caches them, like the engine's key-based loader.
 // A key that fails to load is remembered, logged once, and returns nullptr afterwards.
@@ -477,4 +477,4 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
 // independently.
 bool sampleProbeClouds(const std::vector<SceneLight>& clouds, Gear::Vec3 p, f32 out[16], u8* group = nullptr);
 
-}  // namespace k3d
+}  // namespace LyN::K3D

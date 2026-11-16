@@ -22,10 +22,10 @@ using Vector = std::array<f32, 3>;
 
 // A .crv reference's curve: the world's cache (the engine's, which the gamecode's reflection
 // curves share), null for 0; nullopt when the reference doesn't load
-std::optional<k3d::Curve*> curve(scr::Environment& env, u32 key) {
+std::optional<LyN::K3D::Curve*> curve(scr::Environment& env, u32 key) {
     if (!key) return nullptr;
-    k3d::Curve* loaded = env.world().curves().getMutable(key);
-    return loaded ? std::optional<k3d::Curve*>(loaded) : std::nullopt;
+    LyN::K3D::Curve* loaded = env.world().curves().getMutable(key);
+    return loaded ? std::optional<LyN::K3D::Curve*>(loaded) : std::nullopt;
 }
 
 // 0x653A80 / 0x653B40 -> 0xB6C7B0 / 0xB6C8D0: the part of a segment off the axis or along it
@@ -252,7 +252,7 @@ void scrRegister(scr::Registry& r) {
             if (!env) return NativeResult::stop("SCR curve has no world host");
             const auto loaded = curve(*env, e.popWord());
             if (!loaded) return NativeResult::stop("SCR curve reference is unresolved");
-            const k3d::Curve* c = *loaded;
+            const LyN::K3D::Curve* c = *loaded;
             e.pushFloat(!c                    ? 0.0f
                         : word == 0x20270000u ? c->minX
                         : word == 0x20280000u ? c->minY

@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace k3d {
+namespace LyN::K3D {
 
 bool isBlockCompressed(PixelFormat f) {
     switch (f) {
@@ -131,4 +131,4 @@ TextureData parseTdt(const res::Resource& resource) {
     return t;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

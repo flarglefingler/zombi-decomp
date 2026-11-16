@@ -5,7 +5,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 // One of k3d::Assets' key -> parsed file maps. Each entry remembers the generation of its last use
 // (Assets::beginGeneration: a level state's change), so the entries the new level state never asked
@@ -58,4 +58,4 @@ private:
     std::unordered_map<u32, Entry> entries_;
 };
 
-}  // namespace k3d
+}  // namespace LyN::K3D

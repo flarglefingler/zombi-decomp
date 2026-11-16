@@ -10,7 +10,7 @@
 // material, which the GPU moves and fades from their birth (material/GPUSprite.fx); the CPU only
 // adds them and drops the oldest once the material's lifetime has passed. The packs' manager
 // (K3D/GpuSprite/sprite_pack_manager.h) fills them. docs/formats/gpu_sprite.md.
-namespace k3d {
+namespace LyN::K3D {
 
 // A sprite as 0xC16A30 builds it and the pack stores it (0x54 bytes; the visual's vertex format
 // 0x20489, stream 0: 0x4C51F0's FLOAT3 position, D3DCOLOR, FLOAT4 TEXCOORD0, FLOAT4 TEXCOORD1,
@@ -100,4 +100,4 @@ private:
     f32 margin_ = 1;                  // +0x134
 };
 
-}  // namespace k3d
+}  // namespace LyN::K3D

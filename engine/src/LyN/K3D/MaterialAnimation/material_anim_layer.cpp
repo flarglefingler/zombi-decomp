@@ -4,7 +4,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 
@@ -214,4 +214,4 @@ void MatAnimLayer::update(f32 dt, const VisualModifier* renderInstance) {
     for (int k = 0; k < 4; k++) curvesNow_[k] = curveAt(k);
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

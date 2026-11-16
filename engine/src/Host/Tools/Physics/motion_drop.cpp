@@ -45,13 +45,13 @@ void row(const char* name, const mot::RigidBody& b) {
 
 }  // namespace
 
-void motionDrop(const LyN::BigFile::Library& lib, const std::vector<k3d::SceneMotionObject>& objects, u32 key,
+void motionDrop(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::SceneMotionObject>& objects, u32 key,
                 Gear::Vec3 drop, int frames, f32 dt) {
     motion::Physics physics;
     motion::Physics* previous = motion::Physics::instance();
     motion::Physics::setInstance(&physics);
     std::vector<std::unique_ptr<motion::Modifier>> modifiers;
-    for (const k3d::SceneMotionObject& o : objects) {
+    for (const LyN::K3D::SceneMotionObject& o : objects) {
         try {
             modifiers.push_back(motion::Modifier::level(lib, o.mtnKey, o.objectKey, o.transform));
         } catch (const Gear::LoadError& e) {

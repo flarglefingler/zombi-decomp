@@ -8,7 +8,7 @@
 // Materials. A mesh's .mat lists .mta materials; a mesh element picks entry element.index.
 // A .mta has layers; each layer's class (K3D_material_<name>) reads its own data.
 // Format notes: docs/formats/material.md.
-namespace k3d {
+namespace LyN::K3D {
 
 enum class AlphaMode : u8 {
     Opaque,  // G-buffer pass
@@ -490,4 +490,4 @@ struct Material {
 std::vector<u32> parseMaterialList(const res::Resource& resource);  // .mat: .mta keys
 Material parseMaterial(const res::Resource& resource);  // .mta
 
-}  // namespace k3d
+}  // namespace LyN::K3D

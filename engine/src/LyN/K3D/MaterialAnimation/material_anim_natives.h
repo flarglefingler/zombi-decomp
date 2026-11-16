@@ -11,7 +11,7 @@ namespace scr {
 class Registry;
 }
 
-namespace k3d {
+namespace LyN::K3D {
 
 // 620 (0x7D5460 -> the modifier's vt+0x58, its render instance -> 0x4D0B30): the instance of the .mat
 // entry `sub`, made when there's none registered; 0 when no element takes the entry
@@ -64,4 +64,4 @@ void MATANIM_AddHole(i64 inst, i64 level, i32 owner, const Gear::Vec3* direction
 // 0x00B00003); an instance is an even handle there (scr::Environment, T108)
 void matAnimScrRegister(scr::Registry& registry);
 
-}  // namespace k3d
+}  // namespace LyN::K3D

@@ -8,7 +8,7 @@
 // texture projected along its Z axis onto whatever the G-buffer holds inside its box, painted into
 // the albedo and the light parameters after the CrackDirt decals (Render/Metal's texture projection
 // pass, core/textureProjection.metal). docs/gameplay/gore.md 6.3.
-namespace k3d {
+namespace LyN::K3D {
 
 // A description's matrix, as the projector manager's fill (0x523F20) and the Projector material's
 // AddProjDesc (0x4FD980) make it: the explicit one (+0x44) when its +0x80 isn't 0, else Z the
@@ -36,7 +36,7 @@ struct TextureProjector {
     // of the matrix, the box's off-centre orthographic projection (0xB63A40: x / hw, y / hh, (z -
     // near) / (far - near)) and the bias u = 0.5x + 0.5, v = 0.5y + 0.5, w = 2z - 1
     Gear::Mat4 worldToTexture;
-    k3d::SectorList sectors;      // where it's registered (0x523970), never again
+    LyN::K3D::SectorList sectors;      // where it's registered (0x523970), never again
 
     // 0x523F20: filled from a description: its matrix (an explicit one, or Z the normalised
     // direction, Y up (0, 0, 1) made orthogonal (0xB63390), turned by the roll about Z (0xB63EA0),
@@ -52,4 +52,4 @@ struct TextureProjector {
     WorldBox worldBox() const;
 };
 
-}  // namespace k3d
+}  // namespace LyN::K3D

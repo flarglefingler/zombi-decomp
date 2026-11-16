@@ -17,7 +17,7 @@
 // skeleton's object's matrix and Hips position, and the skeleton's matrices. The renderer draws the
 // registered items (k3d::VisualItem). The level's own visuals are still the scene's (K3D/Scene.h).
 // docs/formats/visual.md, Skinned meshes.
-namespace k3d {
+namespace LyN::K3D {
 
 constexpr u32 kComponentVisual = 3;
 
@@ -200,4 +200,4 @@ private:
     MatAnimInstance* matAnimFind(u32 sub) const;  // 0x4EB170: the first registered for the entry
 };
 
-}  // namespace k3d
+}  // namespace LyN::K3D

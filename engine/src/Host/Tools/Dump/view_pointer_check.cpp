@@ -22,7 +22,7 @@ int viewPointerCheck() {
     int bad = 0;
 
     for (const Size& s : sizes) {
-        const k3d::Viewport vp = k3d::displayViewport(3, u32(s.w), u32(s.h));
+        const LyN::K3D::Viewport vp = LyN::K3D::displayViewport(3, u32(s.w), u32(s.h));
         f32 worst = 0;
         for (f32 f : fractions) {
             // the cursor at fraction f down and across the viewport (whole pixels, as a cursor is)

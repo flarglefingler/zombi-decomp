@@ -144,8 +144,8 @@ void Modifier::stateChange(u32 flags) {
         if (!ownersValid_) ownersUpdate();
         const Gear::Mat4 bone = mth::mul(owners_[index_][size_t(hips)], world);
         position = {bone.m[12], bone.m[13], bone.m[14]};
-    } else if (o.volume && o.volume->kind != k3d::ObjectVolume::Kind::None) {
-        position = k3d::volumeCenter(*o.volume, world);
+    } else if (o.volume && o.volume->kind != LyN::K3D::ObjectVolume::Kind::None) {
+        position = LyN::K3D::volumeCenter(*o.volume, world);
     }
 
     for (const auto& m : o.modifiers()) m->skinPlace(world, position, *this);  // 0x63DAC0

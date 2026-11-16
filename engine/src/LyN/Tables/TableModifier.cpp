@@ -204,7 +204,7 @@ void Modifier::stateChange(u32 flags) {
     for (const Link& l : links_) {
         if ((l.type & 1) || !l.object->volume) continue;
         const Gear::Mat4 m = mth::mul(l.object->matrix, inverse);  // 0x4B0EE0
-        const k3d::WorldBox b = k3d::worldBox(*l.object->volume, m);  // the volume's vt+0x38
+        const LyN::K3D::WorldBox b = LyN::K3D::worldBox(*l.object->volume, m);  // the volume's vt+0x38
         const Gear::Vec3 blo = b.center - b.half, bhi = b.center + b.half;
 
         if (!any) {
@@ -216,8 +216,8 @@ void Modifier::stateChange(u32 flags) {
     }
 
     if (!any) return;
-    k3d::ObjectVolume v;  // 0xB6ECF0
-    v.kind = k3d::ObjectVolume::Kind::Box;
+    LyN::K3D::ObjectVolume v;  // 0xB6ECF0
+    v.kind = LyN::K3D::ObjectVolume::Kind::Box;
     v.center = (lo + hi) * 0.5f;
     v.half = hi - v.center;
     box_ = v;
@@ -229,7 +229,7 @@ u32 Modifier::linkCreate(u32 channel, obj::GameObject& o) {
     u32 type = 1;
     if (!o.modifier(skl::kComponent, 0) && skeleton_) {
         for (const auto& m : o.modifiers())
-            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->skinned()) {
+            if (const auto* v = dynamic_cast<const LyN::K3D::VisualModifier*>(m.get()); v && v->skinned()) {
                 type = 3;
                 break;
             }

@@ -60,10 +60,10 @@ ParticleBox itemBox(size_t slotCount, const std::vector<VolumeEmitter>& emitters
     return box;
 }
 
-k3d::ObjectVolume boxVolume(const ParticleBox& box) {
+LyN::K3D::ObjectVolume boxVolume(const ParticleBox& box) {
     // 0xB6FBC0: the centre is (min + max) * 0.5 (0xD2509C), the half-size the max less the centre
-    k3d::ObjectVolume v;
-    v.kind = k3d::ObjectVolume::Kind::Box;
+    LyN::K3D::ObjectVolume v;
+    v.kind = LyN::K3D::ObjectVolume::Kind::Box;
     const f32 c[3] = {(box.lo.x + box.hi.x) * 0.5f, (box.lo.y + box.hi.y) * 0.5f, (box.lo.z + box.hi.z) * 0.5f};
     v.center = {c[0], c[1], c[2]};
     v.half = {box.hi.x - c[0], box.hi.y - c[1], box.hi.z - c[2]};
@@ -71,7 +71,7 @@ k3d::ObjectVolume boxVolume(const ParticleBox& box) {
     return v;
 }
 
-k3d::ObjectVolume initialVolume() { return k3d::volumeObjectAsMade(); }
+LyN::K3D::ObjectVolume initialVolume() { return LyN::K3D::volumeObjectAsMade(); }
 
 ParticleVolumeData particleVolumeData(const LyN::BigFile::Library& library, u32 parKey) {
     auto bytes = library.read(parKey);

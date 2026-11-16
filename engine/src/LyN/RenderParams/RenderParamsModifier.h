@@ -24,7 +24,7 @@ public:
     // 0x63EBC0; 0x10000: a copy of the settings kept, which the reinit restores), registering with
     // `manager`
     Modifier(u32 fileKey, u32 worldKey, u32 headerFlags, const wor::RenderSettings& settings,
-             k3d::RenderParamsManager* manager);
+             LyN::K3D::RenderParamsManager* manager);
     ~Modifier() override;
 
     // vt+0x3C (0x747380): a world's block joins the frame's sources (+0x4A78) while applied
@@ -44,7 +44,7 @@ public:
     // the header's flags again (0x63EBC0: applied from bit 0)
     void reinit() override;
 
-    const k3d::RenderParamsManager::Block& block() const { return block_; }
+    const LyN::K3D::RenderParamsManager::Block& block() const { return block_; }
 
     // +0x2C: the settings as the parameters set them (the file's to begin with)
     const wor::RenderSettings& settings() const { return settings_; }
@@ -54,9 +54,9 @@ private:
     u32 headerFlags_ = 0;
     wor::RenderSettings settings_;      // +0x2C
     wor::RenderSettings fileSettings_;  // +0x30: the copy the reinit restores (header 0x10000)
-    k3d::RenderParamsManager::Block block_;
+    LyN::K3D::RenderParamsManager::Block block_;
     f32 fileFadeIn_ = 0, fileFadeOut_ = 0;  // +0x30's copy (flag 0x10000)
-    k3d::RenderParamsManager* manager_ = nullptr;
+    LyN::K3D::RenderParamsManager* manager_ = nullptr;
 };
 
 }  // namespace rdp

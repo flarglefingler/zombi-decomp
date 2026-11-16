@@ -6,7 +6,7 @@
 #include "Script/Evaluator.h"
 #include "Script/Registry.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 u32 VIS_DrawMaskGet(MDF* m) {
     // 0x7DA590 reads the instance's +0x18 unchecked
@@ -65,4 +65,4 @@ void visScrRegister(scr::Registry& r) {
     });
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

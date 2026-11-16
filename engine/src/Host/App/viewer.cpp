@@ -320,7 +320,7 @@ std::pair<u32, u32> pcPlayerViewMasks(u32 captureDisplay = 0) {
 }
 
 // The visual items the window's view takes, as the world keeps them (the items a view's masks reject aren't made)
-const std::vector<k3d::VisualItem>& pcPlayerVisuals(const tools::PlayerSession& player, u32 captureDisplay = 0) {
+const std::vector<LyN::K3D::VisualItem>& pcPlayerVisuals(const tools::PlayerSession& player, u32 captureDisplay = 0) {
     const auto [required, excluded] = pcPlayerViewMasks(captureDisplay);
     return player.visualItems(required, excluded);
 }
@@ -1414,8 +1414,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             return 2;
         }
 
-        k3d::Assets bootAssets(library);
-        k3d::Scene bootScene;
+        LyN::K3D::Assets bootAssets(library);
+        LyN::K3D::Scene bootScene;
         void* bootDevice = platform::createMetalDevice();
         render::Renderer bootRenderer(bootDevice, (app::resourcesDir() / "shaders").string());
 
@@ -1462,13 +1462,13 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         return 2;
     }
 
-    k3d::Assets assets(library);
+    LyN::K3D::Assets assets(library);
 
     // A play session's loads are the game's (the init walk places each object before a player has raised a sector,
     // k3d::BuildActivity); the views without a player show every object prepared
-    k3d::Scene scene =
-        k3d::buildScene(assets, worlds, play ? k3d::BuildActivity::AsLoaded : k3d::BuildActivity::Everywhere);
-    if (bootState) scene.kitVisuals = k3d::stateVisuals(library, bootState);
+    LyN::K3D::Scene scene = LyN::K3D::buildScene(
+        assets, worlds, play ? LyN::K3D::BuildActivity::AsLoaded : LyN::K3D::BuildActivity::Everywhere);
+    if (bootState) scene.kitVisuals = LyN::K3D::stateVisuals(library, bootState);
     LOG_INFO("%zu objects, %zu drawn, %zu without a mesh, %zu failed; %zu from %zu prefab groups, %zu hierarchy "
              "children, %zu helper meshes skipped",
              scene.objectCount, scene.instances.size(), scene.objectsWithoutMesh, scene.objectsFailed,
@@ -1480,7 +1480,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     if (!strTest.empty()) {
         const auto fontBytes = library.read(0xDB0110E3u);  // shipped FONTS.mat
         if (!fontBytes) throw Gear::LoadError("STR test: FONTS.mat missing");
-        const std::vector<u32> submaterials = k3d::parseMaterialList(res::Resource(*fontBytes));
+        const std::vector<u32> submaterials = LyN::K3D::parseMaterialList(res::Resource(*fontBytes));
         static const int fontIdentity = 0;
         str::system().selectMaterial(&fontIdentity, str::materialSources(library, submaterials));
         std::u16string wide;
@@ -1618,7 +1618,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
         // An area change's level (docs/gameplay/flow/streaming.md 4): the renderer's scene and the
         // self-starting particles built again (the sound world's below)
-        playState.player->setLevelChanged([&](const k3d::Scene& s, LyN::CollisionObject::World&) {
+        playState.player->setLevelChanged([&](const LyN::K3D::Scene& s, LyN::CollisionObject::World&) {
             renderer.setScene(s, assets);
             particles = vfx::ParticleWorld(s, assets);
             renderer.setParticles(&particles, assets);
@@ -1626,7 +1626,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
         if (!std::getenv("ZD_NO_SCENE_PREWARM") &&
             (screenshot.empty() || std::getenv("ZD_ASYNC_LOADING") || frontEndPlayAsync))
-            playState.player->setLevelPrepared([&](const k3d::Scene& s, u64 generation) {
+            playState.player->setLevelPrepared([&](const LyN::K3D::Scene& s, u64 generation) {
                 return renderer.prepareSceneResources(s, assets, generation);
             });
     } catch (const std::exception& e) {
@@ -1776,7 +1776,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             for (const tools::InputStep& step : steps)
                 for (u32 i = 0; i < step.frames; i++) inputs.push_back(&step.input);
             size_t played = 0;
-            std::vector<k3d::ObjectPlacement> placementsNow = player.placements();
+            std::vector<LyN::K3D::ObjectPlacement> placementsNow = player.placements();
             std::set<OBJ*> omniscientDone;
 
             // --play-paf: a paf every period (the first a period in), before the frame
@@ -2139,7 +2139,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     // A loader commit retains sound components in kept worlds and stops those
     // whose objects unload (0x610FD0 -> 0x60EC90 -> 0x6311A0).
     if (playState.player)
-        playState.player->setLevelChanged([&](const k3d::Scene& s, LyN::CollisionObject::World& c) {
+        playState.player->setLevelChanged([&](const LyN::K3D::Scene& s, LyN::CollisionObject::World& c) {
             renderer.setScene(s, assets);
             particles = vfx::ParticleWorld(s, assets);
             renderer.setParticles(&particles, assets);

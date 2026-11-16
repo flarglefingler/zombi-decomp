@@ -13,11 +13,11 @@ namespace render {
 // byte 0x20), else the default; USE_UV_TRANSFORM when the UV mapper transforms (0x5A5190); the flags'
 // defines (DIST_FADE 1, ANGULAR_FADE 2, FORCE_PROJECTION 4, ALPHATEST 8, DIFFUSE_LIGHTING 0x10,
 // SPECULAR_LIGHTING 0x20; without 0x40 BOX_ENV0/1 masked out); the blend state +0x3E0 (0x4AB7F0).
-void Renderer::Impl::setupProjector(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets) {
+void Renderer::Impl::setupProjector(GpuMaterial& gm, const LyN::K3D::MaterialLayer& l, LyN::K3D::Assets& assets) {
     auto pm = std::make_shared<ProjectorMaterial>();
     ProjectorMaterial& m = *pm;
     m.p = l.projector;
-    namespace F = k3d::ProjectorFlags;
+    namespace F = LyN::K3D::ProjectorFlags;
     const u32 flags = m.p.flags;
     u32& f = m.features;
 
@@ -40,7 +40,7 @@ void Renderer::Impl::setupProjector(GpuMaterial& gm, const k3d::MaterialLayer& l
             if (id<MTLTexture> tex = texture(key, assets)) {
                 m.normal = tex;
                 f |= Proj::kBump;
-                if (t->data.format == k3d::PixelFormat::BC5) f |= Proj::kBc5;
+                if (t->data.format == LyN::K3D::PixelFormat::BC5) f |= Proj::kBc5;
             }
         }
     }
@@ -53,7 +53,7 @@ void Renderer::Impl::setupProjector(GpuMaterial& gm, const k3d::MaterialLayer& l
     m.blend = m.p.blendState >= 0x25 && m.p.blendState <= 0x28 ? m.p.blendState - 0x24 : 1;
     std::copy(l.slotParams[0].color, l.slotParams[0].color + 4, m.diffuseColor);  // PS c9 (+0x5C)
     gm.projector = pm;
-    gm.alpha = k3d::AlphaMode::Blend;
+    gm.alpha = LyN::K3D::AlphaMode::Blend;
 }
 
 // 0x4FE8D0's constants (VS c17..c32) and the draw setup's (PS c5..c10, the samplers), then the part
@@ -61,21 +61,21 @@ void Renderer::Impl::setupProjector(GpuMaterial& gm, const k3d::MaterialLayer& l
 void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawItem& d, const Camera& cam,
                                    FrameStats& stats) {
     const ProjectorMaterial& m = *d.material->projector;
-    const k3d::MatAnimProjectorDraw* pd = d.matAnim ? d.matAnim->projector.get() : nullptr;
+    const LyN::K3D::MatAnimProjectorDraw* pd = d.matAnim ? d.matAnim->projector.get() : nullptr;
     if (!pd || pd->count == 0) return;  // (FORCE_PROJECTION: the loader clears it)
     const u32 count = std::min<u32>(pd->count, 4);
     ProjUniforms u{};
     std::copy(d.uniforms.model, d.uniforms.model + 16, u.model);
     worldViewProj(d.uniforms.model, u.modelViewProj);
     for (u32 k = 0; k < count; k++) {
-        const k3d::MatAnimProjectorDraw::Slot& s = pd->slots[k];
+        const LyN::K3D::MatAnimProjectorDraw::Slot& s = pd->slots[k];
         for (int j = 0; j < 3; j++)
             std::copy(s.worldToTexture[j], s.worldToTexture[j] + 4, u.worldToTexture[3 * k + j]);
         std::copy(s.direction, s.direction + 4, u.projDirection[k]);
     }
 
     f32 rows[8];
-    k3d::uvMatrix(m.p.uv, uvClock, rows);
+    LyN::K3D::uvMatrix(m.p.uv, uvClock, rows);
     std::copy(rows, rows + 8, &u.uvMat[0][0]);
 
     // c5, c6: per slot (1 / f) × −1 and 1 / f, f its depth-fade fraction clamped to 0.01..1 (an unused

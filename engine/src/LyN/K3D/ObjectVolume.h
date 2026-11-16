@@ -12,7 +12,7 @@ struct Object;
 // An object's bounding volume and its placement in the sectors (0x63DB30 with flag 4, 0x63E1E0):
 // what the scene's assembly places the level's objects with (K3D/Scene.h), and what the engine's
 // world places a level object it runs with when it moves (World/Objects.h), so that both agree.
-namespace k3d {
+namespace LyN::K3D {
 
 class Assets;
 struct Light;
@@ -88,4 +88,4 @@ struct SectorPlacement {
 SectorPlacement placeObject(const SectorSystem& sectors, const ObjectVolume& volume, u32 controlFlags, u8 sectoMask,
                             const std::vector<u16>& exceptions, const Gear::Mat4& world);
 
-}  // namespace k3d
+}  // namespace LyN::K3D

@@ -11,7 +11,7 @@
 // made by 0x76FD80): its visual item (+0x2C, 0x4D0790) holds the K3D_ShapeSpriteGen
 // (K3D/GpuSprite/shape_sprite_gen.h). The weather's list-5 objects carry six (gameplay/weather.md,
 // 0x102BAF10 sets their subsystems). docs/formats/gpu_sprite.md.
-namespace k3d {
+namespace LyN::K3D {
 
 class ShapeSpriteGenModifier final : public obj::Modifier {
 public:
@@ -75,4 +75,4 @@ private:
 // X, -Z, Y, T: the third the sight, the fourth the eye)
 std::vector<ShapeSpriteGen::View> generatorViews();
 
-}  // namespace k3d
+}  // namespace LyN::K3D

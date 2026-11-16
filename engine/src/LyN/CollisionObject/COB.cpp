@@ -16,7 +16,7 @@ CobFile parseCob(const res::Resource& resource) {
     resource.expectTag("COB");
     const u32 v = resource.version();
     res::Reader r(resource.data());
-    const k3d::ModifierHeader header = k3d::readModifierHeader(r);  // 0x6ECC80
+    const LyN::K3D::ModifierHeader header = LyN::K3D::readModifierHeader(r);  // 0x6ECC80
     CobFile c;
 
     c.mdfFlags = header.flags | 2 | 8;
@@ -99,12 +99,12 @@ const Gear::Vec3& Geometry::normalSnapped(u32 element, u32 triangle) const {
     return n;
 }
 
-Geometry buildGeometry(const k3d::GeometricMesh& mesh) {
+Geometry buildGeometry(const LyN::K3D::GeometricMesh& mesh) {
     Geometry g;
     g.points = mesh.points;
     g.elements.resize(mesh.elements.size());
     for (size_t i = 0; i < mesh.elements.size(); i++) {
-        const k3d::Element& src = mesh.elements[i];
+        const LyN::K3D::Element& src = mesh.elements[i];
         Geometry::Element& e = g.elements[i];
         e.materialId = src.materialId;
         e.flags = src.flags;
@@ -175,7 +175,7 @@ size_t World::triangleCount() const {
     return n;
 }
 
-World buildWorld(const LyN::BigFile::Library& lib, const std::vector<k3d::SceneCollisionObject>& objects) {
+World buildWorld(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::SceneCollisionObject>& objects) {
     World world;
     std::unordered_map<u32, std::shared_ptr<const Geometry>> geometries;
     std::unordered_map<u32, std::shared_ptr<const GameMaterialList>> lists;
@@ -194,7 +194,7 @@ World buildWorld(const LyN::BigFile::Library& lib, const std::vector<k3d::SceneC
         lists[key] = l;
         return l;
     };
-    for (const k3d::SceneCollisionObject& o : objects) {
+    for (const LyN::K3D::SceneCollisionObject& o : objects) {
         try {
             auto bytes = lib.read(o.coiKey);
             if (!bytes) throw Gear::LoadError("not in any archive");
@@ -223,8 +223,8 @@ World buildWorld(const LyN::BigFile::Library& lib, const std::vector<k3d::SceneC
                 try {
                     auto geo = lib.read(inst.cob.geoKey);
                     if (!geo) throw Gear::LoadError("not in any archive");
-                    const k3d::Visual visual = k3d::parseVisual(res::Resource(std::move(*geo)));
-                    if (visual.type != k3d::VisualType::Mesh) throw Gear::LoadError("not a mesh");
+                    const LyN::K3D::Visual visual = LyN::K3D::parseVisual(res::Resource(std::move(*geo)));
+                    if (visual.type != LyN::K3D::VisualType::Mesh) throw Gear::LoadError("not a mesh");
                     g = std::make_shared<Geometry>(buildGeometry(visual.mesh));
                 } catch (const std::exception& e) {
                     LOG_WARN("collision mesh %08X (%s): %s", inst.cob.geoKey, lib.nameOf(inst.cob.geoKey).c_str(),

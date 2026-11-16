@@ -94,14 +94,14 @@ static int checkLights(const LyN::BigFile::Library& lib) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".lig") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             try {
-                k3d::Light l = k3d::parseLight(res::Resource(archive->read(e)));
+                LyN::K3D::Light l = LyN::K3D::parseLight(res::Resource(archive->read(e)));
                 ok++;
                 live += l.live();
                 types[unsigned(l.type)]++;
                 if (l.probeCloud) probes += l.probeCloud->probes.size();
-                if (l.flags & k3d::LightFlags::kKeepsInitial) {
+                if (l.flags & LyN::K3D::LightFlags::kKeepsInitial) {
                     keeps++;
-                    k3d::LightModifier m(e.key, 0, std::make_shared<const k3d::Light>(l));
+                    LyN::K3D::LightModifier m(e.key, 0, std::make_shared<const LyN::K3D::Light>(l));
                     m.setf(1, l.multiplier + 1.0f);
                     m.seti(3, 1);
                     const bool changed = m.multiplier() != l.multiplier || m.flags() != l.flags;
@@ -150,7 +150,7 @@ static int checkMaterials(const LyN::BigFile::Library& lib) {
             if (!seen.insert(e.key).second) continue;
             files++;
             try {
-                k3d::Material m = k3d::parseMaterial(res::Resource(archive->read(e)));
+                LyN::K3D::Material m = LyN::K3D::parseMaterial(res::Resource(archive->read(e)));
                 {
                     std::set<std::string> here;
                     for (size_t i = 0; i < m.layers.size(); i++) {
@@ -169,7 +169,7 @@ static int checkMaterials(const LyN::BigFile::Library& lib) {
                     layers["(unregistered) " + m.unregisteredClass]++;
                 }
 
-                for (const k3d::MaterialLayer& l : m.layers) {
+                for (const LyN::K3D::MaterialLayer& l : m.layers) {
                     layers[l.className]++;
                     inactive += l.inactive;
                     if (l.className ==
@@ -190,7 +190,7 @@ static int checkMaterials(const LyN::BigFile::Library& lib) {
                             kind += l.splash.blendMode == 0 ? " G-buffer" : " forward";
                             if (noise) kind += " noise";
                         } else {
-                            kind += l.alpha == k3d::AlphaMode::Blend ? " forward" : " G-buffer";
+                            kind += l.alpha == LyN::K3D::AlphaMode::Blend ? " forward" : " G-buffer";
                         }
 
                         if (test) kind += " alpha test";
@@ -208,8 +208,8 @@ static int checkMaterials(const LyN::BigFile::Library& lib) {
                     if (l.textureSlots[3] && l.slotParams[3].enabled && l.splash.refractionIntensity > 0 &&
                         (l.splash.blendMode == 1 || l.splash.blendMode == 3))
                         refraction++;
-                    for (const k3d::UvMapper& mp : l.splash.uv)
-                        for (const k3d::UvModifier& md : mp.modifiers) modifiers[md.type]++;
+                    for (const LyN::K3D::UvMapper& mp : l.splash.uv)
+                        for (const LyN::K3D::UvModifier& md : mp.modifiers) modifiers[md.type]++;
                 }
 
                 if (m.allLayersRead) {
@@ -545,21 +545,21 @@ int checkSkin(const LyN::BigFile::Library& lib, const char* meshName, const char
     u32 key = keyOf(meshName);
     const std::string name = lib.nameOf(key);
     if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".vii") == 0)
-        key = k3d::parseVisualInstance(read(key)).visualKey;
-    k3d::Visual v = k3d::parseVisual(read(key));
-    if (v.type == k3d::VisualType::Lod) v = k3d::parseVisual(read(key = v.lod.levels[0]));
-    const k3d::GeometricMesh& mesh = v.mesh;
+        key = LyN::K3D::parseVisualInstance(read(key)).visualKey;
+    LyN::K3D::Visual v = LyN::K3D::parseVisual(read(key));
+    if (v.type == LyN::K3D::VisualType::Lod) v = LyN::K3D::parseVisual(read(key = v.lod.levels[0]));
+    const LyN::K3D::GeometricMesh& mesh = v.mesh;
     if (!mesh.skin) {
         std::printf("%08X %s: no skin\n", key, lib.nameOf(key).c_str());
         return 1;
     }
 
-    const k3d::Skin& skin = *mesh.skin;
+    const LyN::K3D::Skin& skin = *mesh.skin;
     const skl::Skeleton skeleton = skl::Skeleton::load(read(keyOf(sknName)));
     std::vector<u32> hashes;
 
     for (const skl::Bone& b : skeleton.bones()) hashes.push_back(b.hash);
-    const std::vector<u8> map = k3d::boneMap(skin, hashes);
+    const std::vector<u8> map = LyN::K3D::boneMap(skin, hashes);
     size_t unbound = 0;
     for (u8 m : map) unbound += m == 0xFF;
     std::printf(
@@ -576,9 +576,9 @@ int checkSkin(const LyN::BigFile::Library& lib, const char* meshName, const char
     }
 
     std::vector<f32> palette;
-    k3d::paletteBuild(map, skeleton.invBind(), owners, palette);
+    LyN::K3D::paletteBuild(map, skeleton.invBind(), owners, palette);
 
-    const k3d::RenderMesh rm = k3d::buildSkinnedRenderMesh(mesh);
+    const LyN::K3D::RenderMesh rm = LyN::K3D::buildSkinnedRenderMesh(mesh);
     if (rm.blend.size() != rm.vertices.size() || rm.vertices.empty()) {
         std::printf("  no skinned vertices (the GPU data isn't read)\n");
         return 1;
@@ -589,8 +589,8 @@ int checkSkin(const LyN::BigFile::Library& lib, const char* meshName, const char
     u32 influences[5] = {};
 
     for (size_t i = 0; i < rm.vertices.size(); i++) {
-        const k3d::Vertex& vx = rm.vertices[i];
-        const k3d::BlendVertex& b = rm.blend[i];
+        const LyN::K3D::Vertex& vx = rm.vertices[i];
+        const LyN::K3D::BlendVertex& b = rm.blend[i];
 
         // OpGeom.h: skinningMat then opGeomPos / opGeomDirection
         f32 s[3][4] = {};
@@ -769,8 +769,8 @@ int main(int argc, char** argv) {
                         (unsigned long long)h);
             const std::string name = lib.nameOf(key);
             if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".mta") == 0) {
-                k3d::Material m = k3d::parseMaterial(res::Resource(std::move(*data)));
-                for (const k3d::MaterialLayer& l : m.layers) {
+                LyN::K3D::Material m = LyN::K3D::parseMaterial(res::Resource(std::move(*data)));
+                for (const LyN::K3D::MaterialLayer& l : m.layers) {
                     std::printf("  layer %-14s v%-2u %s%s, group %u, header flags %08X, class flags %08X",
                                 l.className.c_str(), l.classVersion, l.classDecoded ? "decoded" : "not decoded",
                                 l.inactive ? ", inactive" : "", l.groupId, l.headerFlags, l.classFlags);
@@ -826,13 +826,13 @@ int main(int argc, char** argv) {
             }
 
             if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".mat") == 0) {
-                for (u32 entry : k3d::parseMaterialList(res::Resource(std::move(*data))))
+                for (u32 entry : LyN::K3D::parseMaterialList(res::Resource(std::move(*data))))
                     std::printf("  entry %08X  %s\n", entry, entry ? lib.nameOf(entry).c_str() : "(empty)");
                 continue;
             }
 
             if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".lig") == 0) {
-                k3d::Light l = k3d::parseLight(res::Resource(std::move(*data)));
+                LyN::K3D::Light l = LyN::K3D::parseLight(res::Resource(std::move(*data)));
                 auto c = l.rgb();
                 std::printf("  light type %u flags %08X rgb %.2f %.2f %.2f x%.2f near %.2f far %.2f cone %.3f-%.3f rad "
                             "nAtt %.2f shadow %.2f %.2f textures %08X %08X\n",

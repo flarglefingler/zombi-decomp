@@ -1,6 +1,6 @@
 #include "K3D/natives.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 RenderGlobals g_globals;
@@ -17,4 +17,4 @@ void K3D_ClearUncoveredScreenSet(i64 on, u32 colour) {
 
 void K3D_LodOffsetSet(i64 offset) { g_globals.lodOffset = u8(offset); }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

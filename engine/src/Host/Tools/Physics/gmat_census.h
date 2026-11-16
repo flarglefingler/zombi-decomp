@@ -10,7 +10,7 @@ class Library;
 namespace LyN::CollisionObject {
 class World;
 }
-namespace k3d {
+namespace LyN::K3D {
 struct SceneMotionObject;
 }
 
@@ -24,6 +24,6 @@ namespace tools {
 // shape's own id; counted again for those the player's ground ray, mask 0x801, can meet) whose
 // game material is one of `ids`, per object, with their totals
 void gmatCensus(const LyN::BigFile::Library& library, const LyN::CollisionObject::World& world,
-                const std::vector<k3d::SceneMotionObject>& objects, const std::vector<u32>& ids);
+                const std::vector<LyN::K3D::SceneMotionObject>& objects, const std::vector<u32>& ids);
 
 }  // namespace tools

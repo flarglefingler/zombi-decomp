@@ -38,8 +38,8 @@ const Registry& natives() {
 
         // the components' interfaces: visual 3 (0x7D7630), particles 10 (0x7EEA90), sound kits
         // 22 (0x80CDC0)
-        k3d::visScrRegister(r);
-        k3d::matAnimScrRegister(r);
+        LyN::K3D::visScrRegister(r);
+        LyN::K3D::matAnimScrRegister(r);
         vfx::scrRegister(r);
         snd::scrRegister(r);
 

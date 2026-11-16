@@ -5,7 +5,7 @@
 #include "Objects/GameObject.h"
 #include "Objects/Object.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 TrailDef parseTrail(const res::Resource& resource) {
     resource.expectTag("TRG");
@@ -171,4 +171,4 @@ std::vector<TrailEdge> TrailModifier::smoothedEdges() const {
 
 TrailItem TrailModifier::item() const { return {this}; }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

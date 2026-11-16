@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 
@@ -316,4 +316,4 @@ bool ProbeCloud::sample(Gear::Vec3 p, f32 out[16]) const {
     return false;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

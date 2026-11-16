@@ -6,7 +6,7 @@
 
 // Curves (.crv, tag CRV_). Loader 0xB61080; evaluation 0xB61450 (0xB61880 normalises x,
 // 0xB614C0 interpolates the samples). Used for colour remapping, sound and gameplay tuning.
-namespace k3d {
+namespace LyN::K3D {
 
 struct Curve {
     struct Sample {
@@ -30,4 +30,4 @@ private:
 
 Curve parseCurve(const res::Resource& resource);  // throws core::LoadError
 
-}  // namespace k3d
+}  // namespace LyN::K3D

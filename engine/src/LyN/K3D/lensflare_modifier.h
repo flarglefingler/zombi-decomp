@@ -14,7 +14,7 @@
 // registered with the visibility manager. The level's flares are still the scene's
 // (k3d::SceneLensFlare); the renderer follows this modifier's state through the object's placement
 // (k3d::ObjectPlacement::lensFlares). docs/formats/postprocess.md, Lens flares.
-namespace k3d {
+namespace LyN::K3D {
 
 constexpr u32 kComponentLensFlare = 83;
 
@@ -54,4 +54,4 @@ private:
     SectorList sectors_;
 };
 
-}  // namespace k3d
+}  // namespace LyN::K3D

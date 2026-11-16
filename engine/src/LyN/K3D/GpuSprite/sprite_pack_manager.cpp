@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace k3d {
+namespace LyN::K3D {
 
 SpritePack* SpritePackManager::take(u32 viewportMask) {
     // 0x4991A0: the first pack of any group that holds no sprite once its expired ones are
@@ -83,4 +83,4 @@ u32 SpritePackManager::liveSpriteCount() const {
     return n;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

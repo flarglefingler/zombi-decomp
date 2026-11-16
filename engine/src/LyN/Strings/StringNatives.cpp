@@ -140,7 +140,7 @@ void scrRegister(scr::Registry& r) {
         // VIS_MaterialGet's token for the visual's .mat (0x7DB960 returns the pointer)
         const auto visual = env->materialVisual(e.popWord());
         obj::Modifier* selected = visual ? env->modifier(*visual) : nullptr;
-        MAT* mat = selected ? k3d::VIS_MaterialGet(selected->handle()) : nullptr;
+        MAT* mat = selected ? LyN::K3D::VIS_MaterialGet(selected->handle()) : nullptr;
 
         if (!mat) return scr::NativeResult::stop("SCR STR material is unresolved");
         const auto& submaterials = *reinterpret_cast<const std::vector<u32>*>(mat);

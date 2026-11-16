@@ -7,7 +7,7 @@
 // single precision with the exe's sums' order.
 #pragma clang fp contract(off)
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 
@@ -200,4 +200,4 @@ void MatAnimProjector::update(bool force, const VisualModifier* ri) {
     // (then VS c17..c32, 0x5B0490(0, +0x2E0, 16))
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

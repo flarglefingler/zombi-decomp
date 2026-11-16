@@ -38,10 +38,10 @@ void languages(const LyN::BigFile::Library& lib) {
 // (OT-0002); the shipped collision meshes hold 22,597 such components in 662 of 832 meshes (zd_physics
 // --cob-census)
 void normalSnapping() {
-    k3d::GeometricMesh mesh;
+    LyN::K3D::GeometricMesh mesh;
     mesh.points = {{0, 0, 0}, {1, 0, 0}, {0, 1, 0}};
-    k3d::Element element;
-    k3d::Triangle triangle{};
+    LyN::K3D::Element element;
+    LyN::K3D::Triangle triangle{};
     triangle.point[1] = 1;
     triangle.point[2] = 2;
     element.triangles = {triangle, triangle};

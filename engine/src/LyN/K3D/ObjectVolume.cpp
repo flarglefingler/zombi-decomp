@@ -10,7 +10,7 @@
 #include "K3D/Scene.h"
 #include "Objects/Object.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 void ObjectVolume::box(Gear::Vec3& lo, Gear::Vec3& hi) const {
     if (kind == Kind::Sphere) {
@@ -210,4 +210,4 @@ SectorPlacement placeObject(const SectorSystem& sectors, const ObjectVolume& vol
     return p;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

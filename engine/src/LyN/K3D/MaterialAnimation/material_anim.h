@@ -15,7 +15,7 @@
 // "channel" the gamecode switches them on by (docs/gameplay/gore.md 7.1). The render instance draws
 // the instance's layers instead of the material's (0x4EAAA0), and its render collection runs their
 // update every frame (0x529FF0 -> 0x52A470 -> 0x499E80).
-namespace k3d {
+namespace LyN::K3D {
 
 class Assets;
 class MatAnimCommands;
@@ -102,4 +102,4 @@ private:
 // there's none.
 i32 matAnimCustomBits(const std::vector<u32>& mat, u32 sub, i64 level, Assets& assets);
 
-}  // namespace k3d
+}  // namespace LyN::K3D

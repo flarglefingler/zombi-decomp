@@ -10,7 +10,7 @@
 // their new sprites to (0x498F30), and the clock the packs' sprites live by (+0x18, a double the
 // render's update advances by its dt after the generators ran, 0x480830 -> 0x499180).
 // docs/formats/gpu_sprite.md.
-namespace k3d {
+namespace LyN::K3D {
 
 class SpritePackManager {
 public:
@@ -48,4 +48,4 @@ private:
     f64 clock_ = 0;                               // +0x18
 };
 
-}  // namespace k3d
+}  // namespace LyN::K3D

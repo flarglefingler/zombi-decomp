@@ -51,7 +51,7 @@ SoundKit parseSoundKit(const res::Resource& resource) {
     k.version = resource.version();
     if (k.version < 0x11) throw Gear::LoadError(Gear::format("sound kit version %u not supported", k.version));
     res::Reader r(resource.data());
-    k.modifierFlags = k3d::readModifierHeader(r).flags;
+    k.modifierFlags = LyN::K3D::readModifierHeader(r).flags;
     k.useBank = r.readU32() != 0;  // newSnk->m_useBank
     if (!k.useBank) {
         const size_t at = r.pos();

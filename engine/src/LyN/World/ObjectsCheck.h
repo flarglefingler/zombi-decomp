@@ -35,9 +35,9 @@ public:
     static std::vector<LyN::Events::EventVideoFrame> videoFrames(const Objects& world);
     static void compareVideoFrames(const std::vector<LyN::Events::EventVideoFrame>& got,
                                    const std::vector<LyN::Events::EventVideoFrame>& expected);
-    static std::vector<k3d::ObjectPlacement> placements(const Objects& world);
-    static void comparePlacements(const std::vector<k3d::ObjectPlacement>& got,
-                                  const std::vector<k3d::ObjectPlacement>& expected);
+    static std::vector<LyN::K3D::ObjectPlacement> placements(const Objects& world);
+    static void comparePlacements(const std::vector<LyN::K3D::ObjectPlacement>& got,
+                                  const std::vector<LyN::K3D::ObjectPlacement>& expected);
 };
 
 }  // namespace wor

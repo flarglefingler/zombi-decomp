@@ -8,7 +8,7 @@
 #include "K3D/Visibility.h"
 #include "Objects/modifier.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 // K3D_Trail XMen (TRG type 4, component 39): 0x818F60 / 0x5435A0.
 // The game's bullet trail has one bone and a 32-entry position history.
@@ -73,4 +73,4 @@ struct TrailItem {
     const TrailModifier* trail = nullptr;
 };
 
-}  // namespace k3d
+}  // namespace LyN::K3D

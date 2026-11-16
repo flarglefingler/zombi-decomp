@@ -8,7 +8,7 @@
 namespace LyN::BigFile {
 class Library;
 }
-namespace k3d {
+namespace LyN::K3D {
 struct SceneMotionObject;
 }
 namespace obj {
@@ -36,7 +36,7 @@ void motionListFile(const LyN::BigFile::Library& library, u32 mtnKey);
 
 // --motion-level: the level's MOTION components made as the level's entities (each in world 0 at
 // its object's matrix): per body its object, kind, mass, transform and shapes' groups
-void motionListLevel(const LyN::BigFile::Library& library, const std::vector<k3d::SceneMotionObject>& objects,
+void motionListLevel(const LyN::BigFile::Library& library, const std::vector<LyN::K3D::SceneMotionObject>& objects,
                      const std::string& filter);
 
 // ZOMBI --headless --motion: each MOTION body of the world's run-time objects (`filter`: those whose

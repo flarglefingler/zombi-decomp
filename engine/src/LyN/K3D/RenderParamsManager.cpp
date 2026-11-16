@@ -5,7 +5,7 @@
 
 #include "K3D/Scene.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 // The views a block applies to: its viewports byte (+2) when its groups have bit 0, else every view
@@ -242,4 +242,4 @@ void RenderParamsManager::viewUpdate(u32 index, f32 now, Gear::Vec3 camera) {
     v.updated = true;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

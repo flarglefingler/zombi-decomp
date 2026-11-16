@@ -6,7 +6,7 @@
 #include "Gear/Core/InlineVec.h"
 #include "CRuntime/Qsort.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 
@@ -236,4 +236,4 @@ std::vector<PlaneGroup> enterSector(const OcclusionView& view, const std::vector
     return groups;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

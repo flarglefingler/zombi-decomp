@@ -7,7 +7,7 @@
 
 namespace render {
 
-u32 Renderer::Impl::sectorListIndex(const k3d::SectorList& s) {
+u32 Renderer::Impl::sectorListIndex(const LyN::K3D::SectorList& s) {
     if (s.count == 1 && s.sector[0] == 0) return 0;
     sectorLists.push_back(s);
     return u32(sectorLists.size() - 1);
@@ -17,7 +17,7 @@ u32 Renderer::Impl::sectorListIndex(const k3d::SectorList& s) {
 // out. The main view's result also goes to the window title and the log.
 void Renderer::Impl::updateSectors(const Camera& cam, const Gear::Mat4& vp, f32 aspect, bool capture) {
     if (sectorSystem && debug.sectors && !sectorSystem->empty()) {
-        k3d::SectorCamera sc = k3d::SectorCamera::fromViewProj(vp, cam.position, clipNear, clipFar);
+        LyN::K3D::SectorCamera sc = LyN::K3D::SectorCamera::fromViewProj(vp, cam.position, clipNear, clipFar);
 
         // DAT_00D93CA4: 1.05 x the view's object distance or the clip range, whichever is less
         // (depthCull's distance while a view is drawn)
@@ -26,21 +26,21 @@ void Renderer::Impl::updateSectors(const Camera& cam, const Gear::Mat4& vp, f32 
         // The sectors' occluders (0x4A1FE0 with the device camera, 0x4A5860): the view's matrices from this camera
         // (K3D/Occluder/occlusion_view.h). The shadow views and the sun's cascades don't take them [I]: their
         // device cameras aren't traced.
-        k3d::OcclusionView occlusion;
+        LyN::K3D::OcclusionView occlusion;
         if (debug.occluders && sectorSystem->occluderCount() > 0) {
             const Gear::Vec3 fw = cam.forward(), rt = cam.right();
             const Gear::Vec3 up = Gear::cross(rt, fw);  // the view's up (lookAt's)
             const f32 e[3] = {cam.position.x, cam.position.y, cam.position.z}, r[3] = {rt.x, rt.y, rt.z},
                       u[3] = {up.x, up.y, up.z}, f[3] = {fw.x, fw.y, fw.z};
 
-            occlusion = k3d::occlusionViewForCamera(e, r, u, f, cam.fovY, aspect, clipNear, clipFar,
-                                                    sc.frustum.planes[0].data(), sc.farDistance);
+            occlusion = LyN::K3D::occlusionViewForCamera(e, r, u, f, cam.fovY, aspect, clipNear, clipFar,
+                                                         sc.frustum.planes[0].data(), sc.farDistance);
             sc.occlusion = &occlusion;
         }
 
         sectorSystem->traverse(sc, sectorView);
     } else {
-        sectorView = k3d::SectorView{};
+        sectorView = LyN::K3D::SectorView{};
     }
 
     if (!capture) sectorStatus = sectorSystem && debug.sectors ? sectorSystem->describe(sectorView) : "";
@@ -131,7 +131,7 @@ bool Renderer::Impl::updateLods(Gear::Vec3 camera, f32 fovY) {
 // The lightmap a render instance takes (0x5297C0): its plain lightmap (stage 9), or its RNM set, taken only when all three
 // textures (slots 1 to 3) are there (stages 9, 10, 11); the first's colour scale and offset are the shader's PS_LMScale
 // and PS_LMOffset either way. lmScale.w says which: 1 plain (USE_LIGHTMAP), 2 RNM (USE_RNM).
-Renderer::Impl::LightmapSet Renderer::Impl::lightmapSet(const LightmapKeys& keys, k3d::Assets& assets,
+Renderer::Impl::LightmapSet Renderer::Impl::lightmapSet(const LightmapKeys& keys, LyN::K3D::Assets& assets,
                                                         DrawUniforms& du) {
     LightmapSet set;
     if (!keys.key) return set;
@@ -156,9 +156,9 @@ Renderer::Impl::LightmapSet Renderer::Impl::lightmapSet(const LightmapKeys& keys
 }
 
 // One instance's draws: a mesh (a LOD set's level when lodGroup >= 0) with its parts' materials.
-void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, const std::vector<u32>& partMaterials,
+void Renderer::Impl::addInstance(const LyN::K3D::DrawInstance& inst, u32 meshKey, const std::vector<u32>& partMaterials,
                                  const std::vector<u8>& partNoMaterial, i32 lodGroup, u8 lodLevel,
-                                 k3d::Assets& assets) {
+                                 LyN::K3D::Assets& assets) {
     {
         auto mesh = assets.mesh(meshKey);
         if (!mesh || mesh->render.vertices.empty()) return;
@@ -182,9 +182,9 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
         // The render instance's view distance (+0x64, 0x4D1D70): its volume is the visual's (a LOD set's
         // is its first level's, 0x4D1D50), through its matrix
         const auto firstLevel = inst.meshKey == meshKey ? mesh : assets.mesh(inst.meshKey);
-        const f32 viewDistance = firstLevel
-                                     ? k3d::cullDistance(&firstLevel->render.volume, inst.transform, inst.farCullFactor)
-                                     : k3d::cullDistance(nullptr, inst.transform, inst.farCullFactor);
+        const f32 viewDistance =
+            firstLevel ? LyN::K3D::cullDistance(&firstLevel->render.volume, inst.transform, inst.farCullFactor)
+                       : LyN::K3D::cullDistance(nullptr, inst.transform, inst.farCullFactor);
 
         Gear::Vec3 localCenter = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
         Gear::Vec3 center = inst.transform.transformPoint(localCenter);
@@ -203,7 +203,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
         auto [bv, fresh] = bvRadii.try_emplace(meshKey, 0.0f);
         if (fresh) {
             f32 r2 = 0;
-            for (const k3d::Vertex& v : mesh->render.vertices) {
+            for (const LyN::K3D::Vertex& v : mesh->render.vertices) {
                 const Gear::Vec3 d = Gear::Vec3{v.position[0], v.position[1], v.position[2]} - localCenter;
                 r2 = std::max(r2, Gear::dot(d, d));
             }
@@ -275,11 +275,11 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                         // SHADOW_MAP, any other layer shadowMap.fx tech_ShadowMapDB, with USE_MASK
                         // when the layer has a shadow mask (alpha test and a diffuse)
                         item.spotShadow = 2;
-                        const k3d::SplashParams* sp = mat->sfx ? &mat->sfx->p : nullptr;
+                        const LyN::K3D::SplashParams* sp = mat->sfx ? &mat->sfx->p : nullptr;
                         const bool noise = sp && (sp->noiseIntensity[0] != 0 || sp->noiseIntensity[1] != 0 ||
                                                   sp->noiseIntensity[2] != 0);
 
-                        if (sp && sp->blendMode == 0 && ((sp->flags & k3d::SplashFlags::kAlphaTest) || noise)) {
+                        if (sp && sp->blendMode == 0 && ((sp->flags & LyN::K3D::SplashFlags::kAlphaTest) || noise)) {
                             shadowSfx.push_back({item, 0});
                         } else if (sp && mat->shadowMask) {
                             shadowSfx.push_back({item, 1});
@@ -310,13 +310,13 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 }
 
                 switch (mat->alpha) {
-                    case k3d::AlphaMode::Opaque:
+                    case LyN::K3D::AlphaMode::Opaque:
                         opaque.push_back(item);
                         break;
-                    case k3d::AlphaMode::Mask:
+                    case LyN::K3D::AlphaMode::Mask:
                         mask.push_back(item);
                         break;
-                    case k3d::AlphaMode::Blend:
+                    case LyN::K3D::AlphaMode::Blend:
                         blend.push_back(item);
                         break;
                 }
@@ -425,7 +425,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
 // visual instance every update; the scene's assembly did it once, scene.cpp), and its LOD set's
 // box (0x4DBA70).
 void Renderer::Impl::placeItem(DrawItem& d, const Gear::Mat4& objectMatrix) {
-    const Gear::Mat4 m = k3d::visualTransform(objectMatrix, d.mirrorAxes);
+    const Gear::Mat4 m = LyN::K3D::visualTransform(objectMatrix, d.mirrorAxes);
     copyMatrix(m, d.uniforms.model);
     if (!assets) return;
     if (auto mesh = d.meshKey ? assets->mesh(d.meshKey) : nullptr) {
@@ -442,7 +442,7 @@ void Renderer::Impl::placeItem(DrawItem& d, const Gear::Mat4& objectMatrix) {
 
         // the view distance follows the matrix's scale (0x4D1D70 on the object's update flag 0x10)
         if (auto first = d.instanceMeshKey ? assets->mesh(d.instanceMeshKey) : nullptr)
-            d.viewDistance = k3d::cullDistance(&first->render.volume, m, d.farCullFactor);
+            d.viewDistance = LyN::K3D::cullDistance(&first->render.volume, m, d.farCullFactor);
         if (d.lodGroup >= 0 && d.lodLevel == 0 && size_t(d.lodGroup) < lodGroups.size()) {
             LodGroup& g = lodGroups[size_t(d.lodGroup)];
             g.center = m.transformPoint((lo + hi) * 0.5f);
@@ -455,7 +455,7 @@ void Renderer::Impl::placeItem(DrawItem& d, const Gear::Mat4& objectMatrix) {
         d.uniforms.params[0] = 1;
         if (auto mesh = d.instanceMeshKey ? assets->mesh(d.instanceMeshKey) : nullptr) {
             const Gear::Vec3 c = m.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
-            k3d::sampleProbeClouds(probeClouds, c, d.uniforms.sh, &d.precompGroup);
+            LyN::K3D::sampleProbeClouds(probeClouds, c, d.uniforms.sh, &d.precompGroup);
         }
     }
 }
@@ -475,9 +475,9 @@ void Renderer::Impl::scalePrecomp(DrawUniforms& u, f32 factor) {
     for (int i = 0; i < 3; i++) u.lmScale[i] *= factor, u.lmOffset[i] *= factor;
 }
 
-void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements) {
+void Renderer::Impl::setObjectPlacements(const std::vector<LyN::K3D::ObjectPlacement>& placements) {
     sectorLists.resize(sceneSectorLists);  // (the visual items' lists come after, collectVisualItems)
-    for (const k3d::ObjectPlacement& p : placements) {
+    for (const LyN::K3D::ObjectPlacement& p : placements) {
         if (objectSectors.count(p.objectKey)) {
             objectSectors[p.objectKey] = p.sectors;
             if (particleWorld)
@@ -537,7 +537,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                 GpuLensFlare& g = flares[index];
                 placeLensFlare(g, p.transform);
                 flareSectors[index] = p.sectors;
-                for (const k3d::ObjectPlacement::LensFlareState& s : p.lensFlares)
+                for (const LyN::K3D::ObjectPlacement::LensFlareState& s : p.lensFlares)
                     if (s.lnsKey == g.lnsKey) {
                         g.registered = s.registered;
                         g.intensity = s.intensity;

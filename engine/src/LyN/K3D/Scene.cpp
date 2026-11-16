@@ -15,7 +15,7 @@
 #include "World/WorldGroup.h"
 #include "World/World.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 bool sampleProbeClouds(const std::vector<SceneLight>& clouds, Gear::Vec3 p, f32 out[16], u8* group) {
     // 0x4D0570 walks the active clouds in list order. 0xB72310 first tests the point against
@@ -950,4 +950,4 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     return scene;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

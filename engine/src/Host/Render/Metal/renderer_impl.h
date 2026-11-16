@@ -244,7 +244,7 @@ struct FlareVisibilityUniforms {
 
 // A lens flare placed in the scene, with its element textures.
 struct GpuLensFlare {
-    std::shared_ptr<const k3d::LensFlare> flare;
+    std::shared_ptr<const LyN::K3D::LensFlare> flare;
     u32 objectKey = 0, lnsKey = 0;
 
     // Its render instance registered with the visibility manager (0x63F550): an unregistered flare
@@ -294,7 +294,7 @@ struct ViewSettings {
     // The colour remap curves: red, green, blue, then a master curve. A settings block has its
     // own curves; the volumes' composite has 16-point linear curves (0x488B30).
     struct RemapCurves {
-        std::shared_ptr<const k3d::Curve> exact[4];
+        std::shared_ptr<const LyN::K3D::Curve> exact[4];
         bool sampled = false;
         f32 samples[4][16] = {};
         f32 eval(int k, f32 x) const {
@@ -420,7 +420,7 @@ constexpr u32 kBorder = 0x20000000;  // the cinematics' bars (settings +0x748)
 struct GpuMesh {
     id<MTLBuffer> vertices;
     id<MTLBuffer> indices;
-    std::vector<k3d::MeshPart> parts;
+    std::vector<LyN::K3D::MeshPart> parts;
     id<MTLBuffer> blend;  // a skinned mesh's k3d::BlendVertex stream (visual_items.mm), nil otherwise
 };
 
@@ -467,7 +467,7 @@ struct SfxUniforms {
 // A SplashRabbids layer (K3D_material_SplashRabbids): what the compile step 0x5017C0 and the
 // key builder 0x503250 derive from its class data, and the per-frame state of 0x503580.
 struct SfxMaterial {
-    k3d::SplashParams p;
+    LyN::K3D::SplashParams p;
     bool frozen = false;  // layer header bit 0: the clock doesn't run
     u32 features = 0;  // Sfx:: bits (USE_FOG is added per frame when the view has fog)
     bool refraction = false;  // +0x1C0: blend 1 or 3, intensity > 0, refraction layer 1 set
@@ -475,7 +475,7 @@ struct SfxMaterial {
     bool lit = false;  // flags 0x180
     id<MTLTexture> diffuse, normal, encoded, refract1, refract2;
     id<MTLSamplerState> diffuseSampler;  // the diffuse's own address modes, nil for the default (wrap)
-    std::shared_ptr<const k3d::Curve> curves[4];  // threshold, opacity, U, V
+    std::shared_ptr<const LyN::K3D::Curve> curves[4];  // threshold, opacity, U, V
     f32 curveTables[12][4] = {};  // USE_PARTICLE_TIME: the curves as 4 linear segments (0x502560)
     f32 anim[4] = {}, noiseSpeed[4] = {}, noiseIntensity[4] = {}, noiseScale[4] = {}, animLines[4] = {}, fades[4] = {};
     f32 params[2][4] = {}, color[4] = {}, refractParam[4] = {};
@@ -498,7 +498,7 @@ struct RefractionMaterial {
     u32 features = 0;  // Refr:: bits
     f32 intensity = 0.2f;  // f4_BumpParams.x (+0x114)
     f32 columns = 16, speed = 1;  // f4_AtlasParams (+0x128, +0x12C)
-    k3d::UvMapper uv[2];  // mat_UV1 (the distortion map), mat_UV2 (the mask)
+    LyN::K3D::UvMapper uv[2];  // mat_UV1 (the distortion map), mat_UV2 (the mask)
 };
 
 // A K3D_material_LDRBloom layer (postprocess/LDRBloom_3DPass.metal): what its draw setup (0x4F1460)
@@ -513,10 +513,10 @@ struct LdrBloomMaterial {
 struct PostProcessMaskMaterial {
     // samp_PostProcessMaskTex: +0xD8 when +0x1C8 is set (the loader never sets it), else the white default
     id<MTLTexture> texture;
-    k3d::MaterialLayer::MaskDraw draw;  // f4_PostProcessMaskParams, the channels written, the blend state's choice
+    LyN::K3D::MaterialLayer::MaskDraw draw;  // f4_PostProcessMaskParams, the channels written, the blend state's choice
 
     // for the refresh (view80+8): the modes, MaterialLayer::maskViewBits
-    k3d::MaterialLayer::PostProcessMask classData;
+    LyN::K3D::MaterialLayer::PostProcessMask classData;
 };
 
 // shaders/postprocess/LDRBloom_3DPass.metal PostProcessMaskUniforms
@@ -554,7 +554,7 @@ constexpr u32 kBc5 = 1u << 8, kUvTransform = 1u << 9;
 // A K3D_material_Projector layer (projector_material.mm): what its draw setup (0x4FDDB0) derives from
 // its class data. It draws only a material animation instance's projections.
 struct ProjectorMaterial {
-    k3d::MaterialLayer::Projector p;
+    LyN::K3D::MaterialLayer::Projector p;
     id<MTLTexture> diffuse, normal;  // samplers 4 and 5 (Internal/White when off)
     u32 features = 0;  // Proj:: bits
     u32 blend = 1;  // its blend state 0x25..0x28 as the forward blend modes 1..4
@@ -595,7 +595,7 @@ struct GpuMaterial {
     id<MTLTexture> uv1Params;  // nil: no specular
     id<MTLTexture> rgbao;  // nil: no AO / self-illumination
     id<MTLTexture> normalMap;  // nil: vertex normal
-    k3d::AlphaMode alpha = k3d::AlphaMode::Opaque;
+    LyN::K3D::AlphaMode alpha = LyN::K3D::AlphaMode::Opaque;
     u32 blendMode = 1;  // forward BasicRabbids: +0x58, blend states 0x25..0x28
 
     // forward BasicRabbids: the +0x50 flags FW_ps_Main reads (DrawUniforms.forward.x)
@@ -607,7 +607,7 @@ struct GpuMaterial {
     u32 features[4] = {};  // DrawUniforms.features
     bool basicOpaque = false;  // material/basicOpaque.fx, tech_CreateGBufMono
     bool basicXyzMapping = false;  // material +0x218, USE_XYZ_MAPPING (0x49AB40)
-    k3d::UvMapper basicUv;  // its diffuse mapper, including planar gizmos
+    LyN::K3D::UvMapper basicUv;  // its diffuse mapper, including planar gizmos
     bool vertexTransparency = false;  // material/vertexTransparency.fx, lit technique
     bool vertexNoLighting = false;
     f32 vertexSelfIllum[3] = {0, 0, 0};
@@ -667,7 +667,7 @@ struct SkyUniforms {
 
 struct DrawItem {
     const GpuMesh* mesh;
-    const k3d::MeshPart* part;
+    const LyN::K3D::MeshPart* part;
     const GpuMaterial* material;
     id<MTLTexture> lightmap;  // nil: SH or ambient only; an RNM set's RNM1 (stage 9)
     DrawUniforms uniforms;
@@ -716,7 +716,7 @@ struct DrawItem {
 
     // A run-time object's layer of a material animation instance (K3D/MaterialAnimation/material_anim.h): its
     // SplashRabbids values (f4_Curves at its own clock, f4_Color.w), which replace the material's
-    const k3d::MatAnimDraw::Layer* matAnim = nullptr;
+    const LyN::K3D::MatAnimDraw::Layer* matAnim = nullptr;
 
     // A scene instance's visual and meshes, for the level objects the engine's world runs, whose
     // draws follow them (setObjectPlacements, scene.mm): its .vii, this draw's mesh, its instance's
@@ -756,7 +756,7 @@ struct DrawItem {
 
 // A box volume's world box under a matrix (0xB70350, the volume's vt+0x38): its centre through the matrix, its
 // half-extents the box's half-size through the absolute values of the matrix's rows.
-inline void volumeWorldBox(const Gear::Mat4& m, const k3d::RenderMesh::Volume& v, Gear::Vec3& lo, Gear::Vec3& hi) {
+inline void volumeWorldBox(const Gear::Mat4& m, const LyN::K3D::RenderMesh::Volume& v, Gear::Vec3& lo, Gear::Vec3& hi) {
     const Gear::Vec3 c = m.transformPoint(v.center);
     const Gear::Vec3 h{std::fabs(m.m[0]) * v.half.x + std::fabs(m.m[4]) * v.half.y + std::fabs(m.m[8]) * v.half.z,
                        std::fabs(m.m[1]) * v.half.x + std::fabs(m.m[5]) * v.half.y + std::fabs(m.m[9]) * v.half.z,
@@ -839,7 +839,7 @@ struct Renderer::Impl {
     // cube was taken by another light.
     struct EnvLight {
         u32 light = 0;  // in lights
-        std::shared_ptr<const k3d::Light> data;
+        std::shared_ptr<const LyN::K3D::Light> data;
         std::string name;  // its object's
         id<MTLTexture> baked;  // the light's cubemap; nil: captured at run time
         Gear::Vec3 capturePosition;  // the object's position + t_OffsetRendering (0x4B2C90)
@@ -888,15 +888,15 @@ struct Renderer::Impl {
     MTLPixelFormat borderPassFormat = MTLPixelFormatInvalid;
     ViewSettings::Border tvBorder;  // the TV view's border as its last encodeView resolved it
     std::unordered_map<u64, GpuMaterial> materials;  // by (layer << 32) | .mta key
-    const k3d::Scene* warmScene = nullptr;
+    const LyN::K3D::Scene* warmScene = nullptr;
     u64 warmGeneration = 0;
     std::vector<u32> warmMeshes, warmLightmaps, warmMaterials;
     std::vector<u32> warmVisuals;  // Scene::kitVisuals: the .vii keys of the objects the gamecode spawns
     std::vector<u32> warmKitMaterials;  // their parts' materials
     size_t warmMeshAt = 0, warmLightmapAt = 0, warmMaterialAt = 0, warmVisualAt = 0, warmKitMaterialAt = 0;
-    const k3d::Scene* warmedScene = nullptr;  // the scene whose prewarm ran to its end (the next setScene)
-    void warmKitVisual(u32 viiKey, k3d::Assets& assets);  // (resources.mm)
-    void warmMaterial(u32 mtaKey, k3d::Assets& assets, bool kit = false);
+    const LyN::K3D::Scene* warmedScene = nullptr;  // the scene whose prewarm ran to its end (the next setScene)
+    void warmKitVisual(u32 viiKey, LyN::K3D::Assets& assets);  // (resources.mm)
+    void warmMaterial(u32 mtaKey, LyN::K3D::Assets& assets, bool kit = false);
     size_t warmSteps = 0;
     double warmMaxStepMs = 0;
     GpuMaterial fallbackMaterial;
@@ -908,10 +908,10 @@ struct Renderer::Impl {
         std::unordered_set<u64> materials;  // by materials' key
         std::unordered_set<u32> meshes, skinnedMeshes, textures;
     } sweepCandidates;
-    const k3d::Scene* sweepScene = nullptr;  // the scene whose preparation began a sweep (not yet set)
+    const LyN::K3D::Scene* sweepScene = nullptr;  // the scene whose preparation began a sweep (not yet set)
     bool sweepArmed = false;
     u32 sweepFrames = 0;  // frames since the state was set
-    void sweepBegin(const k3d::Scene& scene, k3d::Assets& assets);
+    void sweepBegin(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets);
     void sweepKeepMesh(u32 key) { sweepCandidates.meshes.erase(key); }
     void sweepKeepMaterial(u32 mtaKey, int layer) { sweepCandidates.materials.erase((u64(u32(layer)) << 32) | mtaKey); }
     void sweepKeepTexture(u32 key) { sweepCandidates.textures.erase(key); }
@@ -968,7 +968,7 @@ struct Renderer::Impl {
 
         // Mesh particles: per mesh, a draw per part and material layer, placed per particle
         std::vector<std::vector<DrawItem>> meshItems;
-        k3d::SectorList sectors;  // its system's object's sectors
+        LyN::K3D::SectorList sectors;  // its system's object's sectors
         u8 stencil = 0x01;  // its G-buffer draws' stencil, by the .par's draw mask (DrawItem::stencil)
     };
 
@@ -977,8 +977,8 @@ struct Renderer::Impl {
     // The run-time objects' systems (setRuntimeParticles) and their emitters' constants, made again
     // with every call (an emitter's address can be a new one's)
     std::vector<vfx::ParticleItem> runtimeParticles;
-    std::vector<k3d::TrailItem> runtimeTrails;
-    std::vector<const k3d::EffectModifier*> runtimeEffects;
+    std::vector<LyN::K3D::TrailItem> runtimeTrails;
+    std::vector<const LyN::K3D::EffectModifier*> runtimeEffects;
     id<MTLRenderPipelineState> trailPass;
     struct TrailVertex {
         f32 position[3];
@@ -1013,7 +1013,7 @@ struct Renderer::Impl {
 
     // The GPU sprite packs (Render/Metal/gpu_sprites.mm, shaders/material/GPUSprite.metal): the
     // world's manager (setSpritePacks), whose drawn packs' expired sprites the draw drops
-    k3d::SpritePackManager* spritePacks = nullptr;
+    LyN::K3D::SpritePackManager* spritePacks = nullptr;
     id<MTLRenderPipelineState> gpuSpritePass[5];  // by blend: 0 none, 1..4 the blend states 0x25..0x28
     struct GpuSpriteDraw {
         u32 first = 0, count = 0;  // sprites in the frame's buffer
@@ -1024,16 +1024,17 @@ struct Renderer::Impl {
         GpuSpriteUniforms uniforms{};
     };
 
-    id<MTLBuffer> buildGpuSprites(const Camera& cam, std::vector<k3d::SpriteRecord>& sprites,
+    id<MTLBuffer> buildGpuSprites(const Camera& cam, std::vector<LyN::K3D::SpriteRecord>& sprites,
                                   std::vector<GpuSpriteDraw>& draws, bool viewFog);
     std::unordered_map<const vfx::Emitter*, EmitterGpu> runtimeEmitterGpu;
-    EmitterGpu emitterGpuMake(const vfx::Emitter& e, const k3d::SectorList& sectors, u32 drawMask, k3d::Assets& assets);
+    EmitterGpu emitterGpuMake(const vfx::Emitter& e, const LyN::K3D::SectorList& sectors, u32 drawMask,
+                              LyN::K3D::Assets& assets);
     const EmitterGpu* emitterGpuFind(const vfx::Emitter* e) const;
 
     // Whether the view collects a particle system's item (0x47D820: its viewport bits, then its volume object
     // through its matrix against the volumes its sectors were reached through, 0xB70D30); its mesh items follow it
-    bool particleItemSeen(const vfx::ParticleSystem& system, const k3d::SectorList& sectors) const;
-    std::vector<k3d::SceneLight> probeClouds;  // active point clouds for the scene and run-time draws
+    bool particleItemSeen(const vfx::ParticleSystem& system, const LyN::K3D::SectorList& sectors) const;
+    std::vector<LyN::K3D::SceneLight> probeClouds;  // active point clouds for the scene and run-time draws
     id<MTLBuffer> quadIndices;  // 6 per quad: 0 1 2, 0 2 3
     u32 quadIndexCapacity = 0;  // quads
     u32 itemCounter = 0;  // the last DrawItem::item handed out
@@ -1100,7 +1101,7 @@ struct Renderer::Impl {
 
         // The sectors the caster collection reaches (0x4B4150): traversed from this map's
         // light camera with its frustum, every frame (updateShadowCasters)
-        k3d::SectorView sectors;
+        LyN::K3D::SectorView sectors;
         u64 casterSignature = 0;  // which casters that keeps, and their LOD levels shown; a change redraws the map
         u64 placementSeen = 0;  // placementSeq when it last looked at the kept casters' placements
 
@@ -1136,7 +1137,7 @@ struct Renderer::Impl {
     std::vector<u32> resolvedThisCall;
 
     // setRenderParams' view; `updated` false: the static mix of the sources applied at load
-    k3d::RenderParamsManager::View renderParams;
+    LyN::K3D::RenderParamsManager::View renderParams;
 
     // k3d::Scene::renderParams' index -> the place of its volume in `sources` (-1: not a source)
     std::vector<i32> volumeSources;
@@ -1276,11 +1277,11 @@ struct Renderer::Impl {
     // flare) shows only when one of its object's sectors is reached with it inside the volume
     // (0x47D820). ZD_NO_SECTORS=1 turns it off (debug.sectors); ZD_LOG_SECTORS=1 logs the camera's
     // sectors and what it sees whenever they change (debug.logSectors).
-    const k3d::SectorSystem* sectorSystem = nullptr;
-    k3d::SectorView sectorView;  // this frame's
-    std::vector<k3d::SectorList> sectorLists{k3d::SectorList{}};  // DrawItem::sectors; 0 is sector 0 alone
-    std::unordered_map<u32, k3d::SectorList> objectSectors;  // by object key: particles and flares
-    std::vector<k3d::SectorList> lightSectors;  // per light in `lights`
+    const LyN::K3D::SectorSystem* sectorSystem = nullptr;
+    LyN::K3D::SectorView sectorView;  // this frame's
+    std::vector<LyN::K3D::SectorList> sectorLists{LyN::K3D::SectorList{}};  // DrawItem::sectors; 0 is sector 0 alone
+    std::unordered_map<u32, LyN::K3D::SectorList> objectSectors;  // by object key: particles and flares
+    std::vector<LyN::K3D::SectorList> lightSectors;  // per light in `lights`
     std::vector<u32> lightObjects;  // per light: its object (logs)
     std::string loggedHiddenLights;
     std::vector<i32> lightPair;  // per light: the sector pair (traversal order) it joins the view's lists through
@@ -1290,7 +1291,7 @@ struct Renderer::Impl {
     // reset, 0x505910), which the view's collection tests like a draw's (0x47D820: viewSees). Every
     // shipped light has 0xFFFF, so the minimap's picture in picture (0x100000) collects none
     std::vector<u32> lightViewports;
-    std::vector<k3d::SectorList> flareSectors;  // per lens flare
+    std::vector<LyN::K3D::SectorList> flareSectors;  // per lens flare
 
     // ZD_LOG_ITEMS=1 (or =text: the items whose object's name contains it; debug.logItems): each
     // run-time item's parts as collected (LOD level, volume, G-buffer and shadow routes), whether
@@ -1320,11 +1321,11 @@ struct Renderer::Impl {
     // A shadow map's caster: collected from the view being drawn (0x4B4150 runs 0x47DDD0 on the
     // current view, DAT_00D93DCC, with its masks: viewShown) in a sector the map reaches. (The second
     // mask's 0x40 for a light whose +0x91 is 2 or 3, 0x4B3F30, applies to no shipped light: T221)
-    bool casterKept(const DrawItem& d, const k3d::SectorView& sectors) const {
+    bool casterKept(const DrawItem& d, const LyN::K3D::SectorView& sectors) const {
         return viewShown(d) && sectorVisible(d, sectors);
     }
 
-    bool sectorVisible(const DrawItem& d, const k3d::SectorView& view) const {
+    bool sectorVisible(const DrawItem& d, const LyN::K3D::SectorView& view) const {
         // Tested with the item's world bounds (the mesh box through its matrix, scale included), like
         // the game's box volume test (0xB70D30: the .geo's stored box through the item's matrix); the
         // unscaled farthest-vertex sphere culled scaled objects at the view's edges (the Palace's
@@ -1340,7 +1341,7 @@ struct Renderer::Impl {
     struct PlacedObject {
         std::vector<DrawItem*> items;
         Gear::Mat4 transform;  // the matrix its draws have
-        k3d::SectorList sectors;  // the sectors its draws are in
+        LyN::K3D::SectorList sectors;  // the sectors its draws are in
         u32 sectorList = 0;  // its own entry in sectorLists once its sectors changed (0: none yet)
         std::vector<u32> hidden;  // its hidden visuals
         std::vector<std::pair<u32, u32>> viewports;  // its visuals' viewport bits, as placed last
@@ -1389,11 +1390,11 @@ struct Renderer::Impl {
         id<MTLTexture> rnm[2] = {nil, nil};  // RNM2, RNM3
     };
 
-    LightmapSet lightmapSet(const LightmapKeys& keys, k3d::Assets& assets, DrawUniforms& du);
+    LightmapSet lightmapSet(const LightmapKeys& keys, LyN::K3D::Assets& assets, DrawUniforms& du);
     u64 placementSeq = 0;  // counts the draws setObjectPlacements has moved (DrawItem::placedAt)
-    void setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements);
+    void setObjectPlacements(const std::vector<LyN::K3D::ObjectPlacement>& placements);
     void placeItem(DrawItem& d, const Gear::Mat4& m);
-    u32 sectorListIndex(const k3d::SectorList& s);
+    u32 sectorListIndex(const LyN::K3D::SectorList& s);
     void updateSectors(const Camera& cam, const Gear::Mat4& vp, f32 aspect, bool capture);
 
     // Shader libraries: one per shaders/<dir>/<name>.metal, as the game compiles each .fx on its
@@ -1418,9 +1419,9 @@ struct Renderer::Impl {
     static MTLPixelFormat kDepthFormatMtl() { return MTLPixelFormat(kDepthFormat); }
 
     id<MTLTexture> makeShadowMaps(u32 slices);
-    id<MTLTexture> uploadTexture(const k3d::TextureData& t, bool srgb = false);
-    id<MTLTexture> texture(u32 texKey, k3d::Assets& assets);
-    id<MTLSamplerState> textureSampler(u32 texKey, k3d::Assets& assets);
+    id<MTLTexture> uploadTexture(const LyN::K3D::TextureData& t, bool srgb = false);
+    id<MTLTexture> texture(u32 texKey, LyN::K3D::Assets& assets);
+    id<MTLSamplerState> textureSampler(u32 texKey, LyN::K3D::Assets& assets);
     void uploadVideoPlanes(VideoTexture& video, const LyN::Bink::Frame* frame);
     void encodeVideo(id<MTLCommandBuffer> cb);
     void encodeFullScreenVideo(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
@@ -1428,21 +1429,21 @@ struct Renderer::Impl {
 
     // 0x4B8F70 -> 0x4B9C20: the view's border, two bars over its finished image (view_settings.mm)
     void encodeBorder(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
-    static bool neverInSceneColour(const k3d::MaterialLayer& layer);
-    std::vector<int> drawnLayers(u32 mtaKey, k3d::Assets& assets);
-    std::vector<const GpuMaterial*> refractionLayers(u32 mtaKey, k3d::Assets& assets);
-    std::vector<const GpuMaterial*> ldrBloomLayers(u32 mtaKey, k3d::Assets& assets);
-    std::vector<int> postProcessMaskLayers(u32 mtaKey, k3d::Assets& assets);
-    std::vector<int> castShadowOnlyLayers(u32 mtaKey, k3d::Assets& assets);
-    const GpuMaterial* gpuMaterial(u32 mtaKey, int layerIndex, k3d::Assets& assets);
-    static void curveTable(const k3d::Curve* c, f32 value, f32 out[3][4]);
-    void setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
+    static bool neverInSceneColour(const LyN::K3D::MaterialLayer& layer);
+    std::vector<int> drawnLayers(u32 mtaKey, LyN::K3D::Assets& assets);
+    std::vector<const GpuMaterial*> refractionLayers(u32 mtaKey, LyN::K3D::Assets& assets);
+    std::vector<const GpuMaterial*> ldrBloomLayers(u32 mtaKey, LyN::K3D::Assets& assets);
+    std::vector<int> postProcessMaskLayers(u32 mtaKey, LyN::K3D::Assets& assets);
+    std::vector<int> castShadowOnlyLayers(u32 mtaKey, LyN::K3D::Assets& assets);
+    const GpuMaterial* gpuMaterial(u32 mtaKey, int layerIndex, LyN::K3D::Assets& assets);
+    static void curveTable(const LyN::K3D::Curve* c, f32 value, f32 out[3][4]);
+    void setupSfx(GpuMaterial& gm, const LyN::K3D::MaterialLayer& l, LyN::K3D::Assets& assets);
     void updateSfx(SfxMaterial& m, f32 dt);
-    void setupRefraction(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
-    void setupProjector(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
-    void setupSky(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
-    void setupDecal(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
-    void addEnvLight(const k3d::SceneLight& sl, k3d::Assets& assets);
+    void setupRefraction(GpuMaterial& gm, const LyN::K3D::MaterialLayer& l, LyN::K3D::Assets& assets);
+    void setupProjector(GpuMaterial& gm, const LyN::K3D::MaterialLayer& l, LyN::K3D::Assets& assets);
+    void setupSky(GpuMaterial& gm, const LyN::K3D::MaterialLayer& l, LyN::K3D::Assets& assets);
+    void setupDecal(GpuMaterial& gm, const LyN::K3D::MaterialLayer& l, LyN::K3D::Assets& assets);
+    void addEnvLight(const LyN::K3D::SceneLight& sl, LyN::K3D::Assets& assets);
 
     static bool isEnvLight(const GpuLight& g) { return g.misc[0] >= 6 && g.misc[0] <= 8; }
 
@@ -1450,7 +1451,7 @@ struct Renderer::Impl {
     static f32 boxReach(const GpuLight& g);
     void cullLights(id<MTLCommandBuffer> cb, const std::vector<GpuLight>& frameLights, const Camera& cam,
                     const Gear::Mat4& proj, u32 w, u32 h);
-    static GpuLight makeLight(const k3d::Light& l, Gear::Vec3 position, Gear::Vec3 direction);
+    static GpuLight makeLight(const LyN::K3D::Light& l, Gear::Vec3 position, Gear::Vec3 direction);
 
     // The frame's lights are the scene's (setLights, once) followed by the run-time objects'
     // registered light items (Renderer::setLightItems, collectLightItems every frame): `lights`
@@ -1459,11 +1460,11 @@ struct Renderer::Impl {
     struct SceneLightCounts {
         size_t lights = 0, shadowJobs = 0, spotMasks = 0, shaftJobs = 0;
     } sceneLights;
-    std::vector<k3d::LightItem> lightItems;
-    k3d::Assets* assets = nullptr;  // setScene's, for the items' textures
+    std::vector<LyN::K3D::LightItem> lightItems;
+    LyN::K3D::Assets* assets = nullptr;  // setScene's, for the items' textures
     u32 shadowSlices = 1;  // shadowMaps' slices
-    void recordLight(const k3d::SceneLight& sl, const k3d::Light& l);
-    void addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3d::Assets& assets);
+    void recordLight(const LyN::K3D::SceneLight& sl, const LyN::K3D::Light& l);
+    void addLight(const LyN::K3D::SceneLight& sl, const LyN::K3D::Light& l, LyN::K3D::Assets& assets);
     void collectLightItems();
 
     // The run-time objects' visual items (Renderer::setVisualItems; visual_items.mm): the
@@ -1472,7 +1473,7 @@ struct Renderer::Impl {
     // maps draw after the scene's. A draw with a depth range (draw mask 0x100) draws with the
     // viewport's MaxZ below 1 (0x5A5B80), and the frame's depth readers then take a copy with the
     // range undone (zReadRT, encodeGBufferDepth).
-    std::vector<k3d::VisualItem> visualItems;
+    std::vector<LyN::K3D::VisualItem> visualItems;
     std::unordered_map<u32, GpuMesh> skinnedMeshes;  // by visual key: the skinned meshes' GPU data with blend
     std::vector<DrawItem> itemOpaque, itemMask, itemShadowSolid, itemShadowMasked;
     std::vector<DrawItem> itemPostProcessMask;  // their active PostProcessMask layers (the post-process mask list)
@@ -1498,7 +1499,7 @@ struct Renderer::Impl {
     // drew items with a depth range
     id<MTLTexture> zReadRT, zFixRT;
     void collectVisualItems(f32 cameraDepthFactor);
-    const GpuMesh* uploadSkinnedMesh(u32 key, const k3d::RenderMesh& mesh);
+    const GpuMesh* uploadSkinnedMesh(u32 key, const LyN::K3D::RenderMesh& mesh);
 
     // A run-time item's draw: drawItem, with the blend stream and palette of a skinned one and its
     // depth range over the viewport `w` x `h`.
@@ -1510,7 +1511,7 @@ struct Renderer::Impl {
     // The texture projectors (texture_projection.mm, the pass 0x4BD490; docs/gameplay/gore.md 6.3):
     // setTextureProjectors' copy, painted into the albedo and the light parameters after the
     // CrackDirt decals, before the lights
-    std::vector<k3d::TextureProjector> textureProjectors;
+    std::vector<LyN::K3D::TextureProjector> textureProjectors;
     id<MTLRenderPipelineState> textureProjectionPass;
     id<MTLSamplerState> textureProjectionSampler;  // sampler state 8: bilinear, address 4
 
@@ -1522,7 +1523,7 @@ struct Renderer::Impl {
     id<MTLDepthStencilState> stencilClearVolume, stencilVolume, stencilProjection;
     id<MTLBuffer> boxMeshVertices, boxMeshIndices;  // the renderer's box mesh (+0x2F48, 0x4CE130(2.0))
     void setupTextureProjection();
-    void setTextureProjectors(const std::vector<k3d::TextureProjector>& projectors);
+    void setTextureProjectors(const std::vector<LyN::K3D::TextureProjector>& projectors);
     void encodeTextureProjection(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Gear::Mat4& vp,
                                  FrameStats& stats);
 
@@ -1535,10 +1536,10 @@ struct Renderer::Impl {
 
     // The pick for a scene draw: its box when it has one, else its bounding sphere
     ForwardLights pickForwardLightsFor(const DrawItem& d) const;
-    void setLights(const k3d::Scene& scene, k3d::Assets& assets);
-    static bool isBlank(const k3d::TextureData& t);
-    ViewSettings resolveSettings(const wor::RenderSettings& rs, k3d::Assets& assets);
-    void setViewSettings(const k3d::Scene& scene, k3d::Assets& assets);
+    void setLights(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets);
+    static bool isBlank(const LyN::K3D::TextureData& t);
+    ViewSettings resolveSettings(const wor::RenderSettings& rs, LyN::K3D::Assets& assets);
+    void setViewSettings(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets);
     static ViewSettings neutralSettings();
     static f32 volumeWeight(const SettingsSource& v, Gear::Vec3 p);
 
@@ -1558,10 +1559,10 @@ struct Renderer::Impl {
     // The settings of the view being drawn (viewIndex: its CAM view, 0 the TV's) at its camera `p`
     ViewSettings settingsAt(Gear::Vec3 p);
     void settingsFromFades(ViewSettings& s, f32* coverage, int* winnerPriority);
-    ViewSettings blockSettings(u32 key, const std::vector<k3d::RenderParamsManager::Share>& shares, u32 group,
+    ViewSettings blockSettings(u32 key, const std::vector<LyN::K3D::RenderParamsManager::Share>& shares, u32 group,
                                const ViewSettings& base, const ViewSettings& neutral);
-    ViewSettings originSettings(const k3d::RenderParamsManager::Origin* origin, u32 group, const ViewSettings& base,
-                                const ViewSettings& neutral);
+    ViewSettings originSettings(const LyN::K3D::RenderParamsManager::Origin* origin, u32 group,
+                                const ViewSettings& base, const ViewSettings& neutral);
     void settingsFromSources(Gear::Vec3 p, ViewSettings& s, f32* coverage, int* winnerPriority);
     u32 viewIndex = 0;  // the view being drawn's index (encodeDisplayView's display entry's)
     void makeNoiseTexture();
@@ -1636,8 +1637,8 @@ struct Renderer::Impl {
     Renderer::Overlay overlay;
     Renderer::Overlay debugOverlay;  // Renderer::setDebugOverlay: the developer features' text
     void encodeCollision(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h);
-    void setScene(const k3d::Scene& scene, k3d::Assets& assets);
-    bool prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets, u64 generation);
+    void setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets);
+    bool prepareSceneResources(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets, u64 generation);
 
     // A LOD set's instance: its box in the world, its levels, and the level shown (0x537810).
     struct LodGroup {
@@ -1659,8 +1660,8 @@ struct Renderer::Impl {
     bool lodShown(const DrawItem& d) const { return d.lodGroup < 0 || lodGroups[d.lodGroup].current == d.lodLevel; }
     f32 viewFovY = 1.05f;  // the main camera's vertical field of view (camera +0x84), for the LOD measure
 
-    void addInstance(const k3d::DrawInstance& inst, u32 meshKey, const std::vector<u32>& partMaterials,
-                     const std::vector<u8>& partNoMaterial, i32 lodGroup, u8 lodLevel, k3d::Assets& assets);
+    void addInstance(const LyN::K3D::DrawInstance& inst, u32 meshKey, const std::vector<u32>& partMaterials,
+                     const std::vector<u8>& partNoMaterial, i32 lodGroup, u8 lodLevel, LyN::K3D::Assets& assets);
     id<MTLTexture> makeTarget(MTLPixelFormat format, u32 w, u32 h);
     void ensureTargets(u32 w, u32 h);
     static bool litForward(const DrawItem& d);
@@ -1706,10 +1707,10 @@ struct Renderer::Impl {
     // afterBrightpass runs between the brightpass and the blurs (the LDR bloom batch buffer is added there)
     template <typename QuadPass, typename AfterBrightpass>
     void encodeBloom(QuadPass& quadPass, const ViewSettings& vs, AfterBrightpass&& afterBrightpass);
-    id<MTLTexture> rawTexture(u32 texKey, k3d::Assets& assets);
-    id<MTLTexture> restoredDirt(u32 texKey, k3d::Assets& assets);
+    id<MTLTexture> rawTexture(u32 texKey, LyN::K3D::Assets& assets);
+    id<MTLTexture> restoredDirt(u32 texKey, LyN::K3D::Assets& assets);
     void placeLensFlare(GpuLensFlare& flare, const Gear::Mat4& matrix);
-    void setLensFlares(const k3d::Scene& scene, k3d::Assets& assets);
+    void setLensFlares(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets);
     void encodeLensFlareQueries(id<MTLCommandBuffer> cb, const FrameUniforms& fu);
     bool encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Gear::Mat4& vp, const Camera& cam,
                           u32 w, u32 h);
@@ -1733,8 +1734,8 @@ struct Renderer::Impl {
     // (fu.mask) and which the mask leaves out. Returns whether the texture exists
     bool encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniforms& fu, const Frustum& frustum,
                                const ViewSettings& vs, u32 w, u32 h);
-    void setupPostProcessMask(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
-    void setupLdrBloom(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
+    void setupPostProcessMask(GpuMaterial& gm, const LyN::K3D::MaterialLayer& l, LyN::K3D::Assets& assets);
+    void setupLdrBloom(GpuMaterial& gm, const LyN::K3D::MaterialLayer& l, LyN::K3D::Assets& assets);
     bool encodeRefraction(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum,
                           const std::vector<DrawItem>& meshItems, const std::vector<ParticleDraw>& particleDraws,
                           id<MTLBuffer> particleVertices, FrameStats& stats);
@@ -1743,12 +1744,12 @@ struct Renderer::Impl {
     id<MTLBuffer> buildParticles(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
                                  std::vector<vfx::ParticleBatch>& batches, std::vector<ParticleDraw>& draws,
                                  std::vector<ParticleDraw>& refractionDraws);
-    const GpuMesh& uploadMesh(u32 key, const k3d::Assets::Mesh& mesh);
-    void setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, k3d::Assets& assets);
+    const GpuMesh& uploadMesh(u32 key, const LyN::K3D::Assets::Mesh& mesh);
+    void setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, LyN::K3D::Assets& assets);
     void buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::vector<DrawItem>& maskOut,
                             std::vector<DrawItem>& blendOut, std::vector<DrawItem>& sfxOpaqueOut,
                             std::vector<DrawItem>* refractionOut = nullptr);
-    void setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets);
+    void setParticles(const vfx::ParticleWorld* world, LyN::K3D::Assets& assets);
     void setRuntimeParticles(const std::vector<vfx::ParticleItem>& items);
     void updateSpinningLights(f32 time);
     void updateShadowLevels(Gear::Vec3 camera);
@@ -1795,7 +1796,7 @@ struct Renderer::Impl {
     // suns (rendered from load; their objects' placements switch and scale them) and the registered
     // light items' (a level light a script renders, SUN_Thunder).
     struct SunCandidate {
-        k3d::SceneLight placed;
+        LyN::K3D::SceneLight placed;
         f32 multiplier = 0;  // LIG +0xB0 now
         u32 flags = 0;  // LIG +0xA4 now
         bool visible = true;  // its object shows its lights (a scene sun's, setObjectPlacements)
@@ -1833,7 +1834,7 @@ struct Renderer::Impl {
         f32 sizeThreshold = 0;  // +0x11C: the casters' least view distance (renderSunShadowMap)
         u32 viewportY = 0;  // +0xC4 (x +0xC0 is 0; width and height +0xC8, +0xCC)
         Gear::Mat4 viewProj;  // ortho x view, for the casters
-        k3d::SectorView sectors;  // its caster collection (0x4B4150)
+        LyN::K3D::SectorView sectors;  // its caster collection (0x4B4150)
     };
 
     struct SunState {

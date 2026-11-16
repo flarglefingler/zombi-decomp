@@ -47,7 +47,7 @@ Gear::Mat4 Camera::view() const {
     return Gear::Mat4::lookAt(position, position + forward(), hasAxes(*this) ? up : Gear::Vec3{0, 0, 1});
 }
 
-void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
+void Renderer::Impl::setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets) {
     const bool profileLoad = std::getenv("ZD_LOAD_PROFILE") != nullptr;
     const auto sceneStart = profileLoad ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     auto loadMs = [&] {
@@ -71,24 +71,24 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     skies.clear();
     smogItems.clear();
     sectorSystem = &scene.sectors;
-    sectorLists.assign(1, k3d::SectorList{});
+    sectorLists.assign(1, LyN::K3D::SectorList{});
     objectSectors.clear();
-    for (const k3d::SceneParticles& p : scene.particles) objectSectors[p.objectKey] = p.sectors;
+    for (const LyN::K3D::SceneParticles& p : scene.particles) objectSectors[p.objectKey] = p.sectors;
     lodGroups.clear();
     placedObjects.clear();  // (their draws are the new scene's)
 
     // The scene's draws, then those of the objects not rendered from load, hidden (DrawItem::hidden)
     // until an object the engine's world runs shows them (setObjectPlacements)
-    std::vector<const k3d::DrawInstance*> all;
+    std::vector<const LyN::K3D::DrawInstance*> all;
     all.reserve(scene.instances.size() + scene.hiddenInstances.size());
-    for (const k3d::DrawInstance& inst : scene.instances) all.push_back(&inst);
-    for (const k3d::DrawInstance& inst : scene.hiddenInstances) all.push_back(&inst);
+    for (const LyN::K3D::DrawInstance& inst : scene.instances) all.push_back(&inst);
+    for (const LyN::K3D::DrawInstance& inst : scene.hiddenInstances) all.push_back(&inst);
     viiLightmaps.clear();
-    for (const k3d::DrawInstance* ip : all)
+    for (const LyN::K3D::DrawInstance* ip : all)
         if (ip->lightmapKey)
             viiLightmaps[ip->viiKey] = {ip->lightmapKey, {ip->lightmapRnmKeys[0], ip->lightmapRnmKeys[1]}};
-    for (const k3d::DrawInstance* ip : all) {
-        const k3d::DrawInstance& inst = *ip;
+    for (const LyN::K3D::DrawInstance* ip : all) {
+        const LyN::K3D::DrawInstance& inst = *ip;
         if (inst.lodLevels.empty()) {
             addInstance(inst, inst.meshKey, inst.partMaterials, inst.partNoMaterial, -1, 0, assets);
             continue;
@@ -120,7 +120,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
         }
 
         for (u8 i = 0; i < 6; i++) {
-            const k3d::DrawInstance::LodLevel& level = inst.lodLevels[i];
+            const LyN::K3D::DrawInstance::LodLevel& level = inst.lodLevels[i];
             if (level.meshKey)
                 addInstance(inst, level.meshKey, level.partMaterials, level.partNoMaterial, id, i, assets);
         }
@@ -130,14 +130,14 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     {  // the instances' view distances (+0x64, k3d::cullDistance): how many a view with scale ~0.7 and far ~1575 caps
         size_t bands[5] = {};  // < 25 m, < 100, < 400, < 1500, more (the item's own distance, before the view's scale)
         size_t noVolume = 0;
-        for (const k3d::DrawInstance* ip : all) {
+        for (const LyN::K3D::DrawInstance* ip : all) {
             auto mesh = assets.mesh(ip->meshKey);
             if (!mesh) {
                 noVolume++;
                 continue;
             }
 
-            const f32 dist = k3d::cullDistance(&mesh->render.volume, ip->transform, ip->farCullFactor);
+            const f32 dist = LyN::K3D::cullDistance(&mesh->render.volume, ip->transform, ip->farCullFactor);
             bands[dist < 25 ? 0 : dist < 100 ? 1 : dist < 400 ? 2 : dist < 1500 ? 3 : 4]++;
         }
 
@@ -190,10 +190,10 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
             for (const SfxCaster& c : shadowSfx)
                 report(c.item, c.mode == 0 ? "SplashRabbids, own shader" : "SplashRabbids, mask");
             for (const DrawItem& d : shadowSolid)
-                if (d.spotShadow == 2 && (d.material->sfx || d.material->alpha == k3d::AlphaMode::Blend))
+                if (d.spotShadow == 2 && (d.material->sfx || d.material->alpha == LyN::K3D::AlphaMode::Blend))
                     report(d, "forward, solid");
             for (const DrawItem& d : shadowMasked)
-                if (d.material->alpha == k3d::AlphaMode::Blend) report(d, "forward, mask");
+                if (d.material->alpha == LyN::K3D::AlphaMode::Blend) report(d, "forward, mask");
         }
     }
 
@@ -228,7 +228,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
 
 // The loader has the next scene ready before it commits its objects. Build only cache entries
 // here: no draw list, sector, light or view state may change until setScene at the commit.
-bool Renderer::Impl::prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets, u64 generation) {
+bool Renderer::Impl::prepareSceneResources(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets, u64 generation) {
     if (warmScene != &scene || warmGeneration != generation) {
         sweepBegin(scene, assets);
         warmScene = &scene;
@@ -250,7 +250,7 @@ bool Renderer::Impl::prepareSceneResources(const k3d::Scene& scene, k3d::Assets&
                     warmMaterials.push_back(materials[i]);
         };
 
-        auto instance = [&](const k3d::DrawInstance& inst) {
+        auto instance = [&](const LyN::K3D::DrawInstance& inst) {
             if (inst.lightmapKey && seenLightmaps.insert(inst.lightmapKey).second)
                 warmLightmaps.push_back(inst.lightmapKey);
             for (u32 key : inst.lightmapRnmKeys)
@@ -329,8 +329,8 @@ void Renderer::Impl::advance(f32 dt) {
     }
 }
 
-Renderer::Impl::EmitterGpu Renderer::Impl::emitterGpuMake(const vfx::Emitter& e, const k3d::SectorList& sectors,
-                                                          u32 drawMask, k3d::Assets& assets) {
+Renderer::Impl::EmitterGpu Renderer::Impl::emitterGpuMake(const vfx::Emitter& e, const LyN::K3D::SectorList& sectors,
+                                                          u32 drawMask, LyN::K3D::Assets& assets) {
     EmitterGpu g;
     g.sectors = sectors;
     g.stencil = gbufferStencilOf(drawMask);
@@ -344,7 +344,7 @@ Renderer::Impl::EmitterGpu Renderer::Impl::emitterGpuMake(const vfx::Emitter& e,
                           0.5f * (d.boundsMax[2] - d.boundsMin[2])};
 
     // SH at the emitter (the probe cloud), like any object without a lightmap
-    if (k3d::sampleProbeClouds(probeClouds, center, du.sh)) du.params[0] = 1;
+    if (LyN::K3D::sampleProbeClouds(probeClouds, center, du.sh)) du.params[0] = 1;
     g.radius = std::max(Gear::length(half), 1.0f);
     if (d.renderType == 2) setupMeshParticles(g, e, assets);
     for (int layer : drawnLayers(e.materialKey, assets)) {
@@ -371,8 +371,10 @@ void Renderer::Impl::setRuntimeParticles(const std::vector<vfx::ParticleItem>& i
             runtimeEmitterGpu.emplace(&e, emitterGpuMake(e, item.sectors, item.system->drawMask, *assets));
 }
 
-void Renderer::setTrailItems(const std::vector<k3d::TrailItem>& items) { impl_->runtimeTrails = items; }
-void Renderer::setEffectItems(const std::vector<const k3d::EffectModifier*>& items) { impl_->runtimeEffects = items; }
+void Renderer::setTrailItems(const std::vector<LyN::K3D::TrailItem>& items) { impl_->runtimeTrails = items; }
+void Renderer::setEffectItems(const std::vector<const LyN::K3D::EffectModifier*>& items) {
+    impl_->runtimeEffects = items;
+}
 void Renderer::setEventVideoFrames(const std::vector<LyN::Events::EventVideoFrame>& frames) {
     impl_->eventVideoFrames = frames;
     if (Gear::debugTraces().eve)
@@ -403,14 +405,14 @@ void Renderer::setBootImage(u32 textureKey, f32 alpha) {
     impl_->bootImageAlpha = std::clamp(alpha, 0.0f, 1.0f);
 }
 
-void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets) {
+void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, LyN::K3D::Assets& assets) {
     particleWorld = world;
     emitterGpu.clear();
     if (!world) return;
     size_t layers = 0, refractionEmitters = 0;
     for (const vfx::ParticleSystem& sys : world->systems()) {
         for (const vfx::Emitter& e : sys.emitters) {
-            k3d::SectorList sectors;
+            LyN::K3D::SectorList sectors;
             if (auto it = objectSectors.find(sys.objectKey); it != objectSectors.end()) sectors = it->second;
             EmitterGpu g = emitterGpuMake(e, sectors, sys.drawMask, assets);
             layers += g.layers.size();
@@ -431,8 +433,8 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     // window of that aspect the viewport is the window; otherwise the frame is drawn at the
     // viewport's size into viewportTarget and set into the window after the ramp (docs/formats/
     // postprocess.md, The game's viewport in the window)
-    const k3d::RenderGlobals& globals = k3d::renderGlobals();
-    const k3d::Viewport viewport = k3d::displayViewport(globals.ratio, w, h);
+    const LyN::K3D::RenderGlobals& globals = LyN::K3D::renderGlobals();
+    const LyN::K3D::Viewport viewport = LyN::K3D::displayViewport(globals.ratio, w, h);
     MTLRenderPassDescriptor* const windowOutput = output;
     const u32 windowWidth = w, windowHeight = h;
     const bool boxed = !viewport.covers(w, h) && viewport.width > 0 && viewport.height > 0;
@@ -740,7 +742,7 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDes
     }
 
     const u32 savedRequired = viewRequired, savedExcluded = viewExcluded;
-    const k3d::RenderParamsManager::View savedParams = renderParams;
+    const LyN::K3D::RenderParamsManager::View savedParams = renderParams;
     const u32 savedFrame = frameIndex;
     std::vector<u8> savedLods(lodGroups.size());
 
@@ -1000,7 +1002,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     std::vector<vfx::ParticleVertex> effectVerts;
     std::vector<EffectDraw> effectDraws;
     id<MTLBuffer> effectVertices = buildEffects(cam, effectVerts, effectDraws);
-    std::vector<k3d::SpriteRecord> spriteRecords;
+    std::vector<LyN::K3D::SpriteRecord> spriteRecords;
     std::vector<GpuSpriteDraw> spriteDraws;
     id<MTLBuffer> spriteVertices = buildGpuSprites(cam, spriteRecords, spriteDraws, fu.worldFogRange[1] > 0);
 
@@ -1130,8 +1132,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             std::stable_sort(items[g].begin(), items[g].end(),
                              [&](size_t a, size_t b) { return gEntries[a].sub < gEntries[b].sub; });
             const GEntry& first = gEntries[items[g].front()];
-            keys[g] =
-                k3d::renderListKey(k3d::renderListDepth(first.centre, forward, translation, false, 0), first.zList);
+            keys[g] = LyN::K3D::renderListKey(LyN::K3D::renderListDepth(first.centre, forward, translation, false, 0),
+                                              first.zList);
         }
 
         std::vector<GEntry> sorted;
@@ -1139,7 +1141,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         static const bool collectionOrder =
             std::getenv("ZD_LIST_COLLECTION_ORDER") && std::strchr(std::getenv("ZD_LIST_COLLECTION_ORDER"), 'g');
         if (!collectionOrder) {  // (the diagnostic keeps the draws as collected, this engine's old order)
-            for (u32 g : k3d::renderListSort(keys))
+            for (u32 g : LyN::K3D::renderListSort(keys))
                 for (size_t i : items[g]) sorted.push_back(gEntries[i]);
             gEntries = std::move(sorted);
         }
@@ -1157,7 +1159,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                 const DrawItem& d = *e.d;
                 state.pipeline(d.material->basicOpaque
                                    ? basicOpaquePass
-                                   : (d.material->alpha == k3d::AlphaMode::Mask ? gbufferMask : gbufferOpaque));
+                                   : (d.material->alpha == LyN::K3D::AlphaMode::Mask ? gbufferMask : gbufferOpaque));
                 state.stencilReference(d.stencil);
                 drawItem(enc, d, stats, true);
 
@@ -1689,24 +1691,24 @@ Renderer::Renderer(void* device, const std::string& shaderDir)
 
 Renderer::~Renderer() = default;
 
-void Renderer::setScene(const k3d::Scene& scene, k3d::Assets& assets) { impl_->setScene(scene, assets); }
-bool Renderer::prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets, u64 generation) {
+void Renderer::setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets) { impl_->setScene(scene, assets); }
+bool Renderer::prepareSceneResources(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets, u64 generation) {
     return impl_->prepareSceneResources(scene, assets, generation);
 }
 
-void Renderer::setLightItems(const std::vector<k3d::LightItem>& items) { impl_->lightItems = items; }
-void Renderer::setVisualItems(const std::vector<k3d::VisualItem>& items) { impl_->visualItems = items; }
+void Renderer::setLightItems(const std::vector<LyN::K3D::LightItem>& items) { impl_->lightItems = items; }
+void Renderer::setVisualItems(const std::vector<LyN::K3D::VisualItem>& items) { impl_->visualItems = items; }
 void Renderer::prepareVisualItems() { impl_->collectVisualItems(0.0f); }
 void Renderer::setRuntimeParticles(const std::vector<vfx::ParticleItem>& items) { impl_->setRuntimeParticles(items); }
-void Renderer::setTextureProjectors(const std::vector<k3d::TextureProjector>& projectors) {
+void Renderer::setTextureProjectors(const std::vector<LyN::K3D::TextureProjector>& projectors) {
     impl_->setTextureProjectors(projectors);
 }
 
-void Renderer::setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements) {
+void Renderer::setObjectPlacements(const std::vector<LyN::K3D::ObjectPlacement>& placements) {
     impl_->setObjectPlacements(placements);
 }
 
-void Renderer::setRenderParams(const k3d::RenderParamsManager::View& view) {
+void Renderer::setRenderParams(const LyN::K3D::RenderParamsManager::View& view) {
     impl_->renderParams = view;
 
     // 0x6A6940 consumes the source blocks' current settings, including MDF_Setf curves.
@@ -1768,7 +1770,7 @@ void Renderer::advance(f32 dt) { impl_->advance(dt); }
 
 const std::string& Renderer::sectorStatus() const { return impl_->sectorStatus; }
 
-void Renderer::setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets) {
+void Renderer::setParticles(const vfx::ParticleWorld* world, LyN::K3D::Assets& assets) {
     impl_->setParticles(world, assets);
 }
 

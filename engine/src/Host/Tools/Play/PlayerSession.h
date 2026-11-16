@@ -106,13 +106,15 @@ public:
     // renderer, its sound world), after the swap; the previous scenes and collisions are kept for the
     // session's life (the host's views and the destroyed objects' links point into them until the
     // frame's end)
-    void setLevelChanged(std::function<void(const k3d::Scene&, LyN::CollisionObject::World&)> changed) {
+    void setLevelChanged(std::function<void(const LyN::K3D::Scene&, LyN::CollisionObject::World&)> changed) {
         levelChanged_ = std::move(changed);
     }
 
     // Live renderer cache preparation while the loading screen is still active. Return true when
     // all assets are ready; headless tools leave this unset.
-    void setLevelPrepared(std::function<bool(const k3d::Scene&, u64)> prepare) { levelPrepared_ = std::move(prepare); }
+    void setLevelPrepared(std::function<bool(const LyN::K3D::Scene&, u64)> prepare) {
+        levelPrepared_ = std::move(prepare);
+    }
 
     // The live viewer's loader worker prepares scene/collision while the old world and loading
     // screen keep updating. Deterministic headless tools use the original synchronous host path.
@@ -265,24 +267,24 @@ public:
 
     // The light items the objects registered (the torch's), for the renderer
     // (render::Renderer::setLightItems), as they are after the last frame.
-    const std::vector<k3d::LightItem>& lightItems() const;
+    const std::vector<LyN::K3D::LightItem>& lightItems() const;
 
     // The visual items the objects registered (the first-person body's parts), for the renderer
     // (render::Renderer::setVisualItems), as they are after the last frame.
-    const std::vector<k3d::VisualItem>& visualItems() const;
+    const std::vector<LyN::K3D::VisualItem>& visualItems() const;
 
     // Those whose viewport bits a view with these masks takes (wor::Objects::visualItems)
-    const std::vector<k3d::VisualItem>& visualItems(u32 required, u32 excluded) const;
+    const std::vector<LyN::K3D::VisualItem>& visualItems(u32 required, u32 excluded) const;
 
     // The particle systems the objects registered (the effects the gamecode duplicated), for the
     // renderer (render::Renderer::setRuntimeParticles), as they are after the last frame.
     const std::vector<vfx::ParticleItem>& particleItems() const;
-    const std::vector<k3d::TrailItem>& trailItems() const;
-    const std::vector<const k3d::EffectModifier*>& effectItems() const;
+    const std::vector<LyN::K3D::TrailItem>& trailItems() const;
+    const std::vector<const LyN::K3D::EffectModifier*>& effectItems() const;
 
     // The world's GPU sprite packs (the shape sprite generators' splashes), for the renderer
     // (render::Renderer::setSpritePacks), which drops a drawn pack's expired sprites
-    k3d::SpritePackManager* spritePacks() { return &objects_.spritePacks(); }
+    LyN::K3D::SpritePackManager* spritePacks() { return &objects_.spritePacks(); }
     const std::vector<LyN::Events::EventVideoFrame>& eventVideoFrames() const;
 
     // Inspection: EVE_PlayAll (0x772760) on a placed event object's class-13
@@ -295,12 +297,14 @@ public:
 
     // The level objects the world runs (the doors), for the renderer
     // (render::Renderer::setObjectPlacements), as they are after the last frame.
-    const std::vector<k3d::ObjectPlacement>& placements() const { return objects_.placements(); }
+    const std::vector<LyN::K3D::ObjectPlacement>& placements() const { return objects_.placements(); }
 
     // The object pass's sector gate (0x602FE0) for the preparation of the scene's particle systems, which the world
     // doesn't run as objects (vfx::ParticleWorld::prepare): the sectors the player has raised
     vfx::ParticleWorld::SectorGate sectorGate() const {
-        return [this](const k3d::SectorList& sectors, u32 control) { return objects_.sectorsActive(sectors, control); };
+        return [this](const LyN::K3D::SectorList& sectors, u32 control) {
+            return objects_.sectorsActive(sectors, control);
+        };
     }
 
     // The engine's world (tools: ZOMBI --headless --doors reads the doors' objects).
@@ -310,28 +314,28 @@ public:
     physics::Interface& physics() { return physics_; }
 
     // The loaded sectors, which the objects are placed in (wor::Objects::setSectors).
-    void setSectors(const k3d::SectorSystem* sectors) {
+    void setSectors(const LyN::K3D::SectorSystem* sectors) {
         objects_.setSectors(sectors);
         projectors_.setSectors(sectors);
     }
 
     // The first level's render-parameter volumes (the scene's; the later levels' come with their commit,
     // levelSwap), which the render parameters' update weights at each view's camera for the composite
-    void setLevelRenderParams(const std::vector<k3d::SceneRenderParams>& renderParams) {
+    void setLevelRenderParams(const std::vector<LyN::K3D::SceneRenderParams>& renderParams) {
         renderParams_.setVolumes(renderParams);
     }
 
     // The texture projectors the gamecode made (the effects' decals; K3D/texture_projector_manager.h),
     // for the renderer (render::Renderer::setTextureProjectors), as they are after the last frame.
-    std::vector<k3d::TextureProjector> textureProjectors() const { return projectors_.projectors(); }
+    std::vector<LyN::K3D::TextureProjector> textureProjectors() const { return projectors_.projectors(); }
 
     // The render parameters' view 0 (the TV's) after the last frame's update (K3D/RenderParamsManager.h):
     // each parameter group's block and cross-fade, for the renderer (render::Renderer::setRenderParams)
-    const k3d::RenderParamsManager::View& renderParams() const { return renderParams_.view(0); }
+    const LyN::K3D::RenderParamsManager::View& renderParams() const { return renderParams_.view(0); }
 
     // A later display entry's (views 1 to 3, updated each frame for the views that make one: without
     // the CAM view's flag 0x80)
-    const k3d::RenderParamsManager::View& renderParams(u32 index) const { return renderParams_.view(index); }
+    const LyN::K3D::RenderParamsManager::View& renderParams(u32 index) const { return renderParams_.view(index); }
 
     // The level's objects with a gamecode instance (k3d::Scene::aiObjects): startSession loads those
     // whose class the gamecode implements into the world, after the kit's managers
@@ -340,10 +344,10 @@ public:
     // (wor::Objects::levelObject: a door lock's commode). `zones`: the level's objects with a zone
     // and no gamecode instance (k3d::Scene::zoneObjects), which startSession takes in after them
     // (wor::Objects::loadLevelZones: the zombies' crawl zones).
-    void setLevelObjects(const std::vector<k3d::SceneAiObject>* objects,
-                         const std::vector<k3d::SceneAiObject>* placed = nullptr,
-                         const std::vector<k3d::SceneAiObject>* zones = nullptr,
-                         const std::vector<k3d::SceneAiObject>* events = nullptr) {
+    void setLevelObjects(const std::vector<LyN::K3D::SceneAiObject>* objects,
+                         const std::vector<LyN::K3D::SceneAiObject>* placed = nullptr,
+                         const std::vector<LyN::K3D::SceneAiObject>* zones = nullptr,
+                         const std::vector<LyN::K3D::SceneAiObject>* events = nullptr) {
         levelObjects_ = objects;
         levelZones_ = zones;
         levelEvents_ = events;
@@ -368,7 +372,7 @@ public:
     // instance (the props, a body of theirs moving or keyframed) are kept for startSession, which
     // takes their objects into the world after the zones (wor::Objects::loadLevelBodies), so their
     // write-back moves them and the scene's draws follow
-    void setLevelMotion(const LyN::BigFile::Library& library, const std::vector<k3d::SceneMotionObject>& objects,
+    void setLevelMotion(const LyN::BigFile::Library& library, const std::vector<LyN::K3D::SceneMotionObject>& objects,
                         const std::set<u32>* runOverride = nullptr);
 
     // The sound system the gamecode's sounds play in (slib::ai, snk::Interface and the SND_*
@@ -706,7 +710,7 @@ private:
     LyN::Camera::DisplayInterface displays_;  // lynutils::DisplayInterface: the views' displays
 
     // K3D's render parameters: before the objects, whose worlds' blocks register with it
-    k3d::RenderParamsManager renderParams_;
+    LyN::K3D::RenderParamsManager renderParams_;
     wor::Objects objects_;
     wor::Loading loading_;  // loading::Interface
     bool deterministicSaveJobs_ = false;
@@ -715,10 +719,10 @@ private:
     u32 state_ = 0;
     std::vector<u32> stateWorlds_;
     std::vector<u32> levelWorlds_;
-    std::function<void(const k3d::Scene&, LyN::CollisionObject::World&)> levelChanged_;
+    std::function<void(const LyN::K3D::Scene&, LyN::CollisionObject::World&)> levelChanged_;
 
     // The area changes' scenes and collisions, the last one current (levelSwap)
-    std::vector<std::unique_ptr<k3d::Scene>> levelScenes_;
+    std::vector<std::unique_ptr<LyN::K3D::Scene>> levelScenes_;
     std::vector<std::unique_ptr<LyN::CollisionObject::World>> levelCollisions_;
 
     // wor::Loading's swap: the area change (player_session_level.cpp); false when the state has no
@@ -749,7 +753,7 @@ private:
     // moves (docs/deviations.md T22), each once, at its turn
     struct LevelTake {
         enum Kind : u8 { kGamecode, kZone, kComponents, kProp };
-        k3d::SceneAiObject object;
+        LyN::K3D::SceneAiObject object;
         Kind kind = kGamecode;
     };
 
@@ -758,9 +762,9 @@ private:
     // zones (`zones`), the events (`events`) and the props (`props`, setLevelMotion's); with `added`,
     // only those of these worlds
     static std::vector<LevelTake>
-    levelTakes(const std::vector<k3d::SceneAiObject>& placed, const std::vector<k3d::SceneAiObject>* ai,
-               const std::vector<k3d::SceneAiObject>* zones, const std::vector<k3d::SceneAiObject>* events,
-               const std::vector<k3d::SceneAiObject>& props, const std::unordered_set<u32>* added);
+    levelTakes(const std::vector<LyN::K3D::SceneAiObject>& placed, const std::vector<LyN::K3D::SceneAiObject>* ai,
+               const std::vector<LyN::K3D::SceneAiObject>* zones, const std::vector<LyN::K3D::SceneAiObject>* events,
+               const std::vector<LyN::K3D::SceneAiObject>& props, const std::unordered_set<u32>* added);
 
     // One taken in (wor::Objects::loadLevel and its kin), counted by its kind in `counts`
     size_t levelTake(const LevelTake& take, size_t counts[4]);
@@ -769,9 +773,9 @@ private:
         std::vector<u32> load;
         std::vector<u32> worlds;
         std::unordered_set<u32> added;
-        std::unique_ptr<k3d::Scene> scene;
+        std::unique_ptr<LyN::K3D::Scene> scene;
         std::unique_ptr<LyN::CollisionObject::World> collision;
-        std::vector<k3d::SceneMotionObject> motion;
+        std::vector<LyN::K3D::SceneMotionObject> motion;
         std::set<u32> motionRun;
         std::vector<LevelTake> takes;  // after the MOTION (its props), levelTakes
         bool takesListed = false;
@@ -786,7 +790,7 @@ private:
     struct PreparedLevel {
         u32 state = 0;
         std::vector<u32> worlds;
-        std::unique_ptr<k3d::Scene> scene;
+        std::unique_ptr<LyN::K3D::Scene> scene;
         std::unique_ptr<LyN::CollisionObject::World> collision;
         double elapsedMs = 0;
     };
@@ -796,7 +800,7 @@ private:
     std::future<PreparedLevel> levelPrep_;
     std::vector<std::future<PreparedLevel>> staleLevelPreps_;
     std::optional<PreparedLevel> preparedLevel_;
-    std::function<bool(const k3d::Scene&, u64)> levelPrepared_;
+    std::function<bool(const LyN::K3D::Scene&, u64)> levelPrepared_;
     u64 levelPrepGeneration_ = 0;
     u32 startFrames_ = 0;
     std::optional<u32> pendingContinue_;
@@ -811,7 +815,7 @@ private:
     snd::SnlInterface snl_;
     txt::DialogSdk texts_;
     navigation::Implementation navigation_;
-    k3d::TextureProjectorManager projectors_;
+    LyN::K3D::TextureProjectorManager projectors_;
     navigation::EditorImplementation navEditor_{navigation_};
     std::vector<std::unique_ptr<nav::Modifier>> navModifiers_;
     std::vector<u32> navWorlds_;  // each navigation modifier's world
@@ -831,11 +835,11 @@ private:
     // [I] The objects of a kit world whose AI is one of `classes`, loaded into the world (the game
     // loads the whole kit worlds; docs/deviations.md T10); how many.
     size_t loadKitObjects(const char* worldName, std::initializer_list<const char*> classes);
-    const std::vector<k3d::SceneAiObject>* levelObjects_ = nullptr;
-    const std::vector<k3d::SceneAiObject>* levelEvents_ = nullptr;
-    const std::vector<k3d::SceneAiObject>* levelZones_ = nullptr;
-    const std::vector<k3d::SceneAiObject>* levelPlaced_ = nullptr;
-    std::vector<k3d::SceneAiObject> levelBodies_;  // setLevelMotion's props, for startSession
+    const std::vector<LyN::K3D::SceneAiObject>* levelObjects_ = nullptr;
+    const std::vector<LyN::K3D::SceneAiObject>* levelEvents_ = nullptr;
+    const std::vector<LyN::K3D::SceneAiObject>* levelZones_ = nullptr;
+    const std::vector<LyN::K3D::SceneAiObject>* levelPlaced_ = nullptr;
+    std::vector<LyN::K3D::SceneAiObject> levelBodies_;  // setLevelMotion's props, for startSession
     bool kitGroupsIn_ = false;  // the kit's prefab groups taken in (kitLoad's walk, levelSwap)
     bool kitLoaded_ = false, created_ = false;
     bool sessionKitsAsked_ = false;  // the loader's request carried a session's kits (setKits)

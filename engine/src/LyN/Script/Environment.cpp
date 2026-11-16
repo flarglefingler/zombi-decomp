@@ -104,7 +104,7 @@ std::optional<u32> Environment::modifierRef(u32 reference, u32 selectedObject) {
     return handle(selected);  // PC 0x6339A0 returns null for an absent component.
 }
 
-u32 Environment::animHandle(k3d::MatAnimInstance* instance) {
+u32 Environment::animHandle(LyN::K3D::MatAnimInstance* instance) {
     if (!instance) return 0;
     if (const auto old = reverseAnimHandles_.find(instance); old != reverseAnimHandles_.end()) {
         const auto live = animHandles_.at(old->second).lock();
@@ -117,7 +117,7 @@ u32 Environment::animHandle(k3d::MatAnimInstance* instance) {
     return id;
 }
 
-std::shared_ptr<k3d::MatAnimInstance> Environment::anim(u32 id) const {
+std::shared_ptr<LyN::K3D::MatAnimInstance> Environment::anim(u32 id) const {
     const auto found = animHandles_.find(id);
     return found == animHandles_.end() ? nullptr : found->second.lock();
 }

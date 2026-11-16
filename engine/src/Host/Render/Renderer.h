@@ -23,11 +23,11 @@ class World;
 namespace LyN::FIRe {
 class Player;
 }
-namespace k3d {
+namespace LyN::K3D {
 class EffectModifier;
 struct TextureProjector;
 class SpritePackManager;
-}  // namespace k3d
+}  // namespace LyN::K3D
 
 // Renderer interface. The only backend is Metal (Render/Metal/Renderer.mm and the files next to
 // it); Objective-C types cross this header as void* so engine code stays plain C++.
@@ -102,15 +102,15 @@ public:
     ~Renderer();
 
     // Uploads the meshes, materials and textures the scene uses.
-    void setScene(const k3d::Scene& scene, k3d::Assets& assets);
+    void setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets);
 
     // Fill the next scene's mesh, texture and material caches over loading frames, without
     // replacing the current draw lists. Returns true once all entries are ready.
-    bool prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets, u64 generation);
+    bool prepareSceneResources(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets, u64 generation);
 
     // The particle systems to draw (after setScene; the world must outlive the renderer's use).
     // Their quads are built from the world's current state every frame.
-    void setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets);
+    void setParticles(const vfx::ParticleWorld* world, LyN::K3D::Assets& assets);
 
     // Debugging: the switches read every frame (DebugSettings above)
     DebugSettings& debugSettings();
@@ -156,7 +156,7 @@ public:
         bool scene = false;
         Camera camera;
         u32 required = 0, excluded = 0;
-        k3d::RenderParamsManager::View params;
+        LyN::K3D::RenderParamsManager::View params;
     };
 
     // The displays drawn over every frame from now on, after view 0's HUD and 2D text, in order
@@ -176,13 +176,13 @@ public:
     // after the objects' changes were flushed): from the next frame on, the view collects them
     // like the scene's lights, after them, with their multipliers and flags as they are (the
     // player's torch; docs/formats/lighting.md, Lights of run-time objects).
-    void setLightItems(const std::vector<k3d::LightItem>& items);
+    void setLightItems(const std::vector<LyN::K3D::LightItem>& items);
 
     // The visual items the run-time objects' visual modifiers have registered (wor::Objects::visualItems,
     // after the objects' changes were flushed): from the next frame on, drawn like the scene's
     // instances, skinned with their palettes (the first-person body; docs/formats/visual.md,
     // Skinned meshes).
-    void setVisualItems(const std::vector<k3d::VisualItem>& items);
+    void setVisualItems(const std::vector<LyN::K3D::VisualItem>& items);
 
     // Prepare the current run-time visuals' cached meshes, textures and materials before the first
     // presented play frame. The next encode still collects the draws from that frame's state.
@@ -193,13 +193,13 @@ public:
     // the next frame on, drawn like the scene's systems, after them. The systems must outlive the
     // renderer's use (until the next call).
     void setRuntimeParticles(const std::vector<vfx::ParticleItem>& items);
-    void setTrailItems(const std::vector<k3d::TrailItem>& items);
-    void setEffectItems(const std::vector<const k3d::EffectModifier*>& items);
+    void setTrailItems(const std::vector<LyN::K3D::TrailItem>& items);
+    void setEffectItems(const std::vector<const LyN::K3D::EffectModifier*>& items);
 
     // The world's GPU sprite packs (wor::Objects::spritePacks: the shape sprite generators' rain
     // splashes), drawn in the transparency list; a drawn pack's expired sprites are dropped as the
     // pack's draw does (Render/Metal/gpu_sprites.mm). It must outlive the renderer's use; null: none.
-    void setSpritePacks(k3d::SpritePackManager* packs);
+    void setSpritePacks(LyN::K3D::SpritePackManager* packs);
     void setEventVideoFrames(const std::vector<LyN::Events::EventVideoFrame>& frames);
 
     // The EXE's type-2 BootSequence entry (0xBC1F10): LaunchScreen.tex over
@@ -209,20 +209,20 @@ public:
     // The texture projectors (k3d::TextureProjectorManager::projectors: the impacts' marks and the
     // blood the gamecode projects): from the next frame on, painted into the G-buffer after the
     // CrackDirt decals (Render/Metal/texture_projection.mm; docs/gameplay/gore.md 6.3)
-    void setTextureProjectors(const std::vector<k3d::TextureProjector>& projectors);
+    void setTextureProjectors(const std::vector<LyN::K3D::TextureProjector>& projectors);
 
     // The level objects the engine's world runs (wor::Objects::placements: the doors), after the
     // objects' changes were flushed: from the next frame on, the scene's draws of each take its
     // matrix (their culling spheres, the SH of a dynamic object and a LOD set's box with it), its
     // sectors, and leave out its visuals that don't render. An unchanged object changes nothing;
     // a caster that moved redraws the spot shadow maps.
-    void setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements);
+    void setObjectPlacements(const std::vector<LyN::K3D::ObjectPlacement>& placements);
 
     // The render parameters' view (k3d::RenderParamsManager::View, the session's after its frame): from
     // the next frame on, each parameter group shows its block, cross-fading from the one before
     // (docs/formats/postprocess.md, Timed cross-fades). Without it (no session) the world modifiers
     // applied at load are the sources, as the scene gives them.
-    void setRenderParams(const k3d::RenderParamsManager::View& view);
+    void setRenderParams(const LyN::K3D::RenderParamsManager::View& view);
 
     // The host's own drawing over the finished frame, after FIRe's (the status overlay's,
     // Host/Overlay): called at the end of every frame's encode, the offscreen ones' too, with its

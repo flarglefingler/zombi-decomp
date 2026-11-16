@@ -1,6 +1,6 @@
 #include "K3D/GpuSprite/shape_sprite_gen_file.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 
@@ -103,4 +103,4 @@ ShapeSpriteGenFile parseShapeSpriteGen(const res::Resource& resource) {
     return f;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

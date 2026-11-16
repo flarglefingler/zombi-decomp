@@ -10,7 +10,7 @@
 // Lights (.lig, tag LIG). Loader: the light component's load callback (0x7E7530) reads the
 // modifier header, then zd_LIG_Load (0x507600) the light itself; field names are the
 // engine's serializer labels. Format notes: docs/formats/lighting.md.
-namespace k3d {
+namespace LyN::K3D {
 
 // The header every modifier resource starts with (read by 0x6ECC80).
 struct ModifierHeader {
@@ -153,4 +153,4 @@ struct Light {
 ModifierHeader readModifierHeader(res::Reader& r);  // throws core::LoadError
 Light parseLight(const res::Resource& resource);    // throws core::LoadError
 
-}  // namespace k3d
+}  // namespace LyN::K3D

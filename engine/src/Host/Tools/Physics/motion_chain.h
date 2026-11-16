@@ -7,7 +7,7 @@
 namespace LyN::BigFile {
 class Library;
 }
-namespace k3d {
+namespace LyN::K3D {
 struct SceneMotionObject;
 }
 
@@ -23,7 +23,7 @@ struct SceneMotionObject;
 // end each joint's angles against its limits.
 namespace tools {
 
-void motionChain(const LyN::BigFile::Library& library, const std::vector<k3d::SceneMotionObject>& objects,
+void motionChain(const LyN::BigFile::Library& library, const std::vector<LyN::K3D::SceneMotionObject>& objects,
                  u32 ragdollKey, Gear::Vec3 drop, int frames, f32 dt, bool powered);
 
 }  // namespace tools

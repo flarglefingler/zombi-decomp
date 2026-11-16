@@ -9,7 +9,7 @@
 // others of 0x4A9C40 all go through one sort, 0x4A9F40, which keys each item (0x4D10D0) and sorts the
 // keys with 0x4A6BA0. The functions here are those two steps; the lists' contents (an item is a
 // render instance: all its draw records are drawn together, 0x480EF0) are the renderer's.
-namespace k3d {
+namespace LyN::K3D {
 
 // 0x4D10D0 (the render instance's vt+0x2C) after the item's depth is known: the depth's float bits
 // shifted right three, with the item's ZList (+0x92) in the top three bits. A depth behind the
@@ -30,4 +30,4 @@ f32 renderListDepth(Gear::Vec3 centre, Gear::Vec3 forward, f32 translation, bool
 // 0x4A7A00 (stable: equal keys keep their order).
 std::vector<u32> renderListSort(const std::vector<u32>& keys);
 
-}  // namespace k3d
+}  // namespace LyN::K3D

@@ -3,7 +3,7 @@
 namespace rdp {
 
 Modifier::Modifier(u32 fileKey, u32 worldKey, u32 headerFlags, const wor::RenderSettings& settings,
-                   k3d::RenderParamsManager* manager)
+                   LyN::K3D::RenderParamsManager* manager)
     : obj::Modifier(kType, fileKey, worldKey), headerFlags_(headerFlags), settings_(settings), fileSettings_(settings),
       manager_(manager) {
     block_.key = fileKey;

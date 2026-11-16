@@ -6,23 +6,23 @@ namespace render {
 
 namespace {
 
-MTLPixelFormat metalFormat(k3d::PixelFormat f) {
+MTLPixelFormat metalFormat(LyN::K3D::PixelFormat f) {
     switch (f) {
-        case k3d::PixelFormat::A8R8G8B8:
+        case LyN::K3D::PixelFormat::A8R8G8B8:
             return MTLPixelFormatBGRA8Unorm;
-        case k3d::PixelFormat::DXT1:
+        case LyN::K3D::PixelFormat::DXT1:
             return MTLPixelFormatBC1_RGBA;
-        case k3d::PixelFormat::DXT3:
+        case LyN::K3D::PixelFormat::DXT3:
             return MTLPixelFormatBC2_RGBA;
-        case k3d::PixelFormat::DXT5:
+        case LyN::K3D::PixelFormat::DXT5:
             return MTLPixelFormatBC3_RGBA;
-        case k3d::PixelFormat::BC4:
+        case LyN::K3D::PixelFormat::BC4:
             return MTLPixelFormatBC4_RUnorm;
-        case k3d::PixelFormat::BC5:
+        case LyN::K3D::PixelFormat::BC5:
             return MTLPixelFormatBC5_RGUnorm;
-        case k3d::PixelFormat::L8:
+        case LyN::K3D::PixelFormat::L8:
             return MTLPixelFormatR8Unorm;
-        case k3d::PixelFormat::A8L8:
+        case LyN::K3D::PixelFormat::A8L8:
             return MTLPixelFormatRG8Unorm;
     }
 
@@ -51,9 +51,9 @@ MTLPixelFormat srgbFormat(MTLPixelFormat f) {
 
 }  // namespace
 
-id<MTLTexture> Renderer::Impl::uploadTexture(const k3d::TextureData& t, bool srgb) {
+id<MTLTexture> Renderer::Impl::uploadTexture(const LyN::K3D::TextureData& t, bool srgb) {
     const auto& base = t.levels[0];
-    if (k3d::isBlockCompressed(t.format) && (base.width % 4 || base.height % 4)) return nil;
+    if (LyN::K3D::isBlockCompressed(t.format) && (base.width % 4 || base.height % 4)) return nil;
     const MTLPixelFormat format = srgb ? srgbFormat(metalFormat(t.format)) : metalFormat(t.format);
     MTLTextureDescriptor* d = t.faces == 6 ? [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:format
                                                                                                    size:base.width
@@ -65,10 +65,10 @@ id<MTLTexture> Renderer::Impl::uploadTexture(const k3d::TextureData& t, bool srg
 
     d.mipmapLevelCount = t.mips;
     d.usage = MTLTextureUsageShaderRead;
-    if (t.format == k3d::PixelFormat::L8 || t.format == k3d::PixelFormat::BC4) {
+    if (t.format == LyN::K3D::PixelFormat::L8 || t.format == LyN::K3D::PixelFormat::BC4) {
         d.swizzle = MTLTextureSwizzleChannelsMake(MTLTextureSwizzleRed, MTLTextureSwizzleRed, MTLTextureSwizzleRed,
                                                   MTLTextureSwizzleOne);
-    } else if (t.format == k3d::PixelFormat::A8L8) {
+    } else if (t.format == LyN::K3D::PixelFormat::A8L8) {
         d.swizzle = MTLTextureSwizzleChannelsMake(MTLTextureSwizzleRed, MTLTextureSwizzleRed, MTLTextureSwizzleRed,
                                                   MTLTextureSwizzleGreen);
     }
@@ -76,9 +76,9 @@ id<MTLTexture> Renderer::Impl::uploadTexture(const k3d::TextureData& t, bool srg
     id<MTLTexture> tex = [device newTextureWithDescriptor:d];
     for (size_t i = 0; i < t.levels.size(); i++) {
         const auto& l = t.levels[i];
-        NSUInteger rowBytes = k3d::isBlockCompressed(t.format)
-                                  ? NSUInteger(std::max(1u, (l.width + 3) / 4)) * k3d::blockBytes(t.format)
-                                  : NSUInteger(l.width) * k3d::bytesPerPixel(t.format);
+        NSUInteger rowBytes = LyN::K3D::isBlockCompressed(t.format)
+                                  ? NSUInteger(std::max(1u, (l.width + 3) / 4)) * LyN::K3D::blockBytes(t.format)
+                                  : NSUInteger(l.width) * LyN::K3D::bytesPerPixel(t.format);
 
         [tex replaceRegion:MTLRegionMake2D(0, 0, l.width, l.height)
                mipmapLevel:i % t.mips
@@ -91,7 +91,7 @@ id<MTLTexture> Renderer::Impl::uploadTexture(const k3d::TextureData& t, bool srg
     return tex;
 }
 
-id<MTLTexture> Renderer::Impl::texture(u32 texKey, k3d::Assets& assets) {
+id<MTLTexture> Renderer::Impl::texture(u32 texKey, LyN::K3D::Assets& assets) {
     auto it = textures.find(texKey);
     if (it == textures.end()) {
         id<MTLTexture> tex = nil;
@@ -140,7 +140,7 @@ id<MTLTexture> Renderer::Impl::texture(u32 texKey, k3d::Assets& assets) {
 // (wrap on both axes, the 25,475 textures that say so) and for cube maps (the exe's builder sets both to clamp
 // for them; they are read by direction). Only the .tex's modes are taken: the filter bytes still aren't
 // (deviations.md T310). Border (4) takes transparent black [I]: no shipped texture has it.
-id<MTLSamplerState> Renderer::Impl::textureSampler(u32 texKey, k3d::Assets& assets) {
+id<MTLSamplerState> Renderer::Impl::textureSampler(u32 texKey, LyN::K3D::Assets& assets) {
     if (!texKey) return nil;
     auto t = assets.texture(texKey);
     if (!t || t->data.faces == 6) return nil;
@@ -187,7 +187,7 @@ id<MTLSamplerState> Renderer::Impl::textureSampler(u32 texKey, k3d::Assets& asse
 //   font sprites; the STR text draws its own quads, str.mm) and PixelLitTransparency (Glass.mta and
 //   LD_Crystal.mta, on level-design parts hidden at load): the census in docs/formats/material.md, T351;
 // - a class the loader couldn't read (undecoded Refraction or SmogRabbids): never in the colour either.
-bool Renderer::Impl::neverInSceneColour(const k3d::MaterialLayer& l) {
+bool Renderer::Impl::neverInSceneColour(const LyN::K3D::MaterialLayer& l) {
     const std::string& c = l.className;
     if (c == "CastShadowOnly" || c == "PostProcessMask" || c == "LDRBloom") return true;
     if (c == "SimpleSprite" || c == "PixelLitTransparency") return true;
@@ -199,7 +199,7 @@ bool Renderer::Impl::neverInSceneColour(const k3d::MaterialLayer& l) {
 // shipped data is decoded (OT-0144; the one name the exe has no class for ends the material's layers,
 // k3d::Material::unregisteredClass), so the white opaque stand-in for an undecoded base layer is only for a
 // class the loader couldn't read. -1 = the fallback material (no .mta).
-std::vector<int> Renderer::Impl::drawnLayers(u32 mtaKey, k3d::Assets& assets) {
+std::vector<int> Renderer::Impl::drawnLayers(u32 mtaKey, LyN::K3D::Assets& assets) {
     std::vector<int> out;
     auto m = mtaKey ? assets.material(mtaKey) : nullptr;
     if (!m || m->layers.empty()) {
@@ -208,7 +208,7 @@ std::vector<int> Renderer::Impl::drawnLayers(u32 mtaKey, k3d::Assets& assets) {
     }
 
     for (size_t i = 0; i < m->layers.size(); i++) {
-        const k3d::MaterialLayer& l = m->layers[i];
+        const LyN::K3D::MaterialLayer& l = m->layers[i];
         if (l.inactive) continue;
         if (neverInSceneColour(l)) continue;
         if (!l.classDecoded && i != 0) continue;
@@ -223,12 +223,12 @@ std::vector<int> Renderer::Impl::drawnLayers(u32 mtaKey, k3d::Assets& assets) {
 // The layers of a material in the refraction list: the active K3D_material_Refraction layers
 // with a distortion map (their pass mask, 0x4F4FB0, has 0x10 only then: 0x4F48D0 clears
 // +0x108 without a map).
-std::vector<const GpuMaterial*> Renderer::Impl::refractionLayers(u32 mtaKey, k3d::Assets& assets) {
+std::vector<const GpuMaterial*> Renderer::Impl::refractionLayers(u32 mtaKey, LyN::K3D::Assets& assets) {
     std::vector<const GpuMaterial*> out;
     auto m = mtaKey ? assets.material(mtaKey) : nullptr;
     if (!m) return out;
     for (size_t i = 0; i < m->layers.size(); i++) {
-        const k3d::MaterialLayer& l = m->layers[i];
+        const LyN::K3D::MaterialLayer& l = m->layers[i];
         if (l.inactive || !l.isClass("Refraction")) continue;
         const GpuMaterial* g = gpuMaterial(mtaKey, int(i), assets);
         if (g->refraction) out.push_back(g);
@@ -239,12 +239,12 @@ std::vector<const GpuMaterial*> Renderer::Impl::refractionLayers(u32 mtaKey, k3d
 
 // The layers of a material in the LDR bloom list: its active K3D_material_LDRBloom layers (pass mask 0x100000,
 // 0x4F1830, the view's list +0x12D0).
-std::vector<const GpuMaterial*> Renderer::Impl::ldrBloomLayers(u32 mtaKey, k3d::Assets& assets) {
+std::vector<const GpuMaterial*> Renderer::Impl::ldrBloomLayers(u32 mtaKey, LyN::K3D::Assets& assets) {
     std::vector<const GpuMaterial*> out;
     auto m = mtaKey ? assets.material(mtaKey) : nullptr;
     if (!m) return out;
     for (size_t i = 0; i < m->layers.size(); i++) {
-        const k3d::MaterialLayer& l = m->layers[i];
+        const LyN::K3D::MaterialLayer& l = m->layers[i];
         if (l.inactive || !l.isClass("LDRBloom")) continue;
         out.push_back(gpuMaterial(mtaKey, int(i), assets));
     }
@@ -255,12 +255,12 @@ std::vector<const GpuMaterial*> Renderer::Impl::ldrBloomLayers(u32 mtaKey, k3d::
 // The layers of a material in the post-process mask list: its active K3D_material_PostProcessMask layers (pass mask
 // 0x80000, set by its constructor 0x4F3BC0 and kept by 0x4F4280 while its enable +0x180 is set, the class's default;
 // the view's list +0x12E4). The layer indices, drawn with gpuMaterial into the mask texture (post_process_mask.mm).
-std::vector<int> Renderer::Impl::postProcessMaskLayers(u32 mtaKey, k3d::Assets& assets) {
+std::vector<int> Renderer::Impl::postProcessMaskLayers(u32 mtaKey, LyN::K3D::Assets& assets) {
     std::vector<int> out;
     auto m = mtaKey ? assets.material(mtaKey) : nullptr;
     if (!m) return out;
     for (size_t i = 0; i < m->layers.size(); i++) {
-        const k3d::MaterialLayer& l = m->layers[i];
+        const LyN::K3D::MaterialLayer& l = m->layers[i];
         if (!l.inactive && l.isClass("PostProcessMask") && l.postProcessMask.enabled) out.push_back(int(i));
     }
 
@@ -269,7 +269,7 @@ std::vector<int> Renderer::Impl::postProcessMaskLayers(u32 mtaKey, k3d::Assets& 
 
 // The layers of a material in the spot shadow maps only: its active K3D_material_CastShadowOnly layers (pass
 // mask 2, 0x4FB020). The layer indices, drawn with gpuMaterial into the shadow lists (scene.mm, visual_items.mm).
-std::vector<int> Renderer::Impl::castShadowOnlyLayers(u32 mtaKey, k3d::Assets& assets) {
+std::vector<int> Renderer::Impl::castShadowOnlyLayers(u32 mtaKey, LyN::K3D::Assets& assets) {
     std::vector<int> out;
     auto m = mtaKey ? assets.material(mtaKey) : nullptr;
     if (!m) return out;
@@ -279,19 +279,19 @@ std::vector<int> Renderer::Impl::castShadowOnlyLayers(u32 mtaKey, k3d::Assets& a
     return out;
 }
 
-const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::Assets& assets) {
+const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, LyN::K3D::Assets& assets) {
     if (!mtaKey || layerIndex < 0) return &fallbackMaterial;
     const u64 cacheKey = (u64(u32(layerIndex)) << 32) | mtaKey;
     if (auto it = materials.find(cacheKey); it != materials.end()) return &it->second;
     GpuMaterial gm = fallbackMaterial;
     auto m = assets.material(mtaKey);
     if (m && size_t(layerIndex) < m->layers.size()) {
-        const k3d::MaterialLayer& layer = m->layers[layerIndex];
+        const LyN::K3D::MaterialLayer& layer = m->layers[layerIndex];
         gm.alpha = layer.alpha;
-        if (const k3d::MaterialLayer* b = layer.isClass("BasicRabbids") ? &layer : nullptr) {
+        if (const LyN::K3D::MaterialLayer* b = layer.isClass("BasicRabbids") ? &layer : nullptr) {
             gm.alphaThreshold = b->alphaThreshold;
             if (b->blendMode >= 1 && b->blendMode <= 4) gm.blendMode = b->blendMode;
-            namespace F = k3d::BasicRabbidsFlags;
+            namespace F = LyN::K3D::BasicRabbidsFlags;
             gm.forwardFlags =
                 b->classFlags & (F::kSmog | F::kFog | F::kDiffuseLighting | F::kSpecularLighting | F::kBoxEnv);
             b->diffuseMultiplier(gm.diffuseMultiplier);
@@ -299,12 +299,12 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
             gm.rimParams[1] = b->rimMul();
             gm.rimParams[2] = b->rim[2];
             gm.rimParams[3] = b->specCubeIntensity();
-            gm.features[2] = (b->classFlags & k3d::BasicRabbidsFlags::kRim) ? 1 : 0;
+            gm.features[2] = (b->classFlags & LyN::K3D::BasicRabbidsFlags::kRim) ? 1 : 0;
 
             // key builder 0x4FFDC0: USE_INSTANCECOLOR2 wins over USE_INSTANCECOLOR
-            if (b->classFlags & k3d::BasicRabbidsFlags::kInstanceColor2) {
+            if (b->classFlags & LyN::K3D::BasicRabbidsFlags::kInstanceColor2) {
                 gm.features2[0] = 4;
-            } else if (b->classFlags & k3d::BasicRabbidsFlags::kInstanceColor) {
+            } else if (b->classFlags & LyN::K3D::BasicRabbidsFlags::kInstanceColor) {
                 gm.features2[0] = 2;
             }
 
@@ -313,7 +313,7 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
                     gm.normalMap = texture(key, assets);
 
                     // USE_NORMALMAP_BC5 when the map is BC5 (key builder 0x4FFDC0)
-                    if (gm.normalMap) gm.features[3] = t->data.format == k3d::PixelFormat::BC5 ? 2 : 1;
+                    if (gm.normalMap) gm.features[3] = t->data.format == LyN::K3D::PixelFormat::BC5 ? 2 : 1;
                 }
             }
 
@@ -321,7 +321,7 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
                 gm.rgbao = texture(key, assets);
                 if (gm.rgbao) {
                     gm.features[0] = b->rgbaoMode;
-                    gm.features[1] = (b->classFlags & k3d::BasicRabbidsFlags::kUv2Details) ? 1 : 0;
+                    gm.features[1] = (b->classFlags & LyN::K3D::BasicRabbidsFlags::kUv2Details) ? 1 : 0;
                 }
             }
 
@@ -339,7 +339,7 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
         } else if (layer.isClass("VertexLitTransparency")) {
             gm.vertexTransparency = true;
             gm.vertexNoLighting = layer.vertexTransparency.noLighting != 0;
-            gm.alpha = k3d::AlphaMode::Blend;
+            gm.alpha = LyN::K3D::AlphaMode::Blend;
             gm.blendMode = 1;  // shipped bus windows and trail: alpha blend (0x4F6930 / 0x4AB7F0)
             std::copy(std::begin(layer.vertexTransparency.color), std::end(layer.vertexTransparency.color),
                       gm.diffuseMultiplier);
@@ -347,7 +347,7 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
                       gm.vertexSelfIllum);
         } else if (layer.isClass("SelfIllum")) {
             gm.selfIllum = true;
-            gm.alpha = k3d::AlphaMode::Blend;  // tech_RenderSelfIllum draws directly into the scene target
+            gm.alpha = LyN::K3D::AlphaMode::Blend;  // tech_RenderSelfIllum draws directly into the scene target
             std::copy(std::begin(layer.selfIllum.diffuseColor), std::end(layer.selfIllum.diffuseColor),
                       gm.selfIllumColor);
             for (int c = 0; c < 4; c++) {
@@ -414,11 +414,11 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
 // 0x502560: a curve as 3 x float4 for ComputeCurve: its first five samples (the last one
 // repeated) as four linear segments. x is the sample's own 0..1 position, y is scaled to the
 // curve's range; without a curve, the value at x = 0, 0.25, 0.5, 0.75, 1.
-void Renderer::Impl::curveTable(const k3d::Curve* c, f32 value, f32 out[3][4]) {
+void Renderer::Impl::curveTable(const LyN::K3D::Curve* c, f32 value, f32 out[3][4]) {
     f32 x[5] = {0, 0.25f, 0.5f, 0.75f, 1}, y[5] = {value, value, value, value, value};
     if (c && !c->samples.empty()) {
         for (size_t i = 0; i < 5; i++) {
-            const k3d::Curve::Sample& s = c->samples[std::min(i, c->samples.size() - 1)];
+            const LyN::K3D::Curve::Sample& s = c->samples[std::min(i, c->samples.size() - 1)];
             x[i] = s.x;
             y[i] = s.y * (c->maxY - c->minY) + c->minY;
         }
@@ -436,14 +436,14 @@ void Renderer::Impl::curveTable(const k3d::Curve* c, f32 value, f32 out[3][4]) {
 
 // SplashRabbids: the textures, defines and constants of its compile step (0x5017C0) and key
 // builder (0x503250).
-void Renderer::Impl::setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets) {
+void Renderer::Impl::setupSfx(GpuMaterial& gm, const LyN::K3D::MaterialLayer& l, LyN::K3D::Assets& assets) {
     auto sm = std::make_shared<SfxMaterial>();
     SfxMaterial& m = *sm;
-    const k3d::SplashParams& p = m.p = l.splash;
+    const LyN::K3D::SplashParams& p = m.p = l.splash;
 
     m.frozen = l.inactive;
     const u32 flags = p.flags, blend = p.blendMode;
-    namespace F = k3d::SplashFlags;
+    namespace F = LyN::K3D::SplashFlags;
     m.lit = (flags & (F::kDiffuseLighting | F::kSpecularLighting)) != 0;
     m.refraction = (blend == 1 || blend == 3) && p.refractionIntensity > 0 && l.slotKey(3);
     m.onlyRefract = m.refraction && p.onlyRefract;
@@ -465,7 +465,7 @@ void Renderer::Impl::setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
             if (id<MTLTexture> tex = texture(key, assets)) {
                 m.normal = tex;
                 f |= Sfx::kBump;
-                if (t->data.format == k3d::PixelFormat::BC5) f |= Sfx::kBc5;  // format byte 32
+                if (t->data.format == LyN::K3D::PixelFormat::BC5) f |= Sfx::kBc5;  // format byte 32
             }
         }
     }
@@ -572,8 +572,8 @@ void Renderer::Impl::setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
 // and f4_Curves from the curves at that clock. With USE_PARTICLE_TIME f4_Curves is zero (the
 // shader evaluates the curves per vertex). The UV matrices come from the UV clock.
 void Renderer::Impl::updateSfx(SfxMaterial& m, f32 dt) {
-    namespace F = k3d::SplashFlags;
-    const k3d::SplashParams& p = m.p;
+    namespace F = LyN::K3D::SplashFlags;
+    const LyN::K3D::SplashParams& p = m.p;
     if (p.flags & F::kParticleTime) {
         std::fill(m.curvesNow, m.curvesNow + 4, 0.0f);
     } else {
@@ -593,7 +593,7 @@ void Renderer::Impl::updateSfx(SfxMaterial& m, f32 dt) {
         }
     }
 
-    for (int i = 0; i < 3; i++) k3d::uvMatrix(p.uv[i], uvClock, m.uvMat[i]);
+    for (int i = 0; i < 3; i++) LyN::K3D::uvMatrix(p.uv[i], uvClock, m.uvMat[i]);
 }
 
 // K3D_material_Refraction's draw setup (0x4F48D0): no draw without a distortion map (+0x100,
@@ -603,8 +603,8 @@ void Renderer::Impl::updateSfx(SfxMaterial& m, f32 dt) {
 // itself with no UV modifier on either mapper, and the map is A8R8G8B8 or DXT5 (format 0 or
 // 0xB); no shipped layer has it. USE_UV_TRANSFORM when either mapper transforms (0x4F4850,
 // 0x5A5190); USE_ANIMATED_TEXTURE / _BLEND from +0x124.
-void Renderer::Impl::setupRefraction(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets) {
-    const k3d::MaterialLayer::Refraction& f = l.refraction;
+void Renderer::Impl::setupRefraction(GpuMaterial& gm, const LyN::K3D::MaterialLayer& l, LyN::K3D::Assets& assets) {
+    const LyN::K3D::MaterialLayer::Refraction& f = l.refraction;
     auto bumpTex = l.slotKey(0) ? assets.texture(l.textureSlots[0]) : nullptr;
     id<MTLTexture> bump = bumpTex ? texture(l.textureSlots[0], assets) : nil;
 
@@ -614,9 +614,9 @@ void Renderer::Impl::setupRefraction(GpuMaterial& gm, const k3d::MaterialLayer& 
     r->mask = white;
     const bool sameMap = l.slotKey(1) && l.textureSlots[1] == l.textureSlots[0] && f.uv[0].modifiers.empty() &&
                          f.uv[1].modifiers.empty();
-    const k3d::PixelFormat fmt = bumpTex->data.format;
+    const LyN::K3D::PixelFormat fmt = bumpTex->data.format;
     const bool alphaMask =
-        (f.alphaMask || sameMap) && (fmt == k3d::PixelFormat::A8R8G8B8 || fmt == k3d::PixelFormat::DXT5);
+        (f.alphaMask || sameMap) && (fmt == LyN::K3D::PixelFormat::A8R8G8B8 || fmt == LyN::K3D::PixelFormat::DXT5);
 
     if (alphaMask) {
         r->features |= Refr::kAlphaMask;
@@ -639,15 +639,15 @@ void Renderer::Impl::setupRefraction(GpuMaterial& gm, const k3d::MaterialLayer& 
     // refraction_3DPass.metal takes the mesh UVs: the PC cache has no variant with USE_PLANAR1/2,
     // and no shipped Refraction mapper is planar with a gizmo the engine projects (refract.mta's
     // has gizmo 2), so uvMatrix must not return a planar mapper's position rows here.
-    for (k3d::UvMapper& m : r->uv)
+    for (LyN::K3D::UvMapper& m : r->uv)
         if (m.planarProjected()) m.type = 0;
     gm.refraction = std::move(r);
 }
 
 // SkyMat: the shader key (0x4D6C20) and PS_ElemConst (0x4D6740). There's no sun light in
 // what the engine draws, so the sun direction is the default (0, 0, 1).
-void Renderer::Impl::setupSky(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets) {
-    const k3d::MaterialLayer::Sky& s = l.sky;
+void Renderer::Impl::setupSky(GpuMaterial& gm, const LyN::K3D::MaterialLayer& l, LyN::K3D::Assets& assets) {
+    const LyN::K3D::MaterialLayer::Sky& s = l.sky;
     gm.sky = true;
     auto set = [&](int reg, f32 x, f32 y, f32 z, f32 w) {
         gm.skyConst[reg][0] = x, gm.skyConst[reg][1] = y, gm.skyConst[reg][2] = z, gm.skyConst[reg][3] = w;
@@ -683,10 +683,10 @@ void Renderer::Impl::setupSky(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
 }
 
 // CrackDirt: the textures, key flags and constants its draw setup (0x4EFF50) picks.
-void Renderer::Impl::setupDecal(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets) {
+void Renderer::Impl::setupDecal(GpuMaterial& gm, const LyN::K3D::MaterialLayer& l, LyN::K3D::Assets& assets) {
     const auto& cd = l.crackDirt;
     gm.decal = true;
-    auto slotTexture = [&](int i) -> std::shared_ptr<const k3d::Assets::Texture> {
+    auto slotTexture = [&](int i) -> std::shared_ptr<const LyN::K3D::Assets::Texture> {
         if (!l.textureSlots[i] || !l.slotParams[i].enabled) return nullptr;
         return assets.texture(l.textureSlots[i]);
     };
@@ -695,7 +695,7 @@ void Renderer::Impl::setupDecal(GpuMaterial& gm, const k3d::MaterialLayer& l, k3
         gm.diffuseSampler = textureSampler(l.textureSlots[0], assets);
         gm.decalTargets |= 1;
         gm.features2[1] |= 1;
-        gm.features2[3] = t->data.format == k3d::PixelFormat::DXT1 ? 1 : 0;
+        gm.features2[3] = t->data.format == LyN::K3D::PixelFormat::DXT1 ? 1 : 0;
     }
 
     if (slotTexture(2)) {  // USE_SPECULAR
@@ -707,7 +707,7 @@ void Renderer::Impl::setupDecal(GpuMaterial& gm, const k3d::MaterialLayer& l, k3
     if (auto t = slotTexture(3)) {  // USE_BUMP (+ USE_NORMALMAP_BC5)
         gm.normalMap = texture(l.textureSlots[3], assets);
         gm.decalTargets |= 4;
-        gm.features[3] = t->data.format == k3d::PixelFormat::BC5 ? 2 : 1;
+        gm.features[3] = t->data.format == LyN::K3D::PixelFormat::BC5 ? 2 : 1;
     }
 
     l.diffuseMultiplier(gm.decalDiffuse);
@@ -735,13 +735,13 @@ void Renderer::Impl::setupDecal(GpuMaterial& gm, const k3d::MaterialLayer& l, k3
 // first time one shows (visual_items.mm): its mesh (the skinned vertices with their blend data for a skinned
 // mesh, else the rigid mesh), then, as further steps of the prewarm, the materials of its parts' list. The
 // mesh and the material steps are the ones that took 17 to 28 ms of a frame.
-void Renderer::Impl::warmKitVisual(u32 viiKey, k3d::Assets& assets) {
+void Renderer::Impl::warmKitVisual(u32 viiKey, LyN::K3D::Assets& assets) {
     auto vi = assets.visualInstance(viiKey);
     if (!vi || !vi->visualKey) return;
     auto mesh = assets.mesh(vi->visualKey);
     if (!mesh || (!mesh->materialListKey && !vi->materialListKey)) return;
     const bool skinned = !mesh->skinned.vertices.empty();
-    const k3d::RenderMesh& rm = skinned ? mesh->skinned : mesh->render;
+    const LyN::K3D::RenderMesh& rm = skinned ? mesh->skinned : mesh->render;
     if (rm.vertices.empty()) return;
     if (skinned) {
         uploadSkinnedMesh(vi->visualKey, rm);
@@ -761,7 +761,7 @@ void Renderer::Impl::warmKitVisual(u32 viiKey, k3d::Assets& assets) {
 // A material the level draws, made as the first draw would (scene.mm, addInstance): each layer it draws with, and
 // its refraction layers. A kit's material (Scene::kitVisuals) leaves its SplashRabbids layers: their clock runs
 // from the moment they are made (updateSfx), which for the zombies' is the first draw, as it always was.
-void Renderer::Impl::warmMaterial(u32 mtaKey, k3d::Assets& assets, bool kit) {
+void Renderer::Impl::warmMaterial(u32 mtaKey, LyN::K3D::Assets& assets, bool kit) {
     const auto material = assets.material(mtaKey);
     for (int layer : drawnLayers(mtaKey, assets)) {
         if (kit && material && size_t(layer) < material->layers.size() &&
@@ -778,7 +778,7 @@ void Renderer::Impl::warmMaterial(u32 mtaKey, k3d::Assets& assets, bool kit) {
         for (size_t layer = 0; layer < material->layers.size(); layer++) sweepKeepMaterial(mtaKey, int(layer));
 }
 
-id<MTLTexture> Renderer::Impl::rawTexture(u32 texKey, k3d::Assets& assets) {
+id<MTLTexture> Renderer::Impl::rawTexture(u32 texKey, LyN::K3D::Assets& assets) {
     auto it = rawTextures.find(texKey);
     if (it == rawTextures.end()) {
         id<MTLTexture> tex = nil;
@@ -793,13 +793,13 @@ id<MTLTexture> Renderer::Impl::rawTexture(u32 texKey, k3d::Assets& assets) {
     return it->second;
 }
 
-const GpuMesh& Renderer::Impl::uploadMesh(u32 key, const k3d::Assets::Mesh& mesh) {
+const GpuMesh& Renderer::Impl::uploadMesh(u32 key, const LyN::K3D::Assets::Mesh& mesh) {
     auto [it, inserted] = meshes.try_emplace(key);
     GpuMesh& gm = it->second;
     if (inserted) {
         const auto& rm = mesh.render;
         gm.vertices = [device newBufferWithBytes:rm.vertices.data()
-                                          length:rm.vertices.size() * sizeof(k3d::Vertex)
+                                          length:rm.vertices.size() * sizeof(LyN::K3D::Vertex)
                                          options:MTLResourceStorageModeShared];
         gm.indices = [device newBufferWithBytes:rm.indices.data()
                                          length:rm.indices.size() * sizeof(u32)

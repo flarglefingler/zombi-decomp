@@ -69,7 +69,7 @@ public:
 
     // vt+0x4C (0x69EAA0): +0x68, which becomes the owner's volume (0x63DB30 flag 4), so it's
     // placed by its outfit's box (0x63E1E0)
-    std::optional<k3d::ObjectVolume> volume() const override { return box_; }
+    std::optional<LyN::K3D::ObjectVolume> volume() const override { return box_; }
 
     // vt+0x9C (0x69E880): recompute each shape link's effective apply bit (0x632BA0).
     void applyChanged(bool apply, bool force) override;
@@ -163,7 +163,7 @@ private:
 
     std::vector<Link> links_;
     u32 nextSerial_ = 0;                        // +0x60
-    std::optional<k3d::ObjectVolume> box_;      // +0x68 (flag 4)
+    std::optional<LyN::K3D::ObjectVolume> box_;      // +0x68 (flag 4)
 };
 
 }  // namespace tbl

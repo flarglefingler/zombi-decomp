@@ -62,7 +62,7 @@ public:
 
     // vt+0x4C (0x7E9BE0: +0xD0): the volume object, a point at the origin until prepared (0xB6EF90), then the
     // item's box; the object places itself by it (obj::GameObject::volumeUpdate)
-    std::optional<k3d::ObjectVolume> volume() const override { return volume_; }
+    std::optional<LyN::K3D::ObjectVolume> volume() const override { return volume_; }
 
     // vt+0x7C (0x7ECF40, MDF_Seti): the key's low 16 bits the parameter, the high the index.
     // Parameters 0x32..0x37 are the modifier's own (0x32..0x34 do nothing; [I] 0x35..0x37, the
@@ -105,8 +105,8 @@ private:
     std::unique_ptr<ParticleSystem> system_;
     bool registered_ = false;
     bool started_ = false;     // stepped once (after its prewarm)
-    k3d::SectorList sectors_;  // the sectors its item is registered in
-    k3d::ObjectVolume volume_ = initialVolume();  // +0xD0's content
+    LyN::K3D::SectorList sectors_;  // the sectors its item is registered in
+    LyN::K3D::ObjectVolume volume_ = initialVolume();  // +0xD0's content
     bool boxed_ = false;       // the item's box handed to it (prepare)
 };
 

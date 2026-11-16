@@ -43,12 +43,12 @@ void Renderer::Impl::pickSun(const Camera& cam) {
     sun.drawn = sun.shadowed = false;
     sun.consts = {};
     std::vector<SunCandidate> items;
-    for (const k3d::LightItem& item : lightItems)
-        if (item.placed.light && item.placed.light->type == k3d::LightType::Sun)
+    for (const LyN::K3D::LightItem& item : lightItems)
+        if (item.placed.light && item.placed.light->type == LyN::K3D::LightType::Sun)
             items.push_back({item.placed, item.multiplier, item.flags, true});
     const SunCandidate* chosen = nullptr;
     auto consider = [&](const SunCandidate& c) {
-        const k3d::Light& l = *c.placed.light;
+        const LyN::K3D::Light& l = *c.placed.light;
         if (!c.visible || !(l.editableRenderMask & 0xC000)) return;
         if (!viewSees(l.viewportVisibility)) return;  // the view's masks (0x47D820, its +0x1C from 0x505910)
         const Gear::Vec3 rgb = l.rgb();
@@ -62,7 +62,7 @@ void Renderer::Impl::pickSun(const Camera& cam) {
     if (!chosen || !(chosen->placed.light->editableRenderMask & 0x4000)) return;
     sun.light = *chosen;
     sun.drawn = true;
-    const k3d::Light& l = *sun.light.placed.light;
+    const LyN::K3D::Light& l = *sun.light.placed.light;
 
     // 0x4B0330: c0 the light's +0x30 (its Y axis, unnormalised) in view space, c1 the colour
     // (0xB60270, bytes / 255; 0x5B0720 leaves it, device flag 0x80 being off on PC) x |multiplier|,
@@ -85,7 +85,7 @@ void Renderer::Impl::pickSun(const Camera& cam) {
     // 0x4B0330: shadowed when flag 0x40 is set (the view's sun is this one); 0x4B3F30 draws the
     // buffer only for a sun with cascades (pt_Sun +0). [I] pt_Sun +3 = 1 (a sun without cascades,
     // 0x4B3BF0's zeroed constants and 0x4B5230's other define) isn't mirrored: no shipped sun has it.
-    sun.shadowed = (sun.light.flags & k3d::LightFlags::kCastShadows) && l.sunCascades != 0 && l.sunMode != 1 &&
+    sun.shadowed = (sun.light.flags & LyN::K3D::LightFlags::kCastShadows) && l.sunCascades != 0 && l.sunMode != 1 &&
                    !std::getenv("ZD_NO_SHADOWS");
     sun.consts.flags[2] = sun.shadowed ? 1u : 0u;
 }
@@ -97,7 +97,7 @@ void Renderer::Impl::pickSun(const Camera& cam) {
 // in an orthographic box: square, 1.1 x the slice's longer diagonal, its centre snapped to texels,
 // its depth range the light volume's half-diagonal around its centre's z.
 void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
-    const k3d::Light& l = *sun.light.placed.light;
+    const LyN::K3D::Light& l = *sun.light.placed.light;
     const Gear::Mat4& m = sun.light.placed.transform;
     const Gear::Vec3 lx = row(m, 0), ly = row(m, 1), lz = row(m, 2);
     const Gear::Vec3 lp{m.m[12], m.m[13], m.m[14]};
@@ -226,9 +226,9 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
         // [I] The cascade's hull planes (+0x60, the collection's volume, 0xB72F10 / 0xB72650) aren't
         // mirrored: its box is the volume. The casters' least view distance (+0x11C) is applied below.
         if (sectorSystem && debug.sectors && !sectorSystem->empty())
-            sectorSystem->traverse(k3d::SectorCamera::fromViewProj(c.viewProj, lp, c.zNear, c.zFar), c.sectors);
+            sectorSystem->traverse(LyN::K3D::SectorCamera::fromViewProj(c.viewProj, lp, c.zNear, c.zFar), c.sectors);
         else
-            c.sectors = k3d::SectorView{};
+            c.sectors = LyN::K3D::SectorView{};
     }
 
     // 0x4B3BF0: PS_SunShadowConsts. f44_ToLightSpace is the view inverse x the buffer's matrix,

@@ -54,11 +54,11 @@ int cobCensus(const LyN::BigFile::Library& lib) {
                 try {
                     auto geo = lib.read(c.geoKey);
                     if (!geo) continue;
-                    const k3d::Visual visual = k3d::parseVisual(res::Resource(std::move(*geo)));
-                    if (visual.type != k3d::VisualType::Mesh) continue;
+                    const LyN::K3D::Visual visual = LyN::K3D::parseVisual(res::Resource(std::move(*geo)));
+                    if (visual.type != LyN::K3D::VisualType::Mesh) continue;
                     counts["collision meshes"]++;
                     bool tiny = false;
-                    for (const k3d::Element& element : visual.mesh.elements)
+                    for (const LyN::K3D::Element& element : visual.mesh.elements)
                         for (const Gear::Vec3& n : element.faceNormals) {
                             counts["face normals"]++;
                             for (const f32 v : {n.x, n.y, n.z})

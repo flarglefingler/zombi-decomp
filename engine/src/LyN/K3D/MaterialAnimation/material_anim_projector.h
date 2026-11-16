@@ -8,7 +8,7 @@
 // K3D/MaterialAnimation/material_anim.h) and its per-frame update. The class data (the textures, the colours, the
 // lighting) is the parsed layer's (k3d::MaterialLayer::Projector). docs/formats/material.md,
 // Projector; docs/gameplay/gore.md 7.2.
-namespace k3d {
+namespace LyN::K3D {
 
 class VisualModifier;
 
@@ -73,4 +73,4 @@ private:
     MatAnimProjectorDraw draw_;
 };
 
-}  // namespace k3d
+}  // namespace LyN::K3D

@@ -22,7 +22,7 @@ void Renderer::Impl::drawParticles(id<MTLRenderCommandEncoder> enc, const Partic
     stats.drawCalls++;
 }
 
-bool Renderer::Impl::particleItemSeen(const vfx::ParticleSystem& system, const k3d::SectorList& sectors) const {
+bool Renderer::Impl::particleItemSeen(const vfx::ParticleSystem& system, const LyN::K3D::SectorList& sectors) const {
     // The item's viewport bits are the item's default (kItemViewports: [I] no particle file sets them), against
     // the view's masks (0x47D820); its bounding volume is its volume object (+0x60: a box, as made a point at the
     // origin until the preparation hands it the item's box, Particles/ParticleVolume.h) through its matrix (+0x20, the
@@ -77,7 +77,7 @@ id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx:
 
 // A mesh particle emitter's draws, per mesh: its parts with the materials of the mesh's own
 // .mat, at the origin (placed per particle each frame).
-void Renderer::Impl::setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, k3d::Assets& assets) {
+void Renderer::Impl::setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, LyN::K3D::Assets& assets) {
     for (u32 key : e.def->meshes) {
         std::vector<DrawItem>& items = g.meshItems.emplace_back();
         auto mesh = key ? assets.mesh(key) : nullptr;
@@ -153,13 +153,13 @@ void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::v
             }
 
             switch (d.material->alpha) {
-                case k3d::AlphaMode::Opaque:
+                case LyN::K3D::AlphaMode::Opaque:
                     opaqueOut.push_back(d);
                     break;
-                case k3d::AlphaMode::Mask:
+                case LyN::K3D::AlphaMode::Mask:
                     maskOut.push_back(d);
                     break;
-                case k3d::AlphaMode::Blend:
+                case LyN::K3D::AlphaMode::Blend:
                     blendOut.push_back(d);
                     break;  // forward lights: encodeForward
             }

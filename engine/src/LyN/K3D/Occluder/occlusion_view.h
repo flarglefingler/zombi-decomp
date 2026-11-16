@@ -7,7 +7,7 @@
 // frustum record (DAT_00D93CC0, 0x47C890). The exe's matrices are rows of vec4 (a point is a row
 // vector, M[row * 4 + column]); the arrays here keep that layout and the exe's offsets in their
 // comments, so the golden against the exe (tools/occluder_golden.py) compares like with like.
-namespace k3d {
+namespace LyN::K3D {
 
 // The device's camera as 0x4A5860 reads it
 struct DeviceCamera {
@@ -52,4 +52,4 @@ void matrixProduct(f32 dst[16], const f32 a[16], const f32 b[16]);
 void matrixRigidInverse(f32 dst[16], const f32 src[16]);
 void matrixInverse(f32 dst[16], const f32 src[16]);
 
-}  // namespace k3d
+}  // namespace LyN::K3D

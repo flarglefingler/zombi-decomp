@@ -7,7 +7,7 @@
 namespace LyN::BigFile {
 class Library;
 }
-namespace k3d {
+namespace LyN::K3D {
 struct SceneMotionObject;
 }
 
@@ -19,7 +19,7 @@ struct SceneMotionObject;
 // both sleep (or `frames` frames).
 namespace tools {
 
-void motionDrop(const LyN::BigFile::Library& library, const std::vector<k3d::SceneMotionObject>& objects,
+void motionDrop(const LyN::BigFile::Library& library, const std::vector<LyN::K3D::SceneMotionObject>& objects,
                 u32 ragdollKey, Gear::Vec3 drop, int frames, f32 dt);
 
 }  // namespace tools

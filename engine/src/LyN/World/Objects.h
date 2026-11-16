@@ -37,7 +37,7 @@ class System;
 namespace navigation {
 class EditorImplementation;
 }
-namespace k3d {
+namespace LyN::K3D {
 class RenderParamsManager;
 }
 
@@ -77,7 +77,7 @@ public:
 
     // The loaded sectors, which the objects are placed in (0x63E1E0; null or empty: every object
     // is in sector 0).
-    void setSectors(const k3d::SectorSystem* sectors) {
+    void setSectors(const LyN::K3D::SectorSystem* sectors) {
         sectors_ = sectors;
         activeSectors_.fill(0);
         sectorRefresh_ = true;
@@ -92,7 +92,7 @@ public:
     // 0x602FE0's sector test: an object with control flag 0x40000 (active whatever its sectors), in
     // none (count 0, or sector 0) or while no sectors are registered is in range; else when one of
     // its sectors has been raised (sector +0x244, ViD_SectoUpdateApply)
-    bool sectorsActive(const k3d::SectorList& sectors, u32 control) const {
+    bool sectorsActive(const LyN::K3D::SectorList& sectors, u32 control) const {
         if ((control & 0x40000u) || !sectors_ || sectors_->empty() || sectors.count == 0 || sectors.sector[0] == 0)
             return true;
         for (u8 i = 0; i < sectors.count; i++)
@@ -143,16 +143,16 @@ public:
     // as the scene placed it; its collision objects are linked to the COB world's instances, which
     // follow it; its visuals stay the scene's draws, which follow it through placements(). Returns
     // how many were loaded.
-    size_t loadLevel(const std::vector<k3d::SceneAiObject>& objects);
+    size_t loadLevel(const std::vector<LyN::K3D::SceneAiObject>& objects);
 
     // The level's objects with a zone and no gamecode instance (k3d::Scene::zoneObjects), taken in
     // as loadLevel takes its objects: their zones in the Zde world, where the gamecode's zone
     // queries meet them (the zombies' crawl zones: BunnyPuppet's 0x1008DA80). [I] The game's world
     // runs every object of its worlds (docs/deviations.md T22). Returns how many were taken in.
-    size_t loadLevelZones(const std::vector<k3d::SceneAiObject>& objects);
+    size_t loadLevelZones(const std::vector<LyN::K3D::SceneAiObject>& objects);
 
     // Placed engine components without AI: automatic EVE tracks and GRP membership.
-    size_t loadLevelComponents(const std::vector<k3d::SceneAiObject>& objects);
+    size_t loadLevelComponents(const std::vector<LyN::K3D::SceneAiObject>& objects);
 
     // The level's objects whose MOTION component has a body that isn't static and that have no
     // gamecode instance (the props: packages, cones, carts, drums; keyframed shelves), taken in as
@@ -160,7 +160,7 @@ public:
     // its write-back moves the object and the scene's draws follow it (placements()). [I] The game's
     // world runs every object of its worlds (docs/deviations.md T22, T51 (1)). Returns how many
     // were taken in.
-    size_t loadLevelBodies(const std::vector<k3d::SceneAiObject>& objects);
+    size_t loadLevelBodies(const std::vector<LyN::K3D::SceneAiObject>& objects);
 
     // The level's load as the exe's load step makes it (0x60EF60): the objects the loadLevel*
     // passes take in between levelLoadBegin and the walk are added to the world, in the passes'
@@ -177,7 +177,7 @@ public:
     void levelInitFinish();
 
     // Every object the level placed (k3d::Scene::placedObjects), which levelObject takes in from.
-    void setPlaced(const std::vector<k3d::SceneAiObject>* placed);
+    void setPlaced(const std::vector<LyN::K3D::SceneAiObject>* placed);
 
     // The objects the level state's load leaves in the loader's table (wor::loadedObjects), the only
     // ones a lookup by key finds (0xB88970); empty: not known (a world list's run), and every key is
@@ -235,7 +235,7 @@ public:
     // matrix, sectors and the visuals that don't render, as the last flush left them. The list is the
     // world's own, kept between calls (its entries' vectors keep their capacity) and valid until the next
     // call; a hierarchy child's sectors are kept while its matrix doesn't change.
-    const std::vector<k3d::ObjectPlacement>& placements() const;
+    const std::vector<LyN::K3D::ObjectPlacement>& placements() const;
 
     // Takes an object into the world (obj::GameObject::duplicate).
     obj::GameObject* add(std::unique_ptr<obj::GameObject> o);
@@ -252,7 +252,7 @@ public:
 
     // K3D's render parameters (K3D/RenderParamsManager.h), which the worlds' blocks register with
     // (rdp::Modifier) in the prepare pass; none: they don't
-    void setRenderParams(k3d::RenderParamsManager* manager) { renderParams_ = manager; }
+    void setRenderParams(LyN::K3D::RenderParamsManager* manager) { renderParams_ = manager; }
 
     // An area change's unload of the worlds (0x610FD0) the new state doesn't name: the level objects
     // taken in from them destroyed (obj::GameObject::worldKey) and their own modifiers destroyed;
@@ -266,8 +266,8 @@ public:
 
     // [I] An area change's level built again (docs/deviations.md T80): its collision, sectors and placed
     // objects, the kept objects' COBs linked again and every object placed again
-    void levelSet(LyN::CollisionObject::World* collision, const k3d::SectorSystem* sectors,
-                  const std::vector<k3d::SceneAiObject>* placed);
+    void levelSet(LyN::CollisionObject::World* collision, const LyN::K3D::SectorSystem* sectors,
+                  const std::vector<LyN::K3D::SceneAiObject>* placed);
 
     // The world modifiers loaded without their init, initialised now in the order they came in.
     // [I] The boot's load (0x610FA0) initialises the worlds' modifiers after the kits' and level's
@@ -365,21 +365,21 @@ public:
     // The light items registered by the objects' light modifiers (K3D/light_modifier.h), in object
     // order. [I] The view collects them sector by sector (0x4A93C0); these objects are all in
     // sector 0 so far.
-    const std::vector<k3d::LightItem>& lightItems() const;
+    const std::vector<LyN::K3D::LightItem>& lightItems() const;
 
     // The visual items registered by the objects' visual modifiers (K3D/Visual/visual_modifier.h), in
     // object order, with this frame's skin palettes: the first-person body's parts.
-    const std::vector<k3d::VisualItem>& visualItems() const;
+    const std::vector<LyN::K3D::VisualItem>& visualItems() const;
 
     // Those a view takes: the items whose viewport bits (OBJ_SetViewportVisibility) have every bit of
     // `required` and none of `excluded` (0x47D820's render-instance test), without making the others'.
-    const std::vector<k3d::VisualItem>& visualItems(u32 required, u32 excluded) const;
+    const std::vector<LyN::K3D::VisualItem>& visualItems(u32 required, u32 excluded) const;
 
     // The particle systems registered by the objects' PAR modifiers (Particles/ParticleModifier.h), in object order:
     // the effects the gamecode duplicated.
     const std::vector<vfx::ParticleItem>& particleItems() const;
-    const std::vector<k3d::TrailItem>& trailItems() const;
-    const std::vector<const k3d::EffectModifier*>& effectItems() const;
+    const std::vector<LyN::K3D::TrailItem>& trailItems() const;
+    const std::vector<const LyN::K3D::EffectModifier*>& effectItems() const;
     const std::vector<LyN::Events::EventVideoFrame>& eventVideoFrames() const;
 
     // [I] The K3D render's update of the objects' registered items (obj::Modifier::renderUpdate:
@@ -389,16 +389,16 @@ public:
     void renderUpdate(f32 dt, Gear::Vec3 viewBackward);
 
     // The render list the MATANIM natives post to (K3D/MaterialAnimation/material_anim_commands.h)
-    k3d::MatAnimCommands& matAnimCommands() { return matAnimCommands_; }
+    LyN::K3D::MatAnimCommands& matAnimCommands() { return matAnimCommands_; }
 
     // The GPU sprite packs (the device's DAT_00D941D0, K3D/GpuSprite/sprite_pack_manager.h), which
     // the shape sprite generators fill in renderUpdate and which advance by its dt after them
-    k3d::SpritePackManager& spritePacks() { return spritePacks_; }
-    const k3d::SpritePackManager& spritePacks() const { return spritePacks_; }
+    LyN::K3D::SpritePackManager& spritePacks() { return spritePacks_; }
+    const LyN::K3D::SpritePackManager& spritePacks() const { return spritePacks_; }
 
     // The run-time modifiers' resources, loaded once by key (the resource manager's): the assets
     // (curves, material lists) and the particles' emitter definitions.
-    k3d::Assets& assets();
+    LyN::K3D::Assets& assets();
     vfx::EmitterDefs& emitterDefs();
 
     // The .crv curves the scripts and the gamecode name by key, each loaded once and shared: the
@@ -452,11 +452,11 @@ private:
     // read before its turn), at its scene transform and volume, its COBs linked to the COB world's
     // instances, its visuals the scene's draws; during the level load's adds, its init left for the
     // walk; null (logged) if it can't be read.
-    obj::GameObject* takeIn(const k3d::SceneAiObject& so);
+    obj::GameObject* takeIn(const LyN::K3D::SceneAiObject& so);
 
     // A placed object named during the level load's adds: read, at its scene transform, not in the
     // world (null, logged once, if it can't be read).
-    obj::GameObject* readAhead(const k3d::SceneAiObject& so);
+    obj::GameObject* readAhead(const LyN::K3D::SceneAiObject& so);
 
     // 0x601E90's order: an object's father (still waiting) first, then the object.
     void levelInit(obj::GameObject& o);
@@ -466,12 +466,12 @@ private:
 
     // The visual items of the shown visuals, into `out`, kept between calls; `filtered`: only the items a view with
     // those viewport masks takes
-    void visualItemsInto(std::vector<k3d::VisualItem>& out, bool filtered, u32 required, u32 excluded) const;
+    void visualItemsInto(std::vector<LyN::K3D::VisualItem>& out, bool filtered, u32 required, u32 excluded) const;
 
     // A hierarchy child's matrix in its father's (a level object not run by the world follows its father as the
     // scene's draw does): the father's own, or his father's by the scene's file hierarchy; none for a loop or a
     // missing father. Kept for the call placements() is making (hierarchySlots_)
-    std::optional<Gear::Mat4> hierarchyWorld(const k3d::SceneAiObject& child) const;
+    std::optional<Gear::Mat4> hierarchyWorld(const LyN::K3D::SceneAiObject& child) const;
     friend class ObjectsCheck;
 
     const LyN::BigFile::Library& library_;
@@ -481,10 +481,10 @@ private:
     ai::Curves curves_;
 
     // (before the objects: their render instances take their messages out of it when they go)
-    k3d::MatAnimCommands matAnimCommands_;
-    k3d::SpritePackManager spritePacks_;
+    LyN::K3D::MatAnimCommands matAnimCommands_;
+    LyN::K3D::SpritePackManager spritePacks_;
     LyN::CollisionObject::World* collision_ = nullptr;
-    const k3d::SectorSystem* sectors_ = nullptr;
+    const LyN::K3D::SectorSystem* sectors_ = nullptr;
     std::array<i32, 256> activeSectors_{};
 
     // A host level rebuild replaces the sector table while the actor retains its previous
@@ -503,12 +503,12 @@ private:
     // The per-kind lists of the objects' modifiers (object_lists.h), and what the sweeps build into: kept between
     // calls so that a frame in which nothing changed allocates nothing
     mutable ObjectLists lists_;
-    mutable std::vector<k3d::ObjectPlacement> placements_;
-    mutable std::vector<k3d::LightItem> lightItems_;
-    mutable std::vector<k3d::VisualItem> visualItems_, visualItemsView_;
+    mutable std::vector<LyN::K3D::ObjectPlacement> placements_;
+    mutable std::vector<LyN::K3D::LightItem> lightItems_;
+    mutable std::vector<LyN::K3D::VisualItem> visualItems_, visualItemsView_;
     mutable std::vector<vfx::ParticleItem> particleItems_;
-    mutable std::vector<k3d::TrailItem> trailItems_;
-    mutable std::vector<const k3d::EffectModifier*> effectItems_;
+    mutable std::vector<LyN::K3D::TrailItem> trailItems_;
+    mutable std::vector<const LyN::K3D::EffectModifier*> effectItems_;
     mutable std::vector<LyN::Events::EventVideoFrame> eventVideoFrames_;
 
     // placements(): a placed object's hierarchy matrix is worked out once a call (its slot is the placed index of its
@@ -524,12 +524,12 @@ private:
     struct ChildPlacement {
         bool valid = false;
         Gear::Mat4 world;
-        k3d::SectorList sectors;
+        LyN::K3D::SectorList sectors;
     };
 
     mutable std::vector<ChildPlacement> childPlacements_;  // by placed index
-    std::vector<k3d::ObjectPlacement> gone_;  // the level objects destroyed: their scene draws, hidden
-    const std::vector<k3d::SceneAiObject>* placed_ = nullptr;
+    std::vector<LyN::K3D::ObjectPlacement> gone_;  // the level objects destroyed: their scene draws, hidden
+    const std::vector<LyN::K3D::SceneAiObject>* placed_ = nullptr;
     std::unordered_map<u32, size_t> placedIndex_;  // placed_'s first entry of each key, built once
     std::vector<size_t> placedChildren_;  // only hierarchy members need their scene matrix updated
     std::unordered_set<u32> loadedKits_;
@@ -556,7 +556,7 @@ private:
     std::vector<obj::Modifier*> worldModifiersPending_;  // loaded without their init (worldModifiersInit)
     std::vector<u32> worldOrder_;  // the worlds whose own modifiers were loaded (worldCount)
     std::unordered_set<u32> renderParamsWorlds_;  // the worlds whose render-parameter blocks were made
-    k3d::RenderParamsManager* renderParams_ = nullptr;
+    LyN::K3D::RenderParamsManager* renderParams_ = nullptr;
     obj::Modifier* universe_ = nullptr;
     u32 flags_ = 0;  // PTR_DAT_00D32724 +8: the pauses (0x1000, 0x2000)
 
@@ -576,7 +576,7 @@ private:
     std::vector<obj::GameObject*> changed_;  // the world's list at +0x483C
     std::unordered_set<u32> failedComponents_;  // logged once
     std::vector<std::unique_ptr<obj::ObjectRef>> refs_;
-    std::unique_ptr<k3d::Assets> assets_;
+    std::unique_ptr<LyN::K3D::Assets> assets_;
     std::unique_ptr<vfx::EmitterDefs> emitterDefs_;
     u32 particleSeed_ = 0;
 };

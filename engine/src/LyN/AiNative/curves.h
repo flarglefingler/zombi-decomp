@@ -17,12 +17,12 @@ public:
     explicit Curves(const LyN::BigFile::Library& library) : library_(library) {}
 
     // Null for key 0 or a curve that can't be read (logged once).
-    const k3d::Curve* get(u32 key);
-    k3d::Curve* getMutable(u32 key) { return const_cast<k3d::Curve*>(get(key)); }
+    const LyN::K3D::Curve* get(u32 key);
+    LyN::K3D::Curve* getMutable(u32 key) { return const_cast<LyN::K3D::Curve*>(get(key)); }
 
 private:
     const LyN::BigFile::Library& library_;
-    std::unordered_map<u32, std::unique_ptr<k3d::Curve>> cache_;
+    std::unordered_map<u32, std::unique_ptr<LyN::K3D::Curve>> cache_;
 };
 
 }  // namespace ai

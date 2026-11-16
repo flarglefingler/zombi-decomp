@@ -23,7 +23,7 @@ struct TextureProjectionUniforms {
 // 0x522D80: the box's screen rectangle, left, top, right, bottom in 0..1 (the top left the
 // origin): its eight corners through the view's projection, the whole screen when one is behind
 // the camera (clip z < 0). The clamps are the exe's, the bottom's included.
-void screenRect(const k3d::TextureProjector& p, const Gear::Mat4& vp, f32 rect[4]) {
+void screenRect(const LyN::K3D::TextureProjector& p, const Gear::Mat4& vp, f32 rect[4]) {
     const Gear::Vec3 x{p.matrix.m[0], p.matrix.m[1], p.matrix.m[2]}, y{p.matrix.m[4], p.matrix.m[5], p.matrix.m[6]},
         z{p.matrix.m[8], p.matrix.m[9], p.matrix.m[10]}, t{p.matrix.m[12], p.matrix.m[13], p.matrix.m[14]};
     f32 minX = 1, maxX = -1, minY = 1, maxY = -1;
@@ -179,7 +179,7 @@ void Renderer::Impl::setupTextureProjection() {
     textureProjectionSampler = [device newSamplerStateWithDescriptor:sd];
 }
 
-void Renderer::Impl::setTextureProjectors(const std::vector<k3d::TextureProjector>& projectors) {
+void Renderer::Impl::setTextureProjectors(const std::vector<LyN::K3D::TextureProjector>& projectors) {
     textureProjectors = projectors;
 }
 
@@ -188,9 +188,9 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
     // The view's projectors: those of the sectors it reaches whose box is inside the volumes it
     // reaches them through (0x47D820), collected into its list (0x4A93C0). [I] The box tested as its
     // world bounds, the list in the projectors' id order
-    std::vector<const k3d::TextureProjector*> kept;
-    for (const k3d::TextureProjector& p : textureProjectors) {
-        const k3d::WorldBox box = p.worldBox();
+    std::vector<const LyN::K3D::TextureProjector*> kept;
+    for (const LyN::K3D::TextureProjector& p : textureProjectors) {
+        const LyN::K3D::WorldBox box = p.worldBox();
         if (!viewSees(kItemViewports)) continue;  // the item's default viewport bits against the masks
         if (!sectorView.acceptsBox(p.sectors, box.center - box.half, box.center + box.half)) continue;
         if (!assets || !texture(p.texture, *assets)) continue;
@@ -219,7 +219,7 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
     [enc setFragmentTexture:zReadRT atIndex:0];   // GBufferZRead
     [enc setFragmentTexture:normalRT atIndex:1];  // the G-buffer's normals
     [enc setFragmentSamplerState:textureProjectionSampler atIndex:0];
-    for (const k3d::TextureProjector* p : kept) {
+    for (const LyN::K3D::TextureProjector* p : kept) {
         // 0x4BD680, per projector: (its spot light, +0x10C: none of the game's has one; the SH sample
         // at its origin, which the pixel shader doesn't read) the screen rectangle, the stencil
         // volume, the constants (0x522550), the quad

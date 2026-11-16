@@ -50,7 +50,7 @@ Tally& tally() {
     std::abort();
 }
 
-bool sameSectors(const k3d::SectorList& a, const k3d::SectorList& b) {
+bool sameSectors(const LyN::K3D::SectorList& a, const LyN::K3D::SectorList& b) {
     return a.count == b.count && std::equal(a.sector, a.sector + a.count, b.sector);
 }
 
@@ -82,7 +82,7 @@ std::vector<const obj::Modifier*> ObjectsCheck::shownVisuals(const Objects& w) {
     for (const auto& o : w.objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers())
-            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->itemShown())
+            if (const auto* v = dynamic_cast<const LyN::K3D::VisualModifier*>(m.get()); v && v->itemShown())
                 out.push_back(v);
     }
 
@@ -105,7 +105,7 @@ std::vector<const obj::Modifier*> ObjectsCheck::registeredTrails(const Objects& 
     for (const auto& o : w.objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers())
-            if (const auto* t = dynamic_cast<const k3d::TrailModifier*>(m.get()); t && t->registered())
+            if (const auto* t = dynamic_cast<const LyN::K3D::TrailModifier*>(m.get()); t && t->registered())
                 out.push_back(t);
     }
 
@@ -117,7 +117,7 @@ std::vector<const obj::Modifier*> ObjectsCheck::registeredEffects(const Objects&
     for (const auto& o : w.objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers())
-            if (const auto* e = dynamic_cast<const k3d::EffectModifier*>(m.get()); e && e->registered())
+            if (const auto* e = dynamic_cast<const LyN::K3D::EffectModifier*>(m.get()); e && e->registered())
                 out.push_back(e);
     }
 
@@ -129,7 +129,7 @@ std::vector<const obj::Modifier*> ObjectsCheck::registeredLights(const Objects& 
     for (const auto& o : w.objects_) {
         const bool sceneLights = o->level && (o->control & obj::kControlRenderInit);
         for (const auto& m : o->modifiers())
-            if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get());
+            if (const auto* l = dynamic_cast<const LyN::K3D::LightModifier*>(m.get());
                 l && l->registered() && !(sceneLights && l->fileRendered()))
                 out.push_back(l);
     }
@@ -143,9 +143,9 @@ std::vector<const obj::Modifier*> ObjectsCheck::renderUpdates(const Objects& w) 
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers()) {
             // (the sweep called every modifier's renderUpdate: these four classes are the ones that override it)
-            if (dynamic_cast<const k3d::TrailModifier*>(m.get()) ||
-                dynamic_cast<const k3d::ShapeSpriteGenModifier*>(m.get()) ||
-                dynamic_cast<const k3d::VisualModifier*>(m.get()) || dynamic_cast<const vfx::Modifier*>(m.get()))
+            if (dynamic_cast<const LyN::K3D::TrailModifier*>(m.get()) ||
+                dynamic_cast<const LyN::K3D::ShapeSpriteGenModifier*>(m.get()) ||
+                dynamic_cast<const LyN::K3D::VisualModifier*>(m.get()) || dynamic_cast<const vfx::Modifier*>(m.get()))
                 out.push_back(m.get());
         }
     }
@@ -163,7 +163,7 @@ std::vector<const obj::Modifier*> ObjectsCheck::levelSkeletons(const Objects& w)
         if (!skeleton) continue;
         out.push_back(skeleton);
         for (const auto& m : o->modifiers())
-            if (const auto* visual = dynamic_cast<const k3d::VisualModifier*>(m.get()))
+            if (const auto* visual = dynamic_cast<const LyN::K3D::VisualModifier*>(m.get()))
                 if (visual->sceneDrawn()) out.push_back(visual);
     }
 
@@ -197,28 +197,28 @@ void ObjectsCheck::compareVideoFrames(const std::vector<LyN::Events::EventVideoF
 }
 
 // The original placements(), as it was before the lists
-std::vector<k3d::ObjectPlacement> ObjectsCheck::placements(const Objects& w) {
-    std::vector<k3d::ObjectPlacement> out;
+std::vector<LyN::K3D::ObjectPlacement> ObjectsCheck::placements(const Objects& w) {
+    std::vector<LyN::K3D::ObjectPlacement> out;
     std::unordered_map<u32, const obj::GameObject*> live;
 
     for (const obj::GameObject* o : w.level_) {
         if (o->destroyed) continue;
         live.emplace(o->key(), o);
-        k3d::ObjectPlacement p;
+        LyN::K3D::ObjectPlacement p;
         p.objectKey = o->key();
         p.transform = o->matrix;
         p.sectors = o->sectors;
         p.lightsVisible = (o->flags & obj::GameObject::kFlagLights) != 0;
         for (const auto& m : o->modifiers())
-            if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get()))
+            if (const auto* l = dynamic_cast<const LyN::K3D::LightModifier*>(m.get()))
                 p.lightMultipliers.emplace_back(l->fileKey(), l->multiplier());
-            else if (const auto* f = dynamic_cast<const k3d::LensFlareModifier*>(m.get()))
+            else if (const auto* f = dynamic_cast<const LyN::K3D::LensFlareModifier*>(m.get()))
                 p.lensFlares.push_back({f->fileKey(), f->registered(), f->intensity()});
             else if (const auto* r = dynamic_cast<const rdp::Modifier*>(m.get()))
                 p.precompGroups = std::array<f32, 4>{r->settings().precompGroups[0], r->settings().precompGroups[1],
                                                      r->settings().precompGroups[2], r->settings().precompGroups[3]};
         for (const auto& m : o->modifiers())
-            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->sceneDrawn()) {
+            if (const auto* v = dynamic_cast<const LyN::K3D::VisualModifier*>(m.get()); v && v->sceneDrawn()) {
                 if (!v->rendered() || !(o->flags & obj::GameObject::kFlagVisuals) || v->drawnAsItem())
                     p.hiddenVisuals.push_back(v->fileKey());
                 p.viewports.emplace_back(v->fileKey(), v->viewportVisibility());
@@ -229,8 +229,8 @@ std::vector<k3d::ObjectPlacement> ObjectsCheck::placements(const Objects& w) {
     if (w.placed_) {
         std::unordered_map<u32, std::optional<Gear::Mat4>> cache;
         std::unordered_set<u32> visiting;
-        std::function<std::optional<Gear::Mat4>(const k3d::SceneAiObject&)> followed =
-            [&](const k3d::SceneAiObject& child) -> std::optional<Gear::Mat4> {
+        std::function<std::optional<Gear::Mat4>(const LyN::K3D::SceneAiObject&)> followed =
+            [&](const LyN::K3D::SceneAiObject& child) -> std::optional<Gear::Mat4> {
             if (!child.fatherKey) return std::nullopt;
             if (auto it = cache.find(child.objectKey); it != cache.end()) return it->second;
             if (!visiting.insert(child.objectKey).second) return std::nullopt;
@@ -248,29 +248,29 @@ std::vector<k3d::ObjectPlacement> ObjectsCheck::placements(const Objects& w) {
             if (live.count(child.objectKey) || !child.renderedAtLoad) continue;
             const auto world = followed(child);
             if (!world) continue;
-            k3d::ObjectPlacement p;
+            LyN::K3D::ObjectPlacement p;
             p.objectKey = child.objectKey;
             p.transform = *world;
             if (w.sectors_ && (!w.sectors_->empty() || !child.sectoExceptions.empty()))
-                p.sectors = k3d::placeObject(*w.sectors_, child.volume, child.controlFlags, child.sectoMask,
-                                             child.sectoExceptions, *world)
+                p.sectors = LyN::K3D::placeObject(*w.sectors_, child.volume, child.controlFlags, child.sectoMask,
+                                                  child.sectoExceptions, *world)
                                 .sectors;
             out.push_back(std::move(p));
         }
     }
 
-    for (const k3d::ObjectPlacement& g : w.gone_) out.push_back(g);
+    for (const LyN::K3D::ObjectPlacement& g : w.gone_) out.push_back(g);
     return out;
 }
 
-void ObjectsCheck::comparePlacements(const std::vector<k3d::ObjectPlacement>& got,
-                                     const std::vector<k3d::ObjectPlacement>& expected) {
+void ObjectsCheck::comparePlacements(const std::vector<LyN::K3D::ObjectPlacement>& got,
+                                     const std::vector<LyN::K3D::ObjectPlacement>& expected) {
     tally().compared++;
     if (got.size() != expected.size())
         fail("placements", Gear::format("%zu placements where the original gives %zu", got.size(), expected.size()));
     for (size_t i = 0; i < got.size(); i++) {
-        const k3d::ObjectPlacement& a = got[i];
-        const k3d::ObjectPlacement& b = expected[i];
+        const LyN::K3D::ObjectPlacement& a = got[i];
+        const LyN::K3D::ObjectPlacement& b = expected[i];
         bool lensFlares = a.lensFlares.size() == b.lensFlares.size();
 
         for (size_t k = 0; lensFlares && k < a.lensFlares.size(); k++)

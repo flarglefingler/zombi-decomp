@@ -10,7 +10,7 @@
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 Assets* VisualModifier::assets() const {
     const obj::GameObject* o = owner();
@@ -64,7 +64,7 @@ MatAnimInstance* VisualModifier::matAnimCreateSpec(u32 sub, u32 materialKey) {
 i32 VisualModifier::matAnimCustomBits(u32 sub, i64 level) const {
     // 0x4D2610 on the render instance's .mat
     const std::vector<u32>* mat = materialList();
-    return mat ? k3d::matAnimCustomBits(*mat, sub, level, *assets()) : 0;
+    return mat ? LyN::K3D::matAnimCustomBits(*mat, sub, level, *assets()) : 0;
 }
 
 void VisualModifier::renderUpdate(f32 dt) {
@@ -84,4 +84,4 @@ void VisualModifier::renderUpdate(f32 dt) {
     }
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

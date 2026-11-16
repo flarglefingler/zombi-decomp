@@ -104,7 +104,7 @@ public:
     // sectors: a level object's, from the scene (K3D/ObjectVolume.h); a run-time object's from its
     // components' (vt+0x4C, obj::Modifier::volume) at each flag 4; none when they give none (or
     // [I] when one's class isn't traced), and the object is placed by its position
-    std::optional<k3d::ObjectVolume> volume;
+    std::optional<LyN::K3D::ObjectVolume> volume;
 
     // 0x63DB30's flag 4 keeps the first component's volume object itself (+0x64, its count +0xC raised) when it's
     // the only one that gives a volume, so a change to that object (the particle system's preparation, 0x7E9B60)
@@ -151,7 +151,7 @@ public:
     // table): its lights are items of these sectors (K3D/Visibility.h).
     u8 sectoMask = 0;
     std::vector<u16> sectoExceptions;
-    k3d::SectorList sectors;
+    LyN::K3D::SectorList sectors;
 
     // The render state. Run-time control flags (+0x14): 0x20 asked to render (the file's control
     // flag 0x10 at load, 0x6322AC; vt+0x74), 0x40 renders (0x632D10: asked, and its fathers render;

@@ -23,23 +23,23 @@ struct MicAngleMicro {
     Gear::Vec3 forward;                // micro +0x44
     u32 index = 0;                     // micro +0x28 (the level register's slot)
     Millibel level = 0;                // the micro's own level (def +8), which weighs its share of the average
-    const k3d::Curve* volumeAngle = nullptr;       // the type 1 insert's +8 .. +0x14, null where the file has none
-    const k3d::Curve* filterAngle = nullptr;
-    const k3d::Curve* volumeDistance = nullptr;
-    const k3d::Curve* filterDistance = nullptr;
-    bool configured = false;           // the micro has the type 1 insert (0x5DECD0)
-    bool inMask = true;                // the set's micro mask has the micro (0x5C9010)
+    const LyN::K3D::Curve* volumeAngle = nullptr;  // the type 1 insert's +8 .. +0x14, null where the file has none
+    const LyN::K3D::Curve* filterAngle = nullptr;
+    const LyN::K3D::Curve* volumeDistance = nullptr;
+    const LyN::K3D::Curve* filterDistance = nullptr;
+    bool configured = false;  // the micro has the type 1 insert (0x5DECD0)
+    bool inMask = true;  // the set's micro mask has the micro (0x5C9010)
 };
 
 struct MicAngleResult {
     struct Level {
         u32 micro = 0;
-        Millibel level = 0;            // added to the micro's register (0x5E1BA0)
+        Millibel level = 0;  // added to the micro's register (0x5E1BA0)
     };
 
-    std::vector<Level> levels;         // one entry for each micro that had the insert
-    bool applied = false;              // at least one micro had the insert
-    u32 cutoff = 0;                    // the weighted mean of the micros' cutoffs, truncated: min'd into +0x30
+    std::vector<Level> levels;  // one entry for each micro that had the insert
+    bool applied = false;  // at least one micro had the insert
+    u32 cutoff = 0;  // the weighted mean of the micros' cutoffs, truncated: min'd into +0x30
 };
 
 // 0x5F6450. `source` is the instance's position (+0x3C), `micros` the SLib micros in order (0x5E0CC0).

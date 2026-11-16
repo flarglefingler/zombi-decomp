@@ -7,7 +7,7 @@
 // Lightmap lists (.lml, tag LML). A world's lighting layer references one through its
 // .mdf; it gives each visual instance (.vii) its own lightmap texture.
 // Format notes: docs/formats/lighting.md.
-namespace k3d {
+namespace LyN::K3D {
 
 struct LightmapEntry {
     // slot 0 (plain) or slot 1 (RNM1): its m_colorScaleAndOffset is the shader's PS_LMScale/PS_LMOffset
@@ -28,4 +28,4 @@ using LightmapList = std::unordered_map<u32, LightmapEntry>;
 
 LightmapList parseLightmapList(const res::Resource& resource);  // throws core::LoadError
 
-}  // namespace k3d
+}  // namespace LyN::K3D

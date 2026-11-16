@@ -4,7 +4,7 @@
 
 #include "K3D/Occluder/hull.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 OccluderFile parseOccluder(const res::Resource& resource) {
     resource.expectTag("OCC");
@@ -74,4 +74,4 @@ bool OccluderFile::registers(bool objectRendered) const {
     return objectRendered && (header.flags & 4) != 0 && hull().size() > 3;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

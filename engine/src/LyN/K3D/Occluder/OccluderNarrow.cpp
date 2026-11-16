@@ -2,7 +2,7 @@
 
 #include "K3D/Occluder/occluder.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 
@@ -334,4 +334,4 @@ right_half:
     return local_40;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

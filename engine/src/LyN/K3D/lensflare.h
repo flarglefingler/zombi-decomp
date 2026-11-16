@@ -7,7 +7,7 @@
 // Lens flares (.lns, tag LNS, version 6 everywhere). An object carries one as component
 // class 83. Loader 0x8342A0; drawn by 0xC13C60 into the post chain's lens flare buffer
 // (lighting/lensFlare.fx). Format notes: docs/formats/postprocess.md.
-namespace k3d {
+namespace LyN::K3D {
 
 struct LensFlare {
     // One screen-space sprite (0x44 bytes in the engine).
@@ -42,4 +42,4 @@ struct LensFlare {
 
 LensFlare parseLensFlare(const res::Resource& resource);  // throws core::LoadError
 
-}  // namespace k3d
+}  // namespace LyN::K3D

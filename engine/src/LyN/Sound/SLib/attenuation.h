@@ -28,14 +28,14 @@ struct Volume3dScale {
 };
 
 Millibel attenuationAxis(const Volume3d& v, u32 axis, f32 distance, f32 rolloff = 1.0f,
-                         const k3d::Curve* curve = nullptr, const Volume3dScale* scale = nullptr);
+                         const LyN::K3D::Curve* curve = nullptr, const Volume3dScale* scale = nullptr);
 
 // The whole insert (0x5F3C30): spherical (flags bit 0) uses the distance between listener and
 // source; per-axis mode (bits 1..3) sums, over each enabled axis i, the gain at
 // |dot(axis_i, listener - source)|, which gives box-shaped falloff. `axes` are the emitter's
 // rotation rows (unit length).
 Millibel attenuation(const Volume3d& v, Gear::Vec3 source, const Gear::Vec3 axes[3], Gear::Vec3 listener,
-                     f32 rolloff = 1.0f, const std::array<const k3d::Curve*, 3>& curves = {},
+                     f32 rolloff = 1.0f, const std::array<const LyN::K3D::Curve*, 3>& curves = {},
                      const Volume3dScale* scale = nullptr);
 
 }  // namespace snd

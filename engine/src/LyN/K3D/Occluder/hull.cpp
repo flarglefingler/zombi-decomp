@@ -5,7 +5,7 @@
 
 #include "CRuntime/Qsort.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 
@@ -189,4 +189,4 @@ std::vector<Vec3> convexHull(const std::vector<Vec3>& input, f32 weld) {
     return p;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

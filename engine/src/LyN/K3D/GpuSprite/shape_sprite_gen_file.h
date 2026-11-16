@@ -9,7 +9,7 @@
 // the visual engine type 0x56 (ViD_ENGTYPE_ShapeSpriteGen, registered at 0x6CC13F). A set of
 // subsystems that spawn GPU sprites on a shape's triangles around the cameras: the rain's surface
 // splashes. Format notes: docs/formats/gpu_sprite.md.
-namespace k3d {
+namespace LyN::K3D {
 
 struct ShapeSpriteGenFile {
     // A subsystem (0x74 bytes, defaults 0xC150B0, read by 0xC15F50; its fields by their offsets)
@@ -62,4 +62,4 @@ struct ShapeSpriteGenFile {
 // core::LoadError.
 ShapeSpriteGenFile parseShapeSpriteGen(const res::Resource& resource);
 
-}  // namespace k3d
+}  // namespace LyN::K3D

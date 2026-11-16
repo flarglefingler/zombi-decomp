@@ -25,10 +25,10 @@ struct ParamVolumeSources {
     const f32* global = nullptr;
 };
 
-ParamVolumeState startParamVolume(const k3d::Curve* curve);  // 0x5EF9F0
+ParamVolumeState startParamVolume(const LyN::K3D::Curve* curve);  // 0x5EF9F0
 
 // 0x5EF6D0: one update by `dt` (SLib's frame time); returns the millibels to add to the instance's volume.
-Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::ParamVolume& config, const k3d::Curve* curve,
+Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::ParamVolume& config, const LyN::K3D::Curve* curve,
                          const ParamVolumeSources& sources, f32 dt);
 
 }  // namespace snd

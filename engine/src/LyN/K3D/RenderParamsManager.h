@@ -25,7 +25,7 @@ namespace wor {
 struct RenderSettings;
 }
 
-namespace k3d {
+namespace LyN::K3D {
 
 struct SceneRenderParams;
 
@@ -167,4 +167,4 @@ private:
     std::array<View, 4> views_{};
 };
 
-}  // namespace k3d
+}  // namespace LyN::K3D

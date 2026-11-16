@@ -5,7 +5,7 @@
 
 #include "K3D/Occluder/hull.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 
@@ -508,4 +508,4 @@ bool Occluder::computeArea(const OcclusionView& v) {
     return kEps < area;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

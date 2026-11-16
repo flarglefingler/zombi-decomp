@@ -541,7 +541,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
     // move, no gamecode instance)
     objects_.levelLoadBegin();
     size_t counts[4] = {};
-    static const std::vector<k3d::SceneAiObject> kNone;
+    static const std::vector<LyN::K3D::SceneAiObject> kNone;
     for (const LevelTake& t : levelTakes(levelPlaced_ ? *levelPlaced_ : kNone, levelObjects_, levelZones_, levelEvents_,
                                          levelBodies_, nullptr))
         levelTake(t, counts);
@@ -724,19 +724,19 @@ size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_lis
 }
 
 void PlayerSession::setLevelMotion(const LyN::BigFile::Library& library,
-                                   const std::vector<k3d::SceneMotionObject>& objects,
+                                   const std::vector<LyN::K3D::SceneMotionObject>& objects,
                                    const std::set<u32>* runOverride) {
     std::set<u32> builtRun;
     if (!runOverride) {
         if (levelObjects_)
-            for (const k3d::SceneAiObject& o : *levelObjects_) builtRun.insert(o.objectKey);
+            for (const LyN::K3D::SceneAiObject& o : *levelObjects_) builtRun.insert(o.objectKey);
         if (levelZones_)
-            for (const k3d::SceneAiObject& o : *levelZones_) builtRun.insert(o.objectKey);
+            for (const LyN::K3D::SceneAiObject& o : *levelZones_) builtRun.insert(o.objectKey);
     }
 
     const std::set<u32>& run = runOverride ? *runOverride : builtRun;
     const bool profile = std::getenv("ZD_LOAD_PROFILE") != nullptr;
-    for (const k3d::SceneMotionObject& o : objects) {
+    for (const LyN::K3D::SceneMotionObject& o : objects) {
         if (run.count(o.objectKey)) continue;
         try {
             const auto motionStart =
@@ -756,14 +756,14 @@ void PlayerSession::setLevelMotion(const LyN::BigFile::Library& library,
                 // A prop: its object taken in by startSession (as the scene placed it), once
                 if (probe->file().bodies.empty()) continue;
                 bool kept = false;
-                for (const k3d::SceneAiObject& b : levelBodies_) kept = kept || b.objectKey == o.objectKey;
+                for (const LyN::K3D::SceneAiObject& b : levelBodies_) kept = kept || b.objectKey == o.objectKey;
                 if (kept) continue;
-                k3d::SceneAiObject b;
+                LyN::K3D::SceneAiObject b;
                 b.objectKey = o.objectKey;
                 b.transform = o.transform;
                 b.worldKey = o.worldKey;
                 if (levelPlaced_)
-                    for (const k3d::SceneAiObject& p : *levelPlaced_)
+                    for (const LyN::K3D::SceneAiObject& p : *levelPlaced_)
                         if (p.objectKey == o.objectKey) {
                             b = p;
                             break;
@@ -1249,15 +1249,17 @@ const snd::SnlModifier* PlayerSession::music() const {
     return o ? dynamic_cast<const snd::SnlModifier*>(o->modifier(snd::kComponentMusic, 0)) : nullptr;
 }
 
-const std::vector<k3d::LightItem>& PlayerSession::lightItems() const { return objects_.lightItems(); }
-const std::vector<k3d::VisualItem>& PlayerSession::visualItems() const { return objects_.visualItems(); }
-const std::vector<k3d::VisualItem>& PlayerSession::visualItems(u32 required, u32 excluded) const {
+const std::vector<LyN::K3D::LightItem>& PlayerSession::lightItems() const { return objects_.lightItems(); }
+const std::vector<LyN::K3D::VisualItem>& PlayerSession::visualItems() const { return objects_.visualItems(); }
+const std::vector<LyN::K3D::VisualItem>& PlayerSession::visualItems(u32 required, u32 excluded) const {
     return objects_.visualItems(required, excluded);
 }
 
 const std::vector<vfx::ParticleItem>& PlayerSession::particleItems() const { return objects_.particleItems(); }
-const std::vector<k3d::TrailItem>& PlayerSession::trailItems() const { return objects_.trailItems(); }
-const std::vector<const k3d::EffectModifier*>& PlayerSession::effectItems() const { return objects_.effectItems(); }
+const std::vector<LyN::K3D::TrailItem>& PlayerSession::trailItems() const { return objects_.trailItems(); }
+const std::vector<const LyN::K3D::EffectModifier*>& PlayerSession::effectItems() const {
+    return objects_.effectItems();
+}
 const std::vector<LyN::Events::EventVideoFrame>& PlayerSession::eventVideoFrames() const {
     return objects_.eventVideoFrames();
 }

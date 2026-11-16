@@ -9,7 +9,7 @@ namespace render {
 // The material's draw setup (0x4F1460): PS_BloomColor (c7) is the colour (+0x174..+0x180) times the
 // intensity (+0x184), alpha too; the texture is samp_Bloom (sampler 2) only when the class's use flag
 // (+0x188) is set and it has one, else the view's default texture (white).
-void Renderer::Impl::setupLdrBloom(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets) {
+void Renderer::Impl::setupLdrBloom(GpuMaterial& gm, const LyN::K3D::MaterialLayer& l, LyN::K3D::Assets& assets) {
     auto m = std::make_shared<LdrBloomMaterial>();
     m->texture = white;
     if (l.ldrBloom.useTexture && l.textureSlots[0])

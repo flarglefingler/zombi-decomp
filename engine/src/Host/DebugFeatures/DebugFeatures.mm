@@ -25,7 +25,7 @@ struct DebugFeatures::Impl {
         const i32 n = session->debugTextGet(lines, 256);
         if (n <= 0) return;
         const bool menu = session->debugMenuActive();
-        k3d::Viewport screen = k3d::displayViewport(k3d::renderGlobals().ratio, width, height);
+        LyN::K3D::Viewport screen = LyN::K3D::displayViewport(LyN::K3D::renderGlobals().ratio, width, height);
         if (screen.width == 0 || screen.height == 0) screen = {0, 0, width, height};
         const f32 left = f32(screen.x), top = f32(screen.y), w = f32(screen.width), h = f32(screen.height);
 

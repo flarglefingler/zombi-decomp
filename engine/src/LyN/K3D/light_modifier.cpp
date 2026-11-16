@@ -9,7 +9,7 @@
 #include "Gear/Logging/Log.h"
 #include "Objects/GameObject.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 // A parameter the engine doesn't implement yet: logged once per call and key.
@@ -297,4 +297,4 @@ i64 LIG_TypeGet(MDF* light) {
     return i64(static_cast<LightModifier*>(modifier)->type());
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

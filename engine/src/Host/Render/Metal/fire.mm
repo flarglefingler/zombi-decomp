@@ -483,7 +483,7 @@ void Renderer::Impl::encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
                                 const std::vector<LyN::FIRe::Player*>& players, const f32 rect[4], const f32* clip) {
     FirePass& fire = fireDevice();
     for (LyN::FIRe::Player* p : players)
-        fire.encode(cb, output.colorAttachments[0].texture, w, h, k3d::renderGlobals().ratio, *p, rect, clip,
+        fire.encode(cb, output.colorAttachments[0].texture, w, h, LyN::K3D::renderGlobals().ratio, *p, rect, clip,
                     shFrameStamp);
     fire.finish();  // (the players' displays share a pass where they can: the next pass starts after it)
 }

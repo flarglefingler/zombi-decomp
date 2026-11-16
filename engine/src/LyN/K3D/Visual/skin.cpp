@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 Skin Skin::read(res::Reader& r) {
     // 0x519EF0 (the PC data is little-endian here: the swaps are for the Wii U's)
@@ -91,4 +91,4 @@ void paletteBuild(const std::vector<u8>& map, const std::vector<Gear::Mat4>& inv
     }
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

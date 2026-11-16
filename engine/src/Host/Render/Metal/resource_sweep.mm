@@ -26,7 +26,7 @@ constexpr u32 kSweepAfterFrames = 90;  // 1.5 s of a state: what its first momen
 
 }  // namespace
 
-void Renderer::Impl::sweepBegin(const k3d::Scene& scene, k3d::Assets& assets) {
+void Renderer::Impl::sweepBegin(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets) {
     if (sweepScene == &scene) return;  // (the prewarm began it, setScene follows)
     sweepScene = &scene;
     for (const auto& [key, material] : materials) sweepCandidates.materials.insert(key);

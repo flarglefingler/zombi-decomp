@@ -18,7 +18,7 @@
 // 0xC6D048: GetFloat -1 0x4ED740, GetInt -1 0x4ED770, SetFloat and SetInt "changed" 0x5F7880,
 // AddProjDesc -1 0x4ED7D0).
 // docs/formats/material.md, Material animation instances.
-namespace k3d {
+namespace LyN::K3D {
 
 class MatAnimLayer {
 public:
@@ -91,4 +91,4 @@ private:
     std::optional<MaterialLayer::Sky> sky_;
 };
 
-}  // namespace k3d
+}  // namespace LyN::K3D

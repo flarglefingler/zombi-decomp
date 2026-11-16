@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace k3d {
+namespace LyN::K3D {
 
 f32 ratioAspect(u32 ratio) {
     switch (ratio) {  // 0x48D240
@@ -50,4 +50,4 @@ Viewport displayViewport(u32 ratio, u32 windowWidth, u32 windowHeight) {
     return v;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

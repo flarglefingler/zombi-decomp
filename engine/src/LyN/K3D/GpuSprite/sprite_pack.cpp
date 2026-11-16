@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace k3d {
+namespace LyN::K3D {
 
 SpritePack::SpritePack() : ring_(kCapacity), births_(kCapacity) {}
 
@@ -96,4 +96,4 @@ void SpritePack::add(const SpriteRecord* sprites, u32 n, f64 clock) {
     // the renderer finds them from the box each frame, Render/Metal/gpu_sprites.mm]
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

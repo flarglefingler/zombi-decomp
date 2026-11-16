@@ -12,7 +12,7 @@ namespace render {
 // The draw setup's texture (0x4F3C20): the layer's mask +0xD8 when +0x1C8 is set, which the loader never does, else
 // the default texture (DAT_00D93CA0 + 0x5C, white), whose alpha clip passes everywhere. The channel constants and
 // the colour-write choice are k3d::MaterialLayer::maskDraw's.
-void Renderer::Impl::setupPostProcessMask(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets) {
+void Renderer::Impl::setupPostProcessMask(GpuMaterial& gm, const LyN::K3D::MaterialLayer& l, LyN::K3D::Assets& assets) {
     auto m = std::make_shared<PostProcessMaskMaterial>();
     m->texture = white;
     if (!l.slotParams.empty() && l.slotParams[0].enabled && !l.textureSlots.empty() && l.textureSlots[0])
@@ -22,7 +22,7 @@ void Renderer::Impl::setupPostProcessMask(GpuMaterial& gm, const k3d::MaterialLa
     // draw is set up with both (0x4F3C20's +0x17C = 1 case reads them)
     m->classData = l.postProcessMask;
     m->classData.enabled = 1;
-    m->draw = k3d::MaterialLayer::maskDraw(m->classData, true);
+    m->draw = LyN::K3D::MaterialLayer::maskDraw(m->classData, true);
     gm.postProcessMask = std::move(m);
 }
 
@@ -60,7 +60,7 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
 
     for (const DrawItem* d : items)
         postProcessMaskBits =
-            k3d::MaterialLayer::maskViewBits(d->material->postProcessMask->classData, postProcessMaskBits, true);
+            LyN::K3D::MaterialLayer::maskViewBits(d->material->postProcessMask->classData, postProcessMaskBits, true);
     const u32 bits = postProcessMaskBits;  // (| post+0x3D0, which the chain clears after each run)
 
     u32 use = 0, left = 0;

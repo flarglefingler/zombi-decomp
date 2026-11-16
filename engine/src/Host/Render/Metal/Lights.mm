@@ -82,15 +82,15 @@ bool reachesBox(const LightBounds& b, Gear::Vec3 lo, Gear::Vec3 hi) {
 // An environment light: box (0x4B1490, a cubemap applied inside a box), spheric (0x4B30E0,
 // inside a sphere) or infinite (0x4B1AB0, everywhere). The cubemap is picked per frame
 // (prepareEnvLights: misc.z).
-void Renderer::Impl::addEnvLight(const k3d::SceneLight& sl, k3d::Assets& assets) {
-    const k3d::Light& l = *sl.light;
+void Renderer::Impl::addEnvLight(const LyN::K3D::SceneLight& sl, LyN::K3D::Assets& assets) {
+    const LyN::K3D::Light& l = *sl.light;
     GpuLight g{};
     g.position[0] = sl.position.x;
     g.position[1] = sl.position.y;
     g.position[2] = sl.position.z;
     g.normalAtt[0] = l.env.twist;  // the intensity is the view's (FrameUniforms.lighting.y)
 
-    if (l.type == k3d::LightType::BoxEnv) {
+    if (l.type == LyN::K3D::LightType::BoxEnv) {
         const Gear::Vec3 nearE = l.boxNear, farE = l.boxFar;
         g.info[0] = std::min(nearE.x, farE.x - 0.001f);
         g.info[1] = std::min(nearE.y, farE.y - 0.001f);
@@ -108,7 +108,7 @@ void Renderer::Impl::addEnvLight(const k3d::SceneLight& sl, k3d::Assets& assets)
         }
 
         copyMatrix(toBox, g.shadowViewProj);
-    } else if (l.type == k3d::LightType::SphericEnv) {
+    } else if (l.type == LyN::K3D::LightType::SphericEnv) {
         // f4_LightInfo.xy (0x4B30E0): on the squared distance, 1 inside near', 0 at far
         const f32 farR = l.farRadius, nearR = std::min(l.nearRadius, farR - 0.001f);
         g.info[0] = -1.0f / (farR * farR - nearR * nearR);
@@ -127,9 +127,9 @@ void Renderer::Impl::addEnvLight(const k3d::SceneLight& sl, k3d::Assets& assets)
     }
 
     e.capturePosition = sl.position + l.env.offset;
-    e.reach = l.type == k3d::LightType::BoxEnv       ? boxReach(g)
-              : l.type == k3d::LightType::SphericEnv ? l.farRadius
-                                                     : -1.0f;
+    e.reach = l.type == LyN::K3D::LightType::BoxEnv       ? boxReach(g)
+              : l.type == LyN::K3D::LightType::SphericEnv ? l.farRadius
+                                                          : -1.0f;
     envLights.push_back(e);
     lights.push_back(g);
 }
@@ -225,7 +225,7 @@ void Renderer::Impl::cullLights(id<MTLCommandBuffer> cb, const std::vector<GpuLi
 }
 
 // An omni or spot light's constants (0x4AF640 / 0x4AFD20), without its shadow map.
-GpuLight Renderer::Impl::makeLight(const k3d::Light& l, Gear::Vec3 position, Gear::Vec3 direction) {
+GpuLight Renderer::Impl::makeLight(const LyN::K3D::Light& l, Gear::Vec3 position, Gear::Vec3 direction) {
     GpuLight g{};
     f32 intensity = std::fabs(l.multiplier);  // flag 8 lights also take the view's light factor (shader)
     Gear::Vec3 rgb = l.rgb();
@@ -243,7 +243,7 @@ GpuLight Renderer::Impl::makeLight(const k3d::Light& l, Gear::Vec3 position, Gea
     f32 farR = std::max(l.nearRadius + 0.0001f, l.farRadius);
     g.info[0] = -1.0f / (farR - l.nearRadius);
     g.info[1] = farR / (farR - l.nearRadius);
-    if (l.type == k3d::LightType::Spot) {
+    if (l.type == LyN::K3D::LightType::Spot) {
         f32 little = std::min(l.littleAlpha, l.bigAlpha - 0.001f);
         f32 cosLittle = std::cos(little), cosBig = std::cos(l.bigAlpha);
         g.info[2] = 1.0f / (cosLittle - cosBig);
@@ -400,7 +400,7 @@ void Renderer::Impl::staticLightMultiplierSet(size_t index, f32 multiplier) {
         return;
     }
 
-    if (g.misc[0] != u32(k3d::LightType::Omni) && g.misc[0] != u32(k3d::LightType::Spot)) return;
+    if (g.misc[0] != u32(LyN::K3D::LightType::Omni) && g.misc[0] != u32(LyN::K3D::LightType::Spot)) return;
     const f32 intensity = std::fabs(multiplier);
     g.color[0] = src.rgb.x * intensity;
     g.color[1] = src.rgb.y * intensity;
@@ -415,17 +415,17 @@ void Renderer::Impl::staticLightMultiplierSet(size_t index, f32 multiplier) {
 
 // 0x506EB0: the colour's luminance x |multiplier|, which the view's collection (0x4A93C0 -> 0x505630)
 // compares with 1/255 for a light in the deferred (render mask 0x4000) or the forward (0x8000) list.
-static bool bright(const k3d::Light& l) {
+static bool bright(const LyN::K3D::Light& l) {
     const Gear::Vec3 rgb = l.rgb();
     return (0.299f * rgb.x + 0.587f * rgb.y + 0.114f * rgb.z) * std::fabs(l.multiplier) >= 1.0f / 255.0f;
 }
 
 // Whether the view's collection takes a light: in a list, and bright enough. A light driven to 0 costs
 // nothing, not even a shadow map.
-static bool collected(const k3d::Light& l) { return bright(l) && (l.editableRenderMask & 0xC000) != 0; }
+static bool collected(const LyN::K3D::Light& l) { return bright(l) && (l.editableRenderMask & 0xC000) != 0; }
 
 // A light's masks, sectors and bounding volume, next to its GpuLight (the last in `lights`).
-void Renderer::Impl::recordLight(const k3d::SceneLight& sl, const k3d::Light& l) {
+void Renderer::Impl::recordLight(const LyN::K3D::SceneLight& sl, const LyN::K3D::Light& l) {
     lightRenderMask.resize(lights.size(), 0);
     lightMaskOf.resize(lights.size(), 0);
     lightSectors.resize(lights.size());
@@ -439,9 +439,9 @@ void Renderer::Impl::recordLight(const k3d::SceneLight& sl, const k3d::Light& l)
     lightSources.resize(lights.size());
     lightSources.back() = {sl.ligKey, l.rgb(), l.multiplier};
     lightBounds.resize(lights.size());
-    if (l.type == k3d::LightType::Spot) {
+    if (l.type == LyN::K3D::LightType::Spot) {
         lightBounds.back() = coneBounds(sl.position, sl.direction, l.farRadius, l.bigAlpha);
-    } else if (l.type == k3d::LightType::Omni) {
+    } else if (l.type == LyN::K3D::LightType::Omni) {
         lightBounds.back() = sphereBounds(sl.position, l.farRadius);
     }
 }
@@ -449,10 +449,11 @@ void Renderer::Impl::recordLight(const k3d::SceneLight& sl, const k3d::Light& l)
 // An omni or spot light placed at `sl` with the light's values `l` (the scene's .lig, or a run-time
 // item's with its multiplier and flags): its GpuLight, and for a shadowed spot its shadow map, its
 // projected texture and its shaft.
-void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3d::Assets& assets) {
+void Renderer::Impl::addLight(const LyN::K3D::SceneLight& sl, const LyN::K3D::Light& l, LyN::K3D::Assets& assets) {
     GpuLight g = makeLight(l, sl.position, sl.direction);
     const f32 farR = std::max(l.nearRadius + 0.0001f, l.farRadius);
-    if (l.type == k3d::LightType::Spot && (l.flags & k3d::LightFlags::kCastShadows) && !std::getenv("ZD_NO_SHADOWS")) {
+    if (l.type == LyN::K3D::LightType::Spot && (l.flags & LyN::K3D::LightFlags::kCastShadows) &&
+        !std::getenv("ZD_NO_SHADOWS")) {
         auto axis = [&](int r) {
             return Gear::normalize(
                 Gear::Vec3{sl.transform.m[r * 4], sl.transform.m[r * 4 + 1], sl.transform.m[r * 4 + 2]});
@@ -491,8 +492,8 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
         }
 
         // A deferred spot with shadows and a shaft (0x4AEF60 gate: flags 0x240)
-        if ((l.flags & (k3d::LightFlags::kCastShadows | k3d::LightFlags::kLightShaft)) ==
-                (k3d::LightFlags::kCastShadows | k3d::LightFlags::kLightShaft) &&
+        if ((l.flags & (LyN::K3D::LightFlags::kCastShadows | LyN::K3D::LightFlags::kLightShaft)) ==
+                (LyN::K3D::LightFlags::kCastShadows | LyN::K3D::LightFlags::kLightShaft) &&
             (l.editableRenderMask & 0x4000)) {
             ShaftJob j{};
 
@@ -543,7 +544,7 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
         }
     }
 
-    if (sl.spin && l.type == k3d::LightType::Spot) {
+    if (sl.spin && l.type == LyN::K3D::LightType::Spot) {
         SpinningLight sp;
         sp.light = u32(lights.size());
         sp.shadow = g.misc[2] ? i32(g.misc[2]) - 1 : -1;
@@ -563,7 +564,7 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
     recordLight(sl, l);
 }
 
-void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
+void Renderer::Impl::setLights(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets) {
     lights.clear();
     placedOmniLights.clear();
     placedStaticLights.clear();
@@ -588,12 +589,12 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
     sceneSuns.clear();
     size_t skipped = 0, dark = 0;
     std::vector<size_t> darkKept;  // lights in the list that the collection leaves out until they are raised
-    for (const k3d::SceneLight& sl : scene.lights) {
-        const k3d::Light& l = *sl.light;
+    for (const LyN::K3D::SceneLight& sl : scene.lights) {
+        const LyN::K3D::Light& l = *sl.light;
 
         // A sun is collected every frame (sun.mm pickSun), whatever its multiplier at load: the
         // view takes the one it draws as it collects them (0x505A40)
-        if (l.type == k3d::LightType::Sun) {
+        if (l.type == LyN::K3D::LightType::Sun) {
             sceneSuns.push_back({sl, l.multiplier, l.flags, true});
             continue;
         }
@@ -602,8 +603,8 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
         // light too dark at load stays in the list (collected only while its multiplier is
         // raised, T167): it is kept with its mask off until the object's placement lights it
         const bool inList = (l.editableRenderMask & 0xC000) != 0;
-        const bool kind = l.type == k3d::LightType::Omni || l.type == k3d::LightType::Spot ||
-                          (l.type >= k3d::LightType::BoxEnv && l.type <= k3d::LightType::InfiniteEnv);
+        const bool kind = l.type == LyN::K3D::LightType::Omni || l.type == LyN::K3D::LightType::Spot ||
+                          (l.type >= LyN::K3D::LightType::BoxEnv && l.type <= LyN::K3D::LightType::InfiniteEnv);
 
         if (!inList || !kind) {
             if (!collected(l)) {
@@ -615,13 +616,13 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
             dark++;
         }
 
-        if (l.type >= k3d::LightType::BoxEnv && l.type <= k3d::LightType::InfiniteEnv) {
+        if (l.type >= LyN::K3D::LightType::BoxEnv && l.type <= LyN::K3D::LightType::InfiniteEnv) {
             addEnvLight(sl, assets);
             recordLight(sl, l);
             continue;
         }
 
-        if (l.type != k3d::LightType::Omni && l.type != k3d::LightType::Spot) {
+        if (l.type != LyN::K3D::LightType::Omni && l.type != LyN::K3D::LightType::Spot) {
             skipped++;  // box lights aren't drawn yet
             LOG_INFO("renderer: light %s (type %u) not drawn yet", assets.library().nameOf(sl.objectKey).c_str(),
                      unsigned(l.type));
@@ -629,7 +630,7 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
         }
 
         addLight(sl, l, assets);
-        if (l.type == k3d::LightType::Omni) placedOmniLights[sl.objectKey].push_back(lights.size() - 1);
+        if (l.type == LyN::K3D::LightType::Omni) placedOmniLights[sl.objectKey].push_back(lights.size() - 1);
     }
 
     sceneLightMasks = lightRenderMask;
@@ -665,9 +666,9 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
              skipped);
     if (std::getenv("ZD_LOG_LIGHT_KINDS")) {  // T221: the .lig's +0x91 of the level's lights, and of the shadowed ones
         size_t kinds[256] = {}, shadowed[256] = {};
-        for (const k3d::SceneLight& sl : scene.lights) {
+        for (const LyN::K3D::SceneLight& sl : scene.lights) {
             kinds[sl.light->b91]++;
-            shadowed[sl.light->b91] += (sl.light->flags & k3d::LightFlags::kCastShadows) != 0;
+            shadowed[sl.light->b91] += (sl.light->flags & LyN::K3D::LightFlags::kCastShadows) != 0;
         }
 
         for (int k = 0; k < 256; k++)
@@ -705,12 +706,12 @@ void Renderer::Impl::collectLightItems() {
     shaftShapes.resize(sceneLights.shaftJobs);
     shaftMods.resize(sceneLights.shaftJobs);
     if (assets) {
-        for (const k3d::LightItem& item : lightItems) {
-            k3d::Light l = *item.placed.light;
+        for (const LyN::K3D::LightItem& item : lightItems) {
+            LyN::K3D::Light l = *item.placed.light;
             l.multiplier = item.multiplier;
             l.flags = item.flags;
             if (!collected(l)) continue;
-            if (l.type != k3d::LightType::Omni && l.type != k3d::LightType::Spot) continue;
+            if (l.type != LyN::K3D::LightType::Omni && l.type != LyN::K3D::LightType::Spot) continue;
             addLight(item.placed, l, *assets);
         }
     }
@@ -841,7 +842,7 @@ void Renderer::Impl::envFaceAxes(u32 face, Gear::Vec3& right, Gear::Vec3& up, Ge
 // light's pool cube (lighting/environmentLight.metal).
 void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e, id<MTLTexture> target,
                                      const ViewSettings& vs, FrameStats& stats) {
-    const k3d::Light& l = *e.data;
+    const LyN::K3D::Light& l = *e.data;
     if (!envCaptureLevels[0]) {
         for (u32 m = 0; m < 5; m++) {  // RenderTargetID_EnvLight: A2R10G10B10 (K3D format 0xF, 0x5BAA60)
             MTLTextureDescriptor* d =

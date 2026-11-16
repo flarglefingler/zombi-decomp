@@ -146,9 +146,9 @@ void Renderer::Impl::updateShadowCasters() {
     const bool sectors = sectorSystem && debug.sectors && !sectorSystem->empty();
     for (ShadowJob& s : shadowJobs) {
         if (!s.resolution || !shadowLightCollected(s)) continue;
-        k3d::SectorView view;
+        LyN::K3D::SectorView view;
         if (sectors)
-            sectorSystem->traverse(k3d::SectorCamera::fromViewProj(s.viewProj, s.position, s.zNear, s.zFar), view);
+            sectorSystem->traverse(LyN::K3D::SectorCamera::fromViewProj(s.viewProj, s.position, s.zNear, s.zFar), view);
 
         // FNV-1a over the kept casters' positions in their lists, and their LOD levels shown
         u64 h = 0xcbf29ce484222325ull;
@@ -315,7 +315,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
         s.drawn = true;
 
         // The casters: the items whose sectors this map's traversal reached (updateShadowCasters)
-        const k3d::SectorView& casters = s.sectors;
+        const LyN::K3D::SectorView& casters = s.sectors;
         if (debug.logSectors && sectorSystem && !sectorSystem->empty() && library) {  // ZD_LOG_SECTORS
             size_t kept = 0, all = 0;
             auto count = [&](const DrawItem& d) {

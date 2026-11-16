@@ -7,7 +7,7 @@
 #include "K3D/GpuSprite/sprite_pack_manager.h"
 #include "K3D/Scene.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 
@@ -350,4 +350,4 @@ void ShapeSpriteGen::update(const Gear::Mat4& world, u32 viewportMask, const std
     }
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

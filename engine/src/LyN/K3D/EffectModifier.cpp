@@ -4,7 +4,7 @@
 
 #include "Objects/GameObject.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 LineEffect parseLineEffect(const res::Resource& resource) {
     resource.expectTag("EFF");
@@ -99,4 +99,4 @@ void EffectModifier::stateChange(u32 flags) {
     sectors_ = registered_ ? object->sectors : SectorList{};
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

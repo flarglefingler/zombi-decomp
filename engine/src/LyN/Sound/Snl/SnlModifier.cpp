@@ -27,7 +27,7 @@ std::unique_ptr<SnlModifier> SnlModifier::load(const LyN::BigFile::Library& libr
     const res::Resource snl(std::move(*bytes));
     snl.expectTag("SNL");
     res::Reader r(snl.data());
-    const k3d::ModifierHeader header = k3d::readModifierHeader(r);
+    const LyN::K3D::ModifierHeader header = LyN::K3D::readModifierHeader(r);
     if (header.mdfVersion == 0) r.readU32();  // u_Version
     const size_t at = r.pos();
     const u32 linkKey = snl.keyAt(at, r.readU32());

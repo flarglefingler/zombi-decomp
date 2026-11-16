@@ -8,7 +8,7 @@ namespace scr {
 class Registry;
 }
 
-namespace k3d {
+namespace LyN::K3D {
 
 // 1692 (0x7DA590): the instance's draw mask (vi +0x18); 0 for a handle that isn't a visual modifier
 u32 VIS_DrawMaskGet(MDF* visual);
@@ -29,4 +29,4 @@ i64 MAT_SubCountGet(MAT* mat);
 // interface 3 registers for the scripts (0x7D7630: 0x000D0003, 0x00290003)
 void visScrRegister(scr::Registry& registry);
 
-}  // namespace k3d
+}  // namespace LyN::K3D

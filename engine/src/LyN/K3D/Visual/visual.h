@@ -12,7 +12,7 @@
 // mu16_VISFlags, bounding volume, then the type's Load. Type 1 is a mesh
 // (K3D_geometric, zd_K3D_geometric_Load 0x528190); type 2 is a LOD set.
 // Format notes: docs/formats/visual.md, tools/zombi/geo.py.
-namespace k3d {
+namespace LyN::K3D {
 
 // Each attribute has its own index per corner (like Wavefront OBJ).
 struct Triangle {
@@ -239,4 +239,4 @@ RenderMesh buildRenderMesh(const GeometricMesh& mesh);
 // the mesh has no skin or its GPU data isn't read.
 RenderMesh buildSkinnedRenderMesh(const GeometricMesh& mesh);
 
-}  // namespace k3d
+}  // namespace LyN::K3D

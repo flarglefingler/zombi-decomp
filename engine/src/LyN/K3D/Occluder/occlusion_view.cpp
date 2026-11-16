@@ -3,7 +3,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace k3d {
+namespace LyN::K3D {
 
 void matrixProduct(f32 r[16], const f32 a[16], const f32 b[16]) {
     // 0x478AA0 (this = dst, then the left and the right matrix): r = a * b, each element summed in the
@@ -255,4 +255,4 @@ OcclusionView occlusionViewForCamera(const f32 eye[3], const f32 right[3], const
     return makeOcclusionView(dev, nearPlane, farDistance);
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

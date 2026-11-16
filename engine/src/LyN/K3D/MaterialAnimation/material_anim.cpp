@@ -2,7 +2,7 @@
 
 #include "K3D/Scene.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 
@@ -187,4 +187,4 @@ i32 matAnimCustomBits(const std::vector<u32>& mat, u32 sub, i64 level, Assets& a
     return 0;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

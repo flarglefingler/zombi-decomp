@@ -13,11 +13,11 @@
 #include "Particles/ParticleSystemDefinition.h"
 #include "Particles/ParticleVolume.h"
 
-namespace k3d {
+namespace LyN::K3D {
 class Assets;
 struct Scene;
 struct ObjectPlacement;
-}  // namespace k3d
+}  // namespace LyN::K3D
 
 // The particle runtime: emitters simulated on the CPU (the generator, "mo_PARticuleElem"),
 // and camera-facing quads built from them each frame for the SplashRabbids sprite shading.
@@ -77,8 +77,8 @@ struct Emitter {
     Gear::Mat4 matrix;              // object x element: rows = axes (with scale), translation
     Gear::Mat4 steppedMatrix;       // emitter matrix at the previous particle update
     Gear::Vec3 axes[3];             // unit axes (the rotation part, +0x40)
-    std::shared_ptr<const k3d::Curve> curves[kEmitterCurveCount];
-    std::shared_ptr<const k3d::Curve> positionCurve;
+    std::shared_ptr<const LyN::K3D::Curve> curves[kEmitterCurveCount];
+    std::shared_ptr<const LyN::K3D::Curve> positionCurve;
     u32 materialKey = 0;            // the .mta of phase 0's sub-material
     int state = 0;                  // +0xA0: 0 idle, 1 running, 4 emission over, 5 dead
     f32 age = 0;                    // +0x68
@@ -91,7 +91,7 @@ struct Emitter {
     std::vector<Particle> particles;
     Gear::Vec3 objectPos;           // the object's position: force fields and relative planes are around it
     int targets[4] = {-1, -1, -1, -1};  // transfer targets: indices into the system's emitters
-    std::shared_ptr<const k3d::Curve> transferCurves[4];
+    std::shared_ptr<const LyN::K3D::Curve> transferCurves[4];
     std::vector<TransferRecord> inbox;  // gen+0x56C: records waiting for this emitter's next step
     f32 scale = 1;                  // gen+0x94: the .par's global size, from the second step on
 };
@@ -108,7 +108,7 @@ struct ParticleSystem {
     // object's space. The mesh particles' items (below) keep the same two values (0x538C70 hands the box to each
     // mesh's volume together with the item's).
     Gear::Mat4 matrix = Gear::Mat4::identity();
-    k3d::ObjectVolume volume = k3d::volumeObjectAsMade();
+    LyN::K3D::ObjectVolume volume = LyN::K3D::volumeObjectAsMade();
     u32 globalColor = 0xFFFFFFFF;   // the .par's global colour (gen+0x98): multiplies the quads' colour
     f32 globalSize = 1;             // the .par's global size (gen+0x94)
     u8 zList = 3;                   // the .par's u8_ZList (visual instance +0x92): the transparent sort's first key
@@ -139,7 +139,7 @@ Gear::Vec3 meshItemCentre(const ParticleSystem& sys, const Emitter& emitter);
 // Renderer::setRuntimeParticles): the system and its object's sectors.
 struct ParticleItem {
     const ParticleSystem* system = nullptr;
-    k3d::SectorList sectors;
+    LyN::K3D::SectorList sectors;
 };
 
 // One mesh particle this frame (FUN_004E6330): a copy of one of the emitter's meshes, drawn with
@@ -167,7 +167,7 @@ struct ParticleBatch {
 // resource manager's); null (logged once) for one that can't be read.
 class EmitterDefs {
 public:
-    std::shared_ptr<const EmitterDef> get(u32 pamKey, k3d::Assets& assets);
+    std::shared_ptr<const EmitterDef> get(u32 pamKey, LyN::K3D::Assets& assets);
 
 private:
     std::unordered_map<u32, std::shared_ptr<const EmitterDef>> defs_;
@@ -178,7 +178,7 @@ private:
 // the transfer targets resolved (0x7E9940). [I] The emitters' random seeds come from `seedKey` and
 // the element's index (the game's particles draw the engine's shared LCG, DAT_00D91CC0).
 ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKey, const Gear::Mat4& transform,
-                          k3d::Assets& assets, EmitterDefs& defs, bool emittingOnly, u32 seedKey);
+                          LyN::K3D::Assets& assets, EmitterDefs& defs, bool emittingOnly, u32 seedKey);
 
 // Its emitters at a new object matrix (object × element), as the PAR modifier hands its object's
 // matrix to each sub-system (0x7E9C00 flag 2 -> 0x849990). The element's 0x200 flag stores
@@ -208,13 +208,13 @@ class ParticleWorld {
 public:
     // The self-starting systems of the scene: particle objects without an .ai component that
     // have an element flagged 0x4 (emitting), as the game starts them when their world loads.
-    ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets);
+    ParticleWorld(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets);
 
     // Advances the simulation in fixed 1/30 s steps (the remainder carries over).
     void update(f32 dt);
 
     // The scene's self-starting emitters are object children too (PAR 0x7E9C00 -> 0x849990).
-    void placeObjects(const std::vector<k3d::ObjectPlacement>& placements);
+    void placeObjects(const std::vector<LyN::K3D::ObjectPlacement>& placements);
     bool hasAttachedObjects() const { return attached_; }
     static constexpr f32 kStep = 1.0f / 30.0f;
 
@@ -223,7 +223,7 @@ public:
     // item's box to its volume object, once its object passes the sector gate (0x602FE0: `active` is told the
     // object's sectors and control flag, as obj::GameObject::control has them), as the run-time objects' modifiers
     // do (vfx::Modifier::prepare). The systems placed with their box at the load have it already.
-    using SectorGate = std::function<bool(const k3d::SectorList& sectors, u32 control)>;
+    using SectorGate = std::function<bool(const LyN::K3D::SectorList& sectors, u32 control)>;
     void prepare(const SectorGate& active);
 
     // Quads for the current state, facing the camera.
@@ -244,7 +244,7 @@ private:
 
     // What the preparation needs of each system's object (parallel to systems_)
     struct Prepared {
-        k3d::SectorList sectors;      // the object's sectors, as it was placed
+        LyN::K3D::SectorList sectors;      // the object's sectors, as it was placed
         bool applied = false;         // the object is applied from load
         bool activeAlways = false;    // control flag 0x20000: active whatever its sectors
         std::shared_ptr<const ParticleVolumeData> data;  // the item's box; null for a .par that can't be read

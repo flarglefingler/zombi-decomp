@@ -12,7 +12,7 @@ constexpr f32 kRadiansToDegrees = std::bit_cast<f32>(0x42652EE1u);  // 0x00C8C96
 constexpr f32 kPi = std::bit_cast<f32>(0x40490FDBu);                // 0x00C6C3C0
 
 // 0x5F6340's two terms and 0x5F6450's cutoff terms clamp the argument to the curve's own x range
-f32 clampTo(const k3d::Curve& curve, f32 x) {
+f32 clampTo(const LyN::K3D::Curve& curve, f32 x) {
     if (x - curve.minX < 0.0f) x = curve.minX;
     if (curve.maxX - x < 0.0f) x = curve.maxX;
     return x;

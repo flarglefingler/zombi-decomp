@@ -1321,8 +1321,8 @@ int headlessMain(int argc, char** argv) {
     }
 
     // The level's collision objects, which the player's DYN walks on (--no-collision: none)
-    k3d::Assets assets(lib);
-    const k3d::Scene scene = k3d::buildScene(assets, worlds);
+    LyN::K3D::Assets assets(lib);
+    const LyN::K3D::Scene scene = LyN::K3D::buildScene(assets, worlds);
     LyN::CollisionObject::World collision = LyN::CollisionObject::buildWorld(lib, scene.collisionObjects);
 
     // Keep the borrowed sound interfaces alive through the session's object
@@ -1386,7 +1386,7 @@ int headlessMain(int argc, char** argv) {
 
     // The loader commit keeps sound players for retained objects and stops the
     // dropped worlds' players (0x610FD0 -> 0x60EC90 -> 0x6311A0).
-    player.setLevelChanged([&](const k3d::Scene& s, LyN::CollisionObject::World&) {
+    player.setLevelChanged([&](const LyN::K3D::Scene& s, LyN::CollisionObject::World&) {
         if (!soundWorld) return;
         auto next = std::make_unique<snd::SoundWorld>(*sound, s);
         next->takeRetainedFrom(*soundWorld);
@@ -1446,7 +1446,7 @@ int headlessMain(int argc, char** argv) {
         const std::array<u32, 3> openingLights{0x68063D2D, 0x68063D35, 0x7DD15784};
         auto openingLightsRendered = [&] {
             std::array<i32, 3> on{-1, -1, -1};
-            for (const k3d::ObjectPlacement& p : player.objects().placements())
+            for (const LyN::K3D::ObjectPlacement& p : player.objects().placements())
                 for (size_t i = 0; i < openingLights.size(); ++i)
                     if (p.objectKey == openingLights[i]) on[i] = p.lightsVisible ? 1 : 0;
 
@@ -2547,7 +2547,7 @@ int headlessMain(int argc, char** argv) {
 
                 int own = 0;
                 for (const auto& m : wo->modifiers())
-                    if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->skinned())
+                    if (const auto* v = dynamic_cast<const LyN::K3D::VisualModifier*>(m.get()); v && v->skinned())
                         own = v->skinSkeleton() == ws ? 1 : v->skinSkeleton() ? 2 : own;
                 std::string moved = "-";
                 if (ws) {
@@ -2636,12 +2636,12 @@ int headlessMain(int argc, char** argv) {
         }
 
         if (torch) {
-            const std::vector<k3d::LightItem> items = player.lightItems();
+            const std::vector<LyN::K3D::LightItem> items = player.lightItems();
             std::string lights;
-            for (const k3d::LightItem& item : items)
+            for (const LyN::K3D::LightItem& item : items)
                 lights += Gear::format("%s%.3f", lights.empty() ? "" : " ", item.multiplier);
             if (!items.empty()) {
-                const k3d::SceneLight& l = items.front().placed;
+                const LyN::K3D::SceneLight& l = items.front().placed;
                 lights += Gear::format(" at %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f", l.position.x, l.position.y,
                                        l.position.z, l.direction.x, l.direction.y, l.direction.z);
             }
@@ -2651,7 +2651,7 @@ int headlessMain(int argc, char** argv) {
         }
 
         if (lights) {
-            for (const k3d::LightItem& item : player.lightItems())
+            for (const LyN::K3D::LightItem& item : player.lightItems())
                 std::printf("%6s light %08X %s multiplier %.3f at %.3f,%.3f,%.3f\n", "", item.placed.objectKey,
                             lib.nameOf(item.placed.objectKey).c_str(), item.multiplier, item.placed.position.x,
                             item.placed.position.y, item.placed.position.z);
@@ -2685,7 +2685,7 @@ int headlessMain(int argc, char** argv) {
     std::string anxiousSet;
     std::string lastInteract = "|";  // --interact: the prompt and behaviours last seen
     size_t lastKeyedProbes = size_t(-1), lastKeyedWaiting = size_t(-1);  // --sound-keyed: the counts last printed
-    k3d::RenderParamsManager::View lastRenderParams;  // --render-params: the view last printed
+    LyN::K3D::RenderParamsManager::View lastRenderParams;  // --render-params: the view last printed
 
     // --doors: each door's state, angle and progress as the last frame left them; a line whenever
     // they change (a door moving: every frame), the list itself on the first frame
@@ -2941,9 +2941,9 @@ int headlessMain(int argc, char** argv) {
 
     auto visibleMaterial = [](OBJ* o, u32 sub) {
         if (!o) return std::pair<u32, u32>{0, 0};
-        auto* v = dynamic_cast<k3d::VisualModifier*>(obj::GameObject::from(o)->modifier(3, 0));
+        auto* v = dynamic_cast<LyN::K3D::VisualModifier*>(obj::GameObject::from(o)->modifier(3, 0));
         if (!v) return std::pair<u32, u32>{0, 0};
-        const k3d::VisualItem it = v->item();
+        const LyN::K3D::VisualItem it = v->item();
         u32 key = 0;
         for (const auto& anim : it.matAnims)
             if (anim.sub == sub && !anim.layers.empty()) {
@@ -2956,9 +2956,9 @@ int headlessMain(int argc, char** argv) {
 
     auto visibleExtra = [](OBJ* o) -> u32 {
         if (!o) return 0;
-        auto* v = dynamic_cast<k3d::VisualModifier*>(obj::GameObject::from(o)->modifier(3, 0));
+        auto* v = dynamic_cast<LyN::K3D::VisualModifier*>(obj::GameObject::from(o)->modifier(3, 0));
         if (!v) return 0;
-        const k3d::VisualItem it = v->item();
+        const LyN::K3D::VisualItem it = v->item();
         return u32(std::lround(it.extra[0] * 255)) | (u32(std::lround(it.extra[1] * 255)) << 8) |
                (u32(std::lround(it.extra[2] * 255)) << 16);
     };
@@ -2981,7 +2981,7 @@ int headlessMain(int argc, char** argv) {
         if (s.first)
             if (const auto* table = dynamic_cast<const tbl::Modifier*>(obj::GameObject::from(s.first)->modifier(7, 0)))
                 table->linksVisit([&](u32 channel, u32 id, const obj::GameObject& o) {
-                    auto* v = dynamic_cast<const k3d::VisualModifier*>(o.modifier(3, 0));
+                    auto* v = dynamic_cast<const LyN::K3D::VisualModifier*>(o.modifier(3, 0));
                     firstParts += Gear::format("%s%08X/%u=%s:%08X", firstParts.empty() ? "" : ",", channel, id,
                                                lib.nameOf(o.key()).c_str(), v ? v->item().instanceColor : 0u);
                 });
@@ -3036,7 +3036,7 @@ int headlessMain(int argc, char** argv) {
         constexpr u32 kDepthRange = 0x100;
         auto ranged = [&](const obj::GameObject& o, u32& on, u32& all) {
             for (const auto& m : o.modifiers())
-                if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get())) {
+                if (const auto* v = dynamic_cast<const LyN::K3D::VisualModifier*>(m.get())) {
                     all++;
                     if (v->drawMask() & kDepthRange) on++;
                 }
@@ -3075,8 +3075,8 @@ int headlessMain(int argc, char** argv) {
             std::string sectors;
 
             for (u8 i = 0; i < o->sectors.count; ++i) sectors += (i ? "," : "") + std::to_string(o->sectors.sector[i]);
-            const auto* v = dynamic_cast<const k3d::VisualModifier*>(o->modifier(3, 0));
-            const k3d::VisualItem it = v ? v->item() : k3d::VisualItem{};
+            const auto* v = dynamic_cast<const LyN::K3D::VisualModifier*>(o->modifier(3, 0));
+            const LyN::K3D::VisualItem it = v ? v->item() : LyN::K3D::VisualItem{};
             std::printf(
                 "%6u %7.3f visual %s %s serial %u control %08X at %.3f,%.3f,%.3f owner %s sectors %s dynamic %u sh %u\n",
                 f, f * dt, label, objName(object).c_str(), o->serial, o->control, p.x, p.y, p.z,
@@ -3566,10 +3566,10 @@ int headlessMain(int argc, char** argv) {
     // slot changes
     std::map<std::tuple<u32, u32, u32, u32>, std::pair<u32, i32>> projections;
     auto projectionsCheck = [&](u32 f) {
-        for (const k3d::VisualItem& it : player.visualItems())
-            for (const k3d::MatAnimDraw& d : it.matAnims)
+        for (const LyN::K3D::VisualItem& it : player.visualItems())
+            for (const LyN::K3D::MatAnimDraw& d : it.matAnims)
                 for (size_t li = 0; li < d.layers.size(); li++) {
-                    const k3d::MatAnimProjectorDraw* p = d.layers[li].projector.get();
+                    const LyN::K3D::MatAnimProjectorDraw* p = d.layers[li].projector.get();
                     if (!p) continue;
                     auto& last = projections[{it.objectKey, it.viiKey, d.sub, u32(li)}];
                     if (last.first == p->count && last.second == p->lastSlot) continue;
@@ -3578,7 +3578,7 @@ int headlessMain(int argc, char** argv) {
                                 lib.nameOf(it.objectKey).c_str(), lib.nameOf(d.layers[li].mtaKey).c_str(), li, p->count,
                                 p->lastSlot);
                     for (u32 k = 0; k < p->count && k < 4; k++) {
-                        const k3d::MatAnimProjectorDraw::Slot& s = p->slots[k];
+                        const LyN::K3D::MatAnimProjectorDraw::Slot& s = p->slots[k];
                         std::printf(
                             "%6u %7.3f gore   slot %u %08X %s rank %d origin %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f fade %.3f bone offset %.4f\n",
                             f, f * dt, k, s.texture, lib.nameOf(s.texture).c_str(), s.rank, s.origin.x, s.origin.y,
@@ -3909,13 +3909,13 @@ int headlessMain(int argc, char** argv) {
         if (renderParamsLog) {
             // The render parameters' view 0 (K3D/RenderParamsManager.h): a line for each group whose
             // block or fade changed
-            const k3d::RenderParamsManager::View& v = player.renderParams();
-            for (u32 g = 0; g < k3d::RenderParamsManager::kGroups; ++g) {
-                const k3d::RenderParamsManager::Fade &f = v.fades[g], &o = lastRenderParams.fades[g];
+            const LyN::K3D::RenderParamsManager::View& v = player.renderParams();
+            for (u32 g = 0; g < LyN::K3D::RenderParamsManager::kGroups; ++g) {
+                const LyN::K3D::RenderParamsManager::Fade &f = v.fades[g], &o = lastRenderParams.fades[g];
                 if (f.to == o.to && f.from == o.from && f.start == o.start && f.duration == o.duration) continue;
                 if (!f.to && !f.from) continue;  // (the defaults to themselves: nothing shows)
                 auto name = [&](u32 key) {
-                    if (key == k3d::RenderParamsManager::kCompositeKey) return std::string("volumes' composite");
+                    if (key == LyN::K3D::RenderParamsManager::kCompositeKey) return std::string("volumes' composite");
                     return key ? lib.nameOf(key) : std::string("defaults");
                 };
 
@@ -3924,7 +3924,7 @@ int headlessMain(int argc, char** argv) {
 
                 // The border's group (0x20000000, the cinematics' bars): what its block draws
                 // (settings +0x748..+0x750, wor::RenderSettings::border)
-                const k3d::RenderParamsManager::Block* block = v.source[g];
+                const LyN::K3D::RenderParamsManager::Block* block = v.source[g];
                 if ((1u << g) == 0x20000000u && block && block->settings) {
                     const wor::RenderSettings::Border& border = block->settings->border;
                     std::printf("%6u %7.3f render params border %s: switch %u size %.2f colour %08X\n", frame,
@@ -3935,12 +3935,12 @@ int headlessMain(int argc, char** argv) {
             // --render-params-blend: the blend factor of the chosen groups at this frame (0x6A6940's
             // t * lerp(from strength, to strength, t), the snapshot's and the world blocks' strengths 1, the
             // composite's its coverage): how far the group has gone from what it showed at its switch
-            for (u32 g = 0; g < k3d::RenderParamsManager::kGroups; ++g) {
+            for (u32 g = 0; g < LyN::K3D::RenderParamsManager::kGroups; ++g) {
                 if (!(renderParamsBlend & (1u << g))) continue;
-                const k3d::RenderParamsManager::Fade& f = v.fades[g];
-                const bool composite = f.to == k3d::RenderParamsManager::kCompositeKey;
+                const LyN::K3D::RenderParamsManager::Fade& f = v.fades[g];
+                const bool composite = f.to == LyN::K3D::RenderParamsManager::kCompositeKey;
                 const f32 strength = composite ? v.composite.strength[g] : 1.0f;
-                const f32 b = k3d::RenderParamsManager::blendFactor(v.now, f, strength);
+                const f32 b = LyN::K3D::RenderParamsManager::blendFactor(v.now, f, strength);
                 const f32 duration = f.duration <= 0.001f ? 0.001f : f.duration;
                 const f32 t = f.duration == 0.0f ? 1.0f : std::min(std::max((v.now - f.start) / duration, 0.0f), 1.0f);
 
@@ -4064,14 +4064,14 @@ int headlessMain(int argc, char** argv) {
 
                 // Inspect the actual first-person draw layers, not only the manager's weather state.
                 u32 armsWet = 0, armsLayers = 0, weaponWet = 0, weaponLayers = 0;
-                for (const k3d::VisualItem& item : player.visualItems()) {
+                for (const LyN::K3D::VisualItem& item : player.visualItems()) {
                     if (!(item.drawMask & 0x100)) continue;
 
                     // The renderer draws a part's first registered instance (0x4EAAA0, Render/Metal/
                     // visual_items.mm): a second one made for the same entry before the first was
                     // registered is never drawn, so it isn't counted
                     std::vector<u32> subsSeen;
-                    for (const k3d::MatAnimDraw& material : item.matAnims) {
+                    for (const LyN::K3D::MatAnimDraw& material : item.matAnims) {
                         if (std::find(subsSeen.begin(), subsSeen.end(), material.sub) != subsSeen.end()) continue;
                         subsSeen.push_back(material.sub);
                         for (const auto& layer : material.layers) {
@@ -4143,7 +4143,7 @@ int headlessMain(int argc, char** argv) {
                 for (const auto& o : player.objects().all()) {
                     if (o->destroyed) continue;
                     for (const auto& m : o->modifiers()) {
-                        const auto* g = dynamic_cast<const k3d::ShapeSpriteGenModifier*>(m.get());
+                        const auto* g = dynamic_cast<const LyN::K3D::ShapeSpriteGenModifier*>(m.get());
                         if (!g || !g->generator()) continue;
                         std::string subs;
                         const auto& states = g->generator()->states();
@@ -4156,14 +4156,14 @@ int headlessMain(int argc, char** argv) {
                     }
                 }
 
-                const k3d::SpritePackManager& packs = player.objects().spritePacks();
+                const LyN::K3D::SpritePackManager& packs = player.objects().spritePacks();
                 std::printf("%6u %7.3f splashes packs %u live %u groups %zu clock %.3f views %zu\n", frame, frame * dt,
                             packs.packCount(), packs.liveSpriteCount(), packs.groups().size(), packs.clock(),
-                            k3d::generatorViews().size());
+                            LyN::K3D::generatorViews().size());
             }
 
             if (!skinPlacementFilter.empty()) {
-                for (const k3d::VisualItem& item : player.visualItems()) {
+                for (const LyN::K3D::VisualItem& item : player.visualItems()) {
                     const std::string name = lib.nameOf(item.objectKey);
                     if (name.find(skinPlacementFilter) == std::string::npos || item.palette.empty()) continue;
                     std::printf("%6u %7.3f skin placement %s at %.4f,%.4f,%.4f\n", frame, frame * dt, name.c_str(),
@@ -4283,7 +4283,7 @@ int headlessMain(int argc, char** argv) {
             }
 
             if (!placementFilter.empty())
-                for (const k3d::ObjectPlacement& p : player.placements())
+                for (const LyN::K3D::ObjectPlacement& p : player.placements())
                     if (lib.nameOf(p.objectKey).find(placementFilter) != std::string::npos)
                         std::printf("%6u %7.3f placement %s (%08X) at %.4f,%.4f,%.4f sight %.5f,%.5f sectors %u\n",
                                     frame, frame * dt, lib.nameOf(p.objectKey).c_str(), p.objectKey,
@@ -4302,9 +4302,9 @@ int headlessMain(int argc, char** argv) {
                                 gun.interactionType, gun.point.x, gun.point.y, gun.point.z, gun.direction.x,
                                 gun.direction.y, gun.direction.z, gun.range, gun.angle, gun.allowedAngle);
                     for (const auto& modifier : object->modifiers()) {
-                        const auto* visual = dynamic_cast<const k3d::VisualModifier*>(modifier.get());
+                        const auto* visual = dynamic_cast<const LyN::K3D::VisualModifier*>(modifier.get());
                         if (!visual || !visual->itemShown()) continue;
-                        const k3d::VisualItem item = visual->item();
+                        const LyN::K3D::VisualItem item = visual->item();
                         const Gear::Mat4& matrix = item.skinned ? item.skinTransform : item.transform;
                         std::printf("%6u %7.3f mounted visual %08X skinned %d at %.3f,%.3f,%.3f\n", frame, frame * dt,
                                     object->saveKeyGet(), item.skinned, matrix.at(0, 3), matrix.at(1, 3),

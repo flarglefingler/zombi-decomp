@@ -89,14 +89,14 @@ void checkHull(Reader& r, Tally& t, int line) {
         p.z = r.flt();
     }
 
-    const std::vector<Gear::Vec3> got = k3d::convexHull(pts, weld);
+    const std::vector<Gear::Vec3> got = LyN::K3D::convexHull(pts, weld);
     bool ok = got.size() == want.size();
     for (size_t i = 0; ok && i < got.size(); i++) ok = sameBits(&got[i].x, &want[i].x, 3);
     t.note(ok, "hull", line);
 }
 
 void checkView(Reader& r, Tally& t, int line) {
-    k3d::DeviceCamera dev;
+    LyN::K3D::DeviceCamera dev;
     r.floats(dev.projection, 16);
     r.floats(dev.cameraToWorld, 16);
     r.word();
@@ -104,12 +104,12 @@ void checkView(Reader& r, Tally& t, int line) {
     r.floats(toClip, 16);
     r.floats(fromClip, 16);
     const f32 near[4] = {0, 0, 0, 0};
-    const k3d::OcclusionView v = k3d::makeOcclusionView(dev, near, 0);
+    const LyN::K3D::OcclusionView v = LyN::K3D::makeOcclusionView(dev, near, 0);
     t.note(sameBits(v.toClip, toClip, 16) && sameBits(v.fromClip, fromClip, 16), "view matrices", line);
 }
 
 void checkSector(Reader& r, Tally& t, int line) {
-    k3d::OcclusionView view;
+    LyN::K3D::OcclusionView view;
     r.floats(view.toClip, 16);
     r.floats(view.fromClip, 16);
     r.floats(view.viewProj, 16);
@@ -120,7 +120,7 @@ void checkSector(Reader& r, Tally& t, int line) {
     view.merge = r.num() != 0;
     const bool gathers = r.num() != 0;
     const u32 stamp = u32(r.num());
-    k3d::VolumePlanes vol;
+    LyN::K3D::VolumePlanes vol;
     std::vector<std::array<f32, 4>> planes;
 
     vol.skip = u8(r.num());
@@ -130,7 +130,7 @@ void checkSector(Reader& r, Tally& t, int line) {
     vol.planes = &planes;
     std::vector<size_t> carried(size_t(r.num()));
     for (size_t& c : carried) c = size_t(r.num());
-    std::vector<k3d::Occluder> occ;
+    std::vector<LyN::K3D::Occluder> occ;
     const size_t npoly = size_t(r.num());
     for (size_t i = 0; i < npoly; i++) {
         std::vector<Gear::Vec3> poly(size_t(r.num()));
@@ -140,7 +140,7 @@ void checkSector(Reader& r, Tally& t, int line) {
             p.z = r.flt();
         }
 
-        occ.push_back(k3d::Occluder::make(poly));
+        occ.push_back(LyN::K3D::Occluder::make(poly));
     }
 
     r.word();  // |
@@ -165,16 +165,16 @@ void checkSector(Reader& r, Tally& t, int line) {
     }
 
     // the carried ones were gathered by an earlier entry: projected, and not stamped for this one
-    std::vector<k3d::Occluder*> list;
+    std::vector<LyN::K3D::Occluder*> list;
     for (size_t c : carried) {
         occ[c].project(view);
         occ[c].stamp = stamp - 1;
         list.push_back(&occ[c]);
     }
 
-    std::vector<k3d::Occluder*> inSector;
+    std::vector<LyN::K3D::Occluder*> inSector;
     for (auto& o : occ) inSector.push_back(&o);
-    const std::vector<k3d::PlaneGroup> groups = k3d::enterSector(view, inSector, gathers, vol, stamp, list);
+    const std::vector<LyN::K3D::PlaneGroup> groups = LyN::K3D::enterSector(view, inSector, gathers, vol, stamp, list);
     bool ok = list.size() == want.size();
     for (size_t i = 0; ok && i < list.size(); i++) {
         ok = size_t(list[i] - occ.data()) == want[i] && bitsOf(list[i]->area) == bitsOf(wantState[i].area) &&
@@ -203,7 +203,7 @@ void checkGroups(Reader& r, Tally& t, int line) {
     r.floats(near, 4);
     r.flt();  // the far distance
     r.num();  // no volume planes
-    std::vector<k3d::PlaneGroup> groups(size_t(r.num()));
+    std::vector<LyN::K3D::PlaneGroup> groups(size_t(r.num()));
     for (auto& g : groups) {
         g.planes.resize(size_t(r.num()));
         for (auto& p : g.planes) r.floats(p.data(), 4);
@@ -217,7 +217,7 @@ void checkGroups(Reader& r, Tally& t, int line) {
                        M[9] * centre.z + M[5] * centre.y + M[1] * centre.x + M[13],
                        M[10] * centre.z + M[6] * centre.y + M[2] * centre.x + M[14]};
 
-    t.note(!k3d::groupsHideSphere(groups, c, radius) == accepted, "sphere groups", line);
+    t.note(!LyN::K3D::groupsHideSphere(groups, c, radius) == accepted, "sphere groups", line);
 }
 
 void checkBoxGroups(Reader& r, Tally& t, int line) {
@@ -230,7 +230,7 @@ void checkBoxGroups(Reader& r, Tally& t, int line) {
     half.z = r.flt();
     Gear::Mat4 world;
     r.floats(world.m, 16);
-    std::vector<k3d::PlaneGroup> groups(size_t(r.num()));
+    std::vector<LyN::K3D::PlaneGroup> groups(size_t(r.num()));
     for (auto& g : groups) {
         g.planes.resize(size_t(r.num()));
         for (auto& p : g.planes) r.floats(p.data(), 4);
@@ -238,7 +238,7 @@ void checkBoxGroups(Reader& r, Tally& t, int line) {
 
     r.word();  // |
     const bool accepted = r.num() != 0;
-    t.note(!k3d::groupsHideOrientedBox(groups, world, centre, half) == accepted, "box groups", line);
+    t.note(!LyN::K3D::groupsHideOrientedBox(groups, world, centre, half) == accepted, "box groups", line);
 }
 
 }  // namespace

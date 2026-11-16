@@ -5,7 +5,7 @@
 namespace mth {
 
 namespace {
-const k3d::Curve* of(MathCurve* c) { return reinterpret_cast<const k3d::Curve*>(c); }
+const LyN::K3D::Curve* of(MathCurve* c) { return reinterpret_cast<const LyN::K3D::Curve*>(c); }
 }  // namespace
 
 f32 MTH_FloatCurve(MathCurve* curve, f32 x) { return curve ? of(curve)->evaluate(x) : 0.0f; }

@@ -6,7 +6,7 @@
 
 // The convex polygon the occluders and the portals are made of (the base library's 0xB72F10, called
 // by 0x7607B0, 0x4A5640 and the portal registration 0x50BA70) and its helpers (0xB72850, 0x4A..).
-namespace k3d {
+namespace LyN::K3D {
 
 // 0xB72850: the plane through three points, (normal.xyz, d): the cross product of (b - a) and (c - a)
 // (0x498B10) normalised (0x498C00), d = -(n . a). A zero cross product gives the zero normal.
@@ -28,4 +28,4 @@ std::vector<Gear::Vec3> convexHull(const std::vector<Gear::Vec3>& points, f32 we
 // The exe's weld distance for polygons (0x38D1B717, 9.99999e-5), shared by 0x7607B0, 0x4A5640 and the portals.
 constexpr f32 kPolygonWeld = 9.99999974737875e-05f;
 
-}  // namespace k3d
+}  // namespace LyN::K3D

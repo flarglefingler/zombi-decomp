@@ -54,10 +54,11 @@ Gear::Vec3 axisOf(const Gear::Mat4& m, int i) { return Gear::normalize({m.m[i * 
 
 }  // namespace
 
-SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system) {
+SoundWorld::SoundWorld(System& system, const LyN::K3D::Scene& scene) : system_(system) {
     const LyN::BigFile::Library& lib = system.library();
-    for (const k3d::ScenePlacement& placement : scene.placements) placements_.emplace(placement.objectKey, placement);
-    for (const k3d::SceneSoundObject& so : scene.soundObjects) {
+    for (const LyN::K3D::ScenePlacement& placement : scene.placements)
+        placements_.emplace(placement.objectKey, placement);
+    for (const LyN::K3D::SceneSoundObject& so : scene.soundObjects) {
         const std::string objName = lib.nameOf(so.objectKey);
         std::vector<zde::Zone> zones;
         for (const res::Ref& ref : so.refs) {
@@ -112,8 +113,8 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
                     f->inverse = mth::invert(f->matrix);
                     auto geo = lib.read(f->field.meshKey);
                     if (!geo) throw Gear::LoadError(Gear::format("area mesh %08X missing", f->field.meshKey));
-                    k3d::Visual visual = k3d::parseVisual(res::Resource(std::move(*geo)));
-                    f->mesh = std::make_unique<k3d::GeometricRay>(visual.mesh);
+                    LyN::K3D::Visual visual = LyN::K3D::parseVisual(res::Resource(std::move(*geo)));
+                    f->mesh = std::make_unique<LyN::K3D::GeometricRay>(visual.mesh);
                     for (int l = 0; l < 2; l++) {
                         if (f->field.banks[l]) f->banks[l] = system_.bank(f->field.banks[l]);
                     }

@@ -9,7 +9,7 @@
 // ones in the sector are gathered (0x4A1E60), pruned against each other (0x4A52E0) and the first
 // three become plane groups that the items reached through that sector are tested against.
 // docs/formats/world.md (Occluders).
-namespace k3d {
+namespace LyN::K3D {
 
 // One occluder's planes as a group (0x4A3960): an item whose volume lies behind every plane of one is hidden
 struct PlaneGroup {
@@ -76,4 +76,4 @@ bool groupsHideBox(const std::vector<PlaneGroup>& groups, Gear::Vec3 c, Reach re
 // the matrix ((r0.x c.x + r3.x) + r1.x c.y) + r2.x c.z and its axes the matrix's rows times the half-sizes
 bool groupsHideOrientedBox(const std::vector<PlaneGroup>& groups, const Gear::Mat4& world, Gear::Vec3 c, Gear::Vec3 e);
 
-}  // namespace k3d
+}  // namespace LyN::K3D

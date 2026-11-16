@@ -7,7 +7,7 @@
 #include "Objects/modifier_header.h"
 #include "World/Objects.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 // The generator item's viewport mask (+0x1C): 0xFFFF from its constructor (0x4D06D0), which no
@@ -135,4 +135,4 @@ f32 ShapeSpriteGenModifier::getf(u64 key) const {
     }
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

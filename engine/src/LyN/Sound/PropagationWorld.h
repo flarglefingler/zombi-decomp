@@ -25,7 +25,8 @@ class Modifier;
 namespace snd {
 class PropagationWorld {
 public:
-    PropagationWorld(const LyN::BigFile::Library& library, const k3d::Scene& scene, const std::vector<u32>& worlds);
+    PropagationWorld(const LyN::BigFile::Library& library, const LyN::K3D::Scene& scene,
+                     const std::vector<u32>& worlds);
     ~PropagationWorld();
     physics::Interface& physics() { return queries_; }
     navigation::Interface& navigation() { return navigation_; }

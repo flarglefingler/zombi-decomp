@@ -82,7 +82,7 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
     [enc setDepthStencilState:[device newDepthStencilStateWithDescriptor:dd]];
     for (u32 i = 0; i < all.size(); i++) {
         const DrawItem& d = *all[i].first;
-        if (d.material->alpha != k3d::AlphaMode::Blend && !d.material->sfx && !d.material->smog) continue;
+        if (d.material->alpha != LyN::K3D::AlphaMode::Blend && !d.material->sfx && !d.material->smog) continue;
         DrawUniforms du = d.uniforms;
         worldViewProj(du.model, du.modelViewProj);
         [enc setVertexBytes:&du length:sizeof(DrawUniforms) atIndex:2];

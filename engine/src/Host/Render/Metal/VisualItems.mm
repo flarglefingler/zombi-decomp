@@ -28,10 +28,10 @@ namespace render {
 namespace {
 
 // 0x4EAAA0: a part's .mat entry, clamped to the .mat's last, and the first instance registered for it
-const k3d::MatAnimDraw* matAnimOf(const k3d::VisualItem& it, u32 materialId, size_t entries) {
+const LyN::K3D::MatAnimDraw* matAnimOf(const LyN::K3D::VisualItem& it, u32 materialId, size_t entries) {
     if (it.matAnims.empty() || entries == 0) return nullptr;
     const u32 sub = std::min<u32>(materialId, u32(entries - 1));
-    for (const k3d::MatAnimDraw& d : it.matAnims)
+    for (const LyN::K3D::MatAnimDraw& d : it.matAnims)
         if (d.sub == sub) return &d;
 
     return nullptr;
@@ -39,18 +39,18 @@ const k3d::MatAnimDraw* matAnimOf(const k3d::VisualItem& it, u32 materialId, siz
 
 }  // namespace
 
-const GpuMesh* Renderer::Impl::uploadSkinnedMesh(u32 key, const k3d::RenderMesh& rm) {
+const GpuMesh* Renderer::Impl::uploadSkinnedMesh(u32 key, const LyN::K3D::RenderMesh& rm) {
     auto [it, inserted] = skinnedMeshes.try_emplace(key);
     GpuMesh& gm = it->second;
     if (inserted) {
         gm.vertices = [device newBufferWithBytes:rm.vertices.data()
-                                          length:rm.vertices.size() * sizeof(k3d::Vertex)
+                                          length:rm.vertices.size() * sizeof(LyN::K3D::Vertex)
                                          options:MTLResourceStorageModeShared];
         gm.indices = [device newBufferWithBytes:rm.indices.data()
                                          length:rm.indices.size() * sizeof(u32)
                                         options:MTLResourceStorageModeShared];
         gm.blend = [device newBufferWithBytes:rm.blend.data()
-                                       length:rm.blend.size() * sizeof(k3d::BlendVertex)
+                                       length:rm.blend.size() * sizeof(LyN::K3D::BlendVertex)
                                       options:MTLResourceStorageModeShared];
         gm.parts = rm.parts;
     }
@@ -80,8 +80,8 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
     itemDepthRange = false;
     if (!assets) return;
     static std::unordered_map<u64, bool> logged;  // what isn't drawn yet, once per material layer
-    for (const k3d::VisualItem& it : visualItems) {
-        const k3d::VisualInstance& vi = *it.vi;
+    for (const LyN::K3D::VisualItem& it : visualItems) {
+        const LyN::K3D::VisualInstance& vi = *it.vi;
         const auto meshStart =
             profileVisuals ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
         auto mesh = vi.visualKey ? assets->mesh(vi.visualKey) : nullptr;
@@ -94,7 +94,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         // set has one level).
         if (!mesh->materialListKey && !vi.materialListKey) continue;
         const bool skinned = it.skinned && !mesh->skinned.vertices.empty();
-        const k3d::RenderMesh& rm = skinned ? mesh->skinned : mesh->render;
+        const LyN::K3D::RenderMesh& rm = skinned ? mesh->skinned : mesh->render;
         if (rm.vertices.empty()) continue;
         const auto uploadStart =
             profileVisuals ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
@@ -104,7 +104,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
 
         // The render instance's matrix: the binding's (the skeleton's object's) for a skinned draw
         // (0x529FF0 -> the Skin modifier's vt+0x34, 0x51A490), else the item's (0x4D3E70)
-        const Gear::Mat4 visual = k3d::visualTransform(it.transform, vi.instanceFlags);
+        const Gear::Mat4 visual = LyN::K3D::visualTransform(it.transform, vi.instanceFlags);
         const Gear::Mat4& model = skinned ? it.skinTransform : visual;
         DrawUniforms du{};
 
@@ -128,7 +128,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         // the bind pose's bounds, the arms vanished in the vault while the animation held them in
         // front of the camera.
         const Gear::Mat4& cullMatrix = visual;
-        const k3d::RenderMesh::Volume& vol = it.volume;
+        const LyN::K3D::RenderMesh::Volume& vol = it.volume;
 
         // ([I] A mesh without a stored volume, none of the first-person parts, takes its vertices'
         // bounds.)
@@ -141,10 +141,10 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
 
         // The item's view distance (+0x64, 0x4D1D70): its volume's radius and its matrix's scale
         // ([I] a mesh without a stored volume takes the box around its vertices)
-        k3d::RenderMesh::Volume boundsVolume;
+        LyN::K3D::RenderMesh::Volume boundsVolume;
         boundsVolume.center = (lo + hi) * 0.5f;
         boundsVolume.half = (hi - lo) * 0.5f;
-        const f32 viewDistance = k3d::cullDistance(stored ? &vol : &boundsVolume, cullMatrix, vi.farCullFactor);
+        const f32 viewDistance = LyN::K3D::cullDistance(stored ? &vol : &boundsVolume, cullMatrix, vi.farCullFactor);
         f32 radius = 0;
         for (int c = 0; c < 8; c++) {
             const Gear::Vec3 corner{(c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z};
@@ -176,7 +176,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
             const Gear::Vec3 p = skinned ? it.skinPosition : center;
             if (it.shData) {
                 if (!it.shData->hasHit || it.shData->frameStamp != shFrameStamp) {
-                    if (k3d::sampleProbeClouds(probeClouds, p, it.shData->coefficients, &it.shData->group)) {
+                    if (LyN::K3D::sampleProbeClouds(probeClouds, p, it.shData->coefficients, &it.shData->group)) {
                         it.shData->hasHit = true;
                         it.shData->frameStamp = shFrameStamp;
                     }
@@ -185,7 +185,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 std::copy(it.shData->coefficients, it.shData->coefficients + 16, du.sh);
                 precompGroup = it.shData->group;
             } else {
-                k3d::sampleProbeClouds(probeClouds, p, du.sh, &precompGroup);
+                LyN::K3D::sampleProbeClouds(probeClouds, p, du.sh, &precompGroup);
             }
         }
 
@@ -249,7 +249,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         }
 
         for (size_t p = 0; p < gm->parts.size(); p++) {
-            const k3d::MeshPart& part = gm->parts[p];
+            const LyN::K3D::MeshPart& part = gm->parts[p];
 
             // 0x4EAAA0: the part's entry, past the list's end its last (the ghost's one-entry
             // CINE material over the nurse's two-part bodies); 0xFFFF, the default material: [I] not drawn
@@ -270,18 +270,18 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
             struct Drawn {
                 u32 mtaKey;
                 int layer;
-                const k3d::MatAnimDraw::Layer* anim;
+                const LyN::K3D::MatAnimDraw::Layer* anim;
                 bool shadowOnly = false;  // a K3D_material_CastShadowOnly layer: the spot shadow maps only
                 bool maskList = false;    // a K3D_material_PostProcessMask layer: the post-process mask list only
             };
 
             std::vector<Drawn> drawn;
-            if (const k3d::MatAnimDraw* anim = list ? matAnimOf(it, part.materialId, list->size()) : nullptr) {
+            if (const LyN::K3D::MatAnimDraw* anim = list ? matAnimOf(it, part.materialId, list->size()) : nullptr) {
                 for (size_t i = 0; i < anim->layers.size(); i++) {
-                    const k3d::MatAnimDraw::Layer& l = anim->layers[i];
+                    const LyN::K3D::MatAnimDraw::Layer& l = anim->layers[i];
                     auto src = l.active ? assets->material(l.mtaKey) : nullptr;
                     if (!src || l.index >= src->layers.size()) continue;
-                    const k3d::MaterialLayer& ml = src->layers[l.index];
+                    const LyN::K3D::MaterialLayer& ml = src->layers[l.index];
                     if (ml.isClass("CastShadowOnly")) {
                         drawn.push_back({l.mtaKey, int(l.index), &l, true});
                         continue;
@@ -298,7 +298,8 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
 
                     // A Projector layer draws only with a projection (its pass mask, 0x4FE890: none
                     // without, unless FORCE_PROJECTION, which the loader clears)
-                    if (ml.isClass("Projector") && !l.projector && !(ml.projector.flags & k3d::ProjectorFlags::kForce))
+                    if (ml.isClass("Projector") && !l.projector &&
+                        !(ml.projector.flags & LyN::K3D::ProjectorFlags::kForce))
                         continue;
                     drawn.push_back({l.mtaKey, int(l.index), &l});
                     if (firstLayerOnly) break;
@@ -391,11 +392,11 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
 
                 const bool projector = mat->projector != nullptr;
                 const bool basic = !projector && !mat->sfx && !mat->decal && !mat->sky && !mat->smog;
-                const bool gbuffer = basic && mat->alpha != k3d::AlphaMode::Blend;
+                const bool gbuffer = basic && mat->alpha != LyN::K3D::AlphaMode::Blend;
 
                 // A forward BasicRabbids layer (a transparency, +0x58: tech_Forward): the transparency
                 // list's, as the scene's
-                const bool forwardBasic = basic && mat->alpha == k3d::AlphaMode::Blend;
+                const bool forwardBasic = basic && mat->alpha == LyN::K3D::AlphaMode::Blend;
 
                 // A SplashRabbids layer (an instance's with the instance's values): blend mode 0 in the
                 // G-buffer (tech_GBuffer), the others in the forward pass (encodeForward), one that
@@ -417,12 +418,12 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                              : sfxGBuffer   ? "G-buffer, SplashRabbids"
                              : decal        ? "G-buffer, CrackDirt decal"
                              : !gbuffer     ? "not drawn (a refracting SplashRabbids, smog or sky layer, T21)"
-                             : mat->alpha == k3d::AlphaMode::Mask ? "G-buffer, alpha-tested"
-                                                                  : "G-buffer, opaque",
+                             : mat->alpha == LyN::K3D::AlphaMode::Mask ? "G-buffer, alpha-tested"
+                                                                       : "G-buffer, opaque",
                              shadowRoute);
 
                 if (gbuffer) {
-                    (mat->alpha == k3d::AlphaMode::Mask ? itemMask : itemOpaque).push_back(item);
+                    (mat->alpha == LyN::K3D::AlphaMode::Mask ? itemMask : itemOpaque).push_back(item);
                     itemDepthRange |= maxZ < 1.0f;
                 } else if (forward || forwardBasic || projector) {
                     itemBlend.push_back(item);
@@ -455,7 +456,7 @@ void Renderer::Impl::logItemDraw(const DrawItem& d, const char* pass, const Frus
     // sectors is reached, or it's outside the volumes they're seen through, or outside the frustum
     // (a SplashRabbids draw isn't frustum-culled, visible())
     if (debug.logItems.empty() || !logItem(d.objectKey)) return;
-    const k3d::SectorList& sl = sectorLists[d.sectors];
+    const LyN::K3D::SectorList& sl = sectorLists[d.sectors];
     std::string s;
     for (u8 i = 0; i < sl.count; i++) s += Gear::format("%s%u", i ? "," : "", sl.sector[i]);
     const bool reached = sectorView.sees(sl), accepted = sectorVisible(d);

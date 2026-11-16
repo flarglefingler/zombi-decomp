@@ -43,11 +43,11 @@ ParticleBox itemBox(size_t slotCount, const std::vector<VolumeEmitter>& emitters
 
 // The volume object's content once the item has handed it its box (0x538C70: vt+4 with the item's box,
 // 0xB6FCC0 -> 0xB6FBC0: centre = (min + max) * 0.5, half = max - centre, both in single precision)
-k3d::ObjectVolume boxVolume(const ParticleBox& box);
+LyN::K3D::ObjectVolume boxVolume(const ParticleBox& box);
 
 // The volume object as 0xB6EF90 makes it, before any preparation: a box of no size at the origin
 // (centre (0, 0, 0, 1), half (0, 0, 0, 1) as the exe's vec4s hold them)
-k3d::ObjectVolume initialVolume();
+LyN::K3D::ObjectVolume initialVolume();
 
 // A .par's item box and its header flags, as the preparation pass would hand the volume (the file's
 // elements with a loadable .pam: the slots' list, 0x7598A0). The header's bit 0 is the modifier's

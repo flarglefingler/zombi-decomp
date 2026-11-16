@@ -168,7 +168,7 @@ SoundField parseSoundField(const res::Resource& resource) {
     resource.expectTag("SNF");
     const u32 v = resource.version();  // snfVersion
     res::Reader r(resource.data());
-    k3d::readModifierHeader(r);
+    LyN::K3D::readModifierHeader(r);
     SoundField f;
 
     // Layers (0x835360).

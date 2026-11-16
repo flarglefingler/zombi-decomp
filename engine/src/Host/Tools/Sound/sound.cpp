@@ -2243,8 +2243,8 @@ int main(int argc, char** argv) {
         std::printf("global %u = %g\n", n, v);
     }
 
-    k3d::Assets assets(lib);
-    k3d::Scene scene = k3d::buildScene(assets, worlds);
+    LyN::K3D::Assets assets(lib);
+    LyN::K3D::Scene scene = LyN::K3D::buildScene(assets, worlds);
     std::printf("%zu objects, %zu with sound components\n", scene.objectCount, scene.soundObjects.size());
     snd::SoundWorld world(system, scene);
     world.setSourceOnly(sourceOnly);

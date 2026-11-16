@@ -15,7 +15,7 @@
 namespace LyN::BigFile {
 class Library;
 }
-namespace k3d {
+namespace LyN::K3D {
 struct SceneCollisionObject;
 }
 
@@ -59,7 +59,7 @@ struct Geometry {
     // Per-triangle game-material ids (geo+0x8C): per element, per triangle, {layer 0, layer 1}.
     // Empty when the file has none (then every id is 0 and the crossable filter is off).
     std::vector<std::vector<std::pair<u16, u16>>> materials;
-    k3d::Octree octree;  // no nodes: the triangles are tested one by one
+    LyN::K3D::Octree octree;  // no nodes: the triangles are tested one by one
 
     // The visual's bounding volume (geo+0x10), mesh space: the broadphase box (0x6B3CB0).
     Gear::Vec3 boundsMin, boundsMax;
@@ -87,7 +87,7 @@ private:
 };
 
 // Builds a collision mesh from a parsed .geo. Throws core::LoadError when it has no triangles.
-Geometry buildGeometry(const k3d::GeometricMesh& mesh);
+Geometry buildGeometry(const LyN::K3D::GeometricMesh& mesh);
 
 // A COB placed in the level: one object's role-20 component.
 struct Instance {
@@ -105,7 +105,7 @@ struct Instance {
 
     // The object's sectors (obj+0x3C, count +0x4C), which 0x602FE0 tests against the sectors' update
     // counters; a linked run-time object's own are read instead (Dynamics/DynamicsModifier.cpp)
-    k3d::SectorList sectors;
+    LyN::K3D::SectorList sectors;
 
     // Linked to a run-time object's collision modifier (CollisionObject/CollisionModifier.h): it follows that object
     bool followsObject = false;
@@ -132,7 +132,7 @@ public:
 // also tests isn't modelled: every sector counts as active). The run-time 0x400 is the object
 // initialisation's (k3d::SceneCollisionObject::applied: from the file's 0x4, 0x632250 → 0x632BA0),
 // not the file's 0x400, which 22 never-applied objects carry (docs/formats/physics.md 2.4).
-World buildWorld(const LyN::BigFile::Library& lib, const std::vector<k3d::SceneCollisionObject>& objects);
+World buildWorld(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::SceneCollisionObject>& objects);
 
 // World box of a mesh-space box through a transform.
 void transformBox(const mth::TrMatrix& m, Gear::Vec3 lo, Gear::Vec3 hi, Gear::Vec3& outLo, Gear::Vec3& outHi);

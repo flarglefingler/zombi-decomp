@@ -35,7 +35,7 @@ int renderSortCheck(const char* path) {
         std::string bar;
         ss >> bar;
         for (u32 i; ss >> i;) expected.push_back(i);
-        const std::vector<u32> got = k3d::renderListSort(keys);
+        const std::vector<u32> got = LyN::K3D::renderListSort(keys);
         cases++;
         (n < 60 ? exchange : radix)++;
         if (got != expected) {

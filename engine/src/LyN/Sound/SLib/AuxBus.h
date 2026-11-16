@@ -19,7 +19,7 @@ namespace snd {
 // player leaves for an area whose mix has no reverb.
 class AuxBus {
 public:
-    using CurveGet = std::function<std::shared_ptr<const k3d::Curve>(u32)>;
+    using CurveGet = std::function<std::shared_ptr<const LyN::K3D::Curve>(u32)>;
     explicit AuxBus(u32 slot = 0) : slot_(slot) {}
 
     void begin(const SceneMix& base);
@@ -53,7 +53,7 @@ private:
     enum class State { Idle, FadeIn, Blend, FadeOut, Swap };
     State state_ = State::Idle;
     u32 curveKey_ = 0;
-    std::shared_ptr<const k3d::Curve> curve_;
+    std::shared_ptr<const LyN::K3D::Curve> curve_;
     f32 curveScale_ = 1;
     f32 time_ = 0;
     f32 blend_ = 0;

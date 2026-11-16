@@ -1,6 +1,6 @@
 #include "K3D/texture_projector_manager.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 TextureProjector* TextureProjectorManager::find(i32 id) {
     auto it = projectors_.find(id);
@@ -82,4 +82,4 @@ std::vector<TextureProjector> TextureProjectorManager::projectors() const {
     return out;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

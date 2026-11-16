@@ -12,7 +12,7 @@ namespace render {
 // A SplashRabbids draw's constants: the material's, this frame's clocks, the instance's.
 // A forward BasicRabbids draw with vertex lights (DIFFUSE_LIGHTING or SPECULAR_LIGHTING).
 bool Renderer::Impl::litForward(const DrawItem& d) {
-    namespace F = k3d::BasicRabbidsFlags;
+    namespace F = LyN::K3D::BasicRabbidsFlags;
     return d.material->forwardFlags & (F::kDiffuseLighting | F::kSpecularLighting);
 }
 
@@ -44,7 +44,7 @@ SfxUniforms Renderer::Impl::sfxUniforms(const SfxMaterial& m, const DrawUniforms
     // A planar mapper with the world gizmo (0x5A51E0 case 3) takes the draw's world matrix
     // (0x5A7E40 passes the render instance to 0x5A49D0), so its UVs follow world space.
     for (int i = 0; i < 3; i++)
-        if (m.p.uv[i].planarWorld()) k3d::planarWorldGizmo(du.model, &u.uvMat[2 * i][0]);
+        if (m.p.uv[i].planarWorld()) LyN::K3D::planarWorldGizmo(du.model, &u.uvMat[2 * i][0]);
     std::copy(&m.params[0][0], &m.params[0][0] + 8, &u.params[0][0]);
     std::copy(m.color, m.color + 4, u.color);
     std::copy(m.refractParam, m.refractParam + 4, u.refractParam);
@@ -53,11 +53,11 @@ SfxUniforms Renderer::Impl::sfxUniforms(const SfxMaterial& m, const DrawUniforms
     u.features[0] = m.features;
 
     // USE_FOG: the material allows it and the view has fog on (0x4C96C0)
-    if (!gbuffer && viewFog && (m.p.flags & k3d::SplashFlags::kFog)) u.features[0] |= Sfx::kFog;
+    if (!gbuffer && viewFog && (m.p.flags & LyN::K3D::SplashFlags::kFog)) u.features[0] |= Sfx::kFog;
 
     // USE_SMOG: the layer allows it (0x5017C0, flag 4), and the pass keeps it while the smog buffer
     // exists (0x4C96C0: the shader reads FrameUniforms.smog.z)
-    if (!gbuffer && (m.p.flags & k3d::SplashFlags::kSmog)) u.features[3] = Sfx::kSmog;
+    if (!gbuffer && (m.p.flags & LyN::K3D::SplashFlags::kSmog)) u.features[3] = Sfx::kSmog;
 
     // The fog colour follows the draw's blend state (0x5AFA10: its bits 26-28, set by the 5th
     // argument of 0x5AAFE0): 1 (black) for the additive states 0x27 / 0x28, 0 (the settings'
@@ -224,8 +224,8 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             std::stable_sort(items[g].begin(), items[g].end(),
                              [&](size_t a, size_t b) { return entries[a].sub < entries[b].sub; });
             const Entry& first = entries[items[g].front()];
-            const f32 depth = k3d::renderListDepth(first.centre, forward, translation, false, 0);
-            keys[g] = k3d::renderListKey(clipFar * 2.0f - depth, first.zList);
+            const f32 depth = LyN::K3D::renderListDepth(first.centre, forward, translation, false, 0);
+            keys[g] = LyN::K3D::renderListKey(clipFar * 2.0f - depth, first.zList);
             for (size_t i : items[g]) {
                 entries[i].key = keys[g];
                 entries[i].depth = depth;
@@ -243,7 +243,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
                 return a.zList != b.zList ? a.zList < b.zList : a.depth > b.depth;
             });
         } else {
-            for (u32 g : k3d::renderListSort(keys))
+            for (u32 g : LyN::K3D::renderListSort(keys))
                 for (size_t i : items[g]) sorted.push_back(entries[i]);
             entries = std::move(sorted);
         }
@@ -329,7 +329,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             const GpuSpriteDraw& g = *en.sprites;
             st().depthStencil(depthDecal);
             st().pipeline(gpuSpritePass[g.blend]);
-            st().vertexBuffer(spriteVertices, g.first * sizeof(k3d::SpriteRecord), 0);
+            st().vertexBuffer(spriteVertices, g.first * sizeof(LyN::K3D::SpriteRecord), 0);
             [enc setVertexBytes:&g.uniforms length:sizeof(g.uniforms) atIndex:2];
             [enc setFragmentBytes:&g.uniforms length:sizeof(g.uniforms) atIndex:2];
             st().fragmentTexture(g.diffuse ? g.diffuse : white, 0);
@@ -394,7 +394,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
                 setForwardLights(d.uniforms, pickForwardLightsFor(d), false);
             else if (litForward(d))
                 setForwardLights(d.uniforms, pickForwardLightsFor(d),
-                                 d.material->forwardFlags & k3d::BasicRabbidsFlags::kBoxEnv);
+                                 d.material->forwardFlags & LyN::K3D::BasicRabbidsFlags::kBoxEnv);
 
             // BOX_ENV0/1
             for (int k = 0; k < 2; k++) st().fragmentTexture(forwardEnvMap(d.uniforms.forwardCounts[2 + k]), 8 + k);

@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 
@@ -194,4 +194,4 @@ WorldBox TextureProjector::worldBox() const {
     return box;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

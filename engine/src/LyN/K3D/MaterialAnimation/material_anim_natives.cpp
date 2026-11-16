@@ -12,7 +12,7 @@
 #include "Script/Evaluator.h"
 #include "Script/Registry.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 
@@ -175,4 +175,4 @@ void matAnimScrRegister(scr::Registry& r) {
     });
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

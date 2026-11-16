@@ -13,7 +13,7 @@
 // multiply-add: geometric_ray.cpp is built with -ffp-contract=off), so a hit's distance and position
 // come out to the last bit; tools/geo_ray_golden.py checks it against the exe's own code
 // (docs/formats/physics.md, Geometry ray).
-namespace k3d {
+namespace LyN::K3D {
 
 // The ray record a cast reads and fills (0x63D130 clears it; 0x30 bytes of it, then the fields below).
 struct RayRecord {
@@ -69,4 +69,4 @@ private:
     bool hasTags_ = false;               // geo+0x8C
 };
 
-}  // namespace k3d
+}  // namespace LyN::K3D

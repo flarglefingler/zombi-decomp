@@ -11,7 +11,7 @@
 // K3D/Occluder/occluder_select.h. docs/formats/world.md (Occluders).
 //
 // The matrices of the view are k3d::OcclusionView (occlusion_view.h).
-namespace k3d {
+namespace LyN::K3D {
 
 struct Occluder {
     // +0x00 / +0x04: the polygon's points, the world hull (0x4A5640)
@@ -54,4 +54,4 @@ struct Occluder {
 // theirs (by 1e-5) and, interpolating along the strip at its x, its z at or beyond the strip's and its y at or below it
 bool pointInStrip(const f32* p, const f32* a, const f32* b);
 
-}  // namespace k3d
+}  // namespace LyN::K3D

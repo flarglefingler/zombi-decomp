@@ -28,7 +28,7 @@ int main(int argc, char** argv) {
     auto t0 = std::chrono::steady_clock::now();
     LyN::BigFile::Library lib(argv[1]);
     auto t1 = std::chrono::steady_clock::now();
-    k3d::Assets assets(lib);
+    LyN::K3D::Assets assets(lib);
     std::vector<u32> worlds;
 
     for (int i = 2; i < argc; i++) {
@@ -50,15 +50,15 @@ int main(int argc, char** argv) {
     // ZD_AS_LOADED=1: the worlds as a play session's asynchronous load places them (k3d::BuildActivity::AsLoaded), where an
     // object's particle system has its box at the first placement only when the object is active then
     const bool asLoaded = std::getenv("ZD_AS_LOADED") != nullptr;
-    k3d::Scene scene =
-        k3d::buildScene(assets, worlds, asLoaded ? k3d::BuildActivity::AsLoaded : k3d::BuildActivity::Everywhere);
+    LyN::K3D::Scene scene = LyN::K3D::buildScene(
+        assets, worlds, asLoaded ? LyN::K3D::BuildActivity::AsLoaded : LyN::K3D::BuildActivity::Everywhere);
 
     // ZD_PARTICLE_VOLUMES=1 (and nothing else is done): every object with a sector mask and a particle system (component
     // class 10) the worlds place, with its .par's header flags, its item's box (Particles/ParticleVolume.h), how the scene placed
     // it and what each volume would place it by: its position (the volume object as made, a point), and the item's box.
     // One line per object, then the totals (tools/data_census.py particles, docs/formats/census.md 7.2)
     if (std::getenv("ZD_PARTICLE_VOLUMES")) {
-        std::unordered_map<u32, const k3d::SceneAiObject*> placed;
+        std::unordered_map<u32, const LyN::K3D::SceneAiObject*> placed;
         for (const auto& po : scene.placedObjects) placed[po.objectKey] = &po;
         size_t total = 0, applied = 0, boxed = 0, differ = 0, positionDiffer = 0, outside = 0;
         for (const auto& po : scene.placedObjects) {
@@ -74,12 +74,12 @@ int main(int argc, char** argv) {
                 auto data = assets.particleVolume(par->key);
                 if (!data) continue;
                 const bool prepared = isApplied && (data->modifierFlags & 1);
-                const k3d::ObjectVolume asMade = k3d::objectVolume(assets, o, false),
-                                        asBox = k3d::objectVolume(assets, o, true);
+                const LyN::K3D::ObjectVolume asMade = LyN::K3D::objectVolume(assets, o, false),
+                                             asBox = LyN::K3D::objectVolume(assets, o, true);
 
-                auto list = [&](const k3d::ObjectVolume& v) {
-                    const k3d::SectorPlacement p = k3d::placeObject(scene.sectors, v, po.controlFlags, po.sectoMask,
-                                                                    po.sectoExceptions, po.transform);
+                auto list = [&](const LyN::K3D::ObjectVolume& v) {
+                    const LyN::K3D::SectorPlacement p = LyN::K3D::placeObject(
+                        scene.sectors, v, po.controlFlags, po.sectoMask, po.sectoExceptions, po.transform);
                     std::string s;
 
                     for (u8 i = 0; i < p.sectors.count; i++)
@@ -89,7 +89,7 @@ int main(int argc, char** argv) {
 
                 const auto [byMade, outMade] = list(asMade);
                 const auto [byBox, outBox] = list(asBox);
-                const auto [byPosition, outPosition] = list(k3d::ObjectVolume{});
+                const auto [byPosition, outPosition] = list(LyN::K3D::ObjectVolume{});
                 const auto [byScene, outScene] = list(po.volume);
 
                 applied += prepared;
@@ -109,7 +109,7 @@ int main(int argc, char** argv) {
         }
 
         size_t boxAtLoad = 0, particleObjects = 0;
-        for (const k3d::SceneParticles& sp : scene.particles) {
+        for (const LyN::K3D::SceneParticles& sp : scene.particles) {
             particleObjects++;
             boxAtLoad += sp.boxAtLoad;
         }
@@ -136,7 +136,7 @@ int main(int argc, char** argv) {
         size_t instances = 0, parts = 0, basicLayers = 0, otherLayers = 0, withVariant = 0, withoutVariant = 0;
         std::map<std::string, size_t> classes;
 
-        const auto census = [&](const k3d::DrawInstance& inst, const char* where) {
+        const auto census = [&](const LyN::K3D::DrawInstance& inst, const char* where) {
             if (!inst.lightmapRnmKeys[0]) return;
             instances++;
             const Gear::Vec3 at = inst.transform.transformPoint({});
@@ -156,7 +156,7 @@ int main(int argc, char** argv) {
                 if (!mta) continue;
                 parts++;
                 for (size_t l = 0; l < mta->layers.size(); l++) {
-                    const k3d::MaterialLayer& layer = mta->layers[l];
+                    const LyN::K3D::MaterialLayer& layer = mta->layers[l];
                     if (layer.inactive) continue;
                     classes[layer.className]++;
                     if (!layer.isClass("BasicRabbids")) {
@@ -167,7 +167,7 @@ int main(int argc, char** argv) {
                     }
 
                     basicLayers++;
-                    namespace F = k3d::BasicRabbidsFlags;
+                    namespace F = LyN::K3D::BasicRabbidsFlags;
                     u32 mask = 0;
                     const bool forward = layer.blendMode >= 1 && layer.blendMode <= 4;
                     if (forward) {
@@ -179,7 +179,7 @@ int main(int argc, char** argv) {
                     if (layer.classFlags & F::kAlphaTest) {
                         mask |= 1u << 5;
                         auto t = assets.texture(layer.slotKey(0));
-                        if (t && t->data.format == k3d::PixelFormat::DXT1) mask |= 1u << 2;
+                        if (t && t->data.format == LyN::K3D::PixelFormat::DXT1) mask |= 1u << 2;
                     }
 
                     if (layer.rgbaoKey()) {
@@ -191,7 +191,7 @@ int main(int argc, char** argv) {
                     if (layer.normalMapKey()) {
                         mask |= 1u << 7;
                         auto t = assets.texture(layer.normalMapKey());
-                        if (t && t->data.format == k3d::PixelFormat::BC5) mask |= 1u << 10;
+                        if (t && t->data.format == LyN::K3D::PixelFormat::BC5) mask |= 1u << 10;
                     }
 
                     // (USE_INSTANCECOLOR and USE_INSTANCECOLOR2, bits 8 and 9, are vertex shader defines only:
@@ -293,7 +293,7 @@ int main(int argc, char** argv) {
     size_t byType[16] = {}, shadowed = 0, withSh = 0;
     for (const auto& l : scene.lights) {
         byType[u8(l.light->type) & 15]++;
-        if (l.light->flags & k3d::LightFlags::kCastShadows) shadowed++;
+        if (l.light->flags & LyN::K3D::LightFlags::kCastShadows) shadowed++;
     }
 
     for (const auto& inst : scene.instances) withSh += inst.hasSh;
@@ -307,7 +307,7 @@ int main(int argc, char** argv) {
                 shadowed, scene.bakeOnlyLights, clouds.c_str(), withSh);
     if (std::getenv("ZD_LIST_LIGHTS")) {
         for (const auto& l : scene.lights) {
-            const k3d::Light& L = *l.light;
+            const LyN::K3D::Light& L = *l.light;
             auto c = L.rgb();
             std::string sectors;
 
@@ -320,8 +320,8 @@ int main(int argc, char** argv) {
                 l.position.z, l.direction.x, l.direction.y, l.direction.z, c.x, c.y, c.z, L.multiplier, L.nearRadius,
                 L.farRadius, L.littleAlpha, L.bigAlpha, L.normalAttFactor, L.shadowLodDist, L.shaft[0], L.shaft[1],
                 L.shaft[2], sectors.c_str(), L.editableRenderMask, L.viewportVisibility, unsigned(L.lightMask));
-            if (L.type >= k3d::LightType::BoxEnv && L.type <= k3d::LightType::InfiniteEnv) {
-                const k3d::EnvData& e = L.env;
+            if (L.type >= LyN::K3D::LightType::BoxEnv && L.type <= LyN::K3D::LightType::InfiniteEnv) {
+                const LyN::K3D::EnvData& e = L.env;
                 std::printf(
                     "      environment: cubemap %08X (%s), twist %.2f, capture offset %.2f %.2f %.2f distance %.1f "
                     "background %08X, filter %.3f contrast %.3f pivot %.3f saturation %.3f, render mask %04X\n",
@@ -620,17 +620,17 @@ int main(int argc, char** argv) {
                              std::sin(pitch * k)};
         const Gear::Mat4 vp =
             Gear::Mat4::perspective(fov * k, aspect, 0.05f, 3000.0f) * Gear::Mat4::lookAt(eye, eye + fwd, {0, 0, 1});
-        k3d::SectorView view;
-        k3d::SectorCamera cam = k3d::SectorCamera::fromViewProj(vp, eye, 0.05f, 3000.0f);
-        k3d::OcclusionView occlusion;
+        LyN::K3D::SectorView view;
+        LyN::K3D::SectorCamera cam = LyN::K3D::SectorCamera::fromViewProj(vp, eye, 0.05f, 3000.0f);
+        LyN::K3D::OcclusionView occlusion;
 
         if (scene.sectors.occluderCount() > 0 && !std::getenv("ZD_NO_OCCLUDERS")) {
             const Gear::Vec3 rt = Gear::normalize(Gear::cross(fwd, {0, 0, 1})), up = Gear::cross(rt, fwd);
             const f32 e[3] = {eye.x, eye.y, eye.z}, r[3] = {rt.x, rt.y, rt.z}, u[3] = {up.x, up.y, up.z},
                       f[3] = {fwd.x, fwd.y, fwd.z};
 
-            occlusion = k3d::occlusionViewForCamera(e, r, u, f, fov * k, aspect, 0.05f, 3000.0f,
-                                                    cam.frustum.planes[0].data(), cam.farDistance);
+            occlusion = LyN::K3D::occlusionViewForCamera(e, r, u, f, fov * k, aspect, 0.05f, 3000.0f,
+                                                         cam.frustum.planes[0].data(), cam.farDistance);
             cam.occlusion = &occlusion;
         }
 
@@ -657,7 +657,7 @@ int main(int argc, char** argv) {
                     r2 = std::max(r2, Gear::dot(d, d));
                 }
 
-                k3d::SectorList only;
+                LyN::K3D::SectorList only;
                 only.sector[0] = u16(s);
                 kept += view.accepts(only, c, std::sqrt(r2));
             }

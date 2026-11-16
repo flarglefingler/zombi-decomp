@@ -4,7 +4,7 @@
 #include <bit>
 #include <cmath>
 
-namespace k3d {
+namespace LyN::K3D {
 namespace {
 
 // K3D_material_BasicRabbids::Load (0x500400), versions 17-19 shipped (older layouts
@@ -985,4 +985,4 @@ u32 MaterialLayer::maskViewBits(const PostProcessMask& p, u32 bits, bool active)
     }
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

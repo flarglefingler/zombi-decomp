@@ -4,7 +4,7 @@
 
 #include "BigFile/Archive.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 // The visual instances (.vii keys) of every object the worlds list and of the objects their gamecode
 // instances' values name (a manager's .reflx lists the objects it spawns from), in order, each once: the
@@ -24,4 +24,4 @@ std::vector<u32> worldVisuals(const LyN::BigFile::Library& library, const std::v
 // which the gamecode picks from the profile (docs/performance_report.md, section 15.2).
 std::vector<u32> stateVisuals(const LyN::BigFile::Library& library, u32 state);
 
-}  // namespace k3d
+}  // namespace LyN::K3D

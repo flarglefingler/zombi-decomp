@@ -15,7 +15,7 @@
 // decals (Renderer::setTextureProjectors). [I] The commands go through the render queue in the exe
 // (0x477AF0, run at the next render's start, before the views, so in the frame that made them);
 // here they run at once (docs/deviations.md T43).
-namespace k3d {
+namespace LyN::K3D {
 
 class TextureProjectorManager final : public K3D_TextureProjectorManager {
 public:
@@ -51,4 +51,4 @@ private:
     f32 clock_ = 0;
 };
 
-}  // namespace k3d
+}  // namespace LyN::K3D

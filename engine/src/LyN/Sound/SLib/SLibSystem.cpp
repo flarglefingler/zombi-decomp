@@ -26,7 +26,7 @@ constexpr u32 kDefaultPropagationConfig = 0x8B00EC7D; // Default_Propagation.spo
 constexpr int kMaxDepth = 8;                   // nested multi-players
 
 // FUN_005E6650: a fade curve over `duration` seconds at time t; `done` once past its end.
-f32 fadeCurve(const k3d::Curve& c, f32 t, f32 duration, bool& done) {
+f32 fadeCurve(const LyN::K3D::Curve& c, f32 t, f32 duration, bool& done) {
     f32 x = t;
     if (std::fabs(duration) > 1e-7f) x = (c.maxX - c.minX) * t / duration + c.minX;
     done = c.maxX <= x;
@@ -247,9 +247,9 @@ std::shared_ptr<const SceneMix> System::sceneMixResource(u32 key) {
     return cached<SceneMix>(sceneMixes_, key, "scene mix", parseSceneMix);
 }
 
-std::shared_ptr<const k3d::Curve> System::curve(u32 key) {
+std::shared_ptr<const LyN::K3D::Curve> System::curve(u32 key) {
     if (!key) return nullptr;
-    return cached<k3d::Curve>(curves_, key, "curve", k3d::parseCurve);
+    return cached<LyN::K3D::Curve>(curves_, key, "curve", LyN::K3D::parseCurve);
 }
 
 const WaveFormat* System::waveFormat(u32 key) {
@@ -1343,7 +1343,7 @@ Millibel System::fade(const Instance& inst, const SetPlay& sp) const {
         t = std::clamp(t, 0.0f, 1.0f);
         auto it = curves_.find(in.curveKey);
         if (it == curves_.end() || !it->second) return out ? -100.0f * t : -100.0f * (1 - t);
-        const k3d::Curve& c = *it->second;
+        const LyN::K3D::Curve& c = *it->second;
 
         return c.evaluate(c.minX + (c.maxX - c.minX) * t);
     };
@@ -1448,7 +1448,7 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
     const Insert& in = *u.in;
     auto cit = curves_.find(in.curveKey);
     if (cit == curves_.end() || !cit->second) return;
-    const k3d::Curve& c = *cit->second;
+    const LyN::K3D::Curve& c = *cit->second;
 
     // 0x5CC650: y from v (smoothed) within the curve's x range; out of range by the flags.
     auto evaluate = [&](f32& v) {
@@ -1626,9 +1626,9 @@ void System::applyCone(Instance& inst, SetPlay& sp, const Insert& in) {
     const f32 cosine = length > 1e-7f ? Gear::dot(axis, toMicro * (1.0f / length)) : 1.0f;
     const auto volumeCurve = in.coneVolumeCurve ? curve(in.coneVolumeCurve) : nullptr;
     const auto filterCurve = in.coneFilterCurve ? curve(in.coneFilterCurve) : nullptr;
-    auto atMb = [](const k3d::Curve& c, f32 x) { return roundAway(c.evaluate(x) * 100.0f); };
-    auto atHz = [](const k3d::Curve& c, f32 x) { return i32(std::nearbyint(c.evaluate(x))); };
-    auto held = [](const k3d::Curve& c, f32 x) { return std::min(std::max(x, c.minX), c.maxX); };
+    auto atMb = [](const LyN::K3D::Curve& c, f32 x) { return roundAway(c.evaluate(x) * 100.0f); };
+    auto atHz = [](const LyN::K3D::Curve& c, f32 x) { return i32(std::nearbyint(c.evaluate(x))); };
+    auto held = [](const LyN::K3D::Curve& c, f32 x) { return std::min(std::max(x, c.minX), c.maxX); };
     Millibel volume;
     i32 frequency;
     const f32 inside = cosine - in.coneInner;
@@ -1910,8 +1910,8 @@ void System::applyGains(Instance& inst) {
         sp.echoSend = echoSend;
         if (is3d) {
             // 0x5F3830: the per-axis curves of a version-3 insert (resource +0x14..), when its keys name one
-            std::array<const k3d::Curve*, 3> axisCurves{};
-            std::array<std::shared_ptr<const k3d::Curve>, 3> held;
+            std::array<const LyN::K3D::Curve*, 3> axisCurves{};
+            std::array<std::shared_ptr<const LyN::K3D::Curve>, 3> held;
             for (u32 axis = 0; axis < 3; axis++) {
                 if (!v3->volume3d.curves[axis]) continue;
                 held[axis] = curve(v3->volume3d.curves[axis]);

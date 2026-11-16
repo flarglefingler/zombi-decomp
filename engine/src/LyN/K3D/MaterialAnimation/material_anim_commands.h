@@ -15,7 +15,7 @@
 // instance at once, so a set and a get in the same frame read the value from before the set.
 // docs/formats/material.md, Material animation instances. (The exe's other commands, 0 a material made
 // again, 2, 3, 5, 6, 10 and 13, aren't mirrored.)
-namespace k3d {
+namespace LyN::K3D {
 
 class MatAnimInstance;
 
@@ -63,4 +63,4 @@ private:
     std::vector<Message> spare_;  // run()'s list, emptied: its storage is the next frame's pending_
 };
 
-}  // namespace k3d
+}  // namespace LyN::K3D

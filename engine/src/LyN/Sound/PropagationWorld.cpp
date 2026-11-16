@@ -6,14 +6,14 @@
 
 namespace snd {
 
-PropagationWorld::PropagationWorld(const LyN::BigFile::Library& library, const k3d::Scene& scene,
+PropagationWorld::PropagationWorld(const LyN::BigFile::Library& library, const LyN::K3D::Scene& scene,
                                    const std::vector<u32>& worlds) {
     previous_ = motion::Physics::instance();
     motion::Physics::setInstance(&physics_);
     physics_.queries = &queries_;
     for (u32 w : worlds)
         for (auto& m : nav::Modifier::loadWorld(library, w, editor_)) nav_.push_back(std::move(m));
-    for (const k3d::SceneMotionObject& o : scene.motionObjects) {
+    for (const LyN::K3D::SceneMotionObject& o : scene.motionObjects) {
         try {
             bodies_.push_back(motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform));
         } catch (const Gear::LoadError& e) {

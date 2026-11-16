@@ -62,7 +62,7 @@ struct KitPlayer {
     // (0x40000: active whatever its sectors, from the file's 0x20000); `sectorOff` is the object's inactive bit
     // (+0x18 & 0x10000, 0x632E70), `sectorHeld` that the kit was applied (or script-applied meanwhile) when its sector
     // went inactive, so that its coming back applies it again (0x630A10 with the sector flag)
-    k3d::SectorList sectors;
+    LyN::K3D::SectorList sectors;
     u32 sectorControl = 0;
     bool sectorOff = false;
     bool sectorHeld = false;

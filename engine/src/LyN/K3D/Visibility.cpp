@@ -7,7 +7,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 namespace {
 
@@ -903,4 +903,4 @@ void SectorSystem::print() const {
     }
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

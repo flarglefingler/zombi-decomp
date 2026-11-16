@@ -4,7 +4,7 @@
 
 #include "K3D/MaterialAnimation/material_anim.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 void MatAnimCommands::postSetFloat(std::shared_ptr<MatAnimInstance> instance, u32 level, u32 param, f32 value) {
     Message m;
@@ -90,4 +90,4 @@ void MatAnimCommands::forget(const void* target) {
         pending_.end());
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

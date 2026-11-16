@@ -14,7 +14,7 @@
 #include "World/WorldGroup.h"
 #include "World/World.h"
 
-namespace k3d {
+namespace LyN::K3D {
 namespace {
 
 constexpr int kMaxDepth = 2;  // objects named by objects' values, and what those name
@@ -121,4 +121,4 @@ std::vector<u32> stateVisuals(const LyN::BigFile::Library& library, u32 state) {
     return worldVisuals(library, wor::zombieKitWorlds(library, state), outfits);
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

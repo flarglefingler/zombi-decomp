@@ -10,7 +10,7 @@
 // The occluder modifier (.occ, tag OCC, component class 35; vtable 0xCA4DE0, loaded by the
 // serializer reflection of the class, the body read here is the one the shipped files have):
 // a polygon of three or four points, in the object's space. docs/formats/world.md (Occluders).
-namespace k3d {
+namespace LyN::K3D {
 
 constexpr u32 kComponentOccluder = 35;
 
@@ -39,4 +39,4 @@ struct OccluderFile {
 // Throws core::LoadError.
 OccluderFile parseOccluder(const res::Resource& resource);
 
-}  // namespace k3d
+}  // namespace LyN::K3D

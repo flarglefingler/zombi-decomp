@@ -8,7 +8,7 @@
 
 #include "K3D/light.h"  // readModifierHeader
 
-namespace k3d {
+namespace LyN::K3D {
 namespace {
 
 constexpr u32 kMeshMagic = 0xC0DEC0DE;
@@ -705,4 +705,4 @@ void VisualInstance::instanceColorRgba(f32 out[4]) const {
     for (int c = 0; c < 4; c++) out[c] = f32((instanceColor >> (8 * c)) & 0xFF) / 255.0f;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

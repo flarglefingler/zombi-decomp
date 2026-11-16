@@ -279,8 +279,8 @@ int main(int argc, char** argv) {
         worlds.insert(worlds.end(), w.begin(), w.end());
     }
 
-    k3d::Assets assets(lib);
-    const k3d::Scene scene = k3d::buildScene(assets, worlds);
+    LyN::K3D::Assets assets(lib);
+    const LyN::K3D::Scene scene = LyN::K3D::buildScene(assets, worlds);
     const LyN::CollisionObject::World world = LyN::CollisionObject::buildWorld(lib, scene.collisionObjects);
     size_t nodes = 0;
 

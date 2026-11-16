@@ -83,7 +83,7 @@ void Renderer::Impl::buildShaftMesh() {
 
 // deviations.md #3: the dirt texture read as stored, blurred and made neutral where it's
 // faint, once (cs_restore_lens_dirt); PS_LensFlare_Render stretches it.
-id<MTLTexture> Renderer::Impl::restoredDirt(u32 texKey, k3d::Assets& assets) {
+id<MTLTexture> Renderer::Impl::restoredDirt(u32 texKey, LyN::K3D::Assets& assets) {
     if (auto it = restoredDirts.find(texKey); it != restoredDirts.end()) return it->second;
     id<MTLTexture> raw = rawTexture(texKey, assets), restored = nil;
     if (raw) {
@@ -148,11 +148,11 @@ void Renderer::Impl::placeLensFlare(GpuLensFlare& flare, const Gear::Mat4& matri
     }
 }
 
-void Renderer::Impl::setLensFlares(const k3d::Scene& scene, k3d::Assets& assets) {
+void Renderer::Impl::setLensFlares(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets) {
     flares.clear();
     flareSectors.clear();
     placedFlares.clear();
-    for (const k3d::SceneLensFlare& sf : scene.lensFlares) {
+    for (const LyN::K3D::SceneLensFlare& sf : scene.lensFlares) {
         flareSectors.push_back(sf.sectors);
         placedFlares[sf.objectKey].push_back(flares.size());
         GpuLensFlare g;
@@ -163,7 +163,7 @@ void Renderer::Impl::setLensFlares(const k3d::Scene& scene, k3d::Assets& assets)
         g.intensity = sf.flare->intensity;
         g.first = (sf.flare->flags & 0x40) != 0;
         placeLensFlare(g, sf.transform);
-        for (const k3d::LensFlare::Element& e : sf.flare->elements) {
+        for (const LyN::K3D::LensFlare::Element& e : sf.flare->elements) {
             g.sprites.push_back(e.texture ? texture(e.texture, assets) : nil);
             id<MTLTexture> dirt = nil;
             if (e.dirt) dirt = options.restoreLensDirt ? restoredDirt(e.dirt, assets) : texture(e.dirt, assets);
@@ -264,7 +264,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
     [ce setBuffer:flareHits offset:0 atIndex:4];
     for (size_t fi = 0; fi < flares.size(); fi++) {
         if (!seen[fi]) continue;
-        const k3d::LensFlare& f = *flares[fi].flare;
+        const LyN::K3D::LensFlare& f = *flares[fi].flare;
         const f32 camDist = Gear::length(cam.position - flares[fi].position);
         f32 fade = 1;
 
@@ -300,7 +300,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
     for (size_t fi = 0; fi < flares.size(); fi++) {
         if (!seen[fi]) continue;
         const GpuLensFlare& g = flares[fi];
-        const k3d::LensFlare& f = *g.flare;
+        const LyN::K3D::LensFlare& f = *g.flare;
         const Gear::Vec3 p = g.position;
         const f32 clip[4] = {vp.at(0, 0) * p.x + vp.at(0, 1) * p.y + vp.at(0, 2) * p.z + vp.at(0, 3),
                              vp.at(1, 0) * p.x + vp.at(1, 1) * p.y + vp.at(1, 2) * p.z + vp.at(1, 3), 0,
@@ -313,7 +313,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
         const bool inFront = Gear::dot(p - cam.position, forward) > 0;
 
         for (size_t i = 0; i < f.elements.size(); i++) {
-            const k3d::LensFlare::Element& el = f.elements[i];
+            const LyN::K3D::LensFlare::Element& el = f.elements[i];
             if (!g.sprites[i]) continue;
             auto lerpBy = [&](const f32 v[2], u32 flag) {
                 return (el.flags & flag) ? (1 - dist) * v[0] + v[1] * dist : v[0];
@@ -425,7 +425,7 @@ bool Renderer::Impl::encodeRefraction(id<MTLCommandBuffer> cb, const FrameUnifor
         worldViewProj(model, u.modelViewProj);
         for (int k = 0; k < 2; k++) {
             f32 rows[8];
-            k3d::uvMatrix(m.uv[k], uvClock, rows);
+            LyN::K3D::uvMatrix(m.uv[k], uvClock, rows);
             std::copy(rows, rows + 4, u.uvMat[2 * k]);
             std::copy(rows + 4, rows + 8, u.uvMat[2 * k + 1]);
         }

@@ -4,7 +4,7 @@
 #include <bit>
 #include <cmath>
 
-namespace k3d {
+namespace LyN::K3D {
 
 Curve parseCurve(const res::Resource& resource) {
     resource.expectTag("CRV_");
@@ -123,4 +123,4 @@ u32 Curve::evaluateColor(f32 x) const {
     return result;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

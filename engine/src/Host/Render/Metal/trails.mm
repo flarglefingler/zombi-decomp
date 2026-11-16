@@ -7,9 +7,9 @@ namespace render {
 id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<TrailVertex>& vertices,
                                           std::vector<TrailDraw>& draws) {
     if (!assets || debug.noSfx || std::getenv("ZD_NO_TRAILS")) return nil;
-    for (const k3d::TrailItem& item : runtimeTrails) {
+    for (const LyN::K3D::TrailItem& item : runtimeTrails) {
         if (!item.trail) continue;
-        const k3d::TrailDef& def = item.trail->def();
+        const LyN::K3D::TrailDef& def = item.trail->def();
         const auto& points = item.trail->points();
         const auto& alpha = item.trail->alpha();
 
@@ -21,14 +21,14 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
         if (!list || list->empty()) continue;
         const auto material = assets->material((*list)[0]);
         if (!material) continue;
-        const k3d::MaterialLayer* layer = nullptr;
+        const LyN::K3D::MaterialLayer* layer = nullptr;
         for (const auto& l : material->layers)
             if (!l.inactive && l.isClass("VertexLitTransparency")) {
                 layer = &l;
                 break;
             }
         if (!layer) continue;
-        const std::vector<k3d::TrailEdge> edges = item.trail->smoothedEdges();
+        const std::vector<LyN::K3D::TrailEdge> edges = item.trail->smoothedEdges();
 
         TrailDraw d;
         d.first = u32(vertices.size());
@@ -90,9 +90,9 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
 id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
                                            std::vector<EffectDraw>& draws) {
     if (!assets || debug.noSfx) return nil;
-    for (const k3d::EffectModifier* modifier : runtimeEffects) {
+    for (const LyN::K3D::EffectModifier* modifier : runtimeEffects) {
         if (!modifier || !modifier->registered()) continue;
-        const k3d::LineEffect& line = modifier->effect();
+        const LyN::K3D::LineEffect& line = modifier->effect();
         const Gear::Vec3 a = line.vectors[0], b = line.vectors[1];
         const Gear::Vec3 axis = b - a;
         const f32 length2 = Gear::dot(axis, axis);
@@ -105,7 +105,7 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::P
         auto list = assets->materialList(line.materialKey);
         if (!list || line.materialId >= list->size()) continue;
         const u32 mta = (*list)[line.materialId];
-        const auto corners = k3d::lineEffectCorners(line, cam.position);
+        const auto corners = LyN::K3D::lineEffectCorners(line, cam.position);
         const f32 uv[4][2] = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
         const u8 rgba[4] = {u8(line.color), u8(line.color >> 8), u8(line.color >> 16), u8(line.color >> 24)};
         const u32 first = u32(vertices.size());
@@ -124,7 +124,7 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::P
         copyMatrix(Gear::Mat4::identity(), uniforms.model);
         std::fill(uniforms.instanceColor, uniforms.instanceColor + 4, 1.0f);
         uniforms.features2[0] = 1;
-        if (k3d::sampleProbeClouds(probeClouds, center, uniforms.sh)) uniforms.params[0] = 1;
+        if (LyN::K3D::sampleProbeClouds(probeClouds, center, uniforms.sh)) uniforms.params[0] = 1;
         for (int layer : drawnLayers(mta, *assets)) {
             const GpuMaterial* material = gpuMaterial(mta, layer, *assets);
             if (!material->sfx || material->sfx->refraction || material->sfx->p.blendMode == 0) continue;

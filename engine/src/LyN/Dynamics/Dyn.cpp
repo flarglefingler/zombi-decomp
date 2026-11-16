@@ -115,7 +115,7 @@ bool boxTouches(Vec3 c, f32 h, Vec3 mn, Vec3 mx) {
 }
 
 // 0x5121C0 / 0x512120: an octree node's box corner.
-Vec3 nodeCorner(const k3d::Octree& o, const u8 q[3]) {
+Vec3 nodeCorner(const LyN::K3D::Octree& o, const u8 q[3]) {
     constexpr f32 k = 0.0039215689f;  // 0x3B808081
     return {(o.max.x - o.min.x) * (f32(q[0]) * k) + o.min.x, (o.max.y - o.min.y) * (f32(q[1]) * k) + o.min.y,
             (o.max.z - o.min.z) * (f32(q[2]) * k) + o.min.z};
@@ -657,9 +657,9 @@ void Dyn::collideShapeWithCob(u32 j, u32& colFlags) {
 
 // 0x7BB370 ZDMCollideOctreeNodeRecursive.
 void Dyn::collideOctreeNode(u32 j, u16 node, u32& colFlags) {
-    const k3d::Octree& o = sweep_.cob->geometry->octree;
+    const LyN::K3D::Octree& o = sweep_.cob->geometry->octree;
     if (node >= o.nodes.size()) return;
-    const k3d::Octree::Node& n = o.nodes[node];
+    const LyN::K3D::Octree::Node& n = o.nodes[node];
     const Vec3 mn = nodeCorner(o, n.qmin);
     const Vec3 mx = nodeCorner(o, n.qmax);
 
@@ -681,7 +681,7 @@ void Dyn::collideOctreeLeaf(u32 j, u16 node, u32& colFlags) {
     const Vec3 lo = {sweep_.mid.x - sweep_.half, sweep_.mid.y - sweep_.half, sweep_.mid.z - sweep_.half};
     const LyN::CollisionObject::Geometry& g = *inst.geometry;
 
-    for (const k3d::Octree::List& list : g.octree.nodes[node].lists) {
+    for (const LyN::K3D::Octree::List& list : g.octree.nodes[node].lists) {
         const u32 e = list.element;
         if (e >= g.elements.size()) continue;
         const LyN::CollisionObject::Geometry::Element& el = g.elements[e];

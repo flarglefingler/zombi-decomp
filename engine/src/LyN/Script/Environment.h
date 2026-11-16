@@ -7,7 +7,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace k3d {
+namespace LyN::K3D {
 class MatAnimInstance;
 }
 namespace obj {
@@ -59,8 +59,8 @@ public:
     std::optional<u32> modifierRef(u32 reference, u32 selectedObject);
 
     // MATANIM_CreateInstanceAnim's instances
-    u32 animHandle(k3d::MatAnimInstance* instance);
-    std::shared_ptr<k3d::MatAnimInstance> anim(u32 handle) const;
+    u32 animHandle(LyN::K3D::MatAnimInstance* instance);
+    std::shared_ptr<LyN::K3D::MatAnimInstance> anim(u32 handle) const;
 
     // MDF_Geti's PAR sub-effects (0x7ECAB0's pointers), for PAR_SubFX_Seti
     u32 subFxToken(u32 modifierHandle, vfx::Emitter* emitter);
@@ -88,8 +88,8 @@ private:
     u32 nextHandle_ = 2;
     std::unordered_map<u32, Handle> handles_;
     std::unordered_map<obj::Modifier*, u32> reverseHandles_;
-    std::unordered_map<u32, std::weak_ptr<k3d::MatAnimInstance>> animHandles_;
-    std::unordered_map<k3d::MatAnimInstance*, u32> reverseAnimHandles_;
+    std::unordered_map<u32, std::weak_ptr<LyN::K3D::MatAnimInstance>> animHandles_;
+    std::unordered_map<LyN::K3D::MatAnimInstance*, u32> reverseAnimHandles_;
     std::unordered_map<u32, u32> materialTokens_;
     std::unordered_map<u32, SubFx> subFxTokens_;
     std::unordered_map<vfx::Emitter*, u32> reverseSubFxTokens_;

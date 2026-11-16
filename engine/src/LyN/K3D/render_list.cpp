@@ -3,7 +3,7 @@
 #include <bit>
 #include <utility>
 
-namespace k3d {
+namespace LyN::K3D {
 
 // 0x4D10D0: `(uint)fVar3 >> 3 | (uint)bVar1 << 0x1d`, the float read as its bits (MOVSS into the
 // compared register, no conversion).
@@ -87,4 +87,4 @@ std::vector<u32> renderListSort(const std::vector<u32>& keys) {
     return keys.size() < 60 ? exchangeSort(keys) : radixSort(keys);
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

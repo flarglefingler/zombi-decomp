@@ -6,7 +6,7 @@
 namespace render {
 
 // A DXT5 texture whose every block is zero: the PC build's LGT_vignette.PC.tdt.
-bool Renderer::Impl::isBlank(const k3d::TextureData& t) {
+bool Renderer::Impl::isBlank(const LyN::K3D::TextureData& t) {
     if (t.levels.empty()) return true;
     for (u8 b : t.levels[0].pixels) {
         if (b != 0 && b != 0xAA) return false;  // 0xAA: the index bytes of an all-zero block
@@ -15,7 +15,7 @@ bool Renderer::Impl::isBlank(const k3d::TextureData& t) {
     return true;
 }
 
-ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d::Assets& assets) {
+ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, LyN::K3D::Assets& assets) {
     ViewSettings v;
     for (int i = 0; i < 3; i++) {
         v.ambient[i] = f32((rs.ambient >> (8 * i)) & 0xFF) / 255.0f;
@@ -130,7 +130,7 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
     return v;
 }
 
-void Renderer::Impl::setViewSettings(const k3d::Scene& scene, k3d::Assets& assets) {
+void Renderer::Impl::setViewSettings(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets) {
     sources.clear();
     resolvedBlocks.clear();  // (setRenderParams resolves every block again)
     size_t volumes = 0, scripted = 0;
@@ -148,7 +148,7 @@ void Renderer::Impl::setViewSettings(const k3d::Scene& scene, k3d::Assets& asset
     // script switches (MDF_ControlApplySet) are sources too, which the render parameters' view
     // picks (setRenderParams); the static mix uses those applied at load. The worlds' own settings
     // blocks aren't a source; the base is the engine's defaults.
-    for (const k3d::SceneRenderParams& wm : scene.worldModifiers) {
+    for (const LyN::K3D::SceneRenderParams& wm : scene.worldModifiers) {
         SettingsSource& src = add(wm.params);
         src.key = wm.objectKey;
         src.applied = wm.params.applied;
@@ -157,7 +157,7 @@ void Renderer::Impl::setViewSettings(const k3d::Scene& scene, k3d::Assets& asset
 
     volumeSources.assign(scene.renderParams.size(), -1);
     for (size_t i = 0; i < scene.renderParams.size(); ++i) {
-        const k3d::SceneRenderParams& rp = scene.renderParams[i];
+        const LyN::K3D::SceneRenderParams& rp = scene.renderParams[i];
         if (!rp.params.hasBox) continue;
         if (!rp.params.applied) {
             scripted++;
@@ -195,7 +195,7 @@ ViewSettings Renderer::Impl::neutralSettings() {
 // 0x747600: a volume's weight at the camera. Per axis of the object's scaled space, 1 inside
 // the inner box falling to 0 at the outer box; the smallest of the three.
 f32 Renderer::Impl::volumeWeight(const SettingsSource& v, Gear::Vec3 p) {
-    return k3d::RenderParamsManager::boxWeight(v.worldToLocal, v.nearBox, v.farBox, p);
+    return LyN::K3D::RenderParamsManager::boxWeight(v.worldToLocal, v.nearBox, v.farBox, p);
 }
 
 // 0x6ACED0: the volumes of one group stacked by layer, highest first, each layer only
@@ -203,11 +203,11 @@ f32 Renderer::Impl::volumeWeight(const SettingsSource& v, Gear::Vec3 p) {
 // (Without a session this is the renderer's; with one, the render parameters' update
 // does it at the view's camera: k3d::RenderParamsManager::viewUpdate.)
 f32 Renderer::Impl::layerWeights(std::vector<Weighted>& vols) {
-    std::vector<k3d::RenderParamsManager::Stacked> stacked;
+    std::vector<LyN::K3D::RenderParamsManager::Stacked> stacked;
     for (size_t i = 0; i < vols.size(); ++i) stacked.push_back({u32(i), vols[i].src->layer, vols[i].w});
-    const f32 coverage = k3d::RenderParamsManager::stackByLayer(stacked);
+    const f32 coverage = LyN::K3D::RenderParamsManager::stackByLayer(stacked);
     std::vector<Weighted> ordered;
-    for (const k3d::RenderParamsManager::Stacked& s : stacked) ordered.push_back({vols[s.tag].src, s.weight});
+    for (const LyN::K3D::RenderParamsManager::Stacked& s : stacked) ordered.push_back({vols[s.tag].src, s.weight});
     vols = std::move(ordered);
 
     return coverage;
@@ -583,12 +583,12 @@ static const u32 kResolvedGroups[] = {
 
 // A group's values for a block, as a blend's side: a world modifier's settings (the neutral values when it doesn't
 // have the group), the volumes' composite built from the shares it had (0x6AC490), or the defaults
-ViewSettings Renderer::Impl::blockSettings(u32 key, const std::vector<k3d::RenderParamsManager::Share>& shares,
+ViewSettings Renderer::Impl::blockSettings(u32 key, const std::vector<LyN::K3D::RenderParamsManager::Share>& shares,
                                            u32 group, const ViewSettings& base, const ViewSettings& neutral) {
-    if (key == k3d::RenderParamsManager::kCompositeKey) {
+    if (key == LyN::K3D::RenderParamsManager::kCompositeKey) {
         const int g = std::countr_zero(group);
         std::vector<Weighted> vols;
-        for (const k3d::RenderParamsManager::Share& share : shares) {
+        for (const LyN::K3D::RenderParamsManager::Share& share : shares) {
             if (share.group != g || share.volume >= volumeSources.size() || volumeSources[share.volume] < 0) continue;
             vols.push_back({&sources[size_t(volumeSources[share.volume])], share.share});
         }
@@ -608,7 +608,7 @@ ViewSettings Renderer::Impl::blockSettings(u32 key, const std::vector<k3d::Rende
 
 // The output a group's blend starts from (0x6A7C50's copy): the block it was blending to, over the origin that blend
 // started from, at the factor it had reached
-ViewSettings Renderer::Impl::originSettings(const k3d::RenderParamsManager::Origin* origin, u32 group,
+ViewSettings Renderer::Impl::originSettings(const LyN::K3D::RenderParamsManager::Origin* origin, u32 group,
                                             const ViewSettings& base, const ViewSettings& neutral) {
     if (!origin) return base;
     const ViewSettings leaf = blockSettings(origin->key, origin->shares, group, base, neutral);
@@ -629,16 +629,16 @@ ViewSettings Renderer::Impl::originSettings(const k3d::RenderParamsManager::Orig
 void Renderer::Impl::settingsFromFades(ViewSettings& s, f32* coverage, int* winnerPriority) {
     const ViewSettings base;  // the engine's defaults (mgr+0x4A70), priority 0, every group
     const ViewSettings neutral = neutralSettings();
-    const k3d::RenderParamsManager::Composite& composite = renderParams.composite;
+    const LyN::K3D::RenderParamsManager::Composite& composite = renderParams.composite;
 
     for (u32 group : kResolvedGroups) {
         const int g = std::countr_zero(group);
-        const k3d::RenderParamsManager::Fade& f = renderParams.fades[g];
-        const bool volumes = f.to == k3d::RenderParamsManager::kCompositeKey;
+        const LyN::K3D::RenderParamsManager::Fade& f = renderParams.fades[g];
+        const bool volumes = f.to == LyN::K3D::RenderParamsManager::kCompositeKey;
         const f32 toStrength = volumes ? composite.strength[g] : 1.0f;  // +0x24 + g * 4
         const ViewSettings from = originSettings(f.origin.get(), group, base, neutral);
         const ViewSettings to = blockSettings(f.to, composite.shares, group, base, neutral);
-        const f32 b = k3d::RenderParamsManager::blendFactor(renderParams.now, f, toStrength);
+        const f32 b = LyN::K3D::RenderParamsManager::blendFactor(renderParams.now, f, toStrength);
 
         blendGroup(group, from, to, b, s, neutral);
         if (group == Group::kBloom) s.bloomBlend = b;  // 0x487A60: this+0xB0 = t x lerp(from strength, to strength, t)
@@ -765,8 +765,8 @@ ViewSettings Renderer::Impl::settingsAt(Gear::Vec3 p) {
 
     if (std::getenv("ZD_LOG_VIEW")) {
         // The render parameters' groups still cross-fading (setRenderParams)
-        for (u32 g = 0; renderParams.updated && g < k3d::RenderParamsManager::kGroups; ++g) {
-            const k3d::RenderParamsManager::Fade& f = renderParams.fades[g];
+        for (u32 g = 0; renderParams.updated && g < LyN::K3D::RenderParamsManager::kGroups; ++g) {
+            const LyN::K3D::RenderParamsManager::Fade& f = renderParams.fades[g];
             const f32 t = f.duration > 0 ? (renderParams.now - f.start) / f.duration : 1.0f;
             if (t < 1.0f)
                 LOG_INFO("view settings: group %#x fading %08X -> %08X, %.2f of %.2f s", 1u << g, f.from, f.to,

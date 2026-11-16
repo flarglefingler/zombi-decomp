@@ -19,7 +19,7 @@ void follow(ParamVolumeState& state, const SceneMix::ParamVolume& config, const 
 }
 
 // 0x5EF8B0: the curve at the smoothed x. Beyond the curve's range the object's mode decides.
-void evaluate(ParamVolumeState& state, const SceneMix::ParamVolume& config, const k3d::Curve& curve) {
+void evaluate(ParamVolumeState& state, const SceneMix::ParamVolume& config, const LyN::K3D::Curve& curve) {
     f32 x = state.smoothed;
     const f32 lo = curve.minX, hi = curve.maxX;
     if (lo <= x && x <= hi) {
@@ -65,7 +65,7 @@ Millibel apply(const ParamVolumeState& state, const SceneMix::ParamVolume& confi
 
 }  // namespace
 
-ParamVolumeState startParamVolume(const k3d::Curve* curve) {
+ParamVolumeState startParamVolume(const LyN::K3D::Curve* curve) {
     ParamVolumeState state;
     const f32 start = curve ? curve->minX : 0.0f;
     state.source = start;
@@ -75,7 +75,7 @@ ParamVolumeState startParamVolume(const k3d::Curve* curve) {
     return state;
 }
 
-Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::ParamVolume& config, const k3d::Curve* curve,
+Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::ParamVolume& config, const LyN::K3D::Curve* curve,
                          const ParamVolumeSources& sources, f32 dt) {
     switch (state.state) {
         case 0:

@@ -31,8 +31,8 @@ std::vector<std::string> tokens(const std::string& line) {
 }
 
 struct Mesh {
-    k3d::GeometricMesh mesh;
-    std::unique_ptr<k3d::GeometricRay> ray;
+    LyN::K3D::GeometricMesh mesh;
+    std::unique_ptr<LyN::K3D::GeometricRay> ray;
 };
 
 }  // namespace
@@ -71,11 +71,11 @@ int geoRayCheck(const char* file) {
                 m.mesh.points.push_back({asFloat(t[1 + i]), asFloat(t[2 + i]), asFloat(t[3 + i])});
         } else if (t[0] == "E") {
             Mesh& m = meshes[current];
-            k3d::Element e;
+            LyN::K3D::Element e;
             const size_t n = std::stoul(t[1]);
 
             for (size_t i = 0; i < n; i++) {
-                k3d::Triangle tri{};
+                LyN::K3D::Triangle tri{};
                 for (int k = 0; k < 3; k++) tri.point[k] = u16(std::stoul(t[2 + 3 * i + size_t(k)]));
                 e.triangles.push_back(tri);
             }
@@ -87,14 +87,14 @@ int geoRayCheck(const char* file) {
             m.mesh.octree.max = {asFloat(t[4]), asFloat(t[5]), asFloat(t[6])};
         } else if (t[0] == "N") {
             Mesh& m = meshes[current];
-            k3d::Octree::Node node;
+            LyN::K3D::Octree::Node node;
             for (int k = 0; k < 3; k++) node.qmin[k] = u8(std::stoul(t[1 + size_t(k)]));
             for (int k = 0; k < 3; k++) node.qmax[k] = u8(std::stoul(t[4 + size_t(k)]));
             node.info = u16(std::stoul(t[7]));
             const size_t lists = std::stoul(t[8]);
             size_t at = 9;
             for (size_t l = 0; l < lists; l++) {
-                k3d::Octree::List list;
+                LyN::K3D::Octree::List list;
                 list.element = u16(std::stoul(t[at++]));
                 const size_t count = std::stoul(t[at++]);
                 for (size_t k = 0; k < count; k++) list.triangles.push_back(u16(std::stoul(t[at++])));
@@ -104,7 +104,7 @@ int geoRayCheck(const char* file) {
             m.mesh.octree.nodes.push_back(std::move(node));
         } else if (t[0] == "R") {
             Mesh& m = meshes[u32(std::stoul(t[1]))];
-            if (!m.ray) m.ray = std::make_unique<k3d::GeometricRay>(m.mesh);
+            if (!m.ray) m.ray = std::make_unique<LyN::K3D::GeometricRay>(m.mesh);
 
             // R id flags cachedElement cachedTriangle | vector | origin | direction | m r t flags | result
             size_t i = 2;
@@ -140,7 +140,7 @@ int geoRayCheck(const char* file) {
                                   u32(std::stoul(t[i + 9])),
                                   u32(std::stoul(t[i + 10]))};
 
-            k3d::RayRecord ray = k3d::RayRecord::start(flags, vector);
+            LyN::K3D::RayRecord ray = LyN::K3D::RayRecord::start(flags, vector);
             ray.cachedElement = cachedElement;
             ray.cachedTriangle = cachedTriangle;
             const bool hit = m.ray->cast(matrix, origin, direction, ray);

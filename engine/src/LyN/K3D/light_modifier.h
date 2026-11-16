@@ -15,7 +15,7 @@
 // the item with the visibility manager in the object's sectors while the object shows its lights
 // and the light is active (0x63F550); the renderer draws the registered items (k3d::LightItem).
 // The level's own lights are still the scene's (K3D/Scene.h).
-namespace k3d {
+namespace LyN::K3D {
 
 constexpr u32 kComponentLight = 9;
 
@@ -91,4 +91,4 @@ private:
 // AI table 612 (the exe's LIG_TypeGet): valid only for a light modifier.
 i64 LIG_TypeGet(MDF* light);
 
-}  // namespace k3d
+}  // namespace LyN::K3D

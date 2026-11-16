@@ -24,14 +24,14 @@ u32 ObjectLists::kindsOf(const obj::Modifier& modifier) {
     // The classes the sweeps asked for, each as the dynamic_cast they did (every one is a final class: no class is
     // two kinds, but the sweeps' else-if chains are kept where they were, in the lists' building)
     u32 kinds = kKnown;
-    if (dynamic_cast<const k3d::VisualModifier*>(&modifier)) kinds |= kVisual | kRenderUpdate;
+    if (dynamic_cast<const LyN::K3D::VisualModifier*>(&modifier)) kinds |= kVisual | kRenderUpdate;
     if (dynamic_cast<const vfx::Modifier*>(&modifier)) kinds |= kParticles | kRenderUpdate;
-    if (dynamic_cast<const k3d::TrailModifier*>(&modifier)) kinds |= kTrail | kRenderUpdate;
-    if (dynamic_cast<const k3d::ShapeSpriteGenModifier*>(&modifier)) kinds |= kRenderUpdate;
-    if (dynamic_cast<const k3d::EffectModifier*>(&modifier)) kinds |= kEffect;
+    if (dynamic_cast<const LyN::K3D::TrailModifier*>(&modifier)) kinds |= kTrail | kRenderUpdate;
+    if (dynamic_cast<const LyN::K3D::ShapeSpriteGenModifier*>(&modifier)) kinds |= kRenderUpdate;
+    if (dynamic_cast<const LyN::K3D::EffectModifier*>(&modifier)) kinds |= kEffect;
     if (dynamic_cast<const LyN::Events::EventModifier*>(&modifier)) kinds |= kEvent;
-    if (dynamic_cast<const k3d::LightModifier*>(&modifier)) kinds |= kLight;
-    if (dynamic_cast<const k3d::LensFlareModifier*>(&modifier)) kinds |= kLensFlare;
+    if (dynamic_cast<const LyN::K3D::LightModifier*>(&modifier)) kinds |= kLight;
+    if (dynamic_cast<const LyN::K3D::LensFlareModifier*>(&modifier)) kinds |= kLensFlare;
     if (dynamic_cast<const rdp::Modifier*>(&modifier)) kinds |= kRenderParams;
     if (dynamic_cast<const skl::Modifier*>(&modifier)) kinds |= kSkeleton;
     modifier.kindsSet(kinds);
@@ -63,19 +63,19 @@ void ObjectLists::update(const std::vector<std::unique_ptr<obj::GameObject>>& ob
         for (const auto& m : object->modifiers()) {
             const u32 kinds = kindsOf(*m);
             obj::Modifier* modifier = m.get();
-            if (kinds & kVisual) visuals_.push_back({object, static_cast<k3d::VisualModifier*>(modifier)});
+            if (kinds & kVisual) visuals_.push_back({object, static_cast<LyN::K3D::VisualModifier*>(modifier)});
             if (kinds & kParticles) particles_.push_back({object, static_cast<vfx::Modifier*>(modifier)});
-            if (kinds & kTrail) trails_.push_back({object, static_cast<k3d::TrailModifier*>(modifier)});
-            if (kinds & kEffect) effects_.push_back({object, static_cast<k3d::EffectModifier*>(modifier)});
+            if (kinds & kTrail) trails_.push_back({object, static_cast<LyN::K3D::TrailModifier*>(modifier)});
+            if (kinds & kEffect) effects_.push_back({object, static_cast<LyN::K3D::EffectModifier*>(modifier)});
             if (kinds & kEvent) {
                 auto* event = static_cast<LyN::Events::EventModifier*>(modifier);
                 if (event->hasVideos()) videoEvents_.push_back({object, event});
             }
 
-            if (kinds & kLight) lights_.push_back({object, static_cast<k3d::LightModifier*>(modifier)});
+            if (kinds & kLight) lights_.push_back({object, static_cast<LyN::K3D::LightModifier*>(modifier)});
             if (kinds & kRenderUpdate)
                 renderUpdates_.push_back(
-                    {object, modifier, (kinds & kTrail) ? static_cast<k3d::TrailModifier*>(modifier) : nullptr});
+                    {object, modifier, (kinds & kTrail) ? static_cast<LyN::K3D::TrailModifier*>(modifier) : nullptr});
         }
     }
 
@@ -91,12 +91,12 @@ void ObjectLists::update(const std::vector<std::unique_ptr<obj::GameObject>>& ob
 
             // (placements() asked light, then lens flare, then render parameters of each modifier: the first that fits)
             if (kinds & kLight)
-                levelLights_.push_back(static_cast<k3d::LightModifier*>(modifier));
+                levelLights_.push_back(static_cast<LyN::K3D::LightModifier*>(modifier));
             else if (kinds & kLensFlare)
-                levelFlares_.push_back(static_cast<k3d::LensFlareModifier*>(modifier));
+                levelFlares_.push_back(static_cast<LyN::K3D::LensFlareModifier*>(modifier));
             else if (kinds & kRenderParams)
                 entry.renderParams = static_cast<rdp::Modifier*>(modifier);  // (the last one's)
-            if (kinds & kVisual) levelVisuals_.push_back(static_cast<k3d::VisualModifier*>(modifier));
+            if (kinds & kVisual) levelVisuals_.push_back(static_cast<LyN::K3D::VisualModifier*>(modifier));
             if (kinds & kSkeleton) entry.skeleton = static_cast<skl::Modifier*>(modifier);  // (the last one)
         }
 

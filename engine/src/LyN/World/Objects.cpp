@@ -78,7 +78,7 @@ Objects::~Objects() {
 
 u32 Objects::sectorUpdateApply(Gear::Vec3 point, u32 max, u32* previous, u32 previousCount) {
     if (!sectors_ || !previous) return previousCount;
-    const k3d::SectorSystem::Found found = sectors_->applyQuery(point, std::min(max, 10u));
+    const LyN::K3D::SectorSystem::Found found = sectors_->applyQuery(point, std::min(max, 10u));
     if (!sectorRefresh_ && found.size() == previousCount && std::equal(found.begin(), found.end(), previous))
         return previousCount;
     auto adjust = [this](u32 sector, i32 step) {
@@ -269,27 +269,27 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
             case LyN::CollisionObject::kComponent:
                 o->modifierAdd(std::make_unique<LyN::CollisionObject::Modifier>(ref.key, key));
                 break;
-            case k3d::kComponentLight:
+            case LyN::K3D::kComponentLight:
                 try {
-                    o->modifierAdd(k3d::LightModifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::K3D::LightModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
-            case k3d::kComponentLensFlare:  // LNS (0x8342A0 -> 0x76D5F0)
+            case LyN::K3D::kComponentLensFlare:  // LNS (0x8342A0 -> 0x76D5F0)
                 try {
-                    o->modifierAdd(k3d::LensFlareModifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::K3D::LensFlareModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
-            case k3d::kComponentEffect:
+            case LyN::K3D::kComponentEffect:
                 try {
-                    o->modifierAdd(k3d::EffectModifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::K3D::EffectModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
@@ -307,16 +307,16 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                 break;
             case obj::kComponentTrail:  // K3D_Trail, TRG (0x818F60)
                 try {
-                    o->modifierAdd(k3d::TrailModifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::K3D::TrailModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
 
                 break;
-            case k3d::kComponentVisual:
+            case LyN::K3D::kComponentVisual:
                 try {
-                    o->modifierAdd(k3d::VisualModifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::K3D::VisualModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
@@ -404,9 +404,9 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                 }
 
                 break;
-            case k3d::ShapeSpriteGenModifier::kComponent:  // ViD_ENGTYPE_ShapeSpriteGen, .ssg (0x76FD80)
+            case LyN::K3D::ShapeSpriteGenModifier::kComponent:  // ViD_ENGTYPE_ShapeSpriteGen, .ssg (0x76FD80)
                 try {
-                    o->modifierAdd(k3d::ShapeSpriteGenModifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::K3D::ShapeSpriteGenModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
@@ -475,8 +475,8 @@ size_t Objects::loadTemplateWorld(u32 worldKey) {
     return n;
 }
 
-k3d::Assets& Objects::assets() {
-    if (!assets_) assets_ = std::make_unique<k3d::Assets>(library_);
+LyN::K3D::Assets& Objects::assets() {
+    if (!assets_) assets_ = std::make_unique<LyN::K3D::Assets>(library_);
     return *assets_;
 }
 
@@ -626,9 +626,9 @@ void Objects::levelInit(obj::GameObject& o) {
     initialise(o, true);
 }
 
-size_t Objects::loadLevel(const std::vector<k3d::SceneAiObject>& objects) {
+size_t Objects::loadLevel(const std::vector<LyN::K3D::SceneAiObject>& objects) {
     size_t n = 0;
-    for (const k3d::SceneAiObject& so : objects) {
+    for (const LyN::K3D::SceneAiObject& so : objects) {
         bool registered = false;
         try {
             auto bytes = library_.read(so.objectKey);
@@ -655,9 +655,9 @@ size_t Objects::loadLevel(const std::vector<k3d::SceneAiObject>& objects) {
     return n;
 }
 
-size_t Objects::loadLevelZones(const std::vector<k3d::SceneAiObject>& objects) {
+size_t Objects::loadLevelZones(const std::vector<LyN::K3D::SceneAiObject>& objects) {
     size_t n = 0;
-    for (const k3d::SceneAiObject& so : objects) {
+    for (const LyN::K3D::SceneAiObject& so : objects) {
         bool in = false;
         for (const obj::GameObject* l : level_) in = in || l->key() == so.objectKey;
         if (in) continue;
@@ -668,9 +668,9 @@ size_t Objects::loadLevelZones(const std::vector<k3d::SceneAiObject>& objects) {
     return n;
 }
 
-size_t Objects::loadLevelComponents(const std::vector<k3d::SceneAiObject>& objects) {
+size_t Objects::loadLevelComponents(const std::vector<LyN::K3D::SceneAiObject>& objects) {
     size_t n = 0;
-    for (const k3d::SceneAiObject& so : objects) {
+    for (const LyN::K3D::SceneAiObject& so : objects) {
         bool in = false;
         for (const obj::GameObject* o : level_) in = in || (!o->destroyed && o->key() == so.objectKey);
         if (!in && takeIn(so)) ++n;
@@ -680,9 +680,9 @@ size_t Objects::loadLevelComponents(const std::vector<k3d::SceneAiObject>& objec
     return n;
 }
 
-size_t Objects::loadLevelBodies(const std::vector<k3d::SceneAiObject>& objects) {
+size_t Objects::loadLevelBodies(const std::vector<LyN::K3D::SceneAiObject>& objects) {
     size_t n = 0;
-    for (const k3d::SceneAiObject& so : objects) {
+    for (const LyN::K3D::SceneAiObject& so : objects) {
         bool in = false;
         for (const obj::GameObject* l : level_) in = in || l->key() == so.objectKey;
         if (in) continue;
@@ -693,7 +693,7 @@ size_t Objects::loadLevelBodies(const std::vector<k3d::SceneAiObject>& objects) 
     return n;
 }
 
-void Objects::setPlaced(const std::vector<k3d::SceneAiObject>* placed) {
+void Objects::setPlaced(const std::vector<LyN::K3D::SceneAiObject>* placed) {
     placed_ = placed;
     placedIndex_.clear();
     placedChildren_.clear();
@@ -728,7 +728,7 @@ void Objects::linkLevelHierarchy() {
     for (bool more = true; more;) {
         more = false;
         for (size_t index : placedChildren_) {
-            const k3d::SceneAiObject& placed = (*placed_)[index];
+            const LyN::K3D::SceneAiObject& placed = (*placed_)[index];
             if (!live.count(placed.objectKey) || live.count(placed.fatherKey)) continue;
             const auto f = placedIndex_.find(placed.fatherKey);
             if (f == placedIndex_.end()) continue;
@@ -743,7 +743,7 @@ void Objects::linkLevelHierarchy() {
     }
 
     for (size_t index : placedChildren_) {
-        const k3d::SceneAiObject& placed = (*placed_)[index];
+        const LyN::K3D::SceneAiObject& placed = (*placed_)[index];
         const auto child = live.find(placed.objectKey);
         const auto father = live.find(placed.fatherKey);
 
@@ -753,7 +753,7 @@ void Objects::linkLevelHierarchy() {
     }
 }
 
-obj::GameObject* Objects::readAhead(const k3d::SceneAiObject& so) {
+obj::GameObject* Objects::readAhead(const LyN::K3D::SceneAiObject& so) {
     // DAT_00DB9258 vt+0x28 (0xB92EE0 -> 0xB88A00): the loader's resource of that key, which the load
     // step adds to the world at its turn
     if (auto it = levelAhead_.find(so.objectKey); it != levelAhead_.end()) return it->second.get();
@@ -769,7 +769,7 @@ obj::GameObject* Objects::readAhead(const k3d::SceneAiObject& so) {
     return levelAhead_.emplace(so.objectKey, std::move(read)).first->second.get();
 }
 
-obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
+obj::GameObject* Objects::takeIn(const LyN::K3D::SceneAiObject& so) {
     std::unique_ptr<obj::GameObject> read;
     if (auto it = levelAhead_.find(so.objectKey); it != levelAhead_.end()) {
         // read before its turn (readAhead); null: it couldn't be read (logged then)
@@ -803,7 +803,7 @@ obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
                         }
                 }
 
-                if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get())) v->sceneDrawnSet();
+                if (auto* v = dynamic_cast<LyN::K3D::VisualModifier*>(m.get())) v->sceneDrawnSet();
             }
         },
         levelLoad_ == LevelLoad::Adding);
@@ -898,13 +898,13 @@ size_t Objects::listCount(u32 list) const {
     if (!placed_ || list >= 16) return 0;
     const u16 bit = u16(1u << list);
     return size_t(std::count_if(placed_->begin(), placed_->end(),
-                                [bit](const k3d::SceneAiObject& o) { return (o.listFlagInit & bit) != 0; }));
+                                [bit](const LyN::K3D::SceneAiObject& o) { return (o.listFlagInit & bit) != 0; }));
 }
 
 obj::GameObject* Objects::listObject(u32 list, size_t index) {
     if (!placed_ || list >= 16) return nullptr;
     const u16 bit = u16(1u << list);
-    for (const k3d::SceneAiObject& o : *placed_) {
+    for (const LyN::K3D::SceneAiObject& o : *placed_) {
         if (!(o.listFlagInit & bit)) continue;
         if (index-- == 0) return levelObject(o.objectKey, false);
     }
@@ -919,7 +919,7 @@ obj::GameObject* Objects::kitObject(u32 key) const {
     return nullptr;
 }
 
-std::optional<Gear::Mat4> Objects::hierarchyWorld(const k3d::SceneAiObject& child) const {
+std::optional<Gear::Mat4> Objects::hierarchyWorld(const LyN::K3D::SceneAiObject& child) const {
     // 0x62F250 marks the hierarchy's children dirty when a father moves; 0x62F340 -> 0x62EB80 composes each local
     // transform with that father's current matrix. A placed object's result is kept in its slot for the call (the
     // slot is its key's first placed index, as the key's entry in the cache was); a loop and a missing father
@@ -944,24 +944,24 @@ std::optional<Gear::Mat4> Objects::hierarchyWorld(const k3d::SceneAiObject& chil
     return slot.world;
 }
 
-const std::vector<k3d::ObjectPlacement>& Objects::placements() const {
+const std::vector<LyN::K3D::ObjectPlacement>& Objects::placements() const {
     lists_.update(objects_, level_);
 
     // (ZD_CHECK_OBJECT_LISTS: the original function's answer, to compare with this one's)
-    const std::vector<k3d::ObjectPlacement> expected =
-        ObjectsCheck::enabled() ? ObjectsCheck::placements(*this) : std::vector<k3d::ObjectPlacement>{};
-    std::vector<k3d::ObjectPlacement>& out = placements_;
+    const std::vector<LyN::K3D::ObjectPlacement> expected =
+        ObjectsCheck::enabled() ? ObjectsCheck::placements(*this) : std::vector<LyN::K3D::ObjectPlacement>{};
+    std::vector<LyN::K3D::ObjectPlacement>& out = placements_;
     size_t count = 0;
 
     // The entries are reused from call to call: each one is set in full, its vectors emptied and refilled
-    auto next = [&]() -> k3d::ObjectPlacement& {
+    auto next = [&]() -> LyN::K3D::ObjectPlacement& {
         if (count == out.size()) out.emplace_back();
         return out[count++];
     };
     for (const ObjectLists::LevelEntry& e : lists_.level()) {
         const obj::GameObject* o = e.object;
         if (o->destroyed) continue;
-        k3d::ObjectPlacement& p = next();
+        LyN::K3D::ObjectPlacement& p = next();
         p.objectKey = o->key();
         p.transform = o->matrix;
         p.sectors = o->sectors;
@@ -972,12 +972,12 @@ const std::vector<k3d::ObjectPlacement>& Objects::placements() const {
         p.lensFlares.clear();
         p.precompGroups.reset();
         for (u32 i = e.lights[0]; i < e.lights[1]; i++) {
-            const k3d::LightModifier* l = lists_.levelLights()[i];
+            const LyN::K3D::LightModifier* l = lists_.levelLights()[i];
             p.lightMultipliers.emplace_back(l->fileKey(), l->multiplier());
         }
 
         for (u32 i = e.flares[0]; i < e.flares[1]; i++) {
-            const k3d::LensFlareModifier* f = lists_.levelFlares()[i];
+            const LyN::K3D::LensFlareModifier* f = lists_.levelFlares()[i];
             p.lensFlares.push_back({f->fileKey(), f->registered(), f->intensity()});
         }
 
@@ -988,7 +988,7 @@ const std::vector<k3d::ObjectPlacement>& Objects::placements() const {
         // A visual whose modifier doesn't render, or whose object isn't asked to render (control
         // 0x20, the scene's rule at load), is out of the visibility manager (0x63F550)
         for (u32 i = e.visuals[0]; i < e.visuals[1]; i++) {
-            const k3d::VisualModifier* v = lists_.levelVisuals()[i];
+            const LyN::K3D::VisualModifier* v = lists_.levelVisuals()[i];
             if (!v->sceneDrawn()) continue;
             if (!v->rendered() || !(o->flags & obj::GameObject::kFlagVisuals) || v->drawnAsItem())
                 p.hiddenVisuals.push_back(v->fileKey());
@@ -1015,7 +1015,7 @@ const std::vector<k3d::ObjectPlacement>& Objects::placements() const {
             if (lists_.levelObjectByKey(child.objectKey) || !child.renderedAtLoad) continue;
             const auto world = hierarchyWorld(child);
             if (!world) continue;
-            k3d::ObjectPlacement& p = next();
+            LyN::K3D::ObjectPlacement& p = next();
             p.objectKey = child.objectKey;
             p.transform = *world;
             p.hiddenVisuals.clear();
@@ -1024,15 +1024,15 @@ const std::vector<k3d::ObjectPlacement>& Objects::placements() const {
             p.lightMultipliers.clear();
             p.lensFlares.clear();
             p.precompGroups.reset();
-            p.sectors = k3d::SectorList{};
+            p.sectors = LyN::K3D::SectorList{};
             if (sectors_ && (!sectors_->empty() || !child.sectoExceptions.empty())) {
                 // The sectors its volume overlaps at that matrix: a function of the placed object and the matrix,
                 // so kept while the matrix is the same
                 ChildPlacement& kept = childPlacements_[index];
                 if (!kept.valid || std::memcmp(kept.world.m, world->m, sizeof(world->m)) != 0) {
                     kept.world = *world;
-                    kept.sectors = k3d::placeObject(*sectors_, child.volume, child.controlFlags, child.sectoMask,
-                                                    child.sectoExceptions, *world)
+                    kept.sectors = LyN::K3D::placeObject(*sectors_, child.volume, child.controlFlags, child.sectoMask,
+                                                         child.sectoExceptions, *world)
                                        .sectors;
                     kept.valid = true;
                 }
@@ -1043,7 +1043,7 @@ const std::vector<k3d::ObjectPlacement>& Objects::placements() const {
     }
 
     // The level objects destroyed (a picked-up item): their scene draws hidden for good
-    for (const k3d::ObjectPlacement& g : gone_) next() = g;
+    for (const LyN::K3D::ObjectPlacement& g : gone_) next() = g;
     out.resize(count);
     if (ObjectsCheck::enabled()) ObjectsCheck::comparePlacements(out, expected);
 
@@ -1210,8 +1210,8 @@ size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
     return n;
 }
 
-void Objects::levelSet(LyN::CollisionObject::World* collision, const k3d::SectorSystem* sectors,
-                       const std::vector<k3d::SceneAiObject>* placed) {
+void Objects::levelSet(LyN::CollisionObject::World* collision, const LyN::K3D::SectorSystem* sectors,
+                       const std::vector<LyN::K3D::SceneAiObject>* placed) {
     // [I] The level's collision, sectors and placed objects built again for the worlds an area change
     // keeps and adds (docs/deviations.md T80): the kept level objects' COBs linked to the new
     // instances (by their object and .coi, as takeIn links them), every object placed again in the
@@ -1645,15 +1645,15 @@ void Objects::flush() {
     // scene draws hidden from then on (the world drops the object and its visuals with it)
     for (const obj::GameObject* o : level_) {
         if (!o->destroyed || o->unloaded) continue;
-        k3d::ObjectPlacement g;
+        LyN::K3D::ObjectPlacement g;
         g.objectKey = o->key();
         g.transform = o->matrix;
         g.sectors = o->sectors;
         g.lightsVisible = false;
         for (const auto& m : o->modifiers())
-            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->sceneDrawn())
+            if (const auto* v = dynamic_cast<const LyN::K3D::VisualModifier*>(m.get()); v && v->sceneDrawn())
                 g.hiddenVisuals.push_back(v->fileKey());
-            else if (const auto* f = dynamic_cast<const k3d::LensFlareModifier*>(m.get()))
+            else if (const auto* f = dynamic_cast<const LyN::K3D::LensFlareModifier*>(m.get()))
                 g.lensFlares.push_back({f->fileKey(), false, f->intensity()});  // (its instance goes with it)
         gone_.push_back(std::move(g));
     }
@@ -1684,16 +1684,17 @@ void Objects::place(obj::GameObject& o, bool changes) const {
     // without one its position's. A table's shape object (+0x18 & 0x200) isn't placed: it keeps
     // the sectors its copy took from its owner (Tables/TableModifier.h).
     if (o.ownerSectors) return;
-    const k3d::SectorList before = o.sectors;
+    const LyN::K3D::SectorList before = o.sectors;
     const Gear::Vec3 pos{o.matrix.at(0, 3), o.matrix.at(1, 3), o.matrix.at(2, 3)};
     if (o.volume && sectors_) {
         // By its components' volume: a level object's as the scene placed it (K3D/ObjectVolume.h),
         // a run-time object's from its last flag 4 (obj::GameObject::volumeUpdate)
-        o.sectors = k3d::placeObject(*sectors_, *o.volume, o.control, o.sectoMask, o.sectoExceptions, o.matrix).sectors;
+        o.sectors =
+            LyN::K3D::placeObject(*sectors_, *o.volume, o.control, o.sectoMask, o.sectoExceptions, o.matrix).sectors;
     } else if (sectors_ && !sectors_->empty()) {
         o.sectors = sectors_->objectSectors(o.sectoMask, o.sectoExceptions, nullptr, false, pos);
     } else {
-        o.sectors = k3d::SectorList{};
+        o.sectors = LyN::K3D::SectorList{};
     }
 
     // A change hands the modifiers 0x101 (registered again in the new sectors). [I] Not at load
@@ -1703,7 +1704,7 @@ void Objects::place(obj::GameObject& o, bool changes) const {
     if (changes && !same) o.stateChange(0x101);
 }
 
-void Objects::visualItemsInto(std::vector<k3d::VisualItem>& out, bool filtered, u32 required, u32 excluded) const {
+void Objects::visualItemsInto(std::vector<LyN::K3D::VisualItem>& out, bool filtered, u32 required, u32 excluded) const {
     lists_.update(objects_, level_);
     const bool check = ObjectsCheck::enabled();
     std::vector<const obj::Modifier*> expected, visited;
@@ -1711,21 +1712,21 @@ void Objects::visualItemsInto(std::vector<k3d::VisualItem>& out, bool filtered, 
     size_t count = 0;
 
     // (the items are reused from call to call: an item's vectors keep their capacity)
-    auto next = [&]() -> k3d::VisualItem& {
+    auto next = [&]() -> LyN::K3D::VisualItem& {
         if (count == out.size()) out.emplace_back();
         return out[count++];
     };
     for (const auto& e : lists_.visuals()) {
         const obj::GameObject* o = e.object;
         if (o->destroyed) continue;
-        const k3d::VisualModifier* v = e.modifier;
+        const LyN::K3D::VisualModifier* v = e.modifier;
         if (!v->itemShown()) continue;
         if (check) visited.push_back(v);
 
         // (a view's viewport test, 0x47D820, on the bits the item will carry: the others aren't made)
         if (filtered && ((v->viewportVisibility() & required) != required || (v->viewportVisibility() & excluded) != 0))
             continue;
-        k3d::VisualItem& it = next();
+        LyN::K3D::VisualItem& it = next();
         v->itemInto(it);
         if (v->sceneDrawn()) {
             // [I] A level object's visual drawn as an item (its material animation): its
@@ -1742,12 +1743,12 @@ void Objects::visualItemsInto(std::vector<k3d::VisualItem>& out, bool filtered, 
     if (check) ObjectsCheck::compare(filtered ? "visualItems (a view's)" : "visualItems", visited, expected);
 }
 
-const std::vector<k3d::VisualItem>& Objects::visualItems() const {
+const std::vector<LyN::K3D::VisualItem>& Objects::visualItems() const {
     visualItemsInto(visualItems_, false, 0, 0);
     return visualItems_;
 }
 
-const std::vector<k3d::VisualItem>& Objects::visualItems(u32 required, u32 excluded) const {
+const std::vector<LyN::K3D::VisualItem>& Objects::visualItems(u32 required, u32 excluded) const {
     visualItemsInto(visualItemsView_, true, required, excluded);
     return visualItemsView_;
 }
@@ -1767,7 +1768,7 @@ const std::vector<vfx::ParticleItem>& Objects::particleItems() const {
     return particleItems_;
 }
 
-const std::vector<k3d::TrailItem>& Objects::trailItems() const {
+const std::vector<LyN::K3D::TrailItem>& Objects::trailItems() const {
     lists_.update(objects_, level_);
     const bool check = ObjectsCheck::enabled();
     std::vector<const obj::Modifier*> visited;
@@ -1782,7 +1783,7 @@ const std::vector<k3d::TrailItem>& Objects::trailItems() const {
     return trailItems_;
 }
 
-const std::vector<const k3d::EffectModifier*>& Objects::effectItems() const {
+const std::vector<const LyN::K3D::EffectModifier*>& Objects::effectItems() const {
     lists_.update(objects_, level_);
     const bool check = ObjectsCheck::enabled();
     std::vector<const obj::Modifier*> visited;
@@ -1830,7 +1831,7 @@ void Objects::renderUpdate(f32 dt, Gear::Vec3 viewBackward) {
         if (check) visitedSkeletons.push_back(skeleton);
         bool fresh = false;
         for (u32 i = e.visuals[0]; i < e.visuals[1]; i++) {
-            k3d::VisualModifier* visual = lists_.levelVisuals()[i];
+            LyN::K3D::VisualModifier* visual = lists_.levelVisuals()[i];
             if (!visual->sceneDrawn()) continue;
             if (check) visitedSkeletons.push_back(visual);
             if (!visual->skinned() || visual->skinPosed()) continue;
@@ -1870,7 +1871,7 @@ void Objects::renderUpdate(f32 dt, Gear::Vec3 viewBackward) {
     spritePacks_.advance(dt);
 }
 
-const std::vector<k3d::LightItem>& Objects::lightItems() const {
+const std::vector<LyN::K3D::LightItem>& Objects::lightItems() const {
     lists_.update(objects_, level_);
     const bool check = ObjectsCheck::enabled();
     std::vector<const obj::Modifier*> visited;
@@ -1883,7 +1884,7 @@ const std::vector<k3d::LightItem>& Objects::lightItems() const {
         // through the same live visibility path as a duplicated object's light.
         const obj::GameObject* o = e.object;
         const bool sceneLights = o->level && (o->control & obj::kControlRenderInit);
-        const k3d::LightModifier* l = e.modifier;
+        const LyN::K3D::LightModifier* l = e.modifier;
 
         if (!l->registered() || (sceneLights && l->fileRendered())) continue;
         if (check) visited.push_back(l);

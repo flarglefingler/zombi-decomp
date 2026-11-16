@@ -26,7 +26,7 @@ struct SoundWorld::Field {
 
     // The area mesh the field casts onto (+0x40's +0x28) and the field's frame (+0x40's +0x2C, 0x835360: the file's
     // matrix and offset, the rows made orthonormal) with the inverse the exe builds each time (0x4E3CC0)
-    std::unique_ptr<k3d::GeometricRay> mesh;
+    std::unique_ptr<LyN::K3D::GeometricRay> mesh;
     mth::TrMatrix matrix, inverse;
 
     // The triangle the last ray hit (+0x2DC the distance, +0x2E0 the element, +0x2E4 the triangle), which the next

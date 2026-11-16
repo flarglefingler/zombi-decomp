@@ -49,7 +49,7 @@ void Modifier::stateChange(u32 changes) {
         // 0x4DCC80(registered, the object's sectors +0x3C, their count +0x4C)
         const bool show = (o->flags & obj::GameObject::kFlagVisuals) != 0 && rendered();
         registered_ = show && system_ != nullptr;
-        sectors_ = registered_ ? o->sectors : k3d::SectorList{};
+        sectors_ = registered_ ? o->sectors : LyN::K3D::SectorList{};
     }
 }
 

@@ -50,7 +50,7 @@ Gear::Vec3 rotateAbout(Gear::Vec3 v, Gear::Vec3 n, f32 angle) {
 }
 
 // 0x4E4A40: a phase curve as 8 samples over its x range.
-BakedCurve bake(const k3d::Curve& c) {
+BakedCurve bake(const LyN::K3D::Curve& c) {
     BakedCurve b;
     b.valid = true;
     b.loop = (c.flags & 1) ? 1.0f : -1.0f;
@@ -98,7 +98,7 @@ f32 rnd(Emitter& e, f32 a, f32 b) { return a + (b - a) * rnd(e); }
 
 }  // namespace
 
-std::shared_ptr<const EmitterDef> EmitterDefs::get(u32 pamKey, k3d::Assets& assets) {
+std::shared_ptr<const EmitterDef> EmitterDefs::get(u32 pamKey, LyN::K3D::Assets& assets) {
     if (auto it = defs_.find(pamKey); it != defs_.end()) return it->second;
     const LyN::BigFile::Library& lib = assets.library();
     std::shared_ptr<const EmitterDef> pam;
@@ -123,7 +123,7 @@ std::shared_ptr<const EmitterDef> EmitterDefs::get(u32 pamKey, k3d::Assets& asse
 }
 
 ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKey, const Gear::Mat4& transform,
-                          k3d::Assets& assets, EmitterDefs& defs, bool emittingOnly, u32 seedKey) {
+                          LyN::K3D::Assets& assets, EmitterDefs& defs, bool emittingOnly, u32 seedKey) {
     ParticleSystem sys;
     sys.objectKey = objectKey;
     sys.parKey = parKey;
@@ -222,7 +222,7 @@ bool oldOrder() {
 }  // namespace
 
 Gear::Vec3 itemCentre(const ParticleSystem& sys) {
-    return oldOrder() ? sys.position : k3d::volumeCenter(sys.volume, sys.matrix);
+    return oldOrder() ? sys.position : LyN::K3D::volumeCenter(sys.volume, sys.matrix);
 }
 
 Gear::Vec3 meshItemCentre(const ParticleSystem& sys, const Emitter& emitter) {
@@ -230,14 +230,14 @@ Gear::Vec3 meshItemCentre(const ParticleSystem& sys, const Emitter& emitter) {
 
     // 0x4E6330's tail gives the mesh item the emitter's matrix (+0x214) for an emitter-space emitter; the
     // item's own is the identity (0x490850: DAT_00DB9260)
-    if (emitter.element.flags & ElementFlags::kEmitterSpace) return k3d::volumeCenter(sys.volume, emitter.matrix);
-    return k3d::volumeCenter(sys.volume, Gear::Mat4::identity());
+    if (emitter.element.flags & ElementFlags::kEmitterSpace) return LyN::K3D::volumeCenter(sys.volume, emitter.matrix);
+    return LyN::K3D::volumeCenter(sys.volume, Gear::Mat4::identity());
 }
 
-ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
+ParticleWorld::ParticleWorld(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets) {
     const LyN::BigFile::Library& lib = assets.library();
     EmitterDefs defs;
-    for (const k3d::SceneParticles& sp : scene.particles) {
+    for (const LyN::K3D::SceneParticles& sp : scene.particles) {
         if (sp.scripted) {  // driven by gamecode (started, stopped and tuned by script)
             skippedScripted++;
             continue;
@@ -303,10 +303,10 @@ size_t ParticleWorld::particleCount() const {
     return n;
 }
 
-void ParticleWorld::placeObjects(const std::vector<k3d::ObjectPlacement>& placements) {
+void ParticleWorld::placeObjects(const std::vector<LyN::K3D::ObjectPlacement>& placements) {
     if (!attached_) return;
     for (ParticleSystem& sys : systems_)
-        for (const k3d::ObjectPlacement& p : placements)
+        for (const LyN::K3D::ObjectPlacement& p : placements)
             if (sys.objectKey == p.objectKey) {
                 systemPlace(sys, p.transform);
                 break;

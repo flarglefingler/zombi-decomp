@@ -42,7 +42,7 @@ namespace snd {
 
 class SoundWorld {
 public:
-    SoundWorld(System& system, const k3d::Scene& scene);
+    SoundWorld(System& system, const LyN::K3D::Scene& scene);
     ~SoundWorld();
     void setObjects(wor::Objects* objects) { objects_ = objects; }
 
@@ -196,7 +196,7 @@ private:
     std::set<std::pair<u32, u32>> sceneKits_;  // the (object, kit file) pairs of the scene's emitters
     std::vector<std::unique_ptr<Emitter>> emitters_;
     std::vector<std::unique_ptr<Field>> fields_;
-    std::unordered_map<u32, k3d::ScenePlacement> placements_;  // the scene's objects by key (localizer objects)
+    std::unordered_map<u32, LyN::K3D::ScenePlacement> placements_;  // the scene's objects by key (localizer objects)
     bool sourceOnly_ = false;
 };
 

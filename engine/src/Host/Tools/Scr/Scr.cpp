@@ -742,15 +742,15 @@ int main(int argc, char** argv) {
 
         // Both shipped .gfx resources use EFF type 2. Check the resource
         // serialization and 0x200C00/1's A/B/Z update on the actual sniper line.
-        auto sniper = k3d::EffectModifier::load(library, 0x95D00CCEu, 0x95D00CCFu);
+        auto sniper = LyN::K3D::EffectModifier::load(library, 0x95D00CCEu, 0x95D00CCFu);
         const auto& line = sniper->effect();
         if (line.type != 2 || line.materialKey != 0xE4200F98u || line.width < 0.019f || line.width > 0.021f ||
             line.vectors[0].x != -195.625f || line.vectors[0].y != -67.5f || !sniper->setv(100, {1, 2, 3}) ||
             sniper->effect().vectors[0].x != 1 || sniper->effect().vectors[1].x != line.vectors[1].x)
             throw std::runtime_error("EFF sniper line parse or vector command failed");
-        k3d::LineEffect geometry = line;
+        LyN::K3D::LineEffect geometry = line;
         geometry.vectors = {{{0, 0, 0}, {1, 0, 0}, {0, 0, 1}}};
-        const auto corners = k3d::lineEffectCorners(geometry, {0.5f, 1, 0});
+        const auto corners = LyN::K3D::lineEffectCorners(geometry, {0.5f, 1, 0});
         if (corners[0].z != -geometry.width || corners[1].z != geometry.width || corners[2].x != 1 ||
             corners[3].z != -geometry.width)
             throw std::runtime_error("EFF sniper line billboard geometry failed");
@@ -776,7 +776,7 @@ int main(int argc, char** argv) {
         const auto sectorBytes = library.read(0x91D00753u);  // MThaTower_SECTO.wor
         if (!sectorBytes) throw std::runtime_error("SCR sector world missing");
         const wor::World sectorWorld = wor::parse(0x91D00753u, res::Resource(*sectorBytes));
-        k3d::SectorSystem sectors;
+        LyN::K3D::SectorSystem sectors;
         sectors.build({sectorWorld});
         world.setSectors(&sectors);
         const auto* sectorBlock = sectorWorld.sectors ? &*sectorWorld.sectors : nullptr;
@@ -827,13 +827,14 @@ int main(int argc, char** argv) {
         // OBJ_MDFGet(type, index) on ultraobj's object, then MDF_Setv(param, index, vector) on
         // ultramdf's modifier: the shipped Snipe_Update's calls
         const auto effectHandle =
-            runOnWorld(env, {word(k3d::kComponentEffect), word(0), object(0x95D00CCFu), {0x3AADFFFF}}).value;
+            runOnWorld(env, {word(LyN::K3D::kComponentEffect), word(0), object(0x95D00CCFu), {0x3AADFFFF}}).value;
         auto* effectObject = world.loadedObject(0x95D00CCFu);
-        k3d::EffectModifier* effect = nullptr;
+        LyN::K3D::EffectModifier* effect = nullptr;
 
         if (effectObject)
             for (const auto& part : effectObject->modifiers())
-                if (part->type() == k3d::kComponentEffect) effect = dynamic_cast<k3d::EffectModifier*>(part.get());
+                if (part->type() == LyN::K3D::kComponentEffect)
+                    effect = dynamic_cast<LyN::K3D::EffectModifier*>(part.get());
         auto setv = [&](u32 param, std::array<f32, 3> v) {
             return runOnWorld(
                        env,
@@ -955,8 +956,8 @@ int main(int argc, char** argv) {
             throw std::runtime_error("Front Gates SCR material animation handle failed");
         world.matAnimCommands().run();
         obj::GameObject* cloud = world.loadedObject(0x7DD06AA3u);
-        auto* visual = cloud ? dynamic_cast<k3d::VisualModifier*>(cloud->modifiers()[0].get()) : nullptr;
-        const auto drawn = visual ? visual->item() : k3d::VisualItem{};
+        auto* visual = cloud ? dynamic_cast<LyN::K3D::VisualModifier*>(cloud->modifiers()[0].get()) : nullptr;
+        const auto drawn = visual ? visual->item() : LyN::K3D::VisualItem{};
 
         if (drawn.matAnims.empty() || drawn.matAnims[0].layers.empty() || !drawn.matAnims[0].layers[0].sky ||
             drawn.matAnims[0].layers[0].sky->layers[0].color[0] != 0.2f ||

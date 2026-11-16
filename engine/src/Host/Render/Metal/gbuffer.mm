@@ -68,8 +68,8 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
 
             if (m.vertexTransparency) std::copy(m.vertexSelfIllum, m.vertexSelfIllum + 3, u.decalDiffuse);
             if (m.basicOpaque) {
-                k3d::uvMatrix(m.basicUv, globalTime, &u.materialUv[0][0]);
-                if (m.basicUv.planarWorld()) k3d::planarWorldGizmo(u.model, &u.materialUv[0][0]);
+                LyN::K3D::uvMatrix(m.basicUv, globalTime, &u.materialUv[0][0]);
+                if (m.basicUv.planarWorld()) LyN::K3D::planarWorldGizmo(u.model, &u.materialUv[0][0]);
                 u.features[0] = m.basicUv.planarProjected() ? 1 : 0;
                 u.features[1] = m.basicXyzMapping ? 1 : 0;
             }
@@ -79,9 +79,10 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
             if (u.lmScale[3] > 1.5f) u.lmOffset[3] = float(m.features[3]);
 
             // deviations.md #2: the PC G-buffer ignores normal maps; its forward pass doesn't
-            if (!options.normalMaps && m.alpha != k3d::AlphaMode::Blend) u.features[3] = 0;
+            if (!options.normalMaps && m.alpha != LyN::K3D::AlphaMode::Blend) u.features[3] = 0;
             u.forward[0] = m.forwardFlags;
-            u.forward[1] = m.alpha == k3d::AlphaMode::Blend && (m.blendMode == 3 || m.blendMode == 4);  // fog to black
+            u.forward[1] =
+                m.alpha == LyN::K3D::AlphaMode::Blend && (m.blendMode == 3 || m.blendMode == 4);  // fog to black
             u.features2[0] |= m.features2[0];
             for (int i = 1; i < 4; i++) u.features2[i] = m.features2[i];
             if (m.decal) {

@@ -1,6 +1,6 @@
 #include "K3D/lightmap.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 // Header: the 18-byte modifier header, u32 entry count. Entries are variable-length:
 // {u32 .vii key, u16 texture count (1 lightmap, 3 RNM), u16 width, u16 height,
@@ -47,4 +47,4 @@ LightmapList parseLightmapList(const res::Resource& resource) {
     return list;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

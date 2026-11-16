@@ -192,9 +192,9 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     if (const char* v = std::getenv("ZD_LENS_DIRT_STRENGTH")) options.lensDirtStrength = f32(std::atof(v));
 
     MTLVertexDescriptor* vd = [MTLVertexDescriptor vertexDescriptor];
-    const NSUInteger offsets[6] = {offsetof(k3d::Vertex, position), offsetof(k3d::Vertex, normal),
-                                   offsetof(k3d::Vertex, uv0),      offsetof(k3d::Vertex, uv1),
-                                   offsetof(k3d::Vertex, tangent),  offsetof(k3d::Vertex, color)};
+    const NSUInteger offsets[6] = {offsetof(LyN::K3D::Vertex, position), offsetof(LyN::K3D::Vertex, normal),
+                                   offsetof(LyN::K3D::Vertex, uv0),      offsetof(LyN::K3D::Vertex, uv1),
+                                   offsetof(LyN::K3D::Vertex, tangent),  offsetof(LyN::K3D::Vertex, color)};
     const MTLVertexFormat formats[6] = {MTLVertexFormatFloat3, MTLVertexFormatFloat3, MTLVertexFormatFloat2,
                                         MTLVertexFormatFloat2, MTLVertexFormatFloat4, MTLVertexFormatFloat4};
 
@@ -204,7 +204,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         vd.attributes[i].bufferIndex = 0;
     }
 
-    vd.layouts[0].stride = sizeof(k3d::Vertex);
+    vd.layouts[0].stride = sizeof(LyN::K3D::Vertex);
     gbufferVertexDescriptor = vd;
 
     auto gbuf = {kAlbedoFormat, kNormalFormat, kPrecompFormat, kLightParamsFormat};
@@ -447,12 +447,12 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         // stream (k3d::BlendVertex) in buffer 5, the palette in buffer 6
         MTLVertexDescriptor* svd = [vd copy];
         svd.attributes[6].format = MTLVertexFormatFloat4;
-        svd.attributes[6].offset = offsetof(k3d::BlendVertex, weights);
+        svd.attributes[6].offset = offsetof(LyN::K3D::BlendVertex, weights);
         svd.attributes[6].bufferIndex = 5;
         svd.attributes[7].format = MTLVertexFormatUChar4;
-        svd.attributes[7].offset = offsetof(k3d::BlendVertex, indices);
+        svd.attributes[7].offset = offsetof(LyN::K3D::BlendVertex, indices);
         svd.attributes[7].bufferIndex = 5;
-        svd.layouts[5].stride = sizeof(k3d::BlendVertex);
+        svd.layouts[5].stride = sizeof(LyN::K3D::BlendVertex);
         skinnedVertexDescriptor = svd;
         id<MTLFunction> skinnedGM = fn("rabbids/basic", "GM_vs_Main_Skinning");
         gbufferOpaqueSkinned = makePipeline(skinnedGM, fn("rabbids/basic", "GM_ps_Main"), gbuf, kDepthFormatMtl(), svd,

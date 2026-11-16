@@ -16,7 +16,7 @@
 // outline) and through its visible list, and draws only the items of the sectors it reached
 // whose bounding volume is inside the volume it reached them through (0x47DDD0). Sector 0 holds
 // the objects in no sector and is always drawn. Notes: docs/formats/world.md (Sectors).
-namespace k3d {
+namespace LyN::K3D {
 
 // The sectors an object is in (mau16_Secto, obj+0x3C, and the count at obj+0x4C). Every object
 // starts in sector 0 (0x632250); its lights, visuals and particles are items of these sectors.
@@ -254,4 +254,4 @@ private:
     std::array<std::vector<u32>, 256> occluderSectors_{};  // per sector, indices into occluders_
 };
 
-}  // namespace k3d
+}  // namespace LyN::K3D

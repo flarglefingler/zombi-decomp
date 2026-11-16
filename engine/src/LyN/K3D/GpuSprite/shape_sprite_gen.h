@@ -7,7 +7,7 @@
 #include "K3D/GpuSprite/shape_sprite_gen_file.h"
 #include "K3D/Material.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 class Assets;
 class SpritePackManager;
@@ -66,4 +66,4 @@ private:
     std::vector<State> states_;
 };
 
-}  // namespace k3d
+}  // namespace LyN::K3D

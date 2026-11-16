@@ -49,7 +49,7 @@ std::optional<AreaRay> cast(const SoundWorld::Field& f, Gear::Vec3 origin) {
 
     // 0x63D130: a record for the vector (0, 0, -depth) the field keeps at +0x274 (0x7A48D0: the file's ray depth,
     // negated), flags 0
-    k3d::RayRecord ray = k3d::RayRecord::start(0, {0.0f, 0.0f, -f.field.rayDepth});
+    LyN::K3D::RayRecord ray = LyN::K3D::RayRecord::start(0, {0.0f, 0.0f, -f.field.rayDepth});
     ray.cachedDistance = f.rayCachedDistance;
     ray.cachedElement = f.rayCachedElement;
     ray.cachedTriangle = f.rayCachedTriangle;

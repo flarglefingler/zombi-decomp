@@ -28,9 +28,9 @@ void set4(f32 out[4], f32 x, f32 y, f32 z, f32 w) { out[0] = x, out[1] = y, out[
 // and its defines, with 0x4FC9B0's extrusion axes from the device's inverse view (+0x120: its first
 // row the camera's right, its second its up: the view 0x4772B0 pushes is the render camera's with
 // its second row, the camera's down, negated). False when the layer's sprites aren't drawn here.
-bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, Gear::Vec3 right, Gear::Vec3 up, bool viewFog,
+bool gpuSpriteConstants(const LyN::K3D::MaterialLayer::GpuSprite& g, Gear::Vec3 right, Gear::Vec3 up, bool viewFog,
                         GpuSpriteUniforms& u) {
-    namespace F = k3d::GpuSpriteFlags;
+    namespace F = LyN::K3D::GpuSpriteFlags;
     u = {};  // memset(+0xD0, 0, 0xC0)
 
     // +0xD0: the clock +0xD4 only the no-extrusion path reads
@@ -161,9 +161,9 @@ bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, Gear::Vec3 right
 
 }  // namespace
 
-void Renderer::setSpritePacks(k3d::SpritePackManager* packs) { impl_->spritePacks = packs; }
+void Renderer::setSpritePacks(LyN::K3D::SpritePackManager* packs) { impl_->spritePacks = packs; }
 
-id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d::SpriteRecord>& sprites,
+id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<LyN::K3D::SpriteRecord>& sprites,
                                               std::vector<GpuSpriteDraw>& draws, bool viewFog) {
     if (!spritePacks || !assets || debug.noParticles || std::getenv("ZD_NO_GPU_SPRITES")) return nil;
     const Gear::Vec3 forward = cam.forward(), right = cam.right();
@@ -173,7 +173,7 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d
     for (const auto& group : spritePacks->groups()) {
         auto mta = assets->material(group->materialKey);
         if (!mta || mta->layers.empty() || !mta->layers[0].isClass("GPUSprite")) continue;
-        const k3d::MaterialLayer& layer = mta->layers[0];
+        const LyN::K3D::MaterialLayer& layer = mta->layers[0];
         GpuSpriteUniforms base;
         if (!gpuSpriteConstants(layer.gpuSprite, right, up, viewFog, base)) continue;
         worldViewProj(Gear::Mat4::identity().m, base.viewProj);  // the pack's world (0x4791A0's identity)
@@ -185,7 +185,7 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d
         // 0x4FBA36: +0x5C 0..3 the blend states 0x25..0x28, else 0
         const u32 blend = layer.gpuSprite.blend <= 3 ? layer.gpuSprite.blend + 1 : 0;
         for (const auto& packPtr : group->packs) {
-            k3d::SpritePack& pack = *packPtr;
+            LyN::K3D::SpritePack& pack = *packPtr;
             if (pack.count() == 0) continue;
             if (!viewSees(pack.viewportMask())) continue;  // the pack item's viewport bits (0x47D820)
 
@@ -193,9 +193,9 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d
             const Gear::Vec3 lo = pack.boxMin(), hi = pack.boxMax();
             const Gear::Vec3 center = (lo + hi) * 0.5f;
             if (debug.sectors) {
-                k3d::SectorList sectors;
+                LyN::K3D::SectorList sectors;
                 if (sectorSystem) {
-                    k3d::WorldBox wb;
+                    LyN::K3D::WorldBox wb;
                     wb.center = center;
                     wb.half = (hi - lo) * 0.5f;
                     sectors = sectorSystem->objectSectors(0xFF, {}, &wb, false, center);
@@ -210,7 +210,8 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d
             if (pack.count() == 0) continue;
             GpuSpriteDraw d;
             d.first = u32(sprites.size());
-            for (u32 i = 0, slot = pack.head(); i < pack.count(); i++, slot = (slot + 1) % k3d::SpritePack::kCapacity)
+            for (u32 i = 0, slot = pack.head(); i < pack.count();
+                 i++, slot = (slot + 1) % LyN::K3D::SpritePack::kCapacity)
                 sprites.push_back(pack.at(slot));
             d.count = pack.count();
             d.center = center;
@@ -225,7 +226,7 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d
     if (std::getenv("ZD_LOG_GPU_SPRITES"))
         LOG_INFO("gpu sprites: %zu draws, %zu sprites, clock %.3f", draws.size(), sprites.size(), clock);
     if (sprites.empty()) return nil;
-    return frameBuffers.take(device, shFrameStamp, sprites.data(), sprites.size() * sizeof(k3d::SpriteRecord));
+    return frameBuffers.take(device, shFrameStamp, sprites.data(), sprites.size() * sizeof(LyN::K3D::SpriteRecord));
 }
 
 }  // namespace render

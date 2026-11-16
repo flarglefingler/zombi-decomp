@@ -5,7 +5,7 @@
 
 namespace snd {
 
-Millibel attenuationAxis(const Volume3d& v, u32 axis, f32 d, f32 rolloff, const k3d::Curve* curve,
+Millibel attenuationAxis(const Volume3d& v, u32 axis, f32 d, f32 rolloff, const LyN::K3D::Curve* curve,
                          const Volume3dScale* scale) {
     if (curve) {  // 0x5F3830: x held to the curve's range, y in dB
         const f32 x = std::min(std::max(d, curve->minX), curve->maxX);
@@ -56,7 +56,7 @@ Millibel attenuationAxis(const Volume3d& v, u32 axis, f32 d, f32 rolloff, const 
 }
 
 Millibel attenuation(const Volume3d& v, Gear::Vec3 source, const Gear::Vec3 axes[3], Gear::Vec3 listener, f32 rolloff,
-                     const std::array<const k3d::Curve*, 3>& curves, const Volume3dScale* scale) {
+                     const std::array<const LyN::K3D::Curve*, 3>& curves, const Volume3dScale* scale) {
     const Gear::Vec3 delta = listener - source;
     if (v.flags & 1) return attenuationAxis(v, 0, Gear::length(delta), rolloff, curves[0], scale);
     if ((v.flags & 0xE) == 0) return 0;

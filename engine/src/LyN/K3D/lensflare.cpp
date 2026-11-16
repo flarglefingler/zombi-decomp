@@ -4,7 +4,7 @@
 
 #include "K3D/light.h"  // readModifierHeader
 
-namespace k3d {
+namespace LyN::K3D {
 
 // 0x8342A0. Every .lns in the game is version 6 and reads to its end.
 LensFlare parseLensFlare(const res::Resource& resource) {
@@ -64,4 +64,4 @@ LensFlare parseLensFlare(const res::Resource& resource) {
     return f;
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

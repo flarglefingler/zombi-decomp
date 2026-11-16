@@ -28,7 +28,7 @@ std::vector<std::optional<GlyphSource>> materialSources(const LyN::BigFile::Libr
         auto mtaBytes = library.read(submaterials[i]);
         if (!mtaBytes) continue;
         const res::Resource mta(std::move(*mtaBytes));
-        const k3d::Material layerList = k3d::parseMaterial(mta);
+        const LyN::K3D::Material layerList = LyN::K3D::parseMaterial(mta);
         if (layerList.layers.empty() || !layerList.layers[0].isClass("SimpleSprite")) continue;
 
         // 0x518C40 selects the first layer (K3D_material_SimpleSprite, read by 0x4D7FA0) and calls its

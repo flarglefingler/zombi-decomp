@@ -155,7 +155,7 @@ public:
     std::shared_ptr<const MultiPlayer> multiPlayer(u32 key);
     std::shared_ptr<const Bank> bank(u32 key);
     std::shared_ptr<const SceneMix> sceneMixResource(u32 key);
-    std::shared_ptr<const k3d::Curve> curve(u32 key);
+    std::shared_ptr<const LyN::K3D::Curve> curve(u32 key);
     const WaveFormat* waveFormat(u32 key);
 
     // Starts a set, multi-player, scene-mix snapshot or wave (`type` is its SLib type). 0 if
@@ -563,7 +563,7 @@ private:
     size_t instanceProbes_ = 0;
 
     // micro 0's type 1 insert: vol / filter by angle, then by distance
-    std::shared_ptr<const k3d::Curve> micCurves_[4];
+    std::shared_ptr<const LyN::K3D::Curve> micCurves_[4];
     Propagation propagation_{Propagation::Config{}};
     std::function<u32(Gear::Vec3)> occlusion_;
     SignalTracks signals_;  // 0xD9C8F0
@@ -615,7 +615,7 @@ private:
     std::unordered_map<u32, std::shared_ptr<const MultiPlayer>> multiPlayers_;
     std::unordered_map<u32, std::shared_ptr<const Bank>> banks_;
     std::unordered_map<u32, std::shared_ptr<const SceneMix>> sceneMixes_;
-    std::unordered_map<u32, std::shared_ptr<const k3d::Curve>> curves_;
+    std::unordered_map<u32, std::shared_ptr<const LyN::K3D::Curve>> curves_;
     std::unordered_map<u32, WaveFormat> waveFormats_;
     std::unordered_map<u32, std::unique_ptr<Cursor>> cursors_;
     std::unordered_set<u32> failed_;

@@ -6,7 +6,7 @@
 
 // Textures: .tex (tag TEX_, v19) describes a texture and names its pixel data;
 // .tdt (tag TDT_) holds the pixels. Format notes: docs/formats/material.md.
-namespace k3d {
+namespace LyN::K3D {
 
 // Internal format codes, as converted to D3D9 by zd_K3D_FormatToD3D (0x5BAA60).
 enum class PixelFormat : u8 {
@@ -57,4 +57,4 @@ struct TextureDesc {
 TextureDesc parseTex(const res::Resource& resource);   // throws core::LoadError
 TextureData parseTdt(const res::Resource& resource);   // throws core::LoadError
 
-}  // namespace k3d
+}  // namespace LyN::K3D

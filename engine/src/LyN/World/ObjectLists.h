@@ -10,13 +10,13 @@ namespace obj {
 class GameObject;
 class Modifier;
 }  // namespace obj
-namespace k3d {
+namespace LyN::K3D {
 class EffectModifier;
 class LensFlareModifier;
 class LightModifier;
 class TrailModifier;
 class VisualModifier;
-}  // namespace k3d
+}  // namespace LyN::K3D
 namespace LyN::Events {
 class EventModifier;
 }
@@ -70,7 +70,7 @@ public:
     struct RenderUpdateEntry {
         obj::GameObject* object;
         obj::Modifier* modifier;
-        k3d::TrailModifier* trail;
+        LyN::K3D::TrailModifier* trail;
     };
 
     // A level object's modifiers by kind, as placements() reads them: [begin, end) into the flat lists
@@ -92,20 +92,20 @@ public:
     void update(const std::vector<std::unique_ptr<obj::GameObject>>& objects,
                 const std::vector<obj::GameObject*>& level);
 
-    const std::vector<Entry<k3d::VisualModifier>>& visuals() const { return visuals_; }
+    const std::vector<Entry<LyN::K3D::VisualModifier>>& visuals() const { return visuals_; }
     const std::vector<Entry<vfx::Modifier>>& particles() const { return particles_; }
-    const std::vector<Entry<k3d::TrailModifier>>& trails() const { return trails_; }
-    const std::vector<Entry<k3d::EffectModifier>>& effects() const { return effects_; }
+    const std::vector<Entry<LyN::K3D::TrailModifier>>& trails() const { return trails_; }
+    const std::vector<Entry<LyN::K3D::EffectModifier>>& effects() const { return effects_; }
 
     // The event modifiers whose list has video tracks (the others give no frames)
     const std::vector<Entry<LyN::Events::EventModifier>>& videoEvents() const { return videoEvents_; }
-    const std::vector<Entry<k3d::LightModifier>>& lights() const { return lights_; }
+    const std::vector<Entry<LyN::K3D::LightModifier>>& lights() const { return lights_; }
     const std::vector<RenderUpdateEntry>& renderUpdates() const { return renderUpdates_; }
 
     const std::vector<LevelEntry>& level() const { return level_; }
-    const std::vector<k3d::LightModifier*>& levelLights() const { return levelLights_; }
-    const std::vector<k3d::LensFlareModifier*>& levelFlares() const { return levelFlares_; }
-    const std::vector<k3d::VisualModifier*>& levelVisuals() const { return levelVisuals_; }
+    const std::vector<LyN::K3D::LightModifier*>& levelLights() const { return levelLights_; }
+    const std::vector<LyN::K3D::LensFlareModifier*>& levelFlares() const { return levelFlares_; }
+    const std::vector<LyN::K3D::VisualModifier*>& levelVisuals() const { return levelVisuals_; }
 
     // The level objects with a skeleton: their indices into level(), in level order
     const std::vector<u32>& levelSkeletons() const { return levelSkeletons_; }
@@ -116,17 +116,17 @@ public:
 
 private:
     bool valid_ = false;
-    std::vector<Entry<k3d::VisualModifier>> visuals_;
+    std::vector<Entry<LyN::K3D::VisualModifier>> visuals_;
     std::vector<Entry<vfx::Modifier>> particles_;
-    std::vector<Entry<k3d::TrailModifier>> trails_;
-    std::vector<Entry<k3d::EffectModifier>> effects_;
+    std::vector<Entry<LyN::K3D::TrailModifier>> trails_;
+    std::vector<Entry<LyN::K3D::EffectModifier>> effects_;
     std::vector<Entry<LyN::Events::EventModifier>> videoEvents_;
-    std::vector<Entry<k3d::LightModifier>> lights_;
+    std::vector<Entry<LyN::K3D::LightModifier>> lights_;
     std::vector<RenderUpdateEntry> renderUpdates_;
     std::vector<LevelEntry> level_;
-    std::vector<k3d::LightModifier*> levelLights_;
-    std::vector<k3d::LensFlareModifier*> levelFlares_;
-    std::vector<k3d::VisualModifier*> levelVisuals_;
+    std::vector<LyN::K3D::LightModifier*> levelLights_;
+    std::vector<LyN::K3D::LensFlareModifier*> levelFlares_;
+    std::vector<LyN::K3D::VisualModifier*> levelVisuals_;
     std::vector<u32> levelSkeletons_;
     std::vector<std::pair<u32, const obj::GameObject*>> levelKeys_;  // (key, object), by key, then level order
 };

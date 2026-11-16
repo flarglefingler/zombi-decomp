@@ -9,7 +9,7 @@
 #include "Objects/GameObject.h"
 #include "Skeleton/SkeletonModifier.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 VisualModifier::VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi,
                                std::shared_ptr<const Skin> skin, const RenderMesh::Volume& volume)
@@ -277,4 +277,4 @@ void VisualModifier::itemInto(VisualItem& it) const {
     for (const auto& [inst, sub] : matAnims_) inst->drawInto(sub, it.matAnims[at++]);
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

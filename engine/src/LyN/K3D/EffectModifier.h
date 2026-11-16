@@ -9,7 +9,7 @@
 
 // EFF (.gfx) is component class 0x12. The shipped resources are both type-2
 // line effects; the other EXE effect types are kept distinct from this class.
-namespace k3d {
+namespace LyN::K3D {
 
 constexpr u32 kComponentEffect = 0x12;
 
@@ -59,4 +59,4 @@ private:
     bool registered_ = false;
 };
 
-}  // namespace k3d
+}  // namespace LyN::K3D

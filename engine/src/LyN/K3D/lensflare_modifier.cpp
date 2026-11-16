@@ -8,7 +8,7 @@
 #include "Gear/Logging/Log.h"
 #include "Objects/GameObject.h"
 
-namespace k3d {
+namespace LyN::K3D {
 
 LensFlareModifier::LensFlareModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const LensFlare> flare)
     : obj::Modifier(kComponentLensFlare, fileKey, objectKey), file_(std::move(flare)) {
@@ -63,4 +63,4 @@ std::optional<ObjectVolume> LensFlareModifier::volume() const {
     return lensFlareVolume(*file_);
 }
 
-}  // namespace k3d
+}  // namespace LyN::K3D

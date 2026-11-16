@@ -81,7 +81,7 @@ int particleVolumeCheck(const char* path) {
         r.word();  // |
         for (f32& v : wantVolume) v = r.flt();
         const vfx::ParticleBox box = vfx::itemBox(slots, list);
-        const k3d::ObjectVolume volume = vfx::boxVolume(box);
+        const LyN::K3D::ObjectVolume volume = vfx::boxVolume(box);
         const f32 got[6] = {box.lo.x, box.lo.y, box.lo.z, box.hi.x, box.hi.y, box.hi.z};
         const f32 gotVolume[6] = {volume.center.x, volume.center.y, volume.center.z,
                                   volume.half.x,   volume.half.y,   volume.half.z};

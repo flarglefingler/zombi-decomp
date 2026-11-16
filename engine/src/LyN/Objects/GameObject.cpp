@@ -70,7 +70,7 @@ GameObject* GameObject::duplicate(const Gear::Mat4* transform) {
     // The initialisation (0x632250) starts it in sector 0 (+0x3C zeroed, +0x4C = 1: 0x6323DD,
     // 0x632400) until the flush places it; a table's shape objects made before then (its outfit,
     // tbl::Modifier::objectCopy) take that
-    o->sectors = k3d::SectorList{};
+    o->sectors = LyN::K3D::SectorList{};
     o->control = control;
 
     // The copy's initialisation (0x632560 -> 0x632250) ends its control flags' set-up with
@@ -390,7 +390,7 @@ void GameObject::volumeUpdate() {
     // (docs/formats/world.md, Placing objects; deviations.md T34): the object keeps no volume and is
     // placed by its position. A level object keeps the volume the scene placed it by.
     static const bool asBefore = std::getenv("ZD_NO_PARTICLE_VOLUMES") != nullptr;
-    k3d::ObjectVolume v;
+    LyN::K3D::ObjectVolume v;
     const Modifier* first = nullptr;
     size_t givers = 0;
 
@@ -409,7 +409,7 @@ void GameObject::volumeUpdate() {
                     return;
                 }
 
-                if (std::optional<k3d::ObjectVolume> c = m->volume()) {
+                if (std::optional<LyN::K3D::ObjectVolume> c = m->volume()) {
                     if (!givers++) first = m.get();
                     v.add(*c);
                 }
@@ -430,7 +430,7 @@ void GameObject::volumeUpdate() {
     }
 
     volumeShared_ = givers == 1 ? first : nullptr;
-    if (v.kind == k3d::ObjectVolume::Kind::None)
+    if (v.kind == LyN::K3D::ObjectVolume::Kind::None)
         volume.reset();
     else
         volume = v;
@@ -439,7 +439,7 @@ void GameObject::volumeUpdate() {
 void GameObject::modifierVolumeChanged(const Modifier& m) {
     // The component's volume object is the object's own (+0x64) when it was the only one that gave a volume
     if (volumeShared_ != &m || level) return;
-    if (std::optional<k3d::ObjectVolume> c = m.volume()) volume = *c;
+    if (std::optional<LyN::K3D::ObjectVolume> c = m.volume()) volume = *c;
 }
 
 void GameObject::controlSet(u32 set, u32 clear) {
@@ -506,7 +506,7 @@ void GameObject::reinit() {
     // cinematic survivor, set up after the bag cinematic placed her elsewhere, shows her body in
     // the bed. [I] The rest of 0x632250 (the run-time control flags from the file's, the initial
     // transform, 0x62F470, and the father's initialisation) isn't mirrored here
-    sectors = k3d::SectorList{};
+    sectors = LyN::K3D::SectorList{};
     world_.changed(*this, kInitChanges);
 
     // vt+0x1C of each modifier, then vt+0xCC (0x6E9680): the first init of a new one, the world's

@@ -312,13 +312,13 @@ void motionListFile(const LyN::BigFile::Library& lib, u32 key) {
     motion::Physics::setInstance(previous);
 }
 
-void motionListLevel(const LyN::BigFile::Library& lib, const std::vector<k3d::SceneMotionObject>& objects,
+void motionListLevel(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::SceneMotionObject>& objects,
                      const std::string& filter) {
     motion::Physics physics;
     motion::Physics* previous = motion::Physics::instance();
     motion::Physics::setInstance(&physics);
     std::vector<std::unique_ptr<motion::Modifier>> modifiers;
-    for (const k3d::SceneMotionObject& o : objects) {
+    for (const LyN::K3D::SceneMotionObject& o : objects) {
         try {
             modifiers.push_back(motion::Modifier::level(lib, o.mtnKey, o.objectKey, o.transform));
         } catch (const Gear::LoadError& e) {

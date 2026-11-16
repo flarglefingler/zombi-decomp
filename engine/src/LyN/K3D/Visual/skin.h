@@ -11,7 +11,7 @@
 // skin's bone list with their weights (the vertex format's bit 0x40, K3D/Visual/visual.cpp); a skeleton
 // binds the skin by matching the list's hashes with its bones (0x52C8A0, K3D/Visual/visual_modifier.h).
 // Format notes: docs/formats/visual.md, Skinned meshes.
-namespace k3d {
+namespace LyN::K3D {
 
 constexpr u32 kMeshModifierSkin = 2;  // the mesh modifier registry's 'Skin' (0x54A8E0, DAT_00D9720C)
 
@@ -39,4 +39,4 @@ std::vector<u8> boneMap(const Skin& skin, const std::vector<u32>& skeletonHashes
 void paletteBuild(const std::vector<u8>& map, const std::vector<Gear::Mat4>& invBind,
                   const std::vector<Gear::Mat4>& owners, std::vector<f32>& out);
 
-}  // namespace k3d
+}  // namespace LyN::K3D
