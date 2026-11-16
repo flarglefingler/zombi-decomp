@@ -1,0 +1,195 @@
+#pragma once
+
+#include <memory>
+#include <vector>
+
+#include "Gear/types.h"
+#include "mot/math.h"
+
+// A library body (base 0x877E10, vtable 0xCB22A0; docs/formats/motion_library.md 8.1): its
+// broadphase proxy (+0x1C), its transform (+0x20..+0x5C), its shape entries (+0x78, 0x30 bytes
+// each, u16 count at +0x7C) and its flags (+0x6C, +0x6E). A static body (0x878D90) is one of these
+// with kind 1; a rigid body (0x87EB50, mot/rigid_body.h) adds the mass and the velocities.
+namespace mot {
+
+class Entity;
+struct Constraint;
+class Island;
+class Shape;
+class World;
+struct ContactRecord;
+struct OverlapRecord;
+
+// A shape on a body (0x8E56D0's entry, 0x30 bytes)
+struct ShapeEntry {
+    std::unique_ptr<Shape> shape;      // +0
+    std::unique_ptr<Transform> local;  // +4 (null: the identity, 0xDB5A80; set when the shape's
+                                       // matrix differs from it by more than 1e−6 in any term)
+    u64 queryFlags = ~0ull;            // +8
+    u64 group = ~0ull;                 // +0x10: the group's bit (1 << g)
+    u64 rules = ~0ull;                 // +0x18
+    u32 localGroup = ~0u;              // +0x20: the local group's bit
+    u32 localRules = ~0u;              // +0x24
+    f32 mass = 0;                      // +0x28: its volume × its density (1000 by default)
+
+    // +0x2C: 0x1 volumetric (has mass), 0x2 collidable (cleared for a mesh on a dynamic body that
+    // isn't keyframed), 0x4 detects collision, 0x8 reports contacts, 0x10 the .mtn shape flag 0x4
+    enum : u8 { Volumetric = 0x1, Collidable = 0x2, Detects = 0x4, Reports = 0x8, Flag10 = 0x10 };
+    u8 flags = 0;
+
+    Transform transformIn(const Transform& body) const;  // the shape's frame in the world
+};
+
+// The broadphase proxy (0x877EE0, 0x50 bytes)
+struct Proxy {
+    Aabb aabb{{-3.4028235e38f, -3.4028235e38f, -3.4028235e38f}, {3.4028235e38f, 3.4028235e38f, 3.4028235e38f}};  // +4
+    u32 movedStep = 0;  // +0x1C: the step a static body last moved at
+    Entity* entity = nullptr;  // +0x20
+
+    // +0x28 ... +0x44: the ORs of its shapes' query flags, groups, rules, local groups and rules
+    u64 queryFlags = 0, group = 0, rules = 0;
+    u32 localGroup = 0, localRules = 0;
+
+    // +0x48: 1 static, 0x8002 rigid (bit 15: movable)
+    u16 kind = 0;
+
+    // +0x4A: 0x1 disabled, 0x2 no shape detects collision, 0x4 phantom, 0x8 keyframed, 0x10 local only
+    enum : u8 { Disabled = 0x1, NoDetection = 0x2, Phantom = 0x4, Keyframed = 0x8, LocalOnly = 0x10 };
+    u8 flags = 0;
+
+    // +0x4B & 0xF: 0 awake, 1 ready to sleep, 2 asleep
+    u8 state = 0;
+    u32 serial = 0;  // +0x4C: DAT_00D427C0, counted at each proxy's creation
+    bool movable() const { return kind & 0x8000; }
+};
+
+class Body {
+public:
+    enum Kind : u16 { kStatic = 1, kRigid = 0x8002 };
+    explicit Body(Kind kind);
+    virtual ~Body();
+    Body(const Body&) = delete;
+    Body& operator=(const Body&) = delete;
+
+    Kind kind() const { return Kind(proxy.kind); }
+    bool isStatic() const { return !proxy.movable(); }
+
+    // 0x878B10: not disabled (proxy +0x4A & 1)
+    bool enabled() const { return !(proxy.flags & Proxy::Disabled); }
+    bool keyframed() const { return proxy.flags & Proxy::Keyframed; }
+
+    // vt+0x50 (0x8E56D0; a rigid body's 0x87ED80 then its mass): a shape at `local` in the body;
+    // returns its index
+    virtual u32 addShape(std::unique_ptr<Shape> shape, const Transform& local);
+
+    // vt+0x48 (0x8E6C00): the transform, then the AABB (vt+0x38) and the world's notice
+    virtual void setTransform(const Transform& t);
+
+    // vt+0x58 (0x8784F0; a rigid body's 0x87F620 then its mass properties): an entry's local
+    // transform (none when it's within 1e−6 of the identity in every term), then with `update` the
+    // box and the world's notice (0x8E68A0(0))
+    virtual void setShapeTransform(u32 entry, const Transform& local, bool update);
+
+    // 0x8E68A0(0): the box (vt+0x38), then the listeners' event 0 when its entity is in a world
+    void changed();
+
+    // vt+0x38 (0x8E6D60): the proxy's box, the union of its shapes' (the first entry's alone
+    // when it has one shape)
+    void updateAabb();
+
+    // vt+0x44 (0x8E6BA0 -> 0x8E54B0): the keyframed flag (proxy +0x4A bit 3), every entry
+    // collidable when it's set or the shape is volumetric
+    virtual void setKeyframed(bool on);
+
+    // vt+0x2C (0x878440): the disabled flag (proxy +0x4A bit 0), the world told (0x8782E0: event
+    // 6 enabled, 7 disabled); 0x878BF0 also zeroes a rigid body's velocities when it's disabled
+    void setEnabled(bool on);
+
+    // 0x878B90: the can-sleep switch (+0x6E bit 1 when it can't)
+    void setCanSleep(bool on);
+    bool canSleep() const { return !(flags6E & NeverSleeps); }
+
+    // 0x878C60: +0x6E bit 3, the gravity ignored
+    void setGravityDisabled(bool on) {
+        if (bool(flags6E & IgnoresGravity) != on) flags6E ^= IgnoresGravity;
+    }
+
+    bool gravityDisabled() const { return flags6E & IgnoresGravity; }
+
+    // The ORs of the entries' filters into the proxy, the detection flag and +0x6E bit 0 (the tail
+    // of 0x8E56D0, which every entry setter repeats)
+    void updateFilter();
+
+    // 0x8794B0: the body's +0x6C bit 0 (a shape entry with the flag 0x10, the .mtn shape flag 0x4:
+    // the CCD pass casts it) kept to the entries: set (with the listeners' event 4) when one has it,
+    // cleared (event 5) when none does. In a world the body enters or leaves its CCD set
+    void updateCcd();
+    bool ccd() const { return ccd_; }
+
+    // 0x87B020 (the engine's shape wrapper vt+0x94 reaches it): whether the world point lies in entry `entry`'s
+    // shape: through the body's frame, then the entry's local one (the identity without one), lane by lane
+    // ((p.x·X + p.y·Y) + p.z·Z with the axes as rows, the op order of the library's SSE), then the shape's
+    // vt+0x2C
+    bool containsPoint(u32 entry, Vec3 p) const;
+
+    const Transform& transform() const { return transform_; }
+    std::vector<ShapeEntry>& entries() { return entries_; }
+    const std::vector<ShapeEntry>& entries() const { return entries_; }
+    Entity* entity() const { return proxy.entity; }
+
+    // The world its entity is in (entity +0x10), null when none
+    World* world() const;
+
+    Proxy proxy;  // +0x1C
+    u32 indexInEntity = 0;  // +0xC
+
+    // +0x6E: 0x1 no shape reports contacts, 0x2 never sleeps, 0x8 ignores gravity, 0x10 the mass
+    // properties wait (set while keyframed, 0x87ED80), 0x40 the .mtn body flag 0x1000
+    enum : u8 { NoReports = 0x1, NeverSleeps = 0x2, IgnoresGravity = 0x8, MassPending = 0x10, Flag40 = 0x40 };
+    u8 flags6E = 0;
+
+    // +0x18: a rigid body's still timer (0x8ED270)
+    f32 sleepTimer = 0;
+
+    // The island it's in (+8) and its index there (+0x10, 0xFFFF none; mot/solver/island.h)
+    Island* island = nullptr;
+    u16 islandSlot = 0xFFFF;
+
+    // +0x60: the narrowphase's records of its contacts, in the order they were made (0x903250)
+    std::vector<ContactRecord*> records;
+
+    // +0x64: its overlap records (a zone's pairs), as a list from the ring's head (mot/collision/
+    // overlap_record.h: linkOverlap, unlinkOverlap)
+    std::vector<OverlapRecord*> overlaps;
+
+    // +0x68: the joints it's in, in the order they were linked (0x903250(2); a joint to the world
+    // isn't linked)
+    std::vector<Constraint*> constraints;
+    void* userData = nullptr;  // the engine's body wrapper (+0x14 in the exe)
+
+    // The rigid body's vt+0x14 (0x8EBB80) / +0x10 (0x8EC160): awake (the state's low bits and the
+    // still timer cleared) / asleep (state 2, the velocities zeroed, its contacts' manifolds freed).
+    // A static body has neither.
+    virtual void activate() {}
+    virtual void deactivate() {}
+
+    // vt+8 (0x8EC3F0) / vt+0xC (0x8ED270): the position integration and the still timer
+    virtual void integrate(f32 h) { (void)h; }
+    virtual void updateSleepTimer(f32 h, f32 duration, f32 linear, f32 angular) {
+        (void)h, (void)duration, (void)linear, (void)angular;
+    }
+
+    // 0x891AA0's mass step: a rigid body that stopped being keyframed gets its centre of mass and
+    // inertia (0x8EC9A0, 0x8ECB10), its +0x6E flag 0x10 cleared (set while it's keyframed)
+    virtual void keyframedMassProperties() {}
+
+    // The proxy's state +0x4B & 0xF: 0 awake, 1 ready to sleep, 2 asleep
+    u8 sleepState() const { return proxy.state & 0xF; }
+
+protected:
+    Transform transform_;  // +0x20
+    std::vector<ShapeEntry> entries_;
+    bool ccd_ = false;  // +0x6C bit 0
+};
+
+}  // namespace mot

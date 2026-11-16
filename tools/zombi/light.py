@@ -1,4 +1,4 @@
-""".lig (tag LIG, version 0): a light component. Mirrors engine/src/lyn/k3d/light.cpp.
+""".lig (tag LIG, version 0): a light component. Mirrors engine/src/LyN/k3d/light.cpp.
 
 Follows the light component's load callback (0x7E7530):
   modifier header (0x6ECC80): u32 0xC0DEC0DE, u16 mdf version, [2 bytes if 3], u32 flags,

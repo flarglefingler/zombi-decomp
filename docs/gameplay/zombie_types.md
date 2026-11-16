@@ -619,8 +619,8 @@ The paf bit `0x400` → `0x102545A0`: behaviour `0xC` (priority 5, channels 2) h
 
 [V] The type-specific paths in §§3–13 are implemented: evolved, armored, spitter,
 explosive, super/doctor, jammer, screamer, stuck and burning zombies. The gamecode
-lives with the corresponding `rabbids/bunny/`, `rabbids/behaviours/bunny/` and
-`rabbids/vfx/` classes. Explosion and fire integration is specified in
+lives with the corresponding `Rabbids/bunny/`, `Rabbids/behaviours/bunny/` and
+`Rabbids/vfx/` classes. Explosion and fire integration is specified in
 [throwables.md](throwables.md); the doctor's extraction and scanner/virucide
 paths are specified in [loot.md](loot.md) and [scanner.md](scanner.md).
 

@@ -1,0 +1,98 @@
+#pragma once
+
+#include <memory>
+#include <optional>
+#include <unordered_map>
+#include <vector>
+
+#include "Gear/types.h"
+
+namespace k3d {
+class MatAnimInstance;
+}
+namespace obj {
+class GameObject;
+class Modifier;
+}  // namespace obj
+namespace wor {
+class Objects;
+}
+namespace vfx {
+struct Emitter;
+}
+
+// The world an SCR evaluation's natives act on: the running SCR modifier the frame's "me" slot
+// holds (+0x24014, 0x639550; none for an event's script, 0x839450), and the 32-bit words that
+// stand in the bytecode for the PC's pointers [I, T108]: objects (shipped keys or the world's
+// tokens, wor::Objects::scrObject), modifiers (even handles, checked against their owner's
+// serial and its modifier list before use), material animation instances (weak), particle
+// sub-effects and the visual materials STR_MaterialSet takes.
+namespace scr {
+
+class Environment {
+public:
+    explicit Environment(wor::Objects& world, obj::Modifier* script = nullptr);
+
+    wor::Objects& world() { return world_; }
+
+    // +0x24014's handle while that SCR modifier lives (SCR_MdfMe), none without one
+    std::optional<u32> script();
+    obj::Modifier* scriptModifier() const { return script_; }
+
+    // The running or another SCR modifier's live variables (+0x104)
+    std::vector<u8>* scriptGlobals(u32 handle);
+
+    // 0x639690's section gate: the sector's active count is zero
+    bool sectionInactive(u16 sector) const;
+
+    // An object word, shipped key or token, taking a placed object in on demand (T22)
+    obj::GameObject* object(u32 keyOrToken);
+
+    // 0x66E120 -> 0x606D50: a live object serial (the DLL's OBJ_ObjRefGet result) to its SCR word;
+    // 0 for none or a destroyed one
+    std::optional<u32> objectRef(u32 serial);
+    obj::Modifier* modifier(u32 handle) const;
+    u32 handle(obj::Modifier* modifier);
+
+    // 0x66E140: an ultramdf word, a handle or a packed reference (bit 0; bits 17..31 the component
+    // type, 1..15 its ordinal, bit 16 the main world rather than the selected object)
+    std::optional<u32> modifierRef(u32 reference, u32 selectedObject);
+
+    // MATANIM_CreateInstanceAnim's instances
+    u32 animHandle(k3d::MatAnimInstance* instance);
+    std::shared_ptr<k3d::MatAnimInstance> anim(u32 handle) const;
+
+    // MDF_Geti's PAR sub-effects (0x7ECAB0's pointers), for PAR_SubFX_Seti
+    u32 subFxToken(u32 modifierHandle, vfx::Emitter* emitter);
+    struct SubFx {
+        u32 modifier = 0;
+        vfx::Emitter* emitter = nullptr;
+    };
+
+    std::optional<SubFx> subFx(u32 token) const;
+
+    // VIS_MaterialGet's .mat pointers, for STR_MaterialSet: the visual modifier's handle
+    u32 materialToken(u32 visualHandle);
+    std::optional<u32> materialVisual(u32 token) const;
+
+private:
+    struct Handle {
+        u32 ownerSerial = 0;
+        obj::Modifier* pointer = nullptr;
+    };
+
+    u32 nextToken();
+
+    wor::Objects& world_;
+    obj::Modifier* script_ = nullptr;
+    u32 nextHandle_ = 2;
+    std::unordered_map<u32, Handle> handles_;
+    std::unordered_map<obj::Modifier*, u32> reverseHandles_;
+    std::unordered_map<u32, std::weak_ptr<k3d::MatAnimInstance>> animHandles_;
+    std::unordered_map<k3d::MatAnimInstance*, u32> reverseAnimHandles_;
+    std::unordered_map<u32, u32> materialTokens_;
+    std::unordered_map<u32, SubFx> subFxTokens_;
+    std::unordered_map<vfx::Emitter*, u32> reverseSubFxTokens_;
+};
+
+}  // namespace scr

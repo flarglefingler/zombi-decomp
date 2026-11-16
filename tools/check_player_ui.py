@@ -135,7 +135,7 @@ def dps(data):
         for name in set(re.findall(rb"dps_[A-Za-z0-9_]*", lib.read(m.key))):
             names[name.decode()].add("movie")
     literal = re.compile(r'"(dps_[A-Za-z0-9_]*|viseur[0-9A-Za-z]*|hitScreen)"')
-    for path in (ROOT / "engine/src/rabbids").rglob("*.cpp"):
+    for path in (ROOT / "engine/src/Rabbids").rglob("*.cpp"):
         for name in literal.findall(path.read_text(errors="replace")):
             names[name].add("gamecode")
     by_crc = collections.defaultdict(list)

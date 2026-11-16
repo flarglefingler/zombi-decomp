@@ -133,7 +133,7 @@ def repo_text():
 
 
 def folder(name):
-    return "engine/src/lyn/" + name if os.path.isdir(os.path.join(ROOT, "engine", "src", "lyn", name)) else ""
+    return "engine/src/LyN/" + name if os.path.isdir(os.path.join(ROOT, "engine", "src", "lyn", name)) else ""
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -244,7 +244,7 @@ def classify(pool, abi, interfaces, blobs):
         if t in abi:
             continue
         if re.fullmatch(r"K3D_[A-Za-z0-9_]+", t):
-            add("k3d-name", t, o, v, "", "engine/src/lyn/k3d")
+            add("k3d-name", t, o, v, "", "engine/src/LyN/k3d")
         elif re.fullmatch(r"[A-Za-z0-9_./\\]+\.fx", t):
             add("shader-file", t, o, v, "", "docs/formats/shader-audit.md")
         elif t.startswith("tech_"):
@@ -252,7 +252,7 @@ def classify(pool, abi, interfaces, blobs):
         elif t.startswith(("RenderTargetID_", "Fire_RenderTarget")):
             add("render-target", t, o, v, "", "docs/formats/postprocess.md")
         elif re.fullmatch(r"SCR_eval_[A-Za-z0-9_]+", t):
-            add("script-op", t, o, v, "", "engine/src/lyn/scr")
+            add("script-op", t, o, v, "", "engine/src/LyN/scr")
     # natives of the AI table that this build does not register
     names = set(texts)
     for n, idx in sorted(abi.items(), key=lambda kv: kv[1]):

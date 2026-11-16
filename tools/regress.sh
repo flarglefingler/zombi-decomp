@@ -62,14 +62,14 @@ if [[ $MODE == base ]]; then
 fi
 mkdir -p $OUT
 
-# The engine / gamecode boundary (docs/conventions.md, 2): the gamecode (every file under src/rabbids,
-# its reflection reader src/rabbids/reflx and its folders included) includes only abi/, gear/ and
-# rabbids/ (and system headers), the ABI only abi/ and gear/.
+# The engine / gamecode boundary (docs/conventions.md, 2): the gamecode (every file under src/Rabbids,
+# its reflection reader src/Rabbids/reflx and its folders included) includes only Abi/, Gear/ and
+# Rabbids/ (and system headers), the ABI only Abi/ and Gear/.
 INCLUDE='^[[:space:]]*#[[:space:]]*include[[:space:]]*"'
-BAD=$(grep -HnE $INCLUDE engine/src/rabbids/**/*(.) | grep -vE '#[[:space:]]*include[[:space:]]*"(abi|gear|rabbids)/[^".]+\.h"')
-BAD+=$(grep -HnE $INCLUDE engine/src/abi/**/*(.) | grep -vE '#[[:space:]]*include[[:space:]]*"(abi|gear)/[^".]+\.h"')
+BAD=$(grep -HnE $INCLUDE engine/src/Rabbids/**/*(.) | grep -vE '#[[:space:]]*include[[:space:]]*"(Abi|Gear|Rabbids)/[^".]+\.h"')
+BAD+=$(grep -HnE $INCLUDE engine/src/Abi/**/*(.) | grep -vE '#[[:space:]]*include[[:space:]]*"(Abi|Gear)/[^".]+\.h"')
 if [[ -n $BAD ]]; then
-  echo "FAIL  the gamecode reaches past src/abi, src/gear, src/rabbids:"
+  echo "FAIL  the gamecode reaches past src/Abi, src/Gear, src/Rabbids:"
   echo $BAD
   exit 1
 fi
@@ -654,7 +654,7 @@ TEXTS=(
   # The resources manager's save (loot.md 8): a bed save's deal restored by a continue in the supermarket
   # and handed out there; a known Magnum held nowhere dealt as a lost weapon to area 1 at a death
   "ressources_save|check_ressources.py"
-  # the C runtime's rand() the DLL shares with the exe (gear/crt_rand.h, T335): the engine's draws start after the
+  # the C runtime's rand() the DLL shares with the exe (Gear/crt_rand.h, T335): the engine's draws start after the
   # post chain's 0x24C2 table words, recomputed independently
   "crt_rand|check_crt_rand.py"
   # the AI manager's init runs the AI director's start: the seeded generator reseeded with MTH_IntRand(0, 100000)

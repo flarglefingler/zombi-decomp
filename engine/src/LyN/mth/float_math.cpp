@@ -1,0 +1,13 @@
+#include "mth/float_math.h"
+
+#include <cmath>
+
+#include "Gear/random.h"
+
+namespace mth {
+
+f32 MTH_FloatCos(f32 x) { return std::cos(x); }
+
+f32 MTH_FloatRand(f32 min, f32 max) { return (max - min) * core::randomTable().next() + min; }
+
+}  // namespace mth

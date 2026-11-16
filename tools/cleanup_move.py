@@ -16,8 +16,8 @@ What it does, in this order:
      wins over a folder row above it). Refused: a destination that exists, a case-only rename (macOS and Windows file
      systems are case-insensitive: the plan never renames `mth` to `MTH`), two sources for one destination.
   2. `#include "x"` lines. An include is resolved the way the compiler does (the includer's folder, then the include
-     roots of CMakeLists.txt: `engine/src`, `engine/src/lyn`, `engine/src/host`
-     and the gamecode's aliases `abi/ gear/ rabbids/`); when its target or its includer moves, the line is
+     roots of CMakeLists.txt: `engine/src`, `engine/src/LyN`, `engine/src/Host`
+     and the gamecode's aliases `Abi/ Gear/ Rabbids/`); when its target or its includer moves, the line is
      rewritten in the style it had (same root when that still holds, else the first root the new path is under, a
      relative include stays relative). A root that is itself a moved folder moves with it. `--roots-file` replaces the
      root table (JSON, [[prefix, dir], ...]).
@@ -60,9 +60,9 @@ SKIP_PATH_PREFIXES = ("tools/cleanup_", "tools/test_cleanup", "tools/check_doc_p
 
 def default_roots():
     """The include roots as (prefix, directory) pairs (engine/CMakeLists.txt)."""
-    roots = [("", "engine/src"), ("", "engine/src/lyn")]
-    roots += [("", "engine/src/host")]
-    roots += [("abi/", "engine/src/abi"), ("gear/", "engine/src/gear"), ("rabbids/", "engine/src/rabbids")]
+    roots = [("", "engine/src"), ("", "engine/src/LyN")]
+    roots += [("", "engine/src/Host")]
+    roots += [("Abi/", "engine/src/Abi"), ("Gear/", "engine/src/Gear"), ("Rabbids/", "engine/src/Rabbids")]
     return roots
 
 
@@ -157,6 +157,40 @@ class Plan:
         return errors
 
 
+def whole_dir_moves(moves, files):
+    """{old folder: new folder} for every folder under engine/src whose tracked files all move to one new folder
+    (the file names under it unchanged or not: a folder is named by its files' new parent). A folder that is spread
+    over several new folders (a gamecode family) is not in it."""
+    below = collections.defaultdict(list)
+    for f in files:
+        if not f.startswith("engine/src/"):
+            continue
+        parts = f.split("/")
+        for k in range(3, len(parts)):
+            below["/".join(parts[:k])].append(f)
+    out = {}
+    for d, fs in below.items():
+        news = set()
+        for f in fs:
+            n = moves.get(f, f)
+            rest = f[len(d):]
+            rest_dir = os.path.dirname(rest)  # "/" for a file directly in d, else "/sub"
+            if rest_dir == "/":
+                rest_dir = ""
+            nd = os.path.dirname(n)
+            if rest_dir and nd.endswith(rest_dir):
+                nd = nd[:-len(rest_dir)]
+            elif rest_dir:
+                news.add(None)
+                break
+            news.add(nd)
+        if len(news) == 1 and None not in news:
+            nd = news.pop()
+            if nd != d:
+                out[d] = nd
+    return out
+
+
 def current_path(path, done_dirs):
     """`path` (spelled as before any move) after the folder renames in `done_dirs` [(old, new), ...] have been made:
     the longest renamed folder that is a prefix of it gives its new spelling (each `new` is a whole path)."""
@@ -193,7 +227,7 @@ def new_include(includer_new, target_new, how, roots_new, roots_old):
         if target_new.startswith(d_new + "/"):
             return p_new + target_new[len(d_new) + 1:]
     for p, dd in roots_new:
-        if target_new.startswith(dd + "/") and dd != "engine/src/host":
+        if target_new.startswith(dd + "/") and dd != "engine/src/Host":
             return p + target_new[len(dd) + 1:]
     for p, dd in roots_new:
         if target_new.startswith(dd + "/"):
@@ -226,6 +260,7 @@ def main(argv=None):
     ap.add_argument("--via-temp", action="store_true", help="allow case-only renames: a folder or file goes through a temporary name")
     ap.add_argument("--ledger", help="append every move made (`old,new`) to this file")
     ap.add_argument("--skip-rewrite", action="append", default=[], help="a path prefix whose text is left alone (a plan that records old paths)")
+    ap.add_argument("--folders", action="store_true", help="also rewrite mentions of a folder that moves whole (`engine/src/lyn/mot` or `src/lyn/mot`, with or without a trailing slash)")
     ap.add_argument("--roots-file")
     ap.add_argument("--docs", choices=["report", "rewrite"], default="report")
     ap.add_argument("--comments", choices=["report", "rewrite"], default="report")
@@ -316,6 +351,13 @@ def main(argv=None):
     # a path is found as a whole token (a lookup, not one alternation of thousands of names): the text before it is not
     # part of a path and the text after it does not continue it; a file path keeps its extension, so a trailing "." of
     # a sentence is not part of it
+    dir_variants = {}
+    if a.folders:
+        for dold, dnew in whole_dir_moves(plan.moves, files).items():
+            for strip in ("engine/", ""):
+                if dold.startswith("engine/") and (strip == "" or True):
+                    o, n = (dold[len(strip):], dnew[len(strip):]) if strip else (dold, dnew)
+                    dir_variants.setdefault(o, n)
     token_rx = re.compile(r"(?<![A-Za-z0-9_./~-])[A-Za-z0-9_][A-Za-z0-9_.+/-]*")
     mention_counts = collections.defaultdict(collections.Counter)
 
@@ -325,6 +367,10 @@ def main(argv=None):
             for cut in (len(tok), len(tok.rstrip("."))):
                 if cut and tok[:cut] in variants:
                     yield m.start(), m.start() + cut, tok[:cut]
+                    break
+                t2 = tok[:cut].rstrip("/")
+                if t2 in dir_variants and cut:
+                    yield m.start(), m.start() + len(t2), t2
                     break
     for f in files:
         is_src = f.endswith(cc.SOURCE_EXTS)
@@ -339,7 +385,7 @@ def main(argv=None):
                 continue  # an include line: handled above
             mention_counts[cat][f] += 1
             if mode == "rewrite":
-                edits[f].append((start, end, variants[tok]))
+                edits[f].append((start, end, variants[tok] if tok in variants else dir_variants[tok]))
     for cat in ("scripts", "docs", "comments"):
         c = mention_counts.get(cat, {})
         verb = "rewritten" if (cat == "scripts" or (cat == "docs" and a.docs == "rewrite") or (cat == "comments" and a.comments == "rewrite")) else "only listed (--%s rewrite)" % cat

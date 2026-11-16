@@ -54,7 +54,7 @@ def main():
                            r"[^,]+,[^,]+,(\S+) .*? act (\d+)", log, re.M)]
             # The drop plays one of the kit's three variants (a 516, 517 or 518 start, then the fall loop 512, 513 or
             # 514: the draw rides on the gamecode's random stream, which a landing's stop timer
-            # (signal list 1003, rabbids/puppet/puppet_signals.cpp) also takes from), then the landing. Until the
+            # (signal list 1003, Rabbids/puppet/puppet_signals.cpp) also takes from), then the landing. Until the
             # survivor puppet's draws moved (2026-11-14) the runs drew 516/512 and 518/514 only, and this check listed
             # those two loops; tools/check_lift_arrival.py always took all three.
             fall = [frame for frame, _, action in zombies if action in (512, 513, 514)]

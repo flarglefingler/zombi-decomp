@@ -1,0 +1,94 @@
+#include <algorithm>
+
+#include "Rabbids/class_registration.h"
+#include "Rabbids/sound/sound_kit_player.h"
+
+namespace rabbids {
+
+namespace {
+
+// 0x1024E090, hash 0x758B5AB8: plays sound signals from a colocated action kit.
+// The NPC's gamecode and its action-sound instance are separate modifiers.
+class SoundAction final : public ai::Model {
+public:
+    static constexpr const char* kClassName = "rabbids::SoundAction";
+    explicit SoundAction(const reflx::View&) {}
+    void init() override {
+        // 0x1024DCE0
+        kit_ = g_AIFunctionTable->OBJ_MDFGet(object, 0xF, 0);
+        sounds_.init(object);
+        stop();
+    }
+
+    void start() override {
+        // 0x1024DD90, stop on apply-off and destruction.
+        auto& engine = *g_ai_EngineInterface;
+        engine.callbackAdd(modifier, ai::kCallbackApplyOff, modifier, stopCallback);
+        engine.callbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, stopCallback);
+    }
+
+    void update(f32) override;
+
+private:
+    static void stopCallback(ai::Model* model) { static_cast<SoundAction*>(model)->stop(); }
+    void stop() {
+        for (auto& list : active_) soundListStop(list);
+        active_.clear();
+    }
+
+    MDF* kit_ = nullptr;
+    SoundKitPlayer sounds_;
+    SoundInstanceList oneShot_{{-1}, -1};
+    std::vector<SoundInstanceList> active_;
+};
+
+void SoundAction::update(f32) {
+    // 0x1024D780: reap completed signal sounds and consume list 2000.
+    std::erase_if(active_, [](auto& list) {
+        if (soundListPlaying(list)) return false;
+        soundListStop(list);
+        return true;
+    });
+
+    if (!kit_) return;
+    const auto& ai = *g_AIFunctionTable;
+    constexpr i64 kSounds = 2000;
+    const i64 count = ai.ACT_CurNumSignalsGet(kit_, kSounds);
+
+    for (i64 i = 0; i < count; ++i) {
+        if (ai.ACT_CurSignalTypeGet(kit_, kSounds, i) != 1) continue;
+        const i32 item = i32(ai.ACT_CurSignalSoundIdGet(kit_, kSounds, i));
+        const u32 flags = u32(ai.ACT_CurSignalFlagsGet(kit_, kSounds, i));
+        auto play = [&](SoundInstanceList& list) {
+            const i32 rank = i32(ai.ACT_CurSignalSoundModifierRankGet(kit_, kSounds, i));
+            const u32 bank = u32(ai.ACT_CurSignalSoundBankGet(kit_, kSounds, i));
+            const i32 instance = sounds_.play(list, item, object, rank, false, 0xFFFFFFFFu, -1, -1, bank);
+            const i32 channel = i32(ai.ACT_CurSignalSoundChannelGet(kit_, kSounds, i));
+
+            if (instance > 0 && channel != 0xFF) g_slib_ai->instanceOwnerSet(instance, object, 1, 1, channel);
+        };
+
+        if (!ai.ACT_CurSignalSoundIsStopOnOut(kit_, kSounds, i)) {
+            if (flags & 5) play(oneShot_);
+            continue;
+        }
+
+        const auto found =
+            std::find_if(active_.begin(), active_.end(), [item](const auto& list) { return list.item == item; });
+        if (flags & 6) {
+            if (found != active_.end()) {
+                soundListStop(*found);
+                active_.erase(found);
+            }
+        } else if ((flags & 1) && found == active_.end()) {
+            active_.push_back({{0}, 0});
+            play(active_.back());
+        }
+    }
+}
+
+}  // namespace
+
+void soundActionRegister() { registerClass<SoundAction>(); }
+
+}  // namespace rabbids

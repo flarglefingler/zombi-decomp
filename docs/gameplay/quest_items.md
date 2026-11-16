@@ -1,6 +1,6 @@
 # The quest items' screen
 
-The Prepper pad's gear ("MY GEAR"): the survivor's quest items (the pad, the keys, the tools), the mission items and documents, and the backpack. The application, `rabbids::APPQuestItems`, holds the entries ([inventory.md](inventory.md) 9.1, its entries, add, counts and the backpack's slots); this is its screen (`rabbids/drc/app_quest_items_screen.cpp` and the events of `app_quest_items.cpp`). Conventions as [flow.md](flow.md); the GamePad's framework as [inventory.md](inventory.md) 9.
+The Prepper pad's gear ("MY GEAR"): the survivor's quest items (the pad, the keys, the tools), the mission items and documents, and the backpack. The application, `rabbids::APPQuestItems`, holds the entries ([inventory.md](inventory.md) 9.1, its entries, add, counts and the backpack's slots); this is its screen (`Rabbids/drc/app_quest_items_screen.cpp` and the events of `app_quest_items.cpp`). Conventions as [flow.md](flow.md); the GamePad's framework as [inventory.md](inventory.md) 9.
 
 The Prepper pad's entry (item 520, its count the pad's level) and its upgrades are [pad_upgrades.md](pad_upgrades.md). What isn't mirrored is in T160 of [../deviations.md](../deviations.md); the check is 5.
 
@@ -25,7 +25,7 @@ The constructor (`0x102105A0`) makes the 19 slots {index, a touch zone none, `dp
 
 ## 4. Mirrored [V, 2026-10-16]
 
-`rabbids/drc/app_quest_items_screen.cpp` (the events, on, the update), the events of `app_quest_items.cpp`; the inventory application's `m_OasisItemInfos` ranks (`AppInventory::oasisRanks`).
+`Rabbids/drc/app_quest_items_screen.cpp` (the events, on, the update), the events of `app_quest_items.cpp`; the inventory application's `m_OasisItemInfos` ranks (`AppInventory::oasisRanks`).
 
 ## 5. Checks
 

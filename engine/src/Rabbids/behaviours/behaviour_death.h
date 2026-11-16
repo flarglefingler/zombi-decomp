@@ -1,0 +1,47 @@
+#pragma once
+
+#include "Rabbids/behaviours/behaviour.h"
+
+// The death, behaviour 2 (0x58 bytes, vtable 0x1031A388, made by the table's 0x1000D9D0 or the
+// default of 0x1019AF50; prio 5, channels 1, blocked 1): the actor's update starts it once the actor
+// is dead (Rabbids/entity/actor.h). Its enter (0x10262980) sets the health to 0, calls the actor's death
+// start (vt+0x1A8: the player's 0x100DD790, its death action; the zombie's 0x10095D50) and switches
+// the puppet's soft collision off, which its update (0x10262D80) does again every frame, so a dead
+// body no longer pushes or blocks anyone; it runs until aborted by decay. The Nursery
+// jammer's second death phase follows her CamProp1 before releasing the player view.
+// docs/gameplay/zombies.md 4.4 and gameplay/zombie_types.md 8.4.
+namespace rabbids {
+
+class BunnyActor;
+class CAM_BaseCamera;
+
+class BehaviourDeath final : public Behaviour {
+public:
+    i32 id() const override { return 2; }
+
+    // 0x10262980: the health to 0 (vt+0xE0(0, 0, 1)), +8 = 0, +0xC = −1, +0x50 = 0, the actor's
+    // death start (vt+0x1A8), +0x54 = 0; the puppet (vt+0xA4): its soft collision (vt+0xE0) off
+    // (0x10012C80(0)); a jammer's BoohDeath (0x10001E) and phase 1 (her BunnyActor, 0x10049490's
+    // +0x478). [I] Not mirrored: the game's statistics (0x102DB5C0, 0x1010AB30) or, with vt+0x180,
+    // item 0x2B, and the game flow's part with bit 6 (0x1010A9B0)
+    void enter(bool resumed) override;
+
+    // 0x10262D80: death callbacks, soft-collision reset, the jammer's BoohDeath /
+    // scan-or-search / BOUH phases and her completed death; signal 6006 sets category 2.
+    i32 update(f32 dt, bool abort) override;
+
+    // 0x10262D00: the puppet's own sound list stopped (0x10274FF0 on +0x1B4); (vt+0x1B4, nothing;
+    // vt+0x1C0 unless behaviour 3 is running: [I] not mirrored, the decay isn't)
+    void exit(bool aborted) override;
+
+private:
+    void jammerStart(BunnyActor& jammer);
+    bool jammerUpdate(BunnyActor& jammer);
+    core::Mat4 jammerCamera_{};       // +0x10: the player's saved world camera frame
+    CAM_BaseCamera* scannerCamera_ = nullptr;  // +0x50: camera replaced during the scare
+    i32 state_ = 0;         // +8: the jammer's death phase (0 none, 1 BoohDeath, 2 BOUH)
+    i32 f0C_ = -1;          // +0xC
+    bool started_ = false;  // +0x54: vt+0x184's latch
+};
+
+}  // namespace rabbids

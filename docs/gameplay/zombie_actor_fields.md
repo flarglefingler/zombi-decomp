@@ -12,8 +12,8 @@ What every field of `rabbids::BunnyActor` (`0xDDE20F06`, size `0xEF8`, registrat
 
 | Range | What | Where in ours |
 |---|---|---|
-| `0x000..0x360` | `Entity`, `Actor` | `rabbids/entity/entity.h`, `actor.h` |
-| `0x360..0x468` | `ActorDetector` (type, distances, memory slots, the attacker, the stimulus) | `rabbids/entity/actor_detector.h` |
+| `0x000..0x360` | `Entity`, `Actor` | `Rabbids/entity/entity.h`, `actor.h` |
+| `0x360..0x468` | `ActorDetector` (type, distances, memory slots, the attacker, the stimulus) | `Rabbids/entity/actor_detector.h` |
 | `0x468..0xC98` | the reflected fields (3.) | `bunny_actor.h`, `zombi_tunning.h` |
 | `0x660..0x8D0`, `0x8D0..0xB40` | the finishing blow's and the serum's `InteractiveCallback` (0x270 bytes each), embedded | `gpe/interactive_callback.h` |
 | `0xC98..0xEF8` | the runtime fields (5.) | `bunny_actor.h` |

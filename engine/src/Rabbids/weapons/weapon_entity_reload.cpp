@@ -1,0 +1,373 @@
+// rabbids::Weapon_Entity's reload: the reserve and the clip's state, the HUD's reload state and the
+// owner's RELOAD prompt it refreshes, the reload's state 0xE and the transfer of rounds from the
+// reserve into the clip. The debug menu's unlimited ammunition (DAT_10379DEC +0x40 with the
+// universe's m_CheatMode_AmmoUnlimited, off in retail and switched by the developer menus or
+// ZD_CHEATS=ammo) reads the clip as the capacity less 1 (at least 1), the reserve as -1 and does not
+// write the clip.
+// docs/gameplay/firearms.md 6; what isn't mirrored: docs/deviations.md T48 (6).
+#include "Rabbids/weapons/weapon_entity.h"
+
+#include "Rabbids/flow/cheat_gate.h"
+#include "Rabbids/managers/game_manager.h"
+#include "Rabbids/interfaces.h"
+#include "Rabbids/inventory/inventory.h"
+#include "Rabbids/player/playable_actor/playable_actor.h"
+#include "Rabbids/player/player_manager.h"
+#include "Rabbids/weapons/weapon_puppet.h"
+
+namespace rabbids {
+
+namespace {
+PlayableActor* playableOf(Entity* owner) {
+    // The owner (+0x56C), its game player's (+0x328) actor (+0x44), the playable (vt+0x12C). [I]
+    // The game player's actor is the owner itself here
+    return owner ? dynamic_cast<PlayableActor*>(owner->playableGet()) : nullptr;
+}
+}  // namespace
+
+i32 Weapon_Entity::reserve() const {
+    // 0x100533F0: −1 for an endless clip; 0 without an owner; else the owner's inventory's count of
+    // its type's ammunition (Inventory 0x1024A590(m_WeaponType), docs/gameplay/inventory.md 5); -1
+    // with the unlimited ammunition
+    if (ammoCheat() || clipCapacity_ == -1) return -1;
+    const PlayableActor* pa = playableOf(owner_);
+    if (!pa) return 0;
+    const Inventory* inv = pa->inventory();
+
+    return inv ? inv->ammunitionOf(m_WeaponType) : 0;
+}
+
+i32 Weapon_Entity::ammunitionOf(i32 type) {
+    // 0x10053510
+    switch (type) {
+        case 1:
+        case 0xE:
+            return 0x65;
+        case 2:
+        case 0xF:
+        case 0x10:
+            return 0x66;
+        case 3:
+        case 0x54:
+            return 0x67;
+        case 4:
+            return 0x68;
+        case 6:
+            return 6;
+        case 8:
+            return 8;
+        case 10:
+            return 0x6E;
+        case 0xB:
+        case 0xC:
+            return 0x6A;
+        case 0xD:
+            return 0x6C;
+        case 0x11:
+        case 0x12:
+            return 0x6D;
+        case 0x13:
+        case 0x14:
+            return 0x6B;
+        case 0x15:
+            return 0x15;
+        case 0x16:
+            return 0x16;
+        case 0x51:
+            return 0x51;
+        case 0x52:
+            return 0x52;
+        case 0x53:
+            return 0x53;
+        case 0x55:
+            return 0x55;
+        case 0x12E:
+            return 0x12E;
+        case 0x12F:
+            return 0x12F;
+        default:
+            return -1;
+    }
+}
+
+bool Weapon_Entity::ammoCheat() { return cheatAmmoUnlimited(); }
+
+bool Weapon_Entity::clipFull() const {
+    // 0x100541A0 (with the unlimited ammunition the capacity less 1, at least 1, against the capacity)
+    return ammunition() == clipCapacity_;
+}
+
+bool Weapon_Entity::reloadWarning() const {
+    // 0x10054210: a clip of one round empty; else a reserve and the clip's share at most
+    // m_Reload_PercentRemainingForWarning (+0x288)
+    if (clipCapacity_ < 2) return clipCapacity_ == 1 && ammunition() == 0 && !ammoCheat();
+    if (ammunition() < 0 || reserve() == 0) return false;
+
+    return f32(ammunition()) / f32(clipCapacity_) <= m_Reload_PercentRemainingForWarning;  // 0x100533B0
+}
+
+void Weapon_Entity::hudStateUpdate() {
+    // 0x10053DB0: when it's its owner's game player's actor's weapon in use and the HUD exists, the
+    // actor's blocking flags: 1 (no reserve) and 0x40 (the clip full) set or cleared, then the
+    // RELOAD prompt refreshed (0x100E6330). (+0x18's reference test, and the versus mode's part:
+    // [I] taken as passing / off)
+    PlayableActor* pa = playableOf(owner_);
+    if (!pa || !pa->player() || pa->weaponInUse() != this || !gameHud()) return;
+    const i32 r = reserve();
+    u32 set = r == 0 ? 1u : 0u, clear = r != 0 ? 1u : 0u;
+    if (clipFull())
+        set |= 0x40;
+    else
+        clear |= 0x40;
+    pa->weaponFlagsSet(set);      // 0x100594B0
+    pa->weaponFlagsClear(clear);  // 0x100594F0
+    pa->reloadPromptUpdate();     // 0x100E6330
+}
+
+void Weapon_Entity::transfer(bool rumble) {
+    // 0x100560E0: with `rumble`, the pad's m_Rumble_Reload; an infinite reserve
+    // (m_Projectile_ReserveCapacity −1) fills the clip; else the rounds missing, at most the
+    // reserve's, when there's one; the owner's inventory moves what the clip gained into the weapon's
+    // slot (0x1024A630, docs/gameplay/inventory.md 5), its blocking flag 0x10 cleared (the prompt
+    // refreshed); with `rumble`, the HUD's state
+    const i32 before = clip_;
+    if (ammoCheat()) {
+        // 0x100560E0 writes the clip only without the unlimited ammunition
+    } else if (m_Projectile_ReserveCapacity == -1) {
+        if (clipCapacity_ != -1) clip_ = clipCapacity_;
+    } else {
+        i32 n = clipCapacity_ - clip_;
+        const i32 r = reserve();
+        if (r < n) n = r;
+        if (0 < r && clipCapacity_ != -1) clip_ = clip_ + n < clipCapacity_ ? clip_ + n : clipCapacity_;
+    }
+
+    if (PlayableActor* pa = playableOf(owner_); pa && pa->player()) {
+        if (Inventory* inv = pa->inventory()) inv->transfer(clip_ - before);
+        pa->weaponFlagsClear(0x10);
+    }
+
+    if (rumble) {
+        PadRumble::queue(rumbleReload_);
+        hudStateUpdate();
+    }
+}
+
+AttackType& Weapon_Entity::currentAttack() {
+    // +0x570: the attack the last shot took (the primary's for the fire-arms), which the reload
+    // writes its length and speed into (as the DLL writes the weapon's own struct)
+    return const_cast<AttackType&>(*attack_);
+}
+
+bool Weapon_Entity::reloadExpert() const {
+    // vt+0x210 (0x100E5C90) of the owner's playable actor at the handling level (0x1019ABE0)
+    const PlayableActor* pa = playableOf(owner_);
+    const u32 level = pa && pa->player() ? pa->player()->weaponLevel(u32(handlingCategory_)) : 0;
+    return pa && pa->expertReload(i32(level));
+}
+
+void Weapon_Entity::reloadStart(f32 length, f32 speed) {
+    // 0x100DD410 (nothing with the unlimited ammunition)
+    if (ammoCheat() || clipCapacity_ == -1) return;
+    AttackType& attack = currentAttack();
+    if (0.0f < length) attack.reloadingDuration = length;
+    attack.reloadingAnimationSpeed = speed;
+    machine_.dispatch(0xE);  // 0x100144F0
+}
+
+void Weapon_Entity::reloadRound(f32 length, f32 speed, bool end) {
+    // 0x10055FB0 (nothing with the unlimited ammunition)
+    if (ammoCheat() || clipCapacity_ == -1) return;
+    AttackType& attack = currentAttack();
+    if (0.0f < length) attack.reloadingDuration = length;
+    attack.reloadingAnimationSpeed = speed;
+    i32 a = reloadExpert() ? 0xD : 3;
+    if (end) a = 4;
+    if (puppet_ && puppet_->hasAction(a, false)) {  // 0x10272F90
+        puppet_->playAction(a, false, false, 0);   // vt+0x128
+        puppet_->actions().speedSet(a, attack.reloadingAnimationSpeed);  // 0x102735D0
+        g_AIFunctionTable->SND_InstanceParamSet(-1, 0xA5, attack.reloadingAnimationSpeed);
+        puppetAction_ = a;  // +0x47C
+    }
+}
+
+void Weapon_Entity::reloadEnter() {
+    // 0x10056E20 (the state 0xE's enter): +0x4BA and +0x4BB cleared, the special reload's +0x6B0,
+    // +0x6B1 and +0x6B4 too; for type 0xF its part (specialReloadEnter: the action 9, its shells),
+    // else the weapon puppet's action (+0x47C) 3 Reload, 13 with the expert reload (the owner's
+    // vt+0x210 at its level); played unless type 2 and when the puppet has it, at
+    // m_Reloading_AnimationSpeed (0x102735D0), which also goes to the sound global 15
+    // (SND_InstanceParamSet 0xA5); the timer (+0x618) 0; the one-by-one count (+0x4C4): 0, or, one
+    // by one (m_Reload_OneByOne), +0x4CC cleared and the rounds missing, at most the reserve's
+    // (type 0xF: the special part's count, and +0x6AC 1 when it's the clip's capacity, 0 when 1);
+    // then, not one by one, m_Reloading_Duration the weapon puppet's (class 0x2EFD4EEB) action's
+    // length when it has one: its length in the data, not over the speed just set
+    // (docs/known-bugs.md #72); the owner's blocking flag 0x10 (the prompt hidden)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    reloadTransferred_ = false;
+    reloadTransferNow_ = false;
+
+    reloadBarrelRoundIn_ = false;
+    reloadFromAim_ = false;
+    reloadEjectTimer_ = 0.0f;
+    PlayableActor* pa = playableOf(owner_);
+    if (m_WeaponType == 0xF)
+        specialReloadEnter();
+    else
+        puppetAction_ = reloadExpert() ? 0xD : 3;
+    AttackType& attack = currentAttack();
+    if (m_WeaponType != 2 && puppet_ && puppet_->hasAction(puppetAction_, false)) {
+        puppet_->playAction(puppetAction_, false, false, 0);
+        puppet_->actions().speedSet(puppetAction_, attack.reloadingAnimationSpeed);
+        ai.SND_InstanceParamSet(-1, 0xA5, attack.reloadingAnimationSpeed);
+    }
+
+    reloadTimer_ = 0.0f;
+    if (!m_Reload_OneByOne) {
+        reloadCount_ = 0;
+    } else {
+        reloadRoundIn_ = false;
+        if (m_WeaponType != 0xF) {
+            reloadCount_ = clipCapacity_ - ammunition();
+            const i32 r = reserve();  // 0x100533F0
+            if (r < reloadCount_) reloadCount_ = r;
+        } else if (reloadCount_ == clipCapacity_) {
+            reloadBothBarrels_ = 1;
+        } else if (reloadCount_ == 1) {
+            reloadBothBarrels_ = 0;
+        }
+    }
+
+    if (!m_Reload_OneByOne && 0 <= puppetAction_ && dynamic_cast<const Weapon_Puppet*>(puppet_) &&
+        puppet_->hasAction(puppetAction_, false)) {
+        const f32 d = puppet_->actionDuration(puppetAction_);  // 0x1025BD90
+        if (0.0f < d) attack.reloadingDuration = d;
+    }
+
+    if (pa) pa->weaponFlagsSet(0x10);
+}
+
+void Weapon_Entity::reloadUpdate(f32 dt) {
+    // 0x10056C60: one by one, 0x10056570; else the rounds moved once (+0x4BA) when the arms' list
+    // 1010 asked (+0x4BB), or the weapon puppet's action has played, or the timer passed
+    // m_Reloading_Duration; then, played or past it, back to ready (event 9), moving them first if
+    // they weren't; the timer + dt. (Its count's branch, +0x4C4 ≠ 0, is type 0xF's: not mirrored.)
+    if (m_Reload_OneByOne) {
+        reloadOneByOneUpdate(dt);
+        return;
+    }
+
+    const AttackType& attack = *attack_;
+    auto played = [&] { return !puppet_ || puppet_->actions().notPlaying(puppetAction_); };  // 0x1025BE80
+    const bool transferNow = reloadTransferNow_ || played() || attack.reloadingDuration < reloadTimer_;
+
+    if (transferNow && !reloadTransferred_ && reloadCount_ == 0) {
+        transfer(true);
+        if (PlayableActor* pa = playableOf(owner_)) pa->weaponFlagsClear(0x10);
+        reloadTransferred_ = true;
+    }
+
+    if (reloadCount_ == 0 && (played() || attack.reloadingDuration < reloadTimer_)) {
+        if (!reloadTransferred_) {
+            transfer(true);
+            if (PlayableActor* pa = playableOf(owner_)) pa->weaponFlagsClear(0x10);
+        }
+
+        reloadTransferred_ = false;
+        machine_.dispatch(9);
+    }
+
+    reloadTimer_ = dt + reloadTimer_;
+}
+
+f32 Weapon_Entity::reloadRoundTime() const {
+    // 0x10056370: 0.24 s into the cycle for types 2 and 0x10 (the pump shotgun, the Benelli), else
+    // 0; 0.05 s earlier at an expert level
+    f32 t = 0.0f;
+    if (m_WeaponType == 2 || m_WeaponType == 0x10) t = 0.24f;
+    if (reloadExpert()) t = t - 0.05f;
+
+    return t;
+}
+
+void Weapon_Entity::reloadRoundInsert() {
+    // 0x10056400: the count less one; a round into the clip (at most its capacity); the inventory's
+    // rounds the clip gained moved into the weapon's slot (0x1024A630); the HUD's state (0x10053DB0);
+    // +0x4CC set; the weapon's sound item 2 (vt+0x98, into a list of its own). (The unlimited
+    // ammunition: [I] off.)
+    const i32 before = clip_;
+    reloadCount_ = reloadCount_ - 1;
+    if (!ammoCheat() && clipCapacity_ != -1) clip_ = clip_ + 1 < clipCapacity_ ? clip_ + 1 : clipCapacity_;
+    if (PlayableActor* pa = playableOf(owner_); pa && pa->player())
+        if (Inventory* inv = pa->inventory()) inv->transfer(clip_ - before);
+    hudStateUpdate();
+    reloadRoundIn_ = true;
+    SoundInstanceList l{{0}, 0};  // 0x1000EEA0
+    soundPlay(2, l, 0);
+}
+
+void Weapon_Entity::reloadOneByOneUpdate(f32 dt) {
+    // 0x10056570. Type 0xF: its special reload (specialReloadUpdate). The others: while rounds are
+    // missing, a cycle of m_Reloading_Duration (the owner's end callback 0x100E5F50 sets it to its
+    // 35 / 83's length over the speed) puts a round in (0x10056400) once its timer passes 0x10056370's
+    // time (+0x4CC; the pad's m_Rumble_Reload), then starts again; with none missing or
+    // no reserve left, the end: the weapon puppet's current action, once it has played, stopped
+    // (vt+0x12C, then 0) while it has 4 ReloadEnd (13 expert) to wait for, which the owner's
+    // callback plays (type 2); without it, stopped and event 9 queued at once; with it played, event
+    // 9 queued (0x100144C0)
+    if (m_WeaponType == 0xF) {
+        specialReloadUpdate(dt);
+        return;
+    }
+
+    if (0 < reloadCount_) {
+        if (currentAttack().reloadingDuration <= reloadTimer_) {
+            reloadRoundIn_ = false;
+            reloadTimer_ = 0.0f;
+        } else {
+            if (reloadRoundTime() <= reloadTimer_ && !reloadRoundIn_) {
+                reloadRoundInsert();
+                PadRumble::queue(rumbleReload_);  // 0x10056570 -> 0x102BE6B0
+                reloadRoundIn_ = true;
+            }
+
+            reloadTimer_ = reloadTimer_ + dt;
+        }
+
+        if (0 < reloadCount_ && reserve() != 0) return;
+    }
+
+    const i32 end = reloadExpert() ? 0xD : 4;
+    auto played = [&](i32 a) { return !puppet_ || puppet_->actions().notPlaying(a); };  // 0x1025BE80
+    const bool hasEnd = puppet_ && puppet_->hasAction(end, false);  // 0x10272F90
+
+    if (played(puppetAction_) && puppetAction_ != end && hasEnd) {
+        puppet_->stopAction(puppetAction_);  // vt+0x12C
+        puppet_->stopAction(0);
+        return;
+    }
+
+    if (!hasEnd) {
+        if (puppet_) {
+            puppet_->stopAction(puppetAction_);
+            puppet_->stopAction(0);
+        }
+
+        machine_.post(9);
+        return;
+    }
+
+    if (puppetAction_ == end && puppet_->actions().notPlaying(end)) machine_.post(9);  // 0x10273350
+}
+
+void Weapon_Entity::reloadExit() {
+    // 0x10057220: +0x4BB and +0x4B9 cleared; the owner's blocking flag 0x10 cleared (the prompt
+    // refreshed); type 0xF: its puppet's shells hidden (0x1005E5E0(0))
+    reloadTransferNow_ = false;
+    autoRefireArmed_ = false;
+    if (PlayableActor* pa = playableOf(owner_)) pa->weaponFlagsClear(0x10);
+    if (m_WeaponType == 0xF)
+        if (Weapon_Puppet* p = cartridgePuppet()) p->cartridgesRender(false);
+}
+
+}  // namespace rabbids
