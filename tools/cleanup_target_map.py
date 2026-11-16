@@ -5,6 +5,15 @@
     tools/cleanup_target_map.py check               coverage, collisions, merged-file sizes (exit 1 on an error)
     tools/cleanup_target_map.py counts              files before and after per area
     tools/cleanup_target_map.py modules             the LyN module table as markdown
+    tools/cleanup_target_map.py moves LEVEL [--csv CSV] [--ledger FILE]
+                                                    wave 2c: the file-level moves of one level, `old,new` lines for
+                                                    `cleanup_move.py --moves-file`: LEVEL is `top` (the five top folders
+                                                    take their PascalCase names), `dirs` (every file into its final folder,
+                                                    its own file name kept) or `files` (the `move` rows take their final
+                                                    file names). `--ledger` names the moves made so far, so a file is found
+                                                    where an earlier level left it
+    tools/cleanup_target_map.py verify LEVEL [--csv CSV]
+                                                    wave 2c: the tree is what LEVEL says (exit 1 on a difference)
     tools/cleanup_target_map.py behaviours          the behaviour-class table as markdown
 
 It reads the tree as it is BEFORE wave 2 (lowercase folders `abi gear lyn rabbids host`); once wave 2 has moved
@@ -15,6 +24,7 @@ merge groups (GROUPS_*), and the automatic rules (case, class-named files, topic
 import csv
 import os
 import re
+import subprocess
 import sys
 from collections import OrderedDict, defaultdict
 
@@ -1337,6 +1347,119 @@ def modules_md():
         print("| `lyn/%s` | `LyN/%s` | `LyN::%s` | %s | %s | %s |" % (old, new, new, tag, orig, note))
 
 
+# --------------------------------------------------------------------------------------------------
+# Wave 2c: the moves of the committed map, level by level (the file-level plan for tools/cleanup_move.py)
+# --------------------------------------------------------------------------------------------------
+TOP_FOLDERS = {"abi": "Abi", "gear": "Gear", "lyn": "LyN", "rabbids": "Rabbids", "host": "Host"}
+
+
+def read_map(path):
+    with open(path, newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def map_destinations(rows):
+    """{old path: the path the file has once folders are final (`dirs`) and once names are final (`files`)}.
+    A `move` row takes its new path; a `merge-into` or `split` row goes to the new path's folder and keeps its own
+    file name (the merge is wave 4 or 5; a split's second row is the same file). Two files that would take one name in
+    one folder (`obj/modifier.h` and `obj/group/modifier.h` both go to `LyN/Objects`) keep the name of the one in the
+    parent folder; the other takes its old folder's name in front (`group_modifier.h`)."""
+    dirs, final = {}, {}
+    for r in rows:
+        old, new, action = r["old_path"], r["new_path"], r["action"]
+        if old in final:
+            continue  # a split's later rows
+        if action == "move":
+            dirs[old] = os.path.dirname(new) + "/" + os.path.basename(old)
+            final[old] = new
+        else:
+            dirs[old] = final[old] = os.path.dirname(new) + "/" + os.path.basename(old)
+    by_name = defaultdict(list)
+    for old, d in dirs.items():
+        by_name[d.lower()].append(old)
+    for name, olds in by_name.items():
+        if len(olds) > 1:
+            olds.sort(key=lambda o: o.count("/"))
+            for o in olds[1:]:
+                parent = os.path.basename(os.path.dirname(o))
+                new = os.path.dirname(dirs[o]) + "/" + parent + "_" + os.path.basename(o)
+                dirs[o] = new
+                if final[o] == name or final[o].lower() == name:
+                    final[o] = new
+    return dirs, final
+
+
+def read_ledger(path):
+    step = {}
+    if path and os.path.exists(path):
+        for line in open(path):
+            line = line.strip()
+            if line:
+                a, b = line.split(",")
+                step[a] = b
+    return step
+
+
+def where_now(old, step):
+    seen = 0
+    while old in step and seen < 20:
+        old = step[old]
+        seen += 1
+    return old
+
+
+def level_target(level, old, dirs, final):
+    if level == "top":
+        parts = old.split("/")
+        parts[2] = TOP_FOLDERS.get(parts[2], parts[2])
+        return "/".join(parts)
+    return dirs[old] if level == "dirs" else final[old]
+
+
+def moves_cmd(level, csv_path, ledger):
+    rows = read_map(csv_path)
+    dirs, final = map_destinations(rows)
+    step = read_ledger(ledger)
+    out = []
+    for old in dirs:
+        now = where_now(old, step)
+        if level == "top":
+            new = level_target("top", now, dirs, final)
+        elif level == "dirs":
+            new = dirs[old]
+        else:
+            new = final[old]
+        if new != now:
+            out.append((now, new))
+    for a, b in out:
+        print("%s,%s" % (a, b))
+    return 0
+
+
+def verify_cmd(level, csv_path):
+    rows = read_map(csv_path)
+    dirs, final = map_destinations(rows)
+    tree = set(subprocess.check_output(["git", "ls-files", SRC], text=True, cwd=REPO).split("\n")) - {""}
+    tree = {p for p in tree if not p.endswith("/README.md")}  # the READMEs of step 6 are not source files of the map
+    want = set()
+    for old in dirs:
+        if level == "top":
+            parts = old.split("/")
+            parts[2] = TOP_FOLDERS.get(parts[2], parts[2])
+            want.add("/".join(parts))
+        else:
+            want.add(dirs[old] if level == "dirs" else final[old])
+    errors = 0
+    for p in sorted(want - tree):
+        print("missing  " + p)
+        errors += 1
+    for p in sorted(tree - want):
+        print("unexpected  " + p)
+        errors += 1
+    print("%s: %d files expected, %d in the tree, %d differences" % (level, len(want), len(tree), errors))
+    return 1 if errors else 0
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
     if cmd == "csv":
@@ -1356,6 +1479,14 @@ if __name__ == "__main__":
         small(sys.argv[2] if len(sys.argv) > 2 else "", int(sys.argv[3]) if len(sys.argv) > 3 else 90)
     elif cmd == "modules":
         modules_md()
+    elif cmd in ("moves", "verify"):
+        args = sys.argv[3:]
+        opts = {"--csv": os.path.join(REPO, "docs/after-finishing/target-structure.csv"), "--ledger": ""}
+        for i in range(0, len(args), 2):
+            opts[args[i]] = args[i + 1]
+        if cmd == "moves":
+            sys.exit(moves_cmd(sys.argv[2], opts["--csv"], opts["--ledger"]))
+        sys.exit(verify_cmd(sys.argv[2], opts["--csv"]))
     else:
         print(__doc__)
         sys.exit(2)

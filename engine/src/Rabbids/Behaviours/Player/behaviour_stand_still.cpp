@@ -1,0 +1,31 @@
+#include "Rabbids/Behaviours/Player/behaviour_stand_still.h"
+
+#include "Rabbids/Entity/EntityCommand.h"
+#include "Rabbids/Player/PlayableActor/playable_actor.h"
+
+namespace Rabbids {
+
+i32 BehaviourStandStill::update(f32, bool abort) {
+    // 0x10104110: go to the actor's own position (within 1e-4, arriving at 0; 0x1025A460), the
+    // sight's default (0x1025A520: type 0), submitted; then the same target resolved (0x10259D50,
+    // 0x1025A840) and tested (vt+0xE8 against the actor's up, within its radius)
+    PlayableActor& a = *actor_;
+    const Gear::Vec3 pos = a.object->posGet();
+    EntityCommand c;
+
+    c.goToValue(pos, 0.0001f, 0.0f);
+    c.sight.type = 0;
+    a.commandSubmit(c);
+    EntityCommand r;
+    r.merge(c);
+    r.resolveTarget(a.object->posGet(), a.maxSpeed());
+    Gear::Mat4 m;
+    a.object->matrixGetM44(&m);
+    const Gear::Vec3 up{m.m[8], m.m[9], m.m[10]};
+    const bool there = a.reached(r.targetPos, up, r.targetRadius);  // 0x10259B90, 0x10259BF0
+    if (there) return kDone;
+
+    return abort ? kAborted : kRunning;
+}
+
+}  // namespace Rabbids

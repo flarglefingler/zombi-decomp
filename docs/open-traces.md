@@ -47,12 +47,12 @@ IDs are `OT-0001` and up, numbered by category, group and source, and are stable
 
 | Agent | File | Items | Size S/M/L | Modules touched (items) |
 |---|---|---:|---|---|
-| Agent A1: physics, world, navigation, AI, data | [a-physics-world.md](open-traces/a-physics-world.md) | 34 | 13 / 10 / 11 | `lyn/wor` 20, `lyn/mot` 9, `lyn/obj` 8, `lyn/motion` 4, `lyn/dyn` 3, `lyn/txt` 3 |
-| Agent A2: rendering and effects | [a-rendering.md](open-traces/a-rendering.md) | 93 | 45 / 39 / 9 | `host/render/metal` 23, `lyn/k3d` 19, `lyn/vfx` 14, `engine/graphics/render` 8, `rabbids/vfx` 5, `lyn/cam` 3 |
-| Agent A3: sound, animation, base, host, tools, abi, reflection | [a-sound-misc.md](open-traces/a-sound-misc.md) | 32 | 25 / 6 / 1 | `lyn/snd` 30, `lyn/act` 11, `lyn/eve` 6, `lyn/skl` 3, `host/tools` 2, `rabbids/reflx` 2 |
-| Agent A4: player, GamePad and UI | [a-player-ui.md](open-traces/a-player-ui.md) | 24 | 11 / 11 / 2 | `rabbids/player` 30, `lyn/fire` 22, `rabbids/drc` 20, `rabbids/camera` 2, `rabbids/player (player_manager_touch)` 2, `rabbids/inventory` 2 |
-| Agent A5: enemies and combat | [a-enemies-combat.md](open-traces/a-enemies-combat.md) | 16 | 14 / 2 / 0 | `rabbids/bunny` 12, `rabbids/weapons` 7, `rabbids/behaviours` 6, `rabbids/entity` 5, `rabbids/puppet` 4, `rabbids/projectiles` 1 |
-| Agent A6: game flow, world gameplay and scripts | [a-flow-gpe.md](open-traces/a-flow-gpe.md) | 1 | 1 / 0 / 0 | `rabbids/gpe` 15, `rabbids/managers` 13, `rabbids/flow` 13, `rabbids/scripts` 6, `rabbids/missions` 4, `rabbids/gpe (door_blocker)` 2 |
+| Agent A1: physics, world, navigation, AI, data | [a-physics-world.md](open-traces/a-physics-world.md) | 34 | 13 / 10 / 11 | `LyN/World` 20, `LyN/MotionLibrary` 9, `LyN/Objects` 8, `LyN/Motion` 4, `LyN/Dynamics` 3, `LyN/Texts` 3 |
+| Agent A2: rendering and effects | [a-rendering.md](open-traces/a-rendering.md) | 93 | 45 / 39 / 9 | `Host/Render/Metal` 23, `LyN/K3D` 19, `LyN/Particles` 14, `engine/graphics/render` 8, `Rabbids/Effects` 5, `LyN/Camera` 3 |
+| Agent A3: sound, animation, base, host, tools, abi, reflection | [a-sound-misc.md](open-traces/a-sound-misc.md) | 32 | 25 / 6 / 1 | `LyN/Sound` 30, `LyN/Actions` 11, `LyN/Events` 6, `LyN/Skeleton` 3, `Host/Tools` 2, `Rabbids/Reflection` 2 |
+| Agent A4: player, GamePad and UI | [a-player-ui.md](open-traces/a-player-ui.md) | 24 | 11 / 11 / 2 | `Rabbids/Player` 30, `LyN/FIRe` 22, `Rabbids/UserInterface/GamePad` 20, `Rabbids/Camera` 2, `Rabbids/Player (player_manager_touch)` 2, `Rabbids/UserInterface/Inventory` 2 |
+| Agent A5: enemies and combat | [a-enemies-combat.md](open-traces/a-enemies-combat.md) | 16 | 14 / 2 / 0 | `Rabbids/Zombies` 12, `Rabbids/Weapons` 7, `Rabbids/Behaviours` 6, `Rabbids/Entity` 5, `Rabbids/Puppet` 4, `Rabbids/Weapons/Projectiles` 1 |
+| Agent A6: game flow, world gameplay and scripts | [a-flow-gpe.md](open-traces/a-flow-gpe.md) | 1 | 1 / 0 / 0 | `Rabbids/Gameplay` 15, `Rabbids/Managers` 13, `Rabbids/Flow` 13, `Rabbids/Triggers` 6, `Rabbids/Flow/Missions` 4, `Rabbids/Gameplay (door_blocker)` 2 |
 
 Cross-group dependencies to schedule: the occluder groups and sun-cascade hull planes (A1 builds the volumes in `wor`, A2 draws and culls with them); the MOTION trees (A1 only, a full-suite round, do them alone); render collection order ties (A2 with `sector` arrays from A1: agree the interface first); score awards (A6) and the zombie class by score (A5); the sound RNG (A3, `DAT_00DB9360`) and the particle RNG (A2, `0x4E60A0`) both stand in for the exe's shared random generators and may be one generator: look at both before choosing, and do them in one branch if so.
 

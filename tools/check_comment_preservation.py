@@ -153,7 +153,7 @@ def main():
             print("| %s | %d | %d |" % (k, sum(tot[k].values()), len(tot[k])))
         per = collections.defaultdict(lambda: collections.Counter())
         for p, d in files.items():
-            top = "/".join(p.split("/")[:4]) if p.startswith("engine/src/rabbids") else "/".join(p.split("/")[:3])
+            top = "/".join(p.split("/")[:4]) if p.startswith("engine/src/Rabbids") else "/".join(p.split("/")[:3])
             for k in KINDS:
                 per[top][k] += sum(d[k].values())
         print("\n| folder | " + " | ".join(KINDS) + " |\n|---|" + "---|" * len(KINDS))

@@ -1,6 +1,6 @@
 # The game manual
 
-The Prepper pad's survivor's guide: the game's rules and the pad's, the backpack's and the Safe House's use, as the pages of a book on the GamePad's screen, one of the backpack's applications. `rabbids::APPGameManual` (`rabbids/drc/game_manual/`). It shares the notebook's movie and much of its behaviour ([notebook.md](notebook.md)); conventions as [flow.md](flow.md), the GamePad's framework as [inventory.md](inventory.md) 9.
+The Prepper pad's survivor's guide: the game's rules and the pad's, the backpack's and the Safe House's use, as the pages of a book on the GamePad's screen, one of the backpack's applications. `rabbids::APPGameManual` (`Rabbids/UserInterface/GamePad/GameManual/`). It shares the notebook's movie and much of its behaviour ([notebook.md](notebook.md)); conventions as [flow.md](flow.md), the GamePad's framework as [inventory.md](inventory.md) 9.
 
 What isn't mirrored is T164 in [../deviations.md](../deviations.md); the original's bug is known bug 195; the check is 6.
 

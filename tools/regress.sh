@@ -62,14 +62,14 @@ if [[ $MODE == base ]]; then
 fi
 mkdir -p $OUT
 
-# The engine / gamecode boundary (docs/conventions.md, 2): the gamecode (every file under src/rabbids,
-# its reflection reader src/rabbids/reflx and its folders included) includes only abi/, gear/ and
-# rabbids/ (and system headers), the ABI only abi/ and gear/.
+# The engine / gamecode boundary (docs/conventions.md, 2): the gamecode (every file under src/Rabbids,
+# its reflection reader src/Rabbids/Reflection and its folders included) includes only Abi/, Gear/ and
+# Rabbids/ (and system headers), the ABI only Abi/ and Gear/.
 INCLUDE='^[[:space:]]*#[[:space:]]*include[[:space:]]*"'
-BAD=$(grep -HnE $INCLUDE engine/src/rabbids/**/*(.) | grep -vE '#[[:space:]]*include[[:space:]]*"(abi|gear|rabbids)/[^".]+\.h"')
-BAD+=$(grep -HnE $INCLUDE engine/src/abi/**/*(.) | grep -vE '#[[:space:]]*include[[:space:]]*"(abi|gear)/[^".]+\.h"')
+BAD=$(grep -HnE $INCLUDE engine/src/Rabbids/**/*(.) | grep -vE '#[[:space:]]*include[[:space:]]*"(Abi|Gear|Rabbids)/[^".]+\.h"')
+BAD+=$(grep -HnE $INCLUDE engine/src/Abi/**/*(.) | grep -vE '#[[:space:]]*include[[:space:]]*"(Abi|Gear)/[^".]+\.h"')
 if [[ -n $BAD ]]; then
-  echo "FAIL  the gamecode reaches past src/abi, src/gear, src/rabbids:"
+  echo "FAIL  the gamecode reaches past src/Abi, src/Gear, src/Rabbids:"
   echo $BAD
   exit 1
 fi
@@ -141,7 +141,7 @@ RENDERS=(
   "weather_splash_shelter|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-weather 2 --play-input 880~.;20~.~0,4"
   # The Front Gates thunder (gameplay/weather.md 6): in its zone, SCR_thunder's Sun_Update renders
   # SUN_Thunder and drives its multiplier along Thunder.crv; the view's sun and its four shadow
-  # cascades (render/metal/sun.mm) light the courtyard at the strike's peak (frame 156, x 8.87)
+  # cascades (Render/Metal/sun.mm) light the courtyard at the strike's peak (frame 156, x 8.87)
   # and are gone once it ends (frame 188).
   "thunder_strike|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start -26.36,-10.98,2.28,30 --play-obj-apply LD_ZDE_BeginThunder_Random,1 --play-input 156~."
   # The strike with the items' own view distances off (ZD_NO_VIEW_DISTANCE=1): thunder_strike differs from it by 59
@@ -654,7 +654,7 @@ TEXTS=(
   # The resources manager's save (loot.md 8): a bed save's deal restored by a continue in the supermarket
   # and handed out there; a known Magnum held nowhere dealt as a lost weapon to area 1 at a death
   "ressources_save|check_ressources.py"
-  # the C runtime's rand() the DLL shares with the exe (gear/crt_rand.h, T335): the engine's draws start after the
+  # the C runtime's rand() the DLL shares with the exe (Gear/Math/CrtRand.h, T335): the engine's draws start after the
   # post chain's 0x24C2 table words, recomputed independently
   "crt_rand|check_crt_rand.py"
   # the AI manager's init runs the AI director's start: the seeded generator reseeded with MTH_IntRand(0, 100000)
@@ -688,9 +688,9 @@ TEXTS=(
   "str_timed|zd_dump --check-str-timed"
   # the view list sort against the exe's own (0x4A6BA0, run under Unicorn): 172 key sets, ties included
   "render_sort|zd_dump --check-render-sort tools/render_sort_golden.txt"
-  # the occluders (k3d/occluder/) against the exe's own (0xB72F10, 0x4A5860, 0x4A1E60, 0x4A52E0, 0x4A3960, 0xB65A20 under Unicorn): 1,920 cases
+  # the occluders (K3D/Occluder/) against the exe's own (0xB72F10, 0x4A5860, 0x4A1E60, 0x4A52E0, 0x4A3960, 0xB65A20 under Unicorn): 1,920 cases
   "occluders|zd_dump --check-occluders tools/occluder_golden.txt"
-  # the particle systems' volume (vfx/particle_volume.h) against the exe's own (0x538730 and 0xB6FCC0 under Unicorn): 3,301 cases
+  # the particle systems' volume (Particles/ParticleVolume.h) against the exe's own (0x538730 and 0xB6FCC0 under Unicorn): 3,301 cases
   "particle_volume|zd_dump --check-particle-volume tools/particle_volume_golden.txt"
   # The world volumes (OT-0010, OT-0066, OT-0073, OT-0081): who can name a hidden visual's object (184 of 264 are named, 80
   # by nothing), the 737 masked particle objects by their apply bits, and the Safe House VFX world's placements by the item's box
@@ -1397,7 +1397,7 @@ TEXTS=(
   "sound_snf_binds_gas|zd_sound --wog M11_GasStationtoGasStationSAS1 --scan-binds"
   "sound_snf_perimeter|check_snf_perimeter.py"
   "sound_echo|zd_sound --selftest-echo"
-  # SLib random draws and gain tables (snd/slib/random_draws.cpp: the weighted draw 0x5CA5E0, the random multi-player's pick 0x5EB6F0, the
+  # SLib random draws and gain tables (Sound/SLib/RandomDraws.cpp: the weighted draw 0x5CA5E0, the random multi-player's pick 0x5EB6F0, the
   # start delay 0x5C9510, the pitch insert 0x5F6C10) and the gain tables (linearToMb 0x5C2C30, log10 0x5C4BB0) against the exe's own
   # functions on the shared table, 8,259 results with the cursor at many starts, to the bit (tools/sound_rng_golden.py)
   "sound_rng|zd_sound --rng-check tools/sound_rng_golden.txt"

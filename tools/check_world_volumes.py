@@ -12,7 +12,7 @@
   particles  the 737 objects with a sector mask and a particle system, by their apply bits, and no .par without a slot
   scene      the Safe House's VFX world in its sector world (`zd_scene` with ZD_PARTICLE_VOLUMES=1): of 67 objects with a
              particle system 24 are prepared by the object pass (applied, the .par applies: their volume is the item's
-             box, vfx/particle_volume.h) and 8 of them reach more sectors by their box than by their position; the
+             box, Particles/ParticleVolume.h) and 8 of them reach more sectors by their box than by their position; the
              others are placed as the volume object was made, a point
 
 Uses the installed game Data and temporary save/config folders; nothing enters the repo.

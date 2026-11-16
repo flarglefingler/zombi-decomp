@@ -45,6 +45,15 @@ NAMESPACE_FOLDER = {
     "savegame": "savegame", "bootEnvironment": "boot_environment", "navigation": "navigation", "physics": "physics",
     "reflx": "reflx", "ai": "ai", "FIRe": "fire", "bink": "bink", "snl": "snd", "snf": "snd", "snk": "snd", "slib": "snd",
     "big": "big", "io": "io", "mth": "mth", "Pilot": "pilot", "CameraTracker": "cam"}
+LYN_FOLDER = {  # the old module folder names (this study speaks of them) to the folders of wave 2c (target-structure.md 4)
+    "act": "Actions", "ai": "AiNative", "ani": "Animation", "big": "BigFile", "bink": "Bink", "boot_environment":
+    "BootEnvironment", "cam": "Camera", "cob": "CollisionObject", "crt": "CRuntime", "dyn": "Dynamics", "edgeanim":
+    "EdgeAnimation", "eve": "Events", "fire": "FIRe", "io": "Input", "k3d": "K3D", "lyn": "UserManager", "mot":
+    "MotionLibrary", "motion": "Motion", "mth": "Math", "nav": "NavigationModifier", "navigation": "Navigation",
+    "net": "NodeNetwork", "obj": "Objects", "physics": "Physics", "pilot": "Pilot", "rdp": "RenderParams", "reflx":
+    "Reflection", "res": "Resource", "savegame": "SaveGame", "scr": "Script", "skl": "Skeleton", "snd": "Sound",
+    "str": "Strings", "tbl": "Tables", "time": "Time", "txt": "Texts", "vfx": "Particles", "wor": "World", "zde":
+    "Zones"}
 LYN_NAMESPACES = {  # the namespaces whose strings are LyN's own (the rest, rendezvous/ubiservices/Toolkit/Np, is not)
     "savegame", "bootEnvironment", "navigation", "physics", "reflx", "ai", "FIRe", "bink", "snl", "snf", "snk", "slib",
     "aidll", "big", "io", "mth", "Pilot", "CameraTracker", "dominapse", "vip", "expo", "worldquery", "loading",
@@ -133,7 +142,8 @@ def repo_text():
 
 
 def folder(name):
-    return "engine/src/lyn/" + name if os.path.isdir(os.path.join(ROOT, "engine", "src", "lyn", name)) else ""
+    new = LYN_FOLDER.get(name)
+    return "engine/src/LyN/" + new if new and os.path.isdir(os.path.join(ROOT, "engine", "src", "LyN", new)) else ""
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -244,7 +254,7 @@ def classify(pool, abi, interfaces, blobs):
         if t in abi:
             continue
         if re.fullmatch(r"K3D_[A-Za-z0-9_]+", t):
-            add("k3d-name", t, o, v, "", "engine/src/lyn/k3d")
+            add("k3d-name", t, o, v, "", "engine/src/LyN/K3D")
         elif re.fullmatch(r"[A-Za-z0-9_./\\]+\.fx", t):
             add("shader-file", t, o, v, "", "docs/formats/shader-audit.md")
         elif t.startswith("tech_"):
@@ -252,7 +262,7 @@ def classify(pool, abi, interfaces, blobs):
         elif t.startswith(("RenderTargetID_", "Fire_RenderTarget")):
             add("render-target", t, o, v, "", "docs/formats/postprocess.md")
         elif re.fullmatch(r"SCR_eval_[A-Za-z0-9_]+", t):
-            add("script-op", t, o, v, "", "engine/src/lyn/scr")
+            add("script-op", t, o, v, "", "engine/src/LyN/Script")
     # natives of the AI table that this build does not register
     names = set(texts)
     for n, idx in sorted(abi.items(), key=lambda kv: kv[1]):

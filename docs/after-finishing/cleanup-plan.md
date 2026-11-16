@@ -934,3 +934,81 @@ Every commit: full build with 0 errors and 0 new warnings (the 26 unique warning
 #### Full regress at the end of the wave
 
 `ZD_BIN=engine/build ZD_SAVE_DIR=<scratch> ZD_CONFIG_DIR=<scratch> tools/regress.sh -j 2` against `out/regress/base` (never `--update`), on the last code commit (style B4; the commits after it change docs and `.git-blame-ignore-revs` only): 902 cases, all identical (644 text cases line for line, 258 renders with 0 pixels differing by more than 2), 0 failures; the runner printed `PASS` (the 10 cases whose old baselines held a Python traceback pass now: the baseline in `out/regress/base` is the corrected one). `tools/cleanup_output_contract.py check --logs out/regress/new --against out/regress/base`: static 0 new; dynamic 307 regexes matched the baseline logs, all 307 still match (0 drifted). The `ZD_*` names in `engine/src` (187) and the regress case names (`tools/regress.sh` is untouched) are unchanged; `main` had not moved (`git merge main`: already up to date).
+
+
+### Wave 2c and 2d (2026-11-16): folders, files and namespaces: done, merged-ready (full regress result below)
+
+The brief: the target structure of [target-structure.md](target-structure.md) as approved (D1 to D17): the five top folders, the 39 LyN module folders and the 18 gamecode families, the file names of every `move` row of [target-structure.csv](target-structure.csv), the READMEs, and then the namespaces. No behaviour, CMake target, tool binary name, `ZD_*` variable, regress case name, printed line or AI-table name changed; no function was edited. 55 commits on the branch from `a565f4d2` (the hashes are in `.git-blame-ignore-revs`).
+
+#### 2c: folders and files (each level its own commit, `git diff -M` is a list of renames)
+
+| step | commit | what | files | `#include` lines rewritten | build steps |
+|---|---|---|---|---|---|
+| tools | `a565f4d2` | `cleanup_move.py --via-temp --moves-file --ledger`, `cleanup_target_map.py moves` and `verify`, a unit test | | | |
+| 1 | `7b1f647a` | the five top folders, through a temporary name (`abi` to `Abi`, `gear` to `Gear`, `lyn` to `LyN`, `rabbids` to `Rabbids`, `host` to `Host`) | 1,944 | 5,175 in 1,292 files | 1,114 + 704 |
+| 2 | `631ae22f` | LyN's 39 module folders and their sub-folders (`lyn/mot` to `LyN/MotionLibrary`, `snd/slib` to `Sound/SLib`...) | 909 | 2,801 in 839 files | 755 |
+| 3 | `01cd0255` | the host's areas and one folder per tool executable | 167 | 155 | 314 |
+| 4 | `283df38c` | the gamecode's 23 folders into the 18 families | 827 | 4,245 in 793 files | 712 |
+| 5 | `f838b9d2` | the 1:1 file renames (the `move` rows: PascalCase, 122 of them case-only) | 769 | 5,457 in about 1,500 files | 1,151 |
+| 6 | `4f1fd9b8` | the READMEs (5 top folders, 39 modules, 18 families, 6 host areas), 34 folder rows in the register | | | |
+
+In all, `git diff -M --stat` from the wave's start: all 1,944 files of `engine/src` renamed (a file moved at several steps counts once) and the CMake lists (about 1,900 path edits), `tools/regress.sh`, `tools/abi_table.py`, the docs (about 3,000 path mentions in 70 docs) and 330 source comments changed with them.
+
+##### What I decided (the brief left it open)
+
+1. **The action vocabulary.** A `move` row takes its new path; a `merge-into` or `split` row goes into the folder of its new path and **keeps its file name** (the merge is wave 4 or 5). 1,156 merge-into rows and 8 split rows are in that state: they sit in their final folder with their snake_case name. Two files that would take one name in one folder (`obj/modifier.h` and `obj/group/modifier.h`, both going into `LyN/Objects`) keep the name of the one in the parent folder; the other is `group_modifier.h` (rule in `cleanup_target_map.py moves`). `PlayableActor.h` and `PlayerManager.h` (two split rows each) take the first row's folder. Where a header and its source pair are one `move` and one `merge-into` (`track_list.cpp` is `AnimationTrackList.cpp`, `track_list.h` waits for its merge; `files.h` is `SaveImplementation.h`, `files.cpp` waits), the pair is split by name until the module's merge in wave 5; two rows of the register stay `proposed` for that reason.
+2. **The case-only trap.** `cleanup_move.py --via-temp`: the folders first (found from the file moves: a folder whose path differs from its new path in case only), top-down, each `git mv x x.zdtmp; git mv x.zdtmp X`, then the files; without the option the refusal stays (unit test). Top folders, module and family folders, then file names, each its own commit, as the plan says. Tracked files and the disk were compared case-exactly after every step (`git ls-files` against `find`).
+3. **Mentions the tool could not see**, fixed by hand or by a pass: CMake source lists written as `${CMAKE_SOURCE_DIR}/src/...` and `${ZD_OVERLAY_DIR}/name.mm` (the token starts after a `}/`), `foreach(dir abi gear rabbids)` and the gamecode include links, `tools/regress.sh`'s boundary regex, folder mentions in docs (`engine/src/lyn/snd`, `rabbids/gpe`, `flow/cheat_gate.cpp` relative to the gamecode root), bare file names in docs (`renderer.mm`; 64 rewritten when exactly one file has the name), `tools/ps4/ps4_names.py`'s module table. `cleanup_move.py` gained the folder-mention pass (`--folders`) and the removal of the emptied folders.
+4. **READMEs**: written from the map, the module table of section 4, the AI table's prefixes (`data/abi_map.csv`) and the format docs that name the folder; nothing the evidence does not say. "Holds" is today's file list; the READMEs of the modules and families that merge say so.
+5. **The register**: the 30 module-folder rows, 14 of 16 file rows (2 wait, above) and the 33 namespace rows are `applied`; 34 folder rows (top folders, families, host areas) and 21 namespace rows (the engine's halves of the shared namespaces, `anim`, the host's areas, the sub-namespaces) were added. 2,568 rows; `validate` 0 errors.
+
+#### 2d: namespaces (one old namespace per commit, 36 module commits and the host's)
+
+A token pass (`comments`, strings and character literals are blanked, so a log line, a registered class name or a `"FIRe::FIRe_Interface"` registry key never changes): `namespace X {` at brace depth 0, `X::` uses (also `::X::`, never `a::X::`), `using namespace X;` and the closing `// namespace X`, with the sub-namespaces named in the plan (`fire::as` to `LyN::FIRe::ActionScript`, `fire::tess` to `Tessellation`, `mth::wml`, `snd::bindgeo`, `mot::gjk`, `platform::sdl`, `app::bench`).
+
+| group | namespaces | edits |
+|---|---|---|
+| base and gamecode | `core` to `Gear` (7,106 edits in 783 files), `rabbids` to `Rabbids` (1,783 in 820) | 8,889 |
+| engine, 36 plain commits | `act ani big bink cam cob crt dyn edge anim eve fire k3d lyn mot motion mth nav net obj pilot res scr skl snd str tbl time_ txt vfx wor zde rdp` | about 8,800 |
+| the engine's half of the shared namespaces (7 commits) | `ai physics navigation savegame bootEnvironment reflx io` | about 250 |
+| host (6 commits) | `tools render platform app overlay debugfeatures` to `Host::<Area>` | 453 |
+
+##### What I decided
+
+1. **Shared namespaces move types, not names.** The Abi keeps `ai::`, `physics::`, `navigation::`, `savegame::`, `bootEnvironment::`, `reflx::`, `io::`, `slib::`, `snf::`, `snk::`, `snl::`, `loading::`, `TeXTs::`, `FIRe::`, `lynutils::`, `msvcr110::`. For each one the names that the engine's files declare in it and the Abi does not (`ai::Engine`, `physics::Queries`, `navigation::Implementation`...) move to `LyN::<Module>` with their uses, in the engine and in the host; the gamecode is never touched (it reaches only the Abi's half). A block of a LyN file that only re-declares Abi names (a forward declaration of `physics::World`) stays. Where engine code named an Abi type bare from inside the old namespace, the compiler found it and the type is now written `::ai::Model` (about 22 places for `ai`, 250 for `physics`, a few for the others).
+2. **The `::FIRe::` trap** happened as predicted: `LyN::FIRe` hides the exe's `FIRe::FIRe_Interface` for all of LyN (8 uses in `Interface.h`, `Interface.cpp` and `localizer.cpp`, now `::FIRe::`). The fix is in the `fire` commit.
+3. **Not renamed on purpose**: the nested helper namespaces of the gamecode (`rabbids::save_detail`, `loot_trace`, `macro_map`), which the code uses bare inside `Rabbids`; `dyn`'s `flag` and `contact` (nested in `dyn`, used bare); `ActionScript::x87` and `arith`; `Gear::perf`; the DLL's registered `sharedLib`, `sharedLib::exec` and `rabbids_save`; the two top-level helpers `ik_arm_detail` and `msvc_sort`; the gamecode's own `reflx::` reader namespace (`Rabbids/Reflection`, the exe's spelling). `slib`, `snf`, `snk` and `snl` have no engine half, so there is nothing to move.
+4. **No docs were rewritten for namespaces.** The docs cite the exe's own names (`big::`, `mth::`, `snf::`, `navigation::Implementation`...) next to ours and the two cannot be told apart by a tool; `docs/engine.md` (Layout) has the old-to-new table.
+5. **Registry strings and RTTI**: the fingerprint's sections are compared (the RTTI name strings of a polymorphic type contain its namespace, so `sections differ` is expected and listed); the only `typeid` in the code compares two dynamic types (`Triggers/trigger_exec_paf.cpp`), the only demangler prints the dev-only `ZD_BENCH` site names, whose text now carries the new namespaces (no check script matches it).
+
+#### Gates, per commit
+
+2c, every commit: full build with 0 errors and 0 new warnings (the 26 unique warnings of the start state, none new); `cleanup_fingerprint.py compare` against the pre-wave snapshot (1,092 objects, 29,123 functions) with `snapshot --like` and the move ledger: IDENTICAL after every step (the five objects of wave 2 that differ in callee order are IDENTICAL here too); `check_comment_preservation.py --docs`: nothing lost; `cleanup_names.py validate`: 0 errors; `format.sh --check`: clean (the paths that lengthened a trailing comment were moved by `cleanup_paragraph.py --rules trailing`); the include boundary; `cleanup_target_map.py verify` (the committed map against the tree: top, dirs, files); a case-sensitive resolution of every quoted include and a case-exact comparison of the index with the disk; regress texts and renders identical. 2d, every commit: format clean and a syntax-only pass of all 1,092 translation units (`cleanup_collisions.py`, 3.5 minutes) for the shared namespaces and the batches; the full build and the fingerprint (names masked) at the end.
+
+#### The fingerprint after the namespaces, and the five objects of wave 2
+
+At the end of the wave (the last build, every namespace and every move together) the object fingerprint compares 1,092 objects and 29,123 functions: 175 objects have `sections differ` (the RTTI name strings of polymorphic types and the local constants carry the namespace, so the section sizes grow with the longer names) and **30 objects `DIFFER` by one to twenty functions**, all of the callee-hash-order kind that wave 2 found for five (`APP_CCTV`, `BehaviourLadderGrab`, `Hud`, `HudDrc`, `GPE_Destructible_Gen`). `tools/cleanup_asm_compare.py`'s method, run on all 30 (the old tree from `git archive 88b783fc`, each translation unit compiled from its old path and from the new one with the same flags, every mangled symbol masked): no instruction differs; the only differing lines are name strings and local-constant labels. The 30 are the five of wave 2 (their callee chains now go through longer names), `viewer.cpp`, `Movie.cpp`, `manager.cpp`, `fire.cpp` and the other users of the `std::variant` over FIRe's display-list records, a few tools' check functions and the renderer's `Renderer::Impl` methods that name `Gear::Vec3` or `LyN::K3D` types.
+
+#### Full regress at the end of the wave
+
+`ZD_BIN=engine/build-wv2cd tools/regress.sh -j 2` against `out/regress/base` (never `--update`), on the last code commit (`bcd68bf1`, namespace `rdp`; the commits after it change docs, tools and the generated header's one comment): 900 cases, all identical (644 text cases line for line, 256 renders: 233 with 0 pixels differing by more than 2 and 23 with 1 to 131 (the largest channel difference 32, in small regions: `bunker_doctor_streamed` 131 pixels, `cinematic_blink_open` 28, `gs_park_ao_lyngame` 13), all under the script's 300-pixel threshold. Those 23 are not from this wave: the main checkout's older build (`engine/build`, made before wave 2) gives the same 131 pixels for `bunker_doctor_streamed` against the same baseline (`out/regress/base` dates from 2026-11-14), the object code is identical, and the pixels are stable from run to run, so the drift is between the stored baseline and this machine today (wave 2's run on the 15th had none); whoever refreshes the baseline decides), 0 failures; the runner printed `PASS`, with `ok include boundary` and `ok formatting`. `tools/cleanup_output_contract.py check --logs out/regress/new --against out/regress/base`: static 0 new (348 accepted); dynamic 307 regexes matched the baseline logs, all 307 still match (0 drifted). The `ZD_*` names (187) and the regress case names are unchanged; `main` had not moved (`git merge main`: already up to date).
+
+#### The 10 files to spot-check
+
+1. `engine/src/LyN/World/` (a listing: the module folder with its README and the files that wait for wave 5).
+2. `engine/src/LyN/K3D/Material.h` (the namespace `LyN::K3D` around the class, the includes `"K3D/..."`).
+3. `engine/src/Rabbids/Player/PlayableActor/PlayableActor.h` (the class in `Rabbids`, its path, its includes).
+4. `engine/src/LyN/FIRe/Interface.h` (the `::FIRe::` trap: `class Interface final : public ::FIRe::FIRe_Interface`).
+5. `engine/src/LyN/Physics/Queries.h` and `Queries.cpp` (the engine's half of a shared namespace, the Abi's types written `::physics::Ray`).
+6. `engine/src/LyN/AiNative/Engine.h` (`::ai::EngineInterface`, `::ai::AIFunctionTable`: the other shared namespace).
+7. `git show --stat -M 7b1f647a` (the case-only commit: 1,944 renames, the five top folders through a temporary name).
+8. `engine/src/LyN/MotionLibrary/README.md` and `engine/src/Rabbids/Zombies/README.md` (the README shape: original, tag, namespace, folder before, holds, docs, not here).
+9. `docs/engine.md`, Layout (the tree, the namespaces paragraph with the old-to-new list), `CLAUDE.md` and `docs/conventions.md` section 4 (the namespaces row).
+10. `tools/cleanup_move.py` (`--via-temp`, `--moves-file`, `--folders`, `--ledger`) and `docs/names.csv` (the folder and namespace rows by source).
+
+#### What the next waves need to know
+
+- **Files that wait in their folders under their old names** (1,156 `merge-into` and 8 `split` rows): the READMEs say so; `cleanup_target_map.py moves` and the CSV give the target of each. Waves 4 and 5 take them folder by folder; the `obj/group/modifier.h` clash is `LyN/Objects/group_modifier.h`.
+- **`tools/cleanup_target_map.py check` and the generator read the tree before wave 2c** (lowercase folders); the committed CSV is the record now, and `verify files` compares it with the tree. A merge wave updates the CSV rows it completes.
+- **Namespaces**: a merged file keeps its module's namespace. The Abi's half of a shared namespace is written `::ai::`, `::physics::`, `::navigation::`... Nested helpers (`save_detail`, `flag`, `contact`, `x87`...) are the module's own business in waves 4 and 5.
+- **A build is slow when the machine is shared** (`-j2`, load 6 to 10 from other sessions: about 1.5 hours for a full build); the syntax-only pass (`cleanup_collisions.py`, 3.5 minutes for all translation units) is the quick check for a rename of any size.

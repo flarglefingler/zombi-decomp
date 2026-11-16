@@ -1,6 +1,6 @@
 # The mission recap
 
-The Prepper pad's mission recap ("MY MISSIONS"): the active missions, the selected one's objectives and its description. One of the backpack's applications, `rabbids::MissionRecap` (`rabbids/drc/mission_recap/`). The missions themselves are the mission manager's ([flow/scripts.md](flow/scripts.md) 5); conventions as [flow.md](flow.md); the GamePad's framework as [inventory.md](inventory.md) 9.
+The Prepper pad's mission recap ("MY MISSIONS"): the active missions, the selected one's objectives and its description. One of the backpack's applications, `rabbids::MissionRecap` (`Rabbids/UserInterface/GamePad/MissionRecap/`). The missions themselves are the mission manager's ([flow/scripts.md](flow/scripts.md) 5); conventions as [flow.md](flow.md); the GamePad's framework as [inventory.md](inventory.md) 9.
 
 What isn't mirrored is in T160 of [../deviations.md](../deviations.md); the check is 5.
 
@@ -30,7 +30,7 @@ With the backpack open (Tab), V twice turns the carousel to "3 - MY MISSIONS". T
 
 ## 4. Mirrored [V, 2026-10-16]
 
-`rabbids/drc/mission_recap/mission_recap.{h,cpp}` (the class, the readiness, the reset, on), `mission_recap_list.cpp` (the list and its events), `mission_recap_update.cpp` (the update); the mission manager's active list (`MissionManager::activeCount`, `activeIndexAt`); the DRC manager's show (`managers/drc_manager.cpp`, `DRCManager::elementsShow`).
+`rabbids/drc/mission_recap/mission_recap.{h,cpp}` (the class, the readiness, the reset, on), `mission_recap_list.cpp` (the list and its events), `mission_recap_update.cpp` (the update); the mission manager's active list (`MissionManager::activeCount`, `activeIndexAt`); the DRC manager's show (`UserInterface/GamePad/DrcManager/drc_manager.cpp`, `DRCManager::elementsShow`).
 
 ## 5. Checks
 

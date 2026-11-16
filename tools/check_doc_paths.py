@@ -39,7 +39,7 @@ RX_LINK = re.compile(r"(?<!\!)\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\
 RX_TICK = re.compile(r"`([^`\n]+)`")
 RX_PATHISH = re.compile(r"^(?:\.{0,2}/)?[A-Za-z0-9_][A-Za-z0-9_.+/-]*$")
 TOP = ("engine/", "docs/", "tools/", "data/", "src/", "host/", "abi/", "gamecode/", "rabbids/", "core/", "reflx/",
-       "gear/", "lyn/", ".claude/", "AGENTS.md", "CLAUDE.md", "README.md")
+       "gear/", "lyn/", "Host/", "Abi/", "Rabbids/", "Gear/", "LyN/", ".claude/", "AGENTS.md", "CLAUDE.md", "README.md")
 SKIP_PREFIX = ("references/", "out/", "orig/", "Data/", "http", "mailto:", "~", "/", "$", "engine/build", ".venv", "build/",
                "ZOMBI.app", "ghidra/")
 
@@ -60,8 +60,8 @@ class Tree:
             for i in range(1, len(parts)):
                 self.dirs.add("/".join(parts[:i]))
         self.base = collections.Counter(os.path.basename(f) for f in self.files)
-        self.roots = ["", "engine", "engine/src", "engine/src/lyn", "engine/shaders", "docs", "tools", "data", "engine/src/host"]
-        self.roots += ["engine/src/rabbids", "engine/src/rabbids/reflx"]
+        self.roots = ["", "engine", "engine/src", "engine/src/LyN", "engine/shaders", "docs", "tools", "data", "engine/src/Host"]
+        self.roots += ["engine/src/Rabbids", "engine/src/Rabbids/reflx"]
         self.anchors = {}
 
     def exists(self, p):

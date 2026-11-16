@@ -1,0 +1,118 @@
+#pragma once
+
+#include <memory>
+#include <vector>
+
+#include "BigFile/Archive.h"
+#include "Events/TrackList.h"
+#include "Events/Transport.h"
+#include "Objects/modifier.h"
+
+namespace LyN::Bink {
+struct Frame;
+}
+namespace LyN::Objects {
+class GameObject;
+}
+
+// The PC's class-13 Events component (0x6C9C50). Every shipped .eve has its
+// TRE_ reference at data offset 0x12; the referenced list is loaded by 0x70C570.
+namespace LyN::Events {
+
+class EventTrack;
+
+struct EventComponent {
+    u32 trackListKey = 0;
+    EventTimeline timeline;
+    LyN::Resource::Resource trackList;
+    std::vector<EventSoundTrack> sounds;
+    std::vector<EventVideoTrack> videos;
+    std::vector<EventScriptTrack> scripts;
+    struct Binding {
+        u32 id = 0, type = 0, key = 0;
+    };
+
+    std::vector<Binding> bindings;
+    u32 modifierFlags = 5;
+};
+
+// A decoded EVE video cue handed to the render pass in the same frame. The
+// frame belongs to the modifier's Bink player and remains valid until its next
+// apply. A zero texture key is the full-screen video target (0x796900).
+struct EventVideoFrame {
+    u32 textureKey = 0;
+    u32 display = 0;
+    bool fullScreen = false;
+    const LyN::Bink::Frame* frame = nullptr;
+};
+
+// The event modifier: its list's transport and one track object per track (tracks/track.h),
+// which apply the cues the transport reaches
+class EventModifier final : public LyN::Objects::Modifier {
+public:
+    EventModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const EventComponent> file);
+    ~EventModifier() override;
+    static std::unique_ptr<EventModifier> load(const LyN::BigFile::Library& library, u32 key, u32 objectKey);
+    std::unique_ptr<LyN::Objects::Modifier> copy() const override;
+    void apply(f32 dt) override;
+    void enterWorld() override;
+    void reinit() override;
+
+    // OBJ::reinit's vt+0x1C (0x6DFF10): the same rewind as the world's reinit, its callbacks freed first
+    void objectReinit() override {
+        callbacksClear();
+        reinit();
+    }
+
+    const EventComponent& component() const { return *file_; }
+    void playAll() { transport_.playAll(); }
+    void playTrack(size_t track) { transport_.playTrack(track); }
+    void stopAll() { transport_.stopAll(stopTrack_); }
+    void reinitAll() {
+        stopAll();
+        transport_.reset();
+    }
+
+    bool isTrackRunning(size_t track) const { return transport_.running(track); }
+    u32 currentFrameNumber() const;
+    EventTransport& transport() { return transport_; }
+    const EventTransport& transport() const { return transport_; }
+    void callbacksSet(EventTransport::ApplyCue apply, EventTransport::StopTrack stop) {
+        applyCue_ = std::move(apply);
+        stopTrack_ = std::move(stop);
+    }
+
+    // 0x770770's walk of the tracks, with DAT_00DAD3B8 set while it runs (eventCueScale)
+    void advance(f32 dt);
+
+    // The frame time of the advance in progress (DAT_00D93A64, which the sound track's apply tests: Events/Tracks/sound.h)
+    f32 frameDt() const { return frameDt_; }
+    std::vector<EventVideoFrame> videoFrames() const;
+
+    // Adds the frames videoFrames() gives to `out`; whether its list has video tracks at all (the file's, which never
+    // changes: an event without any gives no frames)
+    void videoFramesAppend(std::vector<EventVideoFrame>& out) const;
+    bool hasVideos() const { return !file_->videos.empty(); }
+
+    // The object a track is bound to (0x6FE970): the event's own for index 0xFFFF or without
+    // bindings; null for a binding that's gone
+    LyN::Objects::GameObject* targetObject(size_t track) const;
+
+    // The modifier a track is linked to (0x6FE970's +0xC): with the track's u32_Modifier bit 0, of
+    // its class (bits 17 up) and, by bits 1–15, the bound object's of that rank (0x6339A0), the
+    // main world's of that rank (track flag 0x40, 0x6A2980), the bound object's of that ID (0x20,
+    // 0x633930) or the loaded worlds' of that ID (both, 0x6CC350); null for none
+    LyN::Objects::Modifier* linkedModifier(size_t track) const;
+
+private:
+    std::shared_ptr<const EventComponent> file_;
+    EventTransport transport_;
+    EventTransport::ApplyCue applyCue_;
+    EventTransport::StopTrack stopTrack_;
+    std::vector<std::unique_ptr<EventTrack>> tracks_;
+    f32 frameDt_ = 0;
+    void applyCue(size_t track, size_t cue, f32 fraction);
+    void stopTrack(size_t track);
+};
+
+}  // namespace LyN::Events

@@ -264,6 +264,34 @@ class Mover(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("exists", out)
 
+    def test_via_temp_case_only_folders_and_files(self):
+        """target-structure.md 3.4: case-only renames go through a temporary name; the include root's prefix follows."""
+        D = self.D
+        pairs = []
+        for f in ("pet_toy.h", "pet_toy.cpp", "other.cpp"):
+            pairs.append((D + f, D.replace("rabbids/pet", "Rabbids/Pet") + f))
+        pairs.append(("engine/src/rabbids/ai.cpp", "engine/src/Rabbids/Ai.cpp"))
+        movesfile = os.path.join(self.repo.dir, "moves.txt")
+        with open(movesfile, "w") as f:
+            f.write("".join("%s,%s\n" % p for p in pairs))
+        ledger = os.path.join(self.repo.dir, "ledger.txt")
+        rc, out = self.run_move("--dry-run", "--map", "/nonexistent", "--moves-file", movesfile)
+        self.assertEqual(rc, 1)  # the refusal stays without the option
+        self.assertIn("case-only", out)
+        rc, out = self.run_move("--apply", "--via-temp", "--map", "/nonexistent", "--moves-file", movesfile, "--ledger", ledger)
+        self.assertEqual(rc, 0, out)
+        r = self.repo
+        listing = subprocess.run(["git", "ls-files", "engine/src"], cwd=r.dir, capture_output=True, text=True).stdout.split()
+        self.assertEqual(sorted(listing), ["engine/src/Rabbids/Ai.cpp", "engine/src/Rabbids/Pet/other.cpp",
+                                           "engine/src/Rabbids/Pet/pet_toy.cpp", "engine/src/Rabbids/Pet/pet_toy.h"])
+        self.assertEqual(sorted(os.listdir(os.path.join(r.dir, "engine/src"))), ["Rabbids"])  # the disk has the new spelling too
+        self.assertEqual(sorted(os.listdir(os.path.join(r.dir, "engine/src/Rabbids"))), ["Ai.cpp", "Pet"])
+        self.assertIn('#include "Rabbids/Pet/pet_toy.h"', r.read("engine/src/Rabbids/Ai.cpp"))
+        self.assertIn("src/Rabbids/Pet/other.cpp", r.read("engine/CMakeLists.txt"))
+        self.assertIn("engine/src/Rabbids/Pet/pet_toy.cpp", r.read("tools/regress.sh"))
+        self.assertEqual(len(open(ledger).read().split()), 4)
+        self.assertRegex(self.status(), r"(?m)^R")
+
 
 @unittest.skipUnless(shutil.which("clangd") and shutil.which("clang++"), "needs clangd and clang++")
 class Renamer(unittest.TestCase):

@@ -1,0 +1,220 @@
+// rabbids::BunnyActor's part in the player's finishing blow (docs/gameplay/melee.md 6): its
+// m_finishHimCallback (+0x660, an InteractiveCallback of template type 6), set up by the reset,
+// offered each frame by the eye-point update, and its five delegates: the test, the last test, the
+// begin (the freeze), the use (the zombie's reaction) and the end (the kill).
+
+#include <cmath>
+
+#include "Rabbids/Zombies/BaseEnemy_Puppet.h"
+#include "Rabbids/Behaviours/Zombies/behaviour_hit_reaction_ragdoll.h"
+#include "Rabbids/Behaviours/Zombies/behaviour_play_generic.h"
+#include "Rabbids/Behaviours/BehaviourTable.h"
+#include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
+#include "Rabbids/Zombies/BunnyController/BunnyController.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
+#include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
+#include "Rabbids/Library/Interfaces.h"
+#include "Rabbids/Weapons/DamageInfo.h"
+#include "Rabbids/Player/PlayableActor/playable_actor.h"
+#include "Rabbids/Player/PlayerManager/player_manager.h"
+
+namespace Rabbids {
+
+namespace {
+constexpr u32 kHead = 0x07C159A2;
+constexpr i32 kFinishHimGeneric = 0x1000003;
+}  // namespace
+
+bool BunnyActor::finishHimOffered() const { return m_finishHimCallback && m_finishHimCallback->enabled(); }
+
+void BunnyActor::finishHimReset() {
+    // 0x1009B940's part: the callback's modifier the actor's (+0x680 = +0x20), its object
+    // (0x1015E270), its reset (vt+0x10), then its delegates (+0x168..+0x1A8: this and the method).
+    // The loot's (+0xE5C, 0x10093150: the object's rabbids::AI_InteractiveObjectCallback).
+    loot_ = instanceOf<AI_InteractiveObjectCallback>(object);
+    InteractiveCallback& cb = *m_finishHimCallback;
+    cb.objectSet(object, modifier);
+    cb.reset();
+    cb.testSet([this](Player* p) { return finishHimTest(p); });          // 0x10095720
+    cb.lastTestSet([this](Player* p) { return finishHimLastTest(p); });  // 0x10097AE0
+    cb.beginCheckSet([this](Player*) { return finishHimBegin(); });      // 0x10098AD0
+    cb.activationSet([this] { finishHimUse(); });                          // 0x10099080
+    cb.endSet([this](bool) { finishHimEnd(); });                            // 0x100991A0
+    finishHimRefresh();  // 0x1009A930, the reset's last call but the health's
+}
+
+void BunnyActor::finishHimRefresh() {
+    // 0x1009A930's part: the callback's base direction the object's sight (+0x87C = cb+0x21C), its
+    // base point the eye 0.2 m up (+0x888 = cb+0x228), its point's height 0 (+0x838 = cb+0x1D8).
+    // Offered (+0x701 = cb+0xA1) with the puppet down (not in category 0 or 3, or a stuck zombie
+    // (+0xE78) under a shutter, +0xE74 2), alive (+0x1B4 > 0, or vt+0x180), its head on
+    // (CharacterVFX's cut set, 0x10266D00), the callback not in use (+0xA0), its death not over
+    // (vt+0x18C), +0xE8B and +0xD2E clear, no helmet (+0x4F8 bit 0), and a ray from the Head bone
+    // 0.5 m down (1 m in action 0x71) hitting something, the base point then the hit 0.2 m up.
+    // (The fake player zombie's parts, +0xE79: not mirrored, never set.)
+    InteractiveCallback& cb = *m_finishHimCallback;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const Gear::Vec3 sight = object->sightGet();  // vt+0x2C
+    Gear::Vec3 point = eye();                          // vt+0x5C
+
+    point.z = point.z + 0.2f;
+    cb.pointHeightSet(0.0f);
+    cb.baseSet(point, sight);
+    bool on = false;
+    if (BaseEnemy_Puppet* p = body()) {
+        on = (!p->category(0) && !p->category(3)) || (stuck() && stuckType() == 2);
+        const bool alive = 0.0f < health() || reviving();
+        on = on && alive;
+        on = on && !p->effects().boneCut(kHead);
+        on = on && !cb.inUse();  // 0x10161CB0
+
+        // vt+0x18C (0x10254EC0): m_DeathDuration (+0x228) within the time since the death (+0x2F4)
+        const bool deathOver = this->deathOver();
+        const bool e8b = decaying_; // 0x10095F60
+        on = on && !deathOver && !e8b && !d2e() && (armoured() & 1) == 0;
+        if (on) {
+            Gear::Vec3 down{0.0f * -0.5f, 0.0f * -0.5f, 1.0f * -0.5f};
+            if (p->actions().action() == 0x71) down = {-0.0f, -0.0f, -1.0f};
+            Gear::Vec3 head;
+            ai.SKL_GlobalTranslationGet(p->skeleton(), i64(kHead), &head);  // the actor's +0xE9C
+            physics::Interface& phys = *g_physics_Interface;
+            physics::QueryParams* params = phys.queryParamsNew();
+            physics::Ray* ray = phys.rayNew();
+
+            ray->set(&head, &down);
+            params->ignoreObject(p->object);
+            physics::World* world = phys.worldGet(0);
+            ray->commit();
+            params->commit();
+            physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);
+            phys.queriesRun(0);
+            on = result && result->countGet() != 0;
+            if (on) {
+                const physics::CastHit* hit = result->hitGet(0);
+                point = hit->position;
+                point.z = point.z + 0.2f;
+                cb.baseSet(point, sight);
+            }
+
+            if (result) phys.resultRelease(result);  // 0x1003C1F0
+            phys.queryParamsRelease(params);
+            phys.rayRelease(ray);
+        }
+    }
+
+    virucideCallbackRefresh(lootRefresh(point, on));
+    cb.enable(on);
+}
+
+bool BunnyActor::finishHimTest(Player* player) const {
+    // 0x10095720: with a player's actor, not in a crouch area's interaction (vt+0x134) and its
+    // position within 0.5 m of the zombie's in height (0x1019A150)
+    if (!player || !player->actor) return true;
+    if (player->actor->inCrouchArea()) return false;
+    const f32 pz = player->actor->object->posGet().z;
+
+    return std::fabs(object->posGet().z - pz) <= 0.5f;
+}
+
+bool BunnyActor::finishHimLastTest(Player* player) const {
+    // 0x10097AE0: nothing (query mask 0x800) between the zombie's position 0.5 m up and the
+    // player's actor's 0.5 m up (a ray from the one along the difference of their positions)
+    if (!player) return true;
+    const Gear::Vec3 P = player->actor ? player->actor->object->posGet() : Gear::Vec3{};  // 0x1019A150
+    const Gear::Vec3 Z = object->posGet();
+    physics::Interface& phys = *g_physics_Interface;
+    physics::QueryParams* params = phys.queryParamsNew();
+    physics::Ray* ray = phys.rayNew();
+    const Gear::Vec3 delta{P.x - Z.x, P.y - Z.y, P.z - Z.z};
+    const Gear::Vec3 origin{Z.x, Z.y, Z.z + 0.5f};
+
+    ray->set(&origin, &delta);
+    params->queryMaskSet(0x800, 0);
+    physics::World* world = phys.worldGet(0);
+    ray->commit();
+    params->commit();
+    physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);
+    phys.queriesRun(0);
+    const bool hit = result && result->hasHit();  // vt+0x10
+    if (result) phys.resultRelease(result);
+    phys.queryParamsRelease(params);
+    phys.rayRelease(ray);
+
+    return !hit;
+}
+
+bool BunnyActor::finishHimBegin() {
+    // 0x10098AD0: the brain frozen (its 0x10096320: state 8, behaviour 0x59), the puppet's soft
+    // collision off (vt+0xE0 -> 0x10012C80(0))
+    if (controller_) controller_->finishHimFreeze();
+    if (BaseEnemy_Puppet* p = body()) p->softColGet()->applySet(false);
+
+    return true;
+}
+
+void BunnyActor::finishHimUse() {
+    // 0x10099080: with the generic action 0x1000003 in the puppet's category (0x1025BCF0: 439
+    // Interaction_FinishHim, 115 crawling), behaviour 0x3E (0x10092E90) plays it once (0x10091DB0:
+    // b2, no sound), started directly and let go
+    const Puppet* p = puppet();
+    if (!p || p->genericLookup(kFinishHimGeneric) == -1) return;
+    std::unique_ptr<Behaviour> made = bunnyBehaviourTable().create(0x3E);
+    std::unique_ptr<BehaviourPlayGeneric> b;
+    if (auto* t = dynamic_cast<BehaviourPlayGeneric*>(made.get())) {
+        made.release();
+        b.reset(t);
+    } else {
+        b = std::make_unique<BehaviourPlayGeneric>();
+    }
+
+    b->configure(kFinishHimGeneric, false, true, -1);
+    BehaviourHandle h;
+    startDirect(h, std::move(b));
+}
+
+void BunnyActor::finishHimEnd() {
+    // 0x100991A0, the blow's end (the player's behaviour 0x53 over, done or aborted): the head
+    // smashed when it's still on (CharacterVFX's cut set, 0x10266D00; the puppet's vt+0x5C(1),
+    // 0x100861D0), +0x2C4 cleared; with a player (0x102DB610), a paf of type 0x800000 (it kills
+    // outright: 0x1025FDE0) from the first player's actor, straight down, the zombie's health as
+    // its damage, at the puppet's position, weapon type 9, one empty record (0x1001D380(0)),
+    // through behaviour 9 (the table's or 0x103243DC; 0x10262730(paf, 0): not animated) started
+    // directly; then the brain released (0x100990E0)
+    BaseEnemy_Puppet* p = body();
+    if (p && !p->effects().boneCut(kHead)) p->effectSignal(1);
+    reviveSet(false);
+    Entity* sender = nullptr;
+    if (PlayerManager* pm = PlayerManager::instance())
+        for (int i = 0; i < 4 && !sender; i++)
+            if (Player* pl = pm->slot(i); pl && pl->state == 0 && pl->actor) sender = pl->actor;
+
+    if (sender && p) {
+        DamageInfo paf;
+        paf.target = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0);
+        paf.type = 0x800000;
+        paf.dir = {-0.0f, -0.0f, -1.0f};
+        paf.damage = healthOf(false);  // 0x10255200(0)
+        paf.impulse = 0.0f;
+        paf.pos = p->object->posGet();
+        paf.weaponType = 9;
+        paf.sender = sender->handle();
+        paf.parts.push_back(DamageInfoBodyPart{});
+        std::unique_ptr<Behaviour> made = bunnyBehaviourTable().create(9);
+        std::unique_ptr<BehaviourHitReactionRagdoll> b;
+        if (auto* t = dynamic_cast<BehaviourHitReactionRagdoll*>(made.get())) {
+            made.release();
+            b.reset(t);
+        } else {
+            b = std::make_unique<BehaviourHitReactionRagdoll>();
+        }
+
+        b->initRagdoll(paf, false);
+        BehaviourHandle h;
+        startDirect(h, std::move(b));
+    }
+
+    if (controller_) controller_->finishHimRelease();
+}
+
+}  // namespace Rabbids

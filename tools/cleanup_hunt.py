@@ -38,7 +38,7 @@ NOTE = re.compile(r"\b(TODO|FIXME|XXX|HACK)\b|stand-in|stand in|placeholder|not 
 
 def files():
     out = {}
-    for p, rel in cm.collect():
+    for p, rel in cm.collect(legacy=True):
         text = open(p, encoding="utf-8", errors="replace").read()
         code, comments = cm.strip(text)
         raw = text.split("\n")
@@ -197,7 +197,7 @@ def dead_code(fs, groups):
     occ_prod = collections.Counter()
     defs = collections.defaultdict(list)
     for r, f in fs.items():
-        d = cm.analyse(os.path.join(cm.SRC, r), r)
+        d = cm.analyse(cm.real_path(r), r)
         infos[r] = d
         occ.update(d["idents"])
         if not r.startswith("host/"):

@@ -19,7 +19,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
   `-j N` runs N cases at a time (default 4). Only the cases that ran are compared, and a case that didn't finish is a failure.
 - **Don't rebuild `engine/build` while a viewer runs from it** (`pgrep -f engine/build/ZOMBI.app/Contents/MacOS/ZOMBI`). The user often has one open. Build into another directory (`engine/build-check`) and run `ZD_BIN=engine/build-check tools/regress.sh`.
 - **References are read-only.** Game files stay in `references/` (git-ignored). The Wii U shader sources (`references/ZombiU/content/assets/shaders`, `.fx` / `.fxh`) and the Just Dance 4 ELF are for names, structure and maths, never copied. The PC shader cache (`Cache/fxlist_PC.fxl`) is the authority for PC shader maths.
-- **Layout.** New files go into the matching class or family folder ([engine.md](engine.md), Layout). The game code reaches the engine only through the AI function table and `abi/`.
+- **Layout.** New files go into the matching class or family folder ([engine.md](engine.md), Layout). The game code reaches the engine only through the AI function table and `Abi/`.
 - **Docs are the spec.** Update them in the same commit. Scratch output and screenshots go outside the repo.
 - **Push.** After a merge round, push `main` to the private GitHub remote, first checking that no game files are in the diff.
 

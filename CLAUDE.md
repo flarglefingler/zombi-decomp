@@ -16,7 +16,7 @@ A faithful native macOS/Metal reimplementation of the PC release of ZOMBI (Ubiso
 - **Structure follows the game.**
   - One concept per file, and no hub classes.
   - Modules mirror LyN's (`cob`, `dyn`, `motion`, `snd`, `k3d`, …) and the game's own classes and types. Nothing invented that the game doesn't have.
-  - `engine/src` is `lyn/` (the exe's LyN engine: one flat folder per LyN module), `rabbids/` (the DLL's gamecode, with `reflx/`), `abi/` (the boundary), `host/` (platform, Metal, our programs) and `gear/` (LyN's base library, both sides); class and family folders inside modules.
+  - `engine/src` is `LyN/` (the exe's LyN engine: one PascalCase folder per LyN module, `LyN/MotionLibrary`), `Rabbids/` (the DLL's gamecode in 18 families, with `Reflection/`), `Abi/` (the boundary), `Host/` (platform, Metal, our programs) and `Gear/` (LyN's base library, both sides); class and family folders inside modules. Every module and family has a `README.md`; namespaces mirror the folders (`LyN::World`, `Gear`, `Host::Tools`; the gamecode is one flat `Rabbids`; the exe's own spellings stay in `Abi`).
   - Small public headers; internals stay private.
 - **Engine / gamecode boundary.** Gamecode (`rabbids::`) reaches the engine only through the AI function table (`data/abi_map.csv`, the game's names and signatures) and the engine's C++ interfaces, as `Rabbids.win32.f.dll` does. It builds as its own library; don't add new direct dependencies from gamecode onto engine internals.
 - **Check before merging.** `tools/regress.sh` compares renders and headless checks against baselines. Identical-by-design changes must come out identical.

@@ -254,14 +254,44 @@ def analyse(path, rel):
     return d
 
 
-def collect():
+# Since wave 2c the top folders are PascalCase (`LyN/MotionLibrary`); the area tables below keep the old spellings
+# (`lyn/mot`) so that the numbers of the waves compare, and this reads a path in the old spelling.
+NEW_TO_OLD_MODULE = {"Actions": "act", "AiNative": "ai", "Animation": "ani", "BigFile": "big", "Bink": "bink",
+                     "BootEnvironment": "boot_environment", "Camera": "cam", "CollisionObject": "cob", "CRuntime": "crt",
+                     "Dynamics": "dyn", "EdgeAnimation": "edgeanim", "Events": "eve", "FIRe": "fire", "Input": "io", "K3D": "k3d",
+                     "UserManager": "lyn", "MotionLibrary": "mot", "Motion": "motion", "Math": "mth", "NavigationModifier": "nav",
+                     "Navigation": "navigation", "NodeNetwork": "net", "Objects": "obj", "Physics": "physics", "Pilot": "pilot",
+                     "RenderParams": "rdp", "Reflection": "reflx", "Resource": "res", "SaveGame": "savegame", "Script": "scr",
+                     "Skeleton": "skl", "Sound": "snd", "Strings": "str", "Tables": "tbl", "Time": "time", "Texts": "txt",
+                     "Particles": "vfx", "World": "wor", "Zones": "zde"}
+
+
+REAL_PATH = {}  # a path in the old spelling -> where the file is
+
+
+def real_path(rel):
+    return REAL_PATH.get(rel, os.path.join(SRC, rel))
+
+
+def legacy_rel(rel):
+    real = os.path.join(SRC, rel)
+    parts = rel.split("/")
+    parts[0] = parts[0].lower()
+    if parts[0] == "lyn" and len(parts) > 1:
+        parts[1] = NEW_TO_OLD_MODULE.get(parts[1], parts[1])
+    REAL_PATH["/".join(parts)] = real
+    return "/".join(parts)
+
+
+def collect(legacy=False):
+    """(path, path relative to engine/src); with legacy=True the relative path is in the old spelling the area tables use."""
     files = []
     for dp, dn, fn in os.walk(SRC):
         dn.sort()
         for f in sorted(fn):
             if f.endswith(EXTS):
                 p = os.path.join(dp, f)
-                files.append((p, os.path.relpath(p, SRC)))
+                files.append((p, legacy_rel(os.path.relpath(p, SRC)) if legacy else os.path.relpath(p, SRC)))
     return files
 
 
@@ -373,7 +403,7 @@ def main():
     args = ap.parse_args()
 
     infos = {}
-    for p, rel in collect():
+    for p, rel in collect(legacy=True):
         infos[rel] = analyse(p, rel)
 
     sel = {r: d for r, d in infos.items() if args.area == "all" or r.startswith(args.area + "/")}

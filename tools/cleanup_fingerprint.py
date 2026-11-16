@@ -273,7 +273,8 @@ def key_source(key):
 
 # Objects that embed the commit hash, the build date and the dirty flag (host/overlay/build_info.cmake): their code
 # differs between any two builds of different commits and is not the program's logic.
-BUILD_STAMP = ("host/overlay/build_info", "host/overlay/status_overlay")
+BUILD_STAMP = ("host/overlay/build_info", "host/overlay/status_overlay", "Host/overlay/build_info", "Host/overlay/status_overlay",
+               "Host/Overlay/BuildInfo", "Host/Overlay/StatusOverlay", "Host/Overlay/build_info", "Host/Overlay/status_overlay")
 
 
 def compare(a, b, moves, ignore=BUILD_STAMP):
@@ -345,9 +346,29 @@ def compare(a, b, moves, ignore=BUILD_STAMP):
     return lines, ok
 
 
+def moves_from_ledger(path):
+    """A move ledger (tools/cleanup_move.py --ledger): `old,new` lines, one per move made; a file moved more than once
+    is followed to where it is now."""
+    step = {}
+    for line in open(path):
+        line = line.strip()
+        if line and not line.startswith("#"):
+            a, b = line.split(",")
+            step[a] = b
+    out = {}
+    for a in step:
+        b, n = a, 0
+        while b in step and n < 20:
+            b, n = step[b], n + 1
+        out[a] = b
+    return out
+
+
 def moves_from_map(path):
     import cleanup_names as nm
     out = {}
+    if path and os.path.exists(path) and open(path).readline().startswith("engine/src/") and "," in open(path).readline():
+        return moves_from_ledger(path)
     if path and os.path.exists(path):
         rows = nm.load_map(path)
         folders = [(r["old_file"].rstrip("/"), r["new_file"].rstrip("/")) for r in rows if r["kind"] == "folder" and r["status"] in ("approved", "applied") and r["new_file"]]
