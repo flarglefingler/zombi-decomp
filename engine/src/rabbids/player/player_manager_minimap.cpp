@@ -341,7 +341,7 @@ void PlayerManager::minimapUpdate(f32 dt) {
 
     // m_crvMiniMapRevealBlink: the blink waits for the scanner to be off, then the shown ghosts
     // whose mb_Visible is set are rendered as the curve says until its end
-    MathCurve* curve = revealBlinkCurve_ ? g_ai_EngineInterface->curveGet(revealBlinkCurve_) : nullptr;
+    MathCurve* curve = m_crvMiniMapRevealBlink ? g_ai_EngineInterface->curveGet(m_crvMiniMapRevealBlink) : nullptr;
     if (!curve) return;
     if (revealWaiting_) {
         const DRCManager* drc = DRCManager::instance();

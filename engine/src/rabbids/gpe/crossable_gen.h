@@ -60,7 +60,7 @@ public:
     void typeSet(i32 type);
 
     // m_NavLink_Type (+0x30) written directly, with no rebuild (the door's init, 0x101574C0)
-    void typeStore(i32 type) { type_ = type; }
+    void typeStore(i32 type) { m_NavLink_Type = type; }
 
     // 0x1014BA40: the state flags (+0x102), with bit 8 while an object crosses (+0x104), to the
     // navigation (vt+0x28) on a change
@@ -77,7 +77,7 @@ public:
     // 0x1014C780: the object crossing it, its flags' bit 8 with it
     void crosserSet(OBJ* o);
 
-    i32 type() const { return type_; }
+    i32 type() const { return m_NavLink_Type; }
     u64 clientId() const { return clientId_; }
 
     // The descriptor's ends (+0x7C, +0xA4) as the last build placed them
@@ -100,15 +100,15 @@ private:
     OBJ* crosserObject() const;  // the crosser's object, null once destroyed or when nobody crosses
 
     // Reflected
-    i32 type_ = 1;             // +0x30 m_NavLink_Type
-    bool uniDirectional_ = false;  // +0x34 m_NavLink_IsUniDirectional
-    u8 layer_ = 0;             // +0x38 m_NavLink_LayerVal
-    u32 surface_[2] = {1, 1};  // +0x3C m_NavLink_Surface
-    bool canEditDistance_ = false;  // +0x44 m_NavLink_CanEditDistance
-    f32 distance_ = 1;         // +0x48 m_NavLink_Distance
-    bool crossOverHorizon_ = false;  // +0x4C m_NavLink_CrossOverHorizon
-    bool invertDirection_ = false;   // +0x4D m_NavLink_InvertDirection
-    bool enable_ = true;       // +0x4E m_NavLink_Enable
+    i32 m_NavLink_Type = 1;             // +0x30 m_NavLink_Type
+    bool m_NavLink_IsUniDirectional = false;  // +0x34 m_NavLink_IsUniDirectional
+    u8 m_NavLink_LayerVal = 0;             // +0x38 m_NavLink_LayerVal
+    u32 m_NavLink_Surface[2] = {1, 1};  // +0x3C m_NavLink_Surface
+    bool m_NavLink_CanEditDistance = false;  // +0x44 m_NavLink_CanEditDistance
+    f32 m_NavLink_Distance = 1;         // +0x48 m_NavLink_Distance
+    bool m_NavLink_CrossOverHorizon = false;  // +0x4C m_NavLink_CrossOverHorizon
+    bool m_NavLink_InvertDirection = false;   // +0x4D m_NavLink_InvertDirection
+    bool m_NavLink_Enable = true;       // +0x4E m_NavLink_Enable
 
     // Run time
     bool built_ = false;       // +0x4F

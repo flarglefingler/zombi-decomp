@@ -22,14 +22,14 @@ void turnHalf(core::Vec3& X, core::Vec3& Y) {
 }
 }  // namespace
 
-SlideArea::SlideArea(const reflx::View& values) : InteractiveTemplate(values, kClassName), text_(values, "m_Text") {
+SlideArea::SlideArea(const reflx::View& values) : InteractiveTemplate(values, kClassName), m_Text(values, "m_Text") {
     Tuning t(values, kClassName);
     allowedAngle_ = t.f("m_AllowedAngle");
-    allowedVerticalAngle_ = t.f("m_AllowedVerticalAngle");
-    range_ = t.f("m_Range");
+    m_AllowedVerticalAngle = t.f("m_AllowedVerticalAngle");
+    m_Range = t.f("m_Range");
     angle_ = t.f("m_Angle");
-    width_ = t.f("m_InteractionWidth");
-    onlyInZde_ = t.b("m_InteractionOnlyInZDE");
+    m_InteractionWidth = t.f("m_InteractionWidth");
+    m_InteractionOnlyInZDE = t.b("m_InteractionOnlyInZDE");
 }
 
 void SlideArea::reset() {
@@ -109,7 +109,7 @@ void SlideArea::frame() {
     }
 
     // Across the width: the player's offset along X, within ±max(W − 0.6, 0)
-    f32 halfW = width_ - 0.6f;
+    f32 halfW = m_InteractionWidth - 0.6f;
     if (halfW < 0.0f) halfW = 0.0f;
     f32 lat = X.x * dx + X.y * dy + X.z * 0.0f;
     const f32 sign = lat < 0.0f ? -1.0f : 1.0f;
@@ -134,11 +134,12 @@ bool SlideArea::canInteract(Player* player) {
     // 0x1017B590
     const bool r = InteractiveTemplate::canInteract(player);
     if (!r || !player) return r;
-    if (!onlyInZde_ || !zoneF_) {
+    if (!m_InteractionOnlyInZDE || !zoneF_) {
         const HumanPuppet* fp = player->actor->puppet();  // +0xBC, vt+0x94(0)
         if (!fp) return r;
         const core::Vec3 O = object->posGet(), Pp = fp->object->posGet();
-        if (width_ + 0.1f < std::fabs((Pp.y - O.y) * frameX_.y + (Pp.x - O.x) * frameX_.x + (Pp.z - O.z) * frameX_.z))
+        if (m_InteractionWidth + 0.1f <
+            std::fabs((Pp.y - O.y) * frameX_.y + (Pp.x - O.x) * frameX_.x + (Pp.z - O.z) * frameX_.z))
             return false;
 
         return r;
@@ -152,7 +153,7 @@ bool SlideArea::canInteract(Player* player) {
 void SlideArea::promptShow(bool show) {
     // 0x1017B6E0: its text to the HUD with its icon
     if (!user()) return;
-    const std::string text = text_.text();
+    const std::string text = m_Text.text();
     if (text.empty()) return;
     promptToHud(*this, show, text);
 }

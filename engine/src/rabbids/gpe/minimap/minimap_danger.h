@@ -48,14 +48,14 @@ public:
     // m_CircleRadius the curve's last x (MTH_FloatCurveMaxXGet); false without the curve
     bool radiusFromCurve(MathCurve* curve);
 
-    i32 radiusType() const { return radiusType_; }   // m_RadiusComputationType (+0x30)
-    f32 radius() const { return radius_; }           // m_CircleRadius (+0x34)
+    i32 radiusType() const { return m_RadiusComputationType; }   // m_RadiusComputationType (+0x30)
+    f32 radius() const { return m_CircleRadius; }           // m_CircleRadius (+0x34)
     bool gone() const { return gone_; }              // +0x38
     i32 iconState() const { return iconState_; }     // +0x3C
 
 private:
-    i32 radiusType_ = 0;   // +0x30 m_RadiusComputationType
-    f32 radius_ = 0;       // +0x34 m_CircleRadius
+    i32 m_RadiusComputationType = 0;   // +0x30 m_RadiusComputationType
+    f32 m_CircleRadius = 0;       // +0x34 m_CircleRadius
     bool gone_ = false;    // +0x38
     i32 iconState_ = 3;    // +0x3C
 };

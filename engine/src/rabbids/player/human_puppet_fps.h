@@ -205,8 +205,8 @@ public:
 
     // vt+0xE0: the soft collision (the interactions' enters and exits exclude bits 2 and 4 with
     // 0x100130C0)
-    sharedLib::SoftCol& softCol() { return softCol_; }
-    sharedLib::SoftCol* softColGet() override { return &softCol_; }
+    sharedLib::SoftCol& softCol() { return m_SoftCol; }
+    sharedLib::SoftCol* softColGet() override { return &m_SoftCol; }
 
 private:
     // The listener (+0x300): its vt+0x40 (0x1007B6D0) at the object pass's end: while the object
@@ -286,42 +286,43 @@ private:
     bool lowerBodyShown_ = false;  // +0x824
 
     Steering steering_;            // +0x304
-    sharedLib::SoftCol softCol_;   // +0x548 m_SoftCol (vt+0xE0 hands it to the behaviours)
+    sharedLib::SoftCol m_SoftCol;   // +0x548 m_SoftCol (vt+0xE0 hands it to the behaviours)
 
     // Tuning
-    i64 headJoint_ = 0;                        // m_HeadFrame_JointIndex (+0x56C): CamProp1's hash
-    f32 lookUp_ = 0, lookDown_ = 0;           // m_View_VerticalLookAtMax_Up / _Down (rad)
-    MathCurve* runRollCurve_ = nullptr;  // m_IK_RunRollEffect_AngleFromRotationSpeed
-    f32 runRollDelay_ = 0;                    // m_IK_RunRollEffect_DelayToReachMaxAngleFromZero
-    f32 rotationMaxSpeed_ = 0;                // +0x650 m_IK_Rotation_MaxSpeed
-    f32 rotationBlend_ = 0;                   // +0x654 m_IK_Rotation_Blend
-    f32 rotationMaxOffset_ = 0;               // +0x658 m_IK_Rotation_MaxOffset
-    f32 straffMaxSpeed_ = 0;                  // +0x65C m_IK_Straff_MaxSpeed
-    f32 straffBlend_ = 0;                     // +0x660 m_IK_Straff_Blend
-    f32 straffMaxAngle_ = 0;                  // +0x664 m_IK_Straff_MaxAngle
-    f32 straffMaxOffset_ = 0;                 // +0x668 m_IK_Straff_MaxOffset
-    MathCurve* landingCamera_ = nullptr;  // +0x5A0 m_IK_Landing_CameraCurve
-    MathCurve* jumpingCamera_ = nullptr;  // +0x588 m_IK_Jumping_CameraCurve
-    f32 jumpT_ = -1;                          // +0x724: the jump's camera curve's time, −1 before
-    f32 lagYaw_ = 0, lagPitch_ = 0;           // +0x718, +0x71C: the turns' lag
-    f32 strafe_ = 0;                          // +0x720: the strafe (the velocity's X, eased)
+    i64 m_HeadFrame_JointIndex = 0;                        // m_HeadFrame_JointIndex (+0x56C): CamProp1's hash
+    f32 m_View_VerticalLookAtMax_Up = 0, lookDown_ = 0;           // m_View_VerticalLookAtMax_Up / _Down (rad)
+    MathCurve* m_IK_RunRollEffect_AngleFromRotationSpeed = nullptr;  // m_IK_RunRollEffect_AngleFromRotationSpeed
+    f32 m_IK_RunRollEffect_DelayToReachMaxAngleFromZero = 0;  // m_IK_RunRollEffect_DelayToReachMaxAngleFromZero
+    f32 m_IK_Rotation_MaxSpeed = 0;  // +0x650 m_IK_Rotation_MaxSpeed
+    f32 m_IK_Rotation_Blend = 0;  // +0x654 m_IK_Rotation_Blend
+    f32 m_IK_Rotation_MaxOffset = 0;  // +0x658 m_IK_Rotation_MaxOffset
+    f32 m_IK_Straff_MaxSpeed = 0;  // +0x65C m_IK_Straff_MaxSpeed
+    f32 m_IK_Straff_Blend = 0;  // +0x660 m_IK_Straff_Blend
+    f32 m_IK_Straff_MaxAngle = 0;  // +0x664 m_IK_Straff_MaxAngle
+    f32 m_IK_Straff_MaxOffset = 0;  // +0x668 m_IK_Straff_MaxOffset
+    MathCurve* m_IK_Landing_CameraCurve = nullptr;  // +0x5A0 m_IK_Landing_CameraCurve
+    MathCurve* m_IK_Jumping_CameraCurve = nullptr;  // +0x588 m_IK_Jumping_CameraCurve
+    f32 jumpT_ = -1;  // +0x724: the jump's camera curve's time, −1 before
+    f32 lagYaw_ = 0, lagPitch_ = 0;  // +0x718, +0x71C: the turns' lag
+    f32 strafe_ = 0;  // +0x720: the strafe (the velocity's X, eased)
     f32 freeLookYawIk_ = 0, freeLookPitchIk_ = 0;  // +0x73C / +0x740: the free look's yaw and pitch, blended
-    MathCurve* landingCoef_ = nullptr;   // m_IK_Landing_CoefCurve
-    MathCurve* landingHips_ = nullptr;   // m_IK_Landing_HipsCurve
-    MathCurve* deepWaterRotation_ = nullptr;  // +0x640 m_IK_DeepWater_VerticalRotationCurve
-    MathCurve* deepWaterPosition_ = nullptr;  // +0x648 m_IK_DeepWater_VerticalPositionCurve
-    MathCurve* restCurve_ = nullptr;     // m_Animation_StaminaBlendFilter_Resting (+0x688)
-    MathCurve* runCurve_ = nullptr;      // m_Animation_StaminaBlendFilter_Running (+0x680)
-    MathCurve* stepDelayCurve_ = nullptr;  // m_Footsteps_DelayToPlayFSFromSpeed (+0x570)
-    f32 foleyDelay_ = 0;                       // m_Footsteps_FolleyDelay (+0x578)
-    u8 scuffFrequency_ = 0;                    // m_SpinningTopFootsteps_ScuffFrequency (+0x57C)
-    MathCurve* spinDelayCurve_ = nullptr;  // m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed (+0x580)
+    MathCurve* m_IK_Landing_CoefCurve = nullptr;  // m_IK_Landing_CoefCurve
+    MathCurve* m_IK_Landing_HipsCurve = nullptr;  // m_IK_Landing_HipsCurve
+    MathCurve* m_IK_DeepWater_VerticalRotationCurve = nullptr;  // +0x640 m_IK_DeepWater_VerticalRotationCurve
+    MathCurve* m_IK_DeepWater_VerticalPositionCurve = nullptr;  // +0x648 m_IK_DeepWater_VerticalPositionCurve
+    MathCurve* m_Animation_StaminaBlendFilter_Resting = nullptr;  // m_Animation_StaminaBlendFilter_Resting (+0x688)
+    MathCurve* m_Animation_StaminaBlendFilter_Running = nullptr;  // m_Animation_StaminaBlendFilter_Running (+0x680)
+    MathCurve* m_Footsteps_DelayToPlayFSFromSpeed = nullptr;  // m_Footsteps_DelayToPlayFSFromSpeed (+0x570)
+    f32 m_Footsteps_FolleyDelay = 0;  // m_Footsteps_FolleyDelay (+0x578)
+    u8 m_SpinningTopFootsteps_ScuffFrequency = 0;  // m_SpinningTopFootsteps_ScuffFrequency (+0x57C)
+    MathCurve* m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed =
+        nullptr;  // m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed (+0x580)
 
     // The crouch's curves, X / Y / Z each (+0x5A8, +0x5C0, +0x5D8, +0x5F0)
-    MathCurve* upCamera_[3] = {};    // m_IK_CrouchingUp_CameraCurve
-    MathCurve* downCamera_[3] = {};  // m_IK_CrouchingDown_CameraCurve
-    MathCurve* upHips_[3] = {};      // m_IK_CrouchingUp_HipsCurve
-    MathCurve* downHips_[3] = {};    // m_IK_CrouchingDown_HipsCurve
+    MathCurve* m_IK_CrouchingUp_CameraCurve[3] = {};  // m_IK_CrouchingUp_CameraCurve
+    MathCurve* m_IK_CrouchingDown_CameraCurve[3] = {};  // m_IK_CrouchingDown_CameraCurve
+    MathCurve* m_IK_CrouchingUp_HipsCurve[3] = {};  // m_IK_CrouchingUp_HipsCurve
+    MathCurve* m_IK_CrouchingDown_HipsCurve[3] = {};  // m_IK_CrouchingDown_HipsCurve
 
 
     // The look (+0x6A8, dirty +0x6A4)
@@ -339,93 +340,93 @@ private:
 
     // The crouch (+0x6D0..+0x6D3, +0x72C; the constructor 0x10073C30: applied 0, can stand 1)
     bool crouchRequested_ = false;  // +0x6D0
-    bool crouchApplied_ = false;    // +0x6D1
-    bool canStand_ = true;          // +0x6D2
-    bool standTest_ = false;        // +0x6D3
-    f32 crouchT_ = 0;               // +0x72C
+    bool crouchApplied_ = false;  // +0x6D1
+    bool canStand_ = true;  // +0x6D2
+    bool standTest_ = false;  // +0x6D3
+    f32 crouchT_ = 0;  // +0x72C
 
 
     // Footsteps (the init 0x1007B560)
-    f32 stepTime_ = 0;       // +0x7B8
+    f32 stepTime_ = 0;  // +0x7B8
 
     // The idle variations (rabbids::GenericActionVariation, 0x24 bytes at +0x694)
-    struct IdleVariation {   // rabbids::GenericActionVariationAnimation (0x10 bytes)
-        i32 action = -1;     // animVariation
-        i32 weight = 0;      // appearanceProbability: how many times it is put in the draw
-        f32 delayMin = 0;    // DelayToReplace_Min
-        f32 delayMax = 0;    // DelayToReplace_Max
+    struct IdleVariation {  // rabbids::GenericActionVariationAnimation (0x10 bytes)
+        i32 action = -1;  // animVariation
+        i32 weight = 0;  // appearanceProbability: how many times it is put in the draw
+        f32 delayMin = 0;  // DelayToReplace_Min
+        f32 delayMax = 0;  // DelayToReplace_Max
     };
 
     struct IdleForcedLaunch {  // rabbids::GenericActionForcedLaunchs: coming from `from`, after `delay`
-        i32 from = -1;       // anim
+        i32 from = -1;  // anim
         f32 delay = 0;
     };
 
     struct IdleVariations {
-        i32 replaced = -1;                       // AnimToReplace
-        std::vector<IdleVariation> variations;   // AnimVariation
-        std::vector<IdleForcedLaunch> forced;    // ForcedLaunchAnims
+        i32 replaced = -1;  // AnimToReplace
+        std::vector<IdleVariation> variations;  // AnimVariation
+        std::vector<IdleForcedLaunch> forced;  // ForcedLaunchAnims
     };
 
     std::vector<IdleVariations> idleVariations_;
     f32 variationTimer_ = 0;  // +0x828: the seconds until the armed variation plays
     bool foleyDone_ = true;  // +0x7BC
-    bool stepRight_ = false; // +0x7BD: the next step's side
-    f32 spinTime_ = 0;       // +0x7C0
-    u8 scuffCount_ = 0;      // +0x7C4: steps left before the next scuff (the frequency at the init)
+    bool stepRight_ = false;  // +0x7BD: the next step's side
+    f32 spinTime_ = 0;  // +0x7C0
+    u8 scuffCount_ = 0;  // +0x7C4: steps left before the next scuff (the frequency at the init)
 
     bool shotFeedback_ = false;  // +0x75C
 
     // The recoil (human_puppet_fps_recoil.cpp; the constructor 0x10073C30 zeroes them, +0x744 −1)
     // +0x608 m_IK_ShootRecoil_VerticalOffsetCurve_Default
-    MathCurve* recoilVerticalOffsetDefault_ = nullptr;
+    MathCurve* m_IK_ShootRecoil_VerticalOffsetCurve_Default = nullptr;
 
     // +0x610 m_IK_ShootRecoil_HorizontalOffsetCurve_Default
-    MathCurve* recoilHorizontalOffset_ = nullptr;
-    MathCurve* recoilGaugeDefault_ = nullptr;                    // +0x618 m_IK_ShootRecoil_GaugeCurve_Default
-    MathCurve* recoilGaugeFactorDefault_ = nullptr;              // +0x620 m_IK_ShootRecoil_GaugeFactor_Default
+    MathCurve* m_IK_ShootRecoil_HorizontalOffsetCurve_Default = nullptr;
+    MathCurve* m_IK_ShootRecoil_GaugeCurve_Default = nullptr;  // +0x618 m_IK_ShootRecoil_GaugeCurve_Default
+    MathCurve* m_IK_ShootRecoil_GaugeFactor_Default = nullptr;  // +0x620 m_IK_ShootRecoil_GaugeFactor_Default
 
     // +0x628 m_IK_ShootRecoil_VerticalAnimCurve_Default
-    MathCurve* recoilVerticalAnimDefault_ = nullptr;
+    MathCurve* m_IK_ShootRecoil_VerticalAnimCurve_Default = nullptr;
 
     // +0x630 m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default
-    MathCurve* recoilVerticalAnimGaugeFactorDefault_ = nullptr;
+    MathCurve* m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default = nullptr;
 
     // +0x638 m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default
-    MathCurve* recoilVerticalRestoreSpeedDefault_ = nullptr;
-    f32 recoilTime_ = -1;          // +0x744: since the last shot, −1 before any
-    f32 recoilSide_ = 0;           // +0x74C
-    f32 recoilOffset_ = 0;         // +0x750
-    f32 recoilSideEased_ = 0;      // +0x754
-    f32 recoilOffsetKept_ = 0;     // +0x758
-    f32 recoilGaugeValue_ = 0;     // +0x760
-    f32 recoilGaugeNow_ = 0;       // +0x764
-    f32 recoilGaugeAtShot_ = 0;    // +0x768
-    f32 recoilDuration_ = 0;       // +0x76C
-    f32 recoilRate_ = 0;           // +0x770
-    f32 recoilAnimFactor_ = 0;     // +0x774
-    MathCurve* recoilVerticalOffset_ = nullptr;           // +0x778 (VO)
-    MathCurve* recoilGauge_ = nullptr;                    // +0x788 (GA)
-    MathCurve* recoilGaugeFactor_ = nullptr;              // +0x790 (GF, always the default)
-    MathCurve* recoilVerticalAnim_ = nullptr;             // +0x798 (VA)
+    MathCurve* m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default = nullptr;
+    f32 recoilTime_ = -1;  // +0x744: since the last shot, −1 before any
+    f32 recoilSide_ = 0;  // +0x74C
+    f32 recoilOffset_ = 0;  // +0x750
+    f32 recoilSideEased_ = 0;  // +0x754
+    f32 recoilOffsetKept_ = 0;  // +0x758
+    f32 recoilGaugeValue_ = 0;  // +0x760
+    f32 recoilGaugeNow_ = 0;  // +0x764
+    f32 recoilGaugeAtShot_ = 0;  // +0x768
+    f32 recoilDuration_ = 0;  // +0x76C
+    f32 recoilRate_ = 0;  // +0x770
+    f32 recoilAnimFactor_ = 0;  // +0x774
+    MathCurve* recoilVerticalOffset_ = nullptr;  // +0x778 (VO)
+    MathCurve* recoilGauge_ = nullptr;  // +0x788 (GA)
+    MathCurve* recoilGaugeFactor_ = nullptr;  // +0x790 (GF, always the default)
+    MathCurve* recoilVerticalAnim_ = nullptr;  // +0x798 (VA)
     MathCurve* recoilVerticalAnimGaugeFactor_ = nullptr;  // +0x7A0 (VAG)
-    MathCurve* recoilVerticalRestoreSpeed_ = nullptr;     // +0x7A8 (RS)
-    f32 recoilVertical_ = 0;       // +0x7B0
-    bool recoilEnded_ = false;     // +0x7B4
+    MathCurve* recoilVerticalRestoreSpeed_ = nullptr;  // +0x7A8 (RS)
+    f32 recoilVertical_ = 0;  // +0x7B0
+    bool recoilEnded_ = false;  // +0x7B4
     f32 recoilPitch_ = 0, recoilYaw_ = 0;  // (tools: the last kick)
 
     // State (the puppet's kind, +0x288, is 1: first person)
     core::Mat4 headCache_;  // +0x6D8
-    f32 pitch_ = 0;         // +0x6A0
-    i32 viewMode_ = 0;      // +0x6C4
-    f32 freeLookYaw_ = 0;   // +0x6C0: in view mode 1, the angle from the horizontal look to the sight (0x1007AEC0)
+    f32 pitch_ = 0;  // +0x6A0
+    i32 viewMode_ = 0;  // +0x6C4
+    f32 freeLookYaw_ = 0;  // +0x6C0: in view mode 1, the angle from the horizontal look to the sight (0x1007AEC0)
     f32 viewModeTime_ = 0;  // +0x6C8
-    f32 viewBlend_ = 0;     // +0x6CC
-    f32 roll_ = 0;          // +0x738
-    f32 landT_ = -1;        // +0x728: the landing curves' time, -1 when not landing
-    f32 landCoef_ = -1;     // +0x730: the fall speed, then Landing_Coef of it
-    f32 airTime_ = 0;       // +0x734
-    bool jumped_ = false;   // +0x6D4: set by vt+0x17C, cleared by vt+0x180 in the air
+    f32 viewBlend_ = 0;  // +0x6CC
+    f32 roll_ = 0;  // +0x738
+    f32 landT_ = -1;  // +0x728: the landing curves' time, -1 when not landing
+    f32 landCoef_ = -1;  // +0x730: the fall speed, then Landing_Coef of it
+    f32 airTime_ = 0;  // +0x734
+    bool jumped_ = false;  // +0x6D4: set by vt+0x17C, cleared by vt+0x180 in the air
 };
 
 }  // namespace rabbids

@@ -35,15 +35,15 @@ public:
     // (0x102C5DB0), the world's record written (0x101C0220), m_alreadyScanned cleared
     void update(f32 dt) override;
 
-    i32 mapId() const { return mapId_; }  // +0x30 m_mapId (an EnumRef's m_value)
-    i32 area() const { return area_; }    // +0x38 m_area
+    i32 mapId() const { return m_mapId; }  // +0x30 m_mapId (an EnumRef's m_value)
+    i32 area() const { return m_area; }    // +0x38 m_area
     bool scanned() const { return scanned_; }
 
 private:
-    i32 mapId_ = 0;               // +0x30 m_mapId
-    i32 area_ = 6;                // +0x38 m_area
-    std::string areaTitle_;       // +0x3C m_areaTitle
-    bool alreadyScanned_ = false; // +0x40 m_alreadyScanned
+    i32 m_mapId = 0;               // +0x30 m_mapId
+    i32 m_area = 6;                // +0x38 m_area
+    std::string m_areaTitle;       // +0x3C m_areaTitle
+    bool m_alreadyScanned = false; // +0x40 m_alreadyScanned
     bool scanned_ = false;        // +0x41
 };
 

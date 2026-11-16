@@ -32,7 +32,7 @@ public:
 
     bool on() const { return on_; }        // +0x2A1
     bool ended() const { return ended_; }  // +0x2A0
-    const InteractiveCallback& callback() const { return *callback_; }
+    const InteractiveCallback& callback() const { return *m_UseWorkbenchCallback; }
 
 private:
     // 0x1017E910 (the begin check, with the player): the generic action 0x100003F (vt+0xF8: the
@@ -48,7 +48,7 @@ private:
     // manager's 0x102ACDE0), on (+0x2A1 1)
     void end(bool aborted);
 
-    std::unique_ptr<InteractiveCallback> callback_;  // +0x30 m_UseWorkbenchCallback
+    std::unique_ptr<InteractiveCallback> m_UseWorkbenchCallback;  // +0x30 m_UseWorkbenchCallback
 
     // +0x2A0: 0 while a use waits for the application's close, and from the constructor (its
     // 0x100 over +0x2A0 / +0x2A1); 1 after a use's end

@@ -101,7 +101,8 @@ void PlayableActor::enemyAttackFeedback(const Entity& enemy) {
     const core::Vec3 a = object->posGet();
     const f32 dx = a.x - e.x, dy = a.y - e.y, dz = a.z - e.z;
 
-    if (dy * dy + dx * dx + dz * dz < enemyAttackFeedbackDistance_ * enemyAttackFeedbackDistance_) anxious_ = true;
+    if (dy * dy + dx * dx + dz * dz < m_Stimuli_EnemyAttackFeedbackDistance * m_Stimuli_EnemyAttackFeedbackDistance)
+        anxious_ = true;
 }
 
 void PlayableActor::anxiousVoice() {

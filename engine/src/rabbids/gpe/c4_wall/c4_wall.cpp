@@ -34,7 +34,7 @@ void visualSet(OBJ* object, i32 rank, bool on) {
 
 }  // namespace
 
-C4_Wall::C4_Wall(const reflx::View& values) : callback_(values.structField("m_interactiveCallback")) {
+C4_Wall::C4_Wall(const reflx::View& values) : m_interactiveCallback(values.structField("m_interactiveCallback")) {
     // 0x10183AC0 / 0x10184830
     const Tuning tuning(values, kClassName);
     timeBeforeExplosion_ = tuning.f("m_TimeBeforeExplosion");
@@ -52,15 +52,15 @@ void C4_Wall::init() {
     Universe* universe = Universe::instance();
     stateApply(universe && universe->saves().c4Exploded(object->saveKeyGet()));
 
-    callback_.objectSet(object, modifier);
-    callback_.reset();
+    m_interactiveCallback.objectSet(object, modifier);
+    m_interactiveCallback.reset();
     g_ai_EngineInterface->callbackRemove(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
     g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
-    callback_.beginCheckSet([this](Player* player) { return beginCheck(player); });
-    callback_.activationSet([this] { activate(); });
-    callback_.baseSet(object->posGet(), object->sightGet());
-    callback_.pointHeightSet(0);
-    callback_.enable(false);
+    m_interactiveCallback.beginCheckSet([this](Player* player) { return beginCheck(player); });
+    m_interactiveCallback.activationSet([this] { activate(); });
+    m_interactiveCallback.baseSet(object->posGet(), object->sightGet());
+    m_interactiveCallback.pointHeightSet(0);
+    m_interactiveCallback.enable(false);
     finalBeep_ = false;
     sounds_.init(object);
 
@@ -74,9 +74,9 @@ void C4_Wall::init() {
 bool C4_Wall::beginCheck(Player* player) {
     // 0x101841E0: an analysed blocker offers a prompt even without a charge.
     if (inventory_ && inventory_->countOf(0x200) > 0) return true;
-    callback_.userSet(player);
-    callback_.timedTextShow(failureText_, 1.5f);
-    callback_.userSet(nullptr);
+    m_interactiveCallback.userSet(player);
+    m_interactiveCallback.timedTextShow(failureText_, 1.5f);
+    m_interactiveCallback.userSet(nullptr);
 
     return false;
 }
@@ -89,7 +89,7 @@ void C4_Wall::activate() {
     }
 
     if (inventory_) inventory_->take(0x200, 1);
-    callback_.promptOff();
+    m_interactiveCallback.promptOff();
     countdown_ = timeBeforeExplosion_;
     available_ = false;
     sounds_.playItem(1, false, object, 0, false, -1);
@@ -158,9 +158,9 @@ void C4_Wall::chargeLight(bool on) {
 
 void C4_Wall::update(f32 dt) {
     // 0x10184500: the callback runs even while its enable bit is clear.
-    callback_.enable(available_ &&
-                     ((inventory_ && inventory_->countOf(0x200) > 0) || (scanner_ && scanner_->scanDone())));
-    callback_.callbackUpdate(dt);
+    m_interactiveCallback.enable(
+        available_ && ((inventory_ && inventory_->countOf(0x200) > 0) || (scanner_ && scanner_->scanDone())));
+    m_interactiveCallback.callbackUpdate(dt);
     if (countdown_ <= 0) return;
     countdown_ -= dt;
     if (countdown_ <= 0) {
@@ -198,7 +198,7 @@ void C4_Wall::update(f32 dt) {
 
 void C4_Wall::beforeDestroy(ai::Model* model) {
     // 0x1017E870 -> 0x10183C70 -> InteractiveCallback vt+0xF4.
-    static_cast<C4_Wall*>(model)->callback_.beforeDestroy();
+    static_cast<C4_Wall*>(model)->m_interactiveCallback.beforeDestroy();
 }
 
 void C4_Wall::methodsRegister() {

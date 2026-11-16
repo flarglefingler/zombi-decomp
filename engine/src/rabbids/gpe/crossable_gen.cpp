@@ -63,16 +63,16 @@ void callbackApplyOff(ai::Model* m) {
 
 Crossable_Gen::Crossable_Gen(const reflx::View& values) {
     Tuning t(values, kClassName);
-    type_ = t.i("m_NavLink_Type");
-    uniDirectional_ = t.b("m_NavLink_IsUniDirectional");
-    layer_ = u8(t.u("m_NavLink_LayerVal"));
+    m_NavLink_Type = t.i("m_NavLink_Type");
+    m_NavLink_IsUniDirectional = t.b("m_NavLink_IsUniDirectional");
+    m_NavLink_LayerVal = u8(t.u("m_NavLink_LayerVal"));
     for (size_t i = 0; i < 2; i++)
-        if (const auto s = values.keyElement("m_NavLink_Surface", i)) surface_[i] = *s;
-    canEditDistance_ = t.b("m_NavLink_CanEditDistance");
-    distance_ = t.f("m_NavLink_Distance");
-    crossOverHorizon_ = t.b("m_NavLink_CrossOverHorizon");
-    invertDirection_ = t.b("m_NavLink_InvertDirection");
-    enable_ = t.b("m_NavLink_Enable");
+        if (const auto s = values.keyElement("m_NavLink_Surface", i)) m_NavLink_Surface[i] = *s;
+    m_NavLink_CanEditDistance = t.b("m_NavLink_CanEditDistance");
+    m_NavLink_Distance = t.f("m_NavLink_Distance");
+    m_NavLink_CrossOverHorizon = t.b("m_NavLink_CrossOverHorizon");
+    m_NavLink_InvertDirection = t.b("m_NavLink_InvertDirection");
+    m_NavLink_Enable = t.b("m_NavLink_Enable");
 
     // 0x1014B6E0: the descriptor's type 1, nothing built; the client id from the navigation
     desc_.type = 1;
@@ -121,14 +121,14 @@ void Crossable_Gen::build() {
     if (placed_)
         dir = placedSight_;
     else
-        dir = crossOverHorizon_ ? object->sightGet() : object->xAxisGet();  // vt+0x2C / vt+0x24
+        dir = m_NavLink_CrossOverHorizon ? object->sightGet() : object->xAxisGet();  // vt+0x2C / vt+0x24
 
     // h: the direction × m_NavLink_Distance, or the direction itself unless the distance may be
     // edited or the link is on the sound layer (7)
-    core::Vec3 h{dir.x * distance_, dir.y * distance_, dir.z * distance_};
-    if (!canEditDistance_ && layer_ != 7) h = dir;
+    core::Vec3 h{dir.x * m_NavLink_Distance, dir.y * m_NavLink_Distance, dir.z * m_NavLink_Distance};
+    if (!m_NavLink_CanEditDistance && m_NavLink_LayerVal != 7) h = dir;
     core::Vec3 a, b;
-    if (!invertDirection_) {
+    if (!m_NavLink_InvertDirection) {
         a = groundSnap({p.x - h.x, p.y - h.y, p.z - h.z});
         b = groundSnap({h.x + p.x, h.y + p.y, h.z + p.z});
     } else {
@@ -136,19 +136,19 @@ void Crossable_Gen::build() {
         b = groundSnap({p.x - h.x, p.y - h.y, p.z - h.z});
     }
 
-    desc_.type = u32(type_);                    // +0x6C
-    desc_.uniDirectional = uniDirectional_;     // +0x70
-    desc_.layer = layer_;                       // +0x74
-    desc_.extremities[0].surfaceType = surface_[0];  // +0x78
+    desc_.type = u32(m_NavLink_Type);                    // +0x6C
+    desc_.uniDirectional = m_NavLink_IsUniDirectional;     // +0x70
+    desc_.layer = m_NavLink_LayerVal;                       // +0x74
+    desc_.extremities[0].surfaceType = m_NavLink_Surface[0];  // +0x78
     desc_.extremities[0].position = a;               // +0x7C
     desc_.extremities[0].normal = {0, 0, 1};         // +0x94 (DAT_1035C0E8)
-    desc_.extremities[1].surfaceType = surface_[1];  // +0xA0
+    desc_.extremities[1].surfaceType = m_NavLink_Surface[1];  // +0xA0
     desc_.extremities[1].position = b;               // +0xA4
     desc_.extremities[1].normal = {0, 0, 1};         // +0xBC
     desc_.id = clientId_;                       // +0x60
     if (!g_navigation_Interface || !g_navigation_Interface->linkCreate(&desc_)) return;  // vt+0x10
     built_ = true;
-    g_navigation_Interface->linkEnable(clientId_, enable_);  // vt+0x20
+    g_navigation_Interface->linkEnable(clientId_, m_NavLink_Enable);  // vt+0x20
     registry()[clientId_] = this;
 
     // 0x1014BAA0: each NET node whose object has custom bit 1 (all nodes if fewer than 3) goes
@@ -211,8 +211,8 @@ void Crossable_Gen::placeSet(core::Vec3 position, core::Vec3 sight) {
 
 void Crossable_Gen::typeSet(i32 type) {
     // 0x1014BA20
-    if (type_ == type) return;
-    type_ = type;
+    if (m_NavLink_Type == type) return;
+    m_NavLink_Type = type;
     build();
 }
 
@@ -226,8 +226,8 @@ void Crossable_Gen::flagsSet(u16 flags) {
 
 void Crossable_Gen::uniDirectionalSet(bool on) {
     // 0x1014C760
-    if (uniDirectional_ == on) return;
-    uniDirectional_ = on;
+    if (m_NavLink_IsUniDirectional == on) return;
+    m_NavLink_IsUniDirectional = on;
     build();
 }
 

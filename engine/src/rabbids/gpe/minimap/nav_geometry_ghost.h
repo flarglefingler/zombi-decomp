@@ -28,8 +28,8 @@ public:
     // (m_CCTV_Hub) whose object has a scanner pickable, its object kept on the hub's (0x101E0380)
     void start() override;
 
-    i32 layer() const { return layer_; }   // m_pathFindLayer (+0x30)
-    i32 floor() const { return floor_; }   // m_FloorID (+0x34)
+    i32 layer() const { return m_pathFindLayer; }   // m_pathFindLayer (+0x30)
+    i32 floor() const { return m_FloorID; }   // m_FloorID (+0x34)
     bool visible() const { return visible_; }  // mb_Visible (+0x38)
 
     // 0x1010BFE0: mb_Visible
@@ -39,10 +39,10 @@ public:
     OBJ* hub() const;
 
 private:
-    i32 layer_ = 0;          // +0x30 m_pathFindLayer
-    i32 floor_ = 0;          // +0x34 m_FloorID
+    i32 m_pathFindLayer = 0;          // +0x30 m_pathFindLayer
+    i32 m_FloorID = 0;          // +0x34 m_FloorID
     bool visible_ = false;   // +0x38 mb_Visible
-    u32 hubKey_ = 0;         // +0x3C m_CCTV_Hub (an object reference)
+    u32 m_CCTV_Hub = 0;         // +0x3C m_CCTV_Hub (an object reference)
 };
 
 }  // namespace rabbids

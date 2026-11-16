@@ -39,17 +39,17 @@ public:
     // 0x101F0720: the floor (the scanner pickable's, 0x101E1F90, then +0x114, +0x110 set)
     void floorSet(i32 floor) {
         ScannerPickable::floorSet(floor);
-        objectiveFloor_ = floor;
-        useObjectiveFloor_ = true;
+        m_Specific_MiniMap_Floor_ID = floor;
+        m_Use_Specific_MiniMap_Floor = true;
     }
 
-    i32 missionEnumId() const { return missionEnumId_; }      // m_mission_enumID (+0xF0)
-    i32 objectiveEnumId() const { return objectiveEnumId_; }  // m_objective_enumID (+0xF8)
-    i32 icon() const { return icon_; }                        // m_icon (+0x100)
-    f32 circleRadius() const { return circleRadius_; }        // m_CircleRadius (+0x104)
+    i32 missionEnumId() const { return m_mission_enumID; }      // m_mission_enumID (+0xF0)
+    i32 objectiveEnumId() const { return m_objective_enumID; }  // m_objective_enumID (+0xF8)
+    i32 icon() const { return m_icon; }                        // m_icon (+0x100)
+    f32 circleRadius() const { return m_CircleRadius; }        // m_CircleRadius (+0x104)
     bool tvDisplayOn() const { return tvDisplayOn_; }         // mb_TV_Display_ON (+0x108)
-    f32 tvDisplayZOffset() const { return tvDisplayZOffset_; }  // m_TV_Display_Z_Offset (+0x10C)
-    bool useObjectiveFloor() const { return useObjectiveFloor_; }  // +0x110
+    f32 tvDisplayZOffset() const { return m_TV_Display_Z_Offset; }  // m_TV_Display_Z_Offset (+0x10C)
+    bool useObjectiveFloor() const { return m_Use_Specific_MiniMap_Floor; }  // +0x110
 
     // The test the minimap's icons (0x101E9F10), its floors' counts (0x101E9990) and the scanner's
     // candidates (0x101D8B20) make before showing the objective: the save manager has lost-items records
@@ -57,17 +57,17 @@ public:
     // active (0x102E6C50), and the objective's own mission (0x102E6B40 by +0xF0) has the flag (+0x26),
     // and the objective is not number 0xB (+0xF8, the generic "get back the lost items" one): hidden
     bool hiddenByLostItems() const;
-    i32 objectiveFloor() const { return objectiveFloor_; }          // +0x114
+    i32 objectiveFloor() const { return m_Specific_MiniMap_Floor_ID; }          // +0x114
 
 private:
-    i32 missionEnumId_ = 0;          // +0xF0 m_mission_enumID (an enum reference)
-    i32 objectiveEnumId_ = 0;        // +0xF8 m_objective_enumID
-    i32 icon_ = 0;                   // +0x100 m_icon
-    f32 circleRadius_ = 0;           // +0x104 m_CircleRadius
+    i32 m_mission_enumID = 0;          // +0xF0 m_mission_enumID (an enum reference)
+    i32 m_objective_enumID = 0;        // +0xF8 m_objective_enumID
+    i32 m_icon = 0;                   // +0x100 m_icon
+    f32 m_CircleRadius = 0;           // +0x104 m_CircleRadius
     bool tvDisplayOn_ = false;       // +0x108 mb_TV_Display_ON
-    f32 tvDisplayZOffset_ = 0;       // +0x10C m_TV_Display_Z_Offset
-    bool useObjectiveFloor_ = false; // +0x110 m_Use_Specific_MiniMap_Floor
-    i32 objectiveFloor_ = 0;         // +0x114 m_Specific_MiniMap_Floor_ID
+    f32 m_TV_Display_Z_Offset = 0;       // +0x10C m_TV_Display_Z_Offset
+    bool m_Use_Specific_MiniMap_Floor = false; // +0x110 m_Use_Specific_MiniMap_Floor
+    i32 m_Specific_MiniMap_Floor_ID = 0;         // +0x114 m_Specific_MiniMap_Floor_ID
 };
 
 }  // namespace rabbids

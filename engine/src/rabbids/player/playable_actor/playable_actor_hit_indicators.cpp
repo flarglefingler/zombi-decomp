@@ -43,7 +43,8 @@ void PlayableActor::hitIndicatorsUpdate(f32 dt) {
     }
 
     // A copy for each mark that has none (with the template loaded: +0x388, a loaded reference)
-    OBJ* model = hitIndicatorsTemplate_ ? g_ai_EngineInterface->objectGet(hitIndicatorsTemplate_) : nullptr;
+    OBJ* model =
+        m_HitIndicators_TemplateObject ? g_ai_EngineInterface->objectGet(m_HitIndicators_TemplateObject) : nullptr;
     const CAM_PlayableActorCamera* cam = player_ ? player_->camera() : nullptr;
     OBJ* view = cam ? cam->object : nullptr;  // [I] 0x100DF330(4)'s vt+0x54, as the spit screen's
     while (model && hitIndicatorCopies_.size() < hitIndicators_.size()) {

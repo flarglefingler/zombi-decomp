@@ -39,7 +39,7 @@ public:
     bool on() const { return on_; }
 
     // 0x101B1F40 on m_ResumeWogByMission (+0x320): the state the bed's save resumes (0x100F5150)
-    u32 resumeWog() const { return resume_.key(); }
+    u32 resumeWog() const { return m_ResumeWogByMission.key(); }
 
     // 0x1017CA40 (on) / 0x1017CA60 (off): m_CineToActivate's object applied or not (its vt+0x6C)
     void cineApplySet(bool on);
@@ -47,17 +47,17 @@ public:
     // 0x1017C880: m_CineToActivate's class-0x45 rank-0 instance no longer active (+0xF4); true
     // without one
     bool cineReady() const;
-    const InteractiveCallback& callback() const { return *callback_; }
+    const InteractiveCallback& callback() const { return *m_interactiveCallback; }
     bool useForCheck(Player* player); // tools: run the real callback's eligibility and use
 
 private:
     bool beginCheck(Player* player);      // 0x1017C8D0
     void activate();                         // 0x1017C9A0
 
-    std::unique_ptr<InteractiveCallback> callback_;  // +0x30 m_interactiveCallback
-    ai::Trigger triggerTest_;                         // +0x2A0 m_TriggerTest
-    KeyByMission resume_;                             // +0x320 m_ResumeWogByMission
-    u32 cineToActivate_ = 0;                          // +0x330 m_CineToActivate
+    std::unique_ptr<InteractiveCallback> m_interactiveCallback;  // +0x30 m_interactiveCallback
+    ai::Trigger m_TriggerTest;                         // +0x2A0 m_TriggerTest
+    KeyByMission m_ResumeWogByMission;                             // +0x320 m_ResumeWogByMission
+    u32 m_CineToActivate = 0;                          // +0x330 m_CineToActivate
     bool on_ = true;                                  // +0x338 (the constructors' and the reset's 1)
 };
 

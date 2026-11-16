@@ -16,18 +16,18 @@ constexpr i32 kEnter = 0x100003F, kExit = 0x1000041;
 }  // namespace
 
 GPE_Workbench::GPE_Workbench(const reflx::View& values)
-    : callback_(std::make_unique<InteractiveCallback>(values.structField("m_UseWorkbenchCallback"))) {
+    : m_UseWorkbenchCallback(std::make_unique<InteractiveCallback>(values.structField("m_UseWorkbenchCallback"))) {
     // 0x1017EA60: the base (0x102518C0), the callback (0x1015D4B0), +0x2A0 0 and +0x2A1 1
 }
 
 void GPE_Workbench::init() {
     // 0x1017E9C0
     on_ = true;
-    callback_->objectSet(object, modifier);  // +0x50 = +0x20, 0x1015E270(+0x1C)
-    callback_->reset();                   // vt+0x10
-    callback_->beginCheckSet([this](Player* player) { return beginCheck(player); });  // +0x1B8
-    callback_->activationSet([this] { activate(); });                                   // +0x1C8
-    callback_->endSet([this](bool aborted) { end(aborted); });                           // +0x1D8
+    m_UseWorkbenchCallback->objectSet(object, modifier);  // +0x50 = +0x20, 0x1015E270(+0x1C)
+    m_UseWorkbenchCallback->reset();                   // vt+0x10
+    m_UseWorkbenchCallback->beginCheckSet([this](Player* player) { return beginCheck(player); });  // +0x1B8
+    m_UseWorkbenchCallback->activationSet([this] { activate(); });                                   // +0x1C8
+    m_UseWorkbenchCallback->endSet([this](bool aborted) { end(aborted); });                           // +0x1D8
 }
 
 void GPE_Workbench::update(f32 dt) {
@@ -36,25 +36,25 @@ void GPE_Workbench::update(f32 dt) {
     // (vt+0x58 with +0x2A1); while a use waits (+0x2A0 0), the workbench application's close asked
     // (0x102AABF0(0x1A)'s +0x17A): the bench's exit (vt+0xF8). ([I] The DLL reads the application
     // without testing it: none here, nothing)
-    callback_->callbackUpdate(dt);
-    callback_->promptShow(on_);
+    m_UseWorkbenchCallback->callbackUpdate(dt);
+    m_UseWorkbenchCallback->promptShow(on_);
     if (!ended_) {
         const DRCManager* drc = DRCManager::instance();
         const auto* app =
             drc ? dynamic_cast<const APPWorkbench*>(drc->applicationAt(DRCManager::kWorkbenchApplication)) : nullptr;
 
-        if (app && app->closeAsked()) callback_->genericActionSet(kExit);
+        if (app && app->closeAsked()) m_UseWorkbenchCallback->genericActionSet(kExit);
     }
 
     // vt+0x50 (0x101832C0): the callback's base position the object's (vt+0x18 into cb+0x228) and the
     // callback enabled (cb+0xA1)
-    if (object) callback_->basePositionSet(object->posGet());
-    callback_->enable(true);
+    if (object) m_UseWorkbenchCallback->basePositionSet(object->posGet());
+    m_UseWorkbenchCallback->enable(true);
 }
 
 bool GPE_Workbench::beginCheck(Player*) {
     // 0x1017E910
-    callback_->genericActionSet(kEnter);  // vt+0xF8
+    m_UseWorkbenchCallback->genericActionSet(kEnter);  // vt+0xF8
     return true;
 }
 
@@ -63,7 +63,7 @@ void GPE_Workbench::activate() {
     ended_ = false;
     DRCManager* drc = DRCManager::instance();
     if (!drc || !drc->applicationAt(DRCManager::kInventory)) return;  // 0x102AABF0(0xC)
-    callback_->genericActionSet(kEnter);
+    m_UseWorkbenchCallback->genericActionSet(kEnter);
     on_ = false;
     drc->workbenchOpen();  // 0x102ACB50 (then 0x101FFEF0: nothing)
 }

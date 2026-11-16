@@ -12,10 +12,10 @@ namespace rabbids {
 void PlayableActor::stimuliLoad(const reflx::View& actor) {
     // The reflected fields (0x100E88A0's +0x8C8 .. +0x8D4)
     Tuning t(actor, kClassName);
-    smellDistance_ = t.f("m_Stimuli_SmellDistance");
-    smellNemesisDistance_ = t.f("m_Stimuli_SmellNemesisDistance");
-    audioDistanceOnRun_ = t.f("m_Stimuli_AudioDistanceOnRun");
-    enemyAttackFeedbackDistance_ = t.f("m_Stimuli_EnemyAttackFeedbackDistance");  // the anxious voice's
+    m_Stimuli_SmellDistance = t.f("m_Stimuli_SmellDistance");
+    m_Stimuli_SmellNemesisDistance = t.f("m_Stimuli_SmellNemesisDistance");
+    m_Stimuli_AudioDistanceOnRun = t.f("m_Stimuli_AudioDistanceOnRun");
+    m_Stimuli_EnemyAttackFeedbackDistance = t.f("m_Stimuli_EnemyAttackFeedbackDistance");  // the anxious voice's
 }
 
 void PlayableActor::activated() {
@@ -31,8 +31,9 @@ void PlayableActor::activated() {
     InterestManager* im = InterestManager::instance();
     if (!im) return;
     const core::Vec3 p = object->posGet();
-    im->emit(p, -1.0f, smellDistance_, smellDistance_, 2, true, object, 1, nullptr);
-    im->emit(p, -1.0f, smellNemesisDistance_, smellNemesisDistance_, 4, true, object, 0x10000, nullptr);
+    im->emit(p, -1.0f, m_Stimuli_SmellDistance, m_Stimuli_SmellDistance, 2, true, object, 1, nullptr);
+    im->emit(p, -1.0f, m_Stimuli_SmellNemesisDistance, m_Stimuli_SmellNemesisDistance, 4, true, object, 0x10000,
+             nullptr);
     im->emit(p, -1.0f, 0.0f, 0.0f, 2, true, object, 0x10, nullptr);
 }
 
@@ -45,7 +46,7 @@ void PlayableActor::noiseUpdate() {
     HumanPuppet* p = puppet();
     if (!p || !p->onGround()) return;
     if (p->gait() == 1)
-        noise_ = audioDistanceOnRun_;
+        noise_ = m_Stimuli_AudioDistanceOnRun;
     else if (const GMatManager* gmat = GMatManager::instance())
         noise_ = gmat->audioStimulus(groundMaterial(), speed(), maxSpeed());
     else
@@ -69,7 +70,7 @@ bool PlayableActor::flashLightHighLit() const {
     // 0x10180670: the high beam's spot (+0xE88) lit (MDF_Getf of its parameter 1 over 0), else the
     // torch on (+0x950)
     if (highLights_[0]) return 0.0f < g_AIFunctionTable->MDF_Getf(highLights_[0], 1, 0);
-    return displayFlashLight_;
+    return m_displayFlashLight;
 }
 
 }  // namespace rabbids

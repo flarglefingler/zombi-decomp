@@ -19,8 +19,8 @@ void PlayableActor::attackedLoad(const reflx::View& actor) {
     // +0x944 m_TimeAfterGrab_Invicibility (0x100E88A0); the init (0x100E7351) starts the time since
     // the last grab (+0xE60) at it, so the player may be attacked at once
     Tuning t(actor, kClassName);
-    grabInvincibility_ = t.f("m_TimeAfterGrab_Invicibility");
-    sinceGrab_ = grabInvincibility_;
+    m_TimeAfterGrab_Invicibility = t.f("m_TimeAfterGrab_Invicibility");
+    sinceGrab_ = m_TimeAfterGrab_Invicibility;
 
     // m_grabBiteParams (+0x934)
     const size_t n = actor.arraySize("m_grabBiteParams");
@@ -62,7 +62,7 @@ bool PlayableActor::attackable(OBJ* zombie) const {
     OBJ* p = puncher();
 
     if ((g || p) && zombie) ok = ok && (g == zombie || p == zombie);
-    ok = ok && grabInvincibility_ <= sinceGrab_;
+    ok = ok && m_TimeAfterGrab_Invicibility <= sinceGrab_;
     if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr) ok = ok && !first->pafImmune();
     return ok;
 }

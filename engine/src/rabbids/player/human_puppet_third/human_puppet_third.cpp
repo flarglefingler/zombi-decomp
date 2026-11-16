@@ -40,18 +40,18 @@ HumanPuppetThird::HumanPuppetThird(const reflx::View& puppet) {
                                               "m_Aiming_BlendSpeed_Spine2"};
 
     for (int i = 0; i < 3; i++) {
-        verticalAimingSpine_[i] = curveGet(t.key(kVertical[i]));
-        horizontalAimingSpine_[i] = curveGet(t.key(kHorizontal[i]));
-        aimingBlendSpeedSpine_[i] = t.f(kSpeed[i]);
+        m_VerticalAiming_Spine0[i] = curveGet(t.key(kVertical[i]));
+        m_HorizontalAiming_Spine0[i] = curveGet(t.key(kHorizontal[i]));
+        m_Aiming_BlendSpeed_Spine0[i] = t.f(kSpeed[i]);
     }
 
-    verticalAimingShoulder_ = curveGet(t.key("m_VerticalAiming_Shoulder"));
-    horizontalAimingShoulder_ = curveGet(t.key("m_HorizontalAiming_Shoulder"));
-    aimingBlendSpeedShoulder_ = t.f("m_Aiming_BlendSpeed_Shoulder");
-    aimingHead_ = curveGet(t.key("m_Aiming_Head"));
-    aimingBlendSpeedHead_ = t.f("m_Aiming_BlendSpeed_Head");
-    steering_.load(puppet.structField("m_Steering"));
-    softCol_.load(puppet.structField("m_SoftCol"));
+    m_VerticalAiming_Shoulder = curveGet(t.key("m_VerticalAiming_Shoulder"));
+    m_HorizontalAiming_Shoulder = curveGet(t.key("m_HorizontalAiming_Shoulder"));
+    m_Aiming_BlendSpeed_Shoulder = t.f("m_Aiming_BlendSpeed_Shoulder");
+    m_Aiming_Head = curveGet(t.key("m_Aiming_Head"));
+    m_Aiming_BlendSpeed_Head = t.f("m_Aiming_BlendSpeed_Head");
+    m_Steering.load(puppet.structField("m_Steering"));
+    m_SoftCol.load(puppet.structField("m_SoftCol"));
 
     // m_FXItemsList (+0x5F0): its three items' channel (mat) and spawners {obj, bone, autokill}
     for (size_t i = 0; i < fxItems_.size() && i < puppet.arraySize("m_FXItemsList"); i++) {
@@ -89,11 +89,11 @@ void HumanPuppetThird::init() {
     // 0x102827D0: the steering's links and its variations' draws; its puppet's vt+0xB8 (0x10072500)
     // makes the DYN cross the "player only" COBs and materials (DYN_CrossableSet 0x40000002)
     if (dyn_) ai.DYN_CrossableSet(dyn_, 0x40000002, 0);
-    steering_.bind(this, dyn_);
-    steering_.initVariations();
+    m_Steering.bind(this, dyn_);
+    m_Steering.initVariations();
 
     // 0x1000B810 and 0x100130E0 on +0x55C: the soft collision's object and zone
-    softCol_.init(object);
+    m_SoftCol.init(object);
     if (skeleton_) {
         ai.SKL_GlobalGet(skeleton_, kHead, &head_);
         ai.SKL_GlobalGet(skeleton_, kCamBox, &camBox_);
@@ -109,7 +109,7 @@ void HumanPuppetThird::init() {
     // fields' curves and speeds, the turns 0
     for (auto& a : spineAngles_) a[0] = a[1] = 0.0f;
     shoulderAngles_[0] = shoulderAngles_[1] = 0.0f;
-    aimingBlend_ = 0.0f;         // +0x5DC
+    m_Aiming_Blend_Factor = 0.0f;         // +0x5DC
     aimRoom_ = 3.402822e+38f;    // +0xAE0 (0x7F7FFFF8)
     headAngle_ = 0.0f;           // +0x794
     hammerLink_ = -1;  // +0x2F8
@@ -151,7 +151,7 @@ void HumanPuppetThird::update(f32 dt) {
 
 void HumanPuppetThird::movementStep(f32 dt) {
     // 0x1007F490
-    steering_.sight(frame_, target_, dt, customFlags(), actions_.kit(), frameRates_);  // 0x1027E6E0 on +0xAE4
+    m_Steering.sight(frame_, target_, dt, customFlags(), actions_.kit(), frameRates_);  // 0x1027E6E0 on +0xAE4
     const core::Vec3 pos = object->posGet();  // vt+0x18
     frame_.m[12] = pos.x;
     frame_.m[13] = pos.y;
@@ -165,7 +165,7 @@ void HumanPuppetThird::movementStep(f32 dt) {
     lookDirty_ = true;
     pitchSpeed_ = (p - oldPitch) / dt;  // +0x26C
     core::Vec3 push{};  // DAT_1039A3B0
-    if (softCol_.applied()) push = softCol_.compute(1.0f);  // 0x10012C60, 0x10012D00
+    if (m_SoftCol.applied()) push = m_SoftCol.compute(1.0f);  // 0x10012C60, 0x10012D00
 
     // The target's sight (+0x74) kept on the object's while it's within 0.8 rad of it (MTH_VecAngle
     // about the object's banking, 0x10300540); past it followed (slerp, 0x10300CA0) from the
@@ -191,10 +191,10 @@ void HumanPuppetThird::movementStep(f32 dt) {
     // 0x1027F1E0: the object turned by the sight steering (its own rates, +0x204)
     core::Mat4 m;
     object->matrixGetM44(&m);  // vt+0x3C
-    steering_.sight(m, target_, dt, customFlags(), actions_.kit());
+    m_Steering.sight(m, target_, dt, customFlags(), actions_.kit());
     object->matrixSetM44(&m);  // vt+0x40
-    steering_.update(dt, push, 0.0f);  // 0x1027F580
-    speed_ = steering_.measuredSpeed();  // +0x264 = +0x500
+    m_Steering.update(dt, push, 0.0f);  // 0x1027F580
+    speed_ = m_Steering.measuredSpeed();  // +0x264 = +0x500
     repulsiveZonesUpdate();             // 0x10276F90
 }
 
@@ -265,7 +265,7 @@ void HumanPuppetThird::place(const SteeringTarget& cmd) {
     // 0x1007F280: 0x10072BF0, the steering's reset (0x10282410), the object's vt+0x3C
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     HumanPuppet::place(cmd);
-    steering_.reset(cmd, dyn_, ai.TIME_GetDT(), object, groundTimer_, customFlags());
+    m_Steering.reset(cmd, dyn_, ai.TIME_GetDT(), object, groundTimer_, customFlags());
 }
 
 void HumanPuppetThird::kitMerge() {
@@ -281,14 +281,14 @@ void HumanPuppetThird::kitMerge() {
 void HumanPuppetThird::setGait(int gait) {
     // 0x1007F080
     if (gait == 1) {
-        steering_.running = true;  // +0x512
+        m_Steering.running = true;  // +0x512
 
         // (+0xB40 = 0)
         gait_ = 1;
         return;
     }
 
-    if (gait == 0 || gait == 2) steering_.running = false;
+    if (gait == 0 || gait == 2) m_Steering.running = false;
     gait_ = gait;
 }
 
@@ -320,7 +320,7 @@ void HumanPuppetThird::depthRangeSet(bool on, bool shapes) {
 void HumanPuppetThird::stateFrom(Puppet& old) {
     // 0x1007F260
     HumanPuppet::stateFrom(old);
-    aimingBlend_ = 0.0f;  // +0x5DC
+    m_Aiming_Blend_Factor = 0.0f;  // +0x5DC
 }
 
 }  // namespace rabbids

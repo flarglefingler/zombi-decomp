@@ -38,8 +38,8 @@ reflx::Method g_methods[] = {
 MiniMap_Danger::MiniMap_Danger(const reflx::View& values) {
     // 0x101F0C70 with the reflected fields (0x101F0CA0)
     Tuning t(values, kClassName);
-    radiusType_ = t.i("m_RadiusComputationType");
-    radius_ = t.f("m_CircleRadius");
+    m_RadiusComputationType = t.i("m_RadiusComputationType");
+    m_CircleRadius = t.f("m_CircleRadius");
 }
 
 MiniMap_Danger::~MiniMap_Danger() {
@@ -60,10 +60,10 @@ void MiniMap_Danger::start() {
     g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
     g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
     if (PlayerManager* pm = PlayerManager::instance()) pm->minimapDangerAdd(object, this);
-    if (radiusType_ != 0) return;
+    if (m_RadiusComputationType != 0) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     MDF* zone = ai.OBJ_MDFGet(object, 0x13, 0);
-    if (zone && ai.ZDE_TypeGet(zone) == 0) radius_ = ai.ZDE_SizeGet(zone);
+    if (zone && ai.ZDE_TypeGet(zone) == 0) m_CircleRadius = ai.ZDE_SizeGet(zone);
 }
 
 void MiniMap_Danger::applyOn() {
@@ -80,8 +80,8 @@ void MiniMap_Danger::applyOff() {
 bool MiniMap_Danger::radiusFromCurve(MathCurve* curve) {
     // 0x101F0ED0
     if (!curve) return false;
-    radiusType_ = 2;
-    radius_ = g_AIFunctionTable->MTH_FloatCurveMaxXGet(curve);
+    m_RadiusComputationType = 2;
+    m_CircleRadius = g_AIFunctionTable->MTH_FloatCurveMaxXGet(curve);
 
     return true;
 }

@@ -565,8 +565,8 @@ public:
 
     // +0x1000 m_LocalizationMenuBank: the owner of the menus' and prompts' texts (the RELOAD
     // prompt's, 0x100E6330)
-    u32 scoreToBite() const { return scoreToBite_; }  // +0x1020
-    u32 localizationMenuBank() const { return localizationMenuBank_; }
+    u32 scoreToBite() const { return m_Uplay_ScoreToBite; }  // +0x1020
+    u32 localizationMenuBank() const { return m_LocalizationMenuBank; }
 
     // 0x102DC330 (rabbids/player/player_manager_item_discovery.cpp): the Prepper's line for an item
     // seen for the first time. The first row of m_ItemDiscoveryDialogs (+0x1008: the data in the
@@ -910,19 +910,19 @@ private:
     };
 
     std::array<DoublePress, 2> dpadDouble_{{{0x2000}, {0x8000}}};
-    u32 actorModel_ = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
-    u32 rebirthCinePlayerModel_ = 0;         // m_KeyRebirthCinePlayerModel (+0x1024)
+    u32 m_KeyPlayableModelObject = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
+    u32 m_KeyRebirthCinePlayerModel = 0;         // m_KeyRebirthCinePlayerModel (+0x1024)
     i32 cineBackpackLevel_ = -1;              // tools: cineBackpackShow's last size
     OBJ* preparedCinePlayer_ = nullptr;    // host guard for the extra createPlayer() start call
-    u32 scoreToBite_ = 0;                    // m_Uplay_ScoreToBite (+0x1020)
-    u32 loadingSoundBank_ = 0;                // m_LoadingSoundBank (+0x1018)
-    u32 localizationMenuBank_ = 0;            // m_LocalizationMenuBank (+0x1000)
+    u32 m_Uplay_ScoreToBite = 0;                    // m_Uplay_ScoreToBite (+0x1020)
+    u32 m_LoadingSoundBank = 0;                // m_LoadingSoundBank (+0x1018)
+    u32 m_LocalizationMenuBank = 0;            // m_LocalizationMenuBank (+0x1000)
     struct ItemDiscoveryDialog {
         i32 itemType = 0;  // m_ItemType
         i32 txdRank = 0;   // m_TxdRank: PlayerItemDiscovery.txd's entry
     };
 
-    std::vector<ItemDiscoveryDialog> itemDiscoveryDialogs_;  // m_ItemDiscoveryDialogs (+0x1008)
+    std::vector<ItemDiscoveryDialog> m_ItemDiscoveryDialogs;  // m_ItemDiscoveryDialogs (+0x1008)
     SoundKitPlayer loadingSounds_;         // +0x11A4
     PlayableActor* actor_ = nullptr;
     CAM_PlayableActorCamera* camera_ = nullptr;
@@ -955,7 +955,7 @@ private:
     bool revealWaiting_ = false;                                  // +0x119C
     bool revealBlinking_ = false;                                 // +0x119D
     u32 floorsFrame_ = 0;                                         // +0x11A0
-    u32 revealBlinkCurve_ = 0;                                    // m_crvMiniMapRevealBlink (+0xFF8)
+    u32 m_crvMiniMapRevealBlink = 0;                                    // m_crvMiniMapRevealBlink (+0xFF8)
     ActivatorEvent* cinematicCurrent_ = nullptr;  // +0x518
     f32 cinematicSkipStart_ = -1.0f;              // +0x52C: the first press's time, -1 none
     bool cinematicSkipArmed_ = false;             // +0x530: only the skip keys count
@@ -968,8 +968,8 @@ private:
     };
 
     // +0x48..+0x54: m_YoungAgeMin, m_YoungAgeMax, m_OldAgeMin, m_OldAgeMax
-    i32 youngAgeMin_ = 0, youngAgeMax_ = 0, oldAgeMin_ = 0, oldAgeMax_ = 0;
-    std::vector<NameEntry> nameDatabase_;  // +0x8C m_NameDatabase, 29 shipped entries
+    i32 m_YoungAgeMin = 0, youngAgeMax_ = 0, oldAgeMin_ = 0, oldAgeMax_ = 0;
+    std::vector<NameEntry> m_NameDatabase;  // +0x8C m_NameDatabase, 29 shipped entries
     std::vector<std::string> femaleNames_, maleNames_, lastNames_;  // +0x58, +0x68, +0x78
 
     // +0xA0 m_WogList (rabbids::PlayerManager::WogData, 0xC bytes: m_Family's value +0, m_WogKey +8)

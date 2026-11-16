@@ -12,9 +12,9 @@
 namespace rabbids {
 
 RessourceSpawner::RessourceSpawner(const reflx::View& values) {
-    hubKey_ = values.keyField("m_HUB").value_or(0);
-    weaponAllowed_ = values.boolField("m_WeaponAllowed").value_or(false);
-    invisible_ = values.boolField("m_Invisible").value_or(false);
+    m_HUB = values.keyField("m_HUB").value_or(0);
+    m_WeaponAllowed = values.boolField("m_WeaponAllowed").value_or(false);
+    m_Invisible = values.boolField("m_Invisible").value_or(false);
 }
 
 void RessourceSpawner::reset() {
@@ -53,7 +53,7 @@ bool RessourceSpawner::add(i32 type, i32 count) {
         p->ressourceMarkSet();     // +0x640
     }
 
-    spawned_->controlRenderSet(!invisible_);  // vt+0x74
+    spawned_->controlRenderSet(!m_Invisible);  // vt+0x74
     spawned_->controlApplySet(true);          // vt+0x6C
 
     // 5 mm up (0x1032BBBC × (0, 0, 1))
@@ -62,15 +62,15 @@ bool RessourceSpawner::add(i32 type, i32 count) {
     const core::Vec3 to{at.x + up.x, at.y + up.y, at.z + up.z};
 
     spawned_->posSet(&to);
-    if (invisible_) ai.OBJ_CustomBitsSet(spawned_, 2, 0);
+    if (m_Invisible) ai.OBJ_CustomBitsSet(spawned_, 2, 0);
     count_++;  // +0x4C
     return true;
 }
 
 HUB_CCTV* RessourceSpawner::hubInstance() const {
     // 0x10238F60 -> 0x10238B50 on m_HUB's object
-    if (!hubKey_) return nullptr;
-    OBJ* h = g_ai_EngineInterface->levelObjectGet(hubKey_);
+    if (!m_HUB) return nullptr;
+    OBJ* h = g_ai_EngineInterface->levelObjectGet(m_HUB);
     return h ? instanceOf<HUB_CCTV>(h) : nullptr;
 }
 

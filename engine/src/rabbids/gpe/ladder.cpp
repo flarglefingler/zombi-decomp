@@ -12,22 +12,22 @@
 
 namespace rabbids {
 
-Ladder::Ladder(const reflx::View& values) : unfoldTrigger_(values.structField("m_TrigLadderUnfold")) {
+Ladder::Ladder(const reflx::View& values) : m_TrigLadderUnfold(values.structField("m_TrigLadderUnfold")) {
     // 0x10174AB0: the callbacks (0x1015D4B0) from their structs
     Tuning t(values, kClassName);
     down_ = std::make_unique<InteractiveCallback>(values.structField("m_LadderDownCallback"));
     up_ = std::make_unique<InteractiveCallback>(values.structField("m_LadderUpCallback"));
-    unfoldOnShoot_ = t.b("m_UnfoldLadderOnShoot");
-    barDistance_ = t.f("m_LadderBarDistance");
-    barOffset_ = t.f("m_LadderBarOffset");
-    barCount_ = t.i("m_LadderBarCount");
-    type_ = t.i("m_LadderType");
-    for (size_t i = 0; i < 2; i++) partKeys_[i] = values.keyElement("m_LadderParts", i).value_or(0);
+    m_UnfoldLadderOnShoot = t.b("m_UnfoldLadderOnShoot");
+    m_LadderBarDistance = t.f("m_LadderBarDistance");
+    m_LadderBarOffset = t.f("m_LadderBarOffset");
+    m_LadderBarCount = t.i("m_LadderBarCount");
+    m_LadderType = t.i("m_LadderType");
+    for (size_t i = 0; i < 2; i++) m_LadderParts[i] = values.keyElement("m_LadderParts", i).value_or(0);
 }
 
 void Ladder::reset() {
     // 0x10175410
-    unfoldTrigger_.bind(modifier);
+    m_TrigLadderUnfold.bind(modifier);
     core::Mat4 m;
     object->matrixGetM44(&m);  // vt+0x3C
     bottom_ = m;
@@ -36,7 +36,7 @@ void Ladder::reset() {
     // By type (the jump table 0x10175778): the top's height, the bottom callback enabled, unfolded
     f32 h = 0.0f;
     bool bottomOn = true, unfolded = true;
-    switch (type_) {
+    switch (m_LadderType) {
         case 0:
             h = 5.0f;
             break;
@@ -102,24 +102,24 @@ void Ladder::reset() {
 void Ladder::init() {
     // 0x10175250 -> 0x101BE130: type 3 alone restores its `unfold` record. The top
     // interaction is already completed and the bottom becomes usable before play resumes.
-    if (type_ != 3 || !object) return;
+    if (m_LadderType != 3 || !object) return;
     const Universe* universe = Universe::instance();
     const bool saved = universe && universe->saves().ladderUnfolded(object->saveKeyGet());
     if (saved) {
-        unfoldOnShoot_ = false;
+        m_UnfoldLadderOnShoot = false;
         up_->reachPositionSet(true);
         down_->enable(true);
-        if (unfoldTrigger_.hasMethod()) unfoldTrigger_.run();
+        if (m_TrigLadderUnfold.hasMethod()) m_TrigLadderUnfold.run();
     }
 
     for (size_t i = 0; i < 2; ++i) {
-        OBJ* part = partKeys_[i] ? g_ai_EngineInterface->levelObjectGet(partKeys_[i]) : nullptr;
+        OBJ* part = m_LadderParts[i] ? g_ai_EngineInterface->levelObjectGet(m_LadderParts[i]) : nullptr;
         if (!part) continue;
 
         // 0x10161350: both callbacks exclude the two sliding parts from their sight test.
         up_->exclusionAdd(part);
         down_->exclusionAdd(part);
-        if (i == 1 && unfoldOnShoot_) {
+        if (i == 1 && m_UnfoldLadderOnShoot) {
             if (auto* destructible = instanceOf<GPE_Destructible>(part)) {
                 // 0x10175250 installs 0x101750C0 -> 0x101751A0 on +0x1B8/+0x1C0.
                 destructible->destructionCallbackSet([this] { unfold(); });
@@ -139,7 +139,7 @@ void Ladder::update(f32 dt) {
     down_->callbackUpdate(dt);
     if (!unfolding_) return;
     i32 arrived = 0;
-    for (u32 key : partKeys_) {
+    for (u32 key : m_LadderParts) {
         OBJ* part = key ? g_ai_EngineInterface->levelObjectGet(key) : nullptr;
         if (!part) continue;
         const core::Vec3 from = part->posGet();
@@ -165,7 +165,7 @@ void Ladder::update(f32 dt) {
 
     if (arrived == 2) {
         down_->enable(true);
-        if (unfoldTrigger_.hasMethod()) unfoldTrigger_.run();
+        if (m_TrigLadderUnfold.hasMethod()) m_TrigLadderUnfold.run();
         unfolding_ = false;
     }
 }
@@ -176,7 +176,7 @@ void Ladder::unfold() {
     unfolding_ = true;
     up_->reachPositionSet(true);
     SoundInstanceList list;
-    OBJ* owner = partKeys_[1] ? g_ai_EngineInterface->levelObjectGet(partKeys_[1]) : nullptr;
+    OBJ* owner = m_LadderParts[1] ? g_ai_EngineInterface->levelObjectGet(m_LadderParts[1]) : nullptr;
     sounds_.play(list, 0, owner, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
     if (Universe* universe = Universe::instance(); universe && object)
         universe->saves().ladderWrite(object->saveKeyGet(), true);

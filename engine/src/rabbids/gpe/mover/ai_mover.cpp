@@ -35,11 +35,11 @@ AI_Mover::AI_Mover(const reflx::View& values) {
     cycleCount_ = tuning.i("m_CountCycle");
     automatic_ = tuning.b("m_IsAutomaticStart");
     reach_ = tuning.i("m_ReachType") < 1;  // 0x10148E80: +0x1A8 < 1 runs the reach
-    reachObject_ = values.keyField("m_ObjectToReach_Obj").value_or(0);
+    m_ObjectToReach_Obj = values.keyField("m_ObjectToReach_Obj").value_or(0);
     reachTime_ = tuning.f("m_ObjectToReach_Time");
     for (int point = 0; point < 2; ++point) {
         const auto sound = values.structField(point == 0 ? "m_PointA" : "m_PointB").base("rabbids::SoundAtPoint");
-        soundItems_[point] = sound.i32Field("m_SoundIDPlay").value_or(-1);
+        m_SoundIDPlay[point] = sound.i32Field("m_SoundIDPlay").value_or(-1);
     }
 
     rotation_ = tuning.v("m_Rotation_AxeAndDegre");
@@ -135,7 +135,7 @@ void AI_Mover::prepareReach(MovingObject& item, OBJ* target) {
 
     target->matrixGetM44(&item.from);
     OBJ* waypoint = item.destination ? g_ai_EngineInterface->levelObjectGet(item.destination) : nullptr;
-    if (!waypoint && reachObject_) waypoint = g_ai_EngineInterface->levelObjectGet(reachObject_);
+    if (!waypoint && m_ObjectToReach_Obj) waypoint = g_ai_EngineInterface->levelObjectGet(m_ObjectToReach_Obj);
     (waypoint ? waypoint : target)->matrixGetM44(&item.to);
 }
 
@@ -232,7 +232,7 @@ void AI_Mover::playPointSound(bool atPointA, OBJ* target) {
     // but its position follows the object that is moving.
     const int point = atPointA ? 0 : 1;
     if (soundPlayed_[point]) return;
-    if (soundItems_[point] < 0) {
+    if (m_SoundIDPlay[point] < 0) {
         soundPlayed_[0] = soundPlayed_[1] = false;
         return;
     }
@@ -240,7 +240,7 @@ void AI_Mover::playPointSound(bool atPointA, OBJ* target) {
     soundListStop(pointSounds_[1 - point]);
     soundPlayed_[1 - point] = false;
     soundPlayed_[point] = true;
-    sounds_.play(pointSounds_[point], soundItems_[point], target, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
+    sounds_.play(pointSounds_[point], m_SoundIDPlay[point], target, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
 }
 
 void AI_Mover::updateTranslation(MovingObject& item, OBJ& target, f32 dt) {

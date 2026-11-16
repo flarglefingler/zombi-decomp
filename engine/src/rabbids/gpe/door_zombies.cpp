@@ -26,12 +26,12 @@ void Door::dustTemplatesLoad() {
         if (!g_dust[i]) g_dust[i] = g_ai_EngineInterface->objectGet(kDustKeys[i]);
 }
 
-OBJ* Door::dustTemplate(int part) const { return g_dust[(doorType_ == 0 ? 0 : 3) + part]; }
+OBJ* Door::dustTemplate(int part) const { return g_dust[(m_DoorType == 0 ? 0 : 3) + part]; }
 
 void Door::zombieHit(f32 amount, bool hit) {
     // 0x101524B0
     const f32 needed = damageNeeded();  // 0x10152ED0
-    if (doorType_ != 0 || needed < 0.0f) {
+    if (m_DoorType != 0 || needed < 0.0f) {
         // A metal or fake door, or a locked one: the hits only add up toward the zombies giving up
         damageBlocked_ = amount + damageBlocked_;
         if (7.0f < damageBlocked_) damageTimerOn_ = true;
@@ -63,7 +63,7 @@ void Door::zombieHit(f32 amount, bool hit) {
     damage_ = amount + damage_;
 
     // Each lock's damage (0x1016D1D0: the barricades' boards)
-    for (DoorBlocker& l : locks_) l.damage(damage_);
+    for (DoorBlocker& l : m_Locks) l.damage(damage_);
 }
 
 void Door::scriptBreak(bool hasTime, f32 timeToBreak) {
@@ -90,15 +90,15 @@ void Door::shake(f32 dt) {
         const f32 part1 = damageExtra_ + breaking1_;
         if (part1 < dmg) {
             if (!(breaking2_ + part1 < dmg)) {
-                shakeCurve_ = shakeHeavy_;  // +0x264
+                shakeCurve_ = m_Shake_Heavy;  // +0x264
                 dust_ = dustTemplate(1);    // DAT_103734D4 / E0
             }
         } else {
-            shakeCurve_ = shakeSlight_;  // +0x254
+            shakeCurve_ = m_Shake_Slight;  // +0x254
             dust_ = dustTemplate(0);     // DAT_103734D0 / DC
         }
     } else {
-        shakeCurve_ = shakeSlight_;
+        shakeCurve_ = m_Shake_Slight;
         dust_ = dustTemplate(0);
     }
 

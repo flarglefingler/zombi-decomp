@@ -31,10 +31,10 @@ public:
 
     InteractiveCallback& down() { return *down_; }  // +0x30: the bottom's
     InteractiveCallback& up() { return *up_; }      // +0x2A0: the top's
-    f32 barDistance() const { return barDistance_; }  // +0x5AC
-    f32 barOffset() const { return barOffset_; }      // +0x5B0
-    i32 barCount() const { return barCount_; }        // +0x5B4
-    i32 type() const { return type_; }                // +0x5B8
+    f32 barDistance() const { return m_LadderBarDistance; }  // +0x5AC
+    f32 barOffset() const { return m_LadderBarOffset; }      // +0x5B0
+    i32 barCount() const { return m_LadderBarCount; }        // +0x5B4
+    i32 type() const { return m_LadderType; }                // +0x5B8
 
     // +0x681: read by the behaviour's start, never set (dead code there)
     bool startOnRung() const { return false; }
@@ -44,13 +44,13 @@ private:
     void unfold();
 
     std::unique_ptr<InteractiveCallback> down_, up_;
-    ai::Trigger unfoldTrigger_;  // +0x528 m_TrigLadderUnfold
-    bool unfoldOnShoot_ = false;  // +0x520 m_UnfoldLadderOnShoot
-    f32 barDistance_ = 0;         // +0x5AC m_LadderBarDistance
-    f32 barOffset_ = 0;           // +0x5B0 m_LadderBarOffset
-    i32 barCount_ = 0;            // +0x5B4 m_LadderBarCount
-    i32 type_ = -1;               // +0x5B8 m_LadderType
-    u32 partKeys_[2] = {};        // +0x510 m_LadderParts: the two sliding objects
+    ai::Trigger m_TrigLadderUnfold;  // +0x528 m_TrigLadderUnfold
+    bool m_UnfoldLadderOnShoot = false;  // +0x520 m_UnfoldLadderOnShoot
+    f32 m_LadderBarDistance = 0;         // +0x5AC m_LadderBarDistance
+    f32 m_LadderBarOffset = 0;           // +0x5B0 m_LadderBarOffset
+    i32 m_LadderBarCount = 0;            // +0x5B4 m_LadderBarCount
+    i32 m_LadderType = -1;               // +0x5B8 m_LadderType
+    u32 m_LadderParts[2] = {};        // +0x510 m_LadderParts: the two sliding objects
     SoundKitPlayer sounds_;    // 0x10175410 initialises on the ladder's object
     core::Mat4 bottom_, top_;     // +0x5BC, +0x5FC: the bottom and top frames
     bool unfolding_ = false;      // +0x680

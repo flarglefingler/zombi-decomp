@@ -61,16 +61,16 @@ public:
     void update(f32 dt) override;
 
     // --- The items (ai_interactive_object_callback.cpp) ---
-    i32 lootType() const { return lootType_; }   // +0x58 m_lootType
+    i32 lootType() const { return m_lootType; }   // +0x58 m_lootType
 
     // 0x10177860: its animated parts' objects (m_animatedParts' m_obj) appended to `out` (the scanner's
     // sight ray leaves them out, 0x101D8B20)
     void partObjectsGet(std::vector<OBJ*>& out) const;
-    i32 lootPicto() const { return lootPicto_; } // +0x5C m_lootPicto
-    void lootTypeSet(i32 t) { lootType_ = t; }   // (the previous survivor's spawner: 9, 0x102373B0)
+    i32 lootPicto() const { return m_lootPicto; } // +0x5C m_lootPicto
+    void lootTypeSet(i32 t) { m_lootType = t; }   // (the previous survivor's spawner: 9, 0x102373B0)
 
     // vt+0x58 (0x10177910): the entries
-    i32 entryCount() const { return i32(items_.size()); }
+    i32 entryCount() const { return i32(m_itemsToLoot.size()); }
     bool emptyShown() const { return emptyShown_; }  // +0x5AD
 
     // vt+0x5C (0x10177920): their counts added up
@@ -82,7 +82,7 @@ public:
 
     // vt+0x6C (0x10177960): the entries whose type isn't −1
     i32 typedCount() const;
-    const Item& item(i32 i) const { return items_[size_t(i)]; }
+    const Item& item(i32 i) const { return m_itemsToLoot[size_t(i)]; }
 
     // vt+0x54 (0x10177000): `count` of `type` in: added to its entry (removed when it reaches 0; above
     // the type's m_Pickable_CapacityCount from the inventory, 0x1024A450, the rest a new entry), or a
@@ -93,7 +93,7 @@ public:
     bool full() const override { return false; }
 
     // vt+0x68 (0x101775F0): the entries emptied (+0x574 0)
-    void emptied() override { items_.clear(); }
+    void emptied() override { m_itemsToLoot.clear(); }
 
     // 0x10178060: entry i out (a body's bolt (0x68) out of its body too, 0x100985A0); false past the
     // entries; with a hub's container (0x10169670) the resources manager told (0x102C4D80)
@@ -110,7 +110,7 @@ public:
     i32 putIn(i32 type, i32 count, i32 countMax, bool* placed);
 
     // vt+0x68 (0x101775F0): the entries emptied
-    void clear() { items_.clear(); }
+    void clear() { m_itemsToLoot.clear(); }
 
     // 0x10178170: the entries replaced by saved {type, count} pairs (each 100%), m_isRandomGenerated
     // cleared. With a game player (`player` 0..3, not `noPlayer`), only the types that player may hold
@@ -128,29 +128,29 @@ public:
     // closing sound, item 1, and the parts' close), a body's search sound stopped (0x1008DA10) or
     // its own (+0x60C), then the exit callback's use by `player` unless it's in use (0x10161CC0)
     void closeByApp(Player* player);
-    const InteractiveCallback& enterCallback() const { return *enter_; }
-    const InteractiveCallback& exitCallback() const { return *exit_; }
+    const InteractiveCallback& enterCallback() const { return *m_enterCallback; }
+    const InteractiveCallback& exitCallback() const { return *m_exitCallback; }
     void bodyDetached();  // 0x10096850: restore ordinary body-search generics after decapitation
 
     // 0x100994A0 (a zombie hung by a rope): both callbacks' saved action (vt+0xFC) the water search's
     // pair, 0x1000027 (the enter's, +0x68) and 0x1000028 (the exit's, +0x2D8)
     void hangedBodySet() {
-        enter_->savedActionSet(0x1000027);
-        exit_->savedActionSet(0x1000028);
+        m_enterCallback->savedActionSet(0x1000027);
+        m_exitCallback->savedActionSet(0x1000028);
     }
 
     // 0x10098800 (a body's, every update): both callbacks' bases (+0x228, +0x21C) set, no longer
     // the object's (+0x5AC cleared)
     void basesSet(core::Vec3 position, core::Vec3 direction) {
-        enter_->baseSet(position, direction);
-        exit_->baseSet(position, direction);
+        m_enterCallback->baseSet(position, direction);
+        m_exitCallback->baseSet(position, direction);
         basesFollow_ = false;
     }
 
     // 0x100986E0 (a corpse's): both callbacks' m_PositionGlobal (+0x114)
     void pointOffsetSet(core::Vec3 offset) {
-        enter_->globalPositionSet(offset);
-        exit_->globalPositionSet(offset);
+        m_enterCallback->globalPositionSet(offset);
+        m_exitCallback->globalPositionSet(offset);
     }
 
     // +0x5A4: the parts' motion (0 still, 1 opening, 2 closing); +0x5A8: open
@@ -158,9 +158,9 @@ public:
     bool open() const { return open_; }
 
     // Tools: the dialogues' entries, index (+0x5B0) and latch (+0x5A0)
-    i32 dialogCount() const { return i32(dialogs_.size()); }
+    i32 dialogCount() const { return i32(m_DialogByMission.size()); }
     i32 dialogIndex() const { return dialogIndex_; }
-    bool noMoreDialog() const { return noMoreDialog_; }
+    bool noMoreDialog() const { return m_NoMoreDialogByMission; }
 
     // --- The script methods (0x10178970's) ---
     static void methodsRegister();
@@ -169,7 +169,7 @@ public:
     bool execAddItem(i32 item, i32 quantity);
 
     // Exec_NoDialogByMission (0x10176800 -> 0x10177850): +0x5A0 set
-    void execNoDialogByMission() { noMoreDialog_ = true; }
+    void execNoDialogByMission() { m_NoMoreDialogByMission = true; }
 
 private:
     // rabbids::AI_InteractiveObjectCallback::s_animatedPart (0x3C): a door or a drawer the
@@ -239,17 +239,17 @@ private:
     // each part's progress 0
     void partsClose();
 
-    i32 lootType_ = 0;            // +0x58 m_lootType
-    i32 lootPicto_ = 0;           // +0x5C m_lootPicto
-    bool randomGenerated_ = false;  // +0x60 m_isRandomGenerated
-    std::unique_ptr<InteractiveCallback> enter_;  // +0x68 m_enterCallback
-    std::unique_ptr<InteractiveCallback> exit_;   // +0x2D8 m_exitCallback
-    StringStruct textEmpty_;      // +0x548 m_Text_Empty
-    std::vector<Item> items_;     // +0x56C m_itemsToLoot (+0x570 / +0x574)
-    bool save_ = false;           // +0x57C m_Save
-    std::vector<Part> parts_;     // +0x580 m_animatedParts (+0x584 / +0x588)
-    std::vector<DialogByMission> dialogs_;  // +0x590 m_DialogByMission
-    bool noMoreDialog_ = false;   // +0x5A0 m_NoMoreDialogByMission
+    i32 m_lootType = 0;            // +0x58 m_lootType
+    i32 m_lootPicto = 0;           // +0x5C m_lootPicto
+    bool m_isRandomGenerated = false;  // +0x60 m_isRandomGenerated
+    std::unique_ptr<InteractiveCallback> m_enterCallback;  // +0x68 m_enterCallback
+    std::unique_ptr<InteractiveCallback> m_exitCallback;   // +0x2D8 m_exitCallback
+    StringStruct m_Text_Empty;      // +0x548 m_Text_Empty
+    std::vector<Item> m_itemsToLoot;     // +0x56C m_itemsToLoot (+0x570 / +0x574)
+    bool m_Save = false;           // +0x57C m_Save
+    std::vector<Part> m_animatedParts;     // +0x580 m_animatedParts (+0x584 / +0x588)
+    std::vector<DialogByMission> m_DialogByMission;  // +0x590 m_DialogByMission
+    bool m_NoMoreDialogByMission = false;   // +0x5A0 m_NoMoreDialogByMission
     i32 partsState_ = 0;          // +0x5A4
     bool open_ = false;           // +0x5A8
     bool basesFollow_ = true;     // +0x5AC: the callbacks' bases at the object each update

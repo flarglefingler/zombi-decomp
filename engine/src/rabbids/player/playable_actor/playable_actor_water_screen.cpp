@@ -16,7 +16,7 @@ void PlayableActor::waterScreenStart(bool immediate) {
     // with one, its clock brought back into its full part (the fade out's place mapped onto the
     // fade in, the hold's to the fade in's end); `immediate`, the clock at the fade in's end
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    OBJ* model = waterOnScreen_ ? g_ai_EngineInterface->objectGet(waterOnScreen_) : nullptr;
+    OBJ* model = m_Water_OnScreen ? g_ai_EngineInterface->objectGet(m_Water_OnScreen) : nullptr;
     if (!model) return;
     if (!ai.SCR_ObjRefResolve(waterScreenFx_)) {
         waterScreenTime_ = 0.0f;
@@ -25,17 +25,18 @@ void PlayableActor::waterScreenStart(bool immediate) {
         if (copy) ai.OBJ_SetViewportVisibility(copy, 0x200020, 0x300070);
     } else {
         const f32 t = waterScreenTime_;
-        if (waterFadeIn_ < t) {
-            const f32 held = waterDuration_ + waterFadeIn_;
+        if (m_Water_FadeInTime < t) {
+            const f32 held = m_Water_DurationTime + m_Water_FadeInTime;
             if (held < t) {
-                if (t <= waterFadeOut_ + held) waterScreenTime_ = (1.0f - (t - held) / waterFadeOut_) * waterFadeIn_;
+                if (t <= m_Water_FadeOutTime + held)
+                    waterScreenTime_ = (1.0f - (t - held) / m_Water_FadeOutTime) * m_Water_FadeInTime;
             } else {
-                waterScreenTime_ = waterFadeIn_;
+                waterScreenTime_ = m_Water_FadeInTime;
             }
         }
     }
 
-    if (immediate) waterScreenTime_ = waterFadeIn_;
+    if (immediate) waterScreenTime_ = m_Water_FadeInTime;
 }
 
 bool PlayableActor::waterScreenOn() const { return g_AIFunctionTable->SCR_ObjRefResolve(waterScreenFx_) != nullptr; }
@@ -52,7 +53,7 @@ void PlayableActor::waterScreenStop(bool now) {
         return;
     }
 
-    const f32 held = waterDuration_ + waterFadeIn_;
+    const f32 held = m_Water_DurationTime + m_Water_FadeInTime;
     if (waterScreenTime_ <= held) waterScreenTime_ = held;
 }
 
@@ -87,21 +88,21 @@ void PlayableActor::waterScreenUpdate(f32 dt) {
         const f32 t = waterScreenTime_ + dt;
         waterScreenTime_ = t;
         f32 alpha;
-        if (waterFadeIn_ < t) {
-            const f32 held = waterDuration_ + waterFadeIn_;
+        if (m_Water_FadeInTime < t) {
+            const f32 held = m_Water_DurationTime + m_Water_FadeInTime;
             if (held < t) {
-                if (waterFadeOut_ + held < t) {
+                if (m_Water_FadeOutTime + held < t) {
                     ai.OBJ_DestroyRequest(fx);
                     waterScreenFx_ = nullptr;
                     return;
                 }
 
-                alpha = 1.0f - (t - held) / waterFadeOut_;
+                alpha = 1.0f - (t - held) / m_Water_FadeOutTime;
             } else {
                 alpha = 1.0f;
             }
         } else {
-            alpha = t / waterFadeIn_;
+            alpha = t / m_Water_FadeInTime;
         }
 
         // On each sub-material of its visual (class 3), each level of the material animation

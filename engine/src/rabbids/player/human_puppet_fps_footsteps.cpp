@@ -30,8 +30,9 @@ void HumanPuppetFPS::footsteps(f32 dt) {
 
     if (speed_ <= 1e-07f) {  // vt+0xAC: turning in place
         f32 d = -1.0f;
-        if (spinDelayCurve_) {
-            d = evalCurve(spinDelayCurve_, std::fabs(yawSpeed_), 0.0f);  // vt+0xD0, FUN_10011490
+        if (m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed) {
+            d = evalCurve(m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed, std::fabs(yawSpeed_),
+                          0.0f);  // vt+0xD0, FUN_10011490
             if (0.0f < d) {
                 f32 t = dt + spinTime_;
                 if (3600.0f - t < 0.0f) t = 3600.0f;
@@ -49,7 +50,7 @@ void HumanPuppetFPS::footsteps(f32 dt) {
             spinTime_ = 0;
             if (scuffCount_ != 0 && --scuffCount_ == 0) {
                 type = 4;
-                scuffCount_ = scuffFrequency_;
+                scuffCount_ = m_SpinningTopFootsteps_ScuffFrequency;
             }
 
             footstepPlay(type);
@@ -60,10 +61,10 @@ void HumanPuppetFPS::footsteps(f32 dt) {
     }
 
     f32 d = -1.0f;
-    if (!stepDelayCurve_) {
+    if (!m_Footsteps_DelayToPlayFSFromSpeed) {
         stepTime_ = 0;
     } else {
-        d = evalCurve(stepDelayCurve_, speed_, 0.0f);
+        d = evalCurve(m_Footsteps_DelayToPlayFSFromSpeed, speed_, 0.0f);
         if (d <= 0.0f)
             stepTime_ = 0;
         else
@@ -73,7 +74,7 @@ void HumanPuppetFPS::footsteps(f32 dt) {
     if (0.0f <= d) {
         // The foley FolleyDelay (−0.05 s) before the step, once per step; then the step, the
         // other foot next
-        if (foleyDelay_ + d <= stepTime_ && !foleyDone_) {
+        if (m_Footsteps_FolleyDelay + d <= stepTime_ && !foleyDone_) {
             footstepPlay(gait_ == 1 ? 10 + (stepRight_ ? 1 : 0) : 6 + (stepRight_ ? 1 : 0));  // vt+0x1A4
             foleyDone_ = true;
         }

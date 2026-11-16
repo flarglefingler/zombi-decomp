@@ -52,7 +52,7 @@ f32 PlayableActor::fallDamageOf(f32 height) const {
     // 0x100E77D0: the curve's damage; none in the protected state (0x101242B0: m_CheatMode_God or the
     // first-person puppet ignoring pafs); with m_CheatMode_Buddha (+0x106C) at most the health less 1
     if (height < 0.0f) height = 0.0f;
-    const f32 damage = evalCurve(fallDamageCurve_, height, 0.0f);  // 0x10011490
+    const f32 damage = evalCurve(m_Fall_DamageFromHeight, height, 0.0f);  // 0x10011490
     if (cheatProtected(puppet_ ? puppet()->puppetOfKind(0) : nullptr)) return 0.0f;
     if (cheatBuddha()) {
         const f32 spare = std::max(healthOf(false) - 1.0f, 0.0f);  // 0x10255200(0)
@@ -71,7 +71,7 @@ bool PlayableActor::fatalFall() const {
     // 0x100E7BF0, then 0x100ED9B0: no ground contact, minimum drop, damage >= current health.
     if (!puppet() || puppet()->onGround()) return false;
     const f32 height = fallReference_ - object->posGet().z;
-    return fallToDeathMinHeight_ <= height && healthOf(false) <= fallDamageOf(height);
+    return m_Fall_ToDeathMinHeight <= height && healthOf(false) <= fallDamageOf(height);
 }
 
 void PlayableActor::fallDamage() {
@@ -91,12 +91,12 @@ void PlayableActor::fallDamage() {
 
 f32 PlayableActor::hitMoveTime() const {
     // 0x100DF5E0
-    return hitMoveAnim_ ? g_AIFunctionTable->MTH_FloatCurveMaxXGet(hitMoveAnim_) : 0.0f;
+    return m_Hit_MoveAnim ? g_AIFunctionTable->MTH_FloatCurveMaxXGet(m_Hit_MoveAnim) : 0.0f;
 }
 
 f32 PlayableActor::hitMoveSpeed(f32 t) const {
     // 0x100DF610
-    return hitMoveAnim_ ? g_AIFunctionTable->MTH_FloatCurve(hitMoveAnim_, t) : 0.0f;
+    return m_Hit_MoveAnim ? g_AIFunctionTable->MTH_FloatCurve(m_Hit_MoveAnim, t) : 0.0f;
 }
 
 void PlayableActor::pafReceive(const DamageInfo& paf) {
@@ -136,10 +136,10 @@ void PlayableActor::pafReceive(const DamageInfo& paf) {
         if (paf.type == 0x10001) {
             spitScreen();
         } else if (paf.f2C == 0) {
-            if (hitScreenTimer_ < hitScreenDuration_) hitScreenTimer_ = hitScreenDuration_;
+            if (hitScreenTimer_ < m_HitScreen_Duration) hitScreenTimer_ = m_HitScreen_Duration;
         } else {
             vomiting_ = true;
-            if (vomitTimer_ < vomitScreenDuration_) vomitTimer_ = vomitScreenDuration_;
+            if (vomitTimer_ < m_VomitoScreen_Duration) vomitTimer_ = m_VomitoScreen_Duration;
         }
     }
 

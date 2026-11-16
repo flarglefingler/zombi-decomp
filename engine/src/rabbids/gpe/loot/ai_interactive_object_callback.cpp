@@ -33,18 +33,19 @@ std::vector<AI_InteractiveObjectCallback*>& all() {
 const std::vector<AI_InteractiveObjectCallback*>& AI_InteractiveObjectCallback::allInstances() { return all(); }
 
 AI_InteractiveObjectCallback::AI_InteractiveObjectCallback(const reflx::View& values)
-    : RessourceSpawner(values), enter_(std::make_unique<InteractiveCallback>(values.structField("m_enterCallback"))),
-      exit_(std::make_unique<InteractiveCallback>(values.structField("m_exitCallback"))),
-      textEmpty_(values, "m_Text_Empty") {
-    lootType_ = values.i32Field("m_lootType").value_or(0);
-    lootPicto_ = values.i32Field("m_lootPicto").value_or(0);
-    randomGenerated_ = values.boolField("m_isRandomGenerated").value_or(false);
-    save_ = values.boolField("m_Save").value_or(false);
-    noMoreDialog_ = values.boolField("m_NoMoreDialogByMission").value_or(false);
+    : RessourceSpawner(values),
+      m_enterCallback(std::make_unique<InteractiveCallback>(values.structField("m_enterCallback"))),
+      m_exitCallback(std::make_unique<InteractiveCallback>(values.structField("m_exitCallback"))),
+      m_Text_Empty(values, "m_Text_Empty") {
+    m_lootType = values.i32Field("m_lootType").value_or(0);
+    m_lootPicto = values.i32Field("m_lootPicto").value_or(0);
+    m_isRandomGenerated = values.boolField("m_isRandomGenerated").value_or(false);
+    m_Save = values.boolField("m_Save").value_or(false);
+    m_NoMoreDialogByMission = values.boolField("m_NoMoreDialogByMission").value_or(false);
     for (size_t i = 0, n = values.arraySize("m_itemsToLoot"); i < n; i++) {
         const reflx::View e = values.element("m_itemsToLoot", i);
-        items_.push_back({e.i32Field("m_type").value_or(-1), e.i32Field("m_nbItem").value_or(0),
-                          e.i32Field("m_randomPercent").value_or(0)});
+        m_itemsToLoot.push_back({e.i32Field("m_type").value_or(-1), e.i32Field("m_nbItem").value_or(0),
+                                 e.i32Field("m_randomPercent").value_or(0)});
     }
 
     for (size_t i = 0, n = values.arraySize("m_animatedParts"); i < n; i++) {
@@ -58,14 +59,14 @@ AI_InteractiveObjectCallback::AI_InteractiveObjectCallback(const reflx::View& va
         p.initSight = e.vec3Field("m_initSight").value_or(core::Vec3{});
         p.initX = e.vec3Field("m_initHorizon").value_or(core::Vec3{});
         p.initPosition = e.vec3Field("m_initPosition").value_or(core::Vec3{});
-        parts_.push_back(p);
+        m_animatedParts.push_back(p);
     }
 
     for (size_t i = 0, n = values.arraySize("m_DialogByMission"); i < n; i++) {
         const reflx::View e = values.element("m_DialogByMission", i);
-        dialogs_.push_back({e.structField("m_FromMission").i32Field("m_value").value_or(0),
-                            e.structField("m_FromObjective").i32Field("m_value").value_or(0),
-                            e.i32Field("m_TxdRank").value_or(-1)});
+        m_DialogByMission.push_back({e.structField("m_FromMission").i32Field("m_value").value_or(0),
+                                     e.structField("m_FromObjective").i32Field("m_value").value_or(0),
+                                     e.i32Field("m_TxdRank").value_or(-1)});
     }
 
     all().push_back(this);
@@ -79,8 +80,8 @@ AI_InteractiveObjectCallback::~AI_InteractiveObjectCallback() {
 void AI_InteractiveObjectCallback::callbackApplyOff(ai::Model* instance) {
     // 0x10176830 -> 0x101779B0
     auto& c = *static_cast<AI_InteractiveObjectCallback*>(instance);
-    c.enter_->enable(false);  // +0x109
-    c.exit_->enable(false);   // +0x379
+    c.m_enterCallback->enable(false);  // +0x109
+    c.m_exitCallback->enable(false);   // +0x379
 }
 
 void AI_InteractiveObjectCallback::reset() {
@@ -90,49 +91,49 @@ void AI_InteractiveObjectCallback::reset() {
 
     // InteractiveApplyOff_CB on the modifier's apply-off event 0x15FFFF (0x1000B280)
     g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
-    enter_->objectSet(object, modifier);  // +0x88 the modifier, 0x1015E270
-    enter_->reset();                   // vt+0x10
-    enter_->testSet([this](Player* p) { return enterTest(p); });          // +0x1D0: 0x101774D0
-    enter_->lastTestSet([this](Player* p) { return enterLastTest(p); });  // +0x1E0: 0x101779D0
-    enter_->beginCheckSet([this](Player* p) { return enterBegin(p); });   // +0x1F0: 0x10177B70
-    enter_->activationSet([this] { enterActivate(); });                      // +0x200: 0x10177D70
-    enter_->endSet([this](bool aborted) { enterEnd(aborted); });             // +0x210: 0x10178400
-    enter_->enable(false);  // +0x109
-    exit_->objectSet(object, modifier);  // +0x2F8
-    exit_->reset();
-    exit_->activationSet([this] { exitActivate(); });  // +0x470: 0x10177610
-    exit_->enable(false);  // +0x379
+    m_enterCallback->objectSet(object, modifier);  // +0x88 the modifier, 0x1015E270
+    m_enterCallback->reset();                   // vt+0x10
+    m_enterCallback->testSet([this](Player* p) { return enterTest(p); });          // +0x1D0: 0x101774D0
+    m_enterCallback->lastTestSet([this](Player* p) { return enterLastTest(p); });  // +0x1E0: 0x101779D0
+    m_enterCallback->beginCheckSet([this](Player* p) { return enterBegin(p); });   // +0x1F0: 0x10177B70
+    m_enterCallback->activationSet([this] { enterActivate(); });                      // +0x200: 0x10177D70
+    m_enterCallback->endSet([this](bool aborted) { enterEnd(aborted); });             // +0x210: 0x10178400
+    m_enterCallback->enable(false);  // +0x109
+    m_exitCallback->objectSet(object, modifier);  // +0x2F8
+    m_exitCallback->reset();
+    m_exitCallback->activationSet([this] { exitActivate(); });  // +0x470: 0x10177610
+    m_exitCallback->enable(false);  // +0x379
 
     // (m_Locks: each lock on the object (0x1000B810) and reset (vt+0x10): none in the data)
     partsState_ = 0;
     open_ = false;
     basesFollow_ = true;
     dialogIndex_ = 0;
-    noMoreDialog_ = false;
+    m_NoMoreDialogByMission = false;
     if (hub()) {
-        items_.clear();  // the resources manager's to fill ([I] not mirrored, T93)
+        m_itemsToLoot.clear();  // the resources manager's to fill ([I] not mirrored, T93)
         return;
     }
 
-    if (!randomGenerated_) return;
+    if (!m_isRandomGenerated) return;
 
     // The draw: one step of the generator per item, the item kept when (s >> 8 ^ s) % 100 is below
     // its m_randomPercent and it isn't 0x219
-    for (auto it = items_.begin(); it != items_.end();) {
+    for (auto it = m_itemsToLoot.begin(); it != m_itemsToLoot.end();) {
         const i32 r = i32(g_zd_Random.step() % 100u);
         if (r < it->randomPercent && it->type != kNeverDrawn)
             ++it;
         else
-            it = items_.erase(it);
+            it = m_itemsToLoot.erase(it);
     }
 }
 
 void AI_InteractiveObjectCallback::init() {
     // 0x10178540: the locks reset again (none); (the object's vt+0xC: [I] what it is isn't traced)
-    if (save_) {
+    if (m_Save) {
         savedRead();  // 0x101BE180
-        if (items_.empty() && (lootType_ == 4 || lootType_ == 1 || lootType_ == 5 || lootType_ == 8 ||
-                               lootType_ == 0xD || lootType_ == 7 || lootType_ == 3))
+        if (m_itemsToLoot.empty() && (m_lootType == 4 || m_lootType == 1 || m_lootType == 5 || m_lootType == 8 ||
+                                      m_lootType == 0xD || m_lootType == 7 || m_lootType == 3))
             partsOpen();  // 0x10177E90
     }
 
@@ -148,31 +149,32 @@ void AI_InteractiveObjectCallback::start() {
 
 void AI_InteractiveObjectCallback::update(f32 dt) {
     // 0x10176DC0
-    const bool exitOn = partsState_ == 0 && open_ && (!items_.empty() || lootType_ == kChest);
-    const bool wasEnterOn = enter_->enabled(), wasExitOn = exit_->enabled();
-    exit_->enable(exitOn);  // +0x379
+    const bool exitOn = partsState_ == 0 && open_ && (!m_itemsToLoot.empty() || m_lootType == kChest);
+    const bool wasEnterOn = m_enterCallback->enabled(), wasExitOn = m_exitCallback->enabled();
+    m_exitCallback->enable(exitOn);  // +0x379
     bool allowed = true;
-    if (lootType_ != 2 && lootType_ != 9) {
+    if (m_lootType != 2 && m_lootType != 9) {
         // 0x102AC010: the DRC manager's backpack (+0x6D9) or the game flags' bit 6 (T18: 0)
         const DRCManager* drc = DRCManager::instance();
         allowed = drc && drc->hasBackpack();
     }
 
-    enter_->enable(partsState_ == 0 && !open_ && allowed);  // +0x109
-    if (loot_trace::on() && (lootType_ == 2 || lootType_ == 9) &&
-        (wasEnterOn != enter_->enabled() || wasExitOn != exit_->enabled()))
+    m_enterCallback->enable(partsState_ == 0 && !open_ && allowed);  // +0x109
+    if (loot_trace::on() && (m_lootType == 2 || m_lootType == 9) &&
+        (wasEnterOn != m_enterCallback->enabled() || wasExitOn != m_exitCallback->enabled()))
         loot_trace::line("loot callbacks of %08X (serial %u): enter %d -> %d, exit %d -> %d (parts state %d open %d "
                          "items %d)",
-                         object->saveKeyGet(), object->debugSerialGet(), wasEnterOn ? 1 : 0, enter_->enabled() ? 1 : 0,
-                         wasExitOn ? 1 : 0, exit_->enabled() ? 1 : 0, partsState_, open_ ? 1 : 0, int(items_.size()));
-    enter_->callbackUpdate(dt);  // vt+0x48
-    exit_->callbackUpdate(dt);
+                         object->saveKeyGet(), object->debugSerialGet(), wasEnterOn ? 1 : 0,
+                         m_enterCallback->enabled() ? 1 : 0, wasExitOn ? 1 : 0, m_exitCallback->enabled() ? 1 : 0,
+                         partsState_, open_ ? 1 : 0, int(m_itemsToLoot.size()));
+    m_enterCallback->callbackUpdate(dt);  // vt+0x48
+    m_exitCallback->callbackUpdate(dt);
     if (basesFollow_ && object) {
         // +0x5AC: the callbacks' bases (+0x290 / +0x284, +0x500 / +0x4F4) the object's position and
         // sight (vt+0x18, vt+0x2C)
         const core::Vec3 p = object->posGet(), s = object->sightGet();
-        enter_->baseSet(p, s);
-        exit_->baseSet(p, s);
+        m_enterCallback->baseSet(p, s);
+        m_exitCallback->baseSet(p, s);
     }
 
     // (The locks' updates, vt+0x48: none)
@@ -199,39 +201,41 @@ void AI_InteractiveObjectCallback::savedRead() {
 void AI_InteractiveObjectCallback::partObjectsGet(std::vector<OBJ*>& out) const {
     // 0x10177860: room made for them (0x100C6960), then each part's object (its reference m_obj
     // resolved, null when it's gone)
-    out.reserve(out.size() + parts_.size());
-    for (const Part& part : parts_) out.push_back(part.key ? g_ai_EngineInterface->levelObjectGet(part.key) : nullptr);
+    out.reserve(out.size() + m_animatedParts.size());
+    for (const Part& part : m_animatedParts)
+        out.push_back(part.key ? g_ai_EngineInterface->levelObjectGet(part.key) : nullptr);
 }
 
 i32 AI_InteractiveObjectCallback::itemTotal() const {
     // 0x10177920
     i32 n = 0;
-    for (const Item& i : items_) n += i.count;
+    for (const Item& i : m_itemsToLoot) n += i.count;
     return n;
 }
 
 i32 AI_InteractiveObjectCallback::slotCount() const {
     // 0x101778F0
     const i32 n = entryCount();
-    return lootType_ == kChest ? std::max(n, 30) : n;
+    return m_lootType == kChest ? std::max(n, 30) : n;
 }
 
 i32 AI_InteractiveObjectCallback::typedCount() const {
     // 0x10177960
     i32 n = 0;
-    for (const Item& i : items_) n += i.type != -1 ? 1 : 0;
+    for (const Item& i : m_itemsToLoot) n += i.type != -1 ? 1 : 0;
     return n;
 }
 
 bool AI_InteractiveObjectCallback::add(i32 type, i32 count) {
     // 0x10177000
     if (count == 0) return false;
-    auto it = std::find_if(items_.begin(), items_.end(), [type](const Item& i) { return i.type == type; });
+    auto it =
+        std::find_if(m_itemsToLoot.begin(), m_itemsToLoot.end(), [type](const Item& i) { return i.type == type; });
     i32 rest = count;
-    if (it != items_.end()) {
+    if (it != m_itemsToLoot.end()) {
         it->count += count;
         if (it->count == 0) {
-            remove(i32(it - items_.begin()));  // 0x10178060
+            remove(i32(it - m_itemsToLoot.begin()));  // 0x10178060
             return true;
         }
 
@@ -249,7 +253,7 @@ bool AI_InteractiveObjectCallback::add(i32 type, i32 count) {
         return true;
     }
 
-    items_.push_back({type, rest, 100});
+    m_itemsToLoot.push_back({type, rest, 100});
     return true;
 }
 
@@ -258,38 +262,38 @@ bool AI_InteractiveObjectCallback::remove(i32 i) {
     // With m_HUB's object loaded, the resources manager told
     // (0x10169670: the AI manager's +0x9C, 0x102C4D80(type, count)); the entry out (0x102C4290)
     if (i < 0 || entryCount() <= i) return false;
-    if (items_[size_t(i)].type == 0x68)
-        if (BunnyActor* body = instanceOf<BunnyActor>(object)) body->boltLootRemove(items_[size_t(i)].count);
-    if (hubKey_ && g_ai_EngineInterface->levelObjectGet(hubKey_))
+    if (m_itemsToLoot[size_t(i)].type == 0x68)
+        if (BunnyActor* body = instanceOf<BunnyActor>(object)) body->boltLootRemove(m_itemsToLoot[size_t(i)].count);
+    if (m_HUB && g_ai_EngineInterface->levelObjectGet(m_HUB))
         if (RessourcesManager* m = RessourcesManager::instance())
-            m->taken(items_[size_t(i)].type, items_[size_t(i)].count);
-    items_.erase(items_.begin() + i);
+            m->taken(m_itemsToLoot[size_t(i)].type, m_itemsToLoot[size_t(i)].count);
+    m_itemsToLoot.erase(m_itemsToLoot.begin() + i);
 
     return true;
 }
 
 void AI_InteractiveObjectCallback::bodyDetached() {
     // 0x10096850 calls each callback's vt+0xFC, not the active animation setter.
-    enter_->savedActionSet(0x1000008);
-    exit_->savedActionSet(0x1000009);
+    m_enterCallback->savedActionSet(0x1000008);
+    m_exitCallback->savedActionSet(0x1000009);
 }
 
 void AI_InteractiveObjectCallback::countTake(i32 i, i32 n) {
     // 0x101F9550: +0x570's entry i (its count at +4)
-    Item& e = items_[size_t(i)];
+    Item& e = m_itemsToLoot[size_t(i)];
     e.count = std::max(e.count - n, 0);
 }
 
 i32 AI_InteractiveObjectCallback::putIn(i32 type, i32 count, i32 countMax, bool* placed) {
     // 0x10177100
     *placed = false;
-    if (lootType_ != kChest) return count;
+    if (m_lootType != kChest) return count;
     if (PlayerManager* pm = PlayerManager::instance()) {
         const Player* p = pm->slot(0);  // (0x102DBCF0(0), +0x10C8)
         if (p && p->actor && p->actor->inventory() && u32(type - 100) < 0xB) {
             // Ammunition: the chest's stacks of it below countMax topped up first (MTH_IntMin)
             i32 rest = count;
-            for (Item& e : items_) {
+            for (Item& e : m_itemsToLoot) {
                 if (rest < 1) break;
                 if (e.type == type && e.count < countMax) {
                     const i32 n = std::min(countMax - e.count, rest);
@@ -306,7 +310,7 @@ i32 AI_InteractiveObjectCallback::putIn(i32 type, i32 count, i32 countMax, bool*
     }
 
     if (0x1D < typedCount()) return count;  // vt+0x6C
-    items_.push_back({type, count, 100});
+    m_itemsToLoot.push_back({type, count, 100});
     *placed = true;
     return 0;
 }
@@ -314,8 +318,8 @@ i32 AI_InteractiveObjectCallback::putIn(i32 type, i32 count, i32 countMax, bool*
 void AI_InteractiveObjectCallback::load(const std::vector<Saved>& saved, i32 player, bool noPlayer,
                                         bool weaponsCounted) {
     // 0x10178170
-    randomGenerated_ = false;
-    items_.clear();
+    m_isRandomGenerated = false;
+    m_itemsToLoot.clear();
 
     // A player (not 4) given and not refused: the game player of that slot (0x102DBCF0) keeps only the
     // types its item table has seen (0x1019A210: +0x54 + 8 × the type's slot, 0x1019A2E0)
@@ -331,7 +335,7 @@ void AI_InteractiveObjectCallback::load(const std::vector<Saved>& saved, i32 pla
 
         if (type == -1) continue;
         if (seer && !seer->itemIsSeen(type)) continue;
-        items_.push_back({type, s.count, 100});
+        m_itemsToLoot.push_back({type, s.count, 100});
     }
 }
 

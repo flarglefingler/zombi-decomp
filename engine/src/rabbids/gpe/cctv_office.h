@@ -24,7 +24,7 @@ public:
     void update(f32 dt) override;
 
 private:
-    InteractiveCallback callback_;  // +0x30 m_UseCCTVCallback
+    InteractiveCallback m_UseCCTVCallback;  // +0x30 m_UseCCTVCallback
 };
 
 }  // namespace rabbids

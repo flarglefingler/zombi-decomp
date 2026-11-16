@@ -93,25 +93,25 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
     g_instance = this;
     Tuning m(mng, kClassName);
     forceUseNetworkPlayer_ = mng.boolField("m_ForceUseNetworkPlayer").value_or(false);  // +0x44
-    actorModel_ = m.u("m_KeyPlayableModelObject");  // PC_Actor.obj
+    m_KeyPlayableModelObject = m.u("m_KeyPlayableModelObject");  // PC_Actor.obj
     cameraModel_ = m.u("m_KeyCameraModelObject");   // CineCAM_mesh.obj
-    rebirthCinePlayerModel_ = m.key("m_KeyRebirthCinePlayerModel");
-    youngAgeMin_ = m.i("m_YoungAgeMin");
+    m_KeyRebirthCinePlayerModel = m.key("m_KeyRebirthCinePlayerModel");
+    m_YoungAgeMin = m.i("m_YoungAgeMin");
     youngAgeMax_ = m.i("m_YoungAgeMax");
     oldAgeMin_ = m.i("m_OldAgeMin");
     oldAgeMax_ = m.i("m_OldAgeMax");
-    scoreToBite_ = m.u("m_Uplay_ScoreToBite");  // registration 0x102DEA2C
-    loadingSoundBank_ = m.key("m_LoadingSoundBank");  // +0x1018: SND_Menu_Music_Loading.obj
-    localizationMenuBank_ = m.key("m_LocalizationMenuBank");  // +0x1000: the menus' texts' owner
+    m_Uplay_ScoreToBite = m.u("m_Uplay_ScoreToBite");  // registration 0x102DEA2C
+    m_LoadingSoundBank = m.key("m_LoadingSoundBank");  // +0x1018: SND_Menu_Music_Loading.obj
+    m_LocalizationMenuBank = m.key("m_LocalizationMenuBank");  // +0x1000: the menus' texts' owner
     for (size_t i = 0, n = mng.arraySize("m_ItemDiscoveryDialogs"); i < n; i++) {
         const reflx::View row = mng.element("m_ItemDiscoveryDialogs", i);  // +0x1008, 8 bytes a row
         ItemDiscoveryDialog dialog;
         dialog.itemType = row.i32Field("m_ItemType").value_or(0);
         dialog.txdRank = row.i32Field("m_TxdRank").value_or(0);
-        itemDiscoveryDialogs_.push_back(dialog);
+        m_ItemDiscoveryDialogs.push_back(dialog);
     }
 
-    revealBlinkCurve_ = m.key("m_crvMiniMapRevealBlink");  // +0xFF8: MiniMapRevealBlink.crv
+    m_crvMiniMapRevealBlink = m.key("m_crvMiniMapRevealBlink");  // +0xFF8: MiniMapRevealBlink.crv
     for (size_t i = 0, n = mng.arraySize("m_WogList"); i < n; i++) {
         const reflx::View w = mng.element("m_WogList", i);
         wogList_.push_back({enumValue(w, "m_Family"), w.keyField("m_WogKey").value_or(0)});
@@ -119,9 +119,9 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
 
     for (size_t i = 0, n = mng.arraySize("m_NameDatabase"); i < n; i++) {
         const reflx::View entry = mng.element("m_NameDatabase", i);
-        nameDatabase_.push_back({entry.structField("m_SpawnData"), entry.boolField("m_CanBeReUsed").value_or(false),
-                                 entry.boolField("m_HasBeenUsed").value_or(false), false,
-                                 entry.stringField("m_cJob").value_or("")});
+        m_NameDatabase.push_back({entry.structField("m_SpawnData"), entry.boolField("m_CanBeReUsed").value_or(false),
+                                  entry.boolField("m_HasBeenUsed").value_or(false), false,
+                                  entry.stringField("m_cJob").value_or("")});
         // The shipped first three alternate M/F/M; later entries' gender is selected by the
         // data's template table (1 or 3 male, 2 or 4 female) in survivorNext.
     }
@@ -177,7 +177,7 @@ void PlayerManager::init() {
     // vt+0x14 (0x102DD2B0). Run at the modifier's init and again at every WOR_Reinit (ai/modifier.cpp).
     // Of its work: the sound helper (+0x11A4) on m_LoadingSoundBank's object (+0x1018, 0x10039B30),
     // which the camera's death flag plays from (0x10191E10)
-    loadingSounds_.init(g_ai_EngineInterface->objectGet(loadingSoundBank_));
+    loadingSounds_.init(g_ai_EngineInterface->objectGet(m_LoadingSoundBank));
 
     // The lists the world's objects register in are emptied (their counts set to 0; the objects
     // register again from their own starts, which a reinit re-arms). The elements are not told: a
@@ -260,12 +260,12 @@ PlayerManager::Identity PlayerManager::survivorIdentityDraw(u32 index, i32 templ
     };
     identity.firstName = draw((identity.woman ? femaleNames_ : maleNames_).size());
     identity.lastName = draw(lastNames_.size());
-    const reflx::View tables = index < nameDatabase_.size() ? nameDatabase_[index].spawn : reflx::View{};
+    const reflx::View tables = index < m_NameDatabase.size() ? m_NameDatabase[index].spawn : reflx::View{};
     size_t jobs = tables.arraySize("m_cJobTabIdInTxd");
     if (!jobs) jobs = tables.arraySize("m_cJobTab");
     if (jobs) identity.job = draw(jobs);
     const bool old = tables.i32Field("m_Age").value_or(0) == 1;
-    const i32 lo = old ? oldAgeMin_ : youngAgeMin_, hi = old ? oldAgeMax_ : youngAgeMax_;
+    const i32 lo = old ? oldAgeMin_ : m_YoungAgeMin, hi = old ? oldAgeMax_ : youngAgeMax_;
     const u32 r = g_zd_Random.step();
     const i32 range = hi - lo < 0 ? lo - hi : hi - lo;
 
@@ -281,8 +281,8 @@ std::string PlayerManager::survivorAge(const reflx::View& dna) {
 std::string PlayerManager::survivorJob(const reflx::View& dna) const {
     // 0x102DA720
     const u32 index = dna.u32Field("name").value_or(0);
-    if (index >= nameDatabase_.size()) return "Unknown";
-    const NameEntry& entry = nameDatabase_[index];
+    if (index >= m_NameDatabase.size()) return "Unknown";
+    const NameEntry& entry = m_NameDatabase[index];
     const u32 job = dna.structField("idInfos").u32Field("m_Job").value_or(0);
     if (job < entry.spawn.arraySize("m_cJobTabIdInTxd")) {
         const i32 id = i32(entry.spawn.keyElement("m_cJobTabIdInTxd", job).value_or(0));
@@ -301,7 +301,7 @@ std::string PlayerManager::survivorSex(const reflx::View& dna) const {
 
 OBJ* PlayerManager::cinePlayerObject() const {
     // +0x1024 (m_KeyRebirthCinePlayerModel): the placed CinePj_Survivor.obj of _kit_PC_character
-    return rebirthCinePlayerModel_ ? g_ai_EngineInterface->levelObjectGet(rebirthCinePlayerModel_) : nullptr;
+    return m_KeyRebirthCinePlayerModel ? g_ai_EngineInterface->levelObjectGet(m_KeyRebirthCinePlayerModel) : nullptr;
 }
 
 void PlayerManager::cinePreview(OBJ* cinePlayer, SaveManager& saves) {
@@ -389,13 +389,13 @@ u32 PlayerManager::wogOf(i32 family) const {
 
 std::vector<u8> PlayerManager::survivorUsed() const {
     std::vector<u8> result;
-    result.reserve(nameDatabase_.size());
-    for (const NameEntry& e : nameDatabase_) result.push_back(e.used);
+    result.reserve(m_NameDatabase.size());
+    for (const NameEntry& e : m_NameDatabase) result.push_back(e.used);
     return result;
 }
 
 void PlayerManager::survivorUsedSet(const std::vector<u8>& used) {
-    for (size_t i = 0; i < nameDatabase_.size() && i < used.size(); i++) nameDatabase_[i].used = used[i] != 0;
+    for (size_t i = 0; i < m_NameDatabase.size() && i < used.size(); i++) m_NameDatabase[i].used = used[i] != 0;
 }
 
 std::string PlayerManager::survivorName(const reflx::View& dna) const {
@@ -416,16 +416,16 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
     // 0x102D8FB0: starting after the old DNA's name index, skip only an entry that is
     // non-reusable and has already been used. The first three are non-reusable in the data.
     Survivor result;
-    if (nameDatabase_.empty()) return result;
-    if (used.size() == nameDatabase_.size()) survivorUsedSet(used);
-    size_t index = size_t(current < 0 ? 0 : current) % nameDatabase_.size();
-    for (size_t i = 0; i < nameDatabase_.size(); i++) {
-        index = (index + 1) % nameDatabase_.size();
-        const NameEntry& e = nameDatabase_[index];
+    if (m_NameDatabase.empty()) return result;
+    if (used.size() == m_NameDatabase.size()) survivorUsedSet(used);
+    size_t index = size_t(current < 0 ? 0 : current) % m_NameDatabase.size();
+    for (size_t i = 0; i < m_NameDatabase.size(); i++) {
+        index = (index + 1) % m_NameDatabase.size();
+        const NameEntry& e = m_NameDatabase[index];
         if (e.reusable || !e.used) break;
     }
 
-    NameEntry& entry = nameDatabase_[index];
+    NameEntry& entry = m_NameDatabase[index];
     result.index = u32(index);
     const reflx::View& data = entry.spawn;
 
@@ -650,10 +650,11 @@ bool PlayerManager::createPlayer() {
 
     // The actor and the camera, copies of the model objects (0x102DC1D0: OBJ_Duplicate, then the
     // object's instance of the class, 0x1001AE70 / 0x102D7300)
-    OBJ* actorModel = engine.objectGet(actorModel_);
+    OBJ* actorModel = engine.objectGet(m_KeyPlayableModelObject);
     OBJ* cameraModel = engine.objectGet(cameraModel_);
     if (!actorModel || !cameraModel) {
-        LOG_ERROR("rabbids::PlayerManager: no actor or camera model object (%08X, %08X)", actorModel_, cameraModel_);
+        LOG_ERROR("rabbids::PlayerManager: no actor or camera model object (%08X, %08X)", m_KeyPlayableModelObject,
+                  cameraModel_);
         return false;
     }
 

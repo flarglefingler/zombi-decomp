@@ -19,7 +19,7 @@ public:
     void update(f32 dt) override;          // 0x10184500
     bool exploded() const { return exploded_; }
     bool available() const { return available_; }
-    bool promptEnabled() const { return callback_.enabled(); }
+    bool promptEnabled() const { return m_interactiveCallback.enabled(); }
     f32 countdown() const { return countdown_; }
     OBJ* chargeObject() const { return charge(); }  // 0x10184340
 
@@ -31,7 +31,7 @@ private:
     void chargeLight(bool on);
     OBJ* charge() const;
 
-    InteractiveCallback callback_;            // +0x30 m_interactiveCallback
+    InteractiveCallback m_interactiveCallback;            // +0x30 m_interactiveCallback
     f32 timeBeforeExplosion_ = 0;              // +0x2A0
     u32 explosionTemplate_ = 0;                // +0x2A4
     u32 chargeTemplate_ = 0;                   // +0x2AC

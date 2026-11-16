@@ -88,7 +88,7 @@ constexpr core::Vec3 kSight{0.0f, 1.0f, 0.0f};  // DAT_1035C0DC
 
 GPE_Destructible::GPE_Destructible(const reflx::View& v, const char* name) : Entity(v.base("rabbids::Entity"), name) {
     // 0x1013FC40 / 0x101401D0
-    damageEffect_ = Tuning(v, kClassName).key("m_DamageEffectAtDestruction");
+    m_DamageEffectAtDestruction = Tuning(v, kClassName).key("m_DamageEffectAtDestruction");
 }
 
 void GPE_Destructible::reset() {
@@ -106,7 +106,7 @@ void GPE_Destructible::start() {
 void GPE_Destructible::damageEffect(Entity* attacker) {
     // 0x1013FDC0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    OBJ* model = resource(damageEffect_);
+    OBJ* model = resource(m_DamageEffectAtDestruction);
     if (!model) return;
     const core::Vec3 pos = object->posGet();
     OBJ* copy = ai.OBJ_DuplicatePosSet(model, &pos);
@@ -142,15 +142,15 @@ GPE_Destructible_Gen::GPE_Destructible_Gen(const reflx::View& v)
       force1_(v.structField("trig_forceDestruction1")), force2_(v.structField("trig_forceDestruction2")) {
     // 0x101411A0, the fields 0x10143740 registers
     Tuning t(v, kClassName);
-    totalHP_ = t.f("m_TotalHitPoints");
-    hp_ = t.f("m_CurrentHitPoints");
-    delay_ = t.f("m_DelayBeforeDestruction");
-    threshold_ = t.f("m_DamageThreshold");
-    autoDamage_ = t.b("m_LooseHealthAutomatically");
-    damagePerSecond_ = t.f("m_DamagePerSecond");
+    m_TotalHitPoints = t.f("m_TotalHitPoints");
+    m_CurrentHitPoints = t.f("m_CurrentHitPoints");
+    m_DelayBeforeDestruction = t.f("m_DelayBeforeDestruction");
+    m_DamageThreshold = t.f("m_DamageThreshold");
+    m_LooseHealthAutomatically = t.b("m_LooseHealthAutomatically");
+    m_DamagePerSecond = t.f("m_DamagePerSecond");
     firstTriggers_ = triggers(v, "trigger_OnFirstPaf");
-    reactType_ = t.i("m_ReactPafType");
-    excluded_ = ints(v, "m_ExcludedReactPafType");
+    m_ReactPafType = t.i("m_ReactPafType");
+    m_ExcludedReactPafType = ints(v, "m_ExcludedReactPafType");
 
     idleSound_ = t.i("Sound_Idle");
     idleEffect_ = t.key("m_VFX_Idle");
@@ -174,7 +174,7 @@ void GPE_Destructible_Gen::reset() {
     // 0x101434C0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     GPE_Destructible::reset();  // 0x10140190: the Entity's (0x1025CE00), the owner's callback cleared
-    hp_ = totalHP_;
+    m_CurrentHitPoints = m_TotalHitPoints;
     destructionFeedback_ = false;  // (+0x6B7, +0x6B8 0)
     paffed_ = depleted_ = false;
     destroyed_ = false;
@@ -220,9 +220,9 @@ bool GPE_Destructible_Gen::accepts(const DamageInfo& p) const {
     // 0x200, explosions 0x1000, 0x800, melee 0x100000); otherwise every paf but the excluded
     // types (the same six, and 6 the crossbow's bolts: weapon type 4)
     constexpr u32 kBits[6] = {0x8000, 0x100, 0x200, 0x1000, 0x800, 0x100000};
-    if (0 <= reactType_ && reactType_ < 6) return (p.type & kBits[reactType_]) != 0;
+    if (0 <= m_ReactPafType && m_ReactPafType < 6) return (p.type & kBits[m_ReactPafType]) != 0;
     bool ok = true;
-    for (i32 e : excluded_) {
+    for (i32 e : m_ExcludedReactPafType) {
         if (!ok) break;
         if (0 <= e && e < 6)
             ok = (p.type & kBits[e]) == 0;
@@ -237,7 +237,7 @@ void GPE_Destructible_Gen::onPaf(ai::Model* m, const DamageInfo& p) {
     // CB_Paf (0x10141DD0): above m_DamageThreshold and of a type it reacts to
     auto& d = *static_cast<GPE_Destructible_Gen*>(m);
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (!(d.threshold_ < p.damage) || !d.accepts(p)) return;
+    if (!(d.m_DamageThreshold < p.damage) || !d.accepts(p)) return;
     d.paffed_ = true;
 
     // Its MiniMap_Danger (0x10140F10: class 0x452DC1DA among its AI modifiers) applied, its radius
@@ -245,7 +245,7 @@ void GPE_Destructible_Gen::onPaf(ai::Model* m, const DamageInfo& p) {
     // 0x101626C0) and alerted (0x101F0EA0)
     if (MiniMap_Danger* danger = instanceOf<MiniMap_Danger>(d.object)) {
         ai.MDF_ControlApplySet(danger->modifier, 1);
-        OBJ* fx = resource(d.damageEffect_);
+        OBJ* fx = resource(d.m_DamageEffectAtDestruction);
         if (const Effect_Explosion* e = fx ? instanceOf<Effect_Explosion>(fx) : nullptr)
             danger->radiusFromCurve(e->playerDamageCurve());
         danger->alertSet(true);
@@ -270,7 +270,7 @@ void GPE_Destructible_Gen::onPaf(ai::Model* m, const DamageInfo& p) {
         d.firstHit_ = true;
     }
 
-    if (d.hp_ <= 0.0f) {
+    if (d.m_CurrentHitPoints <= 0.0f) {
         d.depleted_ = true;
     } else {
         // m_VFX_IdleAtImpact copied at the hit, Y against the paf's direction, Z the object's
@@ -287,7 +287,7 @@ void GPE_Destructible_Gen::onPaf(ai::Model* m, const DamageInfo& p) {
             d.impactFx_.push_back(ai.OBJ_ObjRefGet(copy));  // 0x10006150
         }
 
-        d.hp_ = d.hp_ - p.damage;
+        d.m_CurrentHitPoints = d.m_CurrentHitPoints - p.damage;
         // (without a GRP owner, the material flash's 0x10010040(0): no instance, nothing)
     }
 
@@ -350,7 +350,7 @@ void GPE_Destructible_Gen::hitSound() {
 void GPE_Destructible_Gen::update1(f32 dt) {
     // 0x10141B30 (the dt is TIME_GetDT's, as the update's)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (reactType_ == 0) {
+    if (m_ReactPafType == 0) {
         // [I] T204: the kick prompt (a pushable prop's "Kick!" for a player puppet in its zone, the
         // HUD's 0x100241F0 / 0x1012E530) isn't mirrored; no shipped Gen object reacts to the push
         // alone (docs/gameplay/throwables.md 10.3)
@@ -362,13 +362,13 @@ void GPE_Destructible_Gen::update1(f32 dt) {
         play(idleSounds_, idleSound_);
     }
 
-    if (firstHit_ && autoDamage_ && !depleted_) {
+    if (firstHit_ && m_LooseHealthAutomatically && !depleted_) {
         // The leak: one m_DamagePerSecond dose on the update after its timer reaches 1 s
         if (leakTimer_ < 1.0f)
             leakTimer_ = dt + leakTimer_;
         else {
             leakTimer_ = 0.0f;
-            hp_ = hp_ - damagePerSecond_;
+            m_CurrentHitPoints = m_CurrentHitPoints - m_DamagePerSecond;
         }
     }
 
@@ -376,7 +376,7 @@ void GPE_Destructible_Gen::update1(f32 dt) {
         // Its danger applies while hit (+0x6B4, which TrigTest_Paf consumes)
         MiniMap_Danger* danger = instanceOf<MiniMap_Danger>(object);
         if (danger) ai.MDF_ControlApplySet(danger->modifier, paffed_ ? 1 : 0);
-        if (hp_ <= 0.0f) {
+        if (m_CurrentHitPoints <= 0.0f) {
             depleted_ = true;
             state_ = 2;
             hitAnimation();
@@ -420,8 +420,8 @@ void GPE_Destructible_Gen::forceTests(f32 dt) {
 void GPE_Destructible_Gen::destructionDelay(f32 dt) {
     // 0x10144260: m_DelayBeforeDestruction counted down, then destroyed once; the removal (3)
     // when TrigExec_ObjectDestroy asked for it, else idle
-    if (0.0f < delay_) {
-        delay_ = delay_ - dt;
+    if (0.0f < m_DelayBeforeDestruction) {
+        m_DelayBeforeDestruction = m_DelayBeforeDestruction - dt;
     } else if (!destroyed_) {
         destroyed_ = true;
         destroyNow();
@@ -436,7 +436,7 @@ void GPE_Destructible_Gen::destroyNow() {
     // trig_onDestruction triggers that have a method
     damageEffect(attacker_.get());
     if (destructionCallback_) destructionCallback_();  // 0x1013FD60, before health and feedback
-    hp_ = 0.0f;
+    m_CurrentHitPoints = 0.0f;
     destructionFeedback_ = true;
     if (soundKit_) play(destructionSounds_, destructionSound_ == -1 ? 2 : destructionSound_);
     g_AIFunctionTable->OBJ_CustomBitsSet(object, 0x100, 0);
@@ -462,8 +462,8 @@ void GPE_Destructible_Gen::cleanup() {
 
 bool GPE_Destructible_Gen::threshold(f32 percent, bool invert) const {
     // 0x10143400
-    const f32 limit = totalHP_ * percent * 0.01f;
-    return invert ? !(hp_ < limit) : hp_ < limit;
+    const f32 limit = m_TotalHitPoints * percent * 0.01f;
+    return invert ? !(m_CurrentHitPoints < limit) : m_CurrentHitPoints < limit;
 }
 
 void GPE_Destructible_Gen::transmitPaf() {
@@ -570,8 +570,8 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
 }
 
 void GPE_Destructible_Gen::stateGet(DestructibleState* out) const {
-    out->health = hp_;
-    out->totalHealth = totalHP_;
+    out->health = m_CurrentHitPoints;
+    out->totalHealth = m_TotalHitPoints;
     out->state = state_;
     out->paffed = paffed_;
     out->depleted = depleted_;
@@ -581,11 +581,11 @@ void GPE_Destructible_Gen::stateGet(DestructibleState* out) const {
     out->removeAfterAction = removeAfterAction_;
     out->leakTimer = leakTimer_;
     out->hitTimer = hitTimer_;
-    out->delay = delay_;
+    out->delay = m_DelayBeforeDestruction;
     i32 copies = resolve(idleFx_) ? 1 : 0;
     for (OBJRef* ref : impactFx_) copies += resolve(ref) ? 1 : 0;
     out->copies = copies;
-    out->reactType = reactType_;
+    out->reactType = m_ReactPafType;
 }
 
 namespace {

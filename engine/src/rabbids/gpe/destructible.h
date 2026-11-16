@@ -43,7 +43,7 @@ protected:
     void damageEffect(Entity* attacker);
 
     std::function<void()> destructionCallback_;
-    u32 damageEffect_ = 0;  // +0x1A8 m_DamageEffectAtDestruction
+    u32 m_DamageEffectAtDestruction = 0;  // +0x1A8 m_DamageEffectAtDestruction
 };
 
 // rabbids::GPE_Destructible_Gen (hash 0x5027393E, 2000 bytes, registration 0x10143740,
@@ -118,15 +118,15 @@ private:
     void transmitPaf(); // 0x10142930's i_transmit_paf part
 
     // The reflected fields (0x10143740)
-    f32 totalHP_ = 0;                // +0x1C8 m_TotalHitPoints
-    f32 hp_ = 0;                     // +0x1CC m_CurrentHitPoints
-    f32 delay_ = 0;                  // +0x1D0 m_DelayBeforeDestruction (counted down in place)
-    f32 threshold_ = 0;              // +0x1D4 m_DamageThreshold
-    bool autoDamage_ = false;        // +0x1D8 m_LooseHealthAutomatically
-    f32 damagePerSecond_ = 0;        // +0x1DC m_DamagePerSecond
+    f32 m_TotalHitPoints = 0;                // +0x1C8 m_TotalHitPoints
+    f32 m_CurrentHitPoints = 0;                     // +0x1CC m_CurrentHitPoints
+    f32 m_DelayBeforeDestruction = 0;                  // +0x1D0 m_DelayBeforeDestruction (counted down in place)
+    f32 m_DamageThreshold = 0;              // +0x1D4 m_DamageThreshold
+    bool m_LooseHealthAutomatically = false;        // +0x1D8 m_LooseHealthAutomatically
+    f32 m_DamagePerSecond = 0;        // +0x1DC m_DamagePerSecond
     std::vector<ai::Trigger> firstTriggers_;  // +0x1E0 trigger_OnFirstPaf
-    i32 reactType_ = -1;             // +0x1F0 m_ReactPafType
-    std::vector<i32> excluded_;      // +0x1F4 m_ExcludedReactPafType
+    i32 m_ReactPafType = -1;             // +0x1F0 m_ReactPafType
+    std::vector<i32> m_ExcludedReactPafType;      // +0x1F4 m_ExcludedReactPafType
     i32 idleSound_ = -1;             // +0x204 Sound_Idle
     u32 idleEffect_ = 0;             // +0x208 m_VFX_Idle
     u32 impactEffect_ = 0;           // +0x210 m_VFX_IdleAtImpact

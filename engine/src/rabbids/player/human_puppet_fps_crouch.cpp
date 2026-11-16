@@ -92,10 +92,11 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
     } else if (!crouchApplied_) {
         // Stand -> crouch: from the mirrored point of a stand-up that hadn't finished (Up_Z's end)
         bool remapped = false;
-        if (upHips_[2] && downHips_[2]) {
-            const f32 upMax = curveMaxX(upHips_[2]);
+        if (m_IK_CrouchingUp_HipsCurve[2] && m_IK_CrouchingDown_HipsCurve[2]) {
+            const f32 upMax = curveMaxX(m_IK_CrouchingUp_HipsCurve[2]);
             if (crouchT_ < upMax) {
-                crouchT_ = (1.0f - crouchT_ / curveMaxX(upHips_[2])) * curveMaxX(downHips_[2]);
+                crouchT_ = (1.0f - crouchT_ / curveMaxX(m_IK_CrouchingUp_HipsCurve[2])) *
+                           curveMaxX(m_IK_CrouchingDown_HipsCurve[2]);
                 remapped = true;
             }
         }
@@ -111,11 +112,12 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
             ai.DYN_ZDMFlagsSet(dyn_, head_.index, 0, 2);
             ai.DYN_ZDMFlagsSet(dyn_, torso_.index, 0, 2);
             bool remapped = false;
-            if (downHips_[2] && upHips_[2]) {
-                const f32 downMax = curveMaxX(downHips_[2]);
+            if (m_IK_CrouchingDown_HipsCurve[2] && m_IK_CrouchingUp_HipsCurve[2]) {
+                const f32 downMax = curveMaxX(m_IK_CrouchingDown_HipsCurve[2]);
                 if (crouchT_ < downMax) {
                     // (Down_Z's end, 0.7 s, though the curve settles at 0.5 s: docs/known-bugs.md)
-                    crouchT_ = (1.0f - crouchT_ / curveMaxX(downHips_[2])) * curveMaxX(upHips_[2]);
+                    crouchT_ = (1.0f - crouchT_ / curveMaxX(m_IK_CrouchingDown_HipsCurve[2])) *
+                               curveMaxX(m_IK_CrouchingUp_HipsCurve[2]);
                     remapped = true;
                 }
             }
@@ -138,9 +140,9 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
         // a stand-up's test is on and passed
         if (standTest_ && canStand_) {
             if (crouchAllowed()) {
-                add(upHips_[0], kX);
-                add(upHips_[1], kY);
-                add(upHips_[2], kZ);
+                add(m_IK_CrouchingUp_HipsCurve[0], kX);
+                add(m_IK_CrouchingUp_HipsCurve[1], kY);
+                add(m_IK_CrouchingUp_HipsCurve[2], kZ);
             }
 
             f32 k = t * 2.0f;
@@ -157,9 +159,9 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
         // Crouched, or going down: the Down hips curves; the spheres slide to (0, 0, 0.4) over
         // 0.5 s and are off after it
         if (crouchAllowed()) {  // (inline here, the same tests)
-            add(downHips_[0], kX);
-            add(downHips_[1], kY);
-            add(downHips_[2], kZ);
+            add(m_IK_CrouchingDown_HipsCurve[0], kX);
+            add(m_IK_CrouchingDown_HipsCurve[1], kY);
+            add(m_IK_CrouchingDown_HipsCurve[2], kZ);
         }
 
         if (1.0f < t * 2.0f) {
@@ -188,7 +190,7 @@ void HumanPuppetFPS::crouchClock(f32 dt, core::Vec3& armsOffset) {
     // place it does
     if (crouchT_ < 0.0f) return;
     if (!crouchApplied_ && !canStand_) return;  // frozen
-    MathCurve* const* curves = crouchApplied_ ? downCamera_ : upCamera_;
+    MathCurve* const* curves = crouchApplied_ ? m_IK_CrouchingDown_CameraCurve : m_IK_CrouchingUp_CameraCurve;
     if (crouchAllowed()) {
         const core::Vec3 x = right(), y = sight(), z = up();  // the object's vt+0x24 / +0x2C / +0x34
         for (int i = 0; i < 3; i++) {

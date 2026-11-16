@@ -28,10 +28,10 @@ public:
     f32 approachSpeedRatio() const override { return -1.0f; }             // +0x64 (0x100F6530)
     const core::Vec3& direction() const override { return frameY_; }      // +0x6C (0x1017B850): +0x110
     const core::Vec3& point() const override { return frameT_; }          // +0x70 (0x1017B840): +0x130
-    f32 range() const override { return range_; }                         // +0x7C (0x1017B870)
+    f32 range() const override { return m_Range; }                         // +0x7C (0x1017B870)
     f32 angle() const override { return angle_; }                         // +0x80 (0x10179B10)
     f32 allowedAngle() const override { return allowedAngle_; }           // +0x84 (0x1017B810)
-    f32 allowedVerticalAngle() const override { return allowedVerticalAngle_; }  // +0x88 (0x10179B00)
+    f32 allowedVerticalAngle() const override { return m_AllowedVerticalAngle; }  // +0x88 (0x10179B00)
     bool useAtOnce() const override { return false; }                     // +0x8C
     i32 pressMode() const override { return 0; }                          // +0x94
     i32 primaryAction() const override { return 10; }                     // +0x98 (0x1017B820): E
@@ -50,12 +50,12 @@ private:
     void frame();  // 0x1017B8B0
 
     f32 allowedAngle_ = 0;          // +0xD0 m_AllowedAngle (deg; widened near, 0x1017B8B0)
-    f32 allowedVerticalAngle_ = 0;  // +0xD4 m_AllowedVerticalAngle
-    f32 range_ = 0;                 // +0xD8 m_Range
+    f32 m_AllowedVerticalAngle = 0;  // +0xD4 m_AllowedVerticalAngle
+    f32 m_Range = 0;                 // +0xD8 m_Range
     f32 angle_ = 0;                 // +0xDC m_Angle (deg; widened near)
-    f32 width_ = 0;                 // +0xE0 m_InteractionWidth
-    bool onlyInZde_ = false;        // +0xE4 m_InteractionOnlyInZDE
-    StringStruct text_;             // +0xE8 m_Text
+    f32 m_InteractionWidth = 0;                 // +0xE0 m_InteractionWidth
+    bool m_InteractionOnlyInZDE = false;        // +0xE4 m_InteractionOnlyInZDE
+    StringStruct m_Text;             // +0xE8 m_Text
     Player* player_ = nullptr;   // +0xFC
     core::Vec3 frameX_, frameY_, frameZ_, frameT_;  // +0x100, +0x110, +0x120, +0x130
     MDF* zoneF_ = nullptr;       // +0x140: the zone with ID 0xF

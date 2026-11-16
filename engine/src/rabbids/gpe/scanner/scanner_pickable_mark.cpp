@@ -40,7 +40,7 @@ void ScannerPickable::markAdd(i32 kind, OBJ* marked, OBJ* target, i32 floor, i32
 void ScannerPickable::mark(OBJ* marked, i32 contents, OBJ* target, i32 floor, i32 targetFloor) {
     // 0x101DF190: the icon's frame by its type
     if (!marked) marked = object;
-    const i32 t = type_;
+    const i32 t = m_type;
     i32 kind = 0;
     if (t == kDoor) {
         // An analysed door (5) that's open or not shown: none
@@ -115,8 +115,8 @@ void ScannerPickable::minimapFloorFind() {
     const core::Vec3 p = door_ ? door_->object->posGet() : point(false, core::Vec3{});
     u32 index = 0;
     if (pm->minimapFloorOf(p, &index) && index < pm->minimapFloors().size()) {
-        useSpecificFloor_ = true;
-        floor_ = pm->minimapFloors()[index].floor;
+        m_Use_Specific_MiniMap_Floor = true;
+        m_Specific_MiniMap_Floor_ID = pm->minimapFloors()[index].floor;
     }
 }
 

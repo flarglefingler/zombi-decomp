@@ -48,23 +48,23 @@ public:
 
     void basePositionSet(core::Vec3 position) { basePosition_ = position; }  // +0x228 (a pickup's, 0x10169BB0)
     void pointHeightSet(f32 h) { pointHeight_ = h; }        // +0x1D8
-    void reachPositionSet(bool on) { reachPosition_ = on; }  // +0xE0
+    void reachPositionSet(bool on) { m_Reach_Position = on; }  // +0xE0
     void enable(bool on) { enabledSet(on); }                 // +0xA1
 
     // The values a door's m_ForceInteractionParams writes (0x101574C0)
-    void allowedAngleSet(f32 deg) { allowedAngle_ = deg; }           // +0xF8
+    void allowedAngleSet(f32 deg) { m_AllowedAngle = deg; }           // +0xF8
     void pointSet(core::Vec3 point) { position_ = point; }  // +0x234, GPE_Raven 0x101811D0
-    void rangeSet(f32 range) { range_ = range; }                     // +0xFC
-    void localPositionSet(core::Vec3 p) { localPosition_ = p; }      // +0x108
-    void globalPositionSet(core::Vec3 p) { globalPosition_ = p; }    // +0x114
-    core::Vec3 globalPosition() const { return globalPosition_; }    // (tools)
+    void rangeSet(f32 range) { m_Range = range; }                     // +0xFC
+    void localPositionSet(core::Vec3 p) { m_Position = p; }      // +0x108
+    void globalPositionSet(core::Vec3 p) { m_PositionGlobal = p; }    // +0x114
+    core::Vec3 globalPosition() const { return m_PositionGlobal; }    // (tools)
     void zoneSet(core::Vec3 lo, core::Vec3 hi) {                     // +0x120
-        zone_[0] = lo;
-        zone_[1] = hi;
+        m_ZoneInteraction[0] = lo;
+        m_ZoneInteraction[1] = hi;
     }
 
     // +0x154 m_RenderParamId (a barricade's or bar's DOF_Barricade, 0x203, the door's init forces)
-    void renderParamIdSet(i32 id) { renderParamId_ = id; }
+    void renderParamIdSet(i32 id) { m_RenderParamId = id; }
 
     // +0x160 (vt+0xE8): the use ends the actor's interaction there, without an animation
     // (StartInteraction's behaviour 0x35 instead of 0x34)
@@ -87,14 +87,14 @@ public:
     void endSet(std::function<void(bool)> f) { end_ = std::move(f); }
 
     // vt+0xF8: the generic action the use plays (m_AnimToPlay; a lock puts its own back after a use)
-    void genericActionSet(i32 a) { animToPlay_ = a; }
+    void genericActionSet(i32 a) { m_AnimToPlay = a; }
 
     // vt+0xFC: the saved generic action (+0x24C) the next use takes (a body's container in water)
     void savedActionSet(i32 a) { animSaved_ = a; }
     i32 savedAction() const { return animSaved_; }  // (tools)
 
     // +0x100 m_Angle (a body's container's refused use writes 0)
-    void angleSet(f32 deg) { angle_ = deg; }
+    void angleSet(f32 deg) { m_Angle = deg; }
 
     // 0x1015E130: with a user (+0xA8) or a timed text's user (+0x250) and the HUD, the prompt hidden
     // (0x1012E530(0, "", its icon) when a timed text's user has the HUD's text empty, or when shown,
@@ -102,9 +102,9 @@ public:
     void promptOff();
 
     // +0x13C: the prompt's text (0x10098A10 copies the struct in)
-    void textSet(const StringStruct& s) { text_ = s; }
-    const StringStruct& text() const { return text_; }
-    void buttonSet(i32 button) { button_ = button; }  // +0xD0
+    void textSet(const StringStruct& s) { m_Text = s; }
+    const StringStruct& text() const { return m_Text; }
+    void buttonSet(i32 button) { m_Button = button; }  // +0xD0
 
     // 0x1015E020: the prompt shown again (with its new text), or the secondary display's
     void promptRefresh();
@@ -125,24 +125,24 @@ public:
 
     // +0x5C (0x1015DD70): the additional button's display (none: m_AdditionalButton −1)
     f32 pointHeight() const override { return pointHeight_; }                // +0x60 (0x100F65A0)
-    f32 approachSpeedRatio() const override { return speedAtPosition_; }     // +0x64 (0x100F6680)
-    f32 holdTime() const override { return duration_; }                      // +0x68 (0x10179B10)
+    f32 approachSpeedRatio() const override { return m_SpeedAtInteractionPosition; }     // +0x64 (0x100F6680)
+    f32 holdTime() const override { return m_InteractionDuration; }                      // +0x68 (0x10179B10)
     const core::Vec3& direction() const override { return direction_; }      // +0x6C (0x100F65F0)
     const core::Vec3& point() const override { return position_; }           // +0x70 (0x100F65E0)
     bool aimBox(core::Vec3* lo, core::Vec3* hi) const override;              // +0x74 (0x1015E0B0)
-    f32 range() const override { return range_; }                            // +0x7C (0x100F66A0)
-    f32 angle() const override { return angle_; }                            // +0x80 (0x100F6540)
-    f32 allowedAngle() const override { return allowedAngle_; }              // +0x84 (0x100F6520)
-    bool useAtOnce() const override { return force_; }                       // +0x8C (0x100F6590)
-    i32 pressMode() const override { return press_; }                       // +0x94 (0x100F6690)
-    i32 primaryAction() const override { return actionOf(button_); }         // +0x98 (0x1015E080)
-    i32 secondaryAction() const override { return actionOf(additionalButton_); }  // +0x9C (0x1015E050)
-    bool reachPosition() const override { return reachPosition_; }           // +0xA0 (0x100F69A0)
-    bool reachOrientation() const override { return reachOrientation_; }     // +0xA4 (0x100F6990)
+    f32 range() const override { return m_Range; }                            // +0x7C (0x100F66A0)
+    f32 angle() const override { return m_Angle; }                            // +0x80 (0x100F6540)
+    f32 allowedAngle() const override { return m_AllowedAngle; }              // +0x84 (0x100F6520)
+    bool useAtOnce() const override { return m_ForceInteraction; }                       // +0x8C (0x100F6590)
+    i32 pressMode() const override { return m_Press; }                       // +0x94 (0x100F6690)
+    i32 primaryAction() const override { return actionOf(m_Button); }         // +0x98 (0x1015E080)
+    i32 secondaryAction() const override { return actionOf(m_AdditionalButton); }  // +0x9C (0x1015E050)
+    bool reachPosition() const override { return m_Reach_Position; }           // +0xA0 (0x100F69A0)
+    bool reachOrientation() const override { return m_Reach_Orientation; }     // +0xA4 (0x100F6990)
     OBJ* reachWaypoint() const override;                                  // +0xD8 (0x100F66B0)
-    bool reachTeleport() const override { return reachTeleport_; }           // +0xDC (0x100F69B0)
-    i32 renderParamId() const override { return renderParamId_; }            // +0xE4 (0x100F69C0)
-    i32 genericAction() const override { return animToPlay_; }               // +0xB0 (0x100F6670)
+    bool reachTeleport() const override { return m_Reach_Teleport; }           // +0xDC (0x100F69B0)
+    i32 renderParamId() const override { return m_RenderParamId; }            // +0xE4 (0x100F69C0)
+    i32 genericAction() const override { return m_AnimToPlay; }               // +0xB0 (0x100F6670)
 
     // +0xC0 (0x1015DB00): the base's (0x10161400), and with a test delegate (+0x168) its answer too
     // (both asked)
@@ -158,7 +158,7 @@ public:
     // the user, the lock: +0xA0, +0xA8, +0xA2)
     void endUse(bool aborted) override;
     bool interaction35() const override { return endsAtUse_; }               // +0xE8
-    bool lineOfSight() const override { return checkCollision_; }            // +0xEC (0x100F5A40)
+    bool lineOfSight() const override { return m_CheckCollisionToInteract; }            // +0xEC (0x100F5A40)
 
     // +0xF0 (0x1015E210): the last test delegate's answer (+0x178), true without one
     bool acceptFinal(Player* player) const override { return !lastTest_ || lastTest_(player); }
@@ -172,28 +172,28 @@ private:
     // 0x1015E080: m_Button 0 is INTERACTPRIMARY (10, E), 1 action 8, 3 action 0x16, the others none
     static i32 actionOf(i32 button) { return button == 0 ? 10 : button == 1 ? 8 : button == 3 ? 0x16 : -1; }
 
-    i32 button_ = 0;                // +0xD0 m_Button
-    i32 additionalButton_ = -1;     // +0xD4 m_AdditionalButton
-    i32 press_ = 0;                 // +0xD8 m_Press
-    f32 duration_ = 0;              // +0xDC m_InteractionDuration
-    bool reachPosition_ = false;    // +0xE0 m_Reach_Position (the ladder's top: "unfolded")
-    bool reachOrientation_ = false; // +0xE1 m_Reach_Orientation
-    u32 reachWaypointKey_ = 0;      // +0xE4 m_Reach_Waypoint (an object reference)
-    bool reachTeleport_ = false;    // +0xEC m_Reach_Teleport
-    i32 renderParamId_ = -1;        // +0x154 m_RenderParamId
-    f32 speedAtPosition_ = 0;       // +0xF0 m_SpeedAtInteractionPosition
-    f32 allowedAngle_ = 0;          // +0xF8 m_AllowedAngle
-    f32 range_ = 0;                 // +0xFC m_Range
-    f32 angle_ = 0;                 // +0x100 m_Angle
-    f32 directionDeg_ = 0;          // +0x104 m_Direction (deg about Z)
-    core::Vec3 localPosition_;      // +0x108 m_Position (object space)
-    core::Vec3 globalPosition_;     // +0x114 m_PositionGlobal
-    core::Vec3 zone_[2];            // +0x120 m_ZoneInteraction
-    bool checkCollision_ = true;    // +0x139 m_CheckCollisionToInteract
-    bool positionUpdate_ = true;    // +0x13A m_InteractivePositionUpdate
-    bool force_ = false;            // +0x13B m_ForceInteraction
-    StringStruct text_;             // +0x13C m_Text
-    i32 animToPlay_ = 0;            // +0x150 m_AnimToPlay
+    i32 m_Button = 0;                // +0xD0 m_Button
+    i32 m_AdditionalButton = -1;     // +0xD4 m_AdditionalButton
+    i32 m_Press = 0;                 // +0xD8 m_Press
+    f32 m_InteractionDuration = 0;              // +0xDC m_InteractionDuration
+    bool m_Reach_Position = false;    // +0xE0 m_Reach_Position (the ladder's top: "unfolded")
+    bool m_Reach_Orientation = false; // +0xE1 m_Reach_Orientation
+    u32 m_Reach_Waypoint = 0;      // +0xE4 m_Reach_Waypoint (an object reference)
+    bool m_Reach_Teleport = false;    // +0xEC m_Reach_Teleport
+    i32 m_RenderParamId = -1;        // +0x154 m_RenderParamId
+    f32 m_SpeedAtInteractionPosition = 0;       // +0xF0 m_SpeedAtInteractionPosition
+    f32 m_AllowedAngle = 0;          // +0xF8 m_AllowedAngle
+    f32 m_Range = 0;                 // +0xFC m_Range
+    f32 m_Angle = 0;                 // +0x100 m_Angle
+    f32 m_Direction = 0;          // +0x104 m_Direction (deg about Z)
+    core::Vec3 m_Position;      // +0x108 m_Position (object space)
+    core::Vec3 m_PositionGlobal;     // +0x114 m_PositionGlobal
+    core::Vec3 m_ZoneInteraction[2];            // +0x120 m_ZoneInteraction
+    bool m_CheckCollisionToInteract = true;    // +0x139 m_CheckCollisionToInteract
+    bool m_InteractivePositionUpdate = true;    // +0x13A m_InteractivePositionUpdate
+    bool m_ForceInteraction = false;            // +0x13B m_ForceInteraction
+    StringStruct m_Text;             // +0x13C m_Text
+    i32 m_AnimToPlay = 0;            // +0x150 m_AnimToPlay
     bool displayed_ = false;        // +0x158: the prompt shown
     bool displayed2_ = false;       // +0x159: the secondary display shown (none here)
     bool endsAtUse_ = false;        // +0x160 (vt+0xE8)

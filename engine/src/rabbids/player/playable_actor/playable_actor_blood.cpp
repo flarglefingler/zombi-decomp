@@ -40,12 +40,12 @@ void PlayableActor::headshotBlood() {
 
     // m_Headshot_BloodScreen (+0xB60, a loaded reference) copied, in the viewports 0x200020 / 0x300070,
     // its reference (the copy's vt+0x14, 0x10006150) listed (+0xF68, 0x10042350)
-    if (OBJ* model = headshotBloodScreen_ ? g_ai_EngineInterface->objectGet(headshotBloodScreen_) : nullptr) {
+    if (OBJ* model = m_Headshot_BloodScreen ? g_ai_EngineInterface->objectGet(m_Headshot_BloodScreen) : nullptr) {
         if (OBJ* copy = ai.OBJ_Duplicate(model)) {
             ai.OBJ_SetViewportVisibility(copy, 0x200020, 0x300070);
             bloodOnCam_.push_back(ai.OBJ_ObjRefGet(copy));
             e.object = copy;
-            e.templateKey = headshotBloodScreen_;
+            e.templateKey = m_Headshot_BloodScreen;
         }
     }
 

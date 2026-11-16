@@ -54,13 +54,15 @@ f32 curveInverse(MathCurve* curve, f32 y, i32 n, f32 a, f32 b) {
 void HumanPuppetFPS::recoilDefaultsRead(const reflx::View& values) {
     // The puppet's own recoil curves, which a weapon without one falls back to (+0x608 .. +0x63C)
     Tuning t(values, kClassName);
-    recoilVerticalOffsetDefault_ = curveGet(t.key("m_IK_ShootRecoil_VerticalOffsetCurve_Default"));
-    recoilHorizontalOffset_ = curveGet(t.key("m_IK_ShootRecoil_HorizontalOffsetCurve_Default"));
-    recoilGaugeDefault_ = curveGet(t.key("m_IK_ShootRecoil_GaugeCurve_Default"));
-    recoilGaugeFactorDefault_ = curveGet(t.key("m_IK_ShootRecoil_GaugeFactor_Default"));
-    recoilVerticalAnimDefault_ = curveGet(t.key("m_IK_ShootRecoil_VerticalAnimCurve_Default"));
-    recoilVerticalAnimGaugeFactorDefault_ = curveGet(t.key("m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default"));
-    recoilVerticalRestoreSpeedDefault_ = curveGet(t.key("m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default"));
+    m_IK_ShootRecoil_VerticalOffsetCurve_Default = curveGet(t.key("m_IK_ShootRecoil_VerticalOffsetCurve_Default"));
+    m_IK_ShootRecoil_HorizontalOffsetCurve_Default = curveGet(t.key("m_IK_ShootRecoil_HorizontalOffsetCurve_Default"));
+    m_IK_ShootRecoil_GaugeCurve_Default = curveGet(t.key("m_IK_ShootRecoil_GaugeCurve_Default"));
+    m_IK_ShootRecoil_GaugeFactor_Default = curveGet(t.key("m_IK_ShootRecoil_GaugeFactor_Default"));
+    m_IK_ShootRecoil_VerticalAnimCurve_Default = curveGet(t.key("m_IK_ShootRecoil_VerticalAnimCurve_Default"));
+    m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default =
+        curveGet(t.key("m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default"));
+    m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default =
+        curveGet(t.key("m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default"));
 }
 
 void HumanPuppetFPS::weaponSet(Weapon_Entity* w) {
@@ -75,12 +77,13 @@ void HumanPuppetFPS::weaponSet(Weapon_Entity* w) {
     recoilVerticalAnim_ = weapon_->recoilVerticalAnim();
     recoilVerticalAnimGaugeFactor_ = weapon_->recoilVerticalAnimGaugeFactor();
     recoilVerticalRestoreSpeed_ = weapon_->recoilVerticalRestoreSpeed();
-    if (!recoilVerticalOffset_) recoilVerticalOffset_ = recoilVerticalOffsetDefault_;
-    if (!recoilGauge_) recoilGauge_ = recoilGaugeDefault_;
-    if (!recoilVerticalAnim_) recoilVerticalAnim_ = recoilVerticalAnimDefault_;
-    if (!recoilVerticalAnimGaugeFactor_) recoilVerticalAnimGaugeFactor_ = recoilVerticalAnimGaugeFactorDefault_;
-    if (!recoilVerticalRestoreSpeed_) recoilVerticalRestoreSpeed_ = recoilVerticalRestoreSpeedDefault_;
-    recoilGaugeFactor_ = recoilGaugeFactorDefault_;
+    if (!recoilVerticalOffset_) recoilVerticalOffset_ = m_IK_ShootRecoil_VerticalOffsetCurve_Default;
+    if (!recoilGauge_) recoilGauge_ = m_IK_ShootRecoil_GaugeCurve_Default;
+    if (!recoilVerticalAnim_) recoilVerticalAnim_ = m_IK_ShootRecoil_VerticalAnimCurve_Default;
+    if (!recoilVerticalAnimGaugeFactor_)
+        recoilVerticalAnimGaugeFactor_ = m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default;
+    if (!recoilVerticalRestoreSpeed_) recoilVerticalRestoreSpeed_ = m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default;
+    recoilGaugeFactor_ = m_IK_ShootRecoil_GaugeFactor_Default;
 }
 
 void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
@@ -167,7 +170,8 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
             f32 k = dt * 20.0f;
             if (1.0f - k < 0.0f) k = 1.0f;
             recoilSideEased_ = (recoilSide_ - recoilSideEased_) * k + recoilSideEased_;  // +0x754
-            yaw = h.recoilHorizontalOffsetFactor * ai.MTH_FloatCurve(recoilHorizontalOffset_, g) * recoilSideEased_;
+            yaw = h.recoilHorizontalOffsetFactor *
+                  ai.MTH_FloatCurve(m_IK_ShootRecoil_HorizontalOffsetCurve_Default, g) * recoilSideEased_;
         }
 
         shotFeedback_ = false;

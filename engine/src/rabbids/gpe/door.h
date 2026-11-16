@@ -88,8 +88,8 @@ public:
     f32 progress() const { return progress_; }         // D+0x694
     f32 direction() const { return direction_; }       // D+0x608
     f32 openAngle() const;                              // |the sight's angle from its initial one| (deg)
-    const InteractiveCallback& callback() const { return *callback_; }
-    const std::vector<DoorBlocker>& locks() const { return locks_; }
+    const InteractiveCallback& callback() const { return *m_OpenCloseCallback; }
+    const std::vector<DoorBlocker>& locks() const { return m_Locks; }
     i32 lockedMask() const;  // the locks active and on (0x10155610)
     void saveRecord();       // 0x101BFB20 -> 0x10156B20
     i32 fieldBind(u32 layer) const { return fieldBind_[layer & 1]; }  // D+0x620 / +0x624
@@ -115,7 +115,7 @@ public:
     DoorBlocker* commode();
 
     // 0x100A7580: open (flag 4) or not shown (m_displayVisual 0)
-    bool openOrHidden() const { return (flags_ & kFlagOpen) != 0 || !displayVisual_; }
+    bool openOrHidden() const { return (flags_ & kFlagOpen) != 0 || !m_displayVisual; }
 
     // 0x10155D00 (the minimap's doors, 0x101E91D0): its place's minimap floor (kept, +0x6AC / +0x6B0,
     // until the players list's floors change) has its plan visible (mb_Visible)
@@ -172,7 +172,7 @@ public:
     bool hackGateOk() const;
 
     // +0x1B8 m_InitialState
-    i32 initialState() const { return initialState_; }
+    i32 initialState() const { return m_InitialState; }
 
     // 0x10155FE0(opener, fast): the fast close (D+0x6A5) and event 7 (close); the opener isn't read
     void closeFast(bool fast) {
@@ -204,7 +204,7 @@ public:
     f32 damage() const { return damage_; }  // +0x644
     f32 damageExtra() const { return damageExtra_; }  // +0x658: the locks' strength this frame
     void damageExtraSet(f32 v) { damageExtra_ = v; }
-    bool displayVisual() const { return displayVisual_; }
+    bool displayVisual() const { return m_displayVisual; }
 
     // +0x688: the zombies gave up on it (a metal or locked door hit for 7 s), for 10 s
     bool zombiesHeldOff() const { return damageTimerOn_; }
@@ -310,43 +310,43 @@ private:
     void bodiesSet(bool body0, bool body1);
 
     // Reflected fields (D+0x1A8..)
-    i32 doorType_ = 0;  // +0x1A8 m_DoorType: 0 wood, 1 metal, 2 fake
-    bool displayVisual_ = true;  // +0x1AC m_displayVisual
-    i32 openingType_ = 0;  // +0x1B0 m_OpeningType: 0 rotation, 1 translation
-    i32 rotationDirection_ = 2;  // +0x1B4 m_RotationDirection
-    i32 initialState_ = 0;  // +0x1B8 m_InitialState
-    bool autoOpening_ = false;  // +0x1C0 m_AutoOpening
-    size_t neededTriggers_ = 0;  // +0x1C4 m_NeededTriggers (count +0x1CC)
-    i32 logicalConnector_ = 0;  // +0x1D4 m_LogicalConnector
-    std::array<u32, 2> dynLoading_{};  // +0x1D8 m_DynLoadingObject
+    i32 m_DoorType = 0;  // +0x1A8 m_DoorType: 0 wood, 1 metal, 2 fake
+    bool m_displayVisual = true;  // +0x1AC m_displayVisual
+    i32 m_OpeningType = 0;  // +0x1B0 m_OpeningType: 0 rotation, 1 translation
+    i32 m_RotationDirection = 2;  // +0x1B4 m_RotationDirection
+    i32 m_InitialState = 0;  // +0x1B8 m_InitialState
+    bool m_AutoOpening = false;  // +0x1C0 m_AutoOpening
+    size_t m_NeededTriggers = 0;  // +0x1C4 m_NeededTriggers (count +0x1CC)
+    i32 m_LogicalConnector = 0;  // +0x1D4 m_LogicalConnector
+    std::array<u32, 2> m_DynLoadingObject{};  // +0x1D8 m_DynLoadingObject
     std::array<DynLoading*, 2> dynLoadingObjects_{};  // +0x670 / +0x674: their rabbids::DynLoading
     bool forceInteractionParams_ = true;  // +0x1E8
-    std::array<bool, 10> specialDoor_{};  // +0x1E9.. m_SpecialDoor1..10
-    i32 rotationType_ = 1;  // +0x1F4 m_RotationType
-    f32 rotationTime_ = 2;  // +0x1F8 m_RotationTime
-    MathCurve* curveSpeed_ = nullptr;  // +0x1FC m_CurveSpeed
-    MathCurve* curveClose_ = nullptr;  // +0x204 m_CurveSpeed_RotationClose
-    f32 rotationAngle_ = 90;  // +0x20C m_RotationAngle (deg)
-    MathCurve* translateCurve_ = nullptr;  // +0x210 m_TranslateCurveSpeed
-    i32 translateDirection_ = 0;  // +0x218 m_TranslateDirection
-    f32 translateMove_ = 1;  // +0x21C m_TranslateMove
-    f32 smashDelay_ = 1;  // +0x234 m_SmashDelay
+    std::array<bool, 10> m_SpecialDoor1{};  // +0x1E9.. m_SpecialDoor1..10
+    i32 m_RotationType = 1;  // +0x1F4 m_RotationType
+    f32 m_RotationTime = 2;  // +0x1F8 m_RotationTime
+    MathCurve* m_CurveSpeed = nullptr;  // +0x1FC m_CurveSpeed
+    MathCurve* m_CurveSpeed_RotationClose = nullptr;  // +0x204 m_CurveSpeed_RotationClose
+    f32 m_RotationAngle = 90;  // +0x20C m_RotationAngle (deg)
+    MathCurve* m_TranslateCurveSpeed = nullptr;  // +0x210 m_TranslateCurveSpeed
+    i32 m_TranslateDirection = 0;  // +0x218 m_TranslateDirection
+    f32 m_TranslateMove = 1;  // +0x21C m_TranslateMove
+    f32 m_SmashDelay = 1;  // +0x234 m_SmashDelay
     i32 smashRotationType_ = 1;  // +0x238
     f32 smashRotationTime_ = 0.5f;  // +0x23C
-    MathCurve* smashCurve_ = nullptr;  // +0x240 m_SmashCurveSpeed
+    MathCurve* m_SmashCurveSpeed = nullptr;  // +0x240 m_SmashCurveSpeed
     bool smashDestroy_ = true;  // +0x248
-    MathCurve* shakeSlight_ = nullptr;  // +0x254 m_Shake_Slight
-    MathCurve* shakeHeavy_ = nullptr;  // +0x264 m_Shake_Heavy
+    MathCurve* m_Shake_Slight = nullptr;  // +0x254 m_Shake_Slight
+    MathCurve* m_Shake_Heavy = nullptr;  // +0x264 m_Shake_Heavy
     f32 breaking1_ = 4, breaking2_ = 3;  // +0x26C, +0x270
     f32 damageToPlayer_ = 5;  // +0x274
-    std::unique_ptr<InteractiveCallback> callback_;  // +0x278 m_OpenCloseCallback
+    std::unique_ptr<InteractiveCallback> m_OpenCloseCallback;  // +0x278 m_OpenCloseCallback
     StringStruct textOpen_, textClose_, textLockedOtherSide_;  // +0x4E8, +0x4FC, +0x510
-    std::vector<DoorBlocker> locks_;  // +0x534 m_Locks
-    core::Vec3 navlinkOffset_;  // +0x544 m_NavlinkOffset
+    std::vector<DoorBlocker> m_Locks;  // +0x534 m_Locks
+    core::Vec3 m_NavlinkOffset;  // +0x544 m_NavlinkOffset
     f32 navlinkHeavyDoorDelay_ = 15;  // +0x550
-    i32 audioCrossableType_ = 0x200;  // +0x554 m_Audio_CrossableType
-    bool impactSoundBind_ = true;  // +0x558 m_IsDoorImpactSoundBind
-    bool forceFullUpdate_ = false;  // +0x559 m_ForceFullUpdate
+    i32 m_Audio_CrossableType = 0x200;  // +0x554 m_Audio_CrossableType
+    bool m_IsDoorImpactSoundBind = true;  // +0x558 m_IsDoorImpactSoundBind
+    bool m_ForceFullUpdate = false;  // +0x559 m_ForceFullUpdate
 
     // Run-time (D+0x55C..)
     MDF* motion81_ = nullptr;  // +0x55C: a class-81 modifier (no door has one)

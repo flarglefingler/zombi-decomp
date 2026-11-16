@@ -11,7 +11,7 @@ namespace rabbids {
 void PlayableActor::spitScreen() {
     // 0x100E2DF0: with m_SpitterScreen loaded (+0xB44)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    OBJ* model = spitterScreen_ ? g_ai_EngineInterface->objectGet(spitterScreen_) : nullptr;
+    OBJ* model = m_SpitterScreen ? g_ai_EngineInterface->objectGet(m_SpitterScreen) : nullptr;
     if (!model) return;
     if (OBJ* old = ai.SCR_ObjRefResolve(spitScreenFx_)) ai.OBJ_DestroyRequest(old);
     spitScreenFx_ = nullptr;

@@ -117,7 +117,7 @@ void PlayableActor::reset() {
     togglePending_ = false;                     // +0xEA1
     curveTime_ = 0;                             // +0xEBC
     battery_ = 99.0f;                           // +0xEC0
-    timeSinceOff_ = batteryTimeout_;            // +0xEC8 = +0xA6C m_flashLight_BatterieTimeout
+    timeSinceOff_ = m_flashLight_BatterieTimeout;            // +0xEC8 = +0xA6C m_flashLight_BatterieTimeout
     blinkTime_ = 0;                             // +0xEC4
     for (f32& b : highBase_) b = 0;             // +0xE70..+0xE78
     fadeIn_ = false;                            // +0xEAD
@@ -176,7 +176,7 @@ void PlayableActor::reset() {
     bloodChannel_ = 0;           // +0xF90
     weatherWeaponState_ = 0;     // +0xF8C
     bloodCount_ = 0;             // +0xF84
-    for (SpoolableAction& s : spoolableActions_) s.timer = 0;  // +0xB80, +0xB88, +0xB90
+    for (SpoolableAction& s : m_SpoolableActions) s.timer = 0;  // +0xB80, +0xB88, +0xB90
 }
 
 void PlayableActor::interactionFrameUpdate() {

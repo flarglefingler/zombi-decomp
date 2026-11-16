@@ -217,7 +217,7 @@ public:
     size_t hitMarkCopyCount() const { return hitIndicatorCopies_.size(); }
     bool vomiting() const { return vomiting_; }
     f32 vomitTime() const { return vomitTimer_; }
-    f32 smellDistance() const { return smellDistance_; }  // +0x8C8, read by 0x100957C0
+    f32 smellDistance() const { return m_Stimuli_SmellDistance; }  // +0x8C8, read by 0x100957C0
     CAM_PlayableActorCamera* camera() const { return camera_; }  // +0xBC4
     void setManager(PlayerManager* manager) { manager_ = manager; }
     PlayerManager* manager() const { return manager_; }
@@ -498,7 +498,7 @@ public:
     MathCurve* hthCoefMove() const { return hthMove_; }
 
     // m_UturnCurveAngularSpeed (+0x4B8): the U-turn's angular speed (rad/s) by the angle turned
-    MathCurve* uturnCurve() const { return uturnCurve_; }
+    MathCurve* uturnCurve() const { return m_UturnCurveAngularSpeed; }
 
     // +0xC14: the pad's last non-zero smoothed yaw (0x100EFA70 writes it when it isn't 0, the
     // U-turn's behaviour 0x2F turns the way it points, left when positive, right otherwise)
@@ -611,7 +611,7 @@ public:
         f32 timer = 0;
     };
 
-    SpoolableAction& spoolableAction(size_t i) { return spoolableActions_[i]; }
+    SpoolableAction& spoolableAction(size_t i) { return m_SpoolableActions[i]; }
 
     // The load's torch (0x101F9610): on (503) or off (502) without the drain (0x100E2470) and its
     // battery (+0xEC0)
@@ -745,7 +745,7 @@ public:
 
     // +0x8F8 m_ViewDetection_OpeningAngleDegree_Max: the opening of the view a horde's scripted spawn
     // search treats as seen (degrees; rabbids::EnemyInWave 0x10172780)
-    f32 viewDetectionAngleMax() const { return viewDetectionAngleMax_; }
+    f32 viewDetectionAngleMax() const { return m_ViewDetection_OpeningAngleDegree_Max; }
 
     // State, for logging and checks
     core::Vec3 moveVelocity() const { return moveVelocity_; }  // +0x864
@@ -756,8 +756,8 @@ public:
     bool uturnRequested() const { return uturn_; }
     f32 stamina() const { return stamina_; }  // +0xC34
     bool staminaLow() const { return staminaLow_; }  // +0xC30
-    f32 crouchSpeedFactor() const { return crouchSpeedFactor_; }  // +0x8E4 m_Crouch_SpeedFactor
-    f32 firstMoveSpeed() const { return firstMoveSpeed_; }  // +0x8A4 m_FoleyWalkFirstMoveSpeed
+    f32 crouchSpeedFactor() const { return m_Crouch_SpeedFactor; }  // +0x8E4 m_Crouch_SpeedFactor
+    f32 firstMoveSpeed() const { return m_FoleyWalkFirstMoveTime; }  // +0x8A4 m_FoleyWalkFirstMoveSpeed
     f32 firstMoveTime() const { return firstMoveTime_; }  // +0x8A8 m_FoleyWalkFirstMoveTime
 
     // The breath's instance list (+0xC38: the run or recovery breath) and the wall bump's latch
@@ -780,7 +780,7 @@ public:
     // arms' blood channel 0xE restarted (the first-person puppet's Shape_Manager, region 4) and the
     // weapon in hand's blood group 0xE (its weapon puppet's first visual)
     void headshotBlood();
-    f32 headshotProjectionDistance() const { return headshotProjectionDistance_; }  // +0xB68
+    f32 headshotProjectionDistance() const { return m_Headshot_ProjectionDistance; }  // +0xB68
 
     // An explosion's knock-back (behaviour 0x57) by m_Hit_MoveAnim (+0xB6C, Paf_MoveAnim.crv):
     // 0x100DF5E0, its length (MTH_FloatCurveMaxXGet; 0 without one); 0x100DF610, its speed at the
@@ -800,15 +800,15 @@ public:
     OBJ* torchHalo() const;
     OBJ* torchFlare() const;
     bool flashLightHighLit() const;  // 0x10180670: the high beam lit
-    bool flashLightOn() const { return displayFlashLight_; }  // +0x950 m_displayFlashLight
+    bool flashLightOn() const { return m_displayFlashLight; }  // +0x950 m_displayFlashLight
     bool flashLightHighBeam() const { return highBeam_; }  // +0xEA0
     f32 flashLightBattery() const { return battery_; }  // +0xEC0, 0..99
-    f32 sleepTime() const { return sleepTime_; }  // +0x384 m_SleepTime
+    f32 sleepTime() const { return m_SleepTime; }  // +0x384 m_SleepTime
 
     // +0xA70 m_flashLight_BatterieMinToBlink, +0xA74 m_flashLight_BatterieMinToOrange (the inventory
     // screen's torch counts, 0x101FCFD0)
-    f32 batteryMinToBlink() const { return minToBlink_; }
-    f32 batteryMinToOrange() const { return minToOrange_; }
+    f32 batteryMinToBlink() const { return m_flashLight_BatterieMinToBlink; }
+    f32 batteryMinToOrange() const { return m_flashLight_BatterieMinToOrange; }
     f32 flashLightFactor() const { return flashLightFactor_; }  // the last update's intensity factor
     bool flashLightThirdPerson() const { return thirdPerson(); }  // 0x100E0700: tools
 
@@ -843,15 +843,15 @@ private:
     void stimuliLoad(const reflx::View& actor);
     void activated() override;  // vt+0xB8 (0x100E1020)
     void noiseUpdate();  // 0x100DC590
-    f32 smellDistance_ = 0;  // +0x8C8 m_Stimuli_SmellDistance
-    f32 smellNemesisDistance_ = 0;  // +0x8CC m_Stimuli_SmellNemesisDistance
-    f32 audioDistanceOnRun_ = 0;  // +0x8D0 m_Stimuli_AudioDistanceOnRun
-    f32 enemyAttackFeedbackDistance_ = 0;  // +0x8D4 m_Stimuli_EnemyAttackFeedbackDistance
+    f32 m_Stimuli_SmellDistance = 0;  // +0x8C8 m_Stimuli_SmellDistance
+    f32 m_Stimuli_SmellNemesisDistance = 0;  // +0x8CC m_Stimuli_SmellNemesisDistance
+    f32 m_Stimuli_AudioDistanceOnRun = 0;  // +0x8D0 m_Stimuli_AudioDistanceOnRun
+    f32 m_Stimuli_EnemyAttackFeedbackDistance = 0;  // +0x8D4 m_Stimuli_EnemyAttackFeedbackDistance
     f32 noise_ = 0;  // +0xE48: the noise's radius
 
     // --- The zombies' attacks (playable_actor_attacked.cpp) ---
     void attackedLoad(const reflx::View& actor);
-    f32 grabInvincibility_ = 0;  // +0x944 m_TimeAfterGrab_Invicibility
+    f32 m_TimeAfterGrab_Invicibility = 0;  // +0x944 m_TimeAfterGrab_Invicibility
     bool avoided_ = false;  // +0xE4C: the dodge succeeded (the push in the window, [I] its writer isn't traced)
     bool avoidWindow_ = false;  // +0xE4D
     bool held_ = false;  // +0xE4F: signal list 6002 is live (0x10071D10)
@@ -965,10 +965,10 @@ private:
     // (FX item 2, +0x664) differs from the actor's +0x310 started (0x1007E9E0(2)) or stopped
     // (0x1007EAB0(2))
     void waterCurtainUpdate();
-    u32 waterOnScreen_ = 0;  // +0xB4C m_Water_OnScreen (VFX_Camera_Water_OnLens.obj)
-    f32 waterFadeIn_ = 0;  // +0xB54 m_Water_FadeInTime
-    f32 waterDuration_ = 0;  // +0xB58 m_Water_DurationTime
-    f32 waterFadeOut_ = 0;  // +0xB5C m_Water_FadeOutTime
+    u32 m_Water_OnScreen = 0;  // +0xB4C m_Water_OnScreen (VFX_Camera_Water_OnLens.obj)
+    f32 m_Water_FadeInTime = 0;  // +0xB54 m_Water_FadeInTime
+    f32 m_Water_DurationTime = 0;  // +0xB58 m_Water_DurationTime
+    f32 m_Water_FadeOutTime = 0;  // +0xB5C m_Water_FadeOutTime
     OBJRef* waterScreenFx_ = nullptr;  // +0xF78
     f32 waterScreenTime_ = 0;  // +0xF7C
 
@@ -981,30 +981,30 @@ private:
     void spitScreenUpdate();
     void burnUpdate(f32 dt);  // 0x100E1260
     f32 burnTime_ = 0;  // +0xF80, constructor 0x100DA0DE
-    u32 spitterScreen_ = 0;  // +0xB44 m_SpitterScreen (VFX_Zombies_Spitter_SpitOnCam.obj)
+    u32 m_SpitterScreen = 0;  // +0xB44 m_SpitterScreen (VFX_Zombies_Spitter_SpitOnCam.obj)
     OBJRef* spitScreenFx_ = nullptr;  // +0xF74
-    u32 headshotBloodScreen_ = 0;  // +0xB60 m_Headshot_BloodScreen (VFX_Zombies_Generic_BloodOnCam.obj)
-    f32 headshotProjectionDistance_ = 0;  // +0xB68 m_Headshot_ProjectionDistance (2 m)
-    MathCurve* hitMoveAnim_ = nullptr;  // +0xB6C m_Hit_MoveAnim
+    u32 m_Headshot_BloodScreen = 0;  // +0xB60 m_Headshot_BloodScreen (VFX_Zombies_Generic_BloodOnCam.obj)
+    f32 m_Headshot_ProjectionDistance = 0;  // +0xB68 m_Headshot_ProjectionDistance (2 m)
+    MathCurve* m_Hit_MoveAnim = nullptr;  // +0xB6C m_Hit_MoveAnim
     std::vector<OBJRef*> bloodOnCam_;  // +0xF68 (count +0xF6C): the copies' references
     i32 bloodCount_ = 0;  // +0xF84
     bool bloodOn_ = false;  // +0xF88
     i32 bloodChannel_ = 0;  // +0xF90
-    f32 healthMaxStory_ = 0;  // +0x37C m_HealthMax_Story
-    f32 sleepTime_ = 0;  // +0x384 m_SleepTime
-    f32 fallToDeathMinHeight_ = 0.0f;  // +0x8F0 m_Fall_ToDeathMinHeight
+    f32 m_HealthMax_Story = 0;  // +0x37C m_HealthMax_Story
+    f32 m_SleepTime = 0;  // +0x384 m_SleepTime
+    f32 m_Fall_ToDeathMinHeight = 0.0f;  // +0x8F0 m_Fall_ToDeathMinHeight
     f32 fallHeightFactorInGrab_ = 0.0f;  // +0x8F4
-    f32 viewDetectionAngleMax_ = 0.0f;  // +0x8F8 m_ViewDetection_OpeningAngleDegree_Max
-    MathCurve* fallDamageCurve_ = nullptr;  // +0x8E8 m_Fall_DamageFromHeight
+    f32 m_ViewDetection_OpeningAngleDegree_Max = 0.0f;  // +0x8F8 m_ViewDetection_OpeningAngleDegree_Max
+    MathCurve* m_Fall_DamageFromHeight = nullptr;  // +0x8E8 m_Fall_DamageFromHeight
     SoundInstanceList heartbeat_;  // +0xD2C (its item +0xD3C)
-    f32 crouchSpeedFactor_ = 0;  // m_Crouch_SpeedFactor
+    f32 m_Crouch_SpeedFactor = 0;  // m_Crouch_SpeedFactor
 
     // Stamina (normal, easy)
     f32 staminaLowThreshold_[2]{}, staminaNormalThreshold_[2]{}, staminaDrainRunning_[2]{};
     f32 staminaDrainBash_[2]{}, staminaDrainPush_[2]{};  // the swing's and the shove's (0x100E0B50, 0x100E0BA0)
     f32 staminaRefill_[2]{}, staminaRefillLow_[2]{}, staminaDelay_[2]{}, staminaDelayLow_[2]{};
-    MathCurve* zoomIn_ = nullptr;  // m_ViewTweaks_RunningStartZoomCurve
-    MathCurve* zoomOut_ = nullptr;  // m_ViewTweaks_RunningEndZoomCurve
+    MathCurve* m_ViewTweaks_RunningStartZoomCurve = nullptr;  // m_ViewTweaks_RunningStartZoomCurve
+    MathCurve* m_ViewTweaks_RunningEndZoomCurve = nullptr;  // m_ViewTweaks_RunningEndZoomCurve
     MathCurve* ladderCurves_[2][2]{};  // m_ViewTweaks[0]: [up, down][hor, ver] (+0x10..+0x28)
     Ladder* ladder_ = nullptr;  // +0xC8C
     core::Vec3 ladderMove_, ladderLook_;  // +0xC74, +0xC80
@@ -1052,13 +1052,14 @@ private:
     // The weapons
     void weaponAimUpdate(f32 dt);  // 0x100E6DF0
     void reloadRequestUpdate(f32 dt);  // 0x100E6DF0's reload part
-    f32 delayAutoReload_ = 0.5f;  // +0x90C m_Delay_AutoReload
-    i32 expertReloadLevel_ = 3;  // +0x910 m_WeaponMinimumHandlingLevelToHaveToLaunchExpertReloadAnims
+    f32 m_Delay_AutoReload = 0.5f;  // +0x90C m_Delay_AutoReload
+    i32 m_WeaponMinimumHandlingLevelToHaveToLaunchExpertReloadAnims =
+        3;  // +0x910 m_WeaponMinimumHandlingLevelToHaveToLaunchExpertReloadAnims
     i32 blankShotBeforeForced_ = 0;  // +0xDE4
     bool reloadAimLock_ = false;  // +0xDEC: cleared by the reload's start ([I] its readers aren't traced)
     f32 reloadRequestTimer_ = 0;  // +0xDF0
     bool reloadRequested_ = false;  // +0xDF4: the automatic request
-    u32 frontKickTemplate_ = 0;  // +0x91C m_Weapon_FrontKick_Template
+    u32 m_Weapon_FrontKick_Template = 0;  // +0x91C m_Weapon_FrontKick_Template
     OBJ* frontKickObject_ = nullptr;  // +0xE10
     Weapon_Entity* frontKick_ = nullptr;  // +0xE14 / +0xE18
     bool kickOut_ = false;  // +0xE20 ([I] its writer isn't traced: never)
@@ -1078,7 +1079,7 @@ private:
     Weapon_Entity* weaponPicked_ = nullptr;  // +0xDCC: the last weapon selected of types 1..0x16
     i32 weaponPickedIndex_ = -1;  // +0xDD0
     i32 lastWeaponType_ = -1;  // +0xDF8
-    SpoolableAction spoolableActions_[3] = {};  // +0xB7C m_SpoolableActions
+    SpoolableAction m_SpoolableActions[3] = {};  // +0xB7C m_SpoolableActions
 
     // +0xDB8 (count +0xDBC) and +0xDC4: the respawn's weapon list (0x100E13A0 → 0x100E5E90, the
     // versus modes'), empty in the campaign
@@ -1086,7 +1087,7 @@ private:
     i32 weaponListIndex_ = -1;
 
     // The inventory (0x100E2BD0)
-    u32 inventoryTemplate_ = 0;  // +0x914 m_BackPack_Inventory_Template (PlayerInventory.obj)
+    u32 m_BackPack_Inventory_Template = 0;  // +0x914 m_BackPack_Inventory_Template (PlayerInventory.obj)
     OBJ* inventoryObject_ = nullptr;  // +0xDAC
     Inventory* inventory_ = nullptr;  // +0xDB0
     bool weaponReEquipped_ = false;  // +0xE0A: the ammunition's display done (0x100E5E00 skips it once)
@@ -1095,7 +1096,7 @@ private:
     bool aiming_ = false;  // +0xCAD
     f32 invincibility_ = 0;  // +0xE64
     f32 pushInvincibility_ = 0, meleeInvincibility_ = 0;  // +0x948, +0x94C
-    MathCurve* footkickCurve_ = nullptr;  // +0x83C m_Footkick_AnimSpeedRatioCurve
+    MathCurve* m_Footkick_AnimSpeedRatioCurve = nullptr;  // +0x83C m_Footkick_AnimSpeedRatioCurve
     f32 footkickMinPitch_ = 0, footkickMaxPitch_ = 0, footkickBlendSpeed_ = 0;  // +0x82C, +0x830, +0x834
     MathCurve* viewCalibration_ = nullptr;  // m_ViewTweaks[0].CalibrationCurve
     MathCurve* aimingHelperSnapSpeed_ = nullptr;  // m_ViewTweaks[0].aimingHelperSnapSpeed
@@ -1103,7 +1104,7 @@ private:
     f32 noAimStrafeFactor_ = 0, snapTime_ = 0, snapDistance_ = 0;  // +0x8B8, +0x8BC, +0x8C0
     MathCurve* hthMove_ = nullptr;  // +0x4B0 hthCoefFromTime_Move
     MathCurve* hthRotate_ = nullptr;  // +0x6AC hthCoefFromTime_Rotate
-    MathCurve* uturnCurve_ = nullptr;  // +0x4B8 m_UturnCurveAngularSpeed (Uturn.crv)
+    MathCurve* m_UturnCurveAngularSpeed = nullptr;  // +0x4B8 m_UturnCurveAngularSpeed (Uturn.crv)
     f32 shootMaxInputInteraction_ = 0, footkickMaxInputInteraction_ = 0;  // +0x828, +0x84C
 
     // Actor state
@@ -1127,7 +1128,7 @@ private:
 
     // The walk's first-move foley's tuning (m_FoleyWalkFirstMoveSpeed +0x8A4,
     // m_FoleyWalkFirstMoveTime +0x8A8; the walk behaviour keeps its clock)
-    f32 firstMoveSpeed_ = 0, firstMoveTime_ = 0;
+    f32 m_FoleyWalkFirstMoveTime = 0, firstMoveTime_ = 0;
 
     // The landing (0x100DB340); the fall reference (rabbids::Actor +0x304) is kept by 0x10253210
     bool inAir_ = false;  // +0xC68
@@ -1144,23 +1145,23 @@ private:
 
     // --- The torch ---
     // Tuning (PC_Actor.reflx over rabbids_PlayableActor.rflxi; the registration 0x100E88A0)
-    bool displayFlashLight_ = false;  // +0x950 m_displayFlashLight: the torch is on
-    u32 flashLightTemplate_ = 0;  // +0x954 m_flashLightTemplate: PC_SpotLight.obj
+    bool m_displayFlashLight = false;  // +0x950 m_displayFlashLight: the torch is on
+    u32 m_flashLightTemplate = 0;  // +0x954 m_flashLightTemplate: PC_SpotLight.obj
     core::Vec3 offsetPos_[2], offsetRotations_[2];  // +0x95C / +0x968, _Third +0x978 / +0x984
     f32 blendCoef_[2] = {};  // +0x974, _Third +0x990
-    MathCurve* blinkCurves_[10] = {};  // +0x994 m_flashLight_BlinkCurve
-    MathCurve* cinematicCurves_[10] = {};  // +0x9E4 m_flashLight_CinematicCurve
-    MathCurve* jammerCurves_[3] = {};  // +0xA34 m_flashLight_JammerCurve
+    MathCurve* m_flashLight_BlinkCurve[10] = {};  // +0x994 m_flashLight_BlinkCurve
+    MathCurve* m_flashLight_CinematicCurve[10] = {};  // +0x9E4 m_flashLight_CinematicCurve
+    MathCurve* m_flashLight_JammerCurve[3] = {};  // +0xA34 m_flashLight_JammerCurve
     MathCurve* fadeInCurve_ = nullptr;  // +0xA4C
     MathCurve* fadeOutCurve_ = nullptr;  // +0xA54
-    f32 consumeSpeed_ = 0;  // +0xA5C m_flashLight_BatterieConsumeSpeed (high beam)
+    f32 m_flashLight_BatterieConsumeSpeed = 0;  // +0xA5C m_flashLight_BatterieConsumeSpeed (high beam)
     f32 consumeSpeedLowBeam_ = 0;  // +0xA60
     f32 highBeamToggleHoldTime_ = 0;  // +0xA64
-    f32 fillinSpeed_ = 0;  // +0xA68 m_flashLight_BatterieFillinSpeed
-    f32 batteryTimeout_ = 0;  // +0xA6C m_flashLight_BatterieTimeout
-    f32 minToBlink_ = 0;  // +0xA70 m_flashLight_BatterieMinToBlink
-    f32 minToOrange_ = 0;  // +0xA74 m_flashLight_BatterieMinToOrange
-    MathCurve* batteryBlinkCurve_ = nullptr;  // +0xA78 m_flashLight_BatterieBlink
+    f32 m_flashLight_BatterieFillinSpeed = 0;  // +0xA68 m_flashLight_BatterieFillinSpeed
+    f32 m_flashLight_BatterieTimeout = 0;  // +0xA6C m_flashLight_BatterieTimeout
+    f32 m_flashLight_BatterieMinToBlink = 0;  // +0xA70 m_flashLight_BatterieMinToBlink
+    f32 m_flashLight_BatterieMinToOrange = 0;  // +0xA74 m_flashLight_BatterieMinToOrange
+    MathCurve* m_flashLight_BatterieBlink = nullptr;  // +0xA78 m_flashLight_BatterieBlink
 
     // State (the constructor 0x100D92A0 and the spawn 0x100E72C0)
     OBJRef* torchHalo_ = nullptr;  // +0xF5C
@@ -1193,19 +1194,19 @@ private:
     FlashLightUser flashLightUser_;  // +0x378
 
     // --- The HUD (playable_actor_hud.cpp). Tuning (0x100E88A0):
-    bool aimingCrosshairActivate_ = false;  // +0x8C4 m_Aiming_CrosshairActivate (0: the aim hides it)
-    f32 hitScreenDuration_ = 0;  // +0x900 m_HitScreen_Duration (2)
-    f32 ammoLowPercentage_ = 0;  // +0xBAC m_ammoIndicator_lowPercentage (0.25)
-    f32 healthBarLowPercentage_ = 0;  // +0xBB0 m_healthbar_lowPercentage (0.999)
+    bool m_Aiming_CrosshairActivate = false;  // +0x8C4 m_Aiming_CrosshairActivate (0: the aim hides it)
+    f32 m_HitScreen_Duration = 0;  // +0x900 m_HitScreen_Duration (2)
+    f32 m_ammoIndicator_lowPercentage = 0;  // +0xBAC m_ammoIndicator_lowPercentage (0.25)
+    f32 m_healthbar_lowPercentage = 0;  // +0xBB0 m_healthbar_lowPercentage (0.999)
 
     // State (the constructor 0x100D92A0 sets +0xD74, +0xDA0, +0xE00, +0xE08 / +0xE09, +0xE0A,
     // +0xEA8, +0xEAC; [I] +0xDA4, +0xDA9 and +0xE04 are never set before they're read: the
     // allocator's memory, taken as 0)
     f32 hitScreenTimer_ = 0;  // +0xD74
-    f32 vomitScreenDuration_ = 0;  // +0x904 m_VomitoScreen_Duration
+    f32 m_VomitoScreen_Duration = 0;  // +0x904 m_VomitoScreen_Duration
     f32 vomitTimer_ = 0;  // +0xD78
     bool vomiting_ = false;  // +0x32C: set by a paf with its +0x2C, then follows the timer (no reader known)
-    u32 hitIndicatorsTemplate_ = 0;  // +0x388 m_HitIndicators_TemplateObject (HIT_DIR.obj)
+    u32 m_HitIndicators_TemplateObject = 0;  // +0x388 m_HitIndicators_TemplateObject (HIT_DIR.obj)
     struct HitIndicator {  // 0x10 bytes at +0xD58 (the newest last, 8 at most): where, and the seconds left
         core::Vec3 where;
         f32 time = 0;

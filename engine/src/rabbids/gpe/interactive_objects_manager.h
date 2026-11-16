@@ -70,9 +70,9 @@ private:
     void noCandidate(int p);               // 0x102B5170
     InteractiveTemplate* firstBusy(int p) const;  // 0x102B5430
 
-    MathCurve* coefAngle_ = nullptr;         // +0x30 m_CurveCoef_Angle
-    MathCurve* coefDistance_ = nullptr;      // +0x38 m_CurveCoef_Distance
-    MathCurve* coefAllowedAngle_ = nullptr;  // +0x40 m_CurveCoef_AllowedAngle
+    MathCurve* m_CurveCoef_Angle = nullptr;         // +0x30 m_CurveCoef_Angle
+    MathCurve* m_CurveCoef_Distance = nullptr;      // +0x38 m_CurveCoef_Distance
+    MathCurve* m_CurveCoef_AllowedAngle = nullptr;  // +0x40 m_CurveCoef_AllowedAngle
     std::array<Candidate, 4> selections_;          // +0x48
     std::array<Player*, 4> players_{};          // +0xE8
     i32 playerCount_ = 0;                          // +0xFC

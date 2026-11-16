@@ -27,9 +27,9 @@ bool alive(const Player* player) { return player && player->actor; }
 InteractiveTemplate::InteractiveTemplate(const reflx::View& values, const char* className) {
     Tuning t(values, className);
     type_ = t.u("m_InteractiveTemplateType");
-    needThirdPerson_ = t.b("m_needToUseThirdPersonView");
-    canUseTemp_ = t.b("m_CanUseInteractiveTemp");
-    resetAim_ = values.boolField("m_needToResetAimOrientation").value_or(false);
+    m_needToUseThirdPersonView = t.b("m_needToUseThirdPersonView");
+    m_CanUseInteractiveTemp = t.b("m_CanUseInteractiveTemp");
+    m_needToResetAimOrientation = values.boolField("m_needToResetAimOrientation").value_or(false);
     Camera& c = camera_;
     c.modeDefault = values.i32Field("m_CameraModeDefault").value_or(0);
     c.actionDefault = values.i32Field("m_CameraActionDefault").value_or(0);
@@ -49,7 +49,7 @@ InteractiveTemplate::InteractiveTemplate(const reflx::View& values, const char* 
     c.viewControlled = values.boolField("m_CameraViewControlled").value_or(false);
     values.f32x4Field("m_CameraViewControlledLimits", c.viewLimits);
     for (size_t i = 0, n = values.arraySize("m_CollisionExclusionObject"); i < n; i++)
-        exclusionKeys_.push_back(values.keyElement("m_CollisionExclusionObject", i).value_or(0));
+        m_CollisionExclusionObject.push_back(values.keyElement("m_CollisionExclusionObject", i).value_or(0));
 }
 
 InteractiveTemplate::~InteractiveTemplate() {
@@ -82,7 +82,8 @@ void InteractiveTemplate::reset() {
     // The exclusion objects' handles: those that are there (an object reference resolved, [I]
     // through ai::EngineInterface's stand-in: docs/deviations.md T9), null for the others
     exclusions_.clear();
-    for (u32 key : exclusionKeys_) exclusions_.push_back(key ? g_ai_EngineInterface->objectGet(key) : nullptr);
+    for (u32 key : m_CollisionExclusionObject)
+        exclusions_.push_back(key ? g_ai_EngineInterface->objectGet(key) : nullptr);
 
     // BeforeDestroy_InteractiveTemplate_CB on the AI modifier with id 0xDFFFF (0x1000B280, which finds the
     // class's callback by name: each class's calls vt+0xF4 of the templates it holds, a door's of its
@@ -152,7 +153,7 @@ bool InteractiveTemplate::canInteract(Player* player) {
     if (!alive(player)) return false;
     PlayableActor& actor = *player->actor;
     if (actor.currentInteraction() == this) return false;
-    if (needThirdPerson_ && actor.inCrouchArea()) return false;
+    if (m_needToUseThirdPersonView && actor.inCrouchArea()) return false;
 
     return !deep;
 }

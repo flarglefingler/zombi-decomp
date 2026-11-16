@@ -22,7 +22,8 @@ void PlayableActor::inventoryCreate() {
     // (OBJ_Duplicate), +0xDAC; its rabbids::Inventory (0x100D8D80) +0xDB0; then its game player
     // (0x1024A5F0 with +0x328). Without a template, none
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    OBJ* model = inventoryTemplate_ ? g_ai_EngineInterface->objectGet(inventoryTemplate_) : nullptr;
+    OBJ* model =
+        m_BackPack_Inventory_Template ? g_ai_EngineInterface->objectGet(m_BackPack_Inventory_Template) : nullptr;
     if (!model) {
         inventory_ = nullptr;
         return;

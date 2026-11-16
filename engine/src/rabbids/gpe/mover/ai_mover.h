@@ -88,11 +88,11 @@ private:
     f32 waitA_ = 0, waitB_ = 0;                        // +0x1E4, +0x1E8
     i32 cycleType_ = 0, cycleCount_ = 0;               // +0x224, +0x228
     i32 cycles_ = 1;                                   // +0x24C: the cycles left to make (-1 endless)
-    u32 reachObject_ = 0;                              // +0x1EC m_ObjectToReach_Obj
+    u32 m_ObjectToReach_Obj = 0;                              // +0x1EC m_ObjectToReach_Obj
     f32 reachTime_ = 0;                                // +0x1F4
     core::Vec3 rotation_{};                            // +0x210 m_Rotation_AxeAndDegre (degrees)
     f32 rotationSpeed_ = 0;                            // +0x21C
-    i32 soundItems_[2]{-1, -1};                        // +0x1AC, +0x1C8 m_SoundIDPlay of the points
+    i32 m_SoundIDPlay[2]{-1, -1};                        // +0x1AC, +0x1C8 m_SoundIDPlay of the points
     SoundInstanceList pointSounds_[2];              // +0x1B0, +0x1CC
     SoundKitPlayer sounds_;
     bool soundAtA_ = true;                             // +0x244: the point the next sound is for

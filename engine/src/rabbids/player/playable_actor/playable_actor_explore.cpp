@@ -58,7 +58,7 @@ void PlayableActor::walkCommand() {
     // stick or from +0x198 / +0x19C: not the keyboard and mouse.)
     EntityCommand c;
     core::Vec3 v = moveVelocity_;  // +0x864
-    if (isRunning(0x46)) v = v * crouchSpeedFactor_;  // Crouched: × m_Crouch_SpeedFactor (+0x8E4)
+    if (isRunning(0x46)) v = v * m_Crouch_SpeedFactor;  // Crouched: × m_Crouch_SpeedFactor (+0x8E4)
     moveCommand(c, v);
     core::Mat4 m;
     object->matrixGetM44(&m);  // vt+0x3C

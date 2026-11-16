@@ -157,7 +157,7 @@ void PlayableActor::frontKickCreate() {
     // 0x43C9E1AA) +0xE14 and +0xE18; +0xE1C = −1. (+0x914's backpack inventory, 0x100D8D80, and
     // 0x101BE380 aren't mirrored.)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    OBJ* model = frontKickTemplate_ ? g_ai_EngineInterface->objectGet(frontKickTemplate_) : nullptr;
+    OBJ* model = m_Weapon_FrontKick_Template ? g_ai_EngineInterface->objectGet(m_Weapon_FrontKick_Template) : nullptr;
     if (!model) {
         frontKickObject_ = nullptr;
         frontKick_ = nullptr;
@@ -408,7 +408,7 @@ void PlayableActor::aimSet(bool on) {
     auto melee = [](i32 type) { return type == 6 || type == 0x15 || type == 0x16; };
 
     if (!on) {
-        if (!aimingCrosshairActivate_) crosshairHide();
+        if (!m_Aiming_CrosshairActivate) crosshairHide();
         behaviourMaskSet(mask & ~u32(kAimChannel));
         g_slib_ai->instanceParamSet(0, 0xAC, 0.0f);
         if (weaponInUse_) {
@@ -418,7 +418,7 @@ void PlayableActor::aimSet(bool on) {
         }
     } else {
         behaviourMaskSet(mask | kAimChannel);
-        if (!aimingCrosshairActivate_) crosshairHide();
+        if (!m_Aiming_CrosshairActivate) crosshairHide();
         g_slib_ai->instanceParamSet(0, 0xAC, 1.0f);
         if (weaponInUse_) {
             curve = weaponInUse_->aimInCurve();
@@ -473,7 +473,7 @@ void PlayableActor::weaponAimUpdate(f32 dt) {
 
 f32 PlayableActor::footkickSpeed(f32 ratio, f32 strain) const {
     // 0x100DF1E0 (the curve isn't tested: PC_Actor's is PushBack_AnimSpeedRatio_Default)
-    return (g_AIFunctionTable->MTH_FloatCurve(footkickCurve_, ratio) - 1.0f) * strain + 1.0f;
+    return (g_AIFunctionTable->MTH_FloatCurve(m_Footkick_AnimSpeedRatioCurve, ratio) - 1.0f) * strain + 1.0f;
 }
 
 i32 PlayableActor::attackAction() const {

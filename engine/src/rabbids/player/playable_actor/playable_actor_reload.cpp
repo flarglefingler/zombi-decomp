@@ -242,7 +242,7 @@ bool PlayableActor::reloadAllowed() const {
 
 bool PlayableActor::expertReload(i32 level) const {
     // vt+0x210 (0x100E5C90)
-    return expertReloadLevel_ <= level;
+    return m_WeaponMinimumHandlingLevelToHaveToLaunchExpertReloadAnims <= level;
 }
 
 void PlayableActor::reloadRequestUpdate(f32 dt) {
@@ -254,7 +254,7 @@ void PlayableActor::reloadRequestUpdate(f32 dt) {
     const i32 blank = weaponInUse_->reloadBlankShotBeforeForced() ? 1 : 0;
     if (blankShotBeforeForced_ != blank && !weaponInUse_->clipEmpty()) blankShotBeforeForced_ = blank;
     if (emptyClip_) {
-        if (reloadRequestTimer_ <= delayAutoReload_) {
+        if (reloadRequestTimer_ <= m_Delay_AutoReload) {
             reloadRequestTimer_ = reloadRequestTimer_ + dt;
             return;
         }

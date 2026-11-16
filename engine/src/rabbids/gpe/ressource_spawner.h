@@ -51,7 +51,7 @@ public:
     // instances, OBJ_MDFGet 0x45), that instance; null else
     HUB_CCTV* hubInstance() const;
     bool hub() const { return hubInstance() != nullptr; }
-    bool weaponAllowed() const { return weaponAllowed_; }  // +0x38 m_WeaponAllowed
+    bool weaponAllowed() const { return m_WeaponAllowed; }  // +0x38 m_WeaponAllowed
 
     // +0x54: 1 for a loot container (its reset), which the manager's spawner lists report
     // (0x102C49E0's third argument: the dealing's misses never end it)
@@ -61,9 +61,9 @@ public:
     void typeGiven(i32 type) { types_.push_back(type); }
 
 protected:
-    u32 hubKey_ = 0;            // +0x30 m_HUB (an object reference)
-    bool weaponAllowed_ = false;  // +0x38 m_WeaponAllowed
-    bool invisible_ = false;      // +0x39 m_Invisible
+    u32 m_HUB = 0;            // +0x30 m_HUB (an object reference)
+    bool m_WeaponAllowed = false;  // +0x38 m_WeaponAllowed
+    bool m_Invisible = false;      // +0x39 m_Invisible
     std::vector<i32> types_;      // +0x3C (begin +0x40, count +0x44)
     i32 count_ = 0;               // +0x4C
     OBJ* spawned_ = nullptr;   // +0x50: the last copy

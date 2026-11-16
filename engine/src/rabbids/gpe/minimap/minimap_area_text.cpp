@@ -42,12 +42,12 @@ reflx::Method g_methods[] = {
 MiniMap_AreaText::MiniMap_AreaText(const reflx::View& values) {
     // 0x101F1E60 with the reflected fields (0x101F1EA0)
     Tuning t(values, kClassName);
-    macroMapLink_ = t.i("m_MacroMapLink");
-    areaText_ = t.i("m_AreaText");
-    textAlign_ = t.i("m_TextAlign");
-    hubKey_ = t.key("m_CCTV_Hub");
-    useSpecificFloor_ = t.b("m_Use_Specific_MiniMap_Floor");
-    specificFloor_ = t.i("m_Specific_MiniMap_Floor_ID");
+    m_MacroMapLink = t.i("m_MacroMapLink");
+    m_AreaText = t.i("m_AreaText");
+    m_TextAlign = t.i("m_TextAlign");
+    m_CCTV_Hub = t.key("m_CCTV_Hub");
+    m_Use_Specific_MiniMap_Floor = t.b("m_Use_Specific_MiniMap_Floor");
+    m_Specific_MiniMap_Floor_ID = t.i("m_Specific_MiniMap_Floor_ID");
     visible_ = t.b("mb_Visible");
 }
 
@@ -81,10 +81,10 @@ bool MiniMap_AreaText::shown() const {
     bool linkOpen = true;
     if (const DRCManager* drc = DRCManager::instance())
         if (const auto* map = dynamic_cast<const APPMacroMap*>(drc->applicationAt(DRCManager::kMacroMap)))
-            linkOpen = macroMapLink_ < APPMacroMap::kLinks && map->linkOpen(macroMapLink_);
+            linkOpen = m_MacroMapLink < APPMacroMap::kLinks && map->linkOpen(m_MacroMapLink);
     bool hubAnalysed = true;
-    if (hubKey_)
-        if (OBJ* o = g_ai_EngineInterface->levelObjectGet(hubKey_))
+    if (m_CCTV_Hub)
+        if (OBJ* o = g_ai_EngineInterface->levelObjectGet(m_CCTV_Hub))
             if (const ScannerPickable* p = instanceOf<ScannerPickable>(o)) hubAnalysed = p->analysed();
 
     return linkOpen && hubAnalysed;

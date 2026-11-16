@@ -26,10 +26,10 @@ public:
     f32 approachSpeedRatio() const override { return -1.0f; }             // +0x64 (0x100F6530)
     const core::Vec3& direction() const override { return frameY_; }      // +0x6C (0x10179B40): Y'
     const core::Vec3& point() const override { return anchor_; }          // +0x70 (0x10179B30)
-    f32 range() const override { return range_; }                         // +0x7C (0x1017B870)
-    f32 angle() const override { return angle_; }                         // +0x80 (0x10179B10)
-    f32 allowedAngle() const override { return allowedAngle_; }           // +0x84 (0x1017B810)
-    f32 allowedVerticalAngle() const override { return allowedVerticalAngle_; }  // +0x88 (0x10179B00)
+    f32 range() const override { return m_Range; }                         // +0x7C (0x1017B870)
+    f32 angle() const override { return m_Angle; }                         // +0x80 (0x10179B10)
+    f32 allowedAngle() const override { return m_AllowedAngle; }           // +0x84 (0x1017B810)
+    f32 allowedVerticalAngle() const override { return m_AllowedVerticalAngle; }  // +0x88 (0x10179B00)
     bool useAtOnce() const override { return false; }                     // +0x8C
     i32 pressMode() const override { return 0; }                          // +0x94
     i32 primaryAction() const override { return 10; }                     // +0x98 (0x1017B820): INTERACTPRIMARY, E
@@ -42,19 +42,19 @@ public:
     // +0xC8 (0x10179B50): the base's lock, then the actor in the area (0x100DD6C0)
     void use(Player* player) override;
 
-    bool noZombieGrab() const { return noZombieGrab_; }
+    bool noZombieGrab() const { return m_NoZombieGrab; }
 
     // +0x140: the crouch volume (the zone with ID 0), which Crouched finds the player's area by
     MDF* crouchZone() const { return zone0_; }
 
 private:
-    f32 allowedAngle_ = 0;          // +0xD0 m_AllowedAngle (deg)
-    f32 allowedVerticalAngle_ = 0;  // +0xD4 m_AllowedVerticalAngle (deg)
-    f32 range_ = 0;                 // +0xD8 m_Range
-    f32 angle_ = 0;                 // +0xDC m_Angle (deg, the full cone)
-    bool onlyInZde_ = false;        // +0xE0 m_InteractionOnlyInZDE
-    StringStruct text_;             // +0xE4 m_Text
-    bool noZombieGrab_ = false;     // +0xF8 m_NoZombieGrab
+    f32 m_AllowedAngle = 0;          // +0xD0 m_AllowedAngle (deg)
+    f32 m_AllowedVerticalAngle = 0;  // +0xD4 m_AllowedVerticalAngle (deg)
+    f32 m_Range = 0;                 // +0xD8 m_Range
+    f32 m_Angle = 0;                 // +0xDC m_Angle (deg, the full cone)
+    bool m_InteractionOnlyInZDE = false;        // +0xE0 m_InteractionOnlyInZDE
+    StringStruct m_Text;             // +0xE4 m_Text
+    bool m_NoZombieGrab = false;     // +0xF8 m_NoZombieGrab
     core::Vec3 frameX_, frameY_, frameZ_;  // +0xFC, +0x10C, +0x11C: the area's frame
     core::Vec3 anchor_;             // +0x12C
     MDF* zoneF_ = nullptr;       // +0x13C: the zone with ID 0xF

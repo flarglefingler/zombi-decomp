@@ -43,9 +43,9 @@ f32 curveAt(MathCurve* curve, f32 x) {
 
 InteractiveObjectsManager::InteractiveObjectsManager(const reflx::View& values) {
     Tuning t(values, kClassName);
-    coefAngle_ = curveGet(t.key("m_CurveCoef_Angle"));
-    coefDistance_ = curveGet(t.key("m_CurveCoef_Distance"));
-    coefAllowedAngle_ = curveGet(t.key("m_CurveCoef_AllowedAngle"));
+    m_CurveCoef_Angle = curveGet(t.key("m_CurveCoef_Angle"));
+    m_CurveCoef_Distance = curveGet(t.key("m_CurveCoef_Distance"));
+    m_CurveCoef_AllowedAngle = curveGet(t.key("m_CurveCoef_AllowedAngle"));
 }
 
 InteractiveObjectsManager::~InteractiveObjectsManager() {
@@ -281,10 +281,10 @@ void InteractiveObjectsManager::managerUpdate(f32) {
                 const Candidate& e = cands[i];
                 const f32 angR = 0.0f < e.allowed ? e.angle / e.allowed : 1.0f;
                 const f32 distR = 0.0f < e.range ? e.distance / e.range : 1.0f;
-                const f32 cA = curveAt(coefAngle_, angR);
-                const f32 cAA = curveAt(coefAllowedAngle_, e.allowed);
+                const f32 cA = curveAt(m_CurveCoef_Angle, angR);
+                const f32 cAA = curveAt(m_CurveCoef_AllowedAngle, e.allowed);
                 const f32 c1 = cAA * cA;
-                const f32 cD = curveAt(coefDistance_, distR);
+                const f32 cD = curveAt(m_CurveCoef_Distance, distR);
                 const f32 score = cD + c1;
 
                 if (score > bestScore) {

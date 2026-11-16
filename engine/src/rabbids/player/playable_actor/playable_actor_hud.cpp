@@ -113,7 +113,7 @@ void PlayableActor::hudUpdate(f32 dt) {
         bool change = !(health == healthShown_);  // ucomiss: unordered is a change
 
         if (!change && !healthBarHeld_) {
-            if (gamePad || healthBarLowPercentage_ >= ratio) {
+            if (gamePad || m_healthbar_lowPercentage >= ratio) {
                 change = true;
             } else if (0.0f < healthBarTimer_) {
                 const f32 t = healthBarTimer_ - dt;
@@ -143,7 +143,7 @@ void PlayableActor::hudUpdate(f32 dt) {
             if (!alive) bar->update(0.0f);  // vt+0x10(0): sent at once
         }
 
-        healthBarHeld_ = gamePad || healthBarLowPercentage_ >= health;
+        healthBarHeld_ = gamePad || m_healthbar_lowPercentage >= health;
     }
 
     // The battery gauge (+0x6C): held up while the battery is at most m_flashLight_BatterieMinToBlink
@@ -153,7 +153,7 @@ void PlayableActor::hudUpdate(f32 dt) {
     // second), and displayBatteryEvent("0") when it runs out.
     if (HudElement* gauge = h->element(Hud::kBatteryIndicator)) {
         bool send = true;
-        if (minToBlink_ >= battery_ || drainWhileOff_ || gamePad) {
+        if (m_flashLight_BatterieMinToBlink >= battery_ || drainWhileOff_ || gamePad) {
             if (!batteryHeld_) {
                 batteryHeld_ = true;
                 batteryDisplay();
@@ -214,7 +214,7 @@ void PlayableActor::batteryDisplay() {
     HudElement* gauge = h ? h->element(Hud::kBatteryIndicator) : nullptr;
     if (!gauge) return;
     const std::string alive = formatW(8, 7, gamePlayerAlive() ? "1" : "0");  // L"1" 0x10318CF8 / L"0" 0x10318D1C
-    const i32 state = drainWhileOff_ ? 3 : (displayFlashLight_ ? (highBeam_ ? 3 : 2) : 1);
+    const i32 state = drainWhileOff_ ? 3 : (m_displayFlashLight ? (highBeam_ ? 3 : 2) : 1);
     event("displayBatteryEvent", {alive, formatW(8, 7, "%d", state)});
     alphaOne(*gauge);
     batteryTimer_ = kGaugeTime;
@@ -234,7 +234,7 @@ void PlayableActor::ammoUpdate() {
     const i32 clip = weaponInUse_->ammunition();
     const i32 capacity = weaponInUse_->clipCapacityNow();
     const f32 ratio = f32(clip) / f32(capacity);
-    const bool low = ammoLowPercentage_ >= ratio;
+    const bool low = m_ammoIndicator_lowPercentage >= ratio;
     const bool reloading = weaponInUse_->machine().active(0xE);
 
     if ((low && !ammoLow_) || reloading) {
@@ -315,7 +315,7 @@ void PlayableActor::ammoDisplay() {
     const i32 capacity = weaponInUse_->clipCapacityNow();
     const f32 ratio = f32(clip) / f32(capacity);
 
-    ammoLow_ = ammoLowPercentage_ >= ratio;
+    ammoLow_ = m_ammoIndicator_lowPercentage >= ratio;
     ammoRatio_ = ratio;
     event("setAmmoEvent", {formatW(0x10, 0xF, "%f", f64(1.0f - ratio)), formatW(0x10, 0xF, "%d", clip),
                            formatW(0x10, 0xF, "%d", capacity)});
