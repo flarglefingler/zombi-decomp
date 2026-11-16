@@ -6,7 +6,7 @@
 #include "Gear/Logging/Log.h"
 #include "Script/Registry.h"
 
-namespace scr {
+namespace LyN::Script {
 namespace {
 
 TickResult success() { return {{EvalResult::kReturned, 0, 0, 0, {}}, {}}; }
@@ -34,7 +34,7 @@ void advanceRuleWait(f32& wait, f32 dt) {
 }  // namespace
 
 Runtime::Runtime(const Program& program, Environment* environment, u32 baseObject, const Registry* natives)
-    : program_(program), environment_(environment), natives_(natives ? natives : &scr::natives()),
+    : program_(program), environment_(environment), natives_(natives ? natives : &LyN::Script::natives()),
       baseObject_(baseObject), globals_(program.globals.initial), rules_(program) {
     if (globals_.size() != program.globals.bufferSize)
         throw std::invalid_argument("SCR initial model buffer has the wrong size");
@@ -286,4 +286,4 @@ TickResult Runtime::tick(f32 dt) {
     return runRules(dt);
 }
 
-}  // namespace scr
+}  // namespace LyN::Script

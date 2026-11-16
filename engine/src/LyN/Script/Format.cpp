@@ -2,7 +2,7 @@
 
 #include "Gear/Core/Bytes.h"
 
-namespace scr {
+namespace LyN::Script {
 namespace {
 
 std::vector<u32> words(LyN::Resource::Reader& reader, u32 count) {
@@ -215,4 +215,4 @@ ScriptFunction readScriptFunction(const LyN::Resource::Resource& resource) {
     return out;
 }
 
-}  // namespace scr
+}  // namespace LyN::Script

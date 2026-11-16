@@ -3,7 +3,7 @@
 #include "Script/ScriptNatives.h"
 #include "Strings/StringSystem.h"
 
-namespace scr {
+namespace LyN::Script {
 
 void worldReinit() {
     // 0x618D10
@@ -11,4 +11,4 @@ void worldReinit() {
     mainActorsClear();      // DAT_00DA7338..0xDA7344 = 0
 }
 
-}  // namespace scr
+}  // namespace LyN::Script

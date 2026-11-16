@@ -4,7 +4,7 @@
 
 // The VIS_* natives of the AI function table (Abi/AiFunctionTable.h), on a visual modifier
 // (K3D/Visual/visual_modifier.h). A handle that isn't a visual modifier does nothing.
-namespace scr {
+namespace LyN::Script {
 class Registry;
 }
 
@@ -27,6 +27,6 @@ i64 MAT_SubCountGet(MAT* mat);
 
 // VIS_MaterialGet and VIS_InstanceColorSet's stack wrappers, which the visual component's
 // interface 3 registers for the scripts (0x7D7630: 0x000D0003, 0x00290003)
-void visScrRegister(scr::Registry& registry);
+void visScrRegister(LyN::Script::Registry& registry);
 
 }  // namespace LyN::K3D

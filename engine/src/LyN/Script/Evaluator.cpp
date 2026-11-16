@@ -12,7 +12,7 @@
 #include "Script/Registry.h"
 #include "Strings/StringSystem.h"
 
-namespace scr {
+namespace LyN::Script {
 
 Evaluator::Evaluator(const Variables& locals, const Variables* globals, const Program* program,
                      Environment* environment, u32 baseObject, RuleControl* ruleControl, std::vector<u8>* sharedGlobals,
@@ -799,4 +799,4 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
     }
 }
 
-}  // namespace scr
+}  // namespace LyN::Script

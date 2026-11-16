@@ -5,7 +5,7 @@
 #include "Gear/Logging/Log.h"
 #include "Script/Program.h"
 
-namespace scr {
+namespace LyN::Script {
 
 RuleStates::RuleStates(const Program& program) {
     for (const auto& [_, list] : program.rules)
@@ -87,4 +87,4 @@ void RuleStates::pauseCurrent() {
     if (!(state.flags & 2u)) state.flags = (state.flags | 2u) & ~1u;
 }
 
-}  // namespace scr
+}  // namespace LyN::Script

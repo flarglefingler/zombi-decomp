@@ -8,7 +8,7 @@
 #include "BigFile/Archive.h"
 #include "Gear/Core/Bytes.h"
 
-namespace scr {
+namespace LyN::Script {
 namespace {
 
 bool sameRuleName(std::string_view a, std::string_view b) {
@@ -154,4 +154,4 @@ void Program::linkCalls(std::span<const u32> code) {
     }
 }
 
-}  // namespace scr
+}  // namespace LyN::Script

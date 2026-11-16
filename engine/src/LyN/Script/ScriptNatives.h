@@ -16,7 +16,7 @@ class GameObject;
 // The SCR_* natives: the script module's services the gamecode calls through the AI function
 // table (Abi/AiFunctionTable.h), and those 0x657520 registers for the scripts, with DBG_Error
 // (their stack wrappers: scrRegister, Script/Registry.h).
-namespace scr {
+namespace LyN::Script {
 
 class Registry;
 
@@ -41,4 +41,4 @@ void mainActorsClear();
 
 void scrRegister(Registry& registry);
 
-}  // namespace scr
+}  // namespace LyN::Script

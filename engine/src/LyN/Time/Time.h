@@ -6,7 +6,7 @@
 // 1/60 on the first frame: the caller's job for now), and the game clock (DAT_00D93A58), which
 // TIME_GetDT and TIME_Get read. (The namespace has an underscore because `time` is the C
 // library's function.)
-namespace scr {
+namespace LyN::Script {
 class Registry;
 }
 
@@ -24,6 +24,6 @@ f32 TIME_Get();    // 0x677430
 i64 TIME_Elapsed(f32 since, f32 duration);
 
 // TIME_GetDT and TIME_Get's stack wrappers, which 0x657520 registers for the scripts
-void scrRegister(scr::Registry& registry);
+void scrRegister(LyN::Script::Registry& registry);
 
 }  // namespace time_

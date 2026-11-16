@@ -7,7 +7,7 @@
 // The WOR_* natives of the AI function table (Abi/AiFunctionTable.h) the game flow calls: the
 // world's pause and its reinit. Like the exe's, they act on the world (PTR_DAT_00D32724): the
 // engine's (World/Objects.h), set when it's made; without one they do nothing.
-namespace scr {
+namespace LyN::Script {
 class Registry;
 }
 
@@ -56,6 +56,6 @@ i64 LST_ObjectNbGet(i64 list, i64 world);  // 617, 0x6CC5F0
 // WOR_GetMdfWorScript, WOR_MDFGetByID and WOR_PauseIsActive's stack wrappers, which 0xB7E6E0
 // registers for the scripts (the ...FFFF words); they act on the script's world
 // (scr::Environment), not on nativesWorld
-void scrRegister(scr::Registry& registry);
+void scrRegister(LyN::Script::Registry& registry);
 
 }  // namespace wor

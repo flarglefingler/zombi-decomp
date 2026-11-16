@@ -86,10 +86,10 @@ i64 WOR_PauseIsActive(i64 level, i64 second) {
     return g_world->paused(i32(level)) ? 1 : 0;
 }
 
-void scrRegister(scr::Registry& r) {
-    r.add(0x3AB7FFFF, [](scr::Evaluator& e) {  // 0x7555B0 -> 0x755780 -> 0x6A2980: WOR_GetMdfWorScript
-        scr::Environment* env = e.environment();
-        if (!env) return scr::NativeResult::stop("SCR world modifier has no host");
+void scrRegister(LyN::Script::Registry& r) {
+    r.add(0x3AB7FFFF, [](LyN::Script::Evaluator& e) {  // 0x7555B0 -> 0x755780 -> 0x6A2980: WOR_GetMdfWorScript
+        LyN::Script::Environment* env = e.environment();
+        if (!env) return LyN::Script::NativeResult::stop("SCR world modifier has no host");
         const i32 index = i32(e.popWord());
         const u32 type = e.popWord() & 0xFFFFu;
 
@@ -98,31 +98,31 @@ void scrRegister(scr::Registry& r) {
         const u32 script = e.takeModifier();
         LyN::Objects::Modifier* source = env->modifier(script);
         if (!source || source != env->scriptModifier())
-            return scr::NativeResult::stop("SCR world modifier source is unresolved");
+            return LyN::Script::NativeResult::stop("SCR world modifier source is unresolved");
         e.pushWord(env->handle(env->world().worldModifierByIndex(source->objectKey(), type, index)));
 
-        return scr::NativeResult{};
+        return LyN::Script::NativeResult{};
     });
 
-    r.add(0x3AABFFFF, [](scr::Evaluator& e) {  // 0x755890 -> 0x6CC350: WOR_MDFGetByID(type, id)
-        scr::Environment* env = e.environment();
-        if (!env) return scr::NativeResult::stop("SCR WOR_MDFGetByID has no world host");
+    r.add(0x3AABFFFF, [](LyN::Script::Evaluator& e) {  // 0x755890 -> 0x6CC350: WOR_MDFGetByID(type, id)
+        LyN::Script::Environment* env = e.environment();
+        if (!env) return LyN::Script::NativeResult::stop("SCR WOR_MDFGetByID has no world host");
         const i32 id = i32(e.popWord());
         const u32 type = e.popWord() & 0xFFFFu;
 
         // the last matching world's own modifier
         e.pushWord(env->handle(env->world().worldModifierById(type, id)));
-        return scr::NativeResult{};
+        return LyN::Script::NativeResult{};
     });
 
-    r.add(0x2777FFFF, [](scr::Evaluator& e) {  // 0x6B30C0 -> 0x6B3160: WOR_PauseIsActive(level)
-        scr::Environment* env = e.environment();
-        if (!env) return scr::NativeResult::stop("SCR world pause has no host");
+    r.add(0x2777FFFF, [](LyN::Script::Evaluator& e) {  // 0x6B30C0 -> 0x6B3160: WOR_PauseIsActive(level)
+        LyN::Script::Environment* env = e.environment();
+        if (!env) return LyN::Script::NativeResult::stop("SCR world pause has no host");
         const i32 level = i32(e.popWord());
 
         // only levels 0 and 1 read the world's pause bits
         e.pushWord((level == 0 || level == 1) && env->world().paused(level) ? 1u : 0u);
-        return scr::NativeResult{};
+        return LyN::Script::NativeResult{};
     });
 }
 

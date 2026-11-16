@@ -12,7 +12,7 @@
 #include "Particles/ParticleNatives.h"
 #include "World/WorldNatives.h"
 
-namespace scr {
+namespace LyN::Script {
 
 void Registry::add(u32 word, Native native) { natives_[word] = std::move(native); }
 
@@ -26,7 +26,7 @@ const Registry& natives() {
         Registry r;
 
         // 0x657520's natives
-        scr::scrRegister(r);
+        LyN::Script::scrRegister(r);
         time_::scrRegister(r);
         str::scrRegister(r);
         LyN::Math::scrRegister(r);
@@ -49,4 +49,4 @@ const Registry& natives() {
     return table;
 }
 
-}  // namespace scr
+}  // namespace LyN::Script

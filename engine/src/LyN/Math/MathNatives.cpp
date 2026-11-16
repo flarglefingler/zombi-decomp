@@ -16,13 +16,13 @@
 namespace LyN::Math {
 namespace {
 
-using scr::Evaluator;
-using scr::NativeResult;
+using LyN::Script::Evaluator;
+using LyN::Script::NativeResult;
 using Vector = std::array<f32, 3>;
 
 // A .crv reference's curve: the world's cache (the engine's, which the gamecode's reflection
 // curves share), null for 0; nullopt when the reference doesn't load
-std::optional<LyN::K3D::Curve*> curve(scr::Environment& env, u32 key) {
+std::optional<LyN::K3D::Curve*> curve(LyN::Script::Environment& env, u32 key) {
     if (!key) return nullptr;
     LyN::K3D::Curve* loaded = env.world().curves().getMutable(key);
     return loaded ? std::optional<LyN::K3D::Curve*>(loaded) : std::nullopt;
@@ -45,7 +45,7 @@ Vector projectOnAxis(const Vector& source, const Vector& axis, bool offAxis) {
 
 }  // namespace
 
-void scrRegister(scr::Registry& r) {
+void scrRegister(LyN::Script::Registry& r) {
     r.add(0x20420000, [](Evaluator& e) {  // 0x651750 -> seeded generator vt+0x2C (0xB92B70)
         const i32 max = i32(e.popWord());
         const i32 min = i32(e.popWord());
@@ -207,7 +207,7 @@ void scrRegister(scr::Registry& r) {
     });
 
     r.add(0x20240000, [](Evaluator& e) {  // 0x64FB60: MTH_FloatCurve(curve, x) -> 0xB61450
-        scr::Environment* env = e.environment();
+        LyN::Script::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR curve has no world host");
         const f32 x = e.popFloat();
 
@@ -220,7 +220,7 @@ void scrRegister(scr::Registry& r) {
     });
 
     r.add(0x202F0000, [](Evaluator& e) {  // 0x64F030 -> 0x64F080 -> 0xB61C40: MTH_ColorCurve
-        scr::Environment* env = e.environment();
+        LyN::Script::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR curve has no world host");
         const f32 x = e.popFloat();
         const auto loaded = curve(*env, e.popWord());  // 0x64F080: 0 for null
@@ -231,7 +231,7 @@ void scrRegister(scr::Registry& r) {
     });
 
     r.add(0x202E0000, [](Evaluator& e) {  // 0x64F710 -> 0x64F790: MTH_FloatCurveMarkerSet
-        scr::Environment* env = e.environment();
+        LyN::Script::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR curve has no world host");
         const f32 marker = e.popFloat();
         const auto loaded = curve(*env, e.popWord());
@@ -248,7 +248,7 @@ void scrRegister(scr::Registry& r) {
     // 0x64F920 / 0x64F9A0 / 0x64F820 / 0x64F8A0: the curve's +0 / +8 / +4 / +0xC, 0 for null
     for (const u32 word : {0x20270000u, 0x20280000u, 0x20290000u, 0x202A0000u}) {
         r.add(word, [word](Evaluator& e) {
-            scr::Environment* env = e.environment();
+            LyN::Script::Environment* env = e.environment();
             if (!env) return NativeResult::stop("SCR curve has no world host");
             const auto loaded = curve(*env, e.popWord());
             if (!loaded) return NativeResult::stop("SCR curve reference is unresolved");

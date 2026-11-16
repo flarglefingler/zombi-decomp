@@ -10,15 +10,15 @@
 namespace LyN::Camera {
 namespace {
 
-using scr::Evaluator;
-using scr::NativeResult;
+using LyN::Script::Evaluator;
+using LyN::Script::NativeResult;
 
 // 0x615560 gives a view by index without a check; the host stops the script on a bad one
 bool viewExists(i32 index) { return index >= 0 && view(size_t(index)); }
 
 }  // namespace
 
-void scrRegister(scr::Registry& r) {
+void scrRegister(LyN::Script::Registry& r) {
     r.add(0x1C850000, [](Evaluator& e) {  // 0x64A190: CAM_ViewFocalSet, 0.05..2.8 rad
         if (!e.environment()) return NativeResult::stop("SCR camera has no world host");
         const f32 focal = e.popFloat();
@@ -30,7 +30,7 @@ void scrRegister(scr::Registry& r) {
     });
 
     r.add(0x1C9A0000, [](Evaluator& e) {  // 0x64A940 -> 0x64A9A0: CAM_ViewSet
-        scr::Environment* env = e.environment();
+        LyN::Script::Environment* env = e.environment();
         if (!env) return NativeResult::stop("SCR camera has no world host");
         const u32 reference = e.popWord();  // 0x66E140 pops the camera MDF first
         const i32 index = i32(e.popWord());

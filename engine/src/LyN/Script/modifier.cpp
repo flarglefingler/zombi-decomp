@@ -5,7 +5,7 @@
 #include "Gear/Logging/Log.h"
 #include "World/Objects.h"
 
-namespace scr {
+namespace LyN::Script {
 
 Modifier::Modifier(const LyN::BigFile::Library& library, wor::Objects& world, u32 instanceKey, u32 worldKey)
     : LyN::Objects::Modifier(0, instanceKey, worldKey), program_(Program::load(library, instanceKey)),
@@ -50,4 +50,4 @@ void Modifier::reinit() {
 
 void Modifier::reinitInit() {}  // 0xC902D0 +0xCC: generic no-op, not 0x6178A0.
 
-}  // namespace scr
+}  // namespace LyN::Script

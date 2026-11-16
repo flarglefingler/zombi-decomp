@@ -73,44 +73,44 @@ void signalSoundStop(MDF* kit, u32 bank, i64 item, OBJ* owner) {
     if (const SLibSound* sound = g_ai->bankItemGet(g_snk->kitBankGet(kit, bank), u32(item))) g_ai->stop(sound, owner);
 }
 
-void scrRegister(scr::Registry& r) {
+void scrRegister(LyN::Script::Registry& r) {
     // 0x80CDC0 registers 0x10000 + sound component 22 as SND_Play: its script wrapper 0x811C80
     // pops the item, the owner and the flags and calls the native 0x811E80 on the selected kit
-    r.add(0x00010016, [](scr::Evaluator& e) {
-        scr::Environment* env = e.environment();
-        if (!env) return scr::NativeResult::stop("SCR sound has no world host");
+    r.add(0x00010016, [](LyN::Script::Evaluator& e) {
+        LyN::Script::Environment* env = e.environment();
+        if (!env) return LyN::Script::NativeResult::stop("SCR sound has no world host");
         const u32 flags = e.popWord();
         const u32 owner = e.popWord();
         const u32 item = e.popWord();
         const u32 kit = e.takeModifier();
         LyN::Objects::Modifier* selected = env->modifier(kit);
 
-        if (kit && !selected) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
+        if (kit && !selected) return LyN::Script::NativeResult::stop("SCR sound modifier or owner is unresolved");
         LyN::Objects::GameObject* source = owner ? env->object(owner) : nullptr;
-        if (owner && !source) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
+        if (owner && !source) return LyN::Script::NativeResult::stop("SCR sound modifier or owner is unresolved");
         e.pushWord(u32(SND_Play(selected ? selected->handle() : nullptr, item, source, flags)));
 
-        return scr::NativeResult{};
+        return LyN::Script::NativeResult{};
     });
 
     // 0x80CDC0 registers SND_Stop as 0x20000 + component 22; 0x8121C0 consumes the same
     // three stack arguments and selected modifier as SND_Play, then pushes its native's zero.
-    r.add(0x00020016, [](scr::Evaluator& e) {
-        scr::Environment* env = e.environment();
-        if (!env) return scr::NativeResult::stop("SCR sound has no world host");
+    r.add(0x00020016, [](LyN::Script::Evaluator& e) {
+        LyN::Script::Environment* env = e.environment();
+        if (!env) return LyN::Script::NativeResult::stop("SCR sound has no world host");
         const u32 flags = e.popWord();
         const u32 owner = e.popWord();
         const u32 item = e.popWord();
         const u32 kit = e.takeModifier();
         LyN::Objects::Modifier* selected = env->modifier(kit);
 
-        if (kit && !selected) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
+        if (kit && !selected) return LyN::Script::NativeResult::stop("SCR sound modifier or owner is unresolved");
         LyN::Objects::GameObject* source = owner ? env->object(owner) : nullptr;
-        if (owner && !source) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
+        if (owner && !source) return LyN::Script::NativeResult::stop("SCR sound modifier or owner is unresolved");
         SND_Stop(selected ? selected->handle() : nullptr, item, source, flags);
         e.pushWord(0);
 
-        return scr::NativeResult{};
+        return LyN::Script::NativeResult{};
     });
 }
 

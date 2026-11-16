@@ -125,53 +125,55 @@ void MATANIM_AddHole(i64, i64, i32, const Gear::Vec3*, const Gear::Vec3*, f32, i
     // 0x829D80: an empty function
 }
 
-void matAnimScrRegister(scr::Registry& r) {
-    r.add(0x00AB0003, [](scr::Evaluator& e) {  // 0x7D50C0 -> 0x7D5460: MATANIM_CreateInstanceAnim(sub)
-        scr::Environment* env = e.environment();
-        if (!env) return scr::NativeResult::stop("SCR material animation has no world host");
+void matAnimScrRegister(LyN::Script::Registry& r) {
+    r.add(0x00AB0003, [](LyN::Script::Evaluator& e) {  // 0x7D50C0 -> 0x7D5460: MATANIM_CreateInstanceAnim(sub)
+        LyN::Script::Environment* env = e.environment();
+        if (!env) return LyN::Script::NativeResult::stop("SCR material animation has no world host");
         const i32 sub = i32(e.popWord());
         const u32 handle = e.takeModifier();
         LyN::Objects::Modifier* selected = env->modifier(handle);
 
-        if (handle && !selected) return scr::NativeResult::stop("SCR material animation modifier is unresolved");
+        if (handle && !selected)
+            return LyN::Script::NativeResult::stop("SCR material animation modifier is unresolved");
         const i64 value = MATANIM_CreateInstanceAnim(selected ? selected->handle() : nullptr, sub);
 
         // the instance's pointer: a handle here, checked through a weak reference (T108)
         e.pushWord(value ? env->animHandle(reinterpret_cast<MatAnimInstance*>(value)) : 0);
-        return scr::NativeResult{};
+        return LyN::Script::NativeResult{};
     });
 
-    r.add(0x00AE0003, [](scr::Evaluator& e) {  // 0x7D6D00 -> 0x7D6E30: MATANIM_SetFloat(inst, level, param, value)
-        scr::Environment* env = e.environment();
-        if (!env) return scr::NativeResult::stop("SCR material animation has no world host");
-        const f32 value = e.popFloat();
-        const i32 param = i32(e.popWord());
-        const i32 level = i32(e.popWord());
-        const u32 handle = e.popWord();
+    r.add(0x00AE0003,
+          [](LyN::Script::Evaluator& e) {  // 0x7D6D00 -> 0x7D6E30: MATANIM_SetFloat(inst, level, param, value)
+              LyN::Script::Environment* env = e.environment();
+              if (!env) return LyN::Script::NativeResult::stop("SCR material animation has no world host");
+              const f32 value = e.popFloat();
+              const i32 param = i32(e.popWord());
+              const i32 level = i32(e.popWord());
+              const u32 handle = e.popWord();
 
-        if (!handle) return scr::NativeResult{};  // 0x7D6E30 returns without an instance
-        const auto instance = env->anim(handle);
-        if (!instance) return scr::NativeResult::stop("SCR material animation handle is unresolved");
-        MATANIM_SetFloat(reinterpret_cast<i64>(instance.get()), level, param, value);
+              if (!handle) return LyN::Script::NativeResult{};  // 0x7D6E30 returns without an instance
+              const auto instance = env->anim(handle);
+              if (!instance) return LyN::Script::NativeResult::stop("SCR material animation handle is unresolved");
+              MATANIM_SetFloat(reinterpret_cast<i64>(instance.get()), level, param, value);
 
-        return scr::NativeResult{};
-    });
+              return LyN::Script::NativeResult{};
+          });
 
-    r.add(0x00B00003, [](scr::Evaluator& e) {  // 0x7D6A10 -> 0x7D6C20: MATANIM_SetFloat4, seven arguments
-        scr::Environment* env = e.environment();
-        if (!env) return scr::NativeResult::stop("SCR material animation has no world host");
+    r.add(0x00B00003, [](LyN::Script::Evaluator& e) {  // 0x7D6A10 -> 0x7D6C20: MATANIM_SetFloat4, seven arguments
+        LyN::Script::Environment* env = e.environment();
+        if (!env) return LyN::Script::NativeResult::stop("SCR material animation has no world host");
         std::array<f32, 4> value{};
         for (int i = 3; i >= 0; --i) value[size_t(i)] = e.popFloat();
         const i32 param = i32(e.popWord());
         const i32 level = i32(e.popWord());
         const u32 handle = e.popWord();
 
-        if (!handle) return scr::NativeResult{};  // 0x7D6C20 returns without an instance
+        if (!handle) return LyN::Script::NativeResult{};  // 0x7D6C20 returns without an instance
         const auto instance = env->anim(handle);
-        if (!instance) return scr::NativeResult::stop("SCR material animation handle is unresolved");
+        if (!instance) return LyN::Script::NativeResult::stop("SCR material animation handle is unresolved");
         MATANIM_SetFloat4(reinterpret_cast<i64>(instance.get()), level, param, value[0], value[1], value[2], value[3]);
 
-        return scr::NativeResult{};
+        return LyN::Script::NativeResult{};
     });
 }
 

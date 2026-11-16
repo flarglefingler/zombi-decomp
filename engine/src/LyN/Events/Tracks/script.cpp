@@ -31,9 +31,9 @@ void ScriptTrack::apply(EventModifier& event, size_t track, size_t cue, f32 frac
 
     if (it == file.scripts.end() || cue >= it->cues.size() || !target || it->cues[cue].words.empty()) return;
     wor::Objects& world = event.owner()->world();
-    scr::Environment env(world);
-    const scr::Variables empty{};
-    scr::Evaluator eval(empty, nullptr, nullptr, &env, world.scrObjectWord(target));
+    LyN::Script::Environment env(world);
+    const LyN::Script::Variables empty{};
+    LyN::Script::Evaluator eval(empty, nullptr, nullptr, &env, world.scrObjectWord(target));
     const auto& words = it->cues[cue].words;
 
     // EVE's script runner (0x839450) seeds the current OBJ from the
@@ -59,8 +59,8 @@ void ScriptTrack::apply(EventModifier& event, size_t track, size_t cue, f32 frac
 
     // 0x839450 runs the words until any status; status 3 (the bound object destroyed
     // itself, 0x6CDDC0) ends the cue's script as a return does.
-    const scr::EvalResult result = eval.run(body);
-    if (result.status != scr::EvalResult::kReturned && result.status != scr::EvalResult::kAborted)
+    const LyN::Script::EvalResult result = eval.run(body);
+    if (result.status != LyN::Script::EvalResult::kReturned && result.status != LyN::Script::EvalResult::kAborted)
         LOG_WARN("EVE %08X track %zu cue %zu: SCR %08X %s", event.fileKey(), track, cue, result.opcode,
                  result.reason.c_str());
 }

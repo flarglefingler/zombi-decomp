@@ -2,7 +2,7 @@
 
 // The script module's part of the world's reinit (docs/gameplay/flow/scripts.md, State across a
 // world reinit).
-namespace scr {
+namespace LyN::Script {
 
 // 0x618D10, which WOR_Reinit's 0x601880(0) calls before the objects' reinit (0x601CF0): the STR
 // store reset (0x518BA0 on 0xD94DA8) and the four SCR_MainActor slots zeroed; its flagged-variable
@@ -12,4 +12,4 @@ namespace scr {
 // model's reset (0x617B70(1) on 0xDA7350), whose model the shipped default.cfg doesn't load.
 void worldReinit();
 
-}  // namespace scr
+}  // namespace LyN::Script

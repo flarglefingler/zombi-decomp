@@ -1,6 +1,6 @@
 #pragma once
 
-namespace scr {
+namespace LyN::Script {
 class Registry;
 }
 
@@ -8,6 +8,6 @@ class Registry;
 // channel getters with them): their stack wrappers over the MTH functions
 namespace LyN::Math {
 
-void scrRegister(scr::Registry& registry);
+void scrRegister(LyN::Script::Registry& registry);
 
 }  // namespace LyN::Math

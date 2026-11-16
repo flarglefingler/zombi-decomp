@@ -8,7 +8,7 @@
 // The shipped SCR resource graph.  The loaders are ZOMBI.exe 0x6F0210 (.mdl), 0x6F10D0
 // (.eru), 0x6F0D20 (.efg/.efl) and 0x6EFC40 (.efc).  The 32-bit compiled node streams are
 // kept intact; the exe widens them in 0x6EDD90 before interpreting them.
-namespace scr {
+namespace LyN::Script {
 
 struct Variable {
     u32 index = 0, type = 0, dynamicType = 0, dynamicSize = 0;
@@ -77,4 +77,4 @@ Instance readInstance(const LyN::Resource::Resource& resource);
 ProcedureList readProcedureList(const LyN::Resource::Resource& resource);
 ScriptFunction readScriptFunction(const LyN::Resource::Resource& resource);
 
-}  // namespace scr
+}  // namespace LyN::Script

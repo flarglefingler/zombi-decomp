@@ -13,7 +13,7 @@ class Library;
 
 // A model and every code resource the original 0x6F0210 loader attaches to it.
 // This is immutable code and serialized instance data; execution state belongs to the modifier.
-namespace scr {
+namespace LyN::Script {
 
 struct Program {
     u32 instanceKey = 0;
@@ -35,4 +35,4 @@ private:
     void linkRules(std::span<const u32> code);
 };
 
-}  // namespace scr
+}  // namespace LyN::Script

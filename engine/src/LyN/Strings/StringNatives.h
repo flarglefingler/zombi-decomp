@@ -4,7 +4,7 @@
 #include "Gear/Math/Math.h"
 #include "Gear/Core/Types.h"
 
-namespace scr {
+namespace LyN::Script {
 class Registry;
 }
 
@@ -26,6 +26,6 @@ void STR_MaterialSet(MAT* material);
 
 // The STR natives' stack wrappers, which 0x657520 registers for the scripts: display, delete,
 // insert (text, integer, hexadecimal, float), the text's pointer, 3D, order and the font material
-void scrRegister(scr::Registry& registry);
+void scrRegister(LyN::Script::Registry& registry);
 
 }  // namespace str

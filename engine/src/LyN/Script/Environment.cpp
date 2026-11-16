@@ -8,7 +8,7 @@
 #include "Script/modifier.h"
 #include "World/Objects.h"
 
-namespace scr {
+namespace LyN::Script {
 
 Environment::Environment(wor::Objects& world, LyN::Objects::Modifier* script) : world_(world), script_(script) {}
 
@@ -18,7 +18,7 @@ std::optional<u32> Environment::script() {
 
 std::vector<u8>* Environment::scriptGlobals(u32 id) {
     // 0x6F7630's selected modifier read as an SCR modifier: its live variables
-    auto* selected = dynamic_cast<scr::Modifier*>(modifier(id));
+    auto* selected = dynamic_cast<LyN::Script::Modifier*>(modifier(id));
     return selected ? selected->globals() : nullptr;
 }
 
@@ -148,4 +148,4 @@ std::optional<u32> Environment::materialVisual(u32 token) const {
     return found == materialTokens_.end() ? std::nullopt : std::optional<u32>(found->second);
 }
 
-}  // namespace scr
+}  // namespace LyN::Script

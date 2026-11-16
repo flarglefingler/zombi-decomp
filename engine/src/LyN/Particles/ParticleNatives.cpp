@@ -126,38 +126,39 @@ i64 PAR_SubFX_Geti(i64 subFx, i64 param, i64 index) {
     return e ? subFxGeti(*e, u32(param), index) : 0;
 }
 
-void scrRegister(scr::Registry& r) {
-    r.add(0x0064000A, [](scr::Evaluator& e) {  // 0x7EE6F0 -> 0x7EE810: PAR_SubFX_Seti(subFx, param, index, value)
-        scr::Environment* env = e.environment();
-        if (!env) return scr::NativeResult::stop("SCR PAR_SubFX_Seti has no world host");
-        const i32 value = i32(e.popWord());
-        const i32 index = i32(e.popWord());
-        const i32 param = i32(e.popWord());
-        const u32 token = e.popWord();
+void scrRegister(LyN::Script::Registry& r) {
+    r.add(0x0064000A,
+          [](LyN::Script::Evaluator& e) {  // 0x7EE6F0 -> 0x7EE810: PAR_SubFX_Seti(subFx, param, index, value)
+              LyN::Script::Environment* env = e.environment();
+              if (!env) return LyN::Script::NativeResult::stop("SCR PAR_SubFX_Seti has no world host");
+              const i32 value = i32(e.popWord());
+              const i32 index = i32(e.popWord());
+              const i32 param = i32(e.popWord());
+              const u32 token = e.popWord();
 
-        if (!token) return scr::NativeResult{};  // 0x7EE810: a null sub-FX does nothing
+              if (!token) return LyN::Script::NativeResult{};  // 0x7EE810: a null sub-FX does nothing
 
         // MDF_Geti's token: its emitter, while its PAR modifier still has it
-        const auto subFx = env->subFx(token);
-        auto* par = subFx ? dynamic_cast<Modifier*>(env->modifier(subFx->modifier)) : nullptr;
-        if (par && par->system())
-            for (Emitter& emitter : par->system()->emitters)
-                if (&emitter == subFx->emitter) {
-                    subFxSeti(emitter, u32(param), index, value);  // 0x84A950
-                    return scr::NativeResult{};
-                }
+              const auto subFx = env->subFx(token);
+              auto* par = subFx ? dynamic_cast<Modifier*>(env->modifier(subFx->modifier)) : nullptr;
+              if (par && par->system())
+                  for (Emitter& emitter : par->system()->emitters)
+                      if (&emitter == subFx->emitter) {
+                          subFxSeti(emitter, u32(param), index, value);  // 0x84A950
+                          return LyN::Script::NativeResult{};
+                      }
 
-        return scr::NativeResult::stop("SCR PAR sub-FX handle is unresolved");
-    });
+              return LyN::Script::NativeResult::stop("SCR PAR sub-FX handle is unresolved");
+          });
 
-    r.add(0x0010000A, [](scr::Evaluator& e) {  // 0x7EDD30 -> 0x7EDE40: PAR_ResetOldMatrix
-        scr::Environment* env = e.environment();
-        if (!env) return scr::NativeResult::stop("SCR PAR_ResetOldMatrix has no world host");
+    r.add(0x0010000A, [](LyN::Script::Evaluator& e) {  // 0x7EDD30 -> 0x7EDE40: PAR_ResetOldMatrix
+        LyN::Script::Environment* env = e.environment();
+        if (!env) return LyN::Script::NativeResult::stop("SCR PAR_ResetOldMatrix has no world host");
         auto* par = dynamic_cast<Modifier*>(env->modifier(e.takeModifier()));
-        if (!par) return scr::NativeResult::stop("SCR PAR modifier is unresolved");
+        if (!par) return LyN::Script::NativeResult::stop("SCR PAR modifier is unresolved");
         par->resetOldMatrix();
 
-        return scr::NativeResult{};
+        return LyN::Script::NativeResult{};
     });
 }
 

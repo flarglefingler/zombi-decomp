@@ -1,6 +1,6 @@
 #pragma once
 
-namespace scr {
+namespace LyN::Script {
 class Registry;
 }
 
@@ -8,6 +8,6 @@ class Registry;
 // over the viewports (Camera/View.h)
 namespace LyN::Camera {
 
-void scrRegister(scr::Registry& registry);
+void scrRegister(LyN::Script::Registry& registry);
 
 }  // namespace LyN::Camera

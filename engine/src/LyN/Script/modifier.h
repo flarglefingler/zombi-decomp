@@ -14,7 +14,7 @@ namespace wor {
 class Objects;
 }
 
-namespace scr {
+namespace LyN::Script {
 
 // The SCR instance in a world's .mdf (0x6178A0/0x638EC0). Its immutable
 // program is shared by all of that instance's rules and five function tracks.
@@ -43,4 +43,4 @@ private:
     bool stopped_ = false;
 };
 
-}  // namespace scr
+}  // namespace LyN::Script

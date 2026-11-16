@@ -15,7 +15,7 @@
 #include "World/Objects.h"
 #include "World/QueryFilters.h"
 
-namespace scr {
+namespace LyN::Script {
 namespace {
 
 // DAT_00DA7338: SCR_MainActorGet/Set/Clear's pointers. No call to Set or Clear is reachable from
@@ -197,4 +197,4 @@ void scrRegister(Registry& r) {
     });
 }
 
-}  // namespace scr
+}  // namespace LyN::Script

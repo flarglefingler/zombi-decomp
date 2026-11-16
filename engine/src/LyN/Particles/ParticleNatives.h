@@ -7,7 +7,7 @@
 // sub-systems' setter and getter they and the PAR modifier reach. A sub-FX handle is a
 // sub-system, as MDF_Geti(0x33) gives it (Particles/ParticleModifier.h): here its emitter. docs/formats/vfx.md,
 // Systems on run-time objects.
-namespace scr {
+namespace LyN::Script {
 class Registry;
 }
 
@@ -46,6 +46,6 @@ i64 PAR_SubFX_Geti(i64 subFx, i64 param, i64 index);
 
 // PAR_SubFX_Seti and PAR_ResetOldMatrix's stack wrappers, which the PAR component's interface 10
 // registers for the scripts (0x7EEA90: 0x0064000A, 0x0010000A); a sub-FX is MDF_Geti's token
-void scrRegister(scr::Registry& registry);
+void scrRegister(LyN::Script::Registry& registry);
 
 }  // namespace vfx

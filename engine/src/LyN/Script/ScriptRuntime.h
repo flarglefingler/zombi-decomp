@@ -14,7 +14,7 @@
 // state. It is independent of a particular level or effect. Until the remaining shipped
 // native handlers and world references are mirrored, callers receive an explicit failure
 // for any instruction that cannot be executed faithfully.
-namespace scr {
+namespace LyN::Script {
 
 struct TickResult {
     EvalResult evaluation;
@@ -70,4 +70,4 @@ private:
     std::function<bool(u16)> sectionInactive_;
 };
 
-}  // namespace scr
+}  // namespace LyN::Script

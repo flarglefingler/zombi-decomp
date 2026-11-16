@@ -1121,7 +1121,7 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
                     ai->instantiate(*this);
                     modifier = std::move(ai);
                 } else {
-                    modifier = std::make_unique<scr::Modifier>(library_, *this, m.key, worldKey);
+                    modifier = std::make_unique<LyN::Script::Modifier>(library_, *this, m.key, worldKey);
                 }
 
                 modifier->setId(modifierId(library_, m.key));
@@ -1303,7 +1303,7 @@ void Objects::worldFrameEnd() {
         // the gamecode's paf listeners' list is emptied (0x10010BC0) and the instances' resets add theirs
         // back (docs/deviations.md T94)
         if (users_) users_->worldReinitBegin();
-        scr::worldReinit();  // 0x618D10, with 0x601880's parameter 0, before 0x601CF0
+        LyN::Script::worldReinit();  // 0x618D10, with 0x601880's parameter 0, before 0x601CF0
         if (soundReinit_) soundReinit_();  // 0x5C0D60 (parameter 0): the sound system's pauses dropped
         flags_ &= ~0x3000u;
 
@@ -1431,7 +1431,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
         // commit, hold a fresh SCR instance through the session's deferred
         // reinit, which restores authored object flags and transforms.
         if (loadingSession || reinit_)
-            if (const auto* script = dynamic_cast<const scr::Modifier*>(m.get()); script && !script->started())
+            if (const auto* script = dynamic_cast<const LyN::Script::Modifier*>(m.get()); script && !script->started())
                 continue;
         m->apply(dt);
         m->callbacksRun(ai::kCallbackAfterApply);

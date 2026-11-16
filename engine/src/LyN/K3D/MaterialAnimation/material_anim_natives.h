@@ -7,7 +7,7 @@
 // gamecode holds (its address; 0 none). The sets go through the render list (K3D/MaterialAnimation/material_anim_commands.h),
 // the gets read at once. Argument types are the DLL's pushes (docs/formats/material.md, Material
 // animation instances).
-namespace scr {
+namespace LyN::Script {
 class Registry;
 }
 
@@ -62,6 +62,6 @@ void MATANIM_AddHole(i64 inst, i64 level, i32 owner, const Gear::Vec3* direction
 // MATANIM_CreateInstanceAnim, MATANIM_SetFloat and MATANIM_SetFloat4's stack wrappers, which the
 // visual component's interface 3 registers for the scripts (0x7D7630: 0x00AB0003, 0x00AE0003,
 // 0x00B00003); an instance is an even handle there (scr::Environment, T108)
-void matAnimScrRegister(scr::Registry& registry);
+void matAnimScrRegister(LyN::Script::Registry& registry);
 
 }  // namespace LyN::K3D

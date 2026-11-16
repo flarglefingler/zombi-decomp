@@ -16,7 +16,7 @@
 // a native of the registry (Script/Registry.h), each module's. An opcode with no traced handler stops
 // the affected script explicitly; a script never continues with a guessed value or a dropped
 // action.
-namespace scr {
+namespace LyN::Script {
 
 class Environment;
 class Registry;
@@ -182,4 +182,4 @@ private:
     f32 frameDt_ = 0;
 };
 
-}  // namespace scr
+}  // namespace LyN::Script

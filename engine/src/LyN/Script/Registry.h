@@ -14,7 +14,7 @@
 // MATANIM_*, 0x7D7630), the particles' interface 10 (PAR_*, 0x7EEA90) and the sound kits'
 // component 22 (SND_Play, 0x80CDC0). Here each module registers its own in its natives file
 // (scrRegister), and natives() is the engine's table.
-namespace scr {
+namespace LyN::Script {
 
 class Evaluator;
 
@@ -40,4 +40,4 @@ private:
 // The engine's table, filled at its first use by each module's registration
 const Registry& natives();
 
-}  // namespace scr
+}  // namespace LyN::Script

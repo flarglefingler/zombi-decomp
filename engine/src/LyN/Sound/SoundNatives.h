@@ -6,7 +6,7 @@
 // reach SLib through slib::ai (DAT_00DF81FC) and the kits through snk::Interface (DAT_00DAC938):
 // the engine's (Sound/SLib/SlibAI.h, Sound/Snk/SnkInterface.h), set when they're made. Without them the
 // natives do nothing (no instance, not playing).
-namespace scr {
+namespace LyN::Script {
 class Registry;
 }
 
@@ -36,6 +36,6 @@ void signalSoundStop(MDF* kit, u32 bank, i64 item, OBJ* owner);
 
 // SND_Play/SND_Stop stack wrappers (0x811C80/0x8121C0), which component 22 registers
 // for scripts (0x80CDC0: 0x00010016/0x00020016)
-void scrRegister(scr::Registry& registry);
+void scrRegister(LyN::Script::Registry& registry);
 
 }  // namespace snd

@@ -259,7 +259,7 @@ AIFunctionTable build() {
     t.OBJ_ObjRefGet = LyN::Objects::OBJ_ObjRefGet;
     t.OBJ_MdfMergeById = LyN::Objects::OBJ_MdfMergeById;
     t.OBJ_DestroyRequest = LyN::Objects::OBJ_DestroyRequest;
-    t.SCR_ObjRefResolve = scr::SCR_ObjRefResolve;
+    t.SCR_ObjRefResolve = LyN::Script::SCR_ObjRefResolve;
     t.TBL_LinkCreate = tbl::TBL_LinkCreate;
     t.TBL_LinkDestroy = tbl::TBL_LinkDestroy;
     t.TBL_LinkExists = tbl::TBL_LinkExists;
@@ -279,7 +279,7 @@ AIFunctionTable build() {
     t.OBJ_BVMaxGet = LyN::Objects::OBJ_BVMaxGet;
     t.OBJ_BVMinGet = LyN::Objects::OBJ_BVMinGet;
     t.ZDE_TypeGet = zde::ZDE_TypeGet;
-    t.SCR_AddFilter = scr::SCR_AddFilter;
+    t.SCR_AddFilter = LyN::Script::SCR_AddFilter;
     t.ZDE_OverlapSnPBvBvGetAllObj = zde::ZDE_OverlapSnPBvBvGetAllObj;
     t.ZDE_OverlapSnPBvPosGetAllObj = zde::ZDE_OverlapSnPBvPosGetAllObj;
 

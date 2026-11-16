@@ -27,7 +27,7 @@ struct Emitter;
 // tokens, wor::Objects::scrObject), modifiers (even handles, checked against their owner's
 // serial and its modifier list before use), material animation instances (weak), particle
 // sub-effects and the visual materials STR_MaterialSet takes.
-namespace scr {
+namespace LyN::Script {
 
 class Environment {
 public:
@@ -95,4 +95,4 @@ private:
     std::unordered_map<vfx::Emitter*, u32> reverseSubFxTokens_;
 };
 
-}  // namespace scr
+}  // namespace LyN::Script

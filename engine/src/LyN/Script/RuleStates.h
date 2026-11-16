@@ -5,7 +5,7 @@
 
 #include "Script/Evaluator.h"
 
-namespace scr {
+namespace LyN::Script {
 
 struct Program;
 
@@ -37,4 +37,4 @@ private:
     size_t current_ = 0;
 };
 
-}  // namespace scr
+}  // namespace LyN::Script
