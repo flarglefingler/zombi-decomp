@@ -181,7 +181,7 @@ void OBJ_OldPosGet(OBJ* object, Gear::Vec3* out) {
     // (OBJ_PosSetCut); without one, or before the first frame's end, the position.
     if (!object) return;
     GameObject& o = *GameObject::from(object);
-    if (auto* d = static_cast<dyn::Modifier*>(o.modifier(dyn::kComponent, 0)))
+    if (auto* d = static_cast<LyN::Dynamics::Modifier*>(o.modifier(LyN::Dynamics::kComponent, 0)))
         if (d->dyn.oldPosition(*out)) return;
     *out = o.posGet();
 }
@@ -483,7 +483,7 @@ void OBJ_PosSetCut(OBJ* object, const Gear::Vec3* position) {
     if (!object) return;
     GameObject& o = *GameObject::from(object);
     o.posSet(position);
-    if (auto* d = static_cast<dyn::Modifier*>(o.modifier(dyn::kComponent, 0))) {
+    if (auto* d = static_cast<LyN::Dynamics::Modifier*>(o.modifier(LyN::Dynamics::kComponent, 0))) {
         d->dyn.cut();
 
         // The flag is OFF by default until a retail timing of a straight walk settles it (OT-1195):
@@ -491,7 +491,7 @@ void OBJ_PosSetCut(OBJ* object, const Gear::Vec3* position) {
         // retail feel the user has verified in play); ZD_CUT_SKIP_REST=1 sets it as the trace says
         // (docs/engine.md, docs/open-traces/a-physics-world.md)
         static const bool flagOn = std::getenv("ZD_CUT_SKIP_REST") != nullptr;
-        if (flagOn) d->dyn.flagsSet(dyn::flag::SkipRest, 0);
+        if (flagOn) d->dyn.flagsSet(LyN::Dynamics::flag::SkipRest, 0);
     }
 }
 

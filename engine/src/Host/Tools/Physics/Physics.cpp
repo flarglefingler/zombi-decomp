@@ -112,18 +112,18 @@ std::string flagNames(u32 f) {
         if (f & bit) s += s.empty() ? n : std::string("|") + n;
     };
 
-    add(dyn::flag::Resting, "resting");
-    add(dyn::flag::OnGround, "ground");
-    add(dyn::flag::AlwaysCollide, "0x40");
-    add(dyn::flag::StopOnReverse, "0x200");
-    add(dyn::flag::IterationsExhausted, "exhausted");
+    add(LyN::Dynamics::flag::Resting, "resting");
+    add(LyN::Dynamics::flag::OnGround, "ground");
+    add(LyN::Dynamics::flag::AlwaysCollide, "0x40");
+    add(LyN::Dynamics::flag::StopOnReverse, "0x200");
+    add(LyN::Dynamics::flag::IterationsExhausted, "exhausted");
 
     return s.empty() ? "-" : s;
 }
 
 // What a DYN reads of the engine's objects, for the tool, which has none: nothing has a father, and a
 // COB whose object's name contains `outOfRange` is out of the sectors' range (0x602FE0)
-class ToolObjects final : public dyn::ObjectLayer {
+class ToolObjects final : public LyN::Dynamics::ObjectLayer {
 public:
     explicit ToolObjects(std::string outOfRange) : outOfRange_(std::move(outOfRange)) {}
     bool hasFather() const override { return false; }
@@ -137,17 +137,17 @@ private:
     std::string outOfRange_;
 };
 
-std::string reportText(const dyn::Dyn::Report& r) {
+std::string reportText(const LyN::Dynamics::Dyn::Report& r) {
     const auto* inst = static_cast<const LyN::CollisionObject::Instance*>(r.cob);
     std::string contact;
-    if (r.flags & dyn::contact::Embedded) contact += " embedded";
-    if (r.flags & dyn::contact::Edge) contact += " edge";
-    if (r.flags & dyn::contact::NoMove) contact += " no-move";
+    if (r.flags & LyN::Dynamics::contact::Embedded) contact += " embedded";
+    if (r.flags & LyN::Dynamics::contact::Edge) contact += " edge";
+    if (r.flags & LyN::Dynamics::contact::NoMove) contact += " no-move";
 
     return Gear::format("%s zdm %u %s tri %u/%u n %.4f %.4f %.4f at %.5f %.5f %.5f dist %.5f%s",
-                        (r.flags & dyn::kGround) ? "ground" : "wall", r.zdm, inst ? inst->name.c_str() : "?", r.element,
-                        r.triangle, r.triangleNormal.x, r.triangleNormal.y, r.triangleNormal.z, r.point.x, r.point.y,
-                        r.point.z, r.distance, contact.c_str());
+                        (r.flags & LyN::Dynamics::kGround) ? "ground" : "wall", r.zdm, inst ? inst->name.c_str() : "?",
+                        r.element, r.triangle, r.triangleNormal.x, r.triangleNormal.y, r.triangleNormal.z, r.point.x,
+                        r.point.y, r.point.z, r.distance, contact.c_str());
 }
 
 }  // namespace
@@ -348,7 +348,7 @@ int main(int argc, char** argv) {
     if (!run) return 0;
 
     // The player's DYN
-    dyn::Dyn d;
+    LyN::Dynamics::Dyn d;
     {
         char* end = nullptr;
         u32 key = u32(std::strtoul(dynArg.c_str(), &end, 16));
@@ -359,7 +359,7 @@ int main(int argc, char** argv) {
             return 1;
         }
 
-        d = dyn::Dyn::load(res::Resource(std::move(*bytes)));
+        d = LyN::Dynamics::Dyn::load(res::Resource(std::move(*bytes)));
         std::printf("DYN %s: %zu shapes, RecCount %u, WallCos %.4f, MaxStep %.2f\n", lib.nameOf(key).c_str(),
                     d.zdmCount(), d.maxRec(), d.wallCosAngle(), d.maxStep());
     }
@@ -383,7 +383,7 @@ int main(int argc, char** argv) {
         d.frictionModelMinSpeedSet(minSpeed);
         d.frictionModelMinTractionSet(minTraction);
         d.frictionModelTimeToStopSet(1.0f);
-        d.flagsSet(dyn::flag::AlwaysCollide, 0);
+        d.flagsSet(LyN::Dynamics::flag::AlwaysCollide, 0);
         d.maxStepSet(0.3f);
         d.wallCosAngleSet(std::cos(47.0f * 3.14159265f / 180.0f));
         d.tractionSet({friction.x * wanted.x, friction.y * wanted.y, friction.z * wanted.z});
@@ -393,7 +393,7 @@ int main(int argc, char** argv) {
             d.frictionModelMinSpeedSet(2.0f * dt * std::fabs(gravity.z));
         }
 
-        d.flagsSet(dyn::flag::StopOnReverse, 0);
+        d.flagsSet(LyN::Dynamics::flag::StopOnReverse, 0);
         d.speedSet({wanted.x, wanted.y, v.z + wanted.z});
         d.gravitySet(gravity);
         d.zdmFlagsSet(0, 0, 2);
@@ -408,7 +408,7 @@ int main(int argc, char** argv) {
         std::printf("%4d pos %.5f %.5f %.5f  v %.4f %.4f %.4f  %s  passes %u%s%s\n", f, p.x, p.y, p.z, s.x, s.y, s.z,
                     flagNames(d.flags()).c_str(), d.lastIterations(), d.hasGroundReport() ? "  G" : "",
                     d.hasWallReport() ? "  W" : "");
-        for (const dyn::Dyn::Report* r : d.keptReports()) std::printf("       %s\n", reportText(*r).c_str());
+        for (const LyN::Dynamics::Dyn::Report* r : d.keptReports()) std::printf("       %s\n", reportText(*r).c_str());
     }
 
     return 0;

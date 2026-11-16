@@ -8,7 +8,7 @@
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
 
-namespace dyn {
+namespace LyN::Dynamics {
 
 namespace {
 
@@ -83,4 +83,4 @@ void Modifier::apply(f32 dt) {
 
 void Modifier::frameEnd() { dyn.frameEnd(owner()->matrix); }
 
-}  // namespace dyn
+}  // namespace LyN::Dynamics

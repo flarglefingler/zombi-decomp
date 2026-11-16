@@ -739,11 +739,11 @@ int main(int argc, char** argv) {
                 continue;
             }
 
-            const dyn::Dyn d = dyn::Dyn::load(res::Resource(std::move(*bytes)));
+            const LyN::Dynamics::Dyn d = LyN::Dynamics::Dyn::load(res::Resource(std::move(*bytes)));
             std::printf("%08X %s: rec %u, wall cos %.4f, max step %.2f, control z %d\n", key, lib.nameOf(key).c_str(),
                         d.maxRec(), d.wallCosAngle(), d.maxStep(), int(d.controlZSpeedAfterWallCollision()));
             for (size_t z = 0; z < d.zdmCount(); z++) {
-                const dyn::Zdm& s = d.zdm(z);
+                const LyN::Dynamics::Zdm& s = d.zdm(z);
                 std::printf("  zdm %zu: type %u flags %u centre (%.2f, %.2f, %.2f) radius %.2f\n", z, unsigned(s.type),
                             unsigned(s.flags), s.center.x, s.center.y, s.center.z, s.radius);
             }

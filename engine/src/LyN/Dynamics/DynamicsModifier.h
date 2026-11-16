@@ -12,7 +12,7 @@
 // gamecode drives it through the DYN_* natives (Dynamics/DynamicsNatives.h). A ground contact on a COB whose
 // modifier has flag 0x20000 makes the COB's object the owner's father (a lift carries the
 // character, docs/formats/physics.md 2.4).
-namespace dyn {
+namespace LyN::Dynamics {
 
 constexpr u32 kComponent = 21;
 
@@ -31,4 +31,4 @@ public:
     Dyn dyn;
 };
 
-}  // namespace dyn
+}  // namespace LyN::Dynamics

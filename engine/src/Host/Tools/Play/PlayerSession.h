@@ -52,7 +52,7 @@
 namespace LyN::CollisionObject {
 class World;
 }
-namespace dyn {
+namespace LyN::Dynamics {
 class Dyn;
 }
 
@@ -254,7 +254,7 @@ public:
     // The player's actor object (another one after a rebirth's set-up), null before the spawn
     void aimSnapVector(const AimSnapCase& c, f32 out[2]) { tools_->aimSnapVector(c, out); }
     const void* playerActor() const { return tools_->playerObjectsGet().actor; }
-    const dyn::Dyn& puppetDyn() const;
+    const LyN::Dynamics::Dyn& puppetDyn() const;
 
     // The puppet's object, whose action kit and skeleton the headless mode's --anim reads.
     obj::GameObject* puppetObject() const;

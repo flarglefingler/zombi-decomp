@@ -6,7 +6,7 @@
 // The DYN_* natives of the AI function table (Abi/AiFunctionTable.h), on a DYN modifier
 // (Dynamics/DynamicsModifier.h). The exe's natives (addresses there) read and write the DYN's fields; these
 // forward to dyn::Dyn. A handle that isn't a DYN modifier does nothing (reads give zeros).
-namespace dyn {
+namespace LyN::Dynamics {
 
 // 404 (0x7B2460): the crossable mask (+0x2BC) |= set, &= ~clear; a COB or a triangle's material
 // whose crossable bits meet it doesn't stop the DYN (formats/physics.md, The candidates)
@@ -57,4 +57,4 @@ f32 DYN_ZDMSizeGet(MDF* dyn, i64 zdm);                          // 444
 void DYN_ZDMSizeSet(MDF* dyn, i64 zdm, const Gear::Vec3* size);   // 445
 void DYN_ZDMLocalPosSet(MDF* dyn, i64 zdm, const Gear::Vec3* center);
 
-}  // namespace dyn
+}  // namespace LyN::Dynamics

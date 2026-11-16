@@ -15,7 +15,7 @@ struct GameMaterial;
 // DYN: the character controller (Jade's DYN, JD4 DYN_*.cpp). A few spheres, boxes or ellipsoids
 // ("ZDM") swept every frame against the COB meshes. The gamecode drives it through the DYN_*
 // natives, mirrored here. Format and behaviour: docs/formats/physics.md, sections 1.5 and 2.
-namespace dyn {
+namespace LyN::Dynamics {
 
 // A ZDM shape (the .dyn's shapes; runtime copy at dyn+0x2A8, 0x28 bytes each).
 struct Zdm {
@@ -265,4 +265,4 @@ private:
     std::vector<u32> visited_;  // the octree walk's per-triangle bitset (DAT_00D93CB0 + 0x308)
 };
 
-}  // namespace dyn
+}  // namespace LyN::Dynamics

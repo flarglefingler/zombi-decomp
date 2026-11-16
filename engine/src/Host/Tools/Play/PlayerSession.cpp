@@ -614,7 +614,7 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
     const obj::GameObject* actor = gameObject(p.actor);
     const obj::GameObject* camera = gameObject(p.camera);
     const obj::GameObject* puppet = gameObject(p.puppet);
-    const obj::Modifier* dyn = puppet->modifier(dyn::kComponent, 0);
+    const obj::Modifier* dyn = puppet->modifier(LyN::Dynamics::kComponent, 0);
     const auto* skeleton = static_cast<const skl::Modifier*>(puppet->modifier(skl::kComponent, 0));
 
     LOG_INFO("player: %s, %s, %s (DYN %s), skeleton %s", library.nameOf(actor->key()).c_str(),
@@ -1291,9 +1291,9 @@ obj::GameObject* PlayerSession::puppetObject() const {
     return p ? obj::GameObject::from(p) : nullptr;
 }
 
-const dyn::Dyn& PlayerSession::puppetDyn() const {
+const LyN::Dynamics::Dyn& PlayerSession::puppetDyn() const {
     const obj::GameObject* puppet = gameObject(tools_->playerObjectsGet().puppet);
-    return static_cast<const dyn::Modifier*>(puppet->modifier(dyn::kComponent, 0))->dyn;
+    return static_cast<const LyN::Dynamics::Modifier*>(puppet->modifier(LyN::Dynamics::kComponent, 0))->dyn;
 }
 
 }  // namespace tools

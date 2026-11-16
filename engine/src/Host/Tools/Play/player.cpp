@@ -2347,18 +2347,18 @@ int headlessMain(int argc, char** argv) {
 
     // --reports: a DYN's spheres (on or off: ZDM flag 2) and the kept reports of its last apply,
     // oldest first, with the collision object each came from
-    auto dynReports = [&](const dyn::Dyn& d) {
+    auto dynReports = [&](const LyN::Dynamics::Dyn& d) {
         std::string zdms;
         for (size_t i = 0; i < d.zdmCount(); i++) zdms += (d.zdm(i).flags & 2) ? '-' : char('0' + i);
         std::printf("%6s reports zdm [%s] passes %u%s\n", "", zdms.c_str(), d.lastIterations(),
-                    (d.flags() & dyn::flag::IterationsExhausted) ? " exhausted" : "");
-        for (const dyn::Dyn::Report* r : d.keptReports()) {
+                    (d.flags() & LyN::Dynamics::flag::IterationsExhausted) ? " exhausted" : "");
+        for (const LyN::Dynamics::Dyn::Report* r : d.keptReports()) {
             const auto* inst = static_cast<const LyN::CollisionObject::Instance*>(r->cob);
             std::printf("%6s report %s zdm %u %s (%08X) tri %u/%u n %.4f %.4f %.4f at %.4f %.4f %.4f%s\n", "",
-                        (r->flags & dyn::kGround) ? "ground" : "wall", r->zdm, inst ? inst->name.c_str() : "?",
-                        inst ? inst->objectKey : 0, r->element, r->triangle, r->triangleNormal.x, r->triangleNormal.y,
-                        r->triangleNormal.z, r->point.x, r->point.y, r->point.z,
-                        (r->flags & dyn::contact::Embedded) ? " embedded" : "");
+                        (r->flags & LyN::Dynamics::kGround) ? "ground" : "wall", r->zdm,
+                        inst ? inst->name.c_str() : "?", inst ? inst->objectKey : 0, r->element, r->triangle,
+                        r->triangleNormal.x, r->triangleNormal.y, r->triangleNormal.z, r->point.x, r->point.y,
+                        r->point.z, (r->flags & LyN::Dynamics::contact::Embedded) ? " embedded" : "");
         }
     };
 
@@ -2376,7 +2376,7 @@ int headlessMain(int argc, char** argv) {
         }
 
         const PlayerState p = player.state();
-        const dyn::Dyn& d = player.puppetDyn();
+        const LyN::Dynamics::Dyn& d = player.puppetDyn();
         const Gear::Vec3 v = d.speed();
         const Gear::Vec3 feet = feetOf();
         const Gear::Mat4& cam = player.viewMatrix();
@@ -4262,7 +4262,8 @@ int headlessMain(int argc, char** argv) {
                     }
 
                     if (objectDyn) {
-                        const auto* dynamics = dynamic_cast<dyn::Modifier*>(object->modifier(dyn::kComponent, 0));
+                        const auto* dynamics =
+                            dynamic_cast<LyN::Dynamics::Modifier*>(object->modifier(LyN::Dynamics::kComponent, 0));
                         std::printf("%6u %7.3f object-dyn %s flags %#x\n", frame, frame * dt, name.c_str(),
                                     dynamics ? dynamics->dyn.flags() : 0u);
                     }
@@ -4427,8 +4428,8 @@ int headlessMain(int argc, char** argv) {
                         where(z.puppet).c_str());
                     zombieRow(frame, z);
                     if (!reports || !z.puppet) continue;
-                    if (auto* m = static_cast<const dyn::Modifier*>(
-                            obj::GameObject::from(z.puppet)->modifier(dyn::kComponent, 0)))
+                    if (auto* m = static_cast<const LyN::Dynamics::Modifier*>(
+                            obj::GameObject::from(z.puppet)->modifier(LyN::Dynamics::kComponent, 0)))
                         dynReports(m->dyn);
                 }
         }

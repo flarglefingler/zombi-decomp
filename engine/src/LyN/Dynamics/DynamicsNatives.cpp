@@ -4,7 +4,7 @@
 #include "Dynamics/DynamicsModifier.h"
 #include "Objects/GameObject.h"
 
-namespace dyn {
+namespace LyN::Dynamics {
 
 namespace {
 Dyn* of(MDF* m) {
@@ -251,4 +251,4 @@ void DYN_ZDMLocalPosSet(MDF* m, i64 zdm, const Gear::Vec3* center) {
     if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) d->zdmLocalPosSet(size_t(zdm), *center);
 }
 
-}  // namespace dyn
+}  // namespace LyN::Dynamics

@@ -230,12 +230,12 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                 }
 
                 break;
-            case dyn::kComponent:
+            case LyN::Dynamics::kComponent:
                 try {
-                    o->modifierAdd(dyn::Modifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::Dynamics::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<dyn::Modifier>(dyn::Dyn{}, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::Dynamics::Modifier>(LyN::Dynamics::Dyn{}, ref.key, key));
                 }
 
                 break;

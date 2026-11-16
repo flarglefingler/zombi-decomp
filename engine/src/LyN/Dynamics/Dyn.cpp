@@ -12,7 +12,7 @@
 #include "Gear/Logging/Log.h"
 #include "Math/Wml.h"
 
-namespace dyn {
+namespace LyN::Dynamics {
 
 using Gear::Vec3;
 
@@ -944,4 +944,4 @@ void Dyn::updateLinearSpeedAfterCollision(const Report& rep) {
     speed_ = {normalPart.x + slid.x, normalPart.y + slid.y, normalPart.z + slid.z};
 }
 
-}  // namespace dyn
+}  // namespace LyN::Dynamics
