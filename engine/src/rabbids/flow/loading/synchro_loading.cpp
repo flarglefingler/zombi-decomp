@@ -72,12 +72,12 @@ void SynchroLoading::load() {
 
 namespace {
 // Exec_Load (0x101B4500 -> 0x101B46D0): the load (0x101B46E0); 1
-i32 execLoad(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 execLoad(ai::Model* instance, const reflx::MethodParams*) {
     if (auto* s = dynamic_cast<SynchroLoading*>(instance)) s->load();
     return 1;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_Load", 0, 0, &execLoad},
 };
 }  // namespace

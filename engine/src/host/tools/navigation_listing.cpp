@@ -31,14 +31,14 @@ void navigationListing(navigation::Implementation& navigation, u32 frame, f32 dt
         // A short path entirely on this triangle exercises the live ABI point conversion too.
         const core::Vec3 from = mesh->toWorld(centre).xyz();
         const core::Vec3 to = mesh->toWorld((centre + mesh->vertex(triangle.v[0])) * 0.5f).xyz();
-        navigation::zd_PathRequest request;
+        navigation::PathRequest request;
 
         request.start = from;
         request.dest = to;
         request.layer = mesh->layer();
-        navigation::zd_Path* path = navigation.pathNew();
+        navigation::Path* path = navigation.pathNew();
         const i32 result = path->compute(&request);
-        navigation::zd_PathPoint point;
+        navigation::PathPoint point;
         u32 count = 0;
 
         if (path->pointFirst(&point)) {

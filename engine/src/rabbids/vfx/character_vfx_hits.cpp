@@ -119,8 +119,8 @@ void CharacterVFX::hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 typ
     // 0x10271400(region, channel, desc, rank, 1): the Shape_Manager's projection on the material
     // channel's entries of the region (0x10279FF0: MATANIM_AddProjDesc, gore.md 7.2)
     const i32 entries = puppet_->channelProjectionAdd(region, channel, &d, i32(rank), true);
-    zd_GoreEvent e;
-    e.kind = zd_GoreEvent::kWound;
+    GoreEvent e;
+    e.kind = GoreEvent::kWound;
     e.owner = puppet_->object;
     e.bone = bone;
     e.position = bonePos;
@@ -140,8 +140,8 @@ void CharacterVFX::splash(core::Vec3 pos, core::Vec3 dir, bool tilted) {
 #pragma clang fp contract(off)
     if (!loaded(bloodSplash_) || decaying_ || !enabled_) return;
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* params = phys.queryParamsNew();  // vt+0xF4
-    physics::zd_Ray* ray = phys.rayNew();                      // vt+0xBC
+    physics::QueryParams* params = phys.queryParamsNew();  // vt+0xF4
+    physics::Ray* ray = phys.rayNew();                      // vt+0xBC
     core::Vec3 v{-dir.x, -dir.y, -dir.z};
 
     if (tilted) v = vecSlerp(v, {0, 0, 1}, 0.25f, true);  // 0x103006B0 toward DAT_1035C0E8
@@ -153,7 +153,7 @@ void CharacterVFX::splash(core::Vec3 pos, core::Vec3 dir, bool tilted) {
     physics::Result* r = phys.castRayWorld(0, phys.worldGet(0), ray, 1, params);
     phys.queriesRun(0);
     if (r && r->countGet() != 0) {
-        const physics::zd_CastHit* h = r->hitGet(0);
+        const physics::CastHit* h = r->hitGet(0);
         core::Vec3 rows[3];
         frameZY(v, {0, 1, 0}, rows);  // 0x102FF9F0 with DAT_1035C0DC
         const core::Mat4 m = placed(rows, h->position);
@@ -178,8 +178,8 @@ void CharacterVFX::puddle() {
     physics::Interface& phys = *g_physics_Interface;
 
     // 0x1003C1C0: the query's params (vt+0xF4) and ray (vt+0xBC)
-    physics::zd_QueryParams* params = phys.queryParamsNew();
-    physics::zd_Ray* ray = phys.rayNew();
+    physics::QueryParams* params = phys.queryParamsNew();
+    physics::Ray* ray = phys.rayNew();
     core::Vec3 pos{0, 0, 0};  // DAT_1039A3B0, then m_BoneId_Default's on the skeleton (+0x1A8)
 
     ai.SKL_GlobalTranslationGet(skeleton_, i64(u64(boneDefault_)), &pos);
@@ -194,7 +194,7 @@ void CharacterVFX::puddle() {
     physics::Result* r = phys.castRayWorld(0, phys.worldGet(0), ray, 1, params);
     phys.queriesRun(0);
     if (r && r->countGet() != 0) {
-        const physics::zd_CastHit* h = r->hitGet(0);  // 0x1003CB20(0)
+        const physics::CastHit* h = r->hitGet(0);  // 0x1003CB20(0)
         core::Vec3 rows[3];
 
         // 0x102FF9F0: Z the hit's normal (+0x28), Y the puppet's object's sight (its vt+0x2C,

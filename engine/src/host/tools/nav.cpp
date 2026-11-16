@@ -265,10 +265,10 @@ int main(int argc, char** argv) {
         }
     }
 
-    navigation::zd_Path* path = navigation.pathNew();
+    navigation::Path* path = navigation.pathNew();
     auto* impl = static_cast<navigation::PathImplementation*>(path);
     for (const auto& [from, to] : paths) {
-        navigation::zd_PathRequest req;
+        navigation::PathRequest req;
         req.start = from;
         req.dest = to;
         req.radius = radius;
@@ -313,7 +313,7 @@ int main(int argc, char** argv) {
             }
         }
 
-        navigation::zd_PathPoint pt;
+        navigation::PathPoint pt;
         for (bool ok = path->pointFirst(&pt); ok; ok = path->pointNext(&pt)) {
             const pilot::PathPoint& pp = impl->points()[pt.index];
             std::printf("  point %u: (%.5f, %.5f, %.5f) tri %u%s\n", pt.index, pt.pos.x, pt.pos.y, pt.pos.z,
@@ -333,7 +333,7 @@ int main(int argc, char** argv) {
         for (int i = 0; mesh && i < sweep; i++) {
             const u32 a = u32(i) % mesh->triangleCount();
             const u32 b = u32((u64(i) * 7919) % mesh->triangleCount());
-            navigation::zd_PathRequest req;
+            navigation::PathRequest req;
 
             req.start = mesh->triangle(u16(a))->centre.xyz();
             req.dest = mesh->triangle(u16(b))->centre.xyz();
@@ -361,7 +361,7 @@ int main(int argc, char** argv) {
     }
 
     for (const core::Vec3& p : projections) {
-        navigation::zd_ProjectionRequest req;
+        navigation::ProjectionRequest req;
         req.pos = p;
         req.layer = u8(layer);
         req.surface = -1;

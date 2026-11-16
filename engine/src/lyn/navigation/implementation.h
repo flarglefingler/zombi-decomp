@@ -25,10 +25,10 @@ public:
     Implementation();
     ~Implementation();
 
-    zd_Path* pathNew() override;
-    bool linkCreate(const zd_LinkDescriptor* desc) override;
+    Path* pathNew() override;
+    bool linkCreate(const LinkDescriptor* desc) override;
     bool linkRemove(u64 id) override;
-    bool linkInfoGet(u64 id, zd_LinkInfo* out) override;
+    bool linkInfoGet(u64 id, LinkInfo* out) override;
     bool linkEnable(u64 id, bool on) override;
     bool linkStateSet(u64 id, u16 state) override;
     bool linkStateGet(u64 id, u16* state) override;
@@ -43,7 +43,7 @@ public:
 
     // 0xB9A5F0: a link made from a descriptor (the gamecode's, through vt+0x10, and the .nav's LyN
     // links, through EditorInterface vt+0x60)
-    bool linkMake(const zd_LinkDescriptor& desc);
+    bool linkMake(const LinkDescriptor& desc);
 
     // the path object releases itself through this (0xBC5380: unregistered from the list)
     void release(PathImplementation* path);

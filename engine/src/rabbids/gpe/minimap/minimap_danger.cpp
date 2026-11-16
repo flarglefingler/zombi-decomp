@@ -18,17 +18,17 @@ void callbackApplyOff(ai::Model* m) {
     if (auto* d = dynamic_cast<MiniMap_Danger*>(m)) d->applyOff();
 }
 
-i32 methodApplyOn(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 methodApplyOn(ai::Model* m, const reflx::MethodParams*) {
     callbackApplyOn(m);
     return 1;
 }
 
-i32 methodApplyOff(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 methodApplyOff(ai::Model* m, const reflx::MethodParams*) {
     callbackApplyOff(m);
     return 1;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"ApplyOn_CB", 0, 0, &methodApplyOn},    // 0x101F0900
     {"ApplyOff_CB", 0, 0, &methodApplyOff},  // 0x101F08D0
 };

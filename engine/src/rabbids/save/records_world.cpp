@@ -7,7 +7,7 @@ namespace rabbids_save {
 void zd_WorldRecordsRegister() {
     {
         // 0x101CAD00
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::World";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -32,7 +32,7 @@ void zd_WorldRecordsRegister() {
 
     {
         // 0x101CA8B0
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::LootInventory";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -45,7 +45,7 @@ void zd_WorldRecordsRegister() {
 
     {
         // 0x101CA300
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::AIModelRef";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -57,7 +57,7 @@ void zd_WorldRecordsRegister() {
 
     {
         // 0x101CAB70
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::SequencerLD";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -71,7 +71,7 @@ void zd_WorldRecordsRegister() {
 
     {
         // 0x101CA590
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::Door";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -86,7 +86,7 @@ void zd_WorldRecordsRegister() {
 
     {
         // 0x101CAC50
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::SpawnerTemplate";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -99,7 +99,7 @@ void zd_WorldRecordsRegister() {
 
     {
         // 0x101CA380
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::ActivatorEvent";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -112,7 +112,7 @@ void zd_WorldRecordsRegister() {
 
     {
         // 0x101CA960
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::PickableObject";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -125,7 +125,7 @@ void zd_WorldRecordsRegister() {
 
     {
         // 0x101CA800
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::Ladder";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -138,7 +138,7 @@ void zd_WorldRecordsRegister() {
 
     {
         // 0x101CA6A0
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::HUB_CCTV";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -151,7 +151,7 @@ void zd_WorldRecordsRegister() {
 
     {
         // 0x101CAA10
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::SaveMountedWeapon";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -164,7 +164,7 @@ void zd_WorldRecordsRegister() {
 
     {
         // 0x101CA430
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::C4Wall";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -177,7 +177,7 @@ void zd_WorldRecordsRegister() {
 
     {
         // 0x101CA750
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::Horde";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -190,7 +190,7 @@ void zd_WorldRecordsRegister() {
 
     {
         // 0x101CAAC0
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::ScannerPickable";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -203,7 +203,7 @@ void zd_WorldRecordsRegister() {
 
     {
         // 0x101CA4E0
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::DialogByMission";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;

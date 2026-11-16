@@ -9,7 +9,7 @@ namespace reflx {
 
 // The registered field at class+4 (0xBB34A0). Storage is native; the descriptor
 // retains the PC type/kind/mask, nested class and fixed array dimensions.
-struct zd_FieldDescriptor {
+struct FieldDescriptor {
     std::string name;
     u32 hash = 0;
     u32 type = 0;
@@ -17,13 +17,13 @@ struct zd_FieldDescriptor {
     u32 fixedCount = 0;
 };
 
-using zd_RecordConstructor = void (*)(Node&);
+using RecordConstructor = void (*)(Node&);
 
-struct zd_RecordDescriptor {
+struct RecordDescriptor {
     std::string name;
     u32 hash = 0;
-    std::vector<zd_FieldDescriptor> fields;  // registration order; writer walks it backwards
-    zd_RecordConstructor construct = nullptr;
+    std::vector<FieldDescriptor> fields;  // registration order; writer walks it backwards
+    RecordConstructor construct = nullptr;
 };
 
 // 0xBB1080, vtable 0xD14E6C. The DLL registers records with ClassRegistrator,

@@ -16,7 +16,7 @@ using namespace rabbids;
 
 namespace exec {
 
-i32 inventoryAddItem(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 inventoryAddItem(ai::Model*, const reflx::MethodParams* p) {
     // 0x10020C60 {m_PlayerId +0, m_ItemType +4, m_Count +8} (0x88F6759F): the player's actor
     // (0x102DB320: an active slot's +0x44) with an inventory (+0xDB0), when the count fits
     // (0x1024A290), the item added (0x1024A1C0 with the template's count and the stack's maximum);
@@ -34,7 +34,7 @@ i32 inventoryAddItem(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 inventoryRemoveItem(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 inventoryRemoveItem(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001B8B0 -> 0x10020DD0. Same parameter struct as add; m_Count
     // is read into the block but never consumed. The two itemRemove calls
     // are intentional: the second is inside Inventory::remove (0x1024A710).
@@ -54,7 +54,7 @@ i32 inventoryRemoveItem(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 drcUpgrade(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 drcUpgrade(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001E300 {m_level}: game player 0's Prepper pad level (0x1019A820); 1
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
@@ -65,7 +65,7 @@ i32 drcUpgrade(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 forceItemHasBeenSeen(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 forceItemHasBeenSeen(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001FDC0 {m_Item} (0x0D9A3632): game player 0 (0x102DBCF0, the players list's +0x10C8) sees
     // the item without the notice (0x10199D90(item, 0)); 1, 0 without the player. (The save manager's
     // 0x101BB530 is read first, its result unused)

@@ -39,7 +39,7 @@ void SND_DistancePlayer::startStop(i32 start) {
 }
 
 namespace {
-i32 computeStartStop(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 computeStartStop(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_ComputeStartStop (0x10250D10 -> 0x10250D40) {m_Start} (class 0x2E0E9CE0, one integer): the SCR
     // stock's word 0, else the trigger's struct (0x10250C90); 0 without parameters; always 0 otherwise
     i32 start = 0;
@@ -55,7 +55,7 @@ i32 computeStartStop(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_ComputeStartStop", 0, 0, &computeStartStop},  // 0x10250D10
 };
 }  // namespace

@@ -44,8 +44,8 @@ void Effect_Explosion::state7Enter() {
         glass_ = spawn(vfxExploGlasse_);
         auto& phys = *g_physics_Interface;
         struct Query {
-            physics::zd_Ray* ray;
-            physics::zd_QueryParams* params;
+            physics::Ray* ray;
+            physics::QueryParams* params;
             physics::Result* result;
         } q[2];
         const core::Vec3 from[2] = {pos + n * 0.25f, pos + core::Vec3{0, 0, 0.1f}};
@@ -61,7 +61,7 @@ void Effect_Explosion::state7Enter() {
         }
 
         phys.queriesRun(2);
-        const physics::zd_CastHit* wall = q[0].result && q[0].result->countGet() ? q[0].result->hitGet(0) : nullptr;
+        const physics::CastHit* wall = q[0].result && q[0].result->countGet() ? q[0].result->hitGet(0) : nullptr;
         const core::Vec3 sight = wall ? wall->normal : n * -1.0f;
 
         if (OBJ* falling = ai.SCR_ObjRefResolve(falling_)) {
@@ -71,7 +71,7 @@ void Effect_Explosion::state7Enter() {
             if (OBJ* glass = ai.SCR_ObjRefResolve(glass_)) glass->sightBankingSet(&sight, &banking);
         }
 
-        const physics::zd_CastHit* floor = q[1].result && q[1].result->countGet() ? q[1].result->hitGet(0) : nullptr;
+        const physics::CastHit* floor = q[1].result && q[1].result->countGet() ? q[1].result->hitGet(0) : nullptr;
         fallTo_ = floor ? floor->position : pos;
         fallDelta_ = fallFrom_ - fallTo_;
         for (auto& query : q) {

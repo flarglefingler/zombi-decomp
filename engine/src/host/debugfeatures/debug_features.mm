@@ -21,7 +21,7 @@ struct DebugFeatures::Impl {
     void draw(void* commandBuffer, void* texture, u32 width, u32 height) {
         tools::PlayerSession* session = session_ ? session_() : nullptr;
         if (!session) return;
-        zd_DebugTextLine lines[256];
+        DebugTextLineReport lines[256];
         const i32 n = session->debugTextGet(lines, 256);
         if (n <= 0) return;
         const bool menu = session->debugMenuActive();
@@ -42,7 +42,7 @@ struct DebugFeatures::Impl {
         if (menu) text_.rect(left, top, w, h, {0, 0, 0, 120});
         const f32 shadow = std::max(1.0f, std::round(font / 14.0f));
         for (i32 i = 0; i < n; ++i) {
-            const zd_DebugTextLine& l = lines[i];
+            const DebugTextLineReport& l = lines[i];
             const overlay::Color colour{u8(l.argb >> 16), u8(l.argb >> 8), u8(l.argb), u8(l.argb >> 24)};
 
             // Kept inside the screen: a row that would run off its right edge or below its bottom is moved in

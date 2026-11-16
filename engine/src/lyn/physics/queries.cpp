@@ -22,17 +22,17 @@
 #include "wor/objects.h"
 
 // The worlds are tags: the MOTION manager's worlds by index.
-struct physics::zd_World {
+struct physics::World {
     i32 index = 0;
 };
 
 namespace physics {
 
 namespace {
-zd_World g_worlds[2] = {{0}, {1}};  // "Physics Main World", "Physics Zde World"
+World g_worlds[2] = {{0}, {1}};  // "Physics Main World", "Physics Zde World"
 }
 
-struct Queries::Ray final : zd_Ray {
+struct Queries::RayImplementation final : Ray {
     void set(const core::Vec3* o, const core::Vec3* d) override {
         // 0x645E00: the origin, the length (+0x1C: SQRTSS of 0x478EA0's (x² + y²) + z²) and the
         // unit direction (+0x10: the delta times 1 / the length)
@@ -52,7 +52,7 @@ struct Queries::Ray final : zd_Ray {
     f32 length = 0;
 };
 
-struct Queries::Sweep final : zd_SphereSweep {
+struct Queries::Sweep final : SphereSweep {
     void set(f32 r, const core::Vec3* o, const core::Vec3* d) override {
         // 0x645F20: the radius (+4), the centre (+8), the length (+0x20: SQRTSS of 0x478EA0's
         // (x² + y²) + z²) and the unit direction (+0x14: the delta times 1 / the length)
@@ -70,7 +70,7 @@ struct Queries::Sweep final : zd_SphereSweep {
     core::Vec3 origin, dir;
 };
 
-struct Queries::Sphere final : zd_Sphere {
+struct Queries::SphereImplementation final : Sphere {
     void set(const core::Vec3* c, f32 r) override {
         centre = *c;
         radius = r;
@@ -81,7 +81,7 @@ struct Queries::Sphere final : zd_Sphere {
     f32 radius = 0;
 };
 
-struct Queries::Box final : zd_Box {
+struct Queries::BoxImplementation final : Box {
     void set(const core::Mat4* m, const core::Vec3* h) override {
         // 0x645BE0: the matrix copied whole (0x476350) and the half extents (+0x44)
         frame = *m;
@@ -94,7 +94,7 @@ struct Queries::Box final : zd_Box {
     core::Vec3 halfExtents;
 };
 
-struct Queries::Capsule final : zd_CapsuleSweep {
+struct Queries::Capsule final : CapsuleSweep {
     void set(const core::Vec3* a, f32 r, f32 h, const core::Vec3* c, const core::Vec3* d, f32 l) override {
         axis = *a;
         radius = r;
@@ -109,7 +109,7 @@ struct Queries::Capsule final : zd_CapsuleSweep {
     f32 radius = 0, halfLength = 0, length = 0;
 };
 
-struct Queries::Params final : zd_QueryParams {
+struct Queries::Params final : QueryParams {
     void commit() override {}
 
     // [I] The objects' bodies are MOTION's; the collision objects the casts hit here stand in for
@@ -149,7 +149,7 @@ struct Queries::Params final : zd_QueryParams {
     u64 all = 0;                           // +0x18
 };
 
-struct Queries::Hit final : zd_CastHit {
+struct Queries::Hit final : CastHit {
     // 0x7348A0's hit: its surface (vt+0xC), game material (vt+0x10), object (vt+0x14), body kind
     // and part, and its +8 (the body wrapper) the gamecode tells hits apart by
     u32 materialGet() const override { return material; }
@@ -162,7 +162,7 @@ struct Queries::Hit final : zd_CastHit {
     // The hit's body wrapper (+8): its vt+0xC (0x726450) and vt+0x100 (0x7261E0)
     bool bodyStaticGet() const override { return body && body->isStatic(); }
     bool bodyKeyframedGet() const override { return body && body->keyframed(); }
-    zd_Body* bodyGet() const override { return body; }
+    Body* bodyGet() const override { return body; }
     motion::PhysicsBody* body = nullptr;
     u32 material = 0;
     u32 gameMaterial = 0;
@@ -173,7 +173,7 @@ struct Queries::Hit final : zd_CastHit {
 // [I] MOTION isn't simulated (T37): a run-time object's MOTION component answers with its bodies
 // as the capsule sweep sees them: a bone-linked body at its bone, the others at the object; their
 // collision has nothing to switch.
-struct Queries::Body final : zd_Body {
+struct Queries::BodyImplementation final : Body {
     // [I] Static when the .mtn body is (nothing simulated)
     bool staticIs() const override { return modifier->file().bodies[index].type == motion::Body::Static; }
     void collisionSet(bool) override {}
@@ -234,7 +234,7 @@ struct Queries::Body final : zd_Body {
     void linearDampingSet(f32) override {}
     void angularDampingSet(f32) override {}
     u32 contactCountGet() const override { return 0; }
-    const zd_Contact* contactGet(u32) const override { return nullptr; }
+    const Contact* contactGet(u32) const override { return nullptr; }
     void sleepingLinearVelocitySet(f32) override {}
     void sleepingAngularVelocitySet(f32) override {}
     void sleepingStillDurationSet(f32) override {}
@@ -243,14 +243,14 @@ struct Queries::Body final : zd_Body {
     bool isEnabled() const override { return true; }
     bool isRepulsiveZone() const override { return false; }
     u32 moveModeGet() const override { return 1; }
-    zd_Body* floatingZoneGet() const override { return nullptr; }
+    Body* floatingZoneGet() const override { return nullptr; }
     const motion::Modifier* modifier = nullptr;
     size_t index = 0;
 };
 
-struct Queries::Entity final : zd_Entity {
+struct Queries::EntityImplementation final : Entity {
     u32 bodyCountGet() const override { return u32(bodies.size()); }
-    zd_Body* bodyGet(u32 i) override { return i < bodies.size() ? &bodies[i] : nullptr; }
+    Body* bodyGet(u32 i) override { return i < bodies.size() ? &bodies[i] : nullptr; }
 
     // [I] No MOTION run: nothing to place
     void resetBodiesToTargets() override {}
@@ -261,11 +261,11 @@ struct Queries::Entity final : zd_Entity {
     bool contactAnalyzeGet() const override { return false; }
     u32 contactStateGet() const override { return 0; }
     void contactNormalGet(core::Vec3* out) const override { *out = {}; }
-    std::vector<Body> bodies;
+    std::vector<BodyImplementation> bodies;
 };
 
-zd_Joint* Queries::pointToPointCreate(const char*, zd_Body* a, zd_Body* b, const core::Vec3* anchorA,
-                                      const core::Vec3* anchorB) {
+Joint* Queries::pointToPointCreate(const char*, Body* a, Body* b, const core::Vec3* anchorA,
+                                   const core::Vec3* anchorB) {
     // 0x643C40 -> 0x72B1E0 (the name only the library's debug name). [I] Between MOTION's bodies
     // only: the stand-ins' (no MOTION run) get none
     auto* x = dynamic_cast<motion::PhysicsBody*>(a);
@@ -275,7 +275,7 @@ zd_Joint* Queries::pointToPointCreate(const char*, zd_Body* a, zd_Body* b, const
     return motion::Joint::pointToPoint(*x, *y, *anchorA, *anchorB).release();
 }
 
-void Queries::jointRelease(zd_Joint* joint) {
+void Queries::jointRelease(Joint* joint) {
     // 0x6445E0 -> 0x72B540: the wrapper's destructor (0x72AC30)
     delete static_cast<motion::Joint*>(joint);
 }
@@ -289,15 +289,15 @@ u32 Queries::ragdollMaxCountGet() const {
     return p ? p->ragdollMaxCount : 0;
 }
 
-zd_Entity* Queries::entityGet(MDF* m) {
+Entity* Queries::entityGet(MDF* m) {
     const auto* motion = m ? dynamic_cast<const motion::Modifier*>(obj::Modifier::from(m)) : nullptr;
     if (!motion) return nullptr;
 
     // 0x645300: the modifier's entity (+0x40) when it has made one (MOTION runs)
     if (motion->entity()) return motion->entity();
-    std::unique_ptr<Entity>& e = entities_[motion];
+    std::unique_ptr<EntityImplementation>& e = entities_[motion];
     if (!e) {
-        e = std::make_unique<Entity>();
+        e = std::make_unique<EntityImplementation>();
         e->bodies.resize(motion->file().bodies.size());
         for (size_t i = 0; i < e->bodies.size(); i++) {
             e->bodies[i].modifier = motion;
@@ -312,7 +312,7 @@ struct Queries::ResultImplementation final : Result {
     bool hasHit() const override { return hit; }
     i32 countGet() const override { return i32(hits.size()); }
     bool hit = false;
-    const zd_CastHit* hitGet(i32 i) const override {
+    const CastHit* hitGet(i32 i) const override {
         return i >= 0 && size_t(i) < hits.size() ? &hits[size_t(i)] : nullptr;
     }
 
@@ -322,7 +322,7 @@ struct Queries::ResultImplementation final : Result {
 struct Queries::Cast {
     enum Kind { Ray, Sphere, Capsule, OverlapSphere, OverlapBox, OverlapBoxBodies } kind = Ray;
     i32 context = 0;
-    zd_World* world = nullptr;
+    World* world = nullptr;
     i32 maxHits = 0;
     ResultImplementation* result = nullptr;
 
@@ -348,7 +348,7 @@ struct Queries::Cast {
 Queries::Queries() = default;
 Queries::~Queries() = default;
 
-zd_World* Queries::worldGet(i32 index) { return index >= 0 && index < 2 ? &g_worlds[index] : nullptr; }
+World* Queries::worldGet(i32 index) { return index >= 0 && index < 2 ? &g_worlds[index] : nullptr; }
 
 bool Queries::ballisticVelocityGet(f32 v, core::Vec3 from, core::Vec3 to, f32 g, core::Vec3* out) const {
     // 0x643050, in its order
@@ -372,7 +372,7 @@ bool Queries::ballisticVelocityGet(f32 v, core::Vec3 from, core::Vec3 to, f32 g,
     return true;
 }
 
-void Queries::worldGravityGet(zd_World* world, core::Vec3* out) {
+void Queries::worldGravityGet(World* world, core::Vec3* out) {
     // The world's vt+0x2C (0x7312E0 -> 0x877B60): the library world's description's. [I] Without
     // the manager (the tools that don't run MOTION), the engine's (0, 0, −20) (0x877B90)
     motion::Physics* p = motion::Physics::instance();
@@ -384,7 +384,7 @@ void Queries::worldGravityGet(zd_World* world, core::Vec3* out) {
     *out = {0.0f, 0.0f, -20.0f};
 }
 
-void Queries::worldCollisionsOff(zd_World* world, zd_Entity* a, zd_Entity* b, bool flag) {
+void Queries::worldCollisionsOff(World* world, Entity* a, Entity* b, bool flag) {
     // The world's vt+0xC (0x730950). [I] Nothing without the manager (no bodies to keep apart)
     motion::Physics* p = motion::Physics::instance();
     auto* ea = dynamic_cast<motion::PhysicsEntity*>(a);
@@ -394,7 +394,7 @@ void Queries::worldCollisionsOff(zd_World* world, zd_Entity* a, zd_Entity* b, bo
     p->world(u32(world->index)).disablePairs(*ea, *eb, flag);
 }
 
-void Queries::worldBodyCollisionsOff(zd_World* world, zd_Body* a, zd_Entity* b, bool flag) {
+void Queries::worldBodyCollisionsOff(World* world, Body* a, Entity* b, bool flag) {
     // The world's vt+0x10 (0x7308E0). [I] Nothing without the manager
     motion::Physics* p = motion::Physics::instance();
     auto* ba = dynamic_cast<motion::PhysicsBody*>(a);
@@ -418,10 +418,10 @@ void filterOf(const P* p, u64& mask, u64& all, u32& flags, std::vector<const mot
 
 }  // namespace
 
-Result* Queries::castRayWorld(i32 context, zd_World* world, zd_Ray* ray, i32 maxHits, zd_QueryParams* params) {
+Result* Queries::castRayWorld(i32 context, World* world, Ray* ray, i32 maxHits, QueryParams* params) {
     // 0x7336A0 -> 0x87E790 -> 0x87D990
     auto* result = new ResultImplementation;
-    const Ray& r = *static_cast<Ray*>(ray);
+    const RayImplementation& r = *static_cast<RayImplementation*>(ray);
     Cast c;
 
     c.kind = Cast::Ray;
@@ -438,8 +438,7 @@ Result* Queries::castRayWorld(i32 context, zd_World* world, zd_Ray* ray, i32 max
     return result;
 }
 
-Result* Queries::castSphereSweepWorld(i32 context, zd_World* world, zd_SphereSweep* sweep, i32 maxHits,
-                                      zd_QueryParams* params) {
+Result* Queries::castSphereSweepWorld(i32 context, World* world, SphereSweep* sweep, i32 maxHits, QueryParams* params) {
     // vt+0x8C -> 0x87E790 -> 0x87DCB0
     auto* result = new ResultImplementation;
     const Sweep& s = *static_cast<Sweep*>(sweep);
@@ -460,14 +459,13 @@ Result* Queries::castSphereSweepWorld(i32 context, zd_World* world, zd_SphereSwe
     return result;
 }
 
-zd_Sphere* Queries::sphereNew() { return new Sphere; }
-void Queries::sphereRelease(zd_Sphere* sphere) { delete static_cast<Sphere*>(sphere); }
+Sphere* Queries::sphereNew() { return new SphereImplementation; }
+void Queries::sphereRelease(Sphere* sphere) { delete static_cast<SphereImplementation*>(sphere); }
 
-Result* Queries::overlapSphereWorld(i32 context, zd_World* world, zd_Sphere* sphere, i32 maxHits,
-                                    zd_QueryParams* params) {
+Result* Queries::overlapSphereWorld(i32 context, World* world, Sphere* sphere, i32 maxHits, QueryParams* params) {
     // 0x644430 -> 0x733C00 -> 0x881160 / 0x880EA0, run with its context.
     auto* result = new ResultImplementation;
-    const Sphere& s = *static_cast<Sphere*>(sphere);
+    const SphereImplementation& s = *static_cast<SphereImplementation*>(sphere);
     Cast c;
 
     c.kind = Cast::OverlapSphere;
@@ -483,10 +481,10 @@ Result* Queries::overlapSphereWorld(i32 context, zd_World* world, zd_Sphere* sph
     return result;
 }
 
-Result* Queries::overlapBoxWorld(i32 context, zd_World* world, zd_Box* box, i32 maxHits, zd_QueryParams* params) {
+Result* Queries::overlapBoxWorld(i32 context, World* world, Box* box, i32 maxHits, QueryParams* params) {
     // vt+0xB4 (0x732F30) -> 0x881160 -> 0x880AC0, run with its context
     auto* result = new ResultImplementation;
-    const Box& b = *static_cast<Box*>(box);
+    const BoxImplementation& b = *static_cast<BoxImplementation*>(box);
     Cast c;
 
     c.kind = Cast::OverlapBox;
@@ -502,11 +500,11 @@ Result* Queries::overlapBoxWorld(i32 context, zd_World* world, zd_Box* box, i32 
     return result;
 }
 
-Result* Queries::overlapBoxBodies(i32 context, zd_Body* const* bodies, u32 bodyCount, zd_Box* box, i32 maxHits,
-                                  zd_QueryParams* params) {
+Result* Queries::overlapBoxBodies(i32 context, Body* const* bodies, u32 bodyCount, Box* box, i32 maxHits,
+                                  QueryParams* params) {
     // vt+0xB0 (0x732DB0) -> 0x8812B0 -> 0x880AC0: 0x732A80 takes each wrapper's library body
     auto* result = new ResultImplementation;
-    const Box& b = *static_cast<Box*>(box);
+    const BoxImplementation& b = *static_cast<BoxImplementation*>(box);
     Cast c;
 
     c.kind = Cast::OverlapBoxBodies;
@@ -523,11 +521,11 @@ Result* Queries::overlapBoxBodies(i32 context, zd_Body* const* bodies, u32 bodyC
     return result;
 }
 
-zd_Box* Queries::boxNew() { return new Box; }
-void Queries::boxRelease(zd_Box* box) { delete static_cast<Box*>(box); }
+Box* Queries::boxNew() { return new BoxImplementation; }
+void Queries::boxRelease(Box* box) { delete static_cast<BoxImplementation*>(box); }
 
-Result* Queries::castCapsuleSweepWorld(i32 context, zd_World* world, zd_CapsuleSweep* sweep, i32 maxHits,
-                                       zd_QueryParams* params) {
+Result* Queries::castCapsuleSweepWorld(i32 context, World* world, CapsuleSweep* sweep, i32 maxHits,
+                                       QueryParams* params) {
     // vt+0x94 (0x7331B0) -> 0x87E790 -> 0x87D810
     auto* result = new ResultImplementation;
     const Capsule& s = *static_cast<Capsule*>(sweep);
@@ -645,13 +643,13 @@ void Queries::resultRelease(Result* result) {
     delete static_cast<ResultImplementation*>(result);
 }
 
-zd_Ray* Queries::rayNew() { return new Ray; }
-void Queries::rayRelease(zd_Ray* ray) { delete static_cast<Ray*>(ray); }
-zd_SphereSweep* Queries::sphereSweepNew() { return new Sweep; }
-void Queries::sphereSweepRelease(zd_SphereSweep* sweep) { delete static_cast<Sweep*>(sweep); }
-zd_CapsuleSweep* Queries::capsuleSweepNew() { return new Capsule; }
-void Queries::capsuleSweepRelease(zd_CapsuleSweep* sweep) { delete static_cast<Capsule*>(sweep); }
-zd_QueryParams* Queries::queryParamsNew() { return new Params; }
-void Queries::queryParamsRelease(zd_QueryParams* params) { delete static_cast<Params*>(params); }
+Ray* Queries::rayNew() { return new RayImplementation; }
+void Queries::rayRelease(Ray* ray) { delete static_cast<RayImplementation*>(ray); }
+SphereSweep* Queries::sphereSweepNew() { return new Sweep; }
+void Queries::sphereSweepRelease(SphereSweep* sweep) { delete static_cast<Sweep*>(sweep); }
+CapsuleSweep* Queries::capsuleSweepNew() { return new Capsule; }
+void Queries::capsuleSweepRelease(CapsuleSweep* sweep) { delete static_cast<Capsule*>(sweep); }
+QueryParams* Queries::queryParamsNew() { return new Params; }
+void Queries::queryParamsRelease(QueryParams* params) { delete static_cast<Params*>(params); }
 
 }  // namespace physics

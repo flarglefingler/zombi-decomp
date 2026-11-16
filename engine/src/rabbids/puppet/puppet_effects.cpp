@@ -84,14 +84,14 @@ OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matrix,
     const i64 bodies = ai.OBJ_MdfCountGetByType(o, kMotion);
     for (i64 i = 0; i < bodies; i++) {
         MDF* motion = ai.OBJ_MDFGet(o, kMotion, i);
-        if (physics::zd_Entity* entity = g_physics_Interface->entityGet(motion)) entity->resetBodiesToTargets();
+        if (physics::Entity* entity = g_physics_Interface->entityGet(motion)) entity->resetBodiesToTargets();
     }
 
     OBJRef* ref = ai.OBJ_ObjRefGet(o);
 
     // (tools: the spawn recorded for ZOMBI --headless --gore, rabbids/vfx/gore_log.h)
-    zd_GoreEvent e;
-    e.kind = zd_GoreEvent::kSpawn;
+    GoreEvent e;
+    e.kind = GoreEvent::kSpawn;
     e.object = o;
     e.owner = object;
     e.templateKey = templateKey;

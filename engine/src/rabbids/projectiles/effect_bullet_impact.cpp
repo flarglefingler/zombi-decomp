@@ -79,13 +79,13 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
     physics::Interface& phys = *g_physics_Interface;
     const core::Vec3 pos = record_.position;  // +0xB0
     MDF* mdf = nullptr;                    // the paf's target, the object's rank-0 modifier
-    physics::zd_Body* body = nullptr;
+    physics::Body* body = nullptr;
 
-    auto bodyOf = [&](OBJ* o) -> physics::zd_Body* {
+    auto bodyOf = [&](OBJ* o) -> physics::Body* {
         // The record's body part's kind and part (0x10010600 of +0x8C): its MOTION component and
         // body (physics::Interface vt+0x2C, vt+0x28)
         MDF* motion = ai.OBJ_MDFGet(o, 0x44, record_.part.kind());
-        physics::zd_Entity* e = motion ? phys.entityGet(motion) : nullptr;
+        physics::Entity* e = motion ? phys.entityGet(motion) : nullptr;
         return e ? e->bodyGet(u32(record_.part.part())) : nullptr;
     };
     if (Entity* e = record_.entity) {
@@ -104,8 +104,8 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
         const core::Vec3 from{pos.x - inv * offset.x * 0.6f, pos.y - inv * offset.y * 0.6f,
                               pos.z - inv * offset.z * 0.6f};
         const core::Vec3 delta{inv * offset.x * 2.0f, inv * offset.y * 2.0f, inv * offset.z * 2.0f};
-        physics::zd_QueryParams* params = phys.queryParamsNew();
-        physics::zd_Ray* ray = phys.rayNew();
+        physics::QueryParams* params = phys.queryParamsNew();
+        physics::Ray* ray = phys.rayNew();
 
         ray->set(&from, &delta);
         params->queryMaskSet(0x50801, 0);

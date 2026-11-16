@@ -37,8 +37,8 @@ bool BunnyActor::canSpit(Entity* target) {
 
     // The ray from the own eye to the target's (0x1003C1C0: the default mask 0x52801)
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* q = phys.queryParamsNew();
-    physics::zd_Ray* r = phys.rayNew();
+    physics::QueryParams* q = phys.queryParamsNew();
+    physics::Ray* r = phys.rayNew();
 
     r->set(&oe, &d);  // vt+8
     if (puppet_) q->ignoreObject(puppet_->object);  // vt+0xC

@@ -14,7 +14,7 @@
 // A body wrapper (the engine's body, 0x7237B0, 0x13C bytes, vtable 0xCA2038; docs/formats/motion.md
 // 4.2): the library body it owns, its .mtn body, its entity, its shapes, its flags and what the
 // engine keeps beside the library (the damping as set, the zones' sensibilities). It is the
-// physics::zd_Body the gamecode gets from an entity (vt+0x28).
+// physics::Body the gamecode gets from an entity (vt+0x28).
 namespace mot {
 class Body;
 class RigidBody;
@@ -26,7 +26,7 @@ class Joint;
 class MotionBody;
 class PhysicsEntity;
 
-class PhysicsBody final : public physics::zd_Body {
+class PhysicsBody final : public physics::Body {
 public:
     // 0x7237B0 (flags 0x803; the sensibilities 0.4, 0.4, 1, 1), bound to its library body
     PhysicsBody(std::unique_ptr<mot::Body> library, PhysicsEntity& entity);
@@ -375,7 +375,7 @@ public:
     // +0x88 .. +0x94: the shoot, floating, repulsive and door zones' sensibilities
     f32 shootSensibility = 0.4f, floatingSensibility = 0.4f, repulsiveSensibility = 1, doorSensibility = 1;
 
-    // --- physics::zd_Body ---
+    // --- physics::Body ---
     bool staticIs() const override { return isStatic(); }  // vt+0xC
     void boxGet(core::Vec3 minMax[2]) const override;  // vt+0x1C (0x725480 -> 0x8789A0)
     void linearVelocitySet(const core::Vec3* v, bool wake) override { setLinearVelocity(*v, wake); }   // vt+0x20
@@ -385,7 +385,7 @@ public:
     void linearDampingSet(f32 d) override { setLinearDamping(d); }    // vt+0x68
     void angularDampingSet(f32 d) override { setAngularDamping(d); }  // vt+0x70
     u32 contactCountGet() const override { return u32(contactCount()); }  // vt+0xF4
-    const physics::zd_Contact* contactGet(u32 i) const override {
+    const physics::Contact* contactGet(u32 i) const override {
         return i < reports_.size() ? &reports_[i] : nullptr;
     }  // vt+0xF8
 
@@ -411,7 +411,7 @@ public:
     bool isEnabled() const override { return enabled(); }                    // vt+0xE0
     bool isRepulsiveZone() const override { return repulsiveZone(); }        // vt+0x134
     u32 moveModeGet() const override { return moveMode(); }                  // vt+0x14C
-    physics::zd_Body* floatingZoneGet() const override { return floatingZone; }  // vt+0x130
+    physics::Body* floatingZoneGet() const override { return floatingZone; }  // vt+0x130
 
 private:
     // A ripple a zone keeps on a body in it (8 bytes, 0x723C00: the body, the effect's reference)

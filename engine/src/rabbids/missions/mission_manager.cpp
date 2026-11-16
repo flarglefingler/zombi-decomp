@@ -33,7 +33,7 @@ constexpr i32 kMissionTextFile = 2;
 constexpr i32 kLettersMission = 0x12;
 
 void missionLog(i32 mission, i32 objective, i32 what) {
-    zd_FlowEvent e{zd_FlowEvent::kMission, mission, objective, what};
+    FlowEvent e{FlowEvent::kMission, mission, objective, what};
     zd_FlowLogAdd(e);
 }
 

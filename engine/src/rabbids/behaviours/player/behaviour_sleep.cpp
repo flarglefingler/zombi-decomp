@@ -69,7 +69,7 @@ void zd_BehaviourSleep::oneShot() {
     // map (+0x10CC -> +0xA8) kept (0x101BFC20), then the profile's save asked (0x101BE7D0)
     saves.resumeSet(b->resumeWog(), u->gameFlow().mapId());
     saves.requestProfileSave();
-    zd_FlowEvent e{zd_FlowEvent::kNote};  // (tools: the flow's log, rabbids/flow/flow_log.h)
+    FlowEvent e{FlowEvent::kNote};  // (tools: the flow's log, rabbids/flow/flow_log.h)
     std::snprintf(e.text, sizeof(e.text), "%s", "save: slept at a bed");
     zd_FlowLogAdd(e);
 }

@@ -25,8 +25,8 @@ void GPE_Raven::fallUpdate(f32 dt) {
 
     auto& physics = *g_physics_Interface;
     struct Query {
-        physics::zd_Ray* ray;
-        physics::zd_QueryParams* params;
+        physics::Ray* ray;
+        physics::QueryParams* params;
         physics::Result* result;
     };
 
@@ -46,7 +46,7 @@ void GPE_Raven::fallUpdate(f32 dt) {
     }
 
     physics.queriesRun(2);
-    const auto hitAt = [&](size_t i) -> const physics::zd_CastHit* {
+    const auto hitAt = [&](size_t i) -> const physics::CastHit* {
         const auto* result = queries[i].result;
         return result && result->countGet() ? result->hitGet(0) : nullptr;
     };

@@ -31,7 +31,7 @@ struct InterestingPoint {
 };
 }  // namespace
 
-i32 activatorAddInterestingPointForZombie(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 activatorAddInterestingPointForZombie(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001B250 -> 0x1001E780: the trigger's struct (a cue stock, param[2] 0xA423B612, has a branch
     // here too, but no SCR rule or event cue calls this method: not mirrored); 0 without parameters,
     // and always 0 otherwise. The first run puts a stimulus on the interest manager (0x10295490:
@@ -75,7 +75,7 @@ i32 activatorAddInterestingPointForZombie(ai::Model*, const reflx::zd_MethodPara
     return 0;
 }
 
-i32 allowFriendZombies(ai::Model*, const reflx::zd_MethodParams*) {
+i32 allowFriendZombies(ai::Model*, const reflx::MethodParams*) {
     // 0x1001B490 -> 0x1001F490: the game object's save manager (+0xA4) gets its profile's
     // allowFriendZombies set (0x101BB520); 1
     if (Universe* universe = Universe::instance()) universe->saves().allowFriendZombiesSet();

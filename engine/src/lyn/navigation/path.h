@@ -12,26 +12,26 @@ namespace navigation {
 
 class Implementation;
 
-class PathImplementation final : public zd_Path {
+class PathImplementation final : public Path {
 public:
     explicit PathImplementation(Implementation& owner) : owner_(owner) {}
 
     void release() override;
-    i32 compute(const zd_PathRequest* req) override;
+    i32 compute(const PathRequest* req) override;
     f32 lengthGet() const override { return length_; }
     bool hasPath() const override { return hasPath_; }
-    bool pointFirst(zd_PathPoint* out) override;
-    bool pointNext(zd_PathPoint* out) override;
+    bool pointFirst(PathPoint* out) override;
+    bool pointNext(PathPoint* out) override;
     u32 pointCountGet() const override { return u32(points_.size()); }
-    bool pointGet(u32 i, zd_PathPoint* out) const override;
-    bool project(const zd_ProjectionRequest* req, core::Vec3* out) override;
+    bool pointGet(u32 i, PathPoint* out) const override;
+    bool project(const ProjectionRequest* req, core::Vec3* out) override;
 
     // Tools: the raw result (the corridor) and Pilot's points of the last compute.
     const pilot::PathResult& result() const { return result_; }
     const std::vector<pilot::PathPoint>& points() const { return points_; }
 
 private:
-    void pointRead(u32 i, zd_PathPoint* out) const;  // 0xBC40E0
+    void pointRead(u32 i, PathPoint* out) const;  // 0xBC40E0
 
     Implementation& owner_;            // +0x58
     pilot::PathResult result_;         // +0x14 (0xBC52E0)

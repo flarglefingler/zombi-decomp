@@ -196,9 +196,9 @@ void SFXManager::impact(OBJ* object, core::Vec3 position, core::Vec3 normal, i32
     const u32 key = lookup(*table, material);
     OBJ* t = key ? g_ai_EngineInterface->objectGet(key) : nullptr;
     OBJ* soundObject = nullptr;
-    zd_GoreEvent e;  // (tools: the impact recorded for ZOMBI --headless --gore)
+    GoreEvent e;  // (tools: the impact recorded for ZOMBI --headless --gore)
 
-    e.kind = zd_GoreEvent::kImpact;
+    e.kind = GoreEvent::kImpact;
     e.position = position;
     e.axisZ = normal;
     e.material = material;
@@ -251,8 +251,8 @@ void SFXManager::cap(OBJRef* ref) {
             if (OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(first)) {
                 if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(o)) {
                     fx->retiredSet();
-                    zd_GoreEvent e;  // (tools)
-                    e.kind = zd_GoreEvent::kRetire;
+                    GoreEvent e;  // (tools)
+                    e.kind = GoreEvent::kRetire;
                     e.object = o;
                     e.count = count_;
                     zd_GoreLogAdd(e);

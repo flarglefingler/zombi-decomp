@@ -23,7 +23,7 @@ public:
     void lettersUnlock();
     bool closeAsked() const { return closeAsked_; }
 
-    // The tools' view (zd_CctvInfo): the filter, the ward, the row, the popup, the Letters of Dee, and the
+    // The tools' view (CctvInfo): the filter, the ward, the row, the popup, the Letters of Dee, and the
     // frame of the pictos (all, guns, ammunition, supplies, Letters of Dee)
     i32 category() const { return category_; }
     i32 ward() const { return i32(ward_); }

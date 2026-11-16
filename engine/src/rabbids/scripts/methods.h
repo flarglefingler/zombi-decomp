@@ -17,18 +17,18 @@ namespace rabbids {
 // pointers to them, so they're static. [I] Only the methods the gamecode mirrors are registered: a
 // trigger naming another stays unbound (its run -2: a test never true, an exec never run;
 // docs/deviations.md)
-void methodsRegister(const char* className, std::span<reflx::zd_Method> methods);
+void methodsRegister(const char* className, std::span<reflx::Method> methods);
 
 // The trigger's parameters (m_fileBuffer's tree) for a method's view; an invalid view without one
 // (a method's "no parameters" path: it returns 0)
-const reflx::View* methodParams(const reflx::zd_MethodParams* p);
+const reflx::View* methodParams(const reflx::MethodParams* p);
 
 // 0x6688B0 passes SCR calls as a 140-byte struct of class 0xA423B612, instead of a Trigger.
-std::span<const u8> methodStock(const reflx::zd_MethodParams* p);
+std::span<const u8> methodStock(const reflx::MethodParams* p);
 
 // The same stock for a method that writes its results into it (Exec_ZombieInfoGet, 0x1023CE50):
 // the SCR caller reads them back from its own stock after the call.
-std::span<u8> methodStockOut(const reflx::zd_MethodParams* p);
+std::span<u8> methodStockOut(const reflx::MethodParams* p);
 u32 stockWord(std::span<const u8> stock, size_t offset);
 f32 stockFloat(std::span<const u8> stock, size_t offset);
 void stockWordSet(std::span<u8> stock, size_t offset, u32 value);

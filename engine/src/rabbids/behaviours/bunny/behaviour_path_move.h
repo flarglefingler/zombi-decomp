@@ -85,11 +85,11 @@ protected:
     zd_EntityCommand work_;     // +0xD0
     i32 speedCategory_ = 0;     // +0x198
     bool run_ = false;          // +0x19C
-    navigation::zd_PathRequest request_;  // +0x1A0
-    std::array<navigation::zd_PathFilterEntry, 2> filter_{};  // +0x1F0
-    navigation::zd_Path* path_ = nullptr;  // +0x1FC
-    navigation::zd_PathPoint cur_;   // +0x200
-    navigation::zd_PathPoint next_;  // +0x238
+    navigation::PathRequest request_;  // +0x1A0
+    std::array<navigation::PathFilterEntry, 2> filter_{};  // +0x1F0
+    navigation::Path* path_ = nullptr;  // +0x1FC
+    navigation::PathPoint cur_;   // +0x200
+    navigation::PathPoint next_;  // +0x238
     core::Vec3 p0_, w_, n_;          // +0x270, +0x27C, +0x288
     bool prevLink_ = false;          // +0x294
     bool curLink_ = false;           // +0x295

@@ -4,7 +4,7 @@
 
 namespace lyn {
 
-void UserManager::userAdd(zd_LyNUser* user, u32 events) {
+void UserManager::userAdd(LyNUser* user, u32 events) {
     // 0x464180: a listener already in gets the new events; otherwise it goes at the end
     for (auto& u : users_) {
         if (u.first == user) {
@@ -16,7 +16,7 @@ void UserManager::userAdd(zd_LyNUser* user, u32 events) {
     users_.push_back({user, events});
 }
 
-void UserManager::userRemove(zd_LyNUser* user) {
+void UserManager::userRemove(LyNUser* user) {
     // 0x4642E0: while the listeners are being called, noted and done after (0x463260)
     if (dispatching_) {
         removed_.push_back(user);
@@ -35,34 +35,34 @@ void UserManager::dispatch(u32 event, Call call) {
     for (size_t i = 0; i < users_.size(); i++)
         if (users_[i].second & event) call(users_[i].first);
     dispatching_ = false;
-    const std::vector<zd_LyNUser*> removed = std::move(removed_);
+    const std::vector<LyNUser*> removed = std::move(removed_);
     removed_.clear();
-    for (zd_LyNUser* u : removed) userRemove(u);
+    for (LyNUser* u : removed) userRemove(u);
 }
 
 void UserManager::worldReinitBegin() {
     // 0x463490: event 4
-    dispatch(kWorldReinitBegin, [](zd_LyNUser* u) { u->worldReinitBegin(); });
+    dispatch(kWorldReinitBegin, [](LyNUser* u) { u->worldReinitBegin(); });
 }
 
 void UserManager::worldReinitEnd() {
     // 0x4639E0: event 8
-    dispatch(kWorldReinitEnd, [](zd_LyNUser* u) { u->zd_WorldReinitEnd(); });
+    dispatch(kWorldReinitEnd, [](LyNUser* u) { u->worldReinitEnd(); });
 }
 
 void UserManager::objectPassEnd() {
     // 0x4632E0: event 0x2000
-    dispatch(kObjectPassEnd, [](zd_LyNUser* u) { u->objectPassEnd(); });
+    dispatch(kObjectPassEnd, [](LyNUser* u) { u->objectPassEnd(); });
 }
 
 void UserManager::prepareEnd() {
     // 0x463950: event 0x1000000
-    dispatch(kPrepareEnd, [](zd_LyNUser* u) { u->zd_PrepareEnd(); });
+    dispatch(kPrepareEnd, [](LyNUser* u) { u->prepareEnd(); });
 }
 
 void UserManager::modifierDestroyed(MDF* modifier) {
     // 0x463F10: event 0x8000000, with the modifier
-    dispatch(kModifierDestroyed, [&](zd_LyNUser* u) { u->modifierDestroyed(modifier); });
+    dispatch(kModifierDestroyed, [&](LyNUser* u) { u->modifierDestroyed(modifier); });
 }
 
 }  // namespace lyn

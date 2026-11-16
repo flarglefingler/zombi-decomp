@@ -35,7 +35,7 @@ void DRCManager::tutorialsUpdate() {
 }
 
 namespace {
-i32 displayDrcTutorial(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 displayDrcTutorial(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_DisplayDRCTutorial (0x102A9E50 -> 0x102AA9C0) {m_Type +0, m_visible +4} (0x4671AA86): the
     // GamePad tutorial m_Type's state 2 (m_visible) or 5 (not: the update then shows its tutorial on the
     // TV); 1
@@ -49,7 +49,7 @@ i32 displayDrcTutorial(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 displayInteractMessageWithDrc(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 displayInteractMessageWithDrc(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_DisplayInteractMessageWithDRC (0x102A9E80 -> 0x102AAA30) {m_Type, m_visible}: m_Type 1 with
     // the game player (+0x5BC): the players list's menu bank (+0x1000) file 7, entry 1 shown or hidden
     // as the HUD's GamePad message (0x1012E9F0). [I] Not mirrored: every call of the data has m_Type 0,
@@ -61,7 +61,7 @@ i32 displayInteractMessageWithDrc(ai::Model* instance, const reflx::zd_MethodPar
     return 1;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_DisplayDRCTutorial", 0, 0, &displayDrcTutorial},
     {"Exec_DisplayInteractMessageWithDRC", 0, 0, &displayInteractMessageWithDrc},
 };

@@ -107,8 +107,8 @@ core::Vec3 bodyPartPosition(const Entity& entity, const zd_PafBodyPart& part) {
     OBJ* o = p0 ? p0->object : entity.object;
     core::Vec3 p{};
     MDF* motion = o ? ai.OBJ_MDFGet(o, 0x44, part.kind()) : nullptr;
-    physics::zd_Entity* e = motion ? g_physics_Interface->entityGet(motion) : nullptr;
-    physics::zd_Body* body = e ? e->bodyGet(u32(part.part())) : nullptr;
+    physics::Entity* e = motion ? g_physics_Interface->entityGet(motion) : nullptr;
+    physics::Body* body = e ? e->bodyGet(u32(part.part())) : nullptr;
 
     if (!body) return p;
     body->positionGet(&p);

@@ -45,7 +45,7 @@ MountedWeapon::MountedWeapon(const reflx::View& values)
     cartridgeKey_ = t.key("m_SFX_Cartridge");
 }
 
-void MountedWeapon::stateGet(zd_MountedWeaponState* out) const {
+void MountedWeapon::stateGet(MountedWeaponState* out) const {
     *out = {ammunition_,           heat_,          occupied(),         canFire_,       enter_.enabled(),
             exit_.enabled(),       enter_.point(), enter_.direction(), enter_.range(), enter_.angle(),
             enter_.allowedAngle(), enter_.type()};
@@ -174,9 +174,9 @@ void MountedWeapon::beforeDestroy(ai::Model* model) {
 }
 
 void MountedWeapon::methodsRegister() {
-    static reflx::zd_Method methods[] = {
+    static reflx::Method methods[] = {
         {"BeforeDestroy_InteractiveTemplate_CB", 0, 0,
-         [](ai::Model* model, const reflx::zd_MethodParams*) -> i32 {
+         [](ai::Model* model, const reflx::MethodParams*) -> i32 {
              beforeDestroy(model);
              return 0;
          }},

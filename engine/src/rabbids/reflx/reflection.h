@@ -24,7 +24,7 @@ u32 hashName(std::string_view name);
 // A parsed .reflx or .rflxi.
 class File {
 public:
-    explicit File(const zd_Resource& resource);  // copies it; throws core::LoadError
+    explicit File(const Resource& resource);  // copies it; throws core::LoadError
 
     const Node& root() const { return root_; }  // the class node
     const std::vector<u8>& data() const { return data_; }
@@ -36,7 +36,7 @@ public:
 
 private:
     std::vector<u8> data_;
-    std::vector<zd_Reference> refs_;
+    std::vector<Reference> refs_;
     Node root_;
 };
 
@@ -137,7 +137,7 @@ class Reflected {
 public:
     // Throws core::LoadError if the instance can't be parsed; defaults that can't be parsed only
     // log.
-    Reflected(const zd_Resource& instance, const zd_Resource* defaults);
+    Reflected(const Resource& instance, const Resource* defaults);
 
     const View& view() const { return view_; }
 

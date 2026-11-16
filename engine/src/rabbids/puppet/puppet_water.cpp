@@ -45,21 +45,21 @@ void Puppet::waterRay() {
     // A 2 m ray straight down from 2 m above the puppet's object (its position, vt+0x18) for the
     // water (query mask 0x40000: only the floating zones' boxes answer it, group 15), one hit
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* params = phys.queryParamsNew();  // vt+0xF4
-    physics::zd_Ray* ray = phys.rayNew();                     // vt+0xBC
+    physics::QueryParams* params = phys.queryParamsNew();  // vt+0xF4
+    physics::Ray* ray = phys.rayNew();                     // vt+0xBC
     const core::Vec3 delta{0.0f, 0.0f, -2.0f};
     const core::Vec3 pos = object->posGet();
     const core::Vec3 start{pos.x - delta.x, pos.y - delta.y, pos.z - delta.z};
 
     ray->set(&start, &delta);                // vt+8
     params->queryMaskSet(0x40000, 0);        // +0x10 / +0x14
-    physics::zd_World* world = phys.worldGet(0);  // vt+0x1C
+    physics::World* world = phys.worldGet(0);  // vt+0x1C
     ray->commit();                           // vt+0x10
     params->commit();                        // vt+8
     physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);  // vt+0x84
     phys.queriesRun(0);                      // vt+0xFC
     if (result && result->countGet() != 0) {
-        const physics::zd_CastHit* hit = result->hitGet(0);
+        const physics::CastHit* hit = result->hitGet(0);
         waterDepth_ = 2.0f - hit->distance;                    // +0x294
         waterLevel_ = (start.z - hit->distance) + 0.02f;       // +0x298: the surface, 2 cm up
         waterMaterial_ = i32(hit->materialGet());           // +0x29C (vt+0xC: 18 water, 20 mud)

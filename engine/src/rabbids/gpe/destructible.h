@@ -90,7 +90,7 @@ public:
     bool threshold(f32 percent, bool invert) const;
 
     // Tools only (ZOMBI --headless --destructibles)
-    void stateGet(zd_DestructibleState* out) const;
+    void stateGet(DestructibleState* out) const;
 
 protected:
     // vt+0x48 (0x10141B30): the Gen's update, which doesn't call the Entity's

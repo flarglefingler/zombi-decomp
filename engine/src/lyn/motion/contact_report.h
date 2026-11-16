@@ -18,7 +18,7 @@ namespace motion {
 
 class PhysicsBody;
 
-struct ContactReport final : public physics::zd_Contact {
+struct ContactReport final : public physics::Contact {
     PhysicsBody* body = nullptr;   // +8 (its entity +4)
     PhysicsBody* other = nullptr;  // +0x3C (+0x38)
     u16 shape = 0, otherShape = 0;  // +0xC, +0x40: the shapes' indices

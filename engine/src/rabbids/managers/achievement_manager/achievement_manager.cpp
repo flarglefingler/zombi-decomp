@@ -76,7 +76,7 @@ void AchievementManager::award(u32 index) {
 
     // [I] T128: native builds have no Steam/Uplay award transport. The DLL's
     // saved mask remains independent of success (exe 0x464D00 -> 0x462F30).
-    zd_FlowEvent event{zd_FlowEvent::kNote};
+    FlowEvent event{FlowEvent::kNote};
     std::snprintf(event.text, sizeof(event.text), "achievement: %u", index);
     zd_FlowLogAdd(event);
     earned_ |= mask;

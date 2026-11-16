@@ -40,7 +40,7 @@ void Modifier::enterWorld() {
 
 void Modifier::instantiate(const wor::Objects& world) {
     if (model_ || component_.className.empty()) return;
-    const reflx::zd_CreateFn create = world.classes().find(component_.className);
+    const reflx::CreateFn create = world.classes().find(component_.className);
     if (!create) return;
     Model* m = nullptr;
     try {

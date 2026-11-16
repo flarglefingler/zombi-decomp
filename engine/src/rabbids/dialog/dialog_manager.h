@@ -49,7 +49,7 @@ public:
     // `sub` unless −1; none chosen for −1) or, with `random`, a random one of the file's (sub-entry `sub`),
     // its last line (vt+0x34) played (0x102988A0) and kept (+0xE0) with the priority. A rank to skip
     // (+0xEC, skipRankSet) equal to `txdRank` is skipped once, before the priority is looked at
-    void play(MDF* txt, TeXTs::zd_TextCursor* cursor, bool random, i32 txdRank, i32 sub, i32 priority);
+    void play(MDF* txt, TeXTs::TextCursor* cursor, bool random, i32 txdRank, i32 sub, i32 priority);
 
     // Exec_PlayDialog's body (0x10298490): the text owner kept (+0xD0), the speaker when there's one
     // (+0xE8), the owner's TXT modifier's file `rank` (TeXTs vt+0x20) and its line played (0x10298AC0)

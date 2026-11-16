@@ -111,20 +111,20 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
     const core::Vec3 d{m.m[12] - start.x, m.m[13] - start.y, m.m[14] - start.z};
     if (std::fabs(d.x) <= 1e-07f && std::fabs(d.y) <= 1e-07f && std::fabs(d.z) <= 1e-07f) return;  // 0x10012A20
     physics::Interface& physics = *g_physics_Interface;
-    physics::zd_QueryParams* params = physics.queryParamsNew();
-    physics::zd_SphereSweep* sweep = physics.sphereSweepNew();
+    physics::QueryParams* params = physics.queryParamsNew();
+    physics::SphereSweep* sweep = physics.sphereSweepNew();
 
     sweep->set(0.1f, &start, &d);
     params->ignoreObject(p->object);
     params->queryMaskSet(0x1047, 0);     // +0x10 / +0x14
     params->queryAllMaskSet(0x30000, 0);  // +0x18 / +0x1C
-    physics::zd_World* world = physics.worldGet(0);
+    physics::World* world = physics.worldGet(0);
     sweep->commit();
     params->commit();
     physics::Result* result = physics.castSphereSweepWorld(0, world, sweep, 1, params);
     physics.queriesRun(0);
     if (result && result->countGet() != 0) {
-        const physics::zd_CastHit* hit = result->hitGet(0);  // 0x1003CB20(0)
+        const physics::CastHit* hit = result->hitGet(0);  // 0x1003CB20(0)
         const f32 len = std::sqrt((d.y * d.y + d.x * d.x) + d.z * d.z);
         if (hit && 1e-07f < std::fabs(len)) {
             // The view at the hit's distance along the cast

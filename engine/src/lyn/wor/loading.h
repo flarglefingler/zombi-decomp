@@ -54,7 +54,7 @@ public:
     void commitAllow() override;
     void request(const u32* keys, u32 count) override;
     void cancel(bool force) override;
-    loading::zd_Status statusGet() override { return status_; }
+    loading::Status statusGet() override { return status_; }
     u32 stateCountGet() override { return u32(states_.size()); }
     u32 stateGet(u32 index) override { return index < states_.size() ? states_[index] : 0; }
 
@@ -71,7 +71,7 @@ private:
     std::function<bool()> commitPending_;
     std::function<void(u32)> begin_;
     std::function<bool(u32)> ready_;
-    loading::zd_Status status_ = loading::kIdle;
+    loading::Status status_ = loading::kIdle;
     u32 committedFrames_ = 0;  // the world frames' ends seen since the commit
     void finishCommit();
 };

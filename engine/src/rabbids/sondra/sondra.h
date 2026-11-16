@@ -46,7 +46,7 @@ private:
     void aimFieldsRead(const reflx::View& values);
     void aimPoseUpdate(f32 dt);
     void laserUpdate(OBJ& rifle, OBJ& laser);
-    struct AfterObjects final : zd_LyNUser {
+    struct AfterObjects final : LyNUser {
         explicit AfterObjects(Sondra& owner) : owner(owner) {}
         void objectPassEnd() override { owner.attachmentsUpdate(); }
         Sondra& owner;

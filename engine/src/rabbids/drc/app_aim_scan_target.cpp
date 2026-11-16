@@ -174,8 +174,8 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         // every hit's game material one to look through (the game materials' manager's m_LookThrough,
         // 0x102A9000)
         physics::Interface& phys = *g_physics_Interface;
-        physics::zd_QueryParams* q = phys.queryParamsNew();  // 0x1003C1C0
-        physics::zd_Ray* r = phys.rayNew();
+        physics::QueryParams* q = phys.queryParamsNew();  // 0x1003C1C0
+        physics::Ray* r = phys.rayNew();
         const core::Vec3 delta{pos.x - camera.x, pos.y - camera.y, pos.z - camera.z};
 
         r->set(&camera, &delta);
@@ -193,7 +193,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
             if (Puppet* pp = player_->actor->puppet())
                 for (int kind : {1, 2})
                     if (Puppet* k = pp->puppetOfKind(kind); k && k->object) q->ignoreObject(k->object);
-        physics::zd_World* w = phys.worldGet(0);
+        physics::World* w = phys.worldGet(0);
         r->commit();
 
         q->commit();
@@ -203,7 +203,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         bool visible = true;
         const GMatManager* gm = GMatManager::instance();
         for (i32 i = 0; res && i < res->countGet(); i++) {
-            const physics::zd_CastHit* h = res->hitGet(i);
+            const physics::CastHit* h = res->hitGet(i);
             if (h && gm && gm->lookThrough(h->gameMaterialGet())) continue;
             visible = false;
             break;

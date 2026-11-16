@@ -58,8 +58,8 @@ private:
 
     // The two rays (+0x88..: shape, params, pending result), left and right
     struct Ray {
-        physics::zd_Ray* ray = nullptr;
-        physics::zd_QueryParams* params = nullptr;
+        physics::Ray* ray = nullptr;
+        physics::QueryParams* params = nullptr;
         physics::Result* result = nullptr;
     } rays_[2];
 };

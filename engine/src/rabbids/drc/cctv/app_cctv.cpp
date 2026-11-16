@@ -40,7 +40,7 @@ void event(const char* name, const std::array<std::string, N>& args) {
     fire->eventCall(kFirePlayer, name, N, strings.data());
 }
 
-i32 apply(ai::Model* instance, const reflx::zd_MethodParams* params) {
+i32 apply(ai::Model* instance, const reflx::MethodParams* params) {
     // Exec_CCTV_Apply, 0x10223080 -> 0x10223A90
     if (!instance) return 0;
     if (const auto* values = methodParams(params))
@@ -50,12 +50,12 @@ i32 apply(ai::Model* instance, const reflx::zd_MethodParams* params) {
     return 0;
 }
 
-i32 unlock(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 unlock(ai::Model* instance, const reflx::MethodParams*) {
     if (auto* app = dynamic_cast<APP_CCTV*>(instance)) app->lettersUnlock();
     return 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_CCTV_Apply", 0, 0, &apply},
     {"Exec_CCTV_UnlockDeeLetters", 0, 0, &unlock},
 };

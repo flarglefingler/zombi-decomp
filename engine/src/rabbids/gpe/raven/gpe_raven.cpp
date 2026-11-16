@@ -90,25 +90,25 @@ void GPE_Raven::beforeDestroy(ai::Model* model) {
 }
 
 void GPE_Raven::methodsRegister() {
-    static reflx::zd_Method methods[] = {
-        {"ApplyOn_CB", 0, 0, [](ai::Model*, const reflx::zd_MethodParams*) -> i32 { return 1; }},
+    static reflx::Method methods[] = {
+        {"ApplyOn_CB", 0, 0, [](ai::Model*, const reflx::MethodParams*) -> i32 { return 1; }},
         {"ApplyOff_CB", 0, 0,
-         [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
+         [](ai::Model* m, const reflx::MethodParams*) -> i32 {
              applyOff(m);
              return 1;
          }},
         {"BeforeDestroy_CB", 0, 0,
-         [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
+         [](ai::Model* m, const reflx::MethodParams*) -> i32 {
              applyOff(m);
              return 1;
          }},
         {"BeforeDestroy_InteractiveTemplate_CB", 0, 0,
-         [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
+         [](ai::Model* m, const reflx::MethodParams*) -> i32 {
              beforeDestroy(m);
              return 0;
          }},
         {"AfterPhysics_CB", 0, 0,
-         [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
+         [](ai::Model* m, const reflx::MethodParams*) -> i32 {
              afterPhysics(m);
              return 0;
          }},

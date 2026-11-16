@@ -34,7 +34,7 @@ void zd_BehaviourHitReactionRagdoll::enter(bool resumed) {
     const zd_PafBodyPart& r = paf_.parts[0];
     MDF* motion = g_AIFunctionTable->OBJ_MDFGet(enemy->object, 0x44, r.kind());
     if (!motion) return;
-    physics::zd_Body* body = g_physics_Interface->entityGet(motion)->bodyGet(u32(r.part()));
+    physics::Body* body = g_physics_Interface->entityGet(motion)->bodyGet(u32(r.part()));
     if (!body) return;
     const f32 x = paf_.dir.x, y = paf_.dir.y;
     f32 z = paf_.dir.z;

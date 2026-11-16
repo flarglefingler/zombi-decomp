@@ -58,7 +58,7 @@ void BunnyPuppet::hatEject(core::Vec3 dir, core::Vec3 pos, bool sound) {
                 ai.OBJ_ControlRenderSet(hat, 1);  // vt+0x74(1)
                 if (MDF* motion = ai.OBJ_MDFGet(hat, 0x44, 0)) {
                     ai.MDF_ControlApplySet(motion, 1);
-                    if (physics::zd_Entity* e = g_physics_Interface->entityGet(motion)) {
+                    if (physics::Entity* e = g_physics_Interface->entityGet(motion)) {
                         const u32 n = e->bodyCountGet();
 
                         // normalize(normalize(dir) + (0, 0, 1.5)) × m_HatEjection_ImpulsionFactor
@@ -71,13 +71,13 @@ void BunnyPuppet::hatEject(core::Vec3 dir, core::Vec3 pos, bool sound) {
 
                         hat->matrixGetM44(&m);  // vt+0x3C
                         for (u32 i = 0; i < n; i++) {
-                            physics::zd_Body* b = e->bodyGet(i);
+                            physics::Body* b = e->bodyGet(i);
                             b->matrixSet(&m);                                  // vt+0x78
                             b->impulseApplyAt(&impulse, &pos, true, true, true);  // vt+0x34(.., 1, 1, 1)
                         }
 
                         // The hat and the zombie's MOTION component 0 kept apart (world 0's vt+0xC)
-                        physics::zd_Entity* own = g_physics_Interface->entityGet(ai.OBJ_MDFGet(object, 0x44, 0));
+                        physics::Entity* own = g_physics_Interface->entityGet(ai.OBJ_MDFGet(object, 0x44, 0));
                         if (own)
                             g_physics_Interface->worldCollisionsOff(g_physics_Interface->worldGet(0), e, own, false);
                     }

@@ -21,7 +21,7 @@ namespace motion {
 class PhysicsBody;
 struct MtnConstraint;
 
-class Joint final : public physics::zd_Joint {
+class Joint final : public physics::Joint {
 public:
     Joint(mot::Constraint& library, PhysicsBody& base, PhysicsBody& attached)
         : library_(&library), base_(&base), attached_(&attached) {}

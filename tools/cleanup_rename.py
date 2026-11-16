@@ -599,11 +599,11 @@ def main(argv=None):
     for r in todo:
         o = r["old_name"]
         if len(map_by_old[o]) == 1 and distinctive(o) and (
-                (census_keys[o] <= row_keys[o]) if a.token_only else (count_by_old[o] <= in_map_rows[o])):
+                ({k for k, _ in census_keys[o]} <= {k for k, _ in row_keys[o]}) if a.token_only else (count_by_old[o] <= in_map_rows[o])):
             safe[o] = r["new_name"]
     if a.token_only:
         for o in sorted({r["old_name"] for r in todo} - set(safe)):
-            print("NOT SAFE for a token rename (a symbol of this spelling has no row, or it is not distinctive): " + o)
+            print("NOT SAFE for a token rename (a kind of symbol with this spelling has no row, or the name is not distinctive): " + o)
     print("\nmentions clangd cannot see (%s):" % ("after the edits" if a.apply else "in the tree as it is"))
     categories = [("docs", lambda f: f.endswith(".md"), a.docs), ("tools", lambda f: f.startswith(("tools/", "data/")) or f.endswith(("CMakeLists.txt", ".cmake", ".metal", ".sh", ".py")), a.tools)]
     rx_all = re.compile(r"(?<![A-Za-z0-9_])(%s)(?![A-Za-z0-9_])" % "|".join(re.escape(n) for n in sorted(old_names, key=len, reverse=True)))

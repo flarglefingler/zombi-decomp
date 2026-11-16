@@ -19,7 +19,7 @@
 // helper on its object's sound kits, the footsteps' and the animation signals'), and the objects
 // its DYN doesn't collide with. docs/player.md, Objects and frame order; docs/gameplay/zombies.md
 // 7.1.
-struct zd_ZombieState;  // abi/tools.h
+struct ZombieState;  // abi/tools.h
 
 namespace sharedLib {
 class SoftCol;
@@ -488,8 +488,8 @@ public:
     // bits 1, 2, 4, 8, 0x10, 0x20
     std::vector<std::pair<i32, f32>> zd_RagdollCommandsTake() { return std::exchange(zd_ragdollCommands_, {}); }
 
-    // Tools: the ragdoll's bodies as 0x10275F30 sees them (zd_ZombieState's ragdollBodies ...)
-    void zd_RagdollBodies(zd_ZombieState& out) const;
+    // Tools: the ragdoll's bodies as 0x10275F30 sees them (ZombieState's ragdollBodies ...)
+    void zd_RagdollBodies(ZombieState& out) const;
     u32 zd_RagdollFlagsGet() const {
         return u32(ragdollSome_) | u32(ragdollIdle_) << 1 | u32(ragdollFull_) << 2 | u32(ragdoll283_) << 3 |
                u32(ragdollUsed_) << 4 | u32(ragdollLimp_) << 5;

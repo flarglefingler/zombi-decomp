@@ -11,7 +11,7 @@ namespace {
 // Exec_GaoControlFlagSet 0x1001B760 -> 0x100201C0...), the mirrored ones in the registration's order.
 // [I] The others (Exec_ReInitObject 0x1001BA90, Exec_DestroyObject 0x1001B520, ... 76 in all) aren't
 // registered yet: docs/gameplay/flow/plan.md 2, packages 6 and 11
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_LaunchCredits", 0, 0, &exec::launchCredits},                        // 0x1001B8E0
     {"Exec_SaveAndGoToMainMenu", 0, 0, &exec::saveAndGoToMainMenu},            // 0x1001BBB0
     {"Exec_MdfActive", 0, 0, &exec::mdfActive},                                // 0x1001B910

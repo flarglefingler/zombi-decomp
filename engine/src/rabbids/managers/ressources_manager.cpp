@@ -50,8 +50,8 @@ SaveManager* saves() {
 
 // Tools only (ZOMBI --headless --ressources): a record
 void ressourceLog(i32 a, i32 b, i32 c, OBJ* object = nullptr) {
-    zd_FlowEvent e;
-    e.kind = zd_FlowEvent::kRessource;
+    FlowEvent e;
+    e.kind = FlowEvent::kRessource;
     e.a = a;
     e.b = b;
     e.c = c;
@@ -59,7 +59,7 @@ void ressourceLog(i32 a, i32 b, i32 c, OBJ* object = nullptr) {
     zd_FlowLogAdd(e);
 }
 
-i32 reroll(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 reroll(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_RessourcesManager_Reroll (0x102C2A40 -> 0x102C3090) {rerollParam: displayHUDMessage +0}:
     // with its parameters, dealt again, the CCTV log at once for 6 s with the message, else none (0,
     // hidden at once), no delay, no wait; 1
@@ -72,7 +72,7 @@ i32 reroll(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_RessourcesManager_Reroll", 0, 0, &reroll},
 };
 

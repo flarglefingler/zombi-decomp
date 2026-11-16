@@ -147,8 +147,8 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
         1e-07f < std::fabs(pos.z - P.m[14])) {
         physics::Interface& phys = *g_physics_Interface;
         struct Query {
-            physics::zd_Ray* ray = nullptr;
-            physics::zd_QueryParams* params = nullptr;
+            physics::Ray* ray = nullptr;
+            physics::QueryParams* params = nullptr;
             physics::Result* result = nullptr;
         } q[3];
         for (Query& e : q) {
@@ -190,7 +190,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
             e.ray->set(&from, &d);
             e.params->queryMaskSet(0x1002, 0);
             for (OBJ* o : ignored) e.params->ignoreObject(o);
-            physics::zd_World* world = phys.worldGet(0);
+            physics::World* world = phys.worldGet(0);
             e.ray->commit();
             e.params->commit();
             if (e.result) phys.resultRelease(e.result);
@@ -203,7 +203,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
             const Query& e = q[i];
             if (!(0.0f < sizes[i]) || !e.result || e.result->countGet() == 0) continue;
             f32 r = 0.0f;
-            const physics::zd_CastHit* hit = e.result->hitGet(0);
+            const physics::CastHit* hit = e.result->hitGet(0);
             if (sizes[i] <= hit->distance && hit->distance != sizes[i]) r = hit->distance / e.ray->lengthGet();
             if (r < share) share = r;
         }

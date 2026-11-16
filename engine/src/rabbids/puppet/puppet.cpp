@@ -242,7 +242,7 @@ void Puppet::placeObject(const SteeringTarget& cmd) {
     const i64 motions = ai.OBJ_MdfCountGetByType(object, kMotion);
     for (i64 i = 0; i < motions; i++)
         if (MDF* motion = ai.OBJ_MDFGet(object, kMotion, i))
-            if (physics::zd_Entity* entity = g_physics_Interface->entityGet(motion)) entity->resetBodiesToTargets();
+            if (physics::Entity* entity = g_physics_Interface->entityGet(motion)) entity->resetBodiesToTargets();
     target_ = cmd;  // +0x68
 }
 

@@ -246,7 +246,7 @@ void InterestManager::select(u32 capacity, OBJRef* zombie, ActorDetector& detect
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (capacity == 0 || stimuli_.empty() || !anyPlayer()) return;
-    navigation::zd_Path* path = nullptr;  // made once, on the first path test
+    navigation::Path* path = nullptr;  // made once, on the first path test
     Stimulus* best = nullptr;
     f32 bestD = 3.402822e+38f;
     i32 priority = 0;
@@ -279,8 +279,8 @@ void InterestManager::select(u32 capacity, OBJRef* zombie, ActorDetector& detect
                     // A ray from the zombie's feet to 0.1 m above the stimulus, mask 0x801, the
                     // emitter's bodies left out (0x1003C1C0 .. 0x1003CAA0(0 hits, world 0))
                     physics::Interface& phys = *g_physics_Interface;
-                    physics::zd_QueryParams* q = phys.queryParamsNew();
-                    physics::zd_Ray* r = phys.rayNew();
+                    physics::QueryParams* q = phys.queryParamsNew();
+                    physics::Ray* r = phys.rayNew();
                     const core::Vec3 delta{s.position.x - zpos.x, s.position.y - zpos.y,
                                            (s.position.z - zpos.z) + 0.1f};
 
@@ -299,7 +299,7 @@ void InterestManager::select(u32 capacity, OBJRef* zombie, ActorDetector& detect
 
                 if (!ok && inPath) {
                     k = 2.0f;
-                    navigation::zd_PathRequest req;  // 0x10093AF0
+                    navigation::PathRequest req;  // 0x10093AF0
                     req.start = zpos;
                     req.dest = s.position;
                     req.layer = detector.pathFindLayer();

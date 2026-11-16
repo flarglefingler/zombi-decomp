@@ -9,7 +9,7 @@ namespace rabbids {
 
 namespace {
 
-i32 pathChosen(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 pathChosen(ai::Model* instance, const reflx::MethodParams* p) {
     // Test_Section_LD_PathChosen (0x10246BE0 -> 0x102471B0): the first int of the trigger's parameter struct equals
     // the path chosen last (+0x4C, 0 until one is). The registration's record names no parameter class and the DLL
     // names no field, so the first field of the struct is read, as a 32-bit integer
@@ -25,7 +25,7 @@ i32 pathChosen(ai::Model* instance, const reflx::zd_MethodParams* p) {
 }
 
 // The registration's one record (0x10247710: {"Test_Section_LD_PathChosen", hash, 0, 0x10246BE0})
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Test_Section_LD_PathChosen", 0, 0, &pathChosen},
 };
 

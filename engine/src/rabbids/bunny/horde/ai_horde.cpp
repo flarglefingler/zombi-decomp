@@ -108,7 +108,7 @@ void AI_Horde::update(f32 dt) {
 }
 
 void AI_Horde::zd_Log(i32 wave, i32 what, i32 enemy, const char* text) const {
-    zd_FlowEvent e{zd_FlowEvent::kHorde, wave, enemy, what};
+    FlowEvent e{FlowEvent::kHorde, wave, enemy, what};
     e.object = object;
     std::snprintf(e.text, sizeof(e.text), "%s", text);
     zd_FlowLogAdd(e);

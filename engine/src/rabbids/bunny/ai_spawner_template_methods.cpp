@@ -154,7 +154,7 @@ void AI_Spawner_Template::headShot() {
 namespace {
 AI_Spawner_Template* spawner(ai::Model* instance) { return dynamic_cast<AI_Spawner_Template*>(instance); }
 
-i32 changePerception(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 changePerception(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_ChangeZombiPerception (0x1023C390 -> 0x1023CA30) {m_VisionCapacity, m_DurationOnlyForOmniscient}: 0
     AI_Spawner_Template* s = spawner(instance);
     const reflx::View* v = methodParams(p);
@@ -165,7 +165,7 @@ i32 changePerception(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-i32 statusGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 statusGet(ai::Model* instance, const reflx::MethodParams* p) {
     // Test_SpawnerTemplateStatusGet (0x1023C540 -> 0x1023D8F0) {m_Value}; the SCR stock's word 0
     AI_Spawner_Template* s = spawner(instance);
     if (const auto stock = methodStock(p); !stock.empty()) return s && s->statusIs(i32(stockWord(stock, 0))) ? 1 : 0;
@@ -174,7 +174,7 @@ i32 statusGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return s && v && s->statusIs(v->i32Field("m_Value").value_or(0)) ? 1 : 0;
 }
 
-i32 hasTarget(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 hasTarget(ai::Model* instance, const reflx::MethodParams* p) {
     // Test_ZombieHasTarget (0x1023C570 -> 0x1023D960) {m_Invert}
     AI_Spawner_Template* s = spawner(instance);
     const reflx::View* v = methodParams(p);
@@ -184,13 +184,13 @@ i32 hasTarget(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return (v->boolField("m_Invert").value_or(false) ? !has : has) ? 1 : 0;
 }
 
-i32 jammerDeathIsFinished(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 jammerDeathIsFinished(ai::Model* instance, const reflx::MethodParams*) {
     // Test_JammerDeathIsFinsihed (0x1023C4E0 -> 0x1023D870)
     AI_Spawner_Template* s = spawner(instance);
     return s && s->jammerDeathFinished() ? 1 : 0;
 }
 
-i32 jammerHasBeenScanned(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 jammerHasBeenScanned(ai::Model* instance, const reflx::MethodParams*) {
     // Test_JammerHasBeenScanned (0x1023C510 -> 0x1023D8B0): spawned (status not −1), its zombie's
     // object resolving and its zombie (+0x14C) with her scare by the scanner done (+0xCC1, the BOUH's
     // 0x10262D80)
@@ -200,7 +200,7 @@ i32 jammerHasBeenScanned(ai::Model* instance, const reflx::zd_MethodParams*) {
     return s->zombie()->jammerFinished() ? 1 : 0;
 }
 
-i32 zombieScanState(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 zombieScanState(ai::Model* instance, const reflx::MethodParams* p) {
     // Test_ZombieScanState (0x1023C5D0 -> 0x1023DAE0) {m_ScanType}: spawned, its zombie's object
     // resolving, its zombie and the scanner pickable of its zombie's object (0x1001B0F0) in the state
     // m_ScanType (+0xC8)
@@ -212,7 +212,7 @@ i32 zombieScanState(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return pickable && pickable->state() == v->i32Field("m_ScanType").value_or(0) ? 1 : 0;
 }
 
-i32 zombieInfoGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 zombieInfoGet(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_ZombieInfoGet (0x1023C4B0 -> 0x1023CE50): the SCR stock only (the trigger's view leaves
     // it alone); always 0. Its +0x14 and +0x28 cleared; with the zombie's object (+0x148 resolving),
     // the object at +0x28, then its rabbids::Actor (0x10090330): its puppet of kind 0's object
@@ -238,7 +238,7 @@ i32 zombieInfoGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-i32 zombieHealthRatio(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 zombieHealthRatio(ai::Model* instance, const reflx::MethodParams* p) {
     // Test_ZombieHealthRatio (0x1023C5A0 -> 0x1023DA30) {m_HealthRatio}: the SCR stock's word 1, else the
     // trigger's struct (0x1023C020); 0 without parameters
     AI_Spawner_Template* s = spawner(instance);
@@ -250,25 +250,25 @@ i32 zombieHealthRatio(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return v && s->zombieHealthAtMost(v->i32Field("m_HealthRatio").value_or(0)) ? 1 : 0;
 }
 
-i32 doHeadShot(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 doHeadShot(ai::Model* instance, const reflx::MethodParams*) {
     // Exec_DoHeadShot (0x1023C3C0 -> 0x1023CAE0): 1 whether or not there was a zombie to hit
     if (AI_Spawner_Template* s = spawner(instance)) s->headShot();
     return 1;
 }
 
-i32 removeZombie(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 removeZombie(ai::Model* instance, const reflx::MethodParams*) {
     // Exec_RemoveSpawnedZombie (0x1023C420 -> 0x1023CCF0)
     AI_Spawner_Template* s = spawner(instance);
     return s && s->zombieRemove() ? 1 : 0;
 }
 
-i32 wakeUpSleeper(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 wakeUpSleeper(ai::Model* instance, const reflx::MethodParams*) {
     // Exec_WakeUpSleeper (0x1023C480 -> 0x1023CDF0)
     AI_Spawner_Template* s = spawner(instance);
     return s && s->sleeperWake() ? 1 : 0;
 }
 
-i32 playAnimation(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 playAnimation(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_PlayAnimation (0x1023C3F0 -> 0x1023CC20) {m_Anim}: 1
     AI_Spawner_Template* s = spawner(instance);
     const reflx::View* v = methodParams(p);
@@ -278,14 +278,14 @@ i32 playAnimation(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 forceScream(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 forceScream(ai::Model* instance, const reflx::MethodParams*) {
     // Exec_Screamer_ForceScream (0x1023C450 -> 0x1023CD30)
     AI_Spawner_Template* s = spawner(instance);
     return s && s->screamForce() ? 1 : 0;
 }
 
 // The registration's order (0x1023DEF0), of the mirrored ones
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Test_JammerDeathIsFinsihed", 0, 0, &jammerDeathIsFinished},
     {"Test_JammerHasBeenScanned", 0, 0, &jammerHasBeenScanned},  // 0x1023C510
     {"Test_ZombieScanState", 0, 0, &zombieScanState},            // 0x1023C5D0

@@ -18,8 +18,8 @@ namespace rabbids {
 namespace {
 
 // 0x100A6C00: a link's info as the follower asks for it (type 1, enabled, layer 0)
-navigation::zd_LinkInfo freshInfo() {
-    navigation::zd_LinkInfo info;
+navigation::LinkInfo freshInfo() {
+    navigation::LinkInfo info;
     info.id = 0;
     info.unknown8 = 0;
     info.type = 1;
@@ -187,7 +187,7 @@ core::Vec3 zd_BehaviourPathMove::linkDir() const {
 void zd_BehaviourPathMove::linkStart() {
     // 0x100A7E40, at a point that starts a link: its info; unless it's walked on, a door's bash
     // (state 5) or a climb's steps (state 3, the puppet climbing: category 3), from step 0
-    navigation::zd_LinkInfo info = freshInfo();
+    navigation::LinkInfo info = freshInfo();
     if (!g_navigation_Interface || !g_navigation_Interface->linkInfoGet(cur_.linkClientId, &info)) return;
     u16 state = 0;
     if (info.type == 0x200) g_navigation_Interface->linkStateGet(cur_.linkClientId, &state);
@@ -225,7 +225,7 @@ void zd_BehaviourPathMove::linkSkipOpen() {
     // 0.5 m of the line through the link); another is a link to cross when reached (+0x2BC).
     // A two-node NET contributes its route through 0x1014C3D0.
 #pragma clang fp contract(off)
-    navigation::zd_LinkInfo info = freshInfo();
+    navigation::LinkInfo info = freshInfo();
     if (!g_navigation_Interface || !g_navigation_Interface->linkInfoGet(cur_.linkClientId, &info)) return;
     u16 state = 0;
     if (info.type == 0x200) g_navigation_Interface->linkStateGet(cur_.linkClientId, &state);

@@ -37,11 +37,11 @@ u32 ContactReport::surface(f32 length, u32 mask) const {
     const core::Vec3 half{(d.x * length) * 0.5f, (d.y * length) * 0.5f, (d.z * length) * 0.5f};
     const core::Vec3 origin{otherPoint.x + half.x, otherPoint.y + half.y, otherPoint.z + half.z};
     const core::Vec3 delta{-d.x * length, -d.y * length, -d.z * length};
-    physics::zd_Ray* ray = q->rayNew();
+    physics::Ray* ray = q->rayNew();
 
     ray->set(&origin, &delta);
     ray->commit();
-    physics::zd_QueryParams* params = q->queryParamsNew();
+    physics::QueryParams* params = q->queryParamsNew();
     params->queryMaskSet(mask, 0);  // +0x10 / +0x14
     params->commit();
     physics::Result* result = q->castRayWorld(0, q->worldGet(0), ray, 1, params);  // 0x5CFDB0

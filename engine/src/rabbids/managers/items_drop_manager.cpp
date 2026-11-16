@@ -48,8 +48,8 @@ AI_InteractiveObjectCallback* zombieLoot(OBJ* object) {
 
 // Tools only (ZOMBI --headless --drops): a drop's record
 void dropLog(i32 a, OBJ* object, i32 b, i32 c) {
-    zd_FlowEvent e;
-    e.kind = zd_FlowEvent::kDrop;
+    FlowEvent e;
+    e.kind = FlowEvent::kDrop;
     e.a = a;
     e.b = b;
     e.c = c;

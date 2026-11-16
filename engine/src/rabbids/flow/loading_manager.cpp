@@ -8,7 +8,7 @@
 namespace rabbids {
 
 namespace {
-loading::zd_Status status() { return g_loading_Interface ? g_loading_Interface->statusGet() : loading::kIdle; }
+loading::Status status() { return g_loading_Interface ? g_loading_Interface->statusGet() : loading::kIdle; }
 }  // namespace
 
 LoadingManager::LoadingManager(const reflx::View& values) {
@@ -31,7 +31,7 @@ void LoadingManager::giveUp(u32 state) {
     // 0x101B1E90
     if (wanted_ == 0 || wanted_ != state || (loaded_ != 0 && loaded_ == wanted_)) return;
     if (handed_ != 0 && handed_ == state) {
-        const loading::zd_Status s = status();
+        const loading::Status s = status();
         if (s != loading::kCommitting && s != loading::kCommitted) {
             if (g_loading_Interface) g_loading_Interface->cancel(false);  // vt+0x14(0)
             handed_ = 0;
@@ -93,7 +93,7 @@ bool LoadingManager::isPreloaded(u32 state) const {
     // 0x101B2540
     if (wanted_ == 0 || load_ || (loaded_ != 0 && loaded_ == wanted_)) return false;
     if (handed_ == 0 || handed_ != state) return false;
-    const loading::zd_Status s = status();
+    const loading::Status s = status();
 
     return s == loading::kLoaded || s == loading::kCommitted;
 }
@@ -117,7 +117,7 @@ void LoadingManager::kitsSet(const std::vector<u32>& kits) {
 
 bool LoadingManager::committing() const {
     // 0x101B1FD0
-    const loading::zd_Status s = status();
+    const loading::Status s = status();
     if (handed_ == 0 && s == loading::kIdle) return false;
     return s == loading::kCommitting || s == loading::kCommitted;
 }
@@ -176,7 +176,7 @@ void LoadingManager::step(bool hold) {
     }
 
     if (handed_ != 0 && status() == loading::kCommitted) {
-        if (loaded_ != handed_) zd_FlowLogAdd({zd_FlowEvent::kLoading, 2, 0, i32(handed_)});  // (the tools' log)
+        if (loaded_ != handed_) zd_FlowLogAdd({FlowEvent::kLoading, 2, 0, i32(handed_)});  // (the tools' log)
         loaded_ = handed_;
         loadedMode_ = handedMode_;
         handed_ = 0;

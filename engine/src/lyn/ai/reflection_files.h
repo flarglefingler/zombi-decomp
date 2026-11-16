@@ -23,8 +23,8 @@ public:
     ReflectionFiles(const big::Library& library, std::string_view className);
     ~ReflectionFiles();
 
-    const reflx::zd_Resource& instance() const;
-    const reflx::zd_Resource* defaults() const;  // null when the class has none
+    const reflx::Resource& instance() const;
+    const reflx::Resource* defaults() const;  // null when the class has none
 
 private:
     struct File;

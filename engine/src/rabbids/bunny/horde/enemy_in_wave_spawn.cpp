@@ -99,13 +99,13 @@ bool EnemyInWave::spawn(OBJ* model, OBJ* point, f32 radius, i32 count) {
         }
 
         // The ground under it: a ray from half a metre above to half a metre below, the hit 5 cm up
-        physics::zd_QueryParams* params = phys.queryParamsNew();  // vt+0xF4
-        physics::zd_Ray* ray = phys.rayNew();                     // vt+0xBC
+        physics::QueryParams* params = phys.queryParamsNew();  // vt+0xF4
+        physics::Ray* ray = phys.rayNew();                     // vt+0xBC
         const core::Vec3 down{-up.x, -up.y, -up.z};
         const core::Vec3 from{up.x * 0.5f + pos.x, up.y * 0.5f + pos.y, up.z * 0.5f + pos.z};
 
         ray->set(&from, &down);                                   // ray vt+8
-        physics::zd_World* world = phys.worldGet(0);              // vt+0x1C
+        physics::World* world = phys.worldGet(0);              // vt+0x1C
         ray->commit();                                            // ray vt+0x10
         params->commit();                                         // params vt+8
         physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);  // vt+0x84

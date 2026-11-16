@@ -64,22 +64,22 @@ u32 GMatManager::groundRay(const core::Vec3& start, const core::Vec3& dir, OBJ* 
                            core::Vec3* hitPosition) const {
     // 0x102A9050
     physics::Interface& physics = *g_physics_Interface;
-    physics::zd_QueryParams* params = physics.queryParamsNew();  // vt+0xF4
-    physics::zd_Ray* ray = physics.rayNew();                     // vt+0xBC
+    physics::QueryParams* params = physics.queryParamsNew();  // vt+0xF4
+    physics::Ray* ray = physics.rayNew();                     // vt+0xBC
     const f32 k = directionCoefAdd_;
     const core::Vec3 delta{dir.x * k, dir.y * k, dir.z * k};
     const core::Vec3 origin{start.x - dir.x * 0.5f, start.y - dir.y * 0.5f, start.z - dir.z * 0.5f};
 
     ray->set(&origin, &delta);                   // ray vt+8
     if (ignore) params->ignoreObject(ignore);    // params vt+0xC
-    physics::zd_World* world = physics.worldGet(0);  // vt+0x1C
+    physics::World* world = physics.worldGet(0);  // vt+0x1C
     ray->commit();                               // ray vt+0x10
     params->commit();                            // params vt+8
     physics::Result* result = physics.castRayWorld(0, world, ray, 1, params);  // vt+0x84
     physics.queriesRun(0);                       // vt+0xFC
     u32 material = 0;
     if (result && result->countGet() != 0) {
-        if (const physics::zd_CastHit* hit = result->hitGet(0)) {
+        if (const physics::CastHit* hit = result->hitGet(0)) {
             *hitObject = hit->objectGet();       // hit vt+0x14
             material = hit->materialGet();       // hit vt+0xC
             if (hitPosition) *hitPosition = hit->position;  // +0x1C
@@ -96,8 +96,8 @@ i32 GMatManager::materialRay(const core::Vec3& start, const core::Vec3& dir, OBJ
     // 0x102A8CF0: the ground ray's cast (0x102A9050) with the query mask 0x801 and the hit's game
     // material (vt+0x10) instead of its sound id (vt+0xC)
     physics::Interface& physics = *g_physics_Interface;
-    physics::zd_QueryParams* params = physics.queryParamsNew();  // vt+0xF4
-    physics::zd_Ray* ray = physics.rayNew();                     // vt+0xBC
+    physics::QueryParams* params = physics.queryParamsNew();  // vt+0xF4
+    physics::Ray* ray = physics.rayNew();                     // vt+0xBC
     const f32 k = directionCoefAdd_;
     const core::Vec3 delta{dir.x * k, dir.y * k, dir.z * k};
     const core::Vec3 origin{start.x - dir.x * 0.5f, start.y - dir.y * 0.5f, start.z - dir.z * 0.5f};
@@ -105,14 +105,14 @@ i32 GMatManager::materialRay(const core::Vec3& start, const core::Vec3& dir, OBJ
     ray->set(&origin, &delta);                   // ray vt+8
     params->queryMaskSet(0x801, 0);              // params +0x10, +0x14
     if (ignore) params->ignoreObject(ignore);    // params vt+0xC
-    physics::zd_World* world = physics.worldGet(0);  // vt+0x1C
+    physics::World* world = physics.worldGet(0);  // vt+0x1C
     ray->commit();                               // ray vt+0x10
     params->commit();                            // params vt+8
     physics::Result* result = physics.castRayWorld(0, world, ray, 1, params);  // vt+0x84
     physics.queriesRun(0);                       // vt+0xFC
     i32 material = -1;
     if (result && result->countGet() != 0) {
-        if (const physics::zd_CastHit* hit = result->hitGet(0)) {
+        if (const physics::CastHit* hit = result->hitGet(0)) {
             *hitObject = hit->objectGet();             // hit vt+0x14
             material = i32(hit->gameMaterialGet());    // hit vt+0x10
         }

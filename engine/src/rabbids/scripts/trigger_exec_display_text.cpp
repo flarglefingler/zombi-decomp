@@ -52,7 +52,7 @@ std::u16string wide(const std::string& utf8) {
 }
 }  // namespace
 
-i32 displayText(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 displayText(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001B610 -> 0x1001F880, DisplayParams (0x42312DD8, 0xC bytes, registration 0x10025A30):
     // m_Display +0 (an integer: the viewport), m_StringToDisplay +4, m_timedisplay +8 (a float). The SCR
     // stock gives the viewport and the time and no text (an empty one); without parameters 0. The text

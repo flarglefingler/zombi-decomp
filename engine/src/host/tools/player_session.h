@@ -173,7 +173,7 @@ public:
     void debugKeysFrame(const io::Input& input);
     void debugMenuKey(i32 button) { tools_->debugMenuKey(button); }
     bool debugMenuActive() { return tools_->debugMenuActive(); }
-    i32 debugTextGet(zd_DebugTextLine* out, i32 max) { return tools_->debugTextGet(out, max); }
+    i32 debugTextGet(DebugTextLineReport* out, i32 max) { return tools_->debugTextGet(out, max); }
     void saveContinueSet(u32 slot) { pendingContinue_ = slot; }
     void testSurvivalSet(bool on) { tools_->testSurvivalSet(on); }
     void testChickenSet(bool on) { tools_->testChickenSet(on); }
@@ -212,10 +212,10 @@ public:
     bool difficultyGet(bool* easy, bool* survivor) const { return tools_->saveDifficultyGet(easy, survivor); }
     bool bedUse(u32 objectKey) { return tools_->bedUse(objectKey); }
     i32 playerZombieLootTake() { return tools_->playerZombieLootTake(); }
-    zd_SurvivorLook survivorLook() const { return tools_->survivorLookGet(); }
+    SurvivorLook survivorLook() const { return tools_->survivorLookGet(); }
     void torchFull() { tools_->torchFull(); }
-    std::vector<zd_FlowEvent> flowEvents() const {
-        std::vector<zd_FlowEvent> out(8192);
+    std::vector<FlowEvent> flowEvents() const {
+        std::vector<FlowEvent> out(8192);
         out.resize(size_t(tools_->flowEventsGet(out.data(), i32(out.size()))));
         return out;
     }
@@ -251,7 +251,7 @@ public:
     const core::Mat4& puppetMatrix() const;
 
     // The player's actor object (another one after a rebirth's set-up), null before the spawn
-    void aimSnapVector(const zd_AimSnapCase& c, f32 out[2]) { tools_->aimSnapVector(c, out); }
+    void aimSnapVector(const AimSnapCase& c, f32 out[2]) { tools_->aimSnapVector(c, out); }
     const void* playerActor() const { return tools_->playerObjectsGet().actor; }
     const dyn::Dyn& puppetDyn() const;
 
@@ -382,18 +382,18 @@ public:
     std::vector<snd::System::InstanceId> takeStartedSounds() { return slibAi_.takeStarted(); }
 
     // The gamecode's state, and an action held in the last frame (abi/tools.h).
-    zd_PlayerState state() const { return tools_->playerStateGet(); }
+    PlayerState state() const { return tools_->playerStateGet(); }
 
     // The doors the gamecode runs (in its doors list once they updated), for ZOMBI --headless --doors.
-    std::vector<zd_DoorState> doors() const {
-        std::vector<zd_DoorState> out(256);
+    std::vector<DoorState> doors() const {
+        std::vector<DoorState> out(256);
         out.resize(size_t(tools_->doorsGet(out.data(), i32(out.size()))));
         return out;
     }
 
     // The loot containers and the inventory's looting, for ZOMBI --headless --loot.
     struct LootRows {
-        std::vector<zd_LootState> loots;
+        std::vector<LootState> loots;
         bool looting = false;
         i32 count = 0;
         i32 entries[8][3] = {};
@@ -408,32 +408,32 @@ public:
     }
 
     // The pickups, for ZOMBI --headless --pickups.
-    std::vector<zd_PickupState> pickups() const {
-        std::vector<zd_PickupState> out(4096);
+    std::vector<PickupState> pickups() const {
+        std::vector<PickupState> out(4096);
         out.resize(size_t(tools_->pickupsGet(out.data(), i32(out.size()))));
         return out;
     }
 
     // The doors' commodes, for ZOMBI --headless --commodes.
-    std::vector<zd_CommodeState> commodes() const {
-        std::vector<zd_CommodeState> out(64);
+    std::vector<CommodeState> commodes() const {
+        std::vector<CommodeState> out(64);
         out.resize(size_t(tools_->commodesGet(out.data(), i32(out.size()))));
         return out;
     }
 
     // The zombie spawners and their zombies, for ZOMBI --headless --zombies.
-    std::vector<zd_ZombieState> zombies() const {
-        std::vector<zd_ZombieState> out(2048);
+    std::vector<ZombieState> zombies() const {
+        std::vector<ZombieState> out(2048);
         out.resize(size_t(tools_->zombiesGet(out.data(), i32(out.size()))));
         return out;
     }
 
     // Every zombie actor the world holds, alive or dead, held by a spawner or not (--ragdoll-slots).
-    std::vector<zd_ZombieState> actors() const {
-        std::vector<zd_ZombieState> out;
+    std::vector<ZombieState> actors() const {
+        std::vector<ZombieState> out;
         for (const auto& object : objects_.all()) {
             if (object->destroyed) continue;
-            zd_ZombieState state;
+            ZombieState state;
             if (tools_->zombieInspect(object.get(), &state)) out.push_back(state);
         }
 
@@ -441,19 +441,19 @@ public:
     }
 
     // Include corpses no longer held by their spawners, using the world's live objects.
-    std::vector<zd_ZombieState> corpses() const {
-        std::vector<zd_ZombieState> out;
+    std::vector<ZombieState> corpses() const {
+        std::vector<ZombieState> out;
         for (const auto& object : objects_.all()) {
             if (object->destroyed) continue;
-            zd_ZombieState state;
+            ZombieState state;
             if (tools_->zombieInspect(object.get(), &state) && state.health <= 0) out.push_back(state);
         }
 
         return out;
     }
 
-    std::vector<zd_ZombieState> playerZombies() const {
-        std::vector<zd_ZombieState> out(16);
+    std::vector<ZombieState> playerZombies() const {
+        std::vector<ZombieState> out(16);
         out.resize(size_t(tools_->playerZombiesGet(out.data(), i32(out.size()))));
         return out;
     }
@@ -474,8 +474,8 @@ public:
     bool zombieReset(char* text, i32 size) { return tools_->zombieReset(text, size); }
 
     // ZOMBI --headless --loot-callbacks / --gamertag (abi/tools.h)
-    std::vector<zd_LootCallbackState> lootCallbacks() const {
-        std::vector<zd_LootCallbackState> out(64);
+    std::vector<LootCallbackState> lootCallbacks() const {
+        std::vector<LootCallbackState> out(64);
         out.resize(size_t(tools_->lootCallbacksGet(out.data(), i32(out.size()))));
         return out;
     }
@@ -500,20 +500,20 @@ public:
     // ZOMBI --headless --mission: a mission exec (abi/tools.h missionAct, a test switch)
     bool missionAct(i32 action, i32 mission, i32 objective) { return tools_->missionAct(action, mission, objective); }
 
-    bool mountedWeapon(OBJ* object, zd_MountedWeaponState* out) const { return tools_->mountedWeaponGet(object, out); }
+    bool mountedWeapon(OBJ* object, MountedWeaponState* out) const { return tools_->mountedWeaponGet(object, out); }
 
     bool testAreaChange(u32 state, i32 map) { return tools_->testAreaChange(state, map); }
-    bool ladder(OBJ* object, zd_LadderState* out) const { return tools_->ladderGet(object, out); }
-    bool c4(OBJ* object, zd_C4State* out) const { return tools_->c4Get(object, out); }
-    bool mine(OBJ* object, zd_MineState* out) const { return tools_->mineGet(object, out); }
-    bool destructible(OBJ* object, zd_DestructibleState* out) const { return tools_->destructibleGet(object, out); }
+    bool ladder(OBJ* object, LadderState* out) const { return tools_->ladderGet(object, out); }
+    bool c4(OBJ* object, C4State* out) const { return tools_->c4Get(object, out); }
+    bool mine(OBJ* object, MineState* out) const { return tools_->mineGet(object, out); }
+    bool destructible(OBJ* object, DestructibleState* out) const { return tools_->destructibleGet(object, out); }
 
-    bool explosion(OBJ* object, zd_ExplosionState* out) const { return tools_->explosionGet(object, out); }
-    zd_WeatherInfo weather() const { return tools_->weatherGet(); }
+    bool explosion(OBJ* object, ExplosionState* out) const { return tools_->explosionGet(object, out); }
+    WeatherInfo weather() const { return tools_->weatherGet(); }
     bool weatherSet(i32 target) { return tools_->weatherSet(target); }
 
     // The resources manager's lists and scanned areas (empty, false without the manager)
-    bool ressources(std::vector<zd_RessourceState>& entries, std::vector<i32>& areas, bool& dealt, i32& place) const {
+    bool ressources(std::vector<RessourceState>& entries, std::vector<i32>& areas, bool& dealt, i32& place) const {
         entries.resize(4096);
         areas.resize(256);
         i32 scanned = 0;
@@ -590,14 +590,14 @@ public:
     }
 
     bool drcLevelSet(i32 level) { return tools_->drcLevelSet(level); }
-    zd_InventoryInfo inventory() const { return tools_->inventoryGet(); }
-    zd_DrcInfo drc() const { return tools_->drcGet(); }
-    zd_PlayerScore score() const { return tools_->playerScoreGet(); }
+    InventoryInfo inventory() const { return tools_->inventoryGet(); }
+    DrcInfo drc() const { return tools_->drcGet(); }
+    PlayerScore score() const { return tools_->playerScoreGet(); }
 
     // ZOMBI --headless --macro-map, --shortcut (abi/tools.h)
-    zd_MacroMapInfo macroMap() const { return tools_->macroMapGet(); }
-    zd_CctvInfo cctv() const { return tools_->cctvGet(); }
-    zd_WorkbenchInfo workbench(u32 benchKey) const { return tools_->workbenchGet(benchKey); }
+    MacroMapInfo macroMap() const { return tools_->macroMapGet(); }
+    CctvInfo cctv() const { return tools_->cctvGet(); }
+    WorkbenchInfo workbench(u32 benchKey) const { return tools_->workbenchGet(benchKey); }
     bool shortcutDiscover(i32 id) { return tools_->shortcutDiscover(id); }
 
     // ZOMBI --headless --matanim, ZOMBI --play-matanim: a material animation channel switched on a
@@ -608,8 +608,8 @@ public:
     bool matAnimChannelGet(f32 out[3]) const { return tools_->matAnimChannelGet(out); }
 
     // The effects' events since the last call (ZOMBI --headless --gore)
-    std::vector<zd_GoreEvent> goreEvents() const {
-        std::vector<zd_GoreEvent> out(4096);
+    std::vector<GoreEvent> goreEvents() const {
+        std::vector<GoreEvent> out(4096);
         out.resize(size_t(tools_->goreEventsGet(out.data(), i32(out.size()))));
         return out;
     }
@@ -618,29 +618,29 @@ public:
     void surface(i32* material, f32* noiseRadius) const { tools_->playerSurfaceGet(material, noiseRadius); }
 
     // The stimuli the weapons' shots emitted since the last call
-    std::vector<zd_StimulusInfo> stimuli() const {
-        std::vector<zd_StimulusInfo> out(64);
+    std::vector<StimulusInfo> stimuli() const {
+        std::vector<StimulusInfo> out(64);
         out.resize(size_t(tools_->stimuliGet(out.data(), i32(out.size()))));
         return out;
     }
 
     // The fire-arms' presses and shots since the last call (ZOMBI --headless --melee)
-    std::vector<zd_ShotInfo> shots() const {
-        std::vector<zd_ShotInfo> out(64);
+    std::vector<ShotInfo> shots() const {
+        std::vector<ShotInfo> out(64);
         out.resize(size_t(tools_->shotsGet(out.data(), i32(out.size()))));
         return out;
     }
 
     // The bullets' launches, impacts and SFX requests since the last call (ZOMBI --headless --melee)
-    std::vector<zd_BulletInfo> bullets() const {
-        std::vector<zd_BulletInfo> out(64);
+    std::vector<BulletInfo> bullets() const {
+        std::vector<BulletInfo> out(64);
         out.resize(size_t(tools_->bulletsGet(out.data(), i32(out.size()))));
         return out;
     }
 
     // The pafs the gamecode sent since the last call (ZOMBI --headless --melee)
-    std::vector<zd_PafInfo> pafs() const {
-        std::vector<zd_PafInfo> out(256);
+    std::vector<PafInfo> pafs() const {
+        std::vector<PafInfo> out(256);
         out.resize(size_t(tools_->pafsGet(out.data(), i32(out.size()))));
         return out;
     }
@@ -816,9 +816,9 @@ private:
     wor::WorldCallbacks callbacks_;
     ai::Engine engine_;
     io::PadInterface pads_;
-    ai::InterfaceRegistry registry_;
+    ai::InterfaceRegistryImplementation registry_;
     std::unique_ptr<ai::Library> library_;
-    zd_RabbidsTools* tools_ = nullptr;
+    RabbidsTools* tools_ = nullptr;
 
     // FIRe's localizer (the FIR modifier's) with the gamecode's FireLocalizer: after the library, so
     // that its instance goes before the library does

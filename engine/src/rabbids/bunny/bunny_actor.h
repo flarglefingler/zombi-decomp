@@ -25,7 +25,7 @@
 // unreachable in the shipped data (the former survivor's name tag is mirrored, bunny_actor_gamer_tag.cpp), docs/deviations.md T32, T65.
 // docs/gameplay/zombies.md 2, 4.
 namespace physics {
-class zd_Joint;
+class Joint;
 }
 
 namespace rabbids {
@@ -663,7 +663,7 @@ private:
     i32 linkVariant_ = 0;  // +0xE60: the climb's variant, or −1 a drop from a crawl
     bool sleeper_ = false;  // +0xE89
     bool deadStance_ = false;  // +0xE8A: a scripted phase's dead stance (0x100ADA60)
-    physics::zd_Joint* rope_ = nullptr;  // +0xEF4: the hung zombie's rope (0x100994A0)
+    physics::Joint* rope_ = nullptr;  // +0xEF4: the hung zombie's rope (0x100994A0)
     OBJ* ropeObject_ = nullptr;  // +0xEF0: the rope's object (m_Constraint's)
     MDF* ropeSkeleton_ = nullptr;  // +0xEEC: its skeleton
     bool cc1_ = false;  // +0xCC1: a jammer's death finished (the death behaviour's)

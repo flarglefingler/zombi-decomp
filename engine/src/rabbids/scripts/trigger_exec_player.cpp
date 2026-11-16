@@ -19,7 +19,7 @@ using namespace rabbids;
 
 namespace exec {
 
-i32 switchPlayerFlashLightMode(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 switchPlayerFlashLightMode(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001BDF0 -> 0x10022F90 {m_FlashLightType}: the SCR stock's word 0, else the trigger's
     // struct (0xB8CC131E, 0x1001A7F0); 0 without parameters. The active players' actors
     // (0x102DB610, at most 4): none, 0; else the first one's torch mode (the jump table at
@@ -43,7 +43,7 @@ i32 switchPlayerFlashLightMode(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 resetPlayerHealthAndFlashLight(ai::Model*, const reflx::zd_MethodParams*) {
+i32 resetPlayerHealthAndFlashLight(ai::Model*, const reflx::MethodParams*) {
     // 0x1001BB50 -> 0x10021F30 (no parameters read): the first active player's actor (0x102DB610: state 0
     // with an actor) gets its health back to its maximum (vt+0xE0(0x10255240(0), 0, 0)), its battery
     // (+0xEC0) to 99 and its torch count to 99 (0x100E2650): PlayableActor::refill, the body of
@@ -69,7 +69,7 @@ PlayableActor* playerActor(u32 id) {
 }
 }  // namespace
 
-i32 startPlayerAction(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 startPlayerAction(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001BD30 -> 0x10022D20 {m_PlayerId, m_ActionId}: the SCR stock's words 0 and 4, else the
     // trigger's struct (0x1001A2E0); 0 without parameters. With that player's actor (0x102DB320),
     // 0x100242E0: behaviour 0x23 from its table (0x1025D300; without the table's slot a bare
@@ -95,7 +95,7 @@ i32 startPlayerAction(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams* params) {
+i32 forcePlayerMovesSet(ai::Model*, const reflx::MethodParams* params) {
     // 0x1001B700 -> 0x1001FF30, ForcePlayerMoves (0x48BA4E85).
     // Event tracks call this every frame; they merge into +0x1010 rather
     // than moving or teleporting the actor directly.
@@ -140,7 +140,7 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams* params) {
     return 1;
 }
 
-i32 forcePlayerDyn(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 forcePlayerDyn(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001B6D0 -> 0x1001FE40 {m_ForceTo}: the SCR stock's word 0, else the trigger's struct
     // (0x10019DF0); 0 without parameters. Player 0's actor (0x102DB320(0)) with a puppet (+0xBC)
     // whose vt+0x94(0) gives one: that puppet's steering (vt+0xD4, 0x1007EF50: its +0x304) gets
@@ -169,7 +169,7 @@ i32 forcePlayerDyn(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 startPlayersound(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 startPlayersound(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001BD60 -> 0x10022D90 {m_PlayerId, m_SoundId, m_soundBank}: the SCR stock's three words,
     // else the trigger's struct (class 0x3E44E9FC, cached at the trigger's +0x70); 0 without
     // parameters. With that player's actor, its puppet (+0xBC) plays the item from that kit
@@ -192,7 +192,7 @@ i32 startPlayersound(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 shakeCamOfPlayer(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 shakeCamOfPlayer(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001BC70 -> 0x10022A00 {playerId, animation, duration}: the SCR stock's words 0 and 4
     // and its float at +0x14, else the trigger's struct (class 0x21CEB97F, cached at the
     // trigger's +0x70); 0 without parameters. With that player's actor (0x102DB320), its camera
@@ -218,7 +218,7 @@ i32 shakeCamOfPlayer(ai::Model*, const reflx::zd_MethodParams* p) {
     if (PlayableActor* actor = playerActor(id)) {
         actor->shakeAdd(animation, kScriptChannel, duration, false);
 
-        zd_FlowEvent e{zd_FlowEvent::kNote};  // (tools)
+        FlowEvent e{FlowEvent::kNote};  // (tools)
         std::snprintf(e.text, sizeof(e.text), "shake cam of player %u: animation %d for %.3f s", id, animation,
                       f64(duration));
         zd_FlowLogAdd(e);
@@ -227,7 +227,7 @@ i32 shakeCamOfPlayer(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 teleportObjectToPlayerBone(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 teleportObjectToPlayerBone(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001BE80 -> 0x10023600, TeleportObjectToPlayerBoneParam (class 0x915DA8BB, registration
     // 0x10027590: m_Object +0, m_Bone +8, m_RotationOffset +0xC, m_PositionOffset +0x18). The SCR
     // stock holds the object at +0x28, the bone at +4, the vector the body uses at +0x50 and the

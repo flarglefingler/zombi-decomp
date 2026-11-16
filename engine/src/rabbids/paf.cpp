@@ -22,7 +22,7 @@ std::vector<Listener>& listeners() {
 }
 
 // The list as one of the engine's users (its vtable 0x1031AF00)
-class Users final : public zd_LyNUser {
+class Users final : public LyNUser {
 public:
     // vt+0xC (0x10010BC0), event 4: the world's reinit empties the list (the instances' resets and inits,
     // which run after, put their records back: an AI_MineTrap's reset adds one at each reset)

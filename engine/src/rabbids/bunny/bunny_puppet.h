@@ -174,7 +174,7 @@ private:
     // The listener the puppet registers with the user manager (+0xA40, vtable 0x10323C28): its event
     // 0x2000 (the object pass's end), vt+0x40 = 0x101FFEF0, an empty return (a zombie's water ray
     // runs after the physics instead, 0x100867A0)
-    struct User final : zd_LyNUser {
+    struct User final : LyNUser {
         void objectPassEnd() override {}
     };
 
@@ -210,8 +210,8 @@ private:
     std::vector<PenetrationBone> penetrationBonesLow_;  // +0xAE0: category 7 or 4 (5)
     core::Vec3 penetrationReach_;                       // +0xAF0: the reach smoothed toward the wanted one
     core::Vec3 penetrationShift_;                       // +0xAFC: the hips' shift
-    physics::zd_Ray* penetrationRay_ = nullptr;           // +0xB08
-    physics::zd_QueryParams* penetrationParams_ = nullptr; // +0xB0C
+    physics::Ray* penetrationRay_ = nullptr;           // +0xB08
+    physics::QueryParams* penetrationParams_ = nullptr; // +0xB0C
     physics::Result* penetrationResult_ = nullptr;     // +0xB10: the last frame's cast
 
     // vt+0x6C (0x1008DA80): the soft collision's push (its excluded bit 4 while the command's root

@@ -58,9 +58,9 @@ i32 SCR_CallAINativeOperation(obj::GameObject& object, const ai::ClassRegistrato
         const auto* modifier = dynamic_cast<const ai::Modifier*>(item.get());
         if (!modifier || !modifier->model()) continue;
         const u32 classHash = methodHash(modifier->component().className);
-        const reflx::zd_Method* method = classes.method(classHash, operation);
+        const reflx::Method* method = classes.method(classHash, operation);
         if (!method || !method->function) continue;
-        const reflx::zd_MethodParams params{stock.data(), 0x8c, 0xA423B612u, false};
+        const reflx::MethodParams params{stock.data(), 0x8c, 0xA423B612u, false};
 
         return method->function(modifier->model(), &params);
     }

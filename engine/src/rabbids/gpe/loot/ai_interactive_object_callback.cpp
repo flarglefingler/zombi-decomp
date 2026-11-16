@@ -344,7 +344,7 @@ bool AI_InteractiveObjectCallback::execAddItem(i32 item, i32 quantity) {
 
 namespace {
 
-i32 addItem(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 addItem(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_AddItem (0x101767D0 -> 0x10177800) {m_item +0, m_quantity +4}
     // (rabbids::AI_InteractiveObjectCallback::ItemSpawnParam, 0x4C2CDCBA)
     auto* c = dynamic_cast<AI_InteractiveObjectCallback*>(instance);
@@ -354,7 +354,7 @@ i32 addItem(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return c->execAddItem(v->i32Field("m_item").value_or(0), v->i32Field("m_quantity").value_or(0)) ? 1 : 0;
 }
 
-i32 noDialogByMission(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 noDialogByMission(ai::Model* instance, const reflx::MethodParams*) {
     // Exec_NoDialogByMission (0x10176800 -> 0x10177850)
     auto* c = dynamic_cast<AI_InteractiveObjectCallback*>(instance);
     if (!c) return 0;
@@ -365,7 +365,7 @@ i32 noDialogByMission(ai::Model* instance, const reflx::zd_MethodParams*) {
 
 // (InteractiveApplyOff_CB, 0x10176830, is hooked by the reset; BeforeDestroy_InteractiveTemplate_CB,
 // 0x101767A0, registered by name too: nothing hooks it)
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_AddItem", 0, 0, &addItem},
     {"Exec_NoDialogByMission", 0, 0, &noDialogByMission},
 };

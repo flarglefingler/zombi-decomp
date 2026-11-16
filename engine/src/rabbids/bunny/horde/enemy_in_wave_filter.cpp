@@ -46,10 +46,10 @@ void EnemyInWave::filterRebuild() {
     const f32 opening = player->actor->viewDetectionAngleMax() * kDegreesToRadians;
 
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* firstParams = phys.queryParamsNew();  // vt+0xF4
-    physics::zd_Ray* firstRay = phys.rayNew();                     // vt+0xBC
-    physics::zd_QueryParams* secondParams = phys.queryParamsNew();
-    physics::zd_Ray* secondRay = phys.rayNew();
+    physics::QueryParams* firstParams = phys.queryParamsNew();  // vt+0xF4
+    physics::Ray* firstRay = phys.rayNew();                     // vt+0xBC
+    physics::QueryParams* secondParams = phys.queryParamsNew();
+    physics::Ray* secondRay = phys.rayNew();
     physics::Result* firstResult = nullptr;
     physics::Result* secondResult = nullptr;
 
@@ -94,7 +94,7 @@ void EnemyInWave::filterRebuild() {
         firstRay->set(&cameraPosition, &toPoint);  // ray vt+8
         const f32 distance = std::sqrt(distanceSquared);
         const core::Vec3 along{cameraSight.x * distance, cameraSight.y * distance, cameraSight.z * distance};
-        physics::zd_World* world = phys.worldGet(0);
+        physics::World* world = phys.worldGet(0);
 
         firstRay->commit();       // ray vt+0x10
         firstParams->commit();    // params vt+8

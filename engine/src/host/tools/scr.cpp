@@ -760,9 +760,9 @@ int main(int argc, char** argv) {
         ai::ClassRegistrator classes;
         classes.classRegister(
             0x71DDC7CAu, "sharedLib::TriggerTest",
-            [](const reflx::zd_Resource*, const reflx::zd_Resource*) -> ai::Model* { return new ai::Model; });
-        static const reflx::zd_Method method{
-            "Test_ActorPivotInBV", 0xED5A2056u, 0, [](ai::Model*, const reflx::zd_MethodParams* p) -> i32 {
+            [](const reflx::Resource*, const reflx::Resource*) -> ai::Model* { return new ai::Model; });
+        static const reflx::Method method{
+            "Test_ActorPivotInBV", 0xED5A2056u, 0, [](ai::Model*, const reflx::MethodParams* p) -> i32 {
                 u32 first = 0;
                 if (p && p->data && p->size >= 4) std::memcpy(&first, p->data, 4);
                 return p && p->size == 0x8c && p->classHash == 0xA423B612u && !p->flag && first == 0x12345678u ? 23

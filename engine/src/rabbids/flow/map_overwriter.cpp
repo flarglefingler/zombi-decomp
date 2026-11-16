@@ -105,7 +105,7 @@ void MapOverwriter::init() {
     // The weather state is the MapOverwriter's three-way call at 0x10243D30.
     if (WeatherManager* weather = WeatherManager::instance()) weather->stateSet(weatherState_);
     g_mapType = mapType_;  // DAT_1035EC94
-    zd_FlowEvent e{zd_FlowEvent::kNote};
+    FlowEvent e{FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "MapOverwriter: map %d (priority %d), map id %d", mapId_, priority_,
                   flow->mapId());
     zd_FlowLogAdd(e);
@@ -144,7 +144,7 @@ void MapOverwriter_PlayerStart::init() {
     LevelManager* lm = LevelManager::instance();
     if (!lm) return;
     lm->spawnSet(0, playerStart_ ? g_ai_EngineInterface->levelObjectGet(playerStart_) : nullptr);
-    zd_FlowEvent e{zd_FlowEvent::kNote};
+    FlowEvent e{FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "MapOverwriter_PlayerStart: the player spawn %08X", playerStart_);
     zd_FlowLogAdd(e);
 }

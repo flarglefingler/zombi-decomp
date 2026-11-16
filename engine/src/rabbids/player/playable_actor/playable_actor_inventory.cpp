@@ -172,7 +172,7 @@ bool PlayableActor::zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve) {
             continue;
         g_ai_EngineInterface->modelValuesRead(
             m,
-            [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
+            [](void* context, const reflx::Resource* instance, const reflx::Resource* defaults) {
                 const reflx::Reflected r(*instance, defaults);
                 *static_cast<i32*>(context) = r.view().i32Field("m_WeaponType").value_or(-1);
             },

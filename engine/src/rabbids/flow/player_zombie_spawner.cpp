@@ -29,7 +29,7 @@ std::vector<PlayerZombieSpawner*>& all() {
 }
 
 void note(const char* message) {
-    zd_FlowEvent event{zd_FlowEvent::kNote};
+    FlowEvent event{FlowEvent::kNote};
     std::snprintf(event.text, sizeof(event.text), "%s", message);
     zd_FlowLogAdd(event);
 }
@@ -172,7 +172,7 @@ void PlayerZombieSpawner::ready(Entity* entity) {
         players ? players->survivorName(reflx::View({}, &record->dna, {}, nullptr)) : std::string();
 
     zombie_->playerZombieRecordSet(record->fake, loot, 0, i32(record->score), name);
-    zd_FlowEvent log{zd_FlowEvent::kNote};
+    FlowEvent log{FlowEvent::kNote};
     std::snprintf(log.text, sizeof(log.text), "death: player zombie spawned at %.3f %.3f %.3f, fake %d, loot %zu",
                   record->position.x, record->position.y, record->position.z, record->fake ? 1 : 0, loot.size());
     zd_FlowLogAdd(log);

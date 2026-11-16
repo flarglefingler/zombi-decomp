@@ -9,7 +9,7 @@ using namespace rabbids;
 
 namespace exec {
 
-i32 addSurvivorScorePoints(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 addSurvivorScorePoints(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001F420 (sharedLib::TriggerExec::SurvivorScorePointsParam, class 0xBA5369FF, whose first word
     // 0x1001A770 reads): the points; the save manager read first (0x101BB530, its result unused),
     // then the game player 0 given them (0x102A8160(0, points)); 1, 0 without parameters.

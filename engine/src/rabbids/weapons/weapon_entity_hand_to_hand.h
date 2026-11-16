@@ -3,7 +3,7 @@
 #include "rabbids/weapons/weapon_entity.h"
 
 namespace physics {
-class zd_CastHit;
+class CastHit;
 }
 
 // rabbids::Weapon_Entity_HandToHand (hash 0x8DC4D4DC, size 0x798, registration 0x10068670,
@@ -101,7 +101,7 @@ private:
 
     // 0x100673F2..0x100674AC: the capsule's hit on a crow or rat (a GPE_Raven object, no entity): the
     // paf of type 0 and 100 damage sent to it at once
-    void animalHit(OBJ* animal, const physics::zd_CastHit& hit);
+    void animalHit(OBJ* animal, const physics::CastHit& hit);
 
     // The line of sight from an entity to the holder (the capsule's, 0x10066970; the push's,
     // 0x100676F0): a ray of world 0 (one hit, the mask's low word `mask`) ignoring the weapon

@@ -82,8 +82,8 @@ void zd_BehaviourPairedPlayer::place() {
         physics::Interface& physics = *g_physics_Interface;
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         struct Cast {
-            physics::zd_Ray* ray = nullptr;
-            physics::zd_QueryParams* params = nullptr;
+            physics::Ray* ray = nullptr;
+            physics::QueryParams* params = nullptr;
             physics::Result* result = nullptr;
             f32 size = -1.0f;
         } casts[3];
@@ -129,7 +129,7 @@ void zd_BehaviourPairedPlayer::place() {
             c.ray->set(&a, &d);                  // vt+8
             c.params->queryMaskSet(0x1002, 0);   // +0x10, +0x14
             for (OBJ* o : ignored) c.params->ignoreObject(o);  // vt+0xC
-            physics::zd_World* world = physics.worldGet(0);  // vt+0x1C
+            physics::World* world = physics.worldGet(0);  // vt+0x1C
             c.ray->commit();                     // vt+0x10
             c.params->commit();                  // vt+8
             if (c.result) physics.resultRelease(c.result);
@@ -142,7 +142,7 @@ void zd_BehaviourPairedPlayer::place() {
             const Cast& c = casts[i];
             if (!(c.size > 0.0f) || !c.result || c.result->countGet() == 0) continue;
             f32 h = 0.0f;
-            const physics::zd_CastHit* hit = c.result->hitGet(0);
+            const physics::CastHit* hit = c.result->hitGet(0);
             if (hit && hit->distance > c.size) h = hit->distance / c.ray->lengthGet();  // the ray's +0x1C
             if (share > h) share = h;
         }

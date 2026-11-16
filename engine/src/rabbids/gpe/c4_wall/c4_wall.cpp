@@ -202,14 +202,14 @@ void C4_Wall::beforeDestroy(ai::Model* model) {
 }
 
 void C4_Wall::methodsRegister() {
-    static reflx::zd_Method methods[] = {
+    static reflx::Method methods[] = {
         {"BeforeDestroy_InteractiveTemplate_CB", 0, 0,
-         [](ai::Model* model, const reflx::zd_MethodParams*) -> i32 {
+         [](ai::Model* model, const reflx::MethodParams*) -> i32 {
              beforeDestroy(model);  // 0x1017E870
              return 1;
          }},
         {"Test_IsC4Explosed", 0, 0,
-         [](ai::Model* model, const reflx::zd_MethodParams*) -> i32 {
+         [](ai::Model* model, const reflx::MethodParams*) -> i32 {
              // 0x101839D0 -> 0x10184340
              return static_cast<C4_Wall*>(model)->exploded();
          }},

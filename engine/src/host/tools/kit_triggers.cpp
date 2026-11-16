@@ -44,8 +44,8 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
                 const snd::SoundKit::TriggerStock& stock = kit.triggers[slot];
                 if (stock.bytes.empty()) continue;
                 any = true;
-                const reflx::zd_Resource resource{stock.bytes.data(), stock.bytes.size(), stock.refs.data(),
-                                                  stock.refs.size()};
+                const reflx::Resource resource{stock.bytes.data(), stock.bytes.size(), stock.refs.data(),
+                                               stock.refs.size()};
                 const auto trigger = classes.triggerStock(resource);
 
                 if (!trigger) {
@@ -71,7 +71,7 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
                 stocks, unreadable);
     int missing = 0;
     for (const auto& [key, row] : rows) {
-        const reflx::zd_Method* method = classes.method(key.first, key.second);
+        const reflx::Method* method = classes.method(key.first, key.second);
         const std::string* className = classes.className(key.first);
         std::printf("%s class %08X %s method %08X %s: %u triggers in %zu kits ",
                     method ? "registered  " : "UNREGISTERED", key.first, className ? className->c_str() : "?",

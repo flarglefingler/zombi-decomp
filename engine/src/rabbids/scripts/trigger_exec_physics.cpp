@@ -24,7 +24,7 @@ core::Vec3 stockVector(std::span<const u8> stock, size_t at) {
 }
 }  // namespace
 
-i32 addLinearImpulse(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 addLinearImpulse(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001B400 -> 0x1001EEA0, AddLinearImpulseParam (class 0x33635297: m_objImpulse +0,
     // m_useObjectPivot +8, m_offset +0xC, m_impulsion +0x18, m_shapeId +0x24); the SCR stock's fields, else the
     // trigger's struct; 0 without parameters. The object's MOTION modifier (class 0x44, rank 0) and
@@ -60,11 +60,11 @@ i32 addLinearImpulse(ai::Model*, const reflx::zd_MethodParams* p) {
 
     MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotionModifier, 0);
     if (!motion) return 0;
-    physics::zd_Entity* entity = g_physics_Interface->entityGet(motion);
+    physics::Entity* entity = g_physics_Interface->entityGet(motion);
 
     // [I] The DLL indexes the entity's bodies without a check; a missing entity or shape is skipped here
     if (!entity || shape < 0 || u32(shape) >= entity->bodyCountGet()) return 0;
-    physics::zd_Body* body = entity->bodyGet(u32(shape));
+    physics::Body* body = entity->bodyGet(u32(shape));
     if (!body || body->staticIs()) return 0;
 
     core::Vec3 point;

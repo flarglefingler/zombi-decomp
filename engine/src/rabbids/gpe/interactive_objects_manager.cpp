@@ -218,15 +218,15 @@ void InteractiveObjectsManager::managerUpdate(f32) {
                 bool visible = true;
                 if (t->lineOfSight()) {
                     physics::Interface& phys = *g_physics_Interface;
-                    physics::zd_Ray* ray = phys.rayNew();
-                    physics::zd_QueryParams* params = phys.queryParamsNew();
+                    physics::Ray* ray = phys.rayNew();
+                    physics::QueryParams* params = phys.queryParamsNew();
 
                     ray->set(&P, &D);
                     if (HumanPuppet* puppet = actor->puppet())
                         if (const Puppet* first = puppet->puppetOfKind(0)) params->ignoreObject(first->object);
                     for (i32 i = 0, n = t->ignoredCount(); i < n; i++) params->ignoreObject(t->ignored(i));
                     params->queryMaskSet(1, 0);
-                    physics::zd_World* world = phys.worldGet(0);  // 0x1003CAA0
+                    physics::World* world = phys.worldGet(0);  // 0x1003CAA0
                     ray->commit();
                     params->commit();
                     physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);

@@ -95,8 +95,8 @@ void DialogManager::update(f32 dt) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.SND_InstanceIsPlaying(voice_) == 0) {
         if (line_ != 0xFFFFFFFFu) {
-            zd_FlowEvent e;
-            e.kind = zd_FlowEvent::kDialog;
+            FlowEvent e;
+            e.kind = FlowEvent::kDialog;
             e.a = 0;
             e.c = i32(line_);
             zd_FlowLogAdd(e);
@@ -144,14 +144,14 @@ void DialogManager::update(f32 dt) {
     }
 }
 
-void DialogManager::play(MDF* txt, TeXTs::zd_TextCursor* cursor, bool random, i32 txdRank, i32 sub, i32 priority) {
+void DialogManager::play(MDF* txt, TeXTs::TextCursor* cursor, bool random, i32 txdRank, i32 sub, i32 priority) {
     // 0x10298AA0 (nothing without the TXT modifier) -> 0x10298AC0
     if (!txt) return;
     TeXTs::DialogSDK* sdk = g_TeXTs_DialogSDK_Interface;
     if (skipRank_ != -1 && skipRank_ == txdRank) {
         skipRank_ = -1;
-        zd_FlowEvent e;  // (tools)
-        e.kind = zd_FlowEvent::kDialog;
+        FlowEvent e;  // (tools)
+        e.kind = FlowEvent::kDialog;
         e.a = 6;  // skipped once: the rank was the one to skip (+0xEC)
         e.c = txdRank;
         zd_FlowLogAdd(e);
@@ -160,8 +160,8 @@ void DialogManager::play(MDF* txt, TeXTs::zd_TextCursor* cursor, bool random, i3
     }
 
     if (!(priority_ < priority || priority == 0)) {
-        zd_FlowEvent e;
-        e.kind = zd_FlowEvent::kDialog;
+        FlowEvent e;
+        e.kind = FlowEvent::kDialog;
         e.a = 2;  // refused: a line of a higher priority plays
         e.b = priority;
         e.c = txdRank;
@@ -189,8 +189,8 @@ void DialogManager::play(MDF* txt, TeXTs::zd_TextCursor* cursor, bool random, i3
     linePlay(line);  // 0x102988A0
     line_ = line;
     priority_ = priority;
-    zd_FlowEvent e;  // (tools)
-    e.kind = zd_FlowEvent::kDialog;
+    FlowEvent e;  // (tools)
+    e.kind = FlowEvent::kDialog;
     e.a = 1;
     e.b = priority;
     e.c = i32(line);
@@ -206,7 +206,7 @@ void DialogManager::scriptPlay(OBJ* owner, OBJ* speaker, i32 rank, bool random, 
     if (speaker) speakerSet(speaker);
     MDF* txt = owner ? ai.OBJ_MDFGet(owner, 8, 0) : nullptr;
     if (!txt) return;
-    TeXTs::zd_TextCursor cursor;
+    TeXTs::TextCursor cursor;
     g_TeXTs_DialogSDK_Interface->fileGet(txt, rank, &cursor);  // vt+0x20
     play(txt, &cursor, random, txdRank, sub, priority);
 }
@@ -216,7 +216,7 @@ void DialogManager::ownerPlay(OBJ* owner, i32 rank, bool random, i32 txdRank, i3
     if (!owner) return;
     MDF* txt = g_AIFunctionTable->OBJ_MDFGet(owner, 8, 0);
     if (!txt) return;
-    TeXTs::zd_TextCursor cursor;
+    TeXTs::TextCursor cursor;
     g_TeXTs_DialogSDK_Interface->fileGet(txt, rank, &cursor);  // vt+0x20
     play(txt, &cursor, random, txdRank, sub, priority);
 }
@@ -232,7 +232,7 @@ void DialogManager::cineLinePlay(u32 lineKey, f32 cueDuration) {
 }
 
 namespace {
-i32 playDialog(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 playDialog(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_PlayDialog (0x10297E90 -> 0x10298490) {m_TextOwner, m_Random, m_Rank, m_TxdRank, m_TxdSubRank,
     // m_Speaker, m_priority}: the text owner kept (+0xD0), the speaker when it resolves (+0xE8), the
     // owner's TXT modifier's file m_Rank (TeXTs vt+0x20) and its line played; 0. The SCR stock holds
@@ -257,7 +257,7 @@ i32 playDialog(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-i32 playCineDialog(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 playCineDialog(ai::Model* instance, const reflx::MethodParams* p) {
     // 0x10297E60 -> 0x10298420 reads only the 0x8C-byte cue stock. A
     // reflected ai::Trigger view does not start a line on this path.
     const auto stock = methodStock(p);
@@ -267,7 +267,7 @@ i32 playCineDialog(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_PlayDialog", 0, 0, &playDialog},
     {"Exec_PlayCineDialog", 0, 0, &playCineDialog},
 };

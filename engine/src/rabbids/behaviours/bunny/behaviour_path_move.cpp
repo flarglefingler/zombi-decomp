@@ -15,8 +15,8 @@ namespace rabbids {
 namespace {
 // A point as the DLL makes a fresh one (0x100A6C30, the request's local_80): zero but the up's
 // +0x10 (1) and "rides no actor" (+0x34, 1)
-navigation::zd_PathPoint freshPoint(core::Vec3 pos) {
-    navigation::zd_PathPoint p;
+navigation::PathPoint freshPoint(core::Vec3 pos) {
+    navigation::PathPoint p;
     p.pos = pos;
     p.up = {0, 1, 0};
     p.kind = 0;
@@ -473,7 +473,7 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
             // A partial path's end: failed when the target is on the navmesh; within 1.5 m of it,
             // the last stretch straight
             const core::Vec3 t = work_.targetPosition();
-            navigation::zd_ProjectionRequest pr;  // 0x100A6BC0
+            navigation::ProjectionRequest pr;  // 0x100A6BC0
             pr.pos = t;
             pr.surface = -1;
             pr.layer = request_.layer;
@@ -504,7 +504,7 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
     if (!p) return;
     if (p->category(3)) {
         // Climbing: failed when the current point's link is a ladder-like one that's off
-        navigation::zd_LinkInfo info;
+        navigation::LinkInfo info;
         info.type = 1;
         info.enabled = 1;
         if (g_navigation_Interface && g_navigation_Interface->linkInfoGet(cur_.linkClientId, &info) &&

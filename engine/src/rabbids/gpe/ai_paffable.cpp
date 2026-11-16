@@ -119,9 +119,9 @@ void AI_Paffable::update1(f32 dt) {
 }
 
 void AI_Paffable::methodsRegister() {
-    static reflx::zd_Method methods[] = {
+    static reflx::Method methods[] = {
         {"Test_PaffableOnPaf", 0, 0,
-         [](ai::Model* m, const reflx::zd_MethodParams*) -> i32 {
+         [](ai::Model* m, const reflx::MethodParams*) -> i32 {
              return static_cast<AI_Paffable*>(m)->paffed_;  // 0x10134190 -> 0x10134900
          }},
     };

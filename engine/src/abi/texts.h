@@ -16,7 +16,7 @@ namespace TeXTs {
 // sub-entry, +0x14 the file, +0x18 / +0x1C the entry and sub-entry, +0x20 the TXT modifier). The
 // gamecode keeps it (a rabbids::Dialog's entries) and reads its count (the dialogue manager's random
 // pick); [I] the rest is the engine's.
-struct zd_TextCursor {
+struct TextCursor {
     u32 entry = 0xFFFFFFFF;    // +0x00 (DAT_00D93604: none)
     u32 count = 0;             // +0x08: the file's entries (its +0x1C)
     i32 txdRank = 0;           // +0x0C
@@ -50,18 +50,18 @@ public:
 
     // vt+0x20 (0x6E2680): the cursor on the TXT modifier's text file `rank` (0x70BFF0), at its entry of
     // rank 0 (0x6E2950); false without the file
-    virtual bool fileGet(MDF* txt, i32 rank, zd_TextCursor* cursor) = 0;
+    virtual bool fileGet(MDF* txt, i32 rank, TextCursor* cursor) = 0;
 
     // vt+0x24 (0x6E28C0): the TXT modifier's text file count (its +0x30)
     virtual u32 fileCountGet(MDF* txt) = 0;
 
     // vt+0x2C (0x6E2920) / vt+0x30 (0x6E28F0, `sub` −1): the cursor at the entry with that rank field,
     // or its sub-entry `sub` when it has that many (0x6E2950); false without the entry
-    virtual bool entrySelect(zd_TextCursor* cursor, i32 txdRank, i32 sub) = 0;
+    virtual bool entrySelect(TextCursor* cursor, i32 txdRank, i32 sub) = 0;
 
     // vt+0x34 (0x6E27A0 -> 0x7094C0 -> 0x709550): the cursor's entry's lines (the keys of its text
     // entries up to the first empty one) into `lines` (at most 4), their count
-    virtual u32 entryLinesGet(const zd_TextCursor* cursor, u32* lines) = 0;
+    virtual u32 entryLinesGet(const TextCursor* cursor, u32* lines) = 0;
 
     // vt+0x4C (0x6E2430): a line's string in the text language ("NotLoaded" without the line)
     virtual const char* lineTextGet(u32 line) = 0;

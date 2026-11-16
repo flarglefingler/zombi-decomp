@@ -83,7 +83,7 @@ zd_PickableValues pickableValues(OBJ* model) {
             continue;
         g_ai_EngineInterface->modelValuesRead(
             m,
-            [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
+            [](void* context, const reflx::Resource* instance, const reflx::Resource* defaults) {
                 auto& out = *static_cast<zd_PickableValues*>(context);
                 const reflx::Reflected r(*instance, defaults);
                 const auto v = r.view().base(PickableObject::kClassName);
@@ -124,7 +124,7 @@ bool weaponCapacity(u32 weaponKey, const zd_Player* gp, i32* out) {
         zd_WeaponStats s;
         if (!g_ai_EngineInterface->modelValuesRead(
                 m,
-                [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
+                [](void* context, const reflx::Resource* instance, const reflx::Resource* defaults) {
                     const reflx::Reflected r(*instance, defaults);
                     *static_cast<zd_WeaponStats*>(context) = zd_WeaponStats::read(r.view());
                 },
@@ -153,7 +153,7 @@ bool weaponStats(u32 weaponKey, zd_WeaponStats* out) {
 
         return g_ai_EngineInterface->modelValuesRead(
             m,
-            [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
+            [](void* context, const reflx::Resource* instance, const reflx::Resource* defaults) {
                 const reflx::Reflected r(*instance, defaults);
                 *static_cast<zd_WeaponStats*>(context) = zd_WeaponStats::read(r.view());
             },

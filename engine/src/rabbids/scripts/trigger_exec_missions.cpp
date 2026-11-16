@@ -13,7 +13,7 @@ using namespace rabbids;
 
 namespace exec {
 
-i32 activateMissionObjective(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 activateMissionObjective(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001E570: with the manager and the objective found (0x102E6BB0), the activation (0x102E7070)
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
@@ -24,7 +24,7 @@ i32 activateMissionObjective(ai::Model*, const reflx::zd_MethodParams* p) {
     return mm->activate(mission, objective) ? 1 : 0;
 }
 
-i32 validateMissionObjective(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 validateMissionObjective(ai::Model*, const reflx::MethodParams* p) {
     // 0x10023F50: with the manager, the objective found and the pad's player (MM+0xB4), the
     // validation (0x102E71B0)
     const reflx::View* v = methodParams(p);
@@ -36,7 +36,7 @@ i32 validateMissionObjective(ai::Model*, const reflx::zd_MethodParams* p) {
     return mm->validate(mission, objective) ? 1 : 0;
 }
 
-i32 validateMissionInSilence(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 validateMissionInSilence(ai::Model*, const reflx::MethodParams* p) {
     // 0x10023EE0 {m_mission}: 0x102E8650
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
@@ -46,7 +46,7 @@ i32 validateMissionInSilence(ai::Model*, const reflx::zd_MethodParams* p) {
     return mm->missionSilence(zd_EnumValue(*v, "m_mission")) ? 1 : 0;
 }
 
-i32 validateMissionObjectiveInSilence(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 validateMissionObjectiveInSilence(ai::Model*, const reflx::MethodParams* p) {
     // 0x10023FF0: 0x102E8740
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
@@ -56,7 +56,7 @@ i32 validateMissionObjectiveInSilence(ai::Model*, const reflx::zd_MethodParams* 
     return mm->objectiveSilence(zd_EnumValue(*v, "m_mission"), zd_EnumValue(*v, "m_objective")) ? 1 : 0;
 }
 
-i32 resetMission(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 resetMission(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001BB20 -> 0x10021EC0 {m_mission}: 0x102E7560
     const reflx::View* v = methodParams(p);
     if (!v) return 0;

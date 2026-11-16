@@ -13,7 +13,7 @@ using namespace rabbids;
 
 namespace test {
 
-i32 isLooting(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 isLooting(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002E430 -> 0x10030DB0: the open inventory's current loot object's identity.
     const reflx::View* v = methodParams(p);
     if (!v) return 1;
@@ -26,14 +26,14 @@ i32 isLooting(ai::Model*, const reflx::zd_MethodParams* p) {
     return container && container->object == target;
 }
 
-i32 enterInventory(ai::Model*, const reflx::zd_MethodParams*) {
+i32 enterInventory(ai::Model*, const reflx::MethodParams*) {
     // 0x10030AB0: the AI manager's +0x5C's +0x6E0 bit 9 (no null test; the parameters, m_Invert,
     // aren't read). [I] Without the DRC manager: 0
     const DRCManager* drc = DRCManager::instance();
     return drc && (drc->events() & DRCManager::kInventoryEntered) ? 1 : 0;
 }
 
-i32 appsState(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 appsState(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002DF50 -> 0x10030220: the selected application's m_status, with an optional
     // comparison against an APP_Radar target at +0x298 (type 17, [I] unmirrored).
     const reflx::View* values = methodParams(p);
@@ -46,7 +46,7 @@ i32 appsState(ai::Model*, const reflx::zd_MethodParams* p) {
     return app && app->status() == status;
 }
 
-i32 exitInventory(ai::Model*, const reflx::zd_MethodParams*) {
+i32 exitInventory(ai::Model*, const reflx::MethodParams*) {
     // 0x10030BC0: bit 10
     const DRCManager* drc = DRCManager::instance();
     return drc && (drc->events() & DRCManager::kInventoryExited) ? 1 : 0;

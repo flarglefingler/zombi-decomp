@@ -81,7 +81,7 @@ u32 DialogSdk::entryUser0Get(MDF* txt, i32 txtRank, i32 txdRank, i32 sub) {
     return e ? e->user0 : 0xFFFFFFFFu;
 }
 
-const TextFile::Entry* DialogSdk::resolve(TeXTs::zd_TextCursor& c) {
+const TextFile::Entry* DialogSdk::resolve(TeXTs::TextCursor& c) {
     // 0x6E2950: none without entries; else the entry with the rank field (0x709750), its sub-entry
     // when `sub` (unsigned) is below its variants' count, the cursor's id the found one's (+0x24).
     // [I] As entry(): a variant is the entry of its id in the same file
@@ -99,11 +99,11 @@ const TextFile::Entry* DialogSdk::resolve(TeXTs::zd_TextCursor& c) {
     return e;
 }
 
-bool DialogSdk::fileGet(MDF* txt, i32 rank, TeXTs::zd_TextCursor* cursor) {
+bool DialogSdk::fileGet(MDF* txt, i32 rank, TeXTs::TextCursor* cursor) {
     // 0x6E2680: the file (0x70BFF0), its count (+0x1C), rank 0, no sub-entry, then 0x6E2950
     const Modifier* m = obj::modifierOf<Modifier>(txt, kComponent);
     const TextFile* f = m && rank >= 0 && size_t(rank) < m->files().size() ? file(m->files()[size_t(rank)]) : nullptr;
-    *cursor = TeXTs::zd_TextCursor{};
+    *cursor = TeXTs::TextCursor{};
     cursor->count = f ? u32(f->entries.size()) : 0;
     cursor->txdRank = 0;
     cursor->sub = -1;
@@ -119,14 +119,14 @@ u32 DialogSdk::fileCountGet(MDF* txt) {
     return m ? u32(m->files().size()) : 0;
 }
 
-bool DialogSdk::entrySelect(TeXTs::zd_TextCursor* cursor, i32 txdRank, i32 sub) {
+bool DialogSdk::entrySelect(TeXTs::TextCursor* cursor, i32 txdRank, i32 sub) {
     // 0x6E2920 (0x6E28F0 passes −1)
     cursor->txdRank = txdRank;
     cursor->sub = sub;
     return resolve(*cursor) != nullptr;
 }
 
-u32 DialogSdk::entryLinesGet(const TeXTs::zd_TextCursor* cursor, u32* lines) {
+u32 DialogSdk::entryLinesGet(const TeXTs::TextCursor* cursor, u32* lines) {
     // 0x709550: the entry of the cursor's id (0x709E40, [I] in the cursor's file); without its
     // attribute 0x1000, its four text entries, counted up to the first empty one. [I] With it (a pick
     // among its variants by their period, 0x70AD30, 0x709C70; 33 entries in the data, none in the

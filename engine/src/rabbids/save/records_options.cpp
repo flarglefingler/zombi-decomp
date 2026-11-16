@@ -7,7 +7,7 @@ namespace rabbids_save {
 void zd_OptionsRecordsRegister() {
     {
         // 0x101B52D0
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::Options";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -45,7 +45,7 @@ void zd_OptionsRecordsRegister() {
 
     {
         // 0x101B50F0
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::Global";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -64,7 +64,7 @@ void zd_OptionsRecordsRegister() {
 
     {
         // 0x101B58B0
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::UPlay";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -78,7 +78,7 @@ void zd_OptionsRecordsRegister() {
 
     {
         // 0x101C8650
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::VersusScoreboard";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;
@@ -90,7 +90,7 @@ void zd_OptionsRecordsRegister() {
 
     {
         // 0x101C8510
-        reflx::zd_RecordDescriptor record;
+        reflx::RecordDescriptor record;
         record.name = "rabbids_save::Versus";
         record.hash = reflx::hashName(record.name);
         record.construct = &zd_RecordConstruct;

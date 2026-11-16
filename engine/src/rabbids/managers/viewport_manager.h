@@ -96,9 +96,9 @@ public:
 
 private:
     // The user manager's listener (+0x30, vtable 0x1034EB50), on event 0x1000000
-    struct Listener final : zd_LyNUser {
+    struct Listener final : LyNUser {
         ViewportManager* owner = nullptr;
-        void zd_PrepareEnd() override { owner->frameEnd(); }  // vt+0x6C (0x102E0C10)
+        void prepareEnd() override { owner->frameEnd(); }  // vt+0x6C (0x102E0C10)
     };
 
     // 0x102E0C10: each view with a camera: the engine view's matrix from its camera's view object

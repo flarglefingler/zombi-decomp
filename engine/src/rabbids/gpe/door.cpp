@@ -1070,7 +1070,7 @@ void Door::bodiesSet(bool body0, bool body1) {
     // then body 1's
     MDF* m = g_AIFunctionTable->OBJ_MDFGet(object, 0x44, 0);
     if (!m) return;
-    physics::zd_Entity* e = g_physics_Interface->entityGet(m);
+    physics::Entity* e = g_physics_Interface->entityGet(m);
     if (!e) return;
     const u32 n = e->bodyCountGet();
     if (n != 0) e->bodyGet(0)->collisionSet(body0);

@@ -15,7 +15,7 @@ pilot::Vec4 down(core::Vec3 up) { return {-up.x, -up.y, -up.z, 0}; }
 
 void PathImplementation::release() { owner_.release(this); }  // 0xBC5380
 
-i32 PathImplementation::compute(const zd_PathRequest* req) {
+i32 PathImplementation::compute(const PathRequest* req) {
     // 0xBC4820. The request in Pilot's terms (0xBC4D90): both ends searched for along −up over 2 m
     // and within `radius`, the link types and the state they need, the area mask, the surface, the
     // layer; the last path's first and last triangles as hints
@@ -45,7 +45,7 @@ i32 PathImplementation::compute(const zd_PathRequest* req) {
     // 0xBC4060: a cost filter (0xBD3620) from the entries, when the request wants one. The DLL's
     // never does (0x1000B910), so the Pathfinder's own filter is used. [I] The entries' filter
     // isn't implemented
-    (void)req->zd_CostFilterWanted();
+    (void)req->costFilterWanted();
     result_ = pilot::PathResult{};  // 0xBC52E0
     const i32 code = owner_.pathfinder().compute(pr, &result_);
 
@@ -68,7 +68,7 @@ i32 PathImplementation::compute(const zd_PathRequest* req) {
     return code;
 }
 
-void PathImplementation::pointRead(u32 i, zd_PathPoint* out) const {
+void PathImplementation::pointRead(u32 i, PathPoint* out) const {
     // 0xBC40E0: a link's near end gives its link's type's high half and, when that's 0, its client
     // id (NavMeshManager vt+0x98; the gamecode's descriptor id). Moving points and up use
     // their mesh frame (0x405460 and 0xBC40E0).
@@ -96,7 +96,7 @@ void PathImplementation::pointRead(u32 i, zd_PathPoint* out) const {
     out->noActor = p.actorId == -1 || (u32(p.actorId) & 0xFFFF0000) != 0;
 }
 
-bool PathImplementation::pointFirst(zd_PathPoint* out) {
+bool PathImplementation::pointFirst(PathPoint* out) {
     // 0xBC4980
     if (!hasPath_) return false;
     it_ = 0;
@@ -107,7 +107,7 @@ bool PathImplementation::pointFirst(zd_PathPoint* out) {
     return true;
 }
 
-bool PathImplementation::pointNext(zd_PathPoint* out) {
+bool PathImplementation::pointNext(PathPoint* out) {
     // 0xBC49F0
     if (!hasPath_) return false;
     it_++;
@@ -118,7 +118,7 @@ bool PathImplementation::pointNext(zd_PathPoint* out) {
     return true;
 }
 
-bool PathImplementation::pointGet(u32 i, zd_PathPoint* out) const {
+bool PathImplementation::pointGet(u32 i, PathPoint* out) const {
     // 0xBC4AA0
     if (i >= points_.size()) return false;
     pointRead(i, out);
@@ -127,7 +127,7 @@ bool PathImplementation::pointGet(u32 i, zd_PathPoint* out) const {
     return true;
 }
 
-bool PathImplementation::project(const zd_ProjectionRequest* req, core::Vec3* out) {
+bool PathImplementation::project(const ProjectionRequest* req, core::Vec3* out) {
     // 0xBC45B0: NavMeshManager vt+0xB4 (0x40DCE0), the locate with the near search
     pilot::PathEndpoint e;
     e.pos = point(req->pos);

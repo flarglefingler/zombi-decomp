@@ -116,7 +116,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
     if (penetrationResult_ && penetrationResult_->countGet() != 0) {
         const i32 count = penetrationResult_->countGet();
         for (i32 i = 0; i < count; i++) {
-            const physics::zd_CastHit* hit = penetrationResult_->hitGet(i);
+            const physics::CastHit* hit = penetrationResult_->hitGet(i);
             if (!hit->bodyKeyframedGet()) continue;  // vt+0x100
             const f32 beyond = hit->distance - std::sqrt(penetrationReach_.y * penetrationReach_.y +
                                                          penetrationReach_.x * penetrationReach_.x);
@@ -160,7 +160,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
         penetrationRay_->set(&origin, &delta);  // vt+8
         penetrationParams_->queryMaskSet(0x1002, 0);
         penetrationParams_->ignoreObject(object);  // vt+0xC
-        physics::zd_World* world = physics.worldGet(0);
+        physics::World* world = physics.worldGet(0);
         penetrationRay_->commit();    // vt+0x10
         penetrationParams_->commit();  // vt+8
         if (penetrationResult_) physics.resultRelease(penetrationResult_);

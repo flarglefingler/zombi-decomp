@@ -32,93 +32,99 @@ namespace,,txt,Texts,,,,invented,nested in LyN:: (LyN::Texts); folder LyN/Texts,
 namespace,,vfx,Particles,,,,invented,nested in LyN:: (LyN::Particles); folder LyN/Particles,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
 namespace,,wor,World,,,,invented,nested in LyN:: (LyN::World); folder LyN/World,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
 namespace,,zde,Zones,,,,invented,nested in LyN:: (LyN::Zones); folder LyN/Zones,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-type,,zd_AimSnapCase,AimSnapCase,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_BulletInfo,BulletInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_C4State,C4State,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_CctvInfo,CctvInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_CommodeState,CommodeState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_DebugTextLine,DebugTextLine,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_DestructibleState,DestructibleState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_DoorState,DoorState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_DrcInfo,DrcInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_ExplosionState,ExplosionState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_FlowEvent,FlowEvent,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_GoreEvent,GoreEvent,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_InterfaceRegistry,InterfaceRegistry,engine/src/abi/library.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_InventoryInfo,InventoryInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_InventoryStateInfo,InventoryStateInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_LadderState,LadderState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_LibraryContext,LibraryContext,engine/src/abi/library.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_LibraryStartFn,LibraryStartFn,engine/src/abi/library.h,,,invented,alias: the gamecode library's start export,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_LootCallbackState,LootCallbackState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_LootState,LootState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_LyNUser,LyNUser,engine/src/abi/lyn_user_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,,zd_AimSnapCase,AimSnapCase,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_BulletInfo,BulletInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_C4State,C4State,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_CctvInfo,CctvInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_CommodeState,CommodeState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_DebugTextLine,DebugTextLineReport,engine/src/abi/tools.h,,,invented,,D1 collision: rabbids::DebugTextLine (flow/developer_menus/debug_text.h) exists; this is the tools interface's fixed-size copy of it for the host (abi/tools.h),applied
+type,,zd_DestructibleState,DestructibleState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_DoorState,DoorState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_DrcInfo,DrcInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_ExplosionState,ExplosionState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_FlowEvent,FlowEvent,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_GoreEvent,GoreEvent,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_InterfaceRegistry,InterfaceRegistry,engine/src/abi/library.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_InventoryInfo,InventoryInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_InventoryStateInfo,InventoryStateInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_LadderState,LadderState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_LibraryContext,LibraryContext,engine/src/abi/library.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_LibraryStartFn,LibraryStartFn,engine/src/abi/library.h,,,invented,alias: the gamecode library's start export,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_LootCallbackState,LootCallbackState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_LootState,LootState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_LyNUser,LyNUser,engine/src/abi/lyn_user_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,,zd_MAT,MAT,engine/src/abi/handles.h,,,lyn-jd4,JD4's MAT (a material list): opaque handle,"D1: the JD4 ELF's name (names and structure only), the zd_ prefix goes",applied
 type,,zd_MDF,MDF,engine/src/abi/handles.h,,,lyn-jd4,JD4's MDF (a modifier): opaque handle,"D1: the JD4 ELF's name (names and structure only), the zd_ prefix goes",applied
 type,,zd_MTH_tt_Curve,MathCurve,engine/src/abi/handles.h,,,lyn-jd4,JD4's MTH_tt_Curve (a .crv): opaque handle,"D1: JD4's MTH_tt_Curve (a .crv, evaluated by MTH_FloatCurve) as PascalCase; MTH is LyN's math module",applied
-type,,zd_MacroMapInfo,MacroMapInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,,zd_MacroMapInfo,MacroMapInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,,zd_MaterialRef,MaterialRef,engine/src/abi/handles.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
-type,,zd_MineState,MineState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_MountedWeaponState,MountedWeaponState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,,zd_MineState,MineState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_MountedWeaponState,MountedWeaponState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,,zd_OBJ,OBJ,engine/src/abi/handles.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,,zd_OBJRef,OBJRef,engine/src/abi/handles.h,,,lyn-jd4,JD4's OBJ reference: opaque handle,"D1: the JD4 ELF's name (names and structure only), the zd_ prefix goes",applied
-type,,zd_PafInfo,PafInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_PickupState,PickupState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_PlayerObjects,PlayerObjects,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_PlayerScore,PlayerScore,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_PlayerState,PlayerState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_RabbidsTools,RabbidsTools,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_RabbidsToolsGetFn,RabbidsToolsGetFn,engine/src/abi/tools.h,,,invented,alias: the tools' export of the gamecode library,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_RessourceState,RessourceState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,,zd_PafInfo,PafInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_PickupState,PickupState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_PlayerObjects,PlayerObjects,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_PlayerScore,PlayerScore,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_PlayerState,PlayerState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_RabbidsTools,RabbidsTools,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_RabbidsToolsGetFn,RabbidsToolsGetFn,engine/src/abi/tools.h,,,invented,alias: the tools' export of the gamecode library,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_RessourceState,RessourceState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,,zd_SLIB_Sound,SLibSound,engine/src/abi/handles.h,,,lyn-jd4,JD4's SLIB_Sound (an SLib sound item): opaque handle,D1: JD4's SLIB_Sound (an SLib sound item) as PascalCase,applied
 type,,zd_SNK_Bank,SnkBank,engine/src/abi/handles.h,,,lyn-jd4,JD4's SNK_Bank (a sound kit's bank): opaque handle,"D1: JD4's SNK_Bank (a sound kit's bank, .snk) as PascalCase",applied
-type,,zd_ShotInfo,ShotInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_ShotRecordInfo,ShotRecordInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_StimulusInfo,StimulusInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_SurvivorLook,SurvivorLook,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,,zd_ShotInfo,ShotInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_ShotRecordInfo,ShotRecordInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_StimulusInfo,StimulusInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_SurvivorLook,SurvivorLook,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,,zd_TextureProjectorDesc,TextureProjectorDesc,engine/src/abi/texture_projector.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
-type,,zd_WaterState,WaterState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_WeatherInfo,WeatherInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_WorkbenchInfo,WorkbenchInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,,zd_ZombieState,ZombieState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,FIRe,zd_Listener,Listener,engine/src/abi/fire.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,TeXTs,zd_TextCursor,TextCursor,engine/src/abi/texts.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,,zd_WaterState,WaterState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_WeatherInfo,WeatherInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_WorkbenchInfo,WorkbenchInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,,zd_ZombieState,ZombieState,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,FIRe,zd_Listener,Listener,engine/src/abi/fire.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,TeXTs,zd_TextCursor,TextCursor,engine/src/abi/texts.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,act,zd_CurSignal,CurSignal,engine/src/lyn/act/cur_signals.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,ai,InterfaceRegistry,InterfaceRegistryImplementation,engine/src/lyn/ai/interface_registry.h,,,invented,,D1 collision: the abi's zd_InterfaceRegistry becomes InterfaceRegistry: the engine's implementation of it takes the descriptive name (as PathImplementation),applied
 type,anim,TrackList,AnimationTrackList,,,,invented,".trl files; JD4 has edgeanim* files, no name for the track list",target-structure.md 6: .trl is an animation track list (Edge),proposed
 type,big,zd_NmobModifier,NmobModifier,engine/src/lyn/nav/nmob/modifier.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 type,eve,zd_EventCueScale,EventCueScale,engine/src/lyn/eve/transport.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 type,k3d,zd_MatAnimCommands,MatAnimCommands,engine/src/lyn/k3d/material_anim/material_anim_commands.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 type,k3d,zd_SpritePackManager,SpritePackManager,engine/src/lyn/k3d/gpu_sprite/sprite_pack_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,loading,zd_Status,Status,engine/src/abi/loading.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,loading,zd_Status,Status,engine/src/abi/loading.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,nav,zd_DelayedPlacement,DelayedPlacement,engine/src/lyn/nav/nmob/delayed_placement.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 type,navigation,Path,PathImplementation,engine/src/lyn/navigation/path.h,,,invented,,D1 collision: the interface zd_Path becomes navigation::Path (abi/navigation.h): the engine's implementation takes the descriptive name (the exe has navigation::Implementation),applied
-type,navigation,zd_LinkDescriptor,LinkDescriptor,engine/src/abi/navigation.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,navigation,zd_LinkInfo,LinkInfo,engine/src/abi/navigation.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,navigation,zd_Path,Path,engine/src/abi/navigation.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,navigation,zd_PathFilterEntry,PathFilterEntry,engine/src/abi/navigation.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,navigation,zd_PathPoint,PathPoint,engine/src/abi/navigation.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,navigation,zd_PathRequest,PathRequest,engine/src/abi/navigation.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,navigation,zd_ProjectionRequest,ProjectionRequest,engine/src/abi/navigation.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,navigation,zd_LinkDescriptor,LinkDescriptor,engine/src/abi/navigation.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,navigation,zd_LinkInfo,LinkInfo,engine/src/abi/navigation.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,navigation,zd_Path,Path,engine/src/abi/navigation.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,navigation,zd_PathFilterEntry,PathFilterEntry,engine/src/abi/navigation.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,navigation,zd_PathPoint,PathPoint,engine/src/abi/navigation.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,navigation,zd_PathRequest,PathRequest,engine/src/abi/navigation.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,navigation,zd_ProjectionRequest,ProjectionRequest,engine/src/abi/navigation.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,physics,zd_Avoid,Avoid,engine/src/rabbids/bunny/bunny_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,physics,zd_Body,Body,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,physics,zd_Box,Box,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,physics,zd_Body,Body,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,physics,zd_Box,Box,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,physics,zd_CapsuleContact,CapsuleContact,engine/src/lyn/physics/capsule_cast.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,physics,zd_CapsuleSweep,CapsuleSweep,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,physics,zd_CastHit,CastHit,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,physics,zd_Contact,Contact,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,physics,zd_Entity,Entity,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,physics,zd_Joint,Joint,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,physics,zd_CapsuleSweep,CapsuleSweep,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,physics,zd_CastHit,CastHit,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,physics,zd_Contact,Contact,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,physics,zd_Entity,Entity,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,physics,zd_Joint,Joint,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,physics,zd_LastHit,LastHit,engine/src/rabbids/bunny/bunny_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,physics,zd_QueryParams,QueryParams,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,physics,zd_Ray,Ray,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,physics,zd_QueryParams,QueryParams,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,physics,zd_Ray,Ray,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,physics,zd_Result,Result,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,physics,zd_ScriptPhase,ScriptPhase,engine/src/rabbids/bunny/bunny_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 type,physics,zd_SpecialStats,SpecialStats,engine/src/rabbids/bunny/bunny_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,physics,zd_Sphere,Sphere,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,physics,zd_SphereSweep,SphereSweep,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,physics,zd_Sphere,Sphere,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,physics,zd_SphereSweep,SphereSweep,engine/src/abi/physics.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,physics,zd_Sweep,Sweep,engine/src/rabbids/weapons/weapon_entity_hand_to_hand.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,physics,zd_World,World,engine/src/abi/physics.h,,,invented,a physics world: opaque handle,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,physics,zd_World,World,engine/src/abi/physics.h,,,invented,a physics world: opaque handle,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,physics::Queries,Body,BodyImplementation,engine/src/lyn/physics/queries.h,,,invented,,D1 collision: zd_Body becomes physics::Body: the engine's implementation of it takes the descriptive name (as PathImplementation),applied
+type,physics::Queries,Box,BoxImplementation,engine/src/lyn/physics/queries.h,,,invented,,D1 collision: zd_Box becomes physics::Box: the engine's implementation of it takes the descriptive name (as PathImplementation),applied
+type,physics::Queries,Entity,EntityImplementation,engine/src/lyn/physics/queries.h,,,invented,,D1 collision: zd_Entity becomes physics::Entity; the engine's implementation of it takes the descriptive name (as PathImplementation),applied
+type,physics::Queries,Ray,RayImplementation,engine/src/lyn/physics/queries.h,,,invented,,D1 collision: zd_Ray becomes physics::Ray: the engine's implementation of it takes the descriptive name (as PathImplementation),applied
 type,physics::Queries,Result,ResultImplementation,engine/src/lyn/physics/queries.h,,,invented,,D1 collision: the interface zd_Result became physics::Result (abi/physics.h); the engine's nested implementation takes the descriptive name (as PathImplementation),applied
+type,physics::Queries,Sphere,SphereImplementation,engine/src/lyn/physics/queries.h,,,invented,,D1 collision: zd_Sphere becomes physics::Sphere: the engine's implementation of it takes the descriptive name (as PathImplementation),applied
 type,rabbids,DRCApplication,DRCApplication,,,rabbids::DRCApplication,dll-string,registered class,"D6: kept; DRC is the Wii U GamePad codename, explained in the GamePad README",proposed
 type,rabbids,DRCManager,DRCManager,,,rabbids::DRCManager,dll-string,registered class,D6: kept,proposed
 type,rabbids,zd_Behaviour,Behaviour,engine/src/rabbids/behaviours/behaviour.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
@@ -278,23 +284,23 @@ type,rabbids::zd_GameFlow,zd_LoadingCine,LoadingCine,engine/src/rabbids/flow/gam
 type,rabbids::zd_Hud,zd_LootLineInfo,LootLineInfo,engine/src/rabbids/hud/hud.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 type,rabbids::zd_Player,zd_SeenItem,SeenItem,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 type,rabbids::zd_Player,zd_WeaponState,WeaponState,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,reflx,zd_CreateFn,CreateFn,engine/src/abi/reflx.h,,,invented,alias: a class's create function (class registrator),"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,reflx,zd_EventDialogueFn,EventDialogueFn,engine/src/abi/reflx.h,,,invented,alias: an event-dialogue function (class registrator),"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,reflx,zd_EventTriggerFn,EventTriggerFn,engine/src/abi/reflx.h,,,invented,alias: an event-trigger function (class registrator),"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,reflx,zd_FieldDescriptor,FieldDescriptor,engine/src/abi/reflx_identifiable.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,reflx,zd_Method,Method,engine/src/abi/reflx.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,reflx,zd_MethodFn,MethodFn,engine/src/abi/reflx.h,,,invented,alias: a registered method (class registrator),"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,reflx,zd_MethodParams,MethodParams,engine/src/abi/reflx.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,reflx,zd_RecordConstructor,RecordConstructor,engine/src/abi/reflx_identifiable.h,,,invented,alias: a record's constructor,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,reflx,zd_RecordDescriptor,RecordDescriptor,engine/src/abi/reflx_identifiable.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,reflx,zd_Reference,Reference,engine/src/abi/reflx.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,reflx,zd_Resource,Resource,engine/src/abi/reflx.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,reflx,zd_TriggerStock,TriggerStock,engine/src/abi/reflx.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,reflx,zd_TriggerStockFn,TriggerStockFn,engine/src/abi/reflx.h,,,invented,alias: a trigger stock's function (class registrator),"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,reflx,zd_CreateFn,CreateFn,engine/src/abi/reflx.h,,,invented,alias: a class's create function (class registrator),"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,reflx,zd_EventDialogueFn,EventDialogueFn,engine/src/abi/reflx.h,,,invented,alias: an event-dialogue function (class registrator),"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,reflx,zd_EventTriggerFn,EventTriggerFn,engine/src/abi/reflx.h,,,invented,alias: an event-trigger function (class registrator),"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,reflx,zd_FieldDescriptor,FieldDescriptor,engine/src/abi/reflx_identifiable.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,reflx,zd_Method,Method,engine/src/abi/reflx.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,reflx,zd_MethodFn,MethodFn,engine/src/abi/reflx.h,,,invented,alias: a registered method (class registrator),"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,reflx,zd_MethodParams,MethodParams,engine/src/abi/reflx.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,reflx,zd_RecordConstructor,RecordConstructor,engine/src/abi/reflx_identifiable.h,,,invented,alias: a record's constructor,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,reflx,zd_RecordDescriptor,RecordDescriptor,engine/src/abi/reflx_identifiable.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,reflx,zd_Reference,Reference,engine/src/abi/reflx.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,reflx,zd_Resource,Resource,engine/src/abi/reflx.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,reflx,zd_TriggerStock,TriggerStock,engine/src/abi/reflx.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,reflx,zd_TriggerStockFn,TriggerStockFn,engine/src/abi/reflx.h,,,invented,alias: a trigger stock's function (class registrator),"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,savegame,Files,SaveImplementation,,,savegame::SaveImplementation,exe-string,PC exe and PS4 eboot (eboot+0xeeb77b); Wii U path Contrib/Ambre/Sources/SAVeslot2/SAV_SaveImplementation.cpp,"target-structure.md 3: the exe names the class; our methods become save, load, enumerate, remove, commit (states SM_*)",proposed
 type,sharedLib,SoftCol,SoftCol,,,sharedLib::SoftCol,dll-string,registered class (rabbids registry),"D6: kept; the file is SoftCol, the README says what it is (the push-apart zone of characters)",proposed
 type,snd::SceneMix,zd_ParamVolume,ParamVolume,engine/src/lyn/snd/slib/smx.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,snd::SlibAi,zd_Listener,Listener,engine/src/lyn/snd/slib/slib_ai.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,snd::SlibAi,zd_Listener,Listener,engine/src/lyn/snd/slib/slib_ai.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,,zd_rabbids_ToolsGet,rabbidsToolsGet,engine/src/rabbids/tools.cpp,,,invented,"the gamecode library's tools-only export (extern ""C""): its name string in abi/tools.h changes with it","D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 function,bink,zd_BinkAdvance,binkAdvance,engine/src/lyn/bink/binkw32.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 function,cam,zd_ScrRegister,scrRegister,engine/src/lyn/cam/natives.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
@@ -596,7 +602,7 @@ method,navigation::Path,zd_PointGet,pointGet,engine/src/lyn/navigation/path.cpp,
 method,navigation::Path,zd_PointNext,pointNext,engine/src/lyn/navigation/path.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,navigation::Path,zd_Project,project,engine/src/lyn/navigation/path.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,navigation::Path,zd_Release,release,engine/src/lyn/navigation/path.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
-method,navigation::zd_PathRequest,zd_CostFilterWanted,costFilterWanted,engine/src/abi/navigation.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,navigation::zd_PathRequest,zd_CostFilterWanted,costFilterWanted,engine/src/abi/navigation.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,obj::GameObject,zd_AppliedUpdate,appliedUpdate,engine/src/lyn/obj/game_object.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 method,obj::GameObject,zd_BankingSightSet,bankingSightSet,engine/src/lyn/obj/game_object.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,obj::GameObject,zd_ControlApplySet,controlApplySet,engine/src/lyn/obj/game_object.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
@@ -1403,9 +1409,9 @@ method,wor::Loading,zd_StatusGet,statusGet,engine/src/lyn/wor/loading.h,,,invent
 method,wor::Objects,zd_ObjectActive,objectActive,engine/src/lyn/wor/objects.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 method,zd_LyNUser,zd_ModifierDestroyed,modifierDestroyed,engine/src/abi/lyn_user_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,zd_LyNUser,zd_ObjectPassEnd,objectPassEnd,engine/src/abi/lyn_user_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
-method,zd_LyNUser,zd_PrepareEnd,prepareEnd,engine/src/abi/lyn_user_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,zd_LyNUser,zd_PrepareEnd,prepareEnd,engine/src/abi/lyn_user_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,zd_LyNUser,zd_WorldReinitBegin,worldReinitBegin,engine/src/abi/lyn_user_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
-method,zd_LyNUser,zd_WorldReinitEnd,worldReinitEnd,engine/src/abi/lyn_user_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,zd_LyNUser,zd_WorldReinitEnd,worldReinitEnd,engine/src/abi/lyn_user_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,zde::Modifier,zd_ApplyChanged,applyChanged,engine/src/lyn/zde/modifier.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 member,ai::AIFunctionTable,zd_unused_0_37,unused0To37,engine/src/abi/ai_function_table.h,,,invented,"plain-struct: generated padding: every zd_unused_<from>_<to> field (150) becomes unused<from>To<to>, written by tools/abi_table.py","D1: the zd_ prefix goes; the name is ours, not the game's",applied
 member,cob::Instance,zd_followsObject,followsObject,engine/src/lyn/cob/cob.h,,,invented,plain-struct: state,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed

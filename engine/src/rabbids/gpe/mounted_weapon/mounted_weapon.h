@@ -2,7 +2,7 @@
 
 #include <array>
 
-struct zd_MountedWeaponState;
+struct MountedWeaponState;
 
 #include "rabbids/entity/entity.h"
 #include "rabbids/gpe/interactive_callback.h"
@@ -25,7 +25,7 @@ public:
     static void methodsRegister();
     static void beforeDestroy(ai::Model* model);
 
-    void stateGet(zd_MountedWeaponState* out) const;
+    void stateGet(MountedWeaponState* out) const;
 
     i32 ammunition() const { return ammunition_; }
     f32 heat() const { return heat_; }

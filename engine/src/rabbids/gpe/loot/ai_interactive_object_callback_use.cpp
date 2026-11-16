@@ -80,12 +80,12 @@ bool AI_InteractiveObjectCallback::enterLastTest(zd_Player* player) {
     const core::Vec3 origin{b.x, b.y, b.z + 0.5f};
     const core::Vec3 delta{p.x - b.x, p.y - b.y, p.z - b.z};
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* params = phys.queryParamsNew();  // vt+0xF4
-    physics::zd_Ray* ray = phys.rayNew();                     // vt+0xBC
+    physics::QueryParams* params = phys.queryParamsNew();  // vt+0xF4
+    physics::Ray* ray = phys.rayNew();                     // vt+0xBC
 
     ray->set(&origin, &delta);
     params->queryMaskSet(0x800, 0);  // (+0x10 / +0x14)
-    physics::zd_World* world = phys.worldGet(0);
+    physics::World* world = phys.worldGet(0);
     ray->commit();
     params->commit();
     physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);

@@ -44,7 +44,7 @@ private:
     // (+4), its rank (+0x28), enabled (+0x2C)
     struct Entry {
         MDF* txt = nullptr;
-        TeXTs::zd_TextCursor cursor;
+        TeXTs::TextCursor cursor;
         i32 rank = 0;
         bool enabled = true;
     };

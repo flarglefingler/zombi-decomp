@@ -44,7 +44,7 @@ void CCTV_Office::update(f32 dt) {
 }
 
 namespace {
-i32 cctvApply(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 cctvApply(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_CCTV_Apply (0x10183250 -> 0x10183370) {apply} (rabbids::CCTV_Office::TrueFalse,
     // 0x12734B21): with parameters, its object applied or not (OBJ_ControlApplySet); then, whatever,
     // the HUD's active text emptied (0x1012E530(0, "", −1): the four slots emptied and the prompt
@@ -57,7 +57,7 @@ i32 cctvApply(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_CCTV_Apply", 0, 0, &cctvApply},
 };
 }  // namespace

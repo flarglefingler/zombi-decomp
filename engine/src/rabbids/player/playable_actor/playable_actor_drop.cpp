@@ -54,21 +54,21 @@ OBJ* PlayableActor::itemThrow(const core::Vec3& from, const core::Vec3& along, i
     // the puppet's bodies ignored (its vt+0x94(0)'s object), the mask's bits 0x2000, 0x4000 and
     // 0x40000 off (+0x10 &= 0xFFFB9FFF, the default 0x52801), world 0, one hit
     physics::Interface& physics = *g_physics_Interface;
-    physics::zd_QueryParams* params = physics.queryParamsNew();
-    physics::zd_Ray* ray = physics.rayNew();
+    physics::QueryParams* params = physics.queryParamsNew();
+    physics::Ray* ray = physics.rayNew();
 
     ray->set(&from, &along);
     if (Puppet* p = puppet())
         if (Puppet* k = p->puppetOfKind(0)) params->ignoreObject(k->object);
     params->queryMaskSet(0x52801u & 0xFFFB9FFFu, 0);
-    physics::zd_World* world = physics.worldGet(0);
+    physics::World* world = physics.worldGet(0);
     ray->commit();
     params->commit();
     physics::Result* result = physics.castRayWorld(0, world, ray, 1, params);
     physics.queriesRun(0);
     core::Vec3 normal{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
     if (result && result->countGet() != 0) {
-        const physics::zd_CastHit* hit = result->hitGet(0);
+        const physics::CastHit* hit = result->hitGet(0);
 
         // The hit's position (+0x1C), 1 cm back along the throw (0.01, 0x103199F4), and its normal
         // (+0x28)

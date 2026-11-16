@@ -115,7 +115,7 @@ private:
     u64 clientId_ = 0;         // +0x50
     MDF* net_ = nullptr;    // +0x58: the object's NET (class 5)
     std::vector<i32> netEndRanks_[2];  // +0xCC / +0xDC
-    navigation::zd_LinkDescriptor desc_;  // +0x60
+    navigation::LinkDescriptor desc_;  // +0x60
     core::Vec3 placedPosition_, placedSight_;  // +0xE8, +0xF4
     bool placed_ = false;      // +0x100
     u16 flags_ = 0;            // +0x102

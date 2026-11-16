@@ -11,7 +11,7 @@
 
 // The engine's interface registry (the context's first field). [I] Its class and method names
 // aren't known.
-class zd_InterfaceRegistry {
+class InterfaceRegistry {
 public:
     // vt+0x20: the interface registered under `name` ("ai::EngineInterface",
     // "physics::Interface", "reflx::ClassRegistratorInterface", ...), null if none. [I] The
@@ -19,16 +19,16 @@ public:
     virtual void* interfaceGet(const char* name) = 0;
 
 protected:
-    ~zd_InterfaceRegistry() = default;
+    ~InterfaceRegistry() = default;
 };
 
 // What the exe passes the start function (its second argument). [I] Its +8, which the DLL keeps
 // in 0x10356328 and passes back when it registers its classes, isn't mirrored.
-struct zd_LibraryContext {
-    zd_InterfaceRegistry* registry = nullptr;  // +0 (the DLL keeps it in 0x1039A0C4)
+struct LibraryContext {
+    InterfaceRegistry* registry = nullptr;  // +0 (the DLL keeps it in 0x1039A0C4)
     const void* library = nullptr;             // +4: the DLL writes its own descriptor here (0x1039A0A8)
 };
 
 // The export, extern "C": returns 0 (the DLL always does). The first argument isn't read.
-using zd_LibraryStartFn = int (*)(void* unused, zd_LibraryContext* context);
+using LibraryStartFn = int (*)(void* unused, LibraryContext* context);
 constexpr const char* kRabbidsLibraryStart = "rabbids_Library_start";

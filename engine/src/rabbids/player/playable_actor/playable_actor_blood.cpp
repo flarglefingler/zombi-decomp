@@ -33,8 +33,8 @@ OBJ* puppetObject(const Entity* e) {
 void PlayableActor::headshotBlood() {
     // 0x100DC660
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_GoreEvent e;
-    e.kind = zd_GoreEvent::kBlood;
+    GoreEvent e;
+    e.kind = GoreEvent::kBlood;
     e.owner = object;
     e.count = -1;
 
@@ -100,8 +100,8 @@ void PlayableActor::headshotBloodUpdate() {
             fx->posSet(&p);
             fx->sightBankingSet(&sight, &banking);
             ai.OBJ_HieSetFather(fx, view);
-            zd_GoreEvent e;  // (tools)
-            e.kind = zd_GoreEvent::kBloodCamera;
+            GoreEvent e;  // (tools)
+            e.kind = GoreEvent::kBloodCamera;
             e.object = fx;
             e.owner = view;
             e.position = p;
@@ -126,8 +126,8 @@ void PlayableActor::headshotBloodUpdate() {
     // On: each frame the arms' opacity reads 0 counts one of the four (+0xF84); the fourth switches
     // the arms' channel off in regions 4 and 2
     f32 opacity = 1.0f;
-    zd_GoreEvent e;  // (tools)
-    e.kind = zd_GoreEvent::kBloodState;
+    GoreEvent e;  // (tools)
+    e.kind = GoreEvent::kBloodState;
     e.from = bloodCount_;
     e.count = -1;
     if (arms) {

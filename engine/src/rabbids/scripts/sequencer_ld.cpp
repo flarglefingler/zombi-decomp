@@ -23,7 +23,7 @@ void bypassRead(Sequencer_LD::Sequence::Bypass& b, const reflx::View& v) {
 }
 
 void sequenceLog(const Sequencer_LD& s, i32 index, bool reinit) {
-    zd_FlowEvent e{zd_FlowEvent::kSequence, index, reinit ? 1 : 0};
+    FlowEvent e{FlowEvent::kSequence, index, reinit ? 1 : 0};
     e.object = s.object;
     zd_FlowLogAdd(e);
 }
@@ -263,19 +263,19 @@ void Sequencer_LD::update(f32 dt) {
 namespace {
 // The three methods (0x10249500: Test_SeqOver 0x10248540, Exec_SeqStart 0x10248510, Test_SubSeqOver
 // 0x10248570) on the sequencer the trigger names
-i32 seqOver(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 seqOver(ai::Model* instance, const reflx::MethodParams*) {
     // 0x10248DA0: m_AllSequencesComplete
     auto* s = dynamic_cast<Sequencer_LD*>(instance);
     return s && s->allComplete() ? 1 : 0;
 }
 
-i32 seqStart(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 seqStart(ai::Model* instance, const reflx::MethodParams*) {
     // 0x10248B80: re-armed with the random delays, applied again; 1
     if (auto* s = dynamic_cast<Sequencer_LD*>(instance)) s->rearm(true, true);
     return 1;
 }
 
-i32 subSeqOver(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 subSeqOver(ai::Model* instance, const reflx::MethodParams* p) {
     // 0x10248DB0 {m_Sequence, m_ReverseTest}: the sequence complete, !m_ReverseTest; else m_ReverseTest.
     // An index of 0 or less never counts (`test edx, edx; jle`): known-bugs #105
     auto* s = dynamic_cast<Sequencer_LD*>(instance);
@@ -289,7 +289,7 @@ i32 subSeqOver(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return reverse ? 1 : 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Test_SeqOver", 0, 0, &seqOver},
     {"Exec_SeqStart", 0, 0, &seqStart},
     {"Test_SubSeqOver", 0, 0, &subSeqOver},

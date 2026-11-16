@@ -174,7 +174,7 @@ public:
 private:
     // The listener the puppet registers with the user manager (+0x300, vtable 0x103235F8): event
     // 0x2000 (0x1007FBA0, human_puppet_third_ik.cpp)
-    struct User final : zd_LyNUser {
+    struct User final : LyNUser {
         HumanPuppetThird* puppet = nullptr;
         void objectPassEnd() override { puppet->objectPassEnd(); }
     };

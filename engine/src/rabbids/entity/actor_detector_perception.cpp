@@ -106,13 +106,13 @@ bool ActorDetector::lineOfSight(const Actor& target, f32 halfAngle) const {
     }
 
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* q = phys.queryParamsNew();  // vt+0xF4
-    physics::zd_Ray* r = phys.rayNew();                  // vt+0xBC
+    physics::QueryParams* q = phys.queryParamsNew();  // vt+0xF4
+    physics::Ray* r = phys.rayNew();                  // vt+0xBC
 
     r->set(&from, &delta);
     q->queryMaskSet(0x801, 0);
     if (const Puppet* tpup = target.puppet()) q->ignoreObject(tpup->object);  // (its vt+0x94(0))
-    physics::zd_World* w = phys.worldGet(0);
+    physics::World* w = phys.worldGet(0);
     r->commit();
     q->commit();
     physics::Result* res = phys.castRayWorld(0, w, r, 0, q);  // vt+0x84
@@ -150,8 +150,8 @@ bool ActorDetector::torchSees(f32 distance, const PlayableActor* player) const {
     const f32 dl = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
     if (!(std::cos(0.2618f) < (d.x * ax.x + d.y * ax.y + d.z * ax.z) / dl)) return false;
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* q = phys.queryParamsNew();  // 0x1003C1C0 (mask 0x52801)
-    physics::zd_Ray* r = phys.rayNew();
+    physics::QueryParams* q = phys.queryParamsNew();  // 0x1003C1C0 (mask 0x52801)
+    physics::Ray* r = phys.rayNew();
 
     r->set(&tp, &d);
     if (puppet_) q->ignoreObject(puppet_->object);

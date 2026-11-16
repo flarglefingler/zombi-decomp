@@ -81,7 +81,7 @@ A body made inactive (`0x729D10`) or leaving its world (`0x726490`, from `0x72E3
 
 ### 2.5 The gamecode's query
 
-Body vt+`0x130` (`0x7257B0`) returns the zone a body is in (`+0x98`). The projectiles' water test (`0x10044CC0`) asks it for their body 0: a flare or molotov in water is put out (`0x100498B0`) and its effect skipped (`0x10044F30`) ([throwables.md](throwables.md) 3, 5; deviations.md T200). In the engine it's `physics::zd_Body::floatingZoneGet`.
+Body vt+`0x130` (`0x7257B0`) returns the zone a body is in (`+0x98`). The projectiles' water test (`0x10044CC0`) asks it for their body 0: a flare or molotov in water is put out (`0x100498B0`) and its effect skipped (`0x10044F30`) ([throwables.md](throwables.md) 3, 5; deviations.md T200). In the engine it's `physics::Body::floatingZoneGet`.
 
 ### 2.6 In the engine and checks
 

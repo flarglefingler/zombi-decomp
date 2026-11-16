@@ -124,7 +124,7 @@ bool BunnyPuppet::atRest() const {
     // state's not-moving bits (vt+0x7C & 0x30), else not
     const bool still = std::fabs(speed_) <= 1e-07f;
     if (!ragdollFull() || !ragdollMotion_) return still;
-    physics::zd_Entity* e = g_physics_Interface->entityGet(ragdollMotion_);
+    physics::Entity* e = g_physics_Interface->entityGet(ragdollMotion_);
     if (e->bodyGet(0)->isAsleep()) return true;           // vt+0x28(0) -> vt+0xD8
     if (e->contactAnalyzeGet()) return (e->contactStateGet() & 0x30) != 0;
 

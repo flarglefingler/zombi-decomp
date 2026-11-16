@@ -321,12 +321,12 @@ void AI_MineTrap::explode() {
 }
 
 namespace {
-i32 activate(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 activate(ai::Model* m, const reflx::MethodParams*) {
     static_cast<AI_MineTrap*>(m)->scriptActivate();
     return 0;
 }
 
-reflx::zd_Method methods[] = {{"Exec_ActivateTrap", 0, 0, &activate}}; // 0x10164A00 -> 0x10166060
+reflx::Method methods[] = {{"Exec_ActivateTrap", 0, 0, &activate}}; // 0x10164A00 -> 0x10166060
 }  // namespace
 void AI_MineTrap::methodsRegister() { rabbids::methodsRegister(kClassName, methods); }
 } // namespace rabbids

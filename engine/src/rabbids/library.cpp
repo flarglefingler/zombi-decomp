@@ -173,9 +173,9 @@ zd_CrtRand g_zd_CrtRand;
 // original asks for 44; these are the ones the gamecode uses so far), the AI function table from
 // ai::EngineInterface, then the classes registered with the engine's class registrator. [I] In
 // the DLL the classes' registration functions run from its static initialisers.
-extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void*, zd_LibraryContext* context) {
+extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void*, LibraryContext* context) {
     using namespace rabbids;
-    zd_InterfaceRegistry& registry = *context->registry;
+    InterfaceRegistry& registry = *context->registry;
     g_reflx_ClassRegistratorInterface =
         static_cast<reflx::ClassRegistratorInterface*>(registry.interfaceGet("reflx::ClassRegistratorInterface"));
     g_reflx_IdentifiableServicesInterface = static_cast<reflx::IdentifiableServicesInterface*>(

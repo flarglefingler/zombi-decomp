@@ -11,7 +11,7 @@ using namespace rabbids;
 
 namespace exec {
 
-i32 miniMapObjectiveSetFloorId(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 miniMapObjectiveSetFloorId(ai::Model*, const reflx::MethodParams* p) {
     // 0x10021240 {m_miniMap_Objective +0x28, m_floor_ID +0} (decoded by 0x1001AC00): the object's
     // rabbids::MiniMap_Objective (0x1001AFB0) on that floor (0x101F0720); 1, 0 without one. (The struct
     // path, param[2] 0xA423B612, would pass m_floor_ID != 0 as the floor (setne): not taken)
@@ -25,7 +25,7 @@ i32 miniMapObjectiveSetFloorId(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 resetScanState(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 resetScanState(ai::Model*, const reflx::MethodParams* p) {
     // 0x10021FD0 (sharedLib::TriggerExec::ResetScanState {m_Object +0x28}, decoded by 0x1001A500): the
     // object's ScannerPickable (0x1001B0F0) back to none (0x101E0800(0, 1)) and a candidate again (+0xC3
     // cleared); 1, 0 without one

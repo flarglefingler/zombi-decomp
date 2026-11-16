@@ -396,7 +396,7 @@ namespace {
 // The one-byte bool a mover method takes: the stock's first word (an SCR call, 0x6688B0) or the trigger's
 // parameter struct (rabbids::MoveParam {m_Move}, rabbids::MoverHideParam {m_Hide}); false without either
 // (the DLL's "no parameters" path returns 0 without calling)
-bool boolParameter(const reflx::zd_MethodParams* p, const char* field, bool& value) {
+bool boolParameter(const reflx::MethodParams* p, const char* field, bool& value) {
     if (const auto stock = methodStock(p); !stock.empty()) {
         value = stockWord(stock, 0) != 0;
         return true;
@@ -410,36 +410,36 @@ bool boolParameter(const reflx::zd_MethodParams* p, const char* field, bool& val
     return false;
 }
 
-i32 move(ai::Model* model, const reflx::zd_MethodParams* p) {
+i32 move(ai::Model* model, const reflx::MethodParams* p) {
     auto* mover = dynamic_cast<AI_Mover*>(model);
     bool value = false;
     if (mover && boolParameter(p, "m_Move", value)) mover->moveSet(value);
     return 0;
 }
 
-i32 hideObjectMover(ai::Model* model, const reflx::zd_MethodParams* p) {
+i32 hideObjectMover(ai::Model* model, const reflx::MethodParams* p) {
     auto* mover = dynamic_cast<AI_Mover*>(model);
     bool value = false;
     if (mover && boolParameter(p, "m_Hide", value)) mover->hideObjectMover(value);
     return 0;
 }
 
-i32 isOver(ai::Model* model, const reflx::zd_MethodParams*) {
+i32 isOver(ai::Model* model, const reflx::MethodParams*) {
     const auto* mover = dynamic_cast<const AI_Mover*>(model);
     return mover && mover->over();
 }
 
-i32 isMoving(ai::Model* model, const reflx::zd_MethodParams*) {
+i32 isMoving(ai::Model* model, const reflx::MethodParams*) {
     const auto* mover = dynamic_cast<const AI_Mover*>(model);
     return mover && mover->isMoving();
 }
 
-i32 isAtHalfCycle(ai::Model* model, const reflx::zd_MethodParams*) {
+i32 isAtHalfCycle(ai::Model* model, const reflx::MethodParams*) {
     const auto* mover = dynamic_cast<const AI_Mover*>(model);
     return mover && mover->atHalfCycle();
 }
 
-reflx::zd_Method methods[] = {
+reflx::Method methods[] = {
     {"Test_IsOver", 0, 0, &isOver},  // 0x10147E00 -> 0x10148E00
     {"Test_IsMoving", 0, 0, &isMoving},  // 0x10147DD0 -> 0x10148D70
     {"Test_IsAtHalfCycle", 0, 0, &isAtHalfCycle},  // 0x10147DA0 -> 0x10148D50

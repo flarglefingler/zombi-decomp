@@ -65,7 +65,7 @@ void Dialog::play(i32 rank, bool random, i32 txdRank, i32 sub, i32 priority) {
 }
 
 namespace {
-i32 dialogPlay(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 dialogPlay(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_Dialog_Play (0x1017A6C0 -> 0x1017A800) {m_Rank, m_UseRandom, m_TxdRank, m_TxdSubRank, m_Speaker,
     // m_priority}: during the held missions (DialogManager::heldMissionsActive), refused while the flow
     // holds the dialogues or a voice plays (0x10298800); the speaker given to the manager (+0xE8, none
@@ -88,7 +88,7 @@ i32 dialogPlay(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_Dialog_Play", 0, 0, &dialogPlay},
 };
 }  // namespace

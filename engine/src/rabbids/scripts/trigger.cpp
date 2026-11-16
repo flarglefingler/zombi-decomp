@@ -85,7 +85,7 @@ i32 Trigger::run() const {
         return -1;
     }
 
-    const reflx::zd_MethodParams view{this, 0x80, kTriggerClass, true};  // 0x102FE670
+    const reflx::MethodParams view{this, 0x80, kTriggerClass, true};  // 0x102FE670
     const i32 result = method_->function(instance, &view);
     trace(result);
     return result;
@@ -112,17 +112,17 @@ i32 Trigger::runCueStock(u32 lineKey, f32 cueDuration) const {
     std::array<u8, 0x8c> stock{};
     std::memcpy(stock.data(), &lineKey, sizeof(lineKey));
     std::memcpy(stock.data() + 0x14, &cueDuration, sizeof(cueDuration));
-    const reflx::zd_MethodParams view{stock.data(), u32(stock.size()), 0xA423B612u, false};
+    const reflx::MethodParams view{stock.data(), u32(stock.size()), 0xA423B612u, false};
 
     return method_->function(instance, &view);
 }
 
-const Trigger* Trigger::from(const reflx::zd_MethodParams* p) {
+const Trigger* Trigger::from(const reflx::MethodParams* p) {
     return p && p->classHash == kTriggerClass ? static_cast<const Trigger*>(p->data) : nullptr;
 }
 
 namespace {
-class TriggerStock final : public reflx::zd_TriggerStock {
+class TriggerStock final : public reflx::TriggerStock {
 public:
     explicit TriggerStock(const reflx::View& view) : trigger_(view) {}
 
@@ -145,7 +145,7 @@ private:
 };
 }  // namespace
 
-std::unique_ptr<reflx::zd_TriggerStock> zd_TriggerStockCreate(const reflx::zd_Resource& resource) {
+std::unique_ptr<reflx::TriggerStock> zd_TriggerStockCreate(const reflx::Resource& resource) {
     try {
         const reflx::Reflected reflected(resource, nullptr);
         const reflx::View view = reflected.view();
@@ -164,7 +164,7 @@ i32 zd_EventTriggerRun(const u8* stock, u64 size, OBJ* eventOwner) {
         // ai::Trigger (0x334E832A); 0x700CD0 rewinds the parameter reader,
         // binds the target AI instance, then invokes the method. The same
         // gamecode Trigger reader handles the serialized stock here.
-        const reflx::zd_Resource resource{stock, size, nullptr, 0};
+        const reflx::Resource resource{stock, size, nullptr, 0};
         reflx::Reflected reflected(resource, nullptr);
         if (reflected.view().rawNode()->hash != 0x334E832Au) return -2;
         Trigger trigger(reflected.view());
@@ -181,7 +181,7 @@ i32 zd_EventTriggerRun(const u8* stock, u64 size, OBJ* eventOwner) {
 i32 zd_EventDialogueRun(const u8* stock, u64 size, OBJ* eventOwner, u32 lineKey, f32 cueDuration) {
     if (!stock || size < 16) return -2;
     try {
-        const reflx::zd_Resource resource{stock, size, nullptr, 0};
+        const reflx::Resource resource{stock, size, nullptr, 0};
         reflx::Reflected reflected(resource, nullptr);
         if (reflected.view().rawNode()->hash != kTriggerClass) return -2;
         Trigger trigger(reflected.view());

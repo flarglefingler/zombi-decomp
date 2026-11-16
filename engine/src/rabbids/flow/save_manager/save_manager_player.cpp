@@ -600,7 +600,7 @@ void SaveManager::deathRecap() {
         }
     }
 
-    zd_FlowEvent event{zd_FlowEvent::kNote};
+    FlowEvent event{FlowEvent::kNote};
     std::snprintf(event.text, sizeof(event.text), "death: recap score %u best %u deaths %u", lastDeathScore_, best,
                   stats.u32Field("deaths").value_or(0));
     zd_FlowLogAdd(event);

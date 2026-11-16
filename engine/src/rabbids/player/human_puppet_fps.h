@@ -212,7 +212,7 @@ private:
     // The listener (+0x300): its vt+0x40 (0x1007B6D0) at the object pass's end: while the object
     // applies (its vt+0x68), the other puppet (+0x2DC) placed at this one's object's position
     // (vt+0x1B4, 0x10072810), then the water ray (0x102754D0; docs/gameplay/water.md 3)
-    struct User final : zd_LyNUser {
+    struct User final : LyNUser {
         HumanPuppetFPS* puppet = nullptr;
         void objectPassEnd() override { puppet->objectPassEnd(); }
     };

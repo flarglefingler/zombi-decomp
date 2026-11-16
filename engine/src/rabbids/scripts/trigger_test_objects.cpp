@@ -23,8 +23,8 @@ using namespace rabbids;
 
 namespace test {
 
-i32 alwaysTrue(ai::Model*, const reflx::zd_MethodParams*) { return 1; }   // 0x101CB1F0 (m_Invert isn't read)
-i32 alwaysFalse(ai::Model*, const reflx::zd_MethodParams*) { return 0; }  // 0x1005D250
+i32 alwaysTrue(ai::Model*, const reflx::MethodParams*) { return 1; }   // 0x101CB1F0 (m_Invert isn't read)
+i32 alwaysFalse(ai::Model*, const reflx::MethodParams*) { return 0; }  // 0x1005D250
 
 namespace {
 // Test_Timer's decoded struct, kept in the trigger (+0x78) with what the test writes back
@@ -37,7 +37,7 @@ struct TimerState {
 };
 }  // namespace
 
-i32 timer(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 timer(ai::Model*, const reflx::MethodParams* p) {
     // 0x10034540 {m_timer, m_randomMin, m_randomMax, m_timerCurrent, m_timerToReach, m_reinit, m_loop,
     // m_loopCurrent, m_loopMax, m_loopNumbers, m_invert, m_debug...}: decoded once, its state written
     // back into the trigger after each test (+0x78)
@@ -100,7 +100,7 @@ i32 timer(ai::Model*, const reflx::zd_MethodParams* p) {
     return result ? 1 : 0;
 }
 
-i32 snfActivatorInArea(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 snfActivatorInArea(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002EA30 -> 0x10033C10. Test the additional fields, then the primary one.
     std::vector<OBJ*> fields;
     std::vector<i32> areas;
@@ -143,7 +143,7 @@ i32 snfActivatorInArea(ai::Model*, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-i32 objCustomBits(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 objCustomBits(ai::Model*, const reflx::MethodParams* p) {
     // 0x10032030 {m_object, m_bitsSum, m_invert}: the object has every bit of m_bitsSum (OBJ_CustomBitsGet)
     // and not m_invert, or not and m_invert; false without the object. The SCR stock holds the object
     // at +0x28, m_bitsSum at +0 and m_invert at +4 (0x10032060..0x10032078)
@@ -168,7 +168,7 @@ i32 objCustomBits(ai::Model*, const reflx::zd_MethodParams* p) {
     return ((bits & sum) == sum) ? !invert : invert;
 }
 
-i32 objMultipleCustomBits(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 objMultipleCustomBits(ai::Model*, const reflx::MethodParams* p) {
     // 0x100320F0 {m_objects, m_bitsSum, m_operator, m_invert}: m_operator 1 every object the world has,
     // else any (the result the last one tested left: false with none), with every bit of m_bitsSum;
     // m_invert inverts
@@ -198,7 +198,7 @@ namespace {
 // 0x10031830 / 0x10031C30 {m_objects, m_type, m_invertResult}: m_type 0 every object (counted until one
 // the world doesn't have or that doesn't apply: true when all of them were), else any (one the world
 // has that applies); m_invertResult inverts
-i32 multiGao(const reflx::zd_MethodParams* p, i64 (*test)(OBJ*)) {
+i32 multiGao(const reflx::MethodParams* p, i64 (*test)(OBJ*)) {
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
     const std::vector<OBJ*> objects = paramObjects(*v, "m_objects");
@@ -222,11 +222,11 @@ i32 multiGao(const reflx::zd_MethodParams* p, i64 (*test)(OBJ*)) {
 }
 }  // namespace
 
-i32 multiGaoApply(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 multiGaoApply(ai::Model*, const reflx::MethodParams* p) {
     return multiGao(p, [](OBJ* o) { return g_AIFunctionTable->OBJ_IsApply(o); });  // 0x10031830
 }
 
-i32 multiGaoRender(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 multiGaoRender(ai::Model*, const reflx::MethodParams* p) {
     return multiGao(p, [](OBJ* o) { return g_AIFunctionTable->OBJ_IsRender(o); });  // 0x10031C30
 }
 
@@ -333,7 +333,7 @@ bool zoneHasPuppet(i32 keyType, OBJ* bv, i32 lifeType, bool includeZombiePlayer)
 }
 }  // namespace
 
-i32 actorPivotInBV(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 actorPivotInBV(ai::Model*, const reflx::MethodParams* p) {
     // Test_ActorPivotInBV (0x1002DEC0 -> 0x1002FFC0), not Test_PivotInBV's state machine
     // (0x10033600). The SCR stock holds the zone at +0x28 and the inversion at +0 (0x1002FFE2..
     // 0x1002FFF2). The active players' actors (0x102DB610: a slot's game player in state 0 with an
@@ -360,7 +360,7 @@ i32 actorPivotInBV(ai::Model*, const reflx::zd_MethodParams* p) {
     return invert ? !inside : inside;
 }
 
-i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 pivotInBV(ai::Model* instance, const reflx::MethodParams* p) {
     // 0x10033600 {m_Mode, m_KeyObject, m_KeyType, m_pivot, m_bv, m_state, m_InvertResult, m_debug, m_oldValue,
     // m_IsExit, m_IsEnter, m_IsInside, m_IsOutside, m_LifeType, m_IncludeZombiePlayer}: the zone test
     // (0x1002FCC0) then m_state's flag (0 entered, 1 left, 2 inside, 3 outside), inverted with

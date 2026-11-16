@@ -12,7 +12,7 @@ constexpr size_t kTrackCount = 16;  // SLib's signal tracks, the length of m_Tra
 constexpr u32 kAllTracks = 0xFFFF;  // the mask when no track is ticked (0x10034320: -1 becomes 0xFFFF)
 }  // namespace
 
-i32 test::soundSignal(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 test::soundSignal(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002EAC0 -> 0x10034320 {m_Track (16 flags, 0x1002DBC0), m_Id}: the mask is the ticked tracks'
     // bits (none ticked: every track); the answer is slib::ai vt+0x154 (0xC32380 -> 0x5D35F0) with the
     // mask and the id. Without parameters 0 (0x10034320 returns before the call)

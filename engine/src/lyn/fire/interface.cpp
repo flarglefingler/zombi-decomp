@@ -294,7 +294,7 @@ bool Interface::movieElementPosGet(u32 player, i32 element, f32* x, f32* y) {
 
 // 0x6E5490: a registered listener (its +4 not −1) is refused with 2, a full table with 3; else
 // the first free slot (the interface's free list, +0x28 / +0x2C [I: lowest first])
-i32 Interface::listenerAdd(FIRe::zd_Listener* listener) {
+i32 Interface::listenerAdd(FIRe::Listener* listener) {
     if (listener->slot != -1) return 2;
     for (size_t i = 0; i < listeners_.size(); i++)
         if (!listeners_[i]) {
@@ -307,7 +307,7 @@ i32 Interface::listenerAdd(FIRe::zd_Listener* listener) {
 }
 
 // 0x6E5890
-bool Interface::listenerRemove(FIRe::zd_Listener* listener) {
+bool Interface::listenerRemove(FIRe::Listener* listener) {
     if (listener->slot == -1) return true;
     listeners_[size_t(listener->slot)] = nullptr;
     listener->slot = -1;
@@ -319,7 +319,7 @@ bool Interface::listenerRemove(FIRe::zd_Listener* listener) {
 void Interface::fsCommand(u16 player, const std::vector<std::string>& args) {
     std::vector<const char*> argv;
     for (const std::string& a : args) argv.push_back(a.c_str());
-    for (FIRe::zd_Listener* l : listeners_)
+    for (FIRe::Listener* l : listeners_)
         if (l && l->slot != -1) l->fsCommand(player, u16(argv.size()), argv.data());
 }
 

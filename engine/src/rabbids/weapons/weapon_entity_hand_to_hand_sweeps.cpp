@@ -56,8 +56,8 @@ bool destructible(OBJ* object) { return instanceOf<GPE_Raven>(object) != nullptr
 
 bool Weapon_Entity_HandToHand::lineOfSight(core::Vec3 from, core::Vec3 to, Entity& entity, u32 mask) const {
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* params = phys.queryParamsNew();
-    physics::zd_Ray* ray = phys.rayNew();
+    physics::QueryParams* params = phys.queryParamsNew();
+    physics::Ray* ray = phys.rayNew();
     const core::Vec3 delta = sub(to, from);
 
     ray->set(&from, &delta);
@@ -81,7 +81,7 @@ bool Weapon_Entity_HandToHand::lineOfSight(core::Vec3 from, core::Vec3 to, Entit
     return clear;
 }
 
-void Weapon_Entity_HandToHand::animalHit(OBJ* animal, const physics::zd_CastHit& hit) {
+void Weapon_Entity_HandToHand::animalHit(OBJ* animal, const physics::CastHit& hit) {
     // 0x100673F2..0x100674AC: an object whose AI is a GPE_Raven (0x1004EA90) isn't an entity: the swing
     // sends its rank-0 modifier a paf at once, no line of sight, no count, no wall. Type 0 (the third
     // argument pushed is a literal zero), the direction the hit's normal reversed, 100 damage, the
@@ -138,8 +138,8 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
             physics::Interface& phys = *g_physics_Interface;
 
             // 0x10065710: the query's params and the capsule; its setter vt+0xC
-            physics::zd_QueryParams* params = phys.queryParamsNew();
-            physics::zd_CapsuleSweep* capsule = phys.capsuleSweepNew();
+            physics::QueryParams* params = phys.queryParamsNew();
+            physics::CapsuleSweep* capsule = phys.capsuleSweepNew();
             capsule->set(&fy, capsuleRadius_, capsuleLength_, &centre, &fz, dist);
             lastSweep_ = {true, fy, centre, fz, capsuleRadius_, capsuleLength_, dist, 0};
             params->ignoreObject(puppet_->object);
@@ -157,7 +157,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
             lastSweep_.hits = n;
             std::vector<const void*> shapes;  // the hits' shapes seen (0x100656E0 / 0x10107270)
             for (i32 i = 0; i < n; i++) {
-                const physics::zd_CastHit* h = r->hitGet(i);
+                const physics::CastHit* h = r->hitGet(i);
                 const core::Vec3 ownerPos = owner_->object->posGet(), sight = owner_->object->sightGet();
                 if (dotOf(sub(h->position, ownerPos), sight) < 0.0f) continue;  // behind the holder
                 if (std::find(shapes.begin(), shapes.end(), h->shapeGet()) != shapes.end()) continue;
@@ -183,7 +183,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                     zd_WeaponHit hit;
                     hit.environment.push_back({u8(material), h->position, h->normal, 1});
                     hits.push_back(hit);
-                    physics::zd_Body* body = h->bodyGet();
+                    physics::Body* body = h->bodyGet();
                     if (body && !body->staticIs() &&
                         !(std::fabs(w.x) <= 1e-07f && std::fabs(w.y) <= 1e-07f && std::fabs(w.z) <= 1e-07f)) {
                         const f32 k = 1.0f / std::sqrt(w.y * w.y + w.x * w.x);
@@ -284,8 +284,8 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
     const core::Vec3 y2{y.x * cp - x1.x * sp, y.y * cp - x1.y * sp, y.z * cp - x1.z * sp};
     (void)x1;
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* params = phys.queryParamsNew();
-    physics::zd_CapsuleSweep* capsule = phys.capsuleSweepNew();
+    physics::QueryParams* params = phys.queryParamsNew();
+    physics::CapsuleSweep* capsule = phys.capsuleSweepNew();
     const f32 length = halfDepth * 2.0f;
 
     capsule->set(&z1, radius, halfWidth, &start, &y2, length);
@@ -304,7 +304,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
     lastSweep_.hits = n;
     std::vector<const void*> shapes;
     for (i32 i = 0; i < n; i++) {
-        const physics::zd_CastHit* h = r->hitGet(i);
+        const physics::CastHit* h = r->hitGet(i);
         if (std::find(shapes.begin(), shapes.end(), h->shapeGet()) != shapes.end()) continue;
         shapes.push_back(h->shapeGet());
         const u8 kind = h->bodyKindGet(), part = h->shapePartGet();
@@ -321,7 +321,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
             zd_WeaponHit hit;
             hit.environment.push_back({u8(material), h->position, h->normal, 1});
             hits.push_back(hit);
-            physics::zd_Body* body = h->bodyGet();
+            physics::Body* body = h->bodyGet();
             if (body && !body->staticIs()) {
                 const core::Vec3 j{y2.x * effectPafImpulse_, y2.y * effectPafImpulse_, y2.z * effectPafImpulse_};
                 const core::Vec3 at = h->position;

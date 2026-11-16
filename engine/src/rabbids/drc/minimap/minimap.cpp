@@ -22,13 +22,13 @@ namespace rabbids {
 
 namespace {
 
-i32 hasUsedSonar(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 hasUsedSonar(ai::Model* m, const reflx::MethodParams*) {
     // 0x101E7100 -> 0x101EC230
     const auto* map = dynamic_cast<const MiniMap*>(m);
     return map && map->sonarUsedRecently() ? 1 : 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Test_HasUsedSonarSinceLessThanOneSecond", 0, 0, &hasUsedSonar},  // 0x101E7100
 };
 

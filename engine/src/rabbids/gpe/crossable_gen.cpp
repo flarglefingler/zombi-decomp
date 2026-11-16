@@ -30,19 +30,19 @@ core::Vec3 groundSnap(core::Vec3 p) {
     const core::Vec3 delta{p.x - p.x, p.y - p.y, (p.z - 100.0f) - origin.z};
     if (delta.x == 0.0f && delta.y == 0.0f && delta.z == 0.0f) return p;  // (the original's out is left as it was)
     physics::Interface& physics = *g_physics_Interface;
-    physics::zd_QueryParams* params = physics.queryParamsNew();  // vt+0xF4
-    physics::zd_Ray* ray = physics.rayNew();                     // vt+0xBC
+    physics::QueryParams* params = physics.queryParamsNew();  // vt+0xF4
+    physics::Ray* ray = physics.rayNew();                     // vt+0xBC
 
     ray->set(&origin, &delta);                                   // vt+8
     params->queryMaskSet(2, 0);
-    physics::zd_World* world = physics.worldGet(0);  // vt+0x1C
+    physics::World* world = physics.worldGet(0);  // vt+0x1C
     ray->commit();                                   // vt+0x10
     params->commit();                                // vt+8
     physics::Result* result = physics.castRayWorld(0, world, ray, 1, params);  // vt+0x84
     physics.queriesRun(0);                           // vt+0xFC
     core::Vec3 out = p;
     if (result && result->countGet() != 0)
-        if (const physics::zd_CastHit* hit = result->hitGet(0)) out = hit->position;  // +0x1C
+        if (const physics::CastHit* hit = result->hitGet(0)) out = hit->position;  // +0x1C
     if (result) physics.resultRelease(result);  // vt+0xB8
     physics.queryParamsRelease(params);         // vt+0xF8
     physics.rayRelease(ray);                    // vt+0xC0

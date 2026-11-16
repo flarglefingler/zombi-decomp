@@ -79,19 +79,19 @@ void BunnyActor::finishHimRefresh() {
             core::Vec3 head;
             ai.SKL_GlobalTranslationGet(p->skeleton(), i64(kHead), &head);  // the actor's +0xE9C
             physics::Interface& phys = *g_physics_Interface;
-            physics::zd_QueryParams* params = phys.queryParamsNew();
-            physics::zd_Ray* ray = phys.rayNew();
+            physics::QueryParams* params = phys.queryParamsNew();
+            physics::Ray* ray = phys.rayNew();
 
             ray->set(&head, &down);
             params->ignoreObject(p->object);
-            physics::zd_World* world = phys.worldGet(0);
+            physics::World* world = phys.worldGet(0);
             ray->commit();
             params->commit();
             physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);
             phys.queriesRun(0);
             on = result && result->countGet() != 0;
             if (on) {
-                const physics::zd_CastHit* hit = result->hitGet(0);
+                const physics::CastHit* hit = result->hitGet(0);
                 point = hit->position;
                 point.z = point.z + 0.2f;
                 cb.baseSet(point, sight);
@@ -124,14 +124,14 @@ bool BunnyActor::finishHimLastTest(zd_Player* player) const {
     const core::Vec3 P = player->actor ? player->actor->object->posGet() : core::Vec3{};  // 0x1019A150
     const core::Vec3 Z = object->posGet();
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* params = phys.queryParamsNew();
-    physics::zd_Ray* ray = phys.rayNew();
+    physics::QueryParams* params = phys.queryParamsNew();
+    physics::Ray* ray = phys.rayNew();
     const core::Vec3 delta{P.x - Z.x, P.y - Z.y, P.z - Z.z};
     const core::Vec3 origin{Z.x, Z.y, Z.z + 0.5f};
 
     ray->set(&origin, &delta);
     params->queryMaskSet(0x800, 0);
-    physics::zd_World* world = phys.worldGet(0);
+    physics::World* world = phys.worldGet(0);
     ray->commit();
     params->commit();
     physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);

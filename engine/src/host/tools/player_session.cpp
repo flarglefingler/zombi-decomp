@@ -136,7 +136,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision,
 
     snd::nativesSet(&slibAi_, &snk_);
     library_ = std::make_unique<ai::Library>("librabbids.dylib", registry_);
-    const auto toolsGet = reinterpret_cast<zd_RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet));
+    const auto toolsGet = reinterpret_cast<RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet));
     tools_ = toolsGet ? toolsGet() : nullptr;
     if (!tools_) throw core::LoadError("librabbids.dylib: no tools interface");
 
@@ -609,7 +609,7 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
 
     // What the player is made of (the actor, the camera, the puppet's fixed part and DYN, the
     // survivor's skeleton)
-    const zd_PlayerObjects p = tools_->playerObjectsGet();
+    const PlayerObjects p = tools_->playerObjectsGet();
     const obj::GameObject* actor = gameObject(p.actor);
     const obj::GameObject* camera = gameObject(p.camera);
     const obj::GameObject* puppet = gameObject(p.puppet);
@@ -1015,7 +1015,7 @@ int PlayerSession::spawnerPlace(const big::Library& library, const std::string& 
     const f32 yaw = yawDeg * 0.017453292f;
     const core::Vec3 sight{std::cos(yaw), std::sin(yaw), 0.0f}, banking{0.0f, 0.0f, 1.0f};
 
-    for (const zd_ZombieState& z : zombies()) {
+    for (const ZombieState& z : zombies()) {
         if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
             continue;
         z.spawner->posSet(&pos);
@@ -1032,7 +1032,7 @@ int PlayerSession::spawnerPlace(const big::Library& library, const std::string& 
 
 int PlayerSession::spawnerApply(const big::Library& library, const std::string& name) {
     int applied = 0;
-    for (const zd_ZombieState& z : zombies()) {
+    for (const ZombieState& z : zombies()) {
         if (!z.spawner) continue;
         obj::GameObject* o = obj::GameObject::from(z.spawner);
         if (library.nameOf(o->key()).find(name) == std::string::npos) continue;
@@ -1161,7 +1161,7 @@ i32 PlayerSession::sequencerTriggersRun(const big::Library& library, const std::
 
 int PlayerSession::spawnerEvolved(const big::Library& library, const std::string& name) {
     int changed = 0;
-    for (const zd_ZombieState& z : zombies()) {
+    for (const ZombieState& z : zombies()) {
         if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
             continue;
         if (tools_->zombieSpawnerEvolvedSet(z.spawner)) changed++;
@@ -1172,7 +1172,7 @@ int PlayerSession::spawnerEvolved(const big::Library& library, const std::string
 
 int PlayerSession::spawnerRoamingRadius(const big::Library& library, const std::string& name, f32 radius) {
     int changed = 0;
-    for (const zd_ZombieState& z : zombies()) {
+    for (const ZombieState& z : zombies()) {
         if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
             continue;
         if (tools_->zombieSpawnerRoamingRadiusSet(z.spawner, radius)) changed++;
@@ -1183,7 +1183,7 @@ int PlayerSession::spawnerRoamingRadius(const big::Library& library, const std::
 
 int PlayerSession::spawnerItem(const big::Library& library, const std::string& name, i32 type, i32 count) {
     int changed = 0;
-    for (const zd_ZombieState& z : zombies()) {
+    for (const ZombieState& z : zombies()) {
         if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
             continue;
         if (tools_->zombieSpawnerItemAdd(z.spawner, type, count)) changed++;

@@ -36,7 +36,7 @@ void zd_SkipButtonShow(bool on) {
         g_FIRe_FIRe_Interface->eventCall(9, "DisplaySkipButtonEvent", 3, argv);
     }
 
-    zd_FlowEvent e{zd_FlowEvent::kNote};
+    FlowEvent e{FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "loading: the skip button %s", on ? "shown" : "hidden");
     zd_FlowLogAdd(e);
 }
@@ -68,7 +68,7 @@ void zd_GameFlow::levelChange(u32 state, i32 mapId, i32 mode, bool postIt) {
     loadFlagD8_ = loadFlagD9_ = false;        // +0xD8, +0xD9
     stateToLoad_ = state;                     // +0xB0
     mapId_ = mapId;                           // +0xA8 (the EnumRef copied, 0x102FE270)
-    zd_FlowEvent e{zd_FlowEvent::kNote};
+    FlowEvent e{FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "level change: %08X, map %d, mode %d", state, mapId, mode);
     zd_FlowLogAdd(e);
     if (postIt)

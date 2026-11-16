@@ -35,7 +35,7 @@ std::string missionText(i32 rank) {
 
 void bannerLog(const MissionManager::zd_DisplayEntry& e, const char* event, i32 state, const std::string& text) {
     static const char* const kStates[] = {"", "on", "off", "validate", "offToutNu"};
-    zd_FlowEvent f{zd_FlowEvent::kBanner, e.missionIndex, e.objectiveIndex, state};
+    FlowEvent f{FlowEvent::kBanner, e.missionIndex, e.objectiveIndex, state};
     std::snprintf(f.text, sizeof f.text, "%s %s \"%s\"", event, kStates[state], text.c_str());
     zd_FlowLogAdd(f);
 }

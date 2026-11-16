@@ -122,7 +122,7 @@ f32 ObstacleAvoidance::compute(f32 distance, f32 k) {
     for (int i = 0; i < 2; i++) {
         Ray& r = rays_[i];
         if (r.result && r.result->countGet() != 0)
-            if (const physics::zd_CastHit* h = r.result->hitGet(0)) contrib(h->position, near, &hit[i]);
+            if (const physics::CastHit* h = r.result->hitGet(0)) contrib(h->position, near, &hit[i]);
         if (r.result) {
             physics.resultRelease(r.result);
             r.result = nullptr;
@@ -130,7 +130,7 @@ f32 ObstacleAvoidance::compute(f32 distance, f32 k) {
 
         r.ray->set(&origins[i], &delta);
         r.params->queryMaskSet(0x1002, 0);
-        physics::zd_World* world = physics.worldGet(0);
+        physics::World* world = physics.worldGet(0);
         r.ray->commit();
         r.params->commit();
         r.result = physics.castRayWorld(1, world, r.ray, 1, r.params);

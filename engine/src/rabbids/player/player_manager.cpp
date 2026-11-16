@@ -29,7 +29,7 @@ namespace rabbids {
 
 namespace {
 
-i32 execGetPlayerObject(ai::Model* model, const reflx::zd_MethodParams* params) {
+i32 execGetPlayerObject(ai::Model* model, const reflx::MethodParams* params) {
     // 0x102D7470 -> 0x102DF010 -> 0x102DB1E0 -> 0x1019A080:
     // a valid active player slot's actor object, returned via OBJ_ObjRefGet.
     auto* manager = dynamic_cast<PlayerManager*>(model);
@@ -47,13 +47,13 @@ i32 execGetPlayerObject(ai::Model* model, const reflx::zd_MethodParams* params) 
     return i32(actor->debugSerialGet());
 }
 
-i32 execUnlockUplayEndGame(ai::Model*, const reflx::zd_MethodParams*) {
+i32 execUnlockUplayEndGame(ai::Model*, const reflx::MethodParams*) {
     // 0x1002DF20 -> 0x101CB1F0, which on PC is `mov eax, 1; ret 4`: the ending's two cues change
     // nothing (no award, profile or flow write); only the trigger's run answers 1, not -2.
     return 1;
 }
 
-reflx::zd_Method g_scrMethods[] = {
+reflx::Method g_scrMethods[] = {
     {"Exec_GetPlayerObject", 0, 0, &execGetPlayerObject},
     {"Exec_UnlockUplayEndGame", 0, 0, &execUnlockUplayEndGame},  // registration 0x102DE340
 };

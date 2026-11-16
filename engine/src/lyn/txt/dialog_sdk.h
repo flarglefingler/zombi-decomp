@@ -33,10 +33,10 @@ public:
     // 0x6A1A60 (LyN's language table): 0, 2, 3, 4, 5 and 0x1A stay; 6, 7 and 0xB stay for the texts and
     // become 0 for the voices (`audio`); every other value, a negative one too, becomes 0
     static i32 languageMap(i32 language, bool audio);
-    bool fileGet(MDF* txt, i32 rank, TeXTs::zd_TextCursor* cursor) override;
+    bool fileGet(MDF* txt, i32 rank, TeXTs::TextCursor* cursor) override;
     u32 fileCountGet(MDF* txt) override;
-    bool entrySelect(TeXTs::zd_TextCursor* cursor, i32 txdRank, i32 sub) override;
-    u32 entryLinesGet(const TeXTs::zd_TextCursor* cursor, u32* lines) override;
+    bool entrySelect(TeXTs::TextCursor* cursor, i32 txdRank, i32 sub) override;
+    u32 entryLinesGet(const TeXTs::TextCursor* cursor, u32* lines) override;
     const char* lineTextGet(u32 line) override;
     const char* lineOutputGet(u32 line) override;
     const SLibSound* lineVoiceGet(u32 line) override;
@@ -53,7 +53,7 @@ private:
     const TextFile::Entry* entry(MDF* txt, i32 txtRank, i32 txdRank, i32 sub);
 
     // 0x6E2950 on a cursor: its entry, null without one
-    static const TextFile::Entry* resolve(TeXTs::zd_TextCursor& cursor);
+    static const TextFile::Entry* resolve(TeXTs::TextCursor& cursor);
     const Line* line(u32 key);
 
     const big::Library& library_;

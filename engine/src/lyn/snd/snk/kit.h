@@ -45,7 +45,7 @@ struct SoundKit {
     u32 playActivator = 0;             // the micro's ID (100: the camera's), or the object's key (0: none)
     struct TriggerStock {
         std::vector<u8> bytes;
-        std::vector<reflx::zd_Reference> refs;
+        std::vector<reflx::Reference> refs;
     };
 
     enum TriggerSlot { PlayTest, PlayExec, StopTest, StopExec, TriggerCount };

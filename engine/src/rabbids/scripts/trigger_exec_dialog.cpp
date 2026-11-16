@@ -10,7 +10,7 @@
 
 namespace sharedLib::exec {
 
-i32 dialDirectPlay(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 dialDirectPlay(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001B550 -> 0x1001F5D0. The trigger's parameters (class 0xBB722C47, copied by 0x10019AA0:
     // TXDOwner at +0, TXDRank at +8); without them the owner stays null (0x1001C590's defaults)
     // and nothing plays. Always 1.
@@ -26,7 +26,7 @@ i32 dialDirectPlay(ai::Model*, const reflx::zd_MethodParams* p) {
     if (!txt) return 1;
 
     // Its first text file (vt+0x20, file 0), the entry of that rank (vt+0x30) and its lines (vt+0x34)
-    TeXTs::zd_TextCursor cursor;
+    TeXTs::TextCursor cursor;
     sdk->fileGet(txt, 0, &cursor);
     sdk->entrySelect(&cursor, txdRank, -1);
     u32 lines[4] = {};
@@ -43,8 +43,8 @@ i32 dialDirectPlay(ai::Model*, const reflx::zd_MethodParams* p) {
     const SLibSound* voice = sdk->lineVoiceGet(line);
     rabbids::g_slib_ai->play(voice, 3u, nullptr);
 
-    zd_FlowEvent e;  // (tools)
-    e.kind = zd_FlowEvent::kDialog;
+    FlowEvent e;  // (tools)
+    e.kind = FlowEvent::kDialog;
     e.a = 5;
     e.c = i32(line);
     if (const char* text = sdk->lineTextGet(line)) std::snprintf(e.text, sizeof(e.text), "%s", text);

@@ -98,8 +98,8 @@ void motionSphere(const Send& s, OBJ* senderObject, f32 radius, i32 maxTargets) 
     // mask, the sender's own bodies ignored; 0x1001CE80 makes the query, 0x100244C0 runs it with the world 0
     // and the count), the paf sent once per returned hit
     physics::Interface& physics = *g_physics_Interface;
-    physics::zd_QueryParams* params = physics.queryParamsNew();
-    physics::zd_Sphere* sphere = physics.sphereNew();
+    physics::QueryParams* params = physics.queryParamsNew();
+    physics::Sphere* sphere = physics.sphereNew();
     const core::Vec3 centre = senderObject->posGet();
 
     sphere->set(&centre, radius);
@@ -136,7 +136,7 @@ void zoneOverlap(const Send& s, OBJ* senderObject, i32 maxTargets) {
 
 }  // namespace
 
-i32 sendPaf(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 sendPaf(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001BBE0 -> 0x10022130 {m_SenderPaf, m_damage, m_damageType, m_Mode, m_targets, m_AOEMotion_Radius,
     // m_AOEMotion_MaxTargets, m_AOEMotion_excludedList, m_AOEZDE_MaxTargets, m_AOEZDE_excludedList}
     // (SendPafParam 0x29290E4E, 0x50 bytes; 0x1001A600). Only the trigger's struct is read: the SCR stock

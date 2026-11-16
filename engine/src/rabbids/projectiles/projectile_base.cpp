@@ -154,8 +154,8 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
     // The ray of the range along the direction from the start (ray vt+0xC: [I] set here as vt+8's
     // delta, the direction × the range), its puppet left out, world 0, one hit
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* q = phys.queryParamsNew();  // vt+0xF4
-    physics::zd_Ray* r = phys.rayNew();                  // vt+0xBC
+    physics::QueryParams* q = phys.queryParamsNew();  // vt+0xF4
+    physics::Ray* r = phys.rayNew();                  // vt+0xBC
     const core::Vec3 delta{launchDir_.x * distanceMax_, launchDir_.y * distanceMax_, launchDir_.z * distanceMax_};
 
     r->set(&start_, &delta);
@@ -165,7 +165,7 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
     physics::Result* res = phys.castRayWorld(0, phys.worldGet(0), r, 1, q);  // vt+0x84
     phys.queriesRun(0);                                                            // vt+0xFC
     if (res && res->countGet() != 0) {
-        const physics::zd_CastHit* h = res->hitGet(0);
+        const physics::CastHit* h = res->hitGet(0);
 
         // 0x10045570: every hit supplies the world point, normal and surface, including
         // a wall without an Entity. Entity hits also keep the body part and object reference;
@@ -180,8 +180,8 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
             core::Vec3 bodyPosition = h->position;
 
             if (MDF* motion = ai.OBJ_MDFGet(hitObject, 0x44, kind))
-                if (physics::zd_Entity* bodies = phys.entityGet(motion))
-                    if (physics::zd_Body* body = bodies->bodyGet(part)) body->positionGet(&bodyPosition);
+                if (physics::Entity* bodies = phys.entityGet(motion))
+                    if (physics::Body* body = bodies->bodyGet(part)) body->positionGet(&bodyPosition);
             record_.part.flags = zd_PafBodyPart::flagsOf(kind, part, true);
             record_.part.position = {};
             record_.part.normal = h->position - bodyPosition;
@@ -214,13 +214,13 @@ bool Projectile_Base::inWater() const {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     physics::Interface& phys = *g_physics_Interface;
     if (MDF* motion = ai.OBJ_MDFGet(object, 0x44, 0))
-        if (physics::zd_Entity* entity = phys.entityGet(motion)) {
+        if (physics::Entity* entity = phys.entityGet(motion)) {
             if (!entity->bodyCountGet()) return false;
-            physics::zd_Body* body = entity->bodyGet(0);
+            physics::Body* body = entity->bodyGet(0);
             return body && body->floatingZoneGet() != nullptr;
         }
-    physics::zd_QueryParams* q = phys.queryParamsNew();
-    physics::zd_Ray* ray = phys.rayNew();
+    physics::QueryParams* q = phys.queryParamsNew();
+    physics::Ray* ray = phys.rayNew();
     core::Vec3 from = object->posGet();
 
     from.z += 2.0f;

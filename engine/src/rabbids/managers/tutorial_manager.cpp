@@ -29,8 +29,8 @@ void windowEvent(bool visible, const std::string& text) {
         g_FIRe_FIRe_Interface->eventCall(kHudPlayer, "DisplayTutoWindowEvent", 2, argv);
     }
 
-    zd_FlowEvent e;  // (tools)
-    e.kind = zd_FlowEvent::kNote;
+    FlowEvent e;  // (tools)
+    e.kind = FlowEvent::kNote;
     std::snprintf(e.text, sizeof(e.text), "tutorial %s: %s", visible ? "shown" : "hidden", text.c_str());
     zd_FlowLogAdd(e);
 }
@@ -208,7 +208,7 @@ void TutorialManager::windowRefresh(bool visible) {
 }
 
 namespace {
-i32 displayTutorial(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 displayTutorial(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_DisplayTutorial (0x102F1200 -> 0x102F16F0) {m_visible, m_tutorialId, m_time}: the display's
     // result
     auto* m = dynamic_cast<TutorialManager*>(instance);
@@ -221,7 +221,7 @@ i32 displayTutorial(ai::Model* instance, const reflx::zd_MethodParams* p) {
                : 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_DisplayTutorial", 0, 0, &displayTutorial},
 };
 }  // namespace

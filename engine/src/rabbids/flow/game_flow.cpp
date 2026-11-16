@@ -20,8 +20,8 @@ zd_GameFlow::zd_GameFlow() {
     // (0x10013F00: from, to, event, action, guard), in the constructor's order; a parent's first child
     // is its default. [I] marks a handler that isn't mirrored (its state does nothing here).
     zd_StateMachine& m = machine_;
-    auto logEnter = [this](i32 s) { zd_FlowLogAdd({zd_FlowEvent::kEnter, s, machine_.event()}); };
-    auto logExit = [this](i32 s) { zd_FlowLogAdd({zd_FlowEvent::kExit, s, machine_.event()}); };
+    auto logEnter = [this](i32 s) { zd_FlowLogAdd({FlowEvent::kEnter, s, machine_.event()}); };
+    auto logExit = [this](i32 s) { zd_FlowLogAdd({FlowEvent::kExit, s, machine_.event()}); };
 
     auto state = [&](i32 id, i32 parent, zd_StateMachine::Delegate enter, zd_StateMachine::Delegate exit,
                      zd_StateMachine::Delegate update) {
@@ -295,12 +295,12 @@ void zd_GameFlow::directStartCheck() {
 }
 
 void zd_GameFlow::dispatch(i32 event) {
-    zd_FlowLogAdd({zd_FlowEvent::kEvent, event, 1});
+    zd_FlowLogAdd({FlowEvent::kEvent, event, 1});
     machine_.dispatch(event);
 }
 
 void zd_GameFlow::post(i32 event) {
-    zd_FlowLogAdd({zd_FlowEvent::kEvent, event, 0});
+    zd_FlowLogAdd({FlowEvent::kEvent, event, 0});
     machine_.post(event);
 }
 

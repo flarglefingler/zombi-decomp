@@ -68,8 +68,8 @@ void MusicManager::stop(i32) {
 }
 
 void musicLog(i32 music, i32 priority, i32 what, OBJ* object) {
-    zd_FlowEvent e;
-    e.kind = zd_FlowEvent::kMusic;
+    FlowEvent e;
+    e.kind = FlowEvent::kMusic;
     e.a = music;
     e.b = priority;
     e.c = what;

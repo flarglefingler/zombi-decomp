@@ -181,8 +181,8 @@ void Effect_Explosion::waterTest() {
     if (weaponType_ == 0x52 || weaponType_ == 0x55) return;
     physics::Interface& phys = *g_physics_Interface;
     struct Query {
-        physics::zd_Ray* ray;
-        physics::zd_QueryParams* params;
+        physics::Ray* ray;
+        physics::QueryParams* params;
         physics::Result* result = nullptr;
     };
 
@@ -220,7 +220,7 @@ void Effect_Explosion::waterTest() {
 
     phys.queriesRun(2);
     if (q[0].result && q[0].result->countGet() != 0) {
-        const physics::zd_CastHit* water = q[0].result->hitGet(0);
+        const physics::CastHit* water = q[0].result->hitGet(0);
         const u32 m = water->materialGet();  // vt+0xC
         if (m == 0x14 || m == 0x12 || m == 0x13) {
             bool under = false;
@@ -464,8 +464,8 @@ void Effect_Explosion::groundSnap() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     physics::Interface& phys = *g_physics_Interface;
     struct Query {
-        physics::zd_Ray* ray;
-        physics::zd_QueryParams* params;
+        physics::Ray* ray;
+        physics::QueryParams* params;
         physics::Result* result = nullptr;
     };
 
@@ -492,7 +492,7 @@ void Effect_Explosion::groundSnap() {
     phys.queriesRun(2);
     for (size_t i = 0; i < q.size(); i++) {
         if (!q[i].result || q[i].result->countGet() == 0) continue;
-        const physics::zd_CastHit* h = q[i].result->hitGet(0);
+        const physics::CastHit* h = q[i].result->hitGet(0);
         if (!h->bodyStaticGet()) continue;
         OBJ* o = i == 0 ? sfxCopy_ : copies_[i - 1];
         if (!o) continue;
@@ -544,8 +544,8 @@ void Effect_Explosion::pafPass() {
         else
             to = {c.x + p.x, c.y + p.y, c.z + p.z};
         from.z = from.z + 0.5f;
-        physics::zd_QueryParams* q = phys.queryParamsNew();
-        physics::zd_Ray* r = phys.rayNew();
+        physics::QueryParams* q = phys.queryParamsNew();
+        physics::Ray* r = phys.rayNew();
         const core::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
 
         r->set(&from, &delta);
@@ -556,7 +556,7 @@ void Effect_Explosion::pafPass() {
         physics::Result* res = phys.castRayWorld(0, phys.worldGet(0), r, 4, q);
         phys.queriesRun(0);
         for (i32 k = 0; objs[i] && res && k < res->countGet(); k++) {
-            const physics::zd_CastHit* h = res->hitGet(k);
+            const physics::CastHit* h = res->hitGet(k);
             if (h->bodyStaticGet() || h->bodyKeyframedGet()) {
                 const f32 coef = gm ? gm->penetratingCoef(h->gameMaterialGet()) : 100.0f;  // 0x102A9020
                 if (0.0f < coef) objs[i] = nullptr;
@@ -621,7 +621,7 @@ void Effect_Explosion::pafPass() {
     shakePending_ = false;
 }
 
-void Effect_Explosion::stateGet(zd_ExplosionState* out) const {
+void Effect_Explosion::stateGet(ExplosionState* out) const {
     out->state = machine_.leaf();
     out->weaponType = weaponType_;
     out->wait = wait_;

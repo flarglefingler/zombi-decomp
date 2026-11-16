@@ -25,7 +25,7 @@ core::Vec3 axis(const core::Mat4& m, int c) { return {m.at(0, c), m.at(1, c), m.
 
 namespace exec {
 
-i32 gaoControlFlagSet(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 gaoControlFlagSet(ai::Model*, const reflx::MethodParams* p) {
     // 0x100201C0 {m_objects, m_mode}: mode 0 apply 0 render 0, 1 apply 1 render 1, 2 apply 1 render 0,
     // 3 apply 0 render 1 (another: 0, 0); each object the world has: OBJ_ControlApplySet, then
     // OBJ_ControlRenderSet
@@ -59,7 +59,7 @@ i32 gaoControlFlagSet(ai::Model*, const reflx::zd_MethodParams* p) {
 namespace {
 // 0x10020F40 / 0x10021040 {m_active, m_mdfType, m_mdfRank, m_object}: the object's modifier of that
 // type and rank (OBJ_MDFGet, both as i16), its apply (or render) flag set to m_active; 1 when done
-i32 mdfFlagSet(const reflx::zd_MethodParams* p, bool render) {
+i32 mdfFlagSet(const reflx::MethodParams* p, bool render) {
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
     OBJ* o = paramObject(*v, "m_object");
@@ -81,10 +81,10 @@ i32 mdfFlagSet(const reflx::zd_MethodParams* p, bool render) {
 }
 }  // namespace
 
-i32 mdfActive(ai::Model*, const reflx::zd_MethodParams* p) { return mdfFlagSet(p, false); }   // 0x10020F40
-i32 mdfVisible(ai::Model*, const reflx::zd_MethodParams* p) { return mdfFlagSet(p, true); }   // 0x10021040
+i32 mdfActive(ai::Model*, const reflx::MethodParams* p) { return mdfFlagSet(p, false); }   // 0x10020F40
+i32 mdfVisible(ai::Model*, const reflx::MethodParams* p) { return mdfFlagSet(p, true); }   // 0x10021040
 
-i32 objMultipleCustomBitsSet(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 objMultipleCustomBitsSet(ai::Model*, const reflx::MethodParams* p) {
     // 0x10021520 {m_objects, m_bitTrue, m_bitFalse}: each object's custom bits |= m_bitTrue, &= ~m_bitFalse
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
@@ -95,7 +95,7 @@ i32 objMultipleCustomBitsSet(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 teleport(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 teleport(ai::Model*, const reflx::MethodParams* p) {
     // 0x100230B0 {m_target, m_dest, m_MaxSpeed}: m_target moved to m_dest's position (vt+0x1C), or with
     // m_MaxSpeed > 0 toward it by at most m_MaxSpeed × TIME's dt (0x10029BF0: the move scaled to that
     // length); 1, or 0 without parameters
@@ -124,7 +124,7 @@ i32 teleport(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 teleportSight(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 teleportSight(ai::Model*, const reflx::MethodParams* p) {
     // 0x10023A60 {m_target, m_dest}: m_target at m_dest's position (vt+0x1C), then its axes from m_dest's
     // sight and banking (vt+0x30 with vt+0x2C, vt+0x34). [I] Both taken as there (the original reads them
     // unchecked)
@@ -141,7 +141,7 @@ i32 teleportSight(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 teleporter(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 teleporter(ai::Model*, const reflx::MethodParams* p) {
     // 0x10023BA0 {m_Destinations (two), m_WithOrientation, m_ZeroSpeed, m_MaxSpeed}: each of the first two
     // players with an actor (0x102DB610: state 0) to its destination, 1 cm up (DAT_1035C0E8 × 0.01), or
     // with m_MaxSpeed > 0 toward it by at most m_MaxSpeed × TIME's dt; its axes the destination's
@@ -180,7 +180,7 @@ i32 teleporter(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 duplicateObj(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 duplicateObj(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001FA60 {m_dup, m_where, m_dupObj, m_offset, m_how, m_hierarchyWithWhere}: a copy of m_dup at
     // m_where's position plus m_offset in m_where's axes (vt+0x50), its axes from m_where's banking and
     // sight (vt+0x38), rendered and applied with m_how (else neither), a child of m_where with
@@ -218,7 +218,7 @@ i32 duplicateObj(ai::Model*, const reflx::zd_MethodParams* p) {
     return made ? 1 : 0;
 }
 
-i32 playSnd(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 playSnd(ai::Model* instance, const reflx::MethodParams* p) {
     // 0x1001BA60 -> 0x10021870: the SCR struct path reads {item, bankRank, ..., source,
     // position} at word offsets 0, 1, 10 and 11. The Trigger reflection path below uses the
     // same sound helper. Both return 0, including a missing source.
@@ -254,7 +254,7 @@ i32 playSnd(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-i32 startFade(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 startFade(ai::Model*, const reflx::MethodParams* p) {
     // 0x10022C70: the trigger's rabbids::FadeParams (from the SCR stock, 0xA423B612: its word 0 the way,
     // +0x14 the duration, word 1 the colour), to the SFX manager's fade (the AI manager's +0x4C,
     // 0x1028E960); 1. (The tools' flow log notes it.)
@@ -270,7 +270,7 @@ i32 startFade(ai::Model*, const reflx::zd_MethodParams* p) {
         return 0;
     }
 
-    zd_FlowEvent e{zd_FlowEvent::kNote};
+    FlowEvent e{FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "fade way %d duration %.2f colour %d sound %d", f.way, f.duration, f.color,
                   f.smx);
     zd_FlowLogAdd(e);

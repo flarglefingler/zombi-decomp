@@ -834,7 +834,7 @@ private:
 
     // The listener the actor registers with the user manager (+0x378, vtable 0x10329508): its
     // event 0x2000 (vt+0x40, 0x100E7C30) runs the torch's update with TIME's dt.
-    struct FlashLightUser final : zd_LyNUser {
+    struct FlashLightUser final : LyNUser {
         PlayableActor* actor = nullptr;
         void objectPassEnd() override;
     };

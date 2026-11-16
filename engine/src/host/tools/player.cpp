@@ -1580,20 +1580,20 @@ int headlessMain(int argc, char** argv) {
             }
 
             if (frontEndOpeningProbe && (frame == 9999 || frame == 10201 || frame == 10700)) {
-                const zd_DrcInfo drc = player.drc();
-                const zd_InventoryInfo inv = player.inventory();
+                const DrcInfo drc = player.drc();
+                const InventoryInfo inv = player.inventory();
                 std::printf("front pad frame %u drc level %d prepper %d inventory %d\n", frame, drc.level,
                             drc.prepperPad, inv.itemCount);
                 for (i32 i = 0; i < inv.itemCount; ++i) std::printf("front item %d %d\n", i, inv.items[i].type);
             }
 
             if (frontEndOpeningProbe)
-                for (const zd_FlowEvent& e : player.flowEvents()) {
-                    if (e.kind == zd_FlowEvent::kMission || e.kind == zd_FlowEvent::kSequence ||
-                        e.kind == zd_FlowEvent::kNote || e.kind == zd_FlowEvent::kDialog)
+                for (const FlowEvent& e : player.flowEvents()) {
+                    if (e.kind == FlowEvent::kMission || e.kind == FlowEvent::kSequence || e.kind == FlowEvent::kNote ||
+                        e.kind == FlowEvent::kDialog)
                         std::printf("front opening frame %u event %d %d %d %d %s\n", frame, e.kind, e.a, e.b, e.c,
                                     e.text);
-                    if (e.kind == zd_FlowEvent::kMission && e.a == 1 && e.b == 2 && e.c == 1 && !generatorFrame)
+                    if (e.kind == FlowEvent::kMission && e.a == 1 && e.b == 2 && e.c == 1 && !generatorFrame)
                         generatorFrame = frame + 30;
                 }
             if (frontEndOpeningProbe && player.levelState() == 0xADD190F0 &&
@@ -1676,7 +1676,7 @@ int headlessMain(int argc, char** argv) {
         }
 
         if (frontEndOpeningProbe) {
-            const zd_DrcInfo drc = player.drc();
+            const DrcInfo drc = player.drc();
             if (player.levelState() != 0xADD190F0 || drc.level != 2 || !drc.prepperPad) {
                 std::fprintf(stderr, "front opening: M00-to-M01 / Prepper Pad check failed (level %08X, Pad %d/%d)\n",
                              player.levelState(), drc.level, drc.prepperPad);
@@ -1753,17 +1753,17 @@ int headlessMain(int argc, char** argv) {
 
     // --flow: the game flow's states and events as they happen; --seq: the sequencers' sequences as they
     // complete (each the sequencer's object and the sequence's index; -1: all of them, rearmed with m_Reinit)
-    auto flowText = [&](const zd_FlowEvent& e) -> std::string {
+    auto flowText = [&](const FlowEvent& e) -> std::string {
         switch (e.kind) {
-            case zd_FlowEvent::kEnter:
+            case FlowEvent::kEnter:
                 return flowLog ? core::format("flow enter %#x (event %#x)", e.a, e.b) : "";
-            case zd_FlowEvent::kExit:
+            case FlowEvent::kExit:
                 return flowLog ? core::format("flow exit %#x (event %#x)", e.a, e.b) : "";
-            case zd_FlowEvent::kEvent:
+            case FlowEvent::kEvent:
                 return flowLog ? core::format("flow event %#x %s", e.a, e.b ? "dispatched" : "posted") : "";
-            case zd_FlowEvent::kNote:
+            case FlowEvent::kNote:
                 return flowLog ? core::format("flow %s", e.text) : "";
-            case zd_FlowEvent::kMission: {
+            case FlowEvent::kMission: {
                 if (!missionLog) return "";
                 static const char* const kWhat[] = {"?",     "activated", "validated", "validated in silence",
                                                     "reset", "completed"};
@@ -1771,9 +1771,9 @@ int headlessMain(int argc, char** argv) {
                 if (e.b == 0) return core::format("mission %d %s", e.a, what);
                 return core::format("mission %d objective %d %s", e.a, e.b, what);
             }
-            case zd_FlowEvent::kBanner:
+            case FlowEvent::kBanner:
                 return missionLog ? core::format("banner %s", e.text) : "";
-            case zd_FlowEvent::kLoading: {
+            case FlowEvent::kLoading: {
                 if (!flowLog) return "";
                 const std::string state = lib.nameOf(u32(e.c));
                 if (e.a == 2) return core::format("loading %s loaded", state.c_str());
@@ -1781,7 +1781,7 @@ int headlessMain(int argc, char** argv) {
                     e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
                 return core::format("loading %s %s %s", name.c_str(), e.a ? "asks for" : "drops", state.c_str());
             }
-            case zd_FlowEvent::kDialog: {
+            case FlowEvent::kDialog: {
                 if (!dialogLog) return "";
                 const std::string line = lib.nameOf(u32(e.c));
                 switch (e.a) {
@@ -1803,7 +1803,7 @@ int headlessMain(int argc, char** argv) {
                         return "";
                 }
             }
-            case zd_FlowEvent::kHorde: {
+            case FlowEvent::kHorde: {
                 if (!seqLog) return "";
                 const std::string name =
                     e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
@@ -1825,7 +1825,7 @@ int headlessMain(int argc, char** argv) {
                         return "";
                 }
             }
-            case zd_FlowEvent::kScanner: {
+            case FlowEvent::kScanner: {
                 if (!scannerLog) return "";
                 const std::string name =
                     e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
@@ -1866,7 +1866,7 @@ int headlessMain(int argc, char** argv) {
                         return "";
                 }
             }
-            case zd_FlowEvent::kMinimap: {
+            case FlowEvent::kMinimap: {
                 if (!minimapLog) return "";
                 const std::string name =
                     e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
@@ -1906,7 +1906,7 @@ int headlessMain(int argc, char** argv) {
                         return "";
                 }
             }
-            case zd_FlowEvent::kDrop: {
+            case FlowEvent::kDrop: {
                 if (!dropLog) return "";
                 const std::string name =
                     e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
@@ -1921,7 +1921,7 @@ int headlessMain(int argc, char** argv) {
                         return "";
                 }
             }
-            case zd_FlowEvent::kRessource: {
+            case FlowEvent::kRessource: {
                 if (!ressLog) return "";
                 const std::string name =
                     e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
@@ -1942,14 +1942,14 @@ int headlessMain(int argc, char** argv) {
                         return "";
                 }
             }
-            case zd_FlowEvent::kSequence: {
+            case FlowEvent::kSequence: {
                 if (!seqLog) return "";
                 const std::string name =
                     e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
                 if (e.a < 0) return core::format("seq %s all %s", name.c_str(), e.b ? "complete, rearmed" : "complete");
                 return core::format("seq %s %d complete", name.c_str(), e.a);
             }
-            case zd_FlowEvent::kMusic: {
+            case FlowEvent::kMusic: {
                 if (!musicLog) return "";
                 const std::string name =
                     e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
@@ -2027,8 +2027,8 @@ int headlessMain(int argc, char** argv) {
     // (a music line the previous frame printed too isn't printed again: a persistent player asks for
     // its music every frame)
     std::set<std::string> musicLines, musicLinesBefore;
-    auto musicRepeat = [&](const zd_FlowEvent& e, const std::string& t) {
-        if (e.kind != zd_FlowEvent::kMusic) return false;
+    auto musicRepeat = [&](const FlowEvent& e, const std::string& t) {
+        if (e.kind != FlowEvent::kMusic) return false;
         musicLines.insert(t);
         return musicLinesBefore.count(t) != 0;
     };
@@ -2042,7 +2042,7 @@ int headlessMain(int argc, char** argv) {
         if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !minimapLog && !dropLog &&
             !ressLog)
             return;
-        for (const zd_FlowEvent& e : player.flowEvents()) {
+        for (const FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty() && !musicRepeat(e, t)) std::printf("%6d %s\n", frame, t.c_str());
         }
@@ -2079,7 +2079,7 @@ int headlessMain(int argc, char** argv) {
         if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !minimapLog && !dropLog &&
             !ressLog)
             return;
-        for (const zd_FlowEvent& e : player.flowEvents()) {
+        for (const FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty() && !musicRepeat(e, t)) std::printf("    B%u %s\n", frame, t.c_str());
         }
@@ -2143,7 +2143,7 @@ int headlessMain(int argc, char** argv) {
     std::string scoreLast;
     auto scoreCheck = [&](u32 frame) {
         if (!scoreLog) return;
-        const zd_PlayerScore p = player.score();
+        const PlayerScore p = player.score();
         std::string line = "none";
         if (p.present)
             line = core::format("score %u kills %u deaths %u xp %d %d %d %d %d %d", p.score, p.kills, p.deaths, p.xp[0],
@@ -2155,7 +2155,7 @@ int headlessMain(int argc, char** argv) {
 
     auto drcCheck = [&](u32 frame) {
         if (!drcLog) return;
-        const zd_DrcInfo d = player.drc();
+        const DrcInfo d = player.drc();
         std::string line = "none";
         if (d.present) {
             line = core::format(
@@ -2185,7 +2185,7 @@ int headlessMain(int argc, char** argv) {
     std::string cctvLast;
     auto cctvCheck = [&](u32 frame) {
         if (!cctvLog) return;
-        const zd_CctvInfo c = player.cctv();
+        const CctvInfo c = player.cctv();
         const std::string line =
             !c.present
                 ? std::string("none")
@@ -2202,7 +2202,7 @@ int headlessMain(int argc, char** argv) {
     std::string macroMapLast;
     auto macroMapCheck = [&](u32 frame) {
         if (!macroMapLog) return;
-        const zd_MacroMapInfo m = player.macroMap();
+        const MacroMapInfo m = player.macroMap();
         const std::string line =
             !m.present ? std::string("none")
                        : core::format("travel %d quick %d travelling %d popup %d choice %d | place %d sel %d dest %d | "
@@ -2221,7 +2221,7 @@ int headlessMain(int argc, char** argv) {
     const u32 workbenchKey = workbenchName.empty() ? 0 : lib.keyByName(workbenchName + ".obj");
     auto workbenchCheck = [&](u32 frame) {
         if (workbenchName.empty()) return;
-        const zd_WorkbenchInfo w = player.workbench(workbenchKey);
+        const WorkbenchInfo w = player.workbench(workbenchKey);
         std::string line =
             core::format("bench %d on %d ended %d prompt %d | app %d on %d close %d cur %d kit %d popup %d "
                          "choice %d strip %d | weapons",
@@ -2250,7 +2250,7 @@ int headlessMain(int argc, char** argv) {
     std::string mouseLast;
     auto mouseCheck = [&](u32 frame) {
         if (!mouseLog) return;
-        const zd_DrcInfo d = player.drc();
+        const DrcInfo d = player.drc();
         std::string line = core::format(
             "held %d centred %d touch %X down %d at %.3f %.3f pointer %d | sel %d drag %d%s trash %d hk %d %d %d %d",
             int(d.mouseHeld), int(player.cursorCentredTake()), d.touchFlags, int(d.touchDown), d.touchX, d.touchY,
@@ -2299,7 +2299,7 @@ int headlessMain(int argc, char** argv) {
     std::string inventoryLast;
     auto inventoryCheck = [&](u32 frame) {
         if (!inventoryLog) return;
-        const zd_InventoryInfo inv = player.inventory();
+        const InventoryInfo inv = player.inventory();
         std::string line;
         char buf[96];
 
@@ -2375,7 +2375,7 @@ int headlessMain(int argc, char** argv) {
             return;
         }
 
-        const zd_PlayerState p = player.state();
+        const PlayerState p = player.state();
         const dyn::Dyn& d = player.puppetDyn();
         const core::Vec3 v = d.speed();
         const core::Vec3 feet = feetOf();
@@ -2688,9 +2688,9 @@ int headlessMain(int argc, char** argv) {
 
     // --doors: each door's state, angle and progress as the last frame left them; a line whenever
     // they change (a door moving: every frame), the list itself on the first frame
-    std::vector<zd_DoorState> lastDoors;
+    std::vector<DoorState> lastDoors;
     auto doorName = [&](OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
-    auto doorLine = [&](u32 f, const zd_DoorState& d, const char* what) {
+    auto doorLine = [&](u32 f, const DoorState& d, const char* what) {
         const core::Mat4& m = obj::GameObject::from(d.object)->matrix;
         std::printf(
             "%6u %7.3f door %s %s state %d angle %.4f progress %.4f dir %+.0f enabled %d flags %05X locks %d on %X "
@@ -2700,10 +2700,10 @@ int headlessMain(int argc, char** argv) {
     };
 
     auto doorsCheck = [&](u32 f) {
-        const std::vector<zd_DoorState> now = player.doors();
-        for (const zd_DoorState& d : now) {
-            const zd_DoorState* before = nullptr;
-            for (const zd_DoorState& b : lastDoors)
+        const std::vector<DoorState> now = player.doors();
+        for (const DoorState& d : now) {
+            const DoorState* before = nullptr;
+            for (const DoorState& b : lastDoors)
                 if (b.object == d.object) before = &b;
             if (!before) {
                 const core::Mat4& m = obj::GameObject::from(d.object)->matrix;
@@ -2722,9 +2722,9 @@ int headlessMain(int argc, char** argv) {
             // the callback's text and the failure text (docs/gpe/doors.md 11.1); a line when the door first
             // is listed and whenever one of these changes
             for (i32 i = 0; i < d.locks && i < 4; i++) {
-                const zd_DoorState::Lock& l = d.lockInfo[i];
+                const DoorState::Lock& l = d.lockInfo[i];
                 if (before) {
-                    const zd_DoorState::Lock& b = before->lockInfo[i];
+                    const DoorState::Lock& b = before->lockInfo[i];
                     if (b.active == l.active && b.on == l.on && b.offered == l.offered && b.enabled == l.enabled &&
                         std::strcmp(b.text, l.text) == 0 && std::strcmp(b.failText, l.failText) == 0)
                         continue;
@@ -2748,13 +2748,13 @@ int headlessMain(int argc, char** argv) {
     // --commodes: the doors' commodes (docs/gpe/commodes.md): listed when their door first is, then
     // a line whenever one's state or its object's position or sight changes (moving: every frame)
     struct CommodeSeen {
-        zd_CommodeState s;
+        CommodeState s;
         core::Vec3 pos, sight;
     };
 
     std::vector<CommodeSeen> lastCommodes;
     auto commodesCheck = [&](u32 f) {
-        for (const zd_CommodeState& c : player.commodes()) {
+        for (const CommodeState& c : player.commodes()) {
             core::Vec3 pos, sight;
             if (c.commode) {
                 const core::Mat4& m = obj::GameObject::from(c.commode)->matrix;
@@ -2785,7 +2785,7 @@ int headlessMain(int argc, char** argv) {
         }
 
         lastCommodes.clear();
-        for (const zd_CommodeState& c : player.commodes()) {
+        for (const CommodeState& c : player.commodes()) {
             CommodeSeen seen{c, {}, {}};
             if (c.commode) {
                 const core::Mat4& m = obj::GameObject::from(c.commode)->matrix;
@@ -2802,7 +2802,7 @@ int headlessMain(int argc, char** argv) {
     std::string lastLooting;
     auto lootCheck = [&](u32 f) {
         const auto rows = player.loots();
-        for (const zd_LootState& c : rows.loots) {
+        for (const LootState& c : rows.loots) {
             const std::string name = c.object ? lib.nameOf(obj::GameObject::from(c.object)->key()) : std::string("-");
             if (lootFilter != "-" && name.find(lootFilter) == std::string::npos) continue;
             core::Vec3 pos, sight;
@@ -2841,7 +2841,7 @@ int headlessMain(int argc, char** argv) {
     // (docs/gameplay/zombie_actor_fields.md 6.3: the hung body's 0x1000027 / 0x1000028, m_Offset's points)
     std::map<OBJ*, std::string> lastLootCallbacks;
     auto lootCallbacksCheck = [&](u32 f) {
-        for (const zd_LootCallbackState& c : player.lootCallbacks()) {
+        for (const LootCallbackState& c : player.lootCallbacks()) {
             const std::string name = c.object ? lib.nameOf(obj::GameObject::from(c.object)->key()) : std::string("-");
             if (lootCallbacksFilter != "-" && name.find(lootCallbacksFilter) == std::string::npos) continue;
             char line[256];
@@ -2867,7 +2867,7 @@ int headlessMain(int argc, char** argv) {
     std::map<OBJ*, std::string> lastPickup;
     auto pickupCheck = [&](u32 f) {
         std::map<OBJ*, std::string> now;
-        for (const zd_PickupState& p : player.pickups()) {
+        for (const PickupState& p : player.pickups()) {
             const std::string name = p.object ? lib.nameOf(obj::GameObject::from(p.object)->key()) : std::string("-");
             if (pickupFilter != "-" && name.find(pickupFilter) == std::string::npos) continue;
             core::Vec3 pos, x;
@@ -2897,7 +2897,7 @@ int headlessMain(int argc, char** argv) {
     // --ressources: the manager's lists as last printed
     std::vector<std::string> lastRess;
     auto ressCheck = [&](u32 f) {
-        std::vector<zd_RessourceState> entries;
+        std::vector<RessourceState> entries;
         std::vector<i32> areas;
         std::vector<std::string> now;
         bool dealt = false;
@@ -2909,7 +2909,7 @@ int headlessMain(int argc, char** argv) {
         } else if (dealt) {
             std::string weapons = "ressources weapons:";
             std::map<i32, std::string> maps;
-            for (const zd_RessourceState& r : entries) {
+            for (const RessourceState& r : entries) {
                 if (r.weapon) {
                     weapons += core::format(" %d@%d", r.type, r.area);
                     continue;
@@ -2934,7 +2934,7 @@ int headlessMain(int argc, char** argv) {
     };
 
     // --zombies: the spawners as the last frame left them
-    std::vector<zd_ZombieState> lastZombies;
+    std::vector<ZombieState> lastZombies;
     std::set<OBJ*> omniscientDone;
     auto objName = [&](OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
 
@@ -2964,7 +2964,7 @@ int headlessMain(int argc, char** argv) {
     std::string lastSurvivorLook;
     auto survivorLookCheck = [&](u32 f) {
         if (!survivorLook) return;
-        const zd_SurvivorLook s = player.survivorLook();
+        const SurvivorLook s = player.survivorLook();
         if (!s.first && !s.third) return;
         const auto armsMaterial = visibleMaterial(s.arms, 0), headMaterial = visibleMaterial(s.head, 0),
                    upperMaterial = visibleMaterial(s.upper, 0), lowerMaterial = visibleMaterial(s.lower, 0),
@@ -3008,7 +3008,7 @@ int headlessMain(int argc, char** argv) {
     std::string lastArms;
     auto armsCheck = [&](u32 f) {
         if (!armsLog) return;
-        const zd_PlayerState p = player.state();
+        const PlayerState p = player.state();
         const obj::GameObject* puppet = player.puppetObject();
         const auto* kit = puppet ? static_cast<const act::Modifier*>(puppet->modifier(act::kComponent, 0)) : nullptr;
 
@@ -3063,7 +3063,7 @@ int headlessMain(int argc, char** argv) {
 
     auto survivorVisualsCheck = [&](u32 f) {
         if (!survivorVisuals || f % u32(every) != 0) return;
-        const zd_SurvivorLook s = player.survivorLook();
+        const SurvivorLook s = player.survivorLook();
         auto state = [&](const char* label, OBJ* object) {
             if (!object) return;
             const obj::GameObject* o = obj::GameObject::from(object);
@@ -3118,11 +3118,11 @@ int headlessMain(int argc, char** argv) {
         }
     };
 
-    auto zombieShown = [&](const zd_ZombieState& z) {
+    auto zombieShown = [&](const ZombieState& z) {
         return zombieFilter.empty() || objName(z.spawner).find(zombieFilter) != std::string::npos;
     };
 
-    auto zombieRow = [&](u32 f, const zd_ZombieState& z) {
+    auto zombieRow = [&](u32 f, const ZombieState& z) {
         if (!zombieShown(z)) return;
 
         // (neck: the Neck bone in the body's space, X right, Y the sight, Z up: the pose its skeleton plays)
@@ -3190,10 +3190,10 @@ int headlessMain(int argc, char** argv) {
     };
 
     auto zombiesCheck = [&](u32 f) {
-        const std::vector<zd_ZombieState> now = player.zombies();
+        const std::vector<ZombieState> now = player.zombies();
         if (lastZombies.empty()) {
             u32 applied = 0;
-            for (const zd_ZombieState& z : now) {
+            for (const ZombieState& z : now) {
                 applied += z.applied ? 1 : 0;
                 if (!zombieShown(z)) continue;
                 const core::Mat4& m = obj::GameObject::from(z.spawner)->matrix;
@@ -3206,9 +3206,9 @@ int headlessMain(int argc, char** argv) {
         }
 
         for (size_t i = 0; i < now.size(); i++) {
-            const zd_ZombieState& z = now[i];
+            const ZombieState& z = now[i];
             if (!zombieShown(z)) continue;
-            const zd_ZombieState* before =
+            const ZombieState* before =
                 i < lastZombies.size() && lastZombies[i].spawner == z.spawner ? &lastZombies[i] : nullptr;
             const bool appliedChange = before && before->applied != z.applied;
 
@@ -3263,9 +3263,9 @@ int headlessMain(int argc, char** argv) {
         // calls (recorded, not mirrored)
         if (melee)
             for (size_t i = 0; i < now.size(); i++) {
-                const zd_ZombieState& z = now[i];
+                const ZombieState& z = now[i];
                 if (!zombieShown(z) || z.status < 0) continue;
-                const zd_ZombieState* b =
+                const ZombieState* b =
                     i < lastZombies.size() && lastZombies[i].spawner == z.spawner ? &lastZombies[i] : nullptr;
                 if (b && b->hits != z.hits)
                     std::printf(
@@ -3308,7 +3308,7 @@ int headlessMain(int argc, char** argv) {
     auto fieldsCheck = [&](u32 f) {
         // Each door's binds, as its first update found them (D+0x620 / +0x624), when it first is
         // in the doors list (the entity manager spawns the doors over the first frames)
-        for (const zd_DoorState& d : player.doors()) {
+        for (const DoorState& d : player.doors()) {
             if (std::find(bindsSaid.begin(), bindsSaid.end(), d.object) != bindsSaid.end()) continue;
             bindsSaid.push_back(d.object);
             std::printf("%6u %7.3f door bind %s L0 %s L1 %s\n", f, f * dt,
@@ -3353,7 +3353,7 @@ int headlessMain(int argc, char** argv) {
     // --melee: the pafs the gamecode sent this frame, one line each
     auto pafsCheck = [&](u32 f) {
         // The capsule sweep of this frame's shooting update, and the stimuli the shots emitted
-        const zd_PlayerState s = player.state();
+        const PlayerState s = player.state();
         if (s.sweep)
             std::printf(
                 "%6u %7.3f sweep axis %.4f,%.4f,%.4f r %.3f hl %.3f centre %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f len %.4f "
@@ -3364,7 +3364,7 @@ int headlessMain(int argc, char** argv) {
 
         // A fire-arm's presses (the aim ray, the cone and its two draws, the bullet's direction and
         // its ray's hits, the critical's bonus) with their hits, and its shots' paf records
-        for (const zd_ShotInfo& sh : player.shots()) {
+        for (const ShotInfo& sh : player.shots()) {
             if (!sh.shot)
                 std::printf(
                     "%6u %7.3f press from %.4f,%.4f,%.4f view %.5f,%.5f,%.5f aim point %.4f,%.4f,%.4f cone %.3f deg "
@@ -3373,7 +3373,7 @@ int headlessMain(int argc, char** argv) {
                     sh.aimPoint.y, sh.aimPoint.z, sh.angle, sh.tilt, sh.roll, sh.dir.x, sh.dir.y, sh.dir.z, sh.rayHits,
                     sh.criticalBonus);
             for (i32 k = 0; k < sh.count; k++) {
-                const zd_ShotRecordInfo& r = sh.records[k];
+                const ShotRecordInfo& r = sh.records[k];
                 std::printf(
                     "%6u %7.3f %s %s kind %d part %d one %d mat %d at %.4f,%.4f,%.4f normal %.4f,%.4f,%.4f order %d", f,
                     f * dt, sh.shot ? "shot record" : "press hit", objName(r.entity).c_str(), r.kind, r.part,
@@ -3386,7 +3386,7 @@ int headlessMain(int argc, char** argv) {
 
         // The bullets: launched (the muzzle, the direction, the speed), their impact (where the
         // flight's first update left them; its effects with --gore)
-        for (const zd_BulletInfo& b : player.bullets()) {
+        for (const BulletInfo& b : player.bullets()) {
             std::printf("%6u %7.3f bullet %s %s at %.4f,%.4f,%.4f dir %.5f,%.5f,%.5f speed %.1f life %.4f order %d\n",
                         f, f * dt, b.kind == 1 ? "impact" : (b.kind == 2 ? "flight" : "launch"),
                         objName(b.object).c_str(), b.position.x, b.position.y, b.position.z, b.dir.x, b.dir.y, b.dir.z,
@@ -3399,10 +3399,10 @@ int headlessMain(int argc, char** argv) {
                             std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z));
         }
 
-        for (const zd_StimulusInfo& st : player.stimuli())
+        for (const StimulusInfo& st : player.stimuli())
             std::printf("%6u %7.3f stimulus type %d at %.4f,%.4f,%.4f timer %.2f radius %.2f prio %d\n", f, f * dt,
                         st.type, st.position.x, st.position.y, st.position.z, st.timer, st.radius, st.priority);
-        for (const zd_PafInfo& i : player.pafs())
+        for (const PafInfo& i : player.pafs())
             std::printf("%6u %7.3f paf to %s type 0x%X dmg %.4f imp %.3f pos %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f wt %d "
                         "part kind %d part %d normal %.4f,%.4f,%.4f mat %u from %s\n",
                         f, f * dt, objName(i.target).c_str(), i.type, i.damage, i.impulse, i.pos.x, i.pos.y, i.pos.z,
@@ -3422,8 +3422,8 @@ int headlessMain(int argc, char** argv) {
             }
 
             physics::Interface& phys = player.physics();
-            physics::zd_QueryParams* q = phys.queryParamsNew();
-            physics::zd_Ray* r = phys.rayNew();
+            physics::QueryParams* q = phys.queryParamsNew();
+            physics::Ray* r = phys.rayNew();
 
             r->set(&o, &d);
             q->queryMaskSet(u32(pr.mask), 0);
@@ -3438,7 +3438,7 @@ int headlessMain(int argc, char** argv) {
             std::printf("%6u %7.3f ray from %.4f,%.4f,%.4f delta %.4f,%.4f,%.4f mask 0x%X max %d: hit %d, %d hits\n", f,
                         f * dt, o.x, o.y, o.z, d.x, d.y, d.z, pr.mask, pr.max, res && res->hasHit() ? 1 : 0, n);
             for (i32 i = 0; i < n; i++) {
-                const physics::zd_CastHit* h = res->hitGet(i);
+                const physics::CastHit* h = res->hitGet(i);
                 std::printf(
                     "%6u %7.3f ray hit %d dist %.4f at %.4f,%.4f,%.4f normal %.4f,%.4f,%.4f obj %s kind %u part %u sound %u "
                     "gmat %u\n",
@@ -3457,13 +3457,13 @@ int headlessMain(int argc, char** argv) {
     std::unordered_map<u32, u32> effectIds;  // world object serial, not an address reused by a later effect
     u32 effectCount = 0;
     auto goreCheck = [&](u32 f) {
-        for (const zd_GoreEvent& e : player.goreEvents()) {
+        for (const GoreEvent& e : player.goreEvents()) {
             auto id = [&]() -> u32 {
                 auto it = effectIds.find(e.objectSerial);
                 return it == effectIds.end() ? 0 : it->second;
             };
             switch (e.kind) {
-                case zd_GoreEvent::kSpawn:
+                case GoreEvent::kSpawn:
                     ++effectCount;
                     if (e.objectSerial) effectIds[e.objectSerial] = effectCount;
                     std::printf("%6u %7.3f gore spawn fx%u %s by %s bone %08X pos %.4f,%.4f,%.4f X %.4f,%.4f,%.4f "
@@ -3473,14 +3473,14 @@ int headlessMain(int argc, char** argv) {
                                 e.axisY.x, e.axisY.y, e.axisY.z, e.axisZ.x, e.axisZ.y, e.axisZ.z);
 
                     break;
-                case zd_GoreEvent::kState:
+                case GoreEvent::kState:
                     std::printf("%6u %7.3f gore fx%u state %d -> %d\n", f, f * dt, id(), e.from, e.to);
                     break;
-                case zd_GoreEvent::kDestroy:
+                case GoreEvent::kDestroy:
                     std::printf("%6u %7.3f gore fx%u destroyed\n", f, f * dt, id());
                     effectIds.erase(e.objectSerial);
                     break;
-                case zd_GoreEvent::kProjector:
+                case GoreEvent::kProjector:
                     std::printf(
                         "%6u %7.3f gore fx%u projector %d %s size %.4f roll %.4f near %.3f far %.3f alpha %.3f origin "
                         "%.4f,%.4f,%.4f dir %.4f,%.4f,%.4f\n",
@@ -3488,14 +3488,14 @@ int headlessMain(int argc, char** argv) {
                         e.farPlane, e.alpha, e.position.x, e.position.y, e.position.z, e.axisZ.x, e.axisZ.y, e.axisZ.z);
 
                     break;
-                case zd_GoreEvent::kProjectorAlpha:
+                case GoreEvent::kProjectorAlpha:
                     std::printf("%6u %7.3f gore fx%u projector %d alpha %.4f\n", f, f * dt, id(), e.projector, e.alpha);
                     break;
-                case zd_GoreEvent::kProjectorRelease:
+                case GoreEvent::kProjectorRelease:
                     std::printf("%6u %7.3f gore fx%u projector %d released%s\n", f, f * dt, id(), e.projector,
                                 e.to ? " at once" : "");
                     break;
-                case zd_GoreEvent::kImpact:
+                case GoreEvent::kImpact:
                     // (an impact's copy is spawned before the impact's line: name it now; a new number
                     // even when the address is an earlier object's, which needn't have said it went)
                     if (e.object && e.templateKey) {
@@ -3511,13 +3511,13 @@ int headlessMain(int argc, char** argv) {
                         e.count);
 
                     break;
-                case zd_GoreEvent::kRetire:
+                case GoreEvent::kRetire:
                     std::printf("%6u %7.3f gore fx%u retired (count %d)\n", f, f * dt, id(), e.count);
                     break;
-                case zd_GoreEvent::kCut:
+                case GoreEvent::kCut:
                     std::printf("%6u %7.3f gore cut %08X by %s\n", f, f * dt, e.bone, objName(e.owner).c_str());
                     break;
-                case zd_GoreEvent::kBlood: {
+                case GoreEvent::kBlood: {
                     // The player's close headshot blood: the camera's copy, the arms' and the weapon's
                     // blood switched on
                     std::string cam = "no camera blood";
@@ -3532,18 +3532,18 @@ int headlessMain(int argc, char** argv) {
                                 e.material < 0 ? "none" : core::format("on (%d levels)", e.material).c_str(), e.to);
                     break;
                 }
-                case zd_GoreEvent::kBloodCamera:
+                case GoreEvent::kBloodCamera:
                     std::printf("%6u %7.3f gore blood fx%u on %s at %.4f,%.4f,%.4f\n", f, f * dt, id(),
                                 objName(e.owner).c_str(), e.position.x, e.position.y, e.position.z);
                     break;
-                case zd_GoreEvent::kBloodState:
+                case GoreEvent::kBloodState:
                     std::printf("%6u %7.3f gore blood arms opacity %.4f, reads left %d -> %d%s%s\n", f, f * dt, e.alpha,
                                 e.from, e.to,
                                 e.count < 0 ? "" : core::format(", arms off (%d entries)", e.count).c_str(),
                                 e.material < 0 ? "" : core::format(", weapon off (%d levels)", e.material).c_str());
 
                     break;
-                case zd_GoreEvent::kWound:
+                case GoreEvent::kWound:
                     std::printf(
                         "%6u %7.3f gore wound channel 0x%X region %d by %s bone %08X rank %d size %.4f roll %.4f "
                         "texture %08X %s at %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f entries %d\n",
@@ -3590,7 +3590,7 @@ int headlessMain(int argc, char** argv) {
             // The text the developer menus and displays printed in the last frame, one row per line, only
             // when it differs from the one before
             static std::string previous;
-            zd_DebugTextLine lines[256];
+            DebugTextLineReport lines[256];
             const i32 n = player.debugTextGet(lines, 256);
             std::string text;
 
@@ -3610,7 +3610,7 @@ int headlessMain(int argc, char** argv) {
         if (rows && corpseRows && frame % u32(std::max(1, every)) == 0) {
             const auto corpses = player.corpses();
             std::printf("%6u %7.3f corpses %zu\n", frame, frame * dt, corpses.size());
-            for (const zd_ZombieState& corpse : corpses) {
+            for (const ZombieState& corpse : corpses) {
                 std::printf("%6u %7.3f corpse %s at %.3f,%.3f,%.3f apply %d/%d dead %.3f keep %d "
                             "cheap %d released %d decaying %d material %.3f/%.3f/%.3f ragdoll %02X "
                             "awake %u/%u dead %u cadavers %u effects %s\n",
@@ -3629,7 +3629,7 @@ int headlessMain(int argc, char** argv) {
             // counted body (m/s, rad/s) and its time dead
             std::string line, key;
             u32 awake = 0, cap = 0, sleeping = 0, index = 0;
-            for (const zd_ZombieState& z : player.actors()) {
+            for (const ZombieState& z : player.actors()) {
                 ++index;
                 awake = z.ragdollsAwake;
                 cap = z.ragdollMax;
@@ -3672,7 +3672,7 @@ int headlessMain(int argc, char** argv) {
         }
 
         if (rows && corpseAttachments && frame % u32(std::max(1, every)) == 0) {
-            for (const zd_ZombieState& corpse : player.corpses()) {
+            for (const ZombieState& corpse : player.corpses()) {
                 if (!corpse.hanging && !corpse.stuckBolts) continue;
                 std::printf("%6u %7.3f attachments %s bolts %d live %d rendered %d loot %d hanging %d rope %d\n", frame,
                             frame * dt, objName(corpse.puppet).c_str(), corpse.stuckBolts, corpse.liveBolts,
@@ -3681,7 +3681,7 @@ int headlessMain(int argc, char** argv) {
         }
 
         if (rows && corpseBehaviours && frame % u32(std::max(1, every)) == 0) {
-            for (const zd_ZombieState& corpse : player.corpses())
+            for (const ZombieState& corpse : player.corpses())
                 std::printf("%6u %7.3f corpse-beh %s beh [%s] brain %#X\n", frame, frame * dt,
                             objName(corpse.puppet).c_str(), corpse.behaviours, u32(corpse.brainState));
         }
@@ -3696,7 +3696,7 @@ int headlessMain(int argc, char** argv) {
         displaysCheck(frame);
         firePlayersCheck(frame);
         if (!omniscientFilter.empty())
-            for (const zd_ZombieState& z : player.zombies()) {
+            for (const ZombieState& z : player.zombies()) {
                 if (!z.actor || omniscientDone.count(z.spawner)) continue;
                 if (objName(z.spawner).find(omniscientFilter) == std::string::npos) continue;
                 if (player.zombieOmniscient(z.spawner)) {
@@ -3712,7 +3712,7 @@ int headlessMain(int argc, char** argv) {
         }
 
         if (shakeLog) {
-            const zd_PlayerState shaken = player.state();
+            const PlayerState shaken = player.state();
             const i32 now[3] = {shaken.shakeCount, shaken.shakeAction, shaken.cameraKitAction};
             if (now[0] != shakeLast[0] || now[1] != shakeLast[1] || now[2] != shakeLast[2])
                 std::printf("%6u %7.3f shakes %d first action %d camera kit action %d\n", frame, frame * dt, now[0],
@@ -3879,7 +3879,7 @@ int headlessMain(int argc, char** argv) {
                 // The breath list after the frame and the sound system's update: a line when its
                 // item or instance changes, or the instance ends (an ended one's set is the one
                 // seen while it played)
-                const zd_PlayerState p = player.state();
+                const PlayerState p = player.state();
                 const auto id = snd::System::InstanceId(p.breathInstance);
                 const bool on = id && sound->playing(id);
 
@@ -3953,7 +3953,7 @@ int headlessMain(int argc, char** argv) {
 
         if (interact) {
             // A line whenever the prompt or the behaviours change
-            const zd_PlayerState p = player.state();
+            const PlayerState p = player.state();
             const std::string now = std::string(p.prompt) + "|" + p.behaviours;
             if (now != lastInteract)
                 std::printf("%6u %7.3f interact prompt \"%s\" beh [%s]\n", frame, frame * dt, p.prompt, p.behaviours);
@@ -4031,25 +4031,25 @@ int headlessMain(int argc, char** argv) {
             if (waterLog) {
                 // The water ray's state (docs/gameplay/water.md 3): in water, deep (+0x28D), the
                 // depth and level, the material, the ripples held; then the behaviours
-                auto line = [&](const char* who, const zd_WaterState& w, const char* beh) {
+                auto line = [&](const char* who, const WaterState& w, const char* beh) {
                     std::printf("%6u %7.3f water %s in %d deep %d depth %.4f level %.4f mat %d ripple %d/%d beh %s\n",
                                 frame, frame * dt, who, w.inWater ? 1 : 0, w.deep ? 1 : 0, w.depth, w.level, w.material,
                                 w.ripple ? 1 : 0, w.deadRipple ? 1 : 0, beh);
                 };
 
-                const zd_PlayerState ps = player.state();
+                const PlayerState ps = player.state();
                 line("player", ps.water, ps.behaviours);
 
                 // (the water on the lens while it's there: its clock)
                 if (ps.water.lens)
                     std::printf("%6u %7.3f water player lens %.4f\n", frame, frame * dt, ps.water.lensTime);
                 if (zombies)
-                    for (const zd_ZombieState& z : player.zombies())
+                    for (const ZombieState& z : player.zombies())
                         if (z.status >= 0 && zombieShown(z)) line(objName(z.spawner).c_str(), z.water, z.behaviours);
             }
 
             if (weatherLog) {
-                const zd_WeatherInfo w = player.weather();
+                const WeatherInfo w = player.weather();
                 std::printf(
                     "%6u %7.3f weather present %d target %d value %.4f covered %d rain-param %.4f outside-param %.4f lists %d/%d cone %.4f inside %.4f cam %u/%d/%d/%X alpha %.3f/%.3f lens %X\n",
                     frame, frame * dt, int(w.present), w.target, w.value, int(w.covered),
@@ -4097,7 +4097,7 @@ int headlessMain(int argc, char** argv) {
                     std::printf("%6u %7.3f weather drc gate %d rendered %d layers %d scale %.3f\n", frame, frame * dt,
                                 int(w.drcGate), int(w.drcRendered), w.drcActiveLayers, w.drcScale);
                 if (zombies)
-                    for (const zd_ZombieState& z : player.zombies())
+                    for (const ZombieState& z : player.zombies())
                         if (z.status >= 0 && zombieShown(z)) {
                             std::printf("%6u %7.3f zombie %s rain channel %d exposed %d fx %d\n", frame, frame * dt,
                                         objName(z.spawner).c_str(), z.rainChannel, z.rainVisible ? 1 : 0,
@@ -4286,7 +4286,7 @@ int headlessMain(int argc, char** argv) {
 
             if (mountedRows) {
                 for (const auto& object : player.objects().all()) {
-                    zd_MountedWeaponState gun;
+                    MountedWeaponState gun;
                     if (object->destroyed || !player.mountedWeapon(object.get(), &gun)) continue;
                     std::printf("%6u %7.3f mounted %08X apply %d ammo %d heat %.3f occupied %d fire %d callbacks %d/%d "
                                 "type %u point %.3f,%.3f,%.3f sight %.3f,%.3f,%.3f range %.3f angles %.1f/%.1f\n",
@@ -4309,7 +4309,7 @@ int headlessMain(int argc, char** argv) {
 
             if (ladderRows) {
                 for (const auto& object : player.objects().all()) {
-                    zd_LadderState ladder;
+                    LadderState ladder;
                     if (object->destroyed || !player.ladder(object.get(), &ladder)) continue;
                     std::printf("%6u %7.3f ladder %08X type %d bottom %d top-reach %d\n", frame, frame * dt,
                                 object->saveKeyGet(), ladder.type, ladder.bottomEnabled, ladder.topReach);
@@ -4318,7 +4318,7 @@ int headlessMain(int argc, char** argv) {
 
             if (c4Rows) {
                 for (const auto& object : player.objects().all()) {
-                    zd_C4State wall;
+                    C4State wall;
                     if (object->destroyed || !player.c4(object.get(), &wall)) continue;
                     u32 collision = 0, visuals = 0;
                     i32 rank = 0;
@@ -4340,7 +4340,7 @@ int headlessMain(int argc, char** argv) {
             if (mineRows) {
                 for (const auto& object : player.objects().all()) {
                     auto* o = object.get();
-                    zd_MineState m;
+                    MineState m;
                     if (o->destroyed || !player.mine(o, &m)) continue;
                     const auto pos = o->posGet();
                     std::printf(
@@ -4358,7 +4358,7 @@ int headlessMain(int argc, char** argv) {
                 // A generic destructible's health, machine and flags (docs/gameplay/throwables.md 10)
                 for (const auto& object : player.objects().all()) {
                     auto* o = object.get();
-                    zd_DestructibleState d;
+                    DestructibleState d;
                     if (o->destroyed || !player.destructible(o, &d)) continue;
                     const auto pos = o->posGet();
                     std::printf(
@@ -4375,7 +4375,7 @@ int headlessMain(int argc, char** argv) {
                 // An Effect_Explosion's machine, wait, falling fire and zone (docs/gameplay/throwables.md 8)
                 for (const auto& object : player.objects().all()) {
                     auto* o = object.get();
-                    zd_ExplosionState e;
+                    ExplosionState e;
                     if (o->destroyed || !player.explosion(o, &e)) continue;
                     const auto pos = o->posGet();
                     std::printf(
@@ -4390,7 +4390,7 @@ int headlessMain(int argc, char** argv) {
             if (motionRows) {
                 std::vector<const obj::GameObject*> puppets;
                 if (motionZombies)
-                    for (const zd_ZombieState& z : lastZombies)
+                    for (const ZombieState& z : lastZombies)
                         if (z.puppet && zombieShown(z)) puppets.push_back(obj::GameObject::from(z.puppet));
                 tools::motionRows(lib, player.objects(), frame, frame * dt, motionFilter,
                                   motionZombies ? &puppets : nullptr);
@@ -4398,10 +4398,10 @@ int headlessMain(int argc, char** argv) {
 
             if (motionSupportRows) tools::motionSupport(lib, player.objects(), frame, frame * dt, motionSupportFilter);
             if (zombies)
-                for (const zd_ZombieState& z : lastZombies)
+                for (const ZombieState& z : lastZombies)
                     if (z.status >= 0) zombieRow(frame, z);
             if (playerZombieRows)
-                for (const zd_ZombieState& z : player.playerZombies()) {
+                for (const ZombieState& z : player.playerZombies()) {
                     if (!z.actor) continue;
 
                     // (the object pass's activity: the sectors it's in and the inactive bit +0x10000, 0x602FE0)
@@ -4502,7 +4502,7 @@ int headlessMain(int argc, char** argv) {
             // MTN of rank 1, its entity's vt+0x48: the engine's side, the gamecode's gate bypassed)
             for (const RagdollCommand& c : zcmds)
                 if (frame == u32(std::lround(c.start / dt)))
-                    for (const zd_ZombieState& z : player.zombies()) {
+                    for (const ZombieState& z : player.zombies()) {
                         if (!z.puppet || z.status != 0 || !zombieShown(z)) continue;
                         auto* m = dynamic_cast<motion::Modifier*>(
                             obj::GameObject::from(z.puppet)->modifier(motion::kComponent, 1));

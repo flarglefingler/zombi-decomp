@@ -13,7 +13,7 @@ using namespace rabbids;
 
 namespace exec {
 
-i32 miniMapNavGeoGhostVisibleSet(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 miniMapNavGeoGhostVisibleSet(ai::Model*, const reflx::MethodParams* p) {
     // 0x10021140 (sharedLib::TriggerExec::s_MiniMap_NavGeoGhost_VisibleSet {navGeoGhost +0, visible +8},
     // decoded by 0x1001AB80): the object's rabbids::NavGeometryGhost (0x1001B050) visible or not
     // (0x1010BFE0); with the DRC manager's minimap (0x102AAB80(0xB)) on the ghost's floor (its +0x3E4
@@ -33,7 +33,7 @@ i32 miniMapNavGeoGhostVisibleSet(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 miniMapVisibilitySet(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 miniMapVisibilitySet(ai::Model*, const reflx::MethodParams* p) {
     // 0x100212F0 (sharedLib::TriggerExec::s_MiniMap_VisibilitySet {m_visible +0}, decoded by 0x1001AC80):
     // with the DRC manager's application 11 (0x102AABF0), its visibility (0x101E85B0); 1, 0 without
     // parameters

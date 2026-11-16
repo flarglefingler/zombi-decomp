@@ -41,9 +41,9 @@ OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(re
 
 // The first body of the object's MOTION modifier (OBJ_MDFGet 0x44, physics::Interface vt+0x2C,
 // entity vt+0x28(0)), null without
-physics::zd_Body* firstBody(OBJ* o) {
+physics::Body* firstBody(OBJ* o) {
     MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x44, 0);
-    physics::zd_Entity* e = m ? g_physics_Interface->entityGet(m) : nullptr;
+    physics::Entity* e = m ? g_physics_Interface->entityGet(m) : nullptr;
     return e ? e->bodyGet(0) : nullptr;
 }
 
@@ -57,19 +57,19 @@ struct Hit {
 
 Hit castDown(OBJ* ignore, core::Vec3 from, core::Vec3 delta) {
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* params = phys.queryParamsNew();  // vt+0xF4
-    physics::zd_Ray* ray = phys.rayNew();                     // vt+0xBC
+    physics::QueryParams* params = phys.queryParamsNew();  // vt+0xF4
+    physics::Ray* ray = phys.rayNew();                     // vt+0xBC
 
     ray->set(&from, &delta);
     params->ignoreObject(ignore);
-    physics::zd_World* world = phys.worldGet(0);
+    physics::World* world = phys.worldGet(0);
     ray->commit();
     params->commit();
     physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);
     phys.queriesRun(0);
     Hit hit;
     if (result && result->countGet()) {
-        const physics::zd_CastHit* h = result->hitGet(0);
+        const physics::CastHit* h = result->hitGet(0);
         hit = {h->objectGet(), h->normal, h->position};
     }
 
@@ -114,7 +114,7 @@ void GPE_Destructible::damageEffect(Entity* attacker) {
     // From the first body's box centre (its vt+0x1C: min, max), else the object's position, 2 m down
     core::Vec3 from = object->posGet();
     if (ai.OBJ_MDFGet(object, 0x44, 0))
-        if (physics::zd_Body* b = firstBody(object)) {
+        if (physics::Body* b = firstBody(object)) {
             core::Vec3 box[2];
             b->boxGet(box);
             from = {(box[1].x + box[0].x) * 0.5f, (box[0].y + box[1].y) * 0.5f, (box[0].z + box[1].z) * 0.5f};
@@ -541,7 +541,7 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
                     ai.OBJ_RejoinAndOrient(dust, object);
                     core::Vec3 from{};
                     if (ai.OBJ_MDFGet(object, 0x44, 0))
-                        if (physics::zd_Body* b = firstBody(object)) b->localCenterOfMassGet(&from);
+                        if (physics::Body* b = firstBody(object)) b->localCenterOfMassGet(&from);
                     if (from.x == 0.0f && from.y == 0.0f && from.z == 0.0f) from = object->posGet();
                     const Hit hit = castDown(object, from, {kUp.x * -2.0f, kUp.y * -2.0f, kUp.z * -2.0f});
                     if (hit.object) dust->bankingSightSet(&hit.normal, &kSight);
@@ -569,7 +569,7 @@ i32 GPE_Destructible_Gen::scriptDestroy(const reflx::View& v) {
     return 1;
 }
 
-void GPE_Destructible_Gen::stateGet(zd_DestructibleState* out) const {
+void GPE_Destructible_Gen::stateGet(DestructibleState* out) const {
     out->health = hp_;
     out->totalHealth = totalHP_;
     out->state = state_;
@@ -590,30 +590,30 @@ void GPE_Destructible_Gen::stateGet(zd_DestructibleState* out) const {
 
 namespace {
 
-i32 destroy(ai::Model* m, const reflx::zd_MethodParams* p) {
+i32 destroy(ai::Model* m, const reflx::MethodParams* p) {
     // TrigExec_ObjectDestroy: 1 without parameters (0x10142930's first test)
     const reflx::View* v = methodParams(p);
     return v ? static_cast<GPE_Destructible_Gen*>(m)->scriptDestroy(*v) : 1;
 }
 
-i32 stopText(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 stopText(ai::Model* m, const reflx::MethodParams*) {
     static_cast<GPE_Destructible_Gen*>(m)->stopText();
     return 0;
 }
 
-i32 testDestroy(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 testDestroy(ai::Model* m, const reflx::MethodParams*) {
     return static_cast<GPE_Destructible_Gen*>(m)->destroyed() ? 1 : 0;
 }
 
-i32 testNotDestroy(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 testNotDestroy(ai::Model* m, const reflx::MethodParams*) {
     return static_cast<GPE_Destructible_Gen*>(m)->destroyed() ? 0 : 1;
 }
 
-i32 testPaf(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 testPaf(ai::Model* m, const reflx::MethodParams*) {
     return static_cast<GPE_Destructible_Gen*>(m)->takePaf() ? 1 : 0;
 }
 
-i32 testThreshold(ai::Model* m, const reflx::zd_MethodParams* p) {
+i32 testThreshold(ai::Model* m, const reflx::MethodParams* p) {
     // rabbids::GPE_Destructible_Gen::TriggerPafThreshold {m_Threshold, m_InvertResult}; 0 without
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
@@ -623,7 +623,7 @@ i32 testThreshold(ai::Model* m, const reflx::zd_MethodParams* p) {
                : 0;
 }
 
-reflx::zd_Method methods[] = {
+reflx::Method methods[] = {
     {"TrigExec_ObjectDestroy", 0, 0, &destroy},       // 0x10142930
     {"TrigTest_Paf", 0, 0, &testPaf},                 // 0x101433E0
     {"TrigTest_Destroy", 0, 0, &testDestroy},         // 0x101433C0

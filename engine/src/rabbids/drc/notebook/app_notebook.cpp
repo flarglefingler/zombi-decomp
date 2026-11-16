@@ -47,7 +47,7 @@ std::string firstCharacters(const std::string& text, size_t n) {
     return text.substr(0, at);
 }
 
-i32 addNewNotebookPage(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 addNewNotebookPage(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_AddNewNotebookPage (0x10219030 -> 0x1021A070): a SCR call's stock (class 0xA423B612) gives
     // the page's value in its first word, with the default key (0x102FE250's DAT_10397C98: [I] 0);
     // a trigger its NewNotebookPageParam's _PageId (0x10218FB0); 0 without either
@@ -61,7 +61,7 @@ i32 addNewNotebookPage(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return app->pageAcquire(id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0)) ? 1 : 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_AddNewNotebookPage", 0, 0, &addNewNotebookPage},
 };
 

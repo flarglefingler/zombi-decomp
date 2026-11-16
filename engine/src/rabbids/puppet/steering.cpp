@@ -203,19 +203,19 @@ void Steering::ragdollFollow(f32 dt) {
     physics::Interface& phys = *g_physics_Interface;
     core::Vec3 point;
     phys.entityGet(motion)->bodyGet(0)->positionGet(&point);  // vt+0x2C, vt+0x28(0), vt+0x84
-    physics::zd_QueryParams* params = phys.queryParamsNew();         // vt+0xF4
-    physics::zd_Ray* ray = phys.rayNew();                            // vt+0xBC
+    physics::QueryParams* params = phys.queryParamsNew();         // vt+0xF4
+    physics::Ray* ray = phys.rayNew();                            // vt+0xBC
     const core::Vec3 down{0.0f, 0.0f, -1.0f};
 
     ray->set(&point, &down);   // vt+8
     params->queryMaskSet(2, 0);  // +0x10 / +0x14
-    physics::zd_World* world = phys.worldGet(0);
+    physics::World* world = phys.worldGet(0);
     ray->commit();     // vt+0x10
     params->commit();  // vt+8
     physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);  // vt+0x84
     phys.queriesRun(0);  // vt+0xFC
     if (result && result->countGet() != 0) {
-        const physics::zd_CastHit* hit = result->countGet() != 0 ? result->hitGet(0) : nullptr;
+        const physics::CastHit* hit = result->countGet() != 0 ? result->hitGet(0) : nullptr;
         point = hit->position;  // +0x1C
     }
 
@@ -619,18 +619,18 @@ void Steering::snapToGroundApply(OBJ* object) {
     physics::Interface& physics = *g_physics_Interface;
     const core::Vec3 origin = object->posGet();  // the object's vt+0x18
     const core::Vec3 delta{0, 0, -0.5f};
-    physics::zd_QueryParams* params = physics.queryParamsNew();
-    physics::zd_Ray* ray = physics.rayNew();
+    physics::QueryParams* params = physics.queryParamsNew();
+    physics::Ray* ray = physics.rayNew();
 
     ray->set(&origin, &delta);
     params->ignoreObject(object);
-    physics::zd_World* world = physics.worldGet(0);
+    physics::World* world = physics.worldGet(0);
     ray->commit();
     params->commit();
     physics::Result* result = physics.castRayWorld(0, world, ray, 1, params);
     physics.queriesRun(0);
     if (result && result->countGet() != 0)
-        if (const physics::zd_CastHit* hit = result->hitGet(0)) dir_ = dir_ - hit->normal;
+        if (const physics::CastHit* hit = result->hitGet(0)) dir_ = dir_ - hit->normal;
     if (result) physics.resultRelease(result);
     physics.queryParamsRelease(params);
     physics.rayRelease(ray);

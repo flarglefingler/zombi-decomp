@@ -11,7 +11,7 @@ using namespace rabbids;
 
 namespace exec {
 
-i32 shortcutLoadingLocking(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 shortcutLoadingLocking(ai::Model*, const reflx::MethodParams* p) {
     // 0x10022AF0 (sharedLib::TriggerExec::ShortcutLoadingLockingParam {m_ShortcutId}, decoded by
     // 0x1001A680): the save manager read first (0x101BB530, its result unused); with the game manager,
     // the shortcut locked (0x101B3370); 1, 0 without parameters

@@ -25,13 +25,13 @@ constexpr int kBlockedMax = 1;
 bool blocked(const AimingHelper* helper, OBJ* helperObject, OBJ* ignored, const core::Vec3& from,
              const core::Vec3& delta, bool maskSet) {
     physics::Interface& physics = *g_physics_Interface;
-    physics::zd_QueryParams* params = physics.queryParamsNew();  // vt+0xF4
-    physics::zd_Ray* ray = physics.rayNew();                     // vt+0xBC
+    physics::QueryParams* params = physics.queryParamsNew();  // vt+0xF4
+    physics::Ray* ray = physics.rayNew();                     // vt+0xBC
 
     ray->set(&from, &delta);
     params->ignoreObject(ignored);  // vt+0xC on the player's puppet's object
     if (maskSet) params->queryMaskSet(kBoneRayMask, 0);
-    physics::zd_World* world = physics.worldGet(0);
+    physics::World* world = physics.worldGet(0);
     ray->commit();
     params->commit();
     physics::Result* result = physics.castRayWorld(0, world, ray, 1, params);  // vt+0x84: context 0, one hit

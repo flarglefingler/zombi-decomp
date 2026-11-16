@@ -20,8 +20,8 @@ bool player0() {
 }
 
 void subtitleLog(i32 a, const char* text) {
-    zd_FlowEvent e;  // (tools)
-    e.kind = zd_FlowEvent::kDialog;
+    FlowEvent e;  // (tools)
+    e.kind = FlowEvent::kDialog;
     e.a = a;
     if (text) std::snprintf(e.text, sizeof(e.text), "%s", text);
     zd_FlowLogAdd(e);

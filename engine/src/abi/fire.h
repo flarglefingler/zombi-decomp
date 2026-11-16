@@ -16,13 +16,13 @@ namespace FIRe {
 // A listener of the movies' fscommand2 (the interface's eight slots, vt+0xA0 / +0xA4): FIRe's
 // host (0x70F460) hands every listener the player's index (its +0x14), the argument count and the
 // arguments after the command (0x6E5350), through the listener's vt+4.
-class zd_Listener {
+class Listener {
 public:
     virtual void fsCommand(u16 player, u16 count, const char* const* args) = 0;
     i32 slot = -1;  // +4: its slot in the interface, −1 while not registered
 
 protected:
-    ~zd_Listener() = default;
+    ~Listener() = default;
 };
 
 // The gamecode's text localizer FIRe's Localizer.getText reaches (0xB10030 -> the player's host
@@ -111,10 +111,10 @@ public:
 
     // vt+0xA0 (0x6E5490): the listener in a free slot (its slot written); 0, or 2 when it's
     // registered already, 3 when the eight slots are taken
-    virtual i32 listenerAdd(zd_Listener* listener) = 0;
+    virtual i32 listenerAdd(Listener* listener) = 0;
 
     // vt+0xA4 (0x6E5890): out of its slot; true when it wasn't registered
-    virtual bool listenerRemove(zd_Listener* listener) = 0;
+    virtual bool listenerRemove(Listener* listener) = 0;
 
 protected:
     ~FIRe_Interface() = default;

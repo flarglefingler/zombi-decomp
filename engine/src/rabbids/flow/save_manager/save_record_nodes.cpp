@@ -166,7 +166,7 @@ void zd_RebirthTorchesFill(Node& state) {
 }
 
 void note(const char* message) {
-    zd_FlowEvent e{zd_FlowEvent::kNote};
+    FlowEvent e{FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "%s", message);
     zd_FlowLogAdd(e);
 }

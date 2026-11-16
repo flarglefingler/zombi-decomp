@@ -15,7 +15,7 @@ namespace nav {
 struct NavFile {
     u16 version = 0;          // the resource's (+0xA)
     u32 owner = 0;            // +0x44: the owner object's key (0 none)
-    std::vector<navigation::zd_LinkDescriptor> navlinks;  // +0x34: those of layer < 8 (0x76B9DE)
+    std::vector<navigation::LinkDescriptor> navlinks;  // +0x34: those of layer < 8 (0x76B9DE)
     u32 master = 0;           // +0xA4 m_isMasterNavmesh
     f32 timeSlice = 1.0f;     // +0xA0 m_DynNavmeshUpdateSuggestedTimeSlice
     u32 available = 0;        // +0x9C mb_NavmeshAvailable

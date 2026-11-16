@@ -130,7 +130,7 @@ obj::GameObject* PhysicsEntity::ownerObject() const {
     return nullptr;
 }
 
-physics::zd_Body* PhysicsEntity::bodyGet(u32 i) { return i < bodies_.size() ? bodies_[i].get() : nullptr; }
+physics::Body* PhysicsEntity::bodyGet(u32 i) { return i < bodies_.size() ? bodies_[i].get() : nullptr; }
 
 void PhysicsEntity::resetBodiesToTargets() {
     // 0x72CD10: its owner when it's an MTN (vt+4), then 0x7508E0

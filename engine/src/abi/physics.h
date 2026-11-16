@@ -16,10 +16,10 @@
 namespace physics {
 
 // A physics world (vt+0x1C: 0 "Physics Main World", 1 "Physics Zde World").
-struct zd_World;
+struct World;
 
 // A ray query's shape (vtable 0xC94984).
-class zd_Ray {
+class Ray {
 public:
     // vt+8 (0x645E00): from `origin` along `delta` (its length is the ray's).
     virtual void set(const core::Vec3* origin, const core::Vec3* delta) = 0;
@@ -34,11 +34,11 @@ public:
     virtual f32 lengthGet() const = 0;
 
 protected:
-    ~zd_Ray() = default;
+    ~Ray() = default;
 };
 
 // A sphere sweep's shape (made by vt+0xC4, released by vt+0xC8).
-class zd_SphereSweep {
+class SphereSweep {
 public:
     // vt+8 (0x645F20): a sphere of `radius` from `origin` along `delta` (kept as a unit direction
     // and a length).
@@ -48,22 +48,22 @@ public:
     virtual void commit() = 0;
 
 protected:
-    ~zd_SphereSweep() = default;
+    ~SphereSweep() = default;
 };
 
 // A stationary sphere (vt+0xDC / +0xE0, vtable 0xC949E4).
-class zd_Sphere {
+class Sphere {
 public:
     virtual void set(const core::Vec3* centre, f32 radius) = 0;  // 0x646060
     virtual void commit() = 0;                                // 0x7340A0
 
 protected:
-    ~zd_Sphere() = default;
+    ~Sphere() = default;
 };
 
 // A stationary box (vt+0xEC / +0xF0, vtable 0xC94A0C): an axis-aligned or turned box for the overlap
 // queries (vt+0xB4 against a world, vt+0xB0 against some bodies).
-class zd_Box {
+class Box {
 public:
     // vt+8 (0x645BE0): the box's frame as a matrix (rows X, Y, Z, T, copied whole, 0x476350) and its
     // half extents (+0x44 of the wrapper)
@@ -74,12 +74,12 @@ public:
     virtual void commit() = 0;
 
 protected:
-    ~zd_Box() = default;
+    ~Box() = default;
 };
 
 // A capsule sweep's shape (vtable 0xC949B4, made by vt+0xCC, released by vt+0xD0): the cricket
 // bat's and the push's hit tests (docs/gameplay/melee.md 4.2, 4.3).
-class zd_CapsuleSweep {
+class CapsuleSweep {
 public:
     // vt+0xC: a capsule of `radius` round the segment through `centre` along `axis` (± halfLength),
     // swept along the unit `direction` over `length`. [V] The order of the setter's arguments is the
@@ -94,11 +94,11 @@ public:
     virtual void commit() = 0;
 
 protected:
-    ~zd_CapsuleSweep() = default;
+    ~CapsuleSweep() = default;
 };
 
 // A query's filter (vtable 0xC94A20; default query mask 0x52801).
-class zd_QueryParams {
+class QueryParams {
 public:
     // vt+8 (0x733D30): builds the library filter before the cast.
     virtual void commit() = 0;
@@ -124,15 +124,15 @@ public:
     virtual void queryFlagsAdd(u32 flags) = 0;
 
 protected:
-    ~zd_QueryParams() = default;
+    ~QueryParams() = default;
 };
 
-class zd_Body;
+class Body;
 
 // A cast hit (0x38 bytes in the original, filled by 0x7348A0: +4 the entity, +8 the body wrapper,
 // +0xC the shape wrapper, +0x10 the shape's index, +0x14 the triangle, +0x1C the position, +0x28
 // the normal, +0x34 the distance; docs/formats/motion_library.md 9.4).
-class zd_CastHit {
+class CastHit {
 public:
     // vt+0xC (0x7347D0 -> 0x645540): the surface's sound id, a value of the Material switch
     // variable: on a triangle mesh the material of the triangle's .geo element in the body's MOTION
@@ -164,7 +164,7 @@ public:
 
     // [I] The DLL reads the hit's +8 directly (the melee sweeps' impulses on a wall's body,
     // 0x100675AC, 0x100681D3); this is that read: the body wrapper, null for none
-    virtual zd_Body* bodyGet() const = 0;
+    virtual Body* bodyGet() const = 0;
 
     core::Vec3 position;  // +0x1C
     core::Vec3 normal;    // +0x28
@@ -172,7 +172,7 @@ public:
                           // sweep's unit direction to its origin)
 
 protected:
-    ~zd_CastHit() = default;
+    ~CastHit() = default;
 };
 
 // A cast's result (vtable 0xCA23D8), filled when its context's queries run.
@@ -182,7 +182,7 @@ public:
     // lines of sight) answers only this.
     virtual bool hasHit() const = 0;
     virtual i32 countGet() const = 0;              // vt+0x14
-    virtual const zd_CastHit* hitGet(i32 i) const = 0;  // vt+0x18
+    virtual const CastHit* hitGet(i32 i) const = 0;  // vt+0x18
 
 protected:
     ~Result() = default;
@@ -190,18 +190,18 @@ protected:
 
 // A body's contact with another body this frame (the engine's contact report, 0x7C bytes, vtable
 // 0xCA2274; docs/formats/motion.md 4.7).
-class zd_Contact {
+class Contact {
 public:
     // vt+0x28 (0x7A0890): the other body's object (its entity's owner, the MTN modifier's object;
     // the spitter's projectile takes what it touched, 0x100498B0)
     virtual OBJ* otherObjectGet() const = 0;
 
 protected:
-    ~zd_Contact() = default;
+    ~Contact() = default;
 };
 
 // A MOTION body (a rigid body of a .mtn entity; the body wrapper, vtable 0xCA2038).
-class zd_Body {
+class Body {
 public:
     // vt+0xC (0x726450 -> 0x878B70): the library body isn't movable (a static body)
     virtual bool staticIs() const = 0;
@@ -222,7 +222,7 @@ public:
 
     // vt+0xF4 / +0xF8: this frame's contact reports (a body whose .mtn flag 0x80 asks for them)
     virtual u32 contactCountGet() const = 0;
-    virtual const zd_Contact* contactGet(u32 i) const = 0;
+    virtual const Contact* contactGet(u32 i) const = 0;
 
     // vt+0xAC (0x728D40): every shape's collision on or off (each shape's vt+0x68)
     virtual void collisionSet(bool on) = 0;
@@ -281,17 +281,17 @@ public:
     // vt+0x130 (0x7257B0): the floating zone (water) the body is in (+0x98), null for none: the
     // projectiles' water test (0x10044CC0, the flare's and molotov's, 0x100498B0). docs/formats/
     // motion.md 4.8
-    virtual zd_Body* floatingZoneGet() const = 0;
+    virtual Body* floatingZoneGet() const = 0;
 
 protected:
-    ~zd_Body() = default;
+    ~Body() = default;
 };
 
 // A MOTION component's entity: its bodies (the doors switch theirs, docs/gpe/doors.md 8.3).
-class zd_Entity {
+class Entity {
 public:
     virtual u32 bodyCountGet() const = 0;  // vt+0x24
-    virtual zd_Body* bodyGet(u32 i) = 0;   // vt+0x28
+    virtual Body* bodyGet(u32 i) = 0;   // vt+0x28
 
     // vt+0x40 (0x72CD10 -> the MTN modifier's 0x7508E0): every body placed on its target (0x740350)
     // and its velocities zeroed: the teleport a placed object's bodies follow it with
@@ -314,69 +314,68 @@ public:
     virtual void contactNormalGet(core::Vec3* out) const = 0;
 
 protected:
-    ~zd_Entity() = default;
+    ~Entity() = default;
 };
 
 // A joint the gamecode made (the engine's joint wrapper, 0x72AB70, vtable 0xCA2198): the hung
 // zombie's rope (0x100994A0).
-class zd_Joint {
+class Joint {
 protected:
-    ~zd_Joint() = default;
+    ~Joint() = default;
 };
 
 class Interface {
 public:
-    virtual zd_World* worldGet(i32 index) = 0;  // vt+0x1C (0x645820)
+    virtual World* worldGet(i32 index) = 0;  // vt+0x1C (0x645820)
 
     // vt+0x2C (0x645300): a MOTION modifier's (component class 0x44) entity, null without one
-    virtual zd_Entity* entityGet(MDF* motion) = 0;
+    virtual Entity* entityGet(MDF* motion) = 0;
 
     // vt+0x5C (0x643C40 -> 0x72B1E0): a point-to-point joint named `name` from body `a` (anchored
     // at `anchorA` in it) to body `b` (at `anchorB`), the library's (0x87C3A0) in the world (or in
     // the entity when both are of one, then `b`'s parent joint)
-    virtual zd_Joint* pointToPointCreate(const char* name, zd_Body* a, zd_Body* b, const core::Vec3* anchorA,
-                                         const core::Vec3* anchorB) = 0;
+    virtual Joint* pointToPointCreate(const char* name, Body* a, Body* b, const core::Vec3* anchorA,
+                                      const core::Vec3* anchorB) = 0;
 
     // vt+0x70 (0x6445E0 -> 0x72B540): the joint wrapper deleted (its destructor, 0x72AC10, doesn't
     // touch the library's joint)
-    virtual void jointRelease(zd_Joint* joint) = 0;
+    virtual void jointRelease(Joint* joint) = 0;
 
     // vt+0x84 (0x644330 -> 0x7336A0): a ray against a world, queued in query context `context`
     // with room for `maxHits` hits, nearest first (the pistol's bullet asks for 3, 0x100576E0).
-    virtual Result* castRayWorld(i32 context, zd_World* world, zd_Ray* ray, i32 maxHits, zd_QueryParams* params) = 0;
+    virtual Result* castRayWorld(i32 context, World* world, Ray* ray, i32 maxHits, QueryParams* params) = 0;
 
     // vt+0x8C: a sphere sweep against a world, queued like the rays (the crouch's headroom test).
-    virtual Result* castSphereSweepWorld(i32 context, zd_World* world, zd_SphereSweep* sweep, i32 maxHits,
-                                         zd_QueryParams* params) = 0;
+    virtual Result* castSphereSweepWorld(i32 context, World* world, SphereSweep* sweep, i32 maxHits,
+                                         QueryParams* params) = 0;
 
     // vt+0x94 (0x7331B0): a capsule sweep against a world, queued like the rays (the melee hit tests).
-    virtual Result* castCapsuleSweepWorld(i32 context, zd_World* world, zd_CapsuleSweep* sweep, i32 maxHits,
-                                          zd_QueryParams* params) = 0;
+    virtual Result* castCapsuleSweepWorld(i32 context, World* world, CapsuleSweep* sweep, i32 maxHits,
+                                          QueryParams* params) = 0;
 
     // vt+0xA4 (0x644430 -> 0x733C00): stationary overlaps, discovery order.
-    virtual Result* overlapSphereWorld(i32 context, zd_World* world, zd_Sphere* sphere, i32 maxHits,
-                                       zd_QueryParams* params) = 0;
-    virtual zd_Sphere* sphereNew() = 0;
-    virtual void sphereRelease(zd_Sphere* sphere) = 0;
+    virtual Result* overlapSphereWorld(i32 context, World* world, Sphere* sphere, i32 maxHits, QueryParams* params) = 0;
+    virtual Sphere* sphereNew() = 0;
+    virtual void sphereRelease(Sphere* sphere) = 0;
 
     // vt+0xB4 (0x732F30 -> 0x881160): a box against a world, queued in `context` like the sphere's,
     // with room for `maxHits` hits (one per intersecting shape, discovery order). vt+0xB0 (0x732DB0 ->
     // 0x8812B0): the same against the given bodies only (their wrappers; the library bodies behind
     // them, 0x732A80). vt+0xEC / +0xF0: the box shape's make and release
-    virtual Result* overlapBoxWorld(i32 context, zd_World* world, zd_Box* box, i32 maxHits, zd_QueryParams* params) = 0;
-    virtual Result* overlapBoxBodies(i32 context, zd_Body* const* bodies, u32 bodyCount, zd_Box* box, i32 maxHits,
-                                     zd_QueryParams* params) = 0;
-    virtual zd_Box* boxNew() = 0;
-    virtual void boxRelease(zd_Box* box) = 0;
+    virtual Result* overlapBoxWorld(i32 context, World* world, Box* box, i32 maxHits, QueryParams* params) = 0;
+    virtual Result* overlapBoxBodies(i32 context, Body* const* bodies, u32 bodyCount, Box* box, i32 maxHits,
+                                     QueryParams* params) = 0;
+    virtual Box* boxNew() = 0;
+    virtual void boxRelease(Box* box) = 0;
     virtual void resultRelease(Result* result) = 0;         // vt+0xB8
-    virtual zd_Ray* rayNew() = 0;                               // vt+0xBC (0x6441A0)
-    virtual void rayRelease(zd_Ray* ray) = 0;                   // vt+0xC0
-    virtual zd_SphereSweep* sphereSweepNew() = 0;               // vt+0xC4
-    virtual void sphereSweepRelease(zd_SphereSweep* sweep) = 0; // vt+0xC8
-    virtual zd_CapsuleSweep* capsuleSweepNew() = 0;               // vt+0xCC (0x6440A0)
-    virtual void capsuleSweepRelease(zd_CapsuleSweep* sweep) = 0; // vt+0xD0
-    virtual zd_QueryParams* queryParamsNew() = 0;               // vt+0xF4 (0x643FA0)
-    virtual void queryParamsRelease(zd_QueryParams* params) = 0;  // vt+0xF8
+    virtual Ray* rayNew() = 0;                               // vt+0xBC (0x6441A0)
+    virtual void rayRelease(Ray* ray) = 0;                   // vt+0xC0
+    virtual SphereSweep* sphereSweepNew() = 0;               // vt+0xC4
+    virtual void sphereSweepRelease(SphereSweep* sweep) = 0; // vt+0xC8
+    virtual CapsuleSweep* capsuleSweepNew() = 0;               // vt+0xCC (0x6440A0)
+    virtual void capsuleSweepRelease(CapsuleSweep* sweep) = 0; // vt+0xD0
+    virtual QueryParams* queryParamsNew() = 0;               // vt+0xF4 (0x643FA0)
+    virtual void queryParamsRelease(QueryParams* params) = 0;  // vt+0xF8
 
     // vt+0xFC (0x6446D0): runs the context's queued queries and fills their results.
     virtual void queriesRun(i32 context) = 0;
@@ -393,15 +392,15 @@ public:
                                       core::Vec3* out) const = 0;
 
     // The world's vt+0x2C (0x7312E0 -> 0x877B60): its gravity
-    virtual void worldGravityGet(zd_World* world, core::Vec3* out) = 0;
+    virtual void worldGravityGet(World* world, core::Vec3* out) = 0;
 
     // The world's vt+0xC (0x730950; the world from vt+0x1C): the collisions between every body of
     // `a` and every body of `b` switched off (vt+0x14, 0x7307A0: the library's broadphase excludes
     // the pair, 0x8779F0), `flag` handed on (the armored zombie's thrown helmet and its body,
     // 0x1008CA20); vt+0x10 (0x7308E0): those of body `a` and every body of `b` (the spitter's
     // projectile and its owner's ragdoll, 0x1004A1B0)
-    virtual void worldCollisionsOff(zd_World* world, zd_Entity* a, zd_Entity* b, bool flag) = 0;
-    virtual void worldBodyCollisionsOff(zd_World* world, zd_Body* a, zd_Entity* b, bool flag) = 0;
+    virtual void worldCollisionsOff(World* world, Entity* a, Entity* b, bool flag) = 0;
+    virtual void worldBodyCollisionsOff(World* world, Body* a, Entity* b, bool flag) = 0;
 
 protected:
     ~Interface() = default;

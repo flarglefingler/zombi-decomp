@@ -186,7 +186,7 @@ void zd_GameFlow::loadingUpdate() {
             // The multiplayer AI manager's +0x98 list remains outside this
             // single-player host (T88).
             {
-                zd_FlowEvent e{zd_FlowEvent::kNote};
+                FlowEvent e{FlowEvent::kNote};
                 std::snprintf(e.text, sizeof(e.text),
                               "loading: the session's kits %08X %08X (the voice kit's index %d)", kits[0], kits[1],
                               voiceIndex);

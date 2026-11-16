@@ -44,21 +44,21 @@ bool HumanPuppetFPS::headroomBlocked() {
     if (std::fabs(b.x - a.x) <= 1e-07f && std::fabs(b.y - a.y) <= 1e-07f && std::fabs(b.z - a.z) <= 1e-07f)
         return false;
     physics::Interface& physics = *g_physics_Interface;
-    physics::zd_QueryParams* params = physics.queryParamsNew();
-    physics::zd_SphereSweep* sweep = physics.sphereSweepNew();
+    physics::QueryParams* params = physics.queryParamsNew();
+    physics::SphereSweep* sweep = physics.sphereSweepNew();
     const core::Vec3 delta{b.x - a.x, b.y - a.y, b.z - a.z};
 
     sweep->set(head_.radius, &a, &delta);
     params->ignoreObject(object);
     params->queryMaskSet(2, 0);  // +0x10 = 2, +0x14 = 0
-    physics::zd_World* world = physics.worldGet(0);
+    physics::World* world = physics.worldGet(0);
     sweep->commit();
     params->commit();
     physics::Result* result = physics.castSphereSweepWorld(0, world, sweep, 1, params);
     physics.queriesRun(0);
     bool blocked = false;
     if (result && result->countGet() != 0) {
-        const physics::zd_CastHit* hit = result->hitGet(0);
+        const physics::CastHit* hit = result->hitGet(0);
 
         // 0.9 of the local length: sqrt((−C.x)² + (−C.y)² + (c − C.z)²), 1.0 for the player
         const core::Vec3 cc = head_.centre;

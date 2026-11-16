@@ -14,7 +14,7 @@ struct Args {
     const reflx::View* v = nullptr;
 };
 
-Args args(ai::Model* instance, const reflx::zd_MethodParams* p) {
+Args args(ai::Model* instance, const reflx::MethodParams* p) {
     Args a;
     a.horde = dynamic_cast<AI_Horde*>(instance);
     a.v = a.horde ? methodParams(p) : nullptr;
@@ -34,7 +34,7 @@ u32 standing(const Wave& w) {
     return n;
 }
 
-i32 onOffWave(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 onOffWave(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_OnOffWave (0x101702B0 -> 0x10170DA0) {m_On, m_WaveIndex}: the wave may run or not; 0
     const Args a = args(instance, p);
     if (!a.v) return 0;
@@ -43,7 +43,7 @@ i32 onOffWave(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-i32 killWave(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 killWave(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_KillWave (0x10170250 -> 0x10170B40) {m_WaveIndex}: what each enemy spawned destroyed
     // (EnemyInWave::kill), the wave finished; 0
     const Args a = args(instance, p);
@@ -56,7 +56,7 @@ i32 killWave(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-i32 onOffPersistant(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 onOffPersistant(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_OnOffPersistant (0x10170280 -> 0x10170D00) {m_On, m_WaveIndex}: each enemy of the wave
     // persistent (+0x30) or not; 0
     const Args a = args(instance, p);
@@ -67,7 +67,7 @@ i32 onOffPersistant(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-i32 waveIsInProgress(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 waveIsInProgress(ai::Model* instance, const reflx::MethodParams* p) {
     // Test_WaveIsInProgress (0x10170370 -> 0x10172460) {m_WaveIndex}: it may run and isn't finished
     const Args a = args(instance, p);
     if (!a.v) return 0;
@@ -76,7 +76,7 @@ i32 waveIsInProgress(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return w && w->canBeRun && !w->finished ? 1 : 0;
 }
 
-i32 waveCountSpawned(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 waveCountSpawned(ai::Model* instance, const reflx::MethodParams* p) {
     // Test_WaveCountSpawned (0x10170310 -> 0x10172360) {m_WaveIndex, m_CountTest}: the wave's count
     // (every wave's for an index below 0) at least m_CountTest
     const Args a = args(instance, p);
@@ -92,7 +92,7 @@ i32 waveCountSpawned(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return w && test <= w->spawnedCount ? 1 : 0;
 }
 
-i32 waveIsFinishSpawned(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 waveIsFinishSpawned(ai::Model* instance, const reflx::MethodParams* p) {
     // Test_WaveIsFinishSpawned (0x10170340 -> 0x10172400) {m_WaveIndex}: the wave's count at most its
     // total (CMP total, count; SBB; INC): true from the start, the comparison the wrong way round
     // (known-bugs #110)
@@ -103,7 +103,7 @@ i32 waveIsFinishSpawned(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return w && w->spawnedCount <= w->maxCount ? 1 : 0;
 }
 
-i32 waveThreshold(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 waveThreshold(ai::Model* instance, const reflx::MethodParams* p) {
     // Test_WaveThreshold (0x101703A0 -> 0x101724C0) {m_WaveIndex, m_CountTest}: what's left to spawn
     // (the total less the count) and what stands together at most m_CountTest (the standing counted
     // only when what's left is)
@@ -118,7 +118,7 @@ i32 waveThreshold(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return left + standing(*w) <= test ? 1 : 0;
 }
 
-i32 hordeAllIsDead(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 hordeAllIsDead(ai::Model* instance, const reflx::MethodParams* p) {
     // Test_HordeAllIsDead (0x101702E0 -> 0x101720A0) {m_WaveIndex}: nothing left to spawn and
     // nothing standing, in the wave (every wave for an index below 0)
     const Args a = args(instance, p);
@@ -135,7 +135,7 @@ i32 hordeAllIsDead(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return (w->maxCount - w->spawnedCount) + standing(*w) == 0 ? 1 : 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_OnOffWave", 0, 0, &onOffWave},
     {"Exec_KillWave", 0, 0, &killWave},
     {"Exec_OnOffPersistant", 0, 0, &onOffPersistant},

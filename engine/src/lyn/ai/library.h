@@ -13,7 +13,7 @@ namespace ai {
 class Library {
 public:
     // Loads `fileName` from the executable's library folder and starts it. Throws core::LoadError.
-    Library(const std::string& fileName, zd_InterfaceRegistry& registry);
+    Library(const std::string& fileName, InterfaceRegistry& registry);
 
     // Another of the library's exports, null if it has none (the tools' zd_rabbids_ToolsGet).
     void* symbol(const char* name) const;

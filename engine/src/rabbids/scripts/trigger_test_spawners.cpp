@@ -28,7 +28,7 @@ AI_Spawner_Template* spawnerOf(OBJ* object) {
 }
 }  // namespace
 
-i32 zombiSpawnedDead(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 zombiSpawnedDead(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002EB50 -> 0x10034880 {m_objects, m_ratio, m_invert}: the SCR stock's four object words, ratio
     // float (+0x14) and invert word (+0); else the trigger's struct (0x1002DC10). Each listed object in
     // order, ending the walk at the first one that is null or not loaded (the references' test); its

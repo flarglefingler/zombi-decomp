@@ -55,7 +55,7 @@ i32 missionOf(const reflx::View& v) {
 // Exec_AIDirector_MissionSet (0x1029ABF0 -> 0x1029F360): the parameters are rabbids::AIDirector::OneParam (hash
 // 0xCD98175D, registration 0x102A1B10): Param_Mission at +0, an enumeration's value; the SCR stock's first word in
 // its place (the method's second path, which reads the stock's first word)
-i32 execMissionSet(ai::Model* m, const reflx::zd_MethodParams* p) {
+i32 execMissionSet(ai::Model* m, const reflx::MethodParams* p) {
     auto* director = dynamic_cast<AIDirector*>(m);
     if (!director) return 0;
     i32 mission = 0;
@@ -73,7 +73,7 @@ i32 execMissionSet(ai::Model* m, const reflx::zd_MethodParams* p) {
 
 // Test_AIDirector_MissionGet (0x1029AC20 -> 0x1029FDB0): rabbids::AIDirector::TwoParam (hash 0xF9A86FFF, registration
 // 0x102A1B90): Param_Mission at +0 and Param_Inverse at +4 (the SCR stock's words 0 and 1)
-i32 testMissionGet(ai::Model* m, const reflx::zd_MethodParams* p) {
+i32 testMissionGet(ai::Model* m, const reflx::MethodParams* p) {
     const auto* director = dynamic_cast<const AIDirector*>(m);
     if (!director) return 0;
     i32 mission = 0;
@@ -91,7 +91,7 @@ i32 testMissionGet(ai::Model* m, const reflx::zd_MethodParams* p) {
     return director->missionIs(mission, inverse) ? 1 : 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Test_AIDirector_MissionGet", 0, 0, &testMissionGet},
     {"Exec_AIDirector_MissionSet", 0, 0, &execMissionSet},
 };

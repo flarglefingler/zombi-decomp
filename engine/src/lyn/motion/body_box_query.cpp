@@ -61,7 +61,7 @@ void BodyBoxQuery::queryWorld(i32 context, i32 maxHits) {
 
     // 0x7282A0: the Main World (vt+0x1C(0)), the box (vt+0xC) and params (vt+8) committed, an earlier
     // result released, the query queued (vt+0xB4)
-    physics::zd_World* world = queries_->worldGet(0);
+    physics::World* world = queries_->worldGet(0);
     box_->commit();
     params_->commit();
     if (result_) queries_->resultRelease(result_);
@@ -75,7 +75,7 @@ void BodyBoxQuery::queryBody(i32 context, i32 maxHits, PhysicsBody& other) {
     box_->commit();
     params_->commit();
     if (result_) queries_->resultRelease(result_);
-    physics::zd_Body* bodies[1] = {&other};
+    physics::Body* bodies[1] = {&other};
     result_ = queries_->overlapBoxBodies(context, bodies, 1, box_, maxHits, params_);
 }
 
@@ -90,7 +90,7 @@ u32 BodyBoxQuery::hitCount() const { return result_ ? u32(result_->countGet()) :
 PhysicsBody* BodyBoxQuery::hitBody(u32 i) const {
     // 0x725C80: the hit at `i` of the result's count, else none; the hit's +8
     if (!result_ || i >= hitCount()) return nullptr;
-    const physics::zd_CastHit* h = result_->hitGet(i32(i));
+    const physics::CastHit* h = result_->hitGet(i32(i));
     return h ? dynamic_cast<PhysicsBody*>(h->bodyGet()) : nullptr;
 }
 

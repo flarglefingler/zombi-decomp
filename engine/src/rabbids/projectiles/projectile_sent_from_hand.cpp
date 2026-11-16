@@ -97,7 +97,7 @@ void Projectile_SentFromHand::flightEnter() {
     rolling_ = false;  // +0x2F4
     rollPlaying_ = false;  // +0x2F5
     damped_ = false;  // +0x338
-    physics::zd_Body* b = entity_ ? entity_->bodyGet(0) : nullptr;
+    physics::Body* b = entity_ ? entity_->bodyGet(0) : nullptr;
     if (!b) return;
     b->linearVelocitySet(&velocity_, true);  // vt+0x20(+0x138, 1)
     core::Vec3 box[2];
@@ -119,7 +119,7 @@ void Projectile_SentFromHand::flightEnter() {
     // No collision with the owner's ragdoll (its puppet's MOTION component 1, world vt+0x10)
     if (owner_ && owner_->puppet() && owner_->puppet()->object) {
         MDF* rag = g_AIFunctionTable->OBJ_MDFGet(owner_->puppet()->object, 0x44, 1);
-        physics::zd_Entity* e = rag ? g_physics_Interface->entityGet(rag) : nullptr;
+        physics::Entity* e = rag ? g_physics_Interface->entityGet(rag) : nullptr;
         if (e) g_physics_Interface->worldBodyCollisionsOff(g_physics_Interface->worldGet(0), b, e, false);
     }
 }
@@ -127,7 +127,7 @@ void Projectile_SentFromHand::flightEnter() {
 void Projectile_SentFromHand::flightUpdate(f32 dt) {
     // 0x100498B0
 #pragma clang fp contract(off)
-    physics::zd_Body* b = entity_ ? entity_->bodyGet(0) : nullptr;
+    physics::Body* b = entity_ ? entity_->bodyGet(0) : nullptr;
     if (!b) return;
     bool impact = false;
     OBJ* last = nullptr;  // the last contact's object (local_14)
@@ -136,7 +136,7 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
         b->boxGet(box);
         const core::Vec3 c{(box[0].x + box[1].x) * 0.5f, (box[0].y + box[1].y) * 0.5f, (box[0].z + box[1].z) * 0.5f};
         for (u32 i = 0; i < b->contactCountGet(); i++) {
-            if (const physics::zd_Contact* k = b->contactGet(i)) {
+            if (const physics::Contact* k = b->contactGet(i)) {
                 touched_ = true;
                 last = k->otherObjectGet();  // vt+0x28, its reference (0x1000B810)
             }
@@ -234,8 +234,8 @@ void Projectile_SentFromHand::impactEnter() {
                 drop = true;
             } else {
                 physics::Interface& phys = *g_physics_Interface;
-                physics::zd_QueryParams* q = phys.queryParamsNew();  // 0x1003C1C0
-                physics::zd_Ray* r = phys.rayNew();
+                physics::QueryParams* q = phys.queryParamsNew();  // 0x1003C1C0
+                physics::Ray* r = phys.rayNew();
                 const core::Vec3 delta{-kUp.x * 3.0f, -kUp.y * 3.0f, -kUp.z * 3.0f};
                 const core::Vec3 p = object->posGet();
                 const core::Vec3 from{p.x - velocity_.x * 0.1f, p.y - velocity_.y * 0.1f, p.z - velocity_.z * 0.1f};

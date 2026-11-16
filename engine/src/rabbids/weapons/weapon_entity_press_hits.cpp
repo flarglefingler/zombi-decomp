@@ -96,14 +96,14 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
     // The aim ray: from the aim matrix's origin (+0x544) along its view (+0x524) × +0x4AC, one hit;
     // its point (+0x61C), or 100 m along the view
     const core::Vec3 o = row(aim_, 3), f = row(aim_, 1), r = row(aim_, 0), u = row(aim_, 2);
-    physics::zd_QueryParams* params = phys.queryParamsNew();
-    physics::zd_Ray* ray = phys.rayNew();
+    physics::QueryParams* params = phys.queryParamsNew();
+    physics::Ray* ray = phys.rayNew();
     const core::Vec3 aimDelta{f.x * distanceMax_, f.y * distanceMax_, f.z * distanceMax_};
 
     ray->set(&o, &aimDelta);
     params->queryMaskSet(kMask, 0);
     if (holderObject_) params->ignoreObject(holderObject_);
-    physics::zd_World* world = phys.worldGet(0);
+    physics::World* world = phys.worldGet(0);
     ray->commit();
     params->commit();
     physics::Result* aimResult = phys.castRayWorld(0, world, ray, 1, params);
@@ -119,8 +119,8 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
     press_.aimPoint = aimPoint_;
     press_.dir = dir;
 
-    physics::zd_QueryParams* bulletParams = phys.queryParamsNew();
-    physics::zd_Ray* bulletRay = phys.rayNew();
+    physics::QueryParams* bulletParams = phys.queryParamsNew();
+    physics::Ray* bulletRay = phys.rayNew();
     physics::Result* result = nullptr;
     const GMatManager* gmat = GMatManager::instance();
     bool entityHit = false;  // the statistics' (local_5)
@@ -192,7 +192,7 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
         std::vector<OBJ*> objects;
         f32 cost = 0.0f;
         for (i32 k = 0; k < count; k++) {
-            const physics::zd_CastHit* hit = result->hitGet(k);
+            const physics::CastHit* hit = result->hitGet(k);
             const core::Vec3 pos = hit->position;
             OBJ* obj = hit->objectGet();
 
@@ -227,8 +227,8 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
             core::Vec3 bp = pos;
 
             if (MDF* motion = ai.OBJ_MDFGet(obj, 0x44, kind))
-                if (physics::zd_Entity* e = phys.entityGet(motion))
-                    if (physics::zd_Body* b = e->bodyGet(part)) b->positionGet(&bp);
+                if (physics::Entity* e = phys.entityGet(motion))
+                    if (physics::Body* b = e->bodyGet(part)) b->positionGet(&bp);
             const core::Vec3 offset{pos.x - bp.x, pos.y - bp.y, pos.z - bp.z};
 
             // A plain zombie (a rabbids::BunnyActor, class 0xDDE20F06, without its specials' fields

@@ -35,7 +35,7 @@ bool weaponValues(u32 key, zd_WeaponStats* out) {
 
         return g_ai_EngineInterface->modelValuesRead(
             m,
-            [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
+            [](void* context, const reflx::Resource* instance, const reflx::Resource* defaults) {
                 const reflx::Reflected r(*instance, defaults);
                 *static_cast<zd_WeaponStats*>(context) = zd_WeaponStats::read(r.view());
             },

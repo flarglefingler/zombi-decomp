@@ -20,7 +20,7 @@ namespace {
 
 constexpr u32 kPlayer = 1;  // HUD_DRC_APPLICATION
 
-i32 addNewGameManualPage(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 addNewGameManualPage(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_AddNewGameManualPage (0x10233AB0 -> 0x10234180): a SCR call's stock (class 0xA423B612)
     // gives the page's value in its first word, with the default key (0x102FE250's DAT_10397C98:
     // [I] 0, as the notebook's); a trigger its NewGameManualPageParam's _PageId (0x10233A30); 0
@@ -35,7 +35,7 @@ i32 addNewGameManualPage(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return app->pageAcquire(id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0)) ? 1 : 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_AddNewGameManualPage", 0, 0, &addNewGameManualPage},
 };
 

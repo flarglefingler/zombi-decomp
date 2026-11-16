@@ -115,14 +115,14 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     from = {pos.x + from.x, pos.y + from.y, pos.z + from.z};
     const core::Vec3 to{aim.x + from.x, aim.y + from.y, aim.z + from.z};
     physics::Interface& physics = *g_physics_Interface;
-    physics::zd_QueryParams* params = physics.queryParamsNew();  // vt+0xF4
-    physics::zd_SphereSweep* sweep = physics.sphereSweepNew();   // vt+0xC4
+    physics::QueryParams* params = physics.queryParamsNew();  // vt+0xF4
+    physics::SphereSweep* sweep = physics.sphereSweepNew();   // vt+0xC4
     const core::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
 
     sweep->set(0.1f, &from, &delta);
     params->ignoreObject(object);
     params->queryMaskSet(0x1002, 0);
-    physics::zd_World* world = physics.worldGet(0);
+    physics::World* world = physics.worldGet(0);
     sweep->commit();
     params->commit();
     physics::Result* result = physics.castSphereSweepWorld(0, world, sweep, 1, params);
@@ -130,7 +130,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     if (result == nullptr || result->countGet() == 0) {
         if (aimRoom_ < 2.0f) aimRoom_ = aimRoom_ + dt;
     } else {
-        const physics::zd_CastHit* hit = result->hitGet(0);
+        const physics::CastHit* hit = result->hitGet(0);
         f32 room = aimRoom_ + dt;
         if (hit->distance - room < 0.0f) room = hit->distance;
         aimRoom_ = room;

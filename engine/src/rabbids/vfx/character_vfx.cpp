@@ -228,8 +228,8 @@ void CharacterVFX::rainUpdate(f32 dt) {
     if (specialTimer_ > 0.0f) return;
     specialTimer_ = (g_zd_RandomTable.next() + 1.0f) * 0.4f;
     bool exposed = false;
-    if (navigation::zd_Path* path = g_navigation_Interface ? g_navigation_Interface->pathNew() : nullptr) {
-        navigation::zd_ProjectionRequest req;
+    if (navigation::Path* path = g_navigation_Interface ? g_navigation_Interface->pathNew() : nullptr) {
+        navigation::ProjectionRequest req;
         req.pos = puppet_->object->posGet();
         req.surface = -1;
         req.layer = 5;

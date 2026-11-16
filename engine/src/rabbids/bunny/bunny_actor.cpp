@@ -610,14 +610,14 @@ void BunnyActor::roam() {
     const f32 r = g_zd_RandomTable.next() * roamingRadius_;
     const f32 a = g_zd_RandomTable.next() * 6.2831855f - 3.1415927f;
     const core::Vec3 p{std::cos(a) * r + roamingCenter_.x, std::sin(a) * r + roamingCenter_.y, roamingCenter_.z};
-    navigation::zd_Path* path = g_navigation_Interface ? g_navigation_Interface->pathNew() : nullptr;
+    navigation::Path* path = g_navigation_Interface ? g_navigation_Interface->pathNew() : nullptr;
 
     if (!path) {
         roamValid_ = false;
         return;
     }
 
-    navigation::zd_PathRequest req;  // 0x10093AF0 (radius 5, partial)
+    navigation::PathRequest req;  // 0x10093AF0 (radius 5, partial)
     req.start = object->posGet();
     req.dest = p;
     req.layer = pathFindLayer();       // +0x220
@@ -748,13 +748,13 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         if (MDF* rm = ai.OBJ_MDFGet(rope, 0x44, 0); rm && puppet_) {
             physics::Interface& phys = *g_physics_Interface;
-            physics::zd_Body* top = phys.entityGet(rm)->bodyGet(0);
-            physics::zd_Entity* ragdoll = phys.entityGet(ai.OBJ_MDFGet(puppet_->object, 0x44, 1));
-            physics::zd_Body* head = ragdoll->bodyGet(6);
+            physics::Body* top = phys.entityGet(rm)->bodyGet(0);
+            physics::Entity* ragdoll = phys.entityGet(ai.OBJ_MDFGet(puppet_->object, 0x44, 1));
+            physics::Body* head = ragdoll->bodyGet(6);
             const u32 n = ragdoll->bodyCountGet();
 
             for (u32 i = 0; i < n; i++) {
-                physics::zd_Body* b = ragdoll->bodyGet(i);
+                physics::Body* b = ragdoll->bodyGet(i);
                 b->sleepingAngularVelocitySet(0.3f);  // vt+0xC8
                 b->sleepingLinearVelocitySet(0.3f);   // vt+0xC0
                 b->sleepingStillDurationSet(0.4f);    // vt+0xD0

@@ -7,7 +7,7 @@
 
 namespace sharedLib::exec {
 
-i32 setSpecificRebirthRule(ai::Model* instance, const reflx::zd_MethodParams* params) {
+i32 setSpecificRebirthRule(ai::Model* instance, const reflx::MethodParams* params) {
     // 0x10022910, decoded by 0x1001A700: rule, death execs, optional map/state table.
     const reflx::View* view = rabbids::methodParams(params);
     if (!view) return 0;
@@ -29,7 +29,7 @@ i32 setSpecificRebirthRule(ai::Model* instance, const reflx::zd_MethodParams* pa
     return 1;
 }
 
-i32 cancelSpecificRebirthRule(ai::Model*, const reflx::zd_MethodParams*) {
+i32 cancelSpecificRebirthRule(ai::Model*, const reflx::MethodParams*) {
     // 0x1001F4B0 -> 0x1019CB80, no parameters.
     if (auto* flow = rabbids::zd_GameFlow::instance()) flow->specificRebirthCancel();
     return 1;

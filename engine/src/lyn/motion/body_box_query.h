@@ -50,8 +50,8 @@ public:
 
 private:
     physics::Interface* queries_ = nullptr;
-    physics::zd_Box* box_ = nullptr;               // +0
-    physics::zd_QueryParams* params_ = nullptr;    // +4
+    physics::Box* box_ = nullptr;               // +0
+    physics::QueryParams* params_ = nullptr;    // +4
     physics::Result* result_ = nullptr;         // +8
 };
 

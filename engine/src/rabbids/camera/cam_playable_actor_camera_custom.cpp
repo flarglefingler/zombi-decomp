@@ -110,8 +110,8 @@ i32 CAM_PlayableActorCamera::customPick() {
     physics::Interface& physics = *g_physics_Interface;
     const size_t n = customActions_.size();
     struct Cast {
-        physics::zd_Ray* ray = nullptr;
-        physics::zd_QueryParams* params = nullptr;
+        physics::Ray* ray = nullptr;
+        physics::QueryParams* params = nullptr;
         physics::Result* result = nullptr;
     };
 
@@ -146,7 +146,7 @@ i32 CAM_PlayableActorCamera::customPick() {
         k.ray->set(&t, &dir);
         k.params->queryMaskSet(0x1047, 0);  // +0x10 / +0x14
         k.params->ignoreObject(p->object);
-        physics::zd_World* world = physics.worldGet(0);
+        physics::World* world = physics.worldGet(0);
         k.ray->commit();
         k.params->commit();
         k.result = physics.castRayWorld(2, world, k.ray, 1, k.params);
@@ -163,7 +163,7 @@ i32 CAM_PlayableActorCamera::customPick() {
             bestF = -1.0f;
             fractions[i] = -1.0f;
         } else {
-            const physics::zd_CastHit* h = k.result->hitGet(0);
+            const physics::CastHit* h = k.result->hitGet(0);
             const f32 f = (h ? h->distance : 0.0f) / k.ray->lengthGet();  // +0x34 / the ray's +0x1C
             fractions[i] = f;
             if (0.0f <= bestF && bestF < f) {

@@ -414,7 +414,7 @@ i32 SoundWorld::runTrigger(Emitter& e, SoundKit::TriggerSlot slot) const {
     if (!trigger) {
         const SoundKit::TriggerStock& stock = e.kit.triggers[slot];
         if (stock.bytes.empty()) return -2;
-        const reflx::zd_Resource resource{stock.bytes.data(), stock.bytes.size(), stock.refs.data(), stock.refs.size()};
+        const reflx::Resource resource{stock.bytes.data(), stock.bytes.size(), stock.refs.data(), stock.refs.size()};
         trigger = objects_->classes().triggerStock(resource);
         if (!trigger) return -2;
     }

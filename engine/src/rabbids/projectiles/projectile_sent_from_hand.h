@@ -4,7 +4,7 @@
 #include "rabbids/projectiles/projectile_throwing.h"
 
 namespace physics {
-class zd_Entity;
+class Entity;
 }
 
 // rabbids::Projectile_SentFromHand (hash 0x23E80214, size 0x348, registration 0x1004AAC0,
@@ -82,7 +82,7 @@ private:
     core::Vec3 boxCentre_;            // +0x328
     MDF* motion_ = nullptr;        // +0x334
     bool damped_ = false;             // +0x338
-    physics::zd_Entity* entity_ = nullptr;  // +0x340
+    physics::Entity* entity_ = nullptr;  // +0x340
     OBJ* touchedObject_ = nullptr; // +0x344
     bool listening_ = false;          // (the listener registered, for its removal)
 };

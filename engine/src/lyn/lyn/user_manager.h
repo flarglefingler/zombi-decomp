@@ -13,8 +13,8 @@ namespace lyn {
 
 class UserManager final : public LyNUserManagerInterface {
 public:
-    void userAdd(zd_LyNUser* user, u32 events) override;
-    void userRemove(zd_LyNUser* user) override;
+    void userAdd(LyNUser* user, u32 events) override;
+    void userRemove(LyNUser* user) override;
 
     // Events 4 and 8, either side of the world's reinit (wor::Objects::worldFrameEnd; 0x463490 / 0x4639E0).
     void worldReinitBegin();
@@ -35,9 +35,9 @@ private:
     template <typename Call>
     void dispatch(u32 event, Call call);
 
-    std::vector<std::pair<zd_LyNUser*, u32>> users_;
+    std::vector<std::pair<LyNUser*, u32>> users_;
     bool dispatching_ = false;          // +0x40
-    std::vector<zd_LyNUser*> removed_;  // +0x18: taken out after the calls (0x463260)
+    std::vector<LyNUser*> removed_;  // +0x18: taken out after the calls (0x463260)
 };
 
 }  // namespace lyn

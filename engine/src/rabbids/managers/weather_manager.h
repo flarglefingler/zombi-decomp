@@ -97,7 +97,7 @@ private:
     OBJRef* cameraRainDrc_ = nullptr;  // +0x68
     OBJRef* onLens_ = nullptr;  // +0x78
     u32 onLensEmitterMask_ = 0;
-    navigation::zd_Path* shelterPath_ = nullptr;  // +0x120
+    navigation::Path* shelterPath_ = nullptr;  // +0x120
 };
 
 }  // namespace rabbids

@@ -71,20 +71,20 @@ void MiniMap_Objective::start() {
 
 namespace {
 
-i32 applyOn(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 applyOn(ai::Model* m, const reflx::MethodParams*) {
     // 0x101F00E0 -> 0x101F01B0: with the players list (DAT_103952F4), on its minimap objectives
     // (0x101E0630); 1
     callbackApplyOn(m);
     return 1;
 }
 
-i32 applyOff(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 applyOff(ai::Model* m, const reflx::MethodParams*) {
     // 0x101F00B0 -> 0x101F0180: with the players list, off them (0x101E11E0); 1
     callbackApplyOff(m);
     return 1;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"ApplyOn_CB", 0, 0, &applyOn},    // 0x101F00E0
     {"ApplyOff_CB", 0, 0, &applyOff},  // 0x101F00B0
 };

@@ -747,7 +747,7 @@ public:
             const core::Vec3 v = p.puppetDyn().speed();
             const core::Mat4& pm = p.puppetMatrix();
             const core::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
-            const zd_PlayerState st = p.state();
+            const PlayerState st = p.state();
 
             // (the interactions' prompts are the HUD's, which FIRe draws)
             std::snprintf(
@@ -1506,14 +1506,14 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             for (auto& m : nav::Modifier::loadWorld(library, w, navEditor)) navModifiers.push_back(std::move(m));
         std::vector<core::Vec3> pathPoints;
         if (const char* spec = std::getenv("ZD_NAV_PATH")) {
-            navigation::zd_PathRequest req;
+            navigation::PathRequest req;
             if (std::sscanf(spec, "%f,%f,%f:%f,%f,%f", &req.start.x, &req.start.y, &req.start.z, &req.dest.x,
                             &req.dest.y, &req.dest.z) == 6) {
                 req.radius = 0.5f;
                 req.layer = u8(std::max(0, std::atoi(layerText)));
-                navigation::zd_Path* path = navigation.pathNew();
+                navigation::Path* path = navigation.pathNew();
                 const i32 code = path->compute(&req);
-                navigation::zd_PathPoint pt;
+                navigation::PathPoint pt;
 
                 for (bool ok = path->pointFirst(&pt); ok; ok = path->pointNext(&pt)) pathPoints.push_back(pt.pos);
                 LOG_INFO("ZD_NAV_PATH: code %d, %zu points, %.3f m", code, pathPoints.size(), path->lengthGet());
@@ -1869,7 +1869,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
                 // --play-omniscient: each matching spawner's zombie made omniscient once it lives
                 if (!playOmniscient.empty())
-                    for (const zd_ZombieState& z : player.zombies()) {
+                    for (const ZombieState& z : player.zombies()) {
                         if (!z.actor || omniscientDone.count(z.spawner)) continue;
                         if (library.nameOf(obj::GameObject::from(z.spawner)->key()).find(playOmniscient) ==
                             std::string::npos)
@@ -2350,7 +2350,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             // The player's puppet: its kind (1 first person, 2 third person) and its views (a bit per
             // view, 1 the TV's) as they change (docs/player.md, The survivor's puppets)
             if (frontEndPlayPuppet) {
-                const zd_PlayerState ps = playState.player->state();
+                const PlayerState ps = playState.player->state();
                 const u32 puppet = u32(ps.puppetKind) << 8 | ps.puppetViews;
                 if (puppet != previousPuppet) {
                     say(core::format("front-end-play frame %u puppet %d views %X", frame, ps.puppetKind,
@@ -2367,15 +2367,15 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
             // The sequences as they complete and the missions' changes (the headless mode's --seq and --missions)
             if (frontEndPlayFlow)
-                for (const zd_FlowEvent& e : playState.player->flowEvents()) {
-                    if (e.kind == zd_FlowEvent::kSequence) {
+                for (const FlowEvent& e : playState.player->flowEvents()) {
+                    if (e.kind == FlowEvent::kSequence) {
                         const std::string name =
                             e.object ? library.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
                         if (e.a < 0)
                             say(core::format("front-end-play frame %u seq %s all complete", frame, name.c_str()));
                         else
                             say(core::format("front-end-play frame %u seq %s %d complete", frame, name.c_str(), e.a));
-                    } else if (e.kind == zd_FlowEvent::kMission) {
+                    } else if (e.kind == FlowEvent::kMission) {
                         static const char* const kWhat[] = {"?",     "activated", "validated", "validated in silence",
                                                             "reset", "completed"};
                         const char* what = kWhat[e.c >= 1 && e.c <= 5 ? e.c : 0];
@@ -2385,7 +2385,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                         else
                             say(core::format("front-end-play frame %u mission %d objective %d %s", frame, e.a, e.b,
                                              what));
-                    } else if (e.kind == zd_FlowEvent::kNote) {
+                    } else if (e.kind == FlowEvent::kNote) {
                         // (the gamecode's notes: the menu's idle movie begins and ends, the loading's skip button...)
                         say(core::format("front-end-play frame %u flow %s", frame, e.text));
                     }

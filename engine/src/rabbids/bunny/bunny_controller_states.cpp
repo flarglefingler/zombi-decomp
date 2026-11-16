@@ -141,8 +141,8 @@ void zd_BunnyController::idleUpdate(f32 dt) {
 
         if (!actor_.spitter() && actor_.prepareGrabDistance() <= std::sqrt(y * y + x2 + z * z)) {  // (+0xCD8 first)
             reachable = false;
-            if (navigation::zd_Path* path = g_navigation_Interface ? g_navigation_Interface->pathNew() : nullptr) {
-                navigation::zd_PathRequest req;  // 0x10093AF0
+            if (navigation::Path* path = g_navigation_Interface ? g_navigation_Interface->pathNew() : nullptr) {
+                navigation::PathRequest req;  // 0x10093AF0
                 req.start = a;
                 req.dest = p;
                 req.layer = actor_.pathFindLayer();
@@ -586,8 +586,8 @@ void zd_BunnyController::engageDecide() {
                 from.z = from.z + dz;
             const core::Vec3 delta{p.x - from.x, p.y - from.y, toZ - from.z};
             physics::Interface& phys = *g_physics_Interface;
-            physics::zd_QueryParams* q = phys.queryParamsNew();  // 0x10062230
-            physics::zd_SphereSweep* sw = phys.sphereSweepNew();
+            physics::QueryParams* q = phys.queryParamsNew();  // 0x10062230
+            physics::SphereSweep* sw = phys.sphereSweepNew();
 
             sw->set(0.2f, &from, &delta);
             q->ignoreObject(actor_.object);
@@ -623,7 +623,7 @@ void zd_BunnyController::engageDecide() {
             bool clear = !res || res->countGet() == 0;
             if (res && res->countGet() == 1) {
                 // One hit on a zombie's body (a rabbids::BunnyPuppet, 0x1002DCE0) doesn't count
-                const physics::zd_CastHit* h = res->hitGet(0);
+                const physics::CastHit* h = res->hitGet(0);
                 OBJ* o = h ? h->objectGet() : nullptr;
                 MDF* m = o ? g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0) : nullptr;
 

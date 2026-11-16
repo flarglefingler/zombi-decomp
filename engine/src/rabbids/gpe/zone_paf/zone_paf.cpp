@@ -13,7 +13,7 @@
 
 namespace rabbids {
 namespace {
-i32 activateZone(ai::Model* model, const reflx::zd_MethodParams* params) {
+i32 activateZone(ai::Model* model, const reflx::MethodParams* params) {
     // 0x10184EB0 -> 0x10185190: raw SCR stock or ParamActivateZone.
     auto* zone = static_cast<GPE_ZonePaf*>(model);
     if (const auto stock = methodStock(params); !stock.empty())
@@ -26,13 +26,12 @@ i32 activateZone(ai::Model* model, const reflx::zd_MethodParams* params) {
                           values->f32Field("m_LifeTimeActif").value_or(0));
 }
 
-i32 zoneActive(ai::Model* model, const reflx::zd_MethodParams*) {
+i32 zoneActive(ai::Model* model, const reflx::MethodParams*) {
     // 0x10184EE0 -> 0x10185210: parameters are not read.
     return static_cast<GPE_ZonePaf*>(model)->active();
 }
 
-reflx::zd_Method methods[] = {{"Exec_ActivateZonePaf", 0, 0, activateZone},
-                              {"Test_ZonePafIsActivate", 0, 0, zoneActive}};
+reflx::Method methods[] = {{"Exec_ActivateZonePaf", 0, 0, activateZone}, {"Test_ZonePafIsActivate", 0, 0, zoneActive}};
 }  // namespace
 
 GPE_ZonePaf::GPE_ZonePaf(const reflx::View& values) {

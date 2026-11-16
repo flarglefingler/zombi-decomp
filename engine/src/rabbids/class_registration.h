@@ -11,7 +11,7 @@
 namespace rabbids {
 
 template <class T>
-ai::Model* createInstance(const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
+ai::Model* createInstance(const reflx::Resource* instance, const reflx::Resource* defaults) {
     try {
         const reflx::Reflected values(*instance, defaults);
         return new T(values.view());

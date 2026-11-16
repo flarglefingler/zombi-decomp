@@ -19,7 +19,7 @@ bool sessionLoadWanted(const LoadingManager& lm) { return lm.isWantedLoad(lm.wan
 
 // The tools' log (--flow): asked for (1) or dropped (0)
 void loadingLog(const DynLoading& d, i32 what, u32 state) {
-    zd_FlowEvent e{zd_FlowEvent::kLoading, what, 0, i32(state)};
+    FlowEvent e{FlowEvent::kLoading, what, 0, i32(state)};
     e.object = d.object;
     zd_FlowLogAdd(e);
 }
@@ -80,22 +80,22 @@ void DynLoading::execLoad() {
 }
 
 namespace {
-i32 isLoaded(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 isLoaded(ai::Model* instance, const reflx::MethodParams*) {
     const auto* d = dynamic_cast<const DynLoading*>(instance);
     return d && d->loaded() ? 1 : 0;
 }
 
-i32 isLoading(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 isLoading(ai::Model* instance, const reflx::MethodParams*) {
     const auto* d = dynamic_cast<const DynLoading*>(instance);
     return d && d->loading() ? 1 : 0;
 }
 
-i32 execLoadMethod(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 execLoadMethod(ai::Model* instance, const reflx::MethodParams*) {
     if (auto* d = dynamic_cast<DynLoading*>(instance)) d->execLoad();
     return 1;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Test_IsLoaded", 0, 0, &isLoaded},
     {"Test_IsLoading", 0, 0, &isLoading},
     {"Exec_Load", 0, 0, &execLoadMethod},

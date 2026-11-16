@@ -133,7 +133,7 @@ int aimSnapCheck(PlayerSession& session, const std::string& goldenFile) {
             // focal, view frame (12), object frame (12), point (2), offsets (2), 4 x (id, factor, x, y, z) | yaw, pitch
             if (c.in.size() != 1 + 12 + 12 + 2 + 2 + 20 || c.out.size() != 2) continue;
             viewSet(f(c.in[0]), frameOf(&c.in[1]));
-            zd_AimSnapCase a;
+            AimSnapCase a;
             a.view = 0;
             a.frame = frameOf(&c.in[13]);
             a.point[0] = f(c.in[25]);

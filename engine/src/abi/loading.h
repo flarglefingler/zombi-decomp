@@ -11,7 +11,7 @@
 namespace loading {
 
 // The loader's status (vt+0x18, 0x60F340)
-enum zd_Status : i32 {
+enum Status : i32 {
     kIdle = 0,       // no load (+0x4034 clear)
     kLoading = 1,    // reading or creating
     kLoaded = 2,     // loaded, waiting for the permission to commit (vt+0xC)
@@ -32,7 +32,7 @@ public:
     virtual void cancel(bool force) = 0;
 
     // vt+0x18 (0x6E42B0 -> 0x60F340)
-    virtual zd_Status statusGet() = 0;
+    virtual Status statusGet() = 0;
 
     // vt+0x1C (0x6E4290): how many states are loaded (+0x4070)
     virtual u32 stateCountGet() = 0;

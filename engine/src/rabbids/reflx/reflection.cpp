@@ -151,7 +151,7 @@ Node decodeNode(const std::vector<u8>& bytes) {
     return node;
 }
 
-File::File(const zd_Resource& resource)
+File::File(const Resource& resource)
     : data_(resource.data, resource.data + resource.size), refs_(resource.refs, resource.refs + resource.refCount) {
     const std::span<const u8> data(data_);
     if (data.size() < 16 || std::memcmp(data.data(), "KUHC", 4) != 0) throw core::LoadError("reflection: no KUHC tree");
@@ -164,7 +164,7 @@ File::File(const zd_Resource& resource)
 }
 
 u32 File::keyAt(size_t dataOffset, u32 stored) const {
-    for (const zd_Reference& r : refs_)
+    for (const Reference& r : refs_)
         if ((r.flags & 0x10000000u) && r.role == dataOffset) return r.key;
     return stored;
 }
@@ -437,7 +437,7 @@ View View::buffer(std::string_view name) const {
     return v;
 }
 
-Reflected::Reflected(const zd_Resource& instance, const zd_Resource* defaults) {
+Reflected::Reflected(const Resource& instance, const Resource* defaults) {
     instance_ = std::make_shared<const File>(instance);
     if (defaults) {
         try {

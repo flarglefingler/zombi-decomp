@@ -118,8 +118,8 @@ void SFX_ParticuleAutoDestroy::autoDestroyUpdate(f32 dt) {
             // the projector's alpha (Interface vt+0x28)
             const f32 alpha = timer_ / decayTime_;
             g_Interface->alphaSet(projector_, alpha);
-            zd_GoreEvent e;  // (tools)
-            e.kind = zd_GoreEvent::kProjectorAlpha;
+            GoreEvent e;  // (tools)
+            e.kind = GoreEvent::kProjectorAlpha;
             e.object = object;
             e.projector = projector_;
             e.alpha = alpha;
@@ -138,8 +138,8 @@ void SFX_ParticuleAutoDestroy::autoDestroyUpdate(f32 dt) {
         if (destroyed) ai.OBJ_DestroyRequest(object);
         stateSet(kDone);
         if (destroyed) {  // (tools: recorded after the state's change)
-            zd_GoreEvent e;
-            e.kind = zd_GoreEvent::kDestroy;
+            GoreEvent e;
+            e.kind = GoreEvent::kDestroy;
             e.object = object;
             zd_GoreLogAdd(e);
         }
@@ -215,8 +215,8 @@ void SFX_ParticuleAutoDestroy::projectorMake() {
     d.nearPlane = 0.05f;  // 0x3D4CCCCD
     d.farPlane = off.z * 2.0f + projected_.zDepth;
     projector_ = g_Interface->create(&d);  // vt+0xC
-    zd_GoreEvent e;  // (tools)
-    e.kind = zd_GoreEvent::kProjector;
+    GoreEvent e;  // (tools)
+    e.kind = GoreEvent::kProjector;
     e.object = object;
     e.projector = projector_;
     e.position = d.origin;
@@ -231,8 +231,8 @@ void SFX_ParticuleAutoDestroy::projectorMake() {
 }
 
 void SFX_ParticuleAutoDestroy::projectorLog(i32 now) const {
-    zd_GoreEvent e;
-    e.kind = zd_GoreEvent::kProjectorRelease;
+    GoreEvent e;
+    e.kind = GoreEvent::kProjectorRelease;
     e.object = object;
     e.projector = projector_;
     e.to = now;
@@ -241,8 +241,8 @@ void SFX_ParticuleAutoDestroy::projectorLog(i32 now) const {
 
 void SFX_ParticuleAutoDestroy::stateSet(State s) {
     if (s == state_) return;
-    zd_GoreEvent e;
-    e.kind = zd_GoreEvent::kState;
+    GoreEvent e;
+    e.kind = GoreEvent::kState;
     e.object = object;
     e.from = state_;
     e.to = s;

@@ -23,7 +23,7 @@ namespace rabbids {
 class Puppet;
 class PlayableActor;
 
-class AimingHelper final : public ai::Model, private zd_LyNUser {
+class AimingHelper final : public ai::Model, private LyNUser {
 public:
     static constexpr const char* kClassName = "rabbids::AimingHelper";
     static constexpr u32 kHash = 0xE417C8FB;

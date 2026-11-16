@@ -34,10 +34,10 @@ f32 norm3(core::Vec3 v) { return std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z);
 // it hit (result vt+0x10): the library's ray on MOTION's bodies (formats/motion_library.md 9.2;
 // front faces only, so "there and back" can disagree on a mesh's one side)
 bool worldRayHits(physics::Interface& q, core::Vec3 origin, core::Vec3 delta, u32 mask) {
-    physics::zd_Ray* ray = q.rayNew();
+    physics::Ray* ray = q.rayNew();
     ray->set(&origin, &delta);
     ray->commit();
-    physics::zd_QueryParams* params = q.queryParamsNew();
+    physics::QueryParams* params = q.queryParamsNew();
     params->queryMaskSet(mask, 0);
     params->commit();
     physics::Result* r = q.castRayWorld(0, q.worldGet(0), ray, 0, params);  // 0x5CFDB0(0, 0, 0)

@@ -33,7 +33,7 @@ public:
     void finish();
 
     // Tools only (ZOMBI --headless --explosions)
-    void stateGet(zd_ExplosionState* out) const;
+    void stateGet(ExplosionState* out) const;
 
 private:
     // vt+0x4C (0x1003EDC0): the timers (0x100414F0), then the zone's tick

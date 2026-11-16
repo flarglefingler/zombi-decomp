@@ -85,13 +85,13 @@ private:
     std::vector<std::unique_ptr<Bank>> mergedBanks_;
     f32 outputGain_ = 1.0f;
     bool outputMuted_ = false;
-    struct zd_Listener {
+    struct Listener {
         OBJ* object = nullptr;
         core::Vec3 position{};
         bool positionFixed = false;
     };
 
-    zd_Listener listeners_[16];
+    Listener listeners_[16];
     OBJ* environmentListener_ = nullptr;
 
     // The instances following an object, by the object's reference: [I] one destroyed (an

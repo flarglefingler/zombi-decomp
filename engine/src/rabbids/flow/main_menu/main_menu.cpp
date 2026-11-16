@@ -400,7 +400,7 @@ void MainMenu::attractEnter() {
     // cinematic's object initialised again (its event back at its start), applied and not rendered
     musicSet(false);
     attract_ = true;
-    zd_FlowEvent note{zd_FlowEvent::kNote};  // (tools: the flow log's note)
+    FlowEvent note{FlowEvent::kNote};  // (tools: the flow log's note)
     std::snprintf(note.text, sizeof(note.text), "menu: the start screen's idle movie begins (idle %.2f s)", idle_);
     zd_FlowLogAdd(note);
     if (OBJ* object = attractObject()) {
@@ -415,7 +415,7 @@ void MainMenu::attractExit() {
     // (its event stopped), applied off and not rendered
     musicSet(true);
     attract_ = false;
-    zd_FlowEvent note{zd_FlowEvent::kNote};
+    FlowEvent note{FlowEvent::kNote};
     std::snprintf(note.text, sizeof(note.text), "menu: the start screen's idle movie ends");
     zd_FlowLogAdd(note);
     if (OBJ* object = attractObject()) {

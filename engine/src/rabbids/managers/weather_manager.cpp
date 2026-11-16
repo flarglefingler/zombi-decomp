@@ -30,27 +30,27 @@ void forModifiers(OBJ* object, auto&& fn) {
         if (MDF* m = ai.OBJ_MdfByRankGet(object, i)) fn(m, ai.MDF_GetType(m));
 }
 
-i32 stop(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 stop(ai::Model* m, const reflx::MethodParams*) {
     if (auto* w = dynamic_cast<WeatherManager*>(m)) w->stateSet(0);  // 0x102B7F50 -> 0x102B8510
     return 0;
 }
 
-i32 light(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 light(ai::Model* m, const reflx::MethodParams*) {
     if (auto* w = dynamic_cast<WeatherManager*>(m)) w->stateSet(1);  // 0x102B7F20 -> 0x102B84C0
     return 0;
 }
 
-i32 heavy(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 heavy(ai::Model* m, const reflx::MethodParams*) {
     if (auto* w = dynamic_cast<WeatherManager*>(m)) w->stateSet(2);  // 0x102B7EF0 -> 0x102B8470
     return 0;
 }
 
-i32 isRaining(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 isRaining(ai::Model* m, const reflx::MethodParams*) {
     const auto* w = dynamic_cast<WeatherManager*>(m);
     return w && w->state() > 0 ? 1 : 0;  // 0x102B9210
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_StopWeather", 0, 0, &stop},
     {"Exec_LightWeather", 0, 0, &light},
     {"Exec_HeavyWeather", 0, 0, &heavy},
@@ -353,7 +353,7 @@ void WeatherManager::shelterUpdate() {
     outside_ = false;
     if (!shelterPath_ && g_navigation_Interface) shelterPath_ = g_navigation_Interface->pathNew();
     if (shelterPath_) {
-        navigation::zd_ProjectionRequest req;  // 0x100A6BC0
+        navigation::ProjectionRequest req;  // 0x100A6BC0
         req.pos = player->actor->object->posGet();
         req.surface = -1;
         req.layer = 5;
