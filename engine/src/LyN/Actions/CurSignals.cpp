@@ -2,7 +2,7 @@
 
 namespace LyN::Actions {
 
-CurSignal* CurSignals::add(u32 listId, const anim::Signal* signal) {
+CurSignal* CurSignals::add(u32 listId, const LyN::EdgeAnimation::Signal* signal) {
     // 0x786D30: the list (0x787100), made at the end when missing (0x786E40 -> 0x787820); the
     // signal copied (0x8358D0) with +0x18 = 0, +0x1C = 0, +0x20 = 1, +0x24 = 0xFFFF, +0x28 = −1, at
     // the end of the list (0x838430)

@@ -22,7 +22,7 @@
 namespace eve {
 namespace {
 
-void animationPose(const anim::AnimationTrackList& list, const skl::Skeleton& skeleton, f32 time,
+void animationPose(const LyN::EdgeAnimation::AnimationTrackList& list, const skl::Skeleton& skeleton, f32 time,
                    std::vector<Gear::Mat4>& locals, std::vector<Gear::Mat4>& owners) {
     if (!list.hasAnimation() || !skeleton.edge()) return;
     const f32 duration = list.duration();
@@ -79,8 +79,9 @@ void animationBlend(std::vector<Gear::Mat4>& locals, std::vector<Gear::Mat4>& ow
 // the object's matrix = that move x the object's matrix (0x4B0EE0 twice, 0xB652B0 reading the object's
 // block, 0xB647E0 and 0x62F880(1, 1) setting it).
 void AnimationTrack::rootMotionApply(EventModifier& event, size_t track, obj::GameObject& target,
-                                     const anim::AnimationTrackList& list, const LyN::EdgeAnimation::Skeleton& skeleton,
-                                     f32 baseTime, f32 poseTime, const Gear::Mat4& now) {
+                                     const LyN::EdgeAnimation::AnimationTrackList& list,
+                                     const LyN::EdgeAnimation::Skeleton& skeleton, f32 baseTime, f32 poseTime,
+                                     const Gear::Mat4& now) {
     const bool first = !(event.transport().state(track).flags & 4);
     const f32 duration = list.duration();
     Gear::Mat4 held;
@@ -160,12 +161,12 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         time_ = 0;
         auto bytes = world.library().read(resource);
         if (!bytes) throw Gear::LoadError(Gear::format("EVE animation %08X is absent", resource));
-        list_ = std::make_shared<const anim::AnimationTrackList>(
-            anim::AnimationTrackList::load(res::Resource(std::move(*bytes))));
+        list_ = std::make_shared<const LyN::EdgeAnimation::AnimationTrackList>(
+            LyN::EdgeAnimation::AnimationTrackList::load(res::Resource(std::move(*bytes))));
         key_ = resource;
     }
 
-    const anim::AnimationTrackList& list = *list_;
+    const LyN::EdgeAnimation::AnimationTrackList& list = *list_;
     if (!list.hasAnimation()) return;
     const f32 frequency = Gear::readF32(data.data() + p + 13);
     if (!(frequency > 0)) return;
@@ -215,12 +216,12 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                 if (previousKey_ != oldKey) {
                     auto bytes = world.library().read(oldKey);
                     if (!bytes) throw Gear::LoadError(Gear::format("EVE previous animation %08X is absent", oldKey));
-                    previousList_ = std::make_shared<const anim::AnimationTrackList>(
-                        anim::AnimationTrackList::load(res::Resource(std::move(*bytes))));
+                    previousList_ = std::make_shared<const LyN::EdgeAnimation::AnimationTrackList>(
+                        LyN::EdgeAnimation::AnimationTrackList::load(res::Resource(std::move(*bytes))));
                     previousKey_ = oldKey;
                 }
 
-                const anim::AnimationTrackList& old = *previousList_;
+                const LyN::EdgeAnimation::AnimationTrackList& old = *previousList_;
                 const f32 oldFreq = Gear::readF32(data.data() + q + 13);
                 if (oldFreq > 0) {
                     const f32 oldStart = f32(Gear::readU16(data.data() + q + 11)) * old.frameDelay();
@@ -251,8 +252,8 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
         const f32 period = list.duration();
         auto* kit = dynamic_cast<snd::KitModifier*>(target->modifier(snd::kComponentSoundKit, 0));
 
-        for (const anim::SignalList& group : list.signalLists())
-            for (const anim::Signal& signal : group.signals) {
+        for (const LyN::EdgeAnimation::SignalList& group : list.signalLists())
+            for (const LyN::EdgeAnimation::Signal& signal : group.signals) {
                 if (signal.type != 1) continue;
                 const i64 first = i64(std::floor(oldTime / period));
                 const i64 last = i64(std::floor(time / period));

@@ -12,16 +12,16 @@
 namespace tools {
 
 int itemSpansCheck(const LyN::BigFile::Library& lib) {
-    std::map<u32, std::unique_ptr<anim::AnimationTrackList>> trackLists;
-    auto trackList = [&](u32 key) -> const anim::AnimationTrackList* {
+    std::map<u32, std::unique_ptr<LyN::EdgeAnimation::AnimationTrackList>> trackLists;
+    auto trackList = [&](u32 key) -> const LyN::EdgeAnimation::AnimationTrackList* {
         if (!key) return nullptr;
         auto it = trackLists.find(key);
         if (it == trackLists.end()) {
-            std::unique_ptr<anim::AnimationTrackList> list;
+            std::unique_ptr<LyN::EdgeAnimation::AnimationTrackList> list;
             try {
                 if (auto bytes = lib.read(key))
-                    list = std::make_unique<anim::AnimationTrackList>(
-                        anim::AnimationTrackList::load(res::Resource(std::move(*bytes))));
+                    list = std::make_unique<LyN::EdgeAnimation::AnimationTrackList>(
+                        LyN::EdgeAnimation::AnimationTrackList::load(res::Resource(std::move(*bytes))));
             } catch (const std::exception&) {}
             it = trackLists.emplace(key, std::move(list)).first;
         }
@@ -55,9 +55,9 @@ int itemSpansCheck(const LyN::BigFile::Library& lib) {
 
                 // the span is the named signal's time and length
                 bool found = false;
-                for (const anim::SignalList& list : item.trl->signalLists()) {
+                for (const LyN::EdgeAnimation::SignalList& list : item.trl->signalLists()) {
                     if (list.id != LyN::Actions::kSpanSignalList || item.byte10 >= list.signals.size()) continue;
-                    const anim::Signal& s = list.signals[item.byte10];
+                    const LyN::EdgeAnimation::Signal& s = list.signals[item.byte10];
                     found = span.start == s.time && span.end == s.time + s.length;
                 }
 

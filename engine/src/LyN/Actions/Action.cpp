@@ -80,7 +80,7 @@ Item::Range Item::range() const {
     if (!trlKey || !trl) return r;
     r.end = trl->duration();
     if (byte10 == 0xFF || (trl->flags() & 2) == 0) return r;
-    for (const anim::SignalList& list : trl->signalLists()) {
+    for (const LyN::EdgeAnimation::SignalList& list : trl->signalLists()) {
         if (list.id != kSpanSignalList) continue;
         if (byte10 < list.signals.size()) {
             r.start = list.signals[byte10].time;

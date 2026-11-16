@@ -6,10 +6,10 @@
 #include "Gear/Math/Math.h"
 #include "Events/Tracks/Track.h"
 
-namespace anim {
+namespace LyN::EdgeAnimation {
 class AnimationTrackList;
 struct Signal;
-}  // namespace anim
+}  // namespace LyN::EdgeAnimation
 namespace LyN::EdgeAnimation {
 class Skeleton;
 }
@@ -33,13 +33,14 @@ public:
 private:
     void stopSounds(EventModifier& event);
     void rootMotionApply(EventModifier& event, size_t track, obj::GameObject& target,
-                         const anim::AnimationTrackList& list, const LyN::EdgeAnimation::Skeleton& skeleton,
-                         f32 baseTime, f32 poseTime, const Gear::Mat4& now);
+                         const LyN::EdgeAnimation::AnimationTrackList& list,
+                         const LyN::EdgeAnimation::Skeleton& skeleton, f32 baseTime, f32 poseTime,
+                         const Gear::Mat4& now);
 
     u32 key_ = 0;
-    std::shared_ptr<const anim::AnimationTrackList> list_;
+    std::shared_ptr<const LyN::EdgeAnimation::AnimationTrackList> list_;
     u32 previousKey_ = 0;
-    std::shared_ptr<const anim::AnimationTrackList> previousList_;
+    std::shared_ptr<const LyN::EdgeAnimation::AnimationTrackList> previousList_;
     f32 time_ = 0;
 
     // The magic box (joint 0) of the last pose, which the exe keeps in the skeleton's local 0 between
@@ -47,7 +48,7 @@ private:
     Gear::Mat4 magicBox_;
     bool haveMagicBox_ = false;
     f32 playerTime_ = 0;
-    std::unordered_map<const anim::Signal*, u32> sounds_;
+    std::unordered_map<const LyN::EdgeAnimation::Signal*, u32> sounds_;
 };
 
 }  // namespace eve

@@ -11,7 +11,7 @@ NodeAnim::~NodeAnim() {
     if (trl) signalMapDelete();
 }
 
-void NodeAnim::trackListSet(const anim::AnimationTrackList* trackList, f32 rangeStart, f32 rangeEnd) {
+void NodeAnim::trackListSet(const LyN::EdgeAnimation::AnimationTrackList* trackList, f32 rangeStart, f32 rangeEnd) {
     // 0x782640: the old track list's player let go (0x796FC0 -> 0x797040: its signal map cut and
     // deleted); the new one's player state (0x7970C0) has no map until the node's reset or setRatio
     if (trl) signalMapDelete();
@@ -87,12 +87,12 @@ void NodeAnim::signalsCarry() {
     carryHandle_ = handle;
 }
 
-void NodeAnim::signalsCross(const anim::SignalList& list, f32 from, f32 to) {
+void NodeAnim::signalsCross(const LyN::EdgeAnimation::SignalList& list, f32 from, f32 to) {
     // 0x776E50: a signal is crossed when it starts at or before the new time and ends after the
     // old one. One the map holds is updated (0x776F90), another made (0x776B00).
     if (!signalMap_) return;  // (the exe would read a null map: every anim with signals has one)
     for (u32 i = 0; i < list.signals.size(); i++) {
-        const anim::Signal& s = list.signals[i];
+        const LyN::EdgeAnimation::Signal& s = list.signals[i];
         const f32 sEnd = s.time + s.length;
         if (!(s.time <= to) || !(from < sEnd)) continue;
         const std::pair<u32, u32> key{list.id, i};
@@ -147,7 +147,7 @@ f32 NodeAnim::advance(f32 d) {
     }
 
     if (trl->flags() & 2)
-        for (const anim::SignalList& list : trl->signalLists())
+        for (const LyN::EdgeAnimation::SignalList& list : trl->signalLists())
             if (list.id < 60000 || 0xFFFF < list.id) signalsCross(list, from, playTime);
     return left;
 }

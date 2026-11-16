@@ -28,13 +28,14 @@ std::shared_ptr<const Kit> Kit::load(const LyN::BigFile::Library& library, u32 a
     const u32 numActions = r.readU32();
     auto kit = std::make_shared<Kit>();
 
-    auto trackList = [&](u32 key) -> const anim::AnimationTrackList* {
+    auto trackList = [&](u32 key) -> const LyN::EdgeAnimation::AnimationTrackList* {
         if (!key) return nullptr;
         auto it = kit->trackLists_.find(key);
         if (it == kit->trackLists_.end()) {
-            std::unique_ptr<anim::AnimationTrackList> t;
+            std::unique_ptr<LyN::EdgeAnimation::AnimationTrackList> t;
             try {
-                t = std::make_unique<anim::AnimationTrackList>(anim::AnimationTrackList::load(read(key)));
+                t = std::make_unique<LyN::EdgeAnimation::AnimationTrackList>(
+                    LyN::EdgeAnimation::AnimationTrackList::load(read(key)));
             } catch (const std::exception& e) {
                 LOG_WARN("%s: %s", library.nameOf(key).c_str(), e.what());
             }

@@ -2,7 +2,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace anim {
+namespace LyN::EdgeAnimation {
 
 AnimationTrackList AnimationTrackList::load(const res::Resource& resource) {
     resource.expectTag("TRL_");
@@ -52,4 +52,4 @@ AnimationTrackList AnimationTrackList::load(const res::Resource& resource) {
     return t;
 }
 
-}  // namespace anim
+}  // namespace LyN::EdgeAnimation

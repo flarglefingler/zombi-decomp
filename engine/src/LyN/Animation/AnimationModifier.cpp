@@ -14,7 +14,8 @@
 namespace LyN::Animation {
 
 Modifier::Modifier(u32 fileKey, u32 objectKey, u32 flags,
-                   std::array<std::shared_ptr<const anim::AnimationTrackList>, 3> anims, u32 defaultSkeleton)
+                   std::array<std::shared_ptr<const LyN::EdgeAnimation::AnimationTrackList>, 3> anims,
+                   u32 defaultSkeleton)
     : obj::Modifier(kComponent, fileKey, objectKey), flags_(flags), defaultSkeleton_(defaultSkeleton) {
     for (size_t i = 0; i < 3; i++) slots_[i].trl = std::move(anims[i]);
 }
@@ -29,14 +30,14 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
     const obj::ModifierHeader header = obj::readModifierHeader(ani);
     res::Reader r(ani.data());
     r.skip(18);
-    std::array<std::shared_ptr<const anim::AnimationTrackList>, 3> anims;
+    std::array<std::shared_ptr<const LyN::EdgeAnimation::AnimationTrackList>, 3> anims;
     for (auto& a : anims) {
         const u32 key = r.readU32();
         if (!key) continue;
         auto trl = library.read(key);
         if (!trl) throw Gear::LoadError(Gear::format("%08X: its track list %08X isn't in the archives", aniKey, key));
-        a = std::make_shared<const anim::AnimationTrackList>(
-            anim::AnimationTrackList::load(res::Resource(std::move(*trl))));
+        a = std::make_shared<const LyN::EdgeAnimation::AnimationTrackList>(
+            LyN::EdgeAnimation::AnimationTrackList::load(res::Resource(std::move(*trl))));
     }
 
     // The event track lists (0x75ADE0's players, 0x7706F0): [I] none in the data, not read
@@ -76,7 +77,7 @@ void Modifier::apply(f32) {
     bool done = false;
     while (!done) {
         Slot& s = slots_[current_];
-        const anim::AnimationTrackList& trl = *s.trl;
+        const LyN::EdgeAnimation::AnimationTrackList& trl = *s.trl;
 
         // The player (DAT_00DAC90C, 0x6E92F0 -> 0x6E3940 with flags 1: no signals): its time on by
         // what's left, clamped to the duration; what's past the end comes back

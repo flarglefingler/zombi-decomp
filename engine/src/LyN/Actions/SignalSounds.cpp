@@ -17,7 +17,7 @@ void SignalSounds::dispatch(const CurSignals& signals, obj::GameObject& owner) {
     // that stays crossed and is dispatched again, one that began and ended in the same step, doesn't
     // play twice, and the start goes with the signal when the render pass drops it)
     signals.each([&](CurSignal& current) {
-        const anim::Signal& signal = *current.signal;
+        const LyN::EdgeAnimation::Signal& signal = *current.signal;
         if (signal.type != kSoundSignal) return;
 
         // 0x835A10: the crossing flags masked by the signal's own

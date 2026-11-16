@@ -8,7 +8,7 @@
 // 3.6): moments of the animation, in lists by id (2000 sounds, 1002 footsteps, 6000...), that
 // the anim player gathers as it crosses them (Actions/CurSignals.h) and the gamecode reads through
 // the ACT_CurSignal* natives.
-namespace anim {
+namespace LyN::EdgeAnimation {
 
 // A signal (0x835A80): its time and length (s), its flags (m_flags: 2 stop-on-out, 0xCB0534),
 // and its data: type 0 an id (0x84BD70), type 1 a sound (0x84BDE0).
@@ -29,4 +29,4 @@ struct SignalList {
     std::vector<Signal> signals;
 };
 
-}  // namespace anim
+}  // namespace LyN::EdgeAnimation

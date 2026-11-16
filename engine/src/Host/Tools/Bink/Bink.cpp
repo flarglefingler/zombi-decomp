@@ -571,7 +571,7 @@ void eventBindings(const LyN::BigFile::Library& lib, std::string_view name) {
                 if (animation) {
                     auto bytes = lib.read(animation);
                     if (!bytes) throw std::runtime_error("type-17 animation resource absent");
-                    const auto list = anim::AnimationTrackList::load(res::Resource(std::move(*bytes)));
+                    const auto list = LyN::EdgeAnimation::AnimationTrackList::load(res::Resource(std::move(*bytes)));
                     std::cout << " trlFlags " << std::hex << list.flags() << std::dec << " trlFrameDelay "
                               << list.frameDelay() << " trlDuration " << list.duration();
                     size_t signals = 0;
@@ -590,7 +590,7 @@ void animationSignals(const LyN::BigFile::Library& lib, std::string_view name) {
     if (!key) throw std::runtime_error("track list not found: " + std::string(name));
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("track list unreadable: " + std::string(name));
-    const auto list = anim::AnimationTrackList::load(res::Resource(std::move(*bytes)));
+    const auto list = LyN::EdgeAnimation::AnimationTrackList::load(res::Resource(std::move(*bytes)));
     for (const auto& group : list.signalLists())
         for (const auto& signal : group.signals)
             std::cout << name << " list " << group.id << " time " << signal.time << " length " << signal.length

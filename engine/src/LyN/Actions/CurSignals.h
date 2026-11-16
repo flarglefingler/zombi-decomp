@@ -20,7 +20,7 @@ struct CurSignal {
     // pass), 4 its anim let go of it before it ended (0xCB0530 / 0xCB0534 / 0xCB0538)
     static constexpr u32 kIn = 1, kOut = 2, kCut = 4;
 
-    const anim::Signal* signal = nullptr;  // +0..+0x10: the track list's signal (copied, 0x8358D0)
+    const LyN::EdgeAnimation::Signal* signal = nullptr;  // +0..+0x10: the track list's signal (copied, 0x8358D0)
     u32 flags = 0;                         // +0x18
     f32 curTime = 0;                       // +0x1C: the anim's time at the last crossing
     f32 weight = 1;                        // +0x20: the anim's share of the pose then
@@ -38,7 +38,7 @@ class CurSignals {
 public:
     // 0x786D30: a new crossed signal at the end of list `listId` (the list made when it's missing,
     // 0x786E40), with the defaults of the constructor.
-    CurSignal* add(u32 listId, const anim::Signal* signal);
+    CurSignal* add(u32 listId, const LyN::EdgeAnimation::Signal* signal);
 
     // 0x787100: the list's signals, null when there's no such list.
     const std::vector<std::unique_ptr<CurSignal>>* list(u32 listId) const;

@@ -9,7 +9,7 @@
 // A track list (.trl, tag TRL_, version 34; loader 0x837100; docs/formats/animation.md 1.4): an
 // animation as the ACT plays it, the Edge animation it carries (kept 16-aligned at trl+0x14) with
 // its signal lists (trl+0x1C, EdgeAnimation/signal.h).
-namespace anim {
+namespace LyN::EdgeAnimation {
 
 class AnimationTrackList {
 public:
@@ -38,4 +38,4 @@ private:
     std::vector<SignalList> signalLists_;
 };
 
-}  // namespace anim
+}  // namespace LyN::EdgeAnimation
