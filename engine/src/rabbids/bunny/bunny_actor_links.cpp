@@ -97,7 +97,7 @@ bool BunnyActor::linkActionDone() {
 f32 BunnyActor::doorBreakRate() const {
     // 0x100967B0 reads the live +0xD25 flag. 0x102373B0 can turn it on for a
     // previous survivor after the original tuning has already been taken.
-    return evolved_ ? evolveDoorBreakCoeff_ : 1.0f;
+    return evolved_ ? m_Evolve_DoorBreakCoeff : 1.0f;
 }
 
 }  // namespace rabbids

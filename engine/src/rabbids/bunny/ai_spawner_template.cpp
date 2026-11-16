@@ -32,9 +32,9 @@ AI_Spawner_Template::~AI_Spawner_Template() {
 AI_Spawner_Template::AI_Spawner_Template(const reflx::View& values) {
     // 0x1023C600 (status −1, no zombie, not a horde's nor a screamer's) and the reflected fields
     Tuning t(values, kClassName);
-    delay_ = t.f("m_DelaiBeforeActivation");
+    m_DelaiBeforeActivation = t.f("m_DelaiBeforeActivation");
     tuning_ = ZombiTunning::read(values.structField("zombi_type"));
-    save_ = t.b("m_Save");
+    m_Save = t.b("m_Save");
     spawners().push_back(this);
 }
 
@@ -47,7 +47,7 @@ void AI_Spawner_Template::reset() {
     timer_ = 0;
     screamer_ = false;
     perceptionPending_ = false;  // +0x178
-    if (g_AIFunctionTable->OBJ_IsDuplicated(object) != 0) save_ = false;  // its object's vt+0x84
+    if (g_AIFunctionTable->OBJ_IsDuplicated(object) != 0) m_Save = false;  // its object's vt+0x84
     g_ai_EngineInterface->callbackRemove(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
     g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
 }
@@ -56,7 +56,7 @@ void AI_Spawner_Template::init() {
     // 0x1023DC60
     self_ = g_AIFunctionTable->OBJ_ObjRefGet(object);
     for (auto& phase : tuning_.scriptedPhases) phase.trigger.bind(modifier);
-    if (save_ && object)
+    if (m_Save && object)
         if (Universe* u = Universe::instance(); u && u->saves().spawnerDontRespawn(object->saveKeyGet()))
             status_ = 2;  // saved `dontRespawn`: this template must not spawn again
 }
@@ -74,7 +74,7 @@ BunnyActor* AI_Spawner_Template::liveZombie() const {
 void AI_Spawner_Template::update(f32 dt) {
     // 0x1023DCB0 (its frame's parts, 0x10251910, are empty)
     const f32 t = timer_;
-    if (delay_ <= t) {
+    if (m_DelaiBeforeActivation <= t) {
         EntityManager* entities = EntityManager::instance();
 
         // ([I] without an AI manager the DLL reads and writes address 0x30; never here)
@@ -194,7 +194,7 @@ void AI_Spawner_Template::ready(Entity* entity) {
     // Exec_ChangeZombiPerception), given to it now (vt+0x150)
     if (perceptionPending_) {
         perceptionPending_ = false;
-        if (BunnyActor* z = liveZombie()) z->omniscientSet(perceptionMode_, perceptionDuration_);
+        if (BunnyActor* z = liveZombie()) z->omniscientSet(m_VisionCapacity, m_DurationOnlyForOmniscient);
     }
 
     // 0x1023D390 -> 0x1023D7F0: the same delegate handles death and object deletion.
@@ -225,7 +225,7 @@ void AI_Spawner_Template::spawnedGone(ai::Model* owner) {
     spawner.callbacksRemove();
     spawner.status_ = 1;
     spawner.zombie_ = nullptr;
-    if (spawner.save_)
+    if (spawner.m_Save)
         if (Universe* universe = Universe::instance())
             universe->saves().spawnerWrite(spawner.object->saveKeyGet(), true);
 }

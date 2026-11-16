@@ -28,7 +28,7 @@ void BunnyActor::smellSoundUpdate() {
     }
 
     if (first && stimulus == 0) {
-        const f32 range = first->smellDistance() + (playing ? smellDistanceOffset_ : 0.0f);
+        const f32 range = first->smellDistance() + (playing ? m_SmellDistanceOffset : 0.0f);
         const core::Vec3 at = object->posGet();
         for (u32 i = 0; i < 4; i++) {
             const Player* slot = manager->player(i);

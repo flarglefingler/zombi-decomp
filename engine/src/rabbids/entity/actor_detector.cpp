@@ -36,30 +36,30 @@ Entity* modelOf(OBJRef* ref) {
 ActorDetector::ActorDetector(const reflx::View& values, const char* className)
     : Actor(values.base("rabbids::Actor"), className) {
     // 0x102579E0: the reflected fields (0x102594A0)
-    detectorType_ = values.i32Field("m_DetectorType").value_or(0);
-    detectionDistance_ = values.f32Field("m_detectionDistance").value_or(0.0f);
-    detectionHeight_ = values.f32Field("m_detectionHeight").value_or(0.0f);
-    distanceByDotCurve_ = curveGet(values.keyField("m_DistancebyDotProductCurve").value_or(0));
-    sightAngle_ = values.f32Field("m_SightAngle").value_or(0.0f);
-    targetLifeTime_ = values.f32Field("m_targetLifeTime").value_or(0.0f);
-    flashLightRadius_ = values.f32Field("m_detectFlashLight_Radius").value_or(0.0f);
-    visualDetection_[0] = values.f32Field("m_VisualDetection_MinDuration").value_or(0.0f);
-    visualDetection_[1] = values.f32Field("m_VisualDetection_MaxDuration").value_or(0.0f);
-    soundDetection_[0] = values.f32Field("m_SoundDetection_MinDuration").value_or(0.0f);
-    soundDetection_[1] = values.f32Field("m_SoundDetection_MaxDuration").value_or(0.0f);
-    smellDetection_[0] = values.f32Field("m_SmellDetection_MinDuration").value_or(0.0f);
-    smellDetection_[1] = values.f32Field("m_SmellDetection_MaxDuration").value_or(0.0f);
-    displayZone_ = values.boolField("m_DisplayDetectionZone").value_or(false);
+    m_DetectorType = values.i32Field("m_DetectorType").value_or(0);
+    m_detectionDistance = values.f32Field("m_detectionDistance").value_or(0.0f);
+    m_detectionHeight = values.f32Field("m_detectionHeight").value_or(0.0f);
+    m_DistancebyDotProductCurve = curveGet(values.keyField("m_DistancebyDotProductCurve").value_or(0));
+    m_SightAngle = values.f32Field("m_SightAngle").value_or(0.0f);
+    m_targetLifeTime = values.f32Field("m_targetLifeTime").value_or(0.0f);
+    m_detectFlashLight_Radius = values.f32Field("m_detectFlashLight_Radius").value_or(0.0f);
+    m_VisualDetection_Min[0] = values.f32Field("m_VisualDetection_MinDuration").value_or(0.0f);
+    m_VisualDetection_Min[1] = values.f32Field("m_VisualDetection_MaxDuration").value_or(0.0f);
+    m_SoundDetection_Min[0] = values.f32Field("m_SoundDetection_MinDuration").value_or(0.0f);
+    m_SoundDetection_Min[1] = values.f32Field("m_SoundDetection_MaxDuration").value_or(0.0f);
+    m_SmellDetection_Min[0] = values.f32Field("m_SmellDetection_MinDuration").value_or(0.0f);
+    m_SmellDetection_Min[1] = values.f32Field("m_SmellDetection_MaxDuration").value_or(0.0f);
+    m_DisplayDetectionZone = values.boolField("m_DisplayDetectionZone").value_or(false);
     perceptionCapacity_ = values.u32Field("m_PerceptionCapacity").value_or(0);
     capacity_ = perceptionCapacity_;
 }
 
 void ActorDetector::detectorReset() {
     // 0x10259420, after the Actor's reset
-    savedType_ = detectorType_;
-    savedDistance_ = detectionDistance_;
+    savedType_ = m_DetectorType;
+    savedDistance_ = m_detectionDistance;
     savedCapacity_ = capacity_;
-    savedLifeTime_ = targetLifeTime_;
+    savedLifeTime_ = m_targetLifeTime;
     recheck_ = 0.0f;
     hasMemory_ = detectAllPending_ = false;  // (+0x460 / +0x461 as a word)
     forceTorch_ = waitFlag_ = false;         // (+0x464 / +0x465 as a word)
@@ -80,17 +80,17 @@ void ActorDetector::omniscientSet(i32 mode, f32 duration) {
     if (mode == 1) {
         if (0.0f < duration) {
             omniTimer_ = duration;
-            timedSavedType_ = detectorType_;
+            timedSavedType_ = m_DetectorType;
         }
 
-        detectorType_ = 2;
+        m_DetectorType = 2;
         capacity_ = 0x113113;
         detect = true;
     } else if (mode != 2) {
-        detectorType_ = savedType_;
+        m_DetectorType = savedType_;
         capacity_ = savedCapacity_ & 0x113113u;
     } else {
-        detectorType_ = -1;
+        m_DetectorType = -1;
         capacity_ = 0;
     }
 
@@ -129,10 +129,10 @@ void ActorDetector::playersDetect(bool detect) {
 
 void ActorDetector::perceptionReset() {
     // 0x102584A0
-    const f32 half = targetLifeTime_ * 0.5f;
+    const f32 half = m_targetLifeTime * 0.5f;
     run_ = false;
     forceTorch_ = false;
-    hasMemory_ = 0.0f <= targetLifeTime_;
+    hasMemory_ = 0.0f <= m_targetLifeTime;
     recheck_ = half - 1.0f < 0.0f ? half : 1.0f;
     attacker_ = nullptr;
     perceived_ = 0;

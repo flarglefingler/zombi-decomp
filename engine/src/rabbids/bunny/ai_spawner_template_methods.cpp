@@ -43,8 +43,8 @@ void AI_Spawner_Template::perceptionChange(i32 mode, f32 duration) {
     }
 
     perceptionPending_ = true;
-    perceptionMode_ = mode;
-    perceptionDuration_ = duration;
+    m_VisionCapacity = mode;
+    m_DurationOnlyForOmniscient = duration;
 }
 
 bool AI_Spawner_Template::statusIs(i32 value) {

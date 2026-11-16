@@ -11,12 +11,12 @@ namespace rabbids {
 bool BunnyActor::spitRange(f32 d) {
     // 0x10098FF0
     if (!spitE4_) {
-        if (d < spitCloseRange_) spitE4_ = true;  // +0x518
-    } else if (spitLongRange_ <= d) {              // +0x514
+        if (d < m_Spitter_CloseRangeAttackRadius) spitE4_ = true;  // +0x518
+    } else if (m_Spitter_LongRangeSpitRadius <= d) {              // +0x514
         spitE4_ = false;
     }
 
-    return !spitE4_ && d < spitTooFar_ && !crossing(true);  // +0x50C, 0x10255390(1)
+    return !spitE4_ && d < m_Spitter_TooFarToSpitRadius && !crossing(true);  // +0x50C, 0x10255390(1)
 }
 
 bool BunnyActor::canSpit(Entity* target) {

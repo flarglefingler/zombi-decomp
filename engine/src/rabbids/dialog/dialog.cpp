@@ -11,15 +11,15 @@ namespace rabbids {
 Dialog::Dialog(const reflx::View& values) {
     // 0x1017AE70 and the reflected fields (0x1017AF00)
     Tuning t(values, kClassName);
-    randomSpeech_ = t.b("m_RandomSpeech");
-    randomSpeechDelay_ = t.f("m_RandomSpeech_Delay");
-    randomSpeechTxtRank_ = t.i("m_RandomSpeech_TxtRank");
-    randomSpeechTxdRank_ = t.i("m_RandomSpeech_TxdRank");
+    m_RandomSpeech = t.b("m_RandomSpeech");
+    m_RandomSpeech_Delay = t.f("m_RandomSpeech_Delay");
+    m_RandomSpeech_TxtRank = t.i("m_RandomSpeech_TxtRank");
+    m_RandomSpeech_TxdRank = t.i("m_RandomSpeech_TxdRank");
 }
 
 void Dialog::reset() {
     // 0x1017ACD0
-    timer_ = randomSpeechDelay_;
+    timer_ = m_RandomSpeech_Delay;
     entries_.clear();
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     TeXTs::DialogSDK* sdk = g_TeXTs_DialogSDK_Interface;
@@ -43,10 +43,10 @@ void Dialog::reset() {
 
 void Dialog::update(f32 dt) {
     // 0x10251910 -> vt+0x48 (0x1017A7C0)
-    if (!randomSpeech_) return;
+    if (!m_RandomSpeech) return;
     if (timer_ <= 0.0f) {
-        timer_ = randomSpeechDelay_;
-        play(randomSpeechTxtRank_, true, randomSpeechTxdRank_, -1, 0);
+        timer_ = m_RandomSpeech_Delay;
+        play(m_RandomSpeech_TxtRank, true, m_RandomSpeech_TxdRank, -1, 0);
         return;
     }
 

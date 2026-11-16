@@ -46,12 +46,12 @@ private:
     // (tools) a line of the horde's log
     void log(i32 wave, i32 what, i32 enemy, const char* text) const;
 
-    bool automaticStartFirstWave_ = false;  // +0x30 m_Horde_AutomaticStartFirstWave
-    bool loopAtEnd_ = false;                // +0x31 m_Horde_LoopAtEnd
-    bool save_ = false;                     // +0x32 m_Horde_Save
+    bool m_Horde_AutomaticStartFirstWave = false;  // +0x30 m_Horde_AutomaticStartFirstWave
+    bool m_Horde_LoopAtEnd = false;                // +0x31 m_Horde_LoopAtEnd
+    bool m_Horde_Save = false;                     // +0x32 m_Horde_Save
 
     // (+0x33 m_DEBUG_TraceLog, +0x34 m_DEBUG_DisplaySpawnPoint: the debug output, unread)
-    std::vector<u32> objectSpawn_;          // +0x38 m_Horde_ListObjectSpawn (keys)
+    std::vector<u32> m_Horde_ListObjectSpawn;          // +0x38 m_Horde_ListObjectSpawn (keys)
     std::vector<Wave> waves_;               // +0x48
     u32 saveMask_ = 0;                      // +0x58: the finished waves the save holds
 };

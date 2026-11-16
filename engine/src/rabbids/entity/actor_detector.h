@@ -23,15 +23,15 @@ class ActorDetector : public Actor {
 public:
     ActorDetector(const reflx::View& values, const char* className);
 
-    i32 detectorType() const { return detectorType_; }        // +0x378 m_DetectorType
-    f32 detectionDistance() const { return detectionDistance_; }  // +0x37C m_detectionDistance
-    f32 detectionHeight() const { return detectionHeight_; }  // +0x380 m_detectionHeight
-    f32 sightAngle() const { return sightAngle_; }            // +0x38C m_SightAngle (degrees, a half angle)
-    f32 targetLifeTime() const { return targetLifeTime_; }    // +0x390 m_targetLifeTime
+    i32 detectorType() const { return m_DetectorType; }        // +0x378 m_DetectorType
+    f32 detectionDistance() const { return m_detectionDistance; }  // +0x37C m_detectionDistance
+    f32 detectionHeight() const { return m_detectionHeight; }  // +0x380 m_detectionHeight
+    f32 sightAngle() const { return m_SightAngle; }            // +0x38C m_SightAngle (degrees, a half angle)
+    f32 targetLifeTime() const { return m_targetLifeTime; }    // +0x390 m_targetLifeTime
     u32 perceptionCapacity() const { return capacity_; }      // +0x3B8: the capacity the detector uses
-    f32 visualDetection(i32 i) const { return visualDetection_[i]; }  // +0x39C / +0x3A0
-    f32 soundDetection(i32 i) const { return soundDetection_[i]; }    // +0x3A4 / +0x3A8
-    f32 smellDetection(i32 i) const { return smellDetection_[i]; }    // +0x3AC / +0x3B0
+    f32 visualDetection(i32 i) const { return m_VisualDetection_Min[i]; }  // +0x39C / +0x3A0
+    f32 soundDetection(i32 i) const { return m_SoundDetection_Min[i]; }    // +0x3A4 / +0x3A8
+    f32 smellDetection(i32 i) const { return m_SmellDetection_Min[i]; }    // +0x3AC / +0x3B0
 
     // 0x10258BC0 (capacity, `keep`): the capacity the detector uses (+0x3B8), with `keep` also its
     // saved copy (+0x3D8)
@@ -159,17 +159,17 @@ protected:
     void detectorReset();
 
     // The reflected fields (0x102594A0)
-    i32 detectorType_ = 0;          // +0x378 m_DetectorType
-    f32 detectionDistance_ = 0;     // +0x37C m_detectionDistance
-    f32 detectionHeight_ = 0;       // +0x380 m_detectionHeight
-    MathCurve* distanceByDotCurve_ = nullptr;  // +0x384 m_DistancebyDotProductCurve
-    f32 sightAngle_ = 0;            // +0x38C m_SightAngle
-    f32 targetLifeTime_ = 0;        // +0x390 m_targetLifeTime
-    f32 flashLightRadius_ = 0;      // +0x398 m_detectFlashLight_Radius
-    f32 visualDetection_[2] = {};   // +0x39C / +0x3A0 m_VisualDetection_Min / MaxDuration
-    f32 soundDetection_[2] = {};    // +0x3A4 / +0x3A8 m_SoundDetection_Min / MaxDuration
-    f32 smellDetection_[2] = {};    // +0x3AC / +0x3B0 m_SmellDetection_Min / MaxDuration
-    bool displayZone_ = false;      // +0x3B4 m_DisplayDetectionZone
+    i32 m_DetectorType = 0;          // +0x378 m_DetectorType
+    f32 m_detectionDistance = 0;     // +0x37C m_detectionDistance
+    f32 m_detectionHeight = 0;       // +0x380 m_detectionHeight
+    MathCurve* m_DistancebyDotProductCurve = nullptr;  // +0x384 m_DistancebyDotProductCurve
+    f32 m_SightAngle = 0;            // +0x38C m_SightAngle
+    f32 m_targetLifeTime = 0;        // +0x390 m_targetLifeTime
+    f32 m_detectFlashLight_Radius = 0;      // +0x398 m_detectFlashLight_Radius
+    f32 m_VisualDetection_Min[2] = {};   // +0x39C / +0x3A0 m_VisualDetection_Min / MaxDuration
+    f32 m_SoundDetection_Min[2] = {};    // +0x3A4 / +0x3A8 m_SoundDetection_Min / MaxDuration
+    f32 m_SmellDetection_Min[2] = {};    // +0x3AC / +0x3B0 m_SmellDetection_Min / MaxDuration
+    bool m_DisplayDetectionZone = false;      // +0x3B4 m_DisplayDetectionZone
     u32 perceptionCapacity_ = 0;    // m_PerceptionCapacity as the data has it
     u32 capacity_ = 0;              // +0x3B8: the capacity used (m_PerceptionCapacity's field)
 

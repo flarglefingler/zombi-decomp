@@ -20,18 +20,19 @@ OBJ* EnemyInWave::pick() {
     // 0x10170E00
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const u32 n = u32(pointCount());
-    switch (typePoint_) {
+    switch (m_EnemyInWave_Spawn_TypePoint) {
         case 0:
-            return hordePoint_;
+            return m_EnemyInWave_Spawn_HordePoint;
         case 1:
-            return indexPoint_ < n ? point(indexPoint_) : hordePoint_;
+            return m_EnemyInWave_Spawn_IndexPoint < n ? point(m_EnemyInWave_Spawn_IndexPoint)
+                                                      : m_EnemyInWave_Spawn_HordePoint;
         case 2:
             break;
         default:
             return nullptr;
     }
 
-    if (n == 0) return hordePoint_;
+    if (n == 0) return m_EnemyInWave_Spawn_HordePoint;
 
     // (with m_EnemyInWave_Spawn_DEBUG_DisplayPoint each point's custom bits read and its position
     // asked, for the debug display: none here)
@@ -53,7 +54,7 @@ OBJ* EnemyInWave::pick() {
         return index;
     };
 
-    switch (filterType_) {
+    switch (m_EnemyInWave_Filter_TypeForRandomSpawnPoint) {
         case 0: {
             const u32 index = u32(ai.MTH_IntRandSeed(0, i64(n)));
             OBJ* o = point(index);
@@ -126,8 +127,8 @@ bool EnemyInWave::spawn(OBJ* model, OBJ* point, f32 radius, i32 count) {
             if (e) {
                 made->posSet(&pos);       // vt+0x1C
                 e->object->posSet(&pos);  // its entity's object's, the same
-                list_.push_back(ai.OBJ_ObjRefGet(e->object));  // (0x10006150, 0x10024890)
-                spawned_++;
+                m_EnemyInWave_ListSpawned.push_back(ai.OBJ_ObjRefGet(e->object));  // (0x10006150, 0x10024890)
+                m_EnemyInWave_Spawn_CurrentCountSpawned++;
             }
 
             notes_.push_back({e != nullptr, pos});

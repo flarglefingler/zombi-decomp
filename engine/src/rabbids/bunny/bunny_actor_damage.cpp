@@ -59,14 +59,14 @@ void BunnyActor::pafReceive(const DamageInfo& paf) {
     // learning, not made for a push (0x8002 or 0x8004 bits) while its own puppet is in a push window
     // (+0xA64 ≥ 0), nor a jammer's while her teleport (behaviour 0x50) runs (0x1025DA10)
     const Puppet* first = puppet_ ? puppet_->puppetOfKind(0) : nullptr;
-    if (jammer_ || (first && first->category(6))) {
+    if (m_RadarJammer_Enabled || (first && first->category(6))) {
         Entity* s = paf.sender.get();  // 0x1025C1C0
         if (s && s->type() == 0x15) attacker_ = g_AIFunctionTable->OBJ_ObjRefGet(s->object);
     }
 
     const auto* bp = dynamic_cast<const BunnyPuppet*>(enemyPuppet());  // vt+0xA4
     const bool dispatch =
-        !(jammer_ && isRunning(0x50)) &&
+        !(m_RadarJammer_Enabled && isRunning(0x50)) &&
         !(bp && 0 <= bp->pushedId() && ((paf.type & 0x8002) == 0x8002 || (paf.type & 0x8004) == 0x8004));
     DamageInfo p = paf;  // (the receiver changes the paf it's handed)
 
@@ -95,12 +95,12 @@ void BunnyActor::hitAction(const DamageInfo& paf, HitReaction& r) {
         if (OBJ* constraint = g_ai_EngineInterface->levelObjectGet(tuning_.constraint)) {
             if (MDF* motion = ai.OBJ_MDFGet(constraint, 0x44, 0)) ai.MDF_ControlApplySet(motion, 0);
             if (loot_) loot_->bodyDetached();
-            if (ropeObject_) {
-                ai.OBJ_ControlRenderSet(ropeObject_, 0);
+            if (m_Constraint) {
+                ai.OBJ_ControlRenderSet(m_Constraint, 0);
                 if (auto* puppet = dynamic_cast<BunnyPuppet*>(enemyPuppet())) puppet->ropeSet(nullptr);
             }
 
-            ropeObject_ = nullptr;
+            m_Constraint = nullptr;
             if (puppet_) puppet_->stopGenericAction(puppet_->actions().generic());
             deathCallbacksRun();  // vt+0x1B0 -> 0x10254210
         }
@@ -235,8 +235,8 @@ i32 BunnyActor::meleeComboCategory() const {
     const f32 h = healthOf(false), max = maxHealth();  // 0x10255200(0), 0x10255240(0)
     if (!(0.0f < max)) return -1;
     const f32 ratio = h / max;
-    if (ratio < percentLife_[0]) return 0x23;  // +0xC08
-    if (ratio < percentLife_[1]) return 0x22;  // +0xC0C
+    if (ratio < m_Melee_HitCombo_PercentLife[0]) return 0x23;  // +0xC08
+    if (ratio < m_Melee_HitCombo_PercentLife[1]) return 0x22;  // +0xC0C
 
     return -1;
 }

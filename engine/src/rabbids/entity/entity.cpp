@@ -10,8 +10,8 @@ namespace rabbids {
 
 Entity::Entity(const reflx::View& values, const char*) {
     // 0x1025AEA0 (m_circleSelectionScale and m_NetPosition aren't read by what's mirrored)
-    puppetKey_ = values.keyField("m_aiPuppetObject").value_or(0);
-    type_ = values.i32Field("m_type").value_or(-1);
+    m_aiPuppetObject = values.keyField("m_aiPuppetObject").value_or(0);
+    m_type = values.i32Field("m_type").value_or(-1);
 }
 
 Entity::~Entity() {
@@ -64,7 +64,7 @@ void Entity::puppetFromTemplate() {
     // class 0x83535F61)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     Puppet* fromTemplate = nullptr;
-    OBJ* model = puppetKey_ ? g_ai_EngineInterface->objectGet(puppetKey_) : nullptr;
+    OBJ* model = m_aiPuppetObject ? g_ai_EngineInterface->objectGet(m_aiPuppetObject) : nullptr;
 
     if (model) fromTemplate = instanceOf<Puppet>(model);
     const bool copy = !(ai.OBJ_IsDuplicated(object) == 0 && handle_.ref == nullptr && handle_.entity == nullptr);
@@ -75,9 +75,9 @@ void Entity::puppetFromTemplate() {
     Puppet* p = nullptr;
     if (!fromTemplate && copy && model) {
         p = instanceOf<Puppet>(ai.OBJ_Duplicate(model));
-        if (!p) puppetKey_ = 0;
+        if (!p) m_aiPuppetObject = 0;
     } else {
-        if (!fromTemplate) puppetKey_ = 0;  // (the reference released)
+        if (!fromTemplate) m_aiPuppetObject = 0;  // (the reference released)
         if (fromTemplate) {
             if (!copy) {
                 // The level's own entity: the template's puppet itself, unless another entity has it

@@ -66,10 +66,10 @@ public:
     // entity manager's destroy list, 0x102A7010; another's OBJ_DestroyRequest), the list emptied
     void kill();
 
-    u32 spawned() const { return spawned_; }                  // +0x38
-    u32 total() const { return totalToAll_; }                  // +0x6C
-    size_t standingListed() const { return list_.size(); }     // +0x78
-    void persistentSet(bool on) { persistent_ = on; }          // +0x30
+    u32 spawned() const { return m_EnemyInWave_Spawn_CurrentCountSpawned; }                  // +0x38
+    u32 total() const { return m_EnemyInWave_Spawn_CountTotalToAll; }                  // +0x6C
+    size_t standingListed() const { return m_EnemyInWave_ListSpawned.size(); }     // +0x78
+    void persistentSet(bool on) { m_EnemyInWave_Spawn_IsPersistent = on; }          // +0x30
 
     // Tools: the horde's log names its spawns (rabbids::AI_Horde)
     struct SpawnNote {
@@ -102,25 +102,25 @@ private:
     // to the point) stopped by static geometry
     void filterRebuild();
 
-    i32 filterType_ = 0;              // +0x00 m_EnemyInWave_Filter_TypeForRandomSpawnPoint
-    f32 wait_ = 0;                    // +0x08 m_EnemyInWave_Spawn_WaitBeforeSpawn
-    f32 waitTimer_ = 0;               // +0x0C m_EnemyInWave_Spawn_WaitBeforeSpawn_Timer (never reset)
-    u32 model_ = 0;                   // +0x10 m_EnemyInWave_Spawn_ObjectToSpawn (a key)
-    u32 countAtStart_ = 0;            // +0x18 m_EnemyInWave_Spawn_CountAtStart
-    i32 typePoint_ = 0;               // +0x1C m_EnemyInWave_Spawn_TypePoint
-    u32 indexPoint_ = 0;              // +0x20 m_EnemyInWave_Spawn_IndexPoint
-    f32 radius_ = 0;                  // +0x28 m_EnemyInWave_Spawn_Radius
-    f32 delay_ = 0;                   // +0x2C m_EnemyInWave_Spawn_DelayBetweenEachSpawn
-    bool persistent_ = false;         // +0x30 m_EnemyInWave_Spawn_IsPersistent
-    f32 delayTimer_ = 0;              // +0x34 m_EnemyInWave_Spawn_DelayBetweenEachSpawn_Timer
-    u32 spawned_ = 0;                 // +0x38 m_EnemyInWave_Spawn_CurrentCountSpawned
-    u32 requested_ = 0;               // +0x3C m_EnemyInWave_Spawn_RequestCountSpawned
-    std::vector<MicroWave> micro_;    // +0x40 m_EnemyInWave_ListMicroWave
-    std::vector<u32> points_;         // +0x54: the wave's spawn objects (keys)
-    OBJ* hordePoint_ = nullptr;    // +0x64 m_EnemyInWave_Spawn_HordePoint: the horde's object
-    u32 totalToAll_ = 0;              // +0x6C m_EnemyInWave_Spawn_CountTotalToAll
-    std::vector<OBJRef*> list_;    // +0x70 m_EnemyInWave_ListSpawned
-    std::vector<u32> filter_;         // +0x80: the wave's spawn point indices (filter 1)
+    i32 m_EnemyInWave_Filter_TypeForRandomSpawnPoint = 0;  // +0x00 m_EnemyInWave_Filter_TypeForRandomSpawnPoint
+    f32 m_EnemyInWave_Spawn_WaitBeforeSpawn = 0;  // +0x08 m_EnemyInWave_Spawn_WaitBeforeSpawn
+    f32 m_EnemyInWave_Spawn_WaitBeforeSpawn_Timer = 0;  // +0x0C m_EnemyInWave_Spawn_WaitBeforeSpawn_Timer (never reset)
+    u32 m_EnemyInWave_Spawn_ObjectToSpawn = 0;  // +0x10 m_EnemyInWave_Spawn_ObjectToSpawn (a key)
+    u32 m_EnemyInWave_Spawn_CountAtStart = 0;  // +0x18 m_EnemyInWave_Spawn_CountAtStart
+    i32 m_EnemyInWave_Spawn_TypePoint = 0;  // +0x1C m_EnemyInWave_Spawn_TypePoint
+    u32 m_EnemyInWave_Spawn_IndexPoint = 0;  // +0x20 m_EnemyInWave_Spawn_IndexPoint
+    f32 m_EnemyInWave_Spawn_Radius = 0;  // +0x28 m_EnemyInWave_Spawn_Radius
+    f32 m_EnemyInWave_Spawn_DelayBetweenEachSpawn = 0;  // +0x2C m_EnemyInWave_Spawn_DelayBetweenEachSpawn
+    bool m_EnemyInWave_Spawn_IsPersistent = false;  // +0x30 m_EnemyInWave_Spawn_IsPersistent
+    f32 m_EnemyInWave_Spawn_DelayBetweenEachSpawn_Timer = 0;  // +0x34 m_EnemyInWave_Spawn_DelayBetweenEachSpawn_Timer
+    u32 m_EnemyInWave_Spawn_CurrentCountSpawned = 0;  // +0x38 m_EnemyInWave_Spawn_CurrentCountSpawned
+    u32 m_EnemyInWave_Spawn_RequestCountSpawned = 0;  // +0x3C m_EnemyInWave_Spawn_RequestCountSpawned
+    std::vector<MicroWave> m_EnemyInWave_ListMicroWave;  // +0x40 m_EnemyInWave_ListMicroWave
+    std::vector<u32> points_;  // +0x54: the wave's spawn objects (keys)
+    OBJ* m_EnemyInWave_Spawn_HordePoint = nullptr;  // +0x64 m_EnemyInWave_Spawn_HordePoint: the horde's object
+    u32 m_EnemyInWave_Spawn_CountTotalToAll = 0;  // +0x6C m_EnemyInWave_Spawn_CountTotalToAll
+    std::vector<OBJRef*> m_EnemyInWave_ListSpawned;  // +0x70 m_EnemyInWave_ListSpawned
+    std::vector<u32> filter_;  // +0x80: the wave's spawn point indices (filter 1)
     f32 searchMax_ = 0, searchMin_ = 0;  // +0x90 / +0x94: filter 2's radii
     std::vector<OBJRef*> scriptedPoints_;  // +0x58 with filter 2: LST_ObjectGet(0, 0, i, 0)
     std::vector<SpawnNote> notes_;  // (tools)

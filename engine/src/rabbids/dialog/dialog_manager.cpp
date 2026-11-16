@@ -26,13 +26,13 @@ DialogManager::DialogManager(const reflx::View& values) {
     // 0x10297EC0 and the reflected fields (0x10299A40)
     g_instance = this;
     Tuning t(values, kClassName);
-    subtitlesDisplay_ = t.b("m_Subtitles_Display");
-    subtitlesOvertime_ = t.f("m_Subtitles_Overtime");
-    subtitlesMaxDuration_ = t.f("m_Subtitles_Max_Duration");
-    longSubtitlesOvertime_ = t.f("m_Long_Subtitles_Overtime");
+    m_Subtitles_Display = t.b("m_Subtitles_Display");
+    m_Subtitles_Overtime = t.f("m_Subtitles_Overtime");
+    m_Subtitles_Max_Duration = t.f("m_Subtitles_Max_Duration");
+    m_Long_Subtitles_Overtime = t.f("m_Long_Subtitles_Overtime");
     for (size_t i = 0, n = values.arraySize("m_dialogSpecificBank"); i < n; i++) {
         const reflx::View b = values.element("m_dialogSpecificBank", i);
-        specificBanks_.push_back({b.i32Field("m_type").value_or(0), b.i32Field("m_ID").value_or(0)});
+        m_dialogSpecificBank.push_back({b.i32Field("m_type").value_or(0), b.i32Field("m_ID").value_or(0)});
     }
 }
 
@@ -51,7 +51,7 @@ void DialogManager::reset() {
     radio_ = radio ? ai.OBJ_ObjRefGet(radio) : nullptr;
     if (OBJ* r = radio_ ? ai.SCR_ObjRefResolve(radio_) : nullptr) radioSounds_.init(r);  // 0x10039B30 on +0x88
     cineFlagCC_ = false;
-    textOwner_ = nullptr;
+    m_TextOwner = nullptr;
     line_ = 0xFFFFFFFFu;
     priority_ = 0;
     voiceLeft_ = 0;  // (+0xFC and +0x100)
@@ -202,7 +202,7 @@ void DialogManager::play(MDF* txt, TeXTs::TextCursor* cursor, bool random, i32 t
 void DialogManager::scriptPlay(OBJ* owner, OBJ* speaker, i32 rank, bool random, i32 txdRank, i32 sub, i32 priority) {
     // 0x10298490's body
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    textOwner_ = owner ? ai.OBJ_ObjRefGet(owner) : nullptr;  // (0x1002F9A0 on +0xD0)
+    m_TextOwner = owner ? ai.OBJ_ObjRefGet(owner) : nullptr;  // (0x1002F9A0 on +0xD0)
     if (speaker) speakerSet(speaker);
     MDF* txt = owner ? ai.OBJ_MDFGet(owner, 8, 0) : nullptr;
     if (!txt) return;

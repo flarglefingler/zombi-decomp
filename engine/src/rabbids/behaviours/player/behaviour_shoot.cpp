@@ -36,10 +36,10 @@ void BehaviourShoot::enter(bool resumed) {
     Weapon_Entity* w = pa->weaponInHand();
     if (!w) return;
     clip_ = w->clip();
-    shot_ = !w->haveShootSignal();
+    m_SignalAnimation_HaveShootSignal = !w->haveShootSignal();
     const bool continuous = w->attack(0).shootIsContinue && !w->clipEmpty();
     if (continuous) return;
-    if (shot_) pa->shoot(attack_, hits_);
+    if (m_SignalAnimation_HaveShootSignal) pa->shoot(attack_, hits_);
     if (action_ == -1) return;
     HumanPuppet* p = pa->puppet();
     if (w->weaponType() == 0x51) p->playAction(0x13, false, false, 0);  // 0x1025E4C0
@@ -63,9 +63,9 @@ i32 BehaviourShoot::update(f32 dt, bool abort) {
         // 0x1025E900 -> 0x1025BE60 -> 0x100F5080: list 1011, signal id 0. Read before the puppet's
         // animation advances this frame, so a release window crossed in one step is never seen
         // (docs/known-bugs.md #203); and until it, nothing keeps the aim (#202).
-        if (!shot_ && pa->puppet() && pa->puppet()->signalIdNow(0x3F3, 0, -1)) {
+        if (!m_SignalAnimation_HaveShootSignal && pa->puppet() && pa->puppet()->signalIdNow(0x3F3, 0, -1)) {
             pa->shoot(attack_, hits_);
-            shot_ = true;
+            m_SignalAnimation_HaveShootSignal = true;
         }
 
         if (w && w->attack(0).shootIsContinue && !w->clipEmpty()) {
@@ -104,7 +104,7 @@ i32 BehaviourShoot::update(f32 dt, bool abort) {
                     pa->throwableFinished(type, w->ammunition(), false);
                     r = kDone;
                 }
-            } else if (!w->shotRunning() && shot_)
+            } else if (!w->shotRunning() && m_SignalAnimation_HaveShootSignal)
                 r = kDone;
         }
     }

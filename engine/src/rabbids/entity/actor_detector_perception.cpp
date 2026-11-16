@@ -130,7 +130,7 @@ bool ActorDetector::torchSees(f32 distance, const PlayableActor* player) const {
     // eye (vt+0x5C) in its 15° cone (0x10300CD0) and a clear ray from the torch (one hit, the
     // zombie's puppet and the player's arms left out)
 #pragma clang fp contract(off)
-    if (flashLightRadius_ <= distance || !player) return false;
+    if (m_detectFlashLight_Radius <= distance || !player) return false;
     OBJ* light = player->flashLightObject();  // PA+0xE68
     if (!light || !player->flashLightHighLit()) return false;  // 0x10180670
     const core::Vec3 tp = light->posGet();    // vt+0x18
@@ -175,7 +175,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (0.0f < omniTimer_) {
         omniTimer_ = omniTimer_ - dt;
-        if (omniTimer_ <= 0.0f) detectorType_ = timedSavedType_;  // only the type: known-bugs.md #43
+        if (omniTimer_ <= 0.0f) m_DetectorType = timedSavedType_;  // only the type: known-bugs.md #43
     }
 
     u32 bits = capacity_;
@@ -200,7 +200,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
         }
     } else {
         const core::Vec3 p0 = object->posGet();
-        const f32 D = detectionDistance_, H = detectionHeight_;
+        const f32 D = m_detectionDistance, H = m_detectionHeight;
         for (i32 i = 0; i < n; i++) {
             Slot& s = slots_[i];
             PlayableActor* pa = players[i]->actor;
@@ -210,11 +210,11 @@ void ActorDetector::perceptionUpdate(f32 dt) {
                 } else if (hasMemory_) {
                     const f32 t = s.timer + dt;
                     s.timer = t;
-                    if (t < targetLifeTime_ || t == targetLifeTime_) {
+                    if (t < m_targetLifeTime || t == m_targetLifeTime) {
                         if (recheck_ < t && t != recheck_) {
-                            if (detectorType_ <= 2 && 0 <= detectorType_)
+                            if (m_DetectorType <= 2 && 0 <= m_DetectorType)
                                 s.timer = 0.0f;
-                            else if ((detectorType_ == 3 || detectorType_ == 4) && lineOfSight(*pa, 3.1415927f))
+                            else if ((m_DetectorType == 3 || m_DetectorType == 4) && lineOfSight(*pa, 3.1415927f))
                                 s.timer = 0.0f;  // 0x10097AB0
                         }
                     } else {
@@ -238,7 +238,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
             bool seen = false;
 
             if (bits & 0x100) {
-                switch (detectorType_) {
+                switch (m_DetectorType) {
                     case 0:
                         seen = d < D && dz < H;
                         break;
@@ -250,8 +250,8 @@ void ActorDetector::perceptionUpdate(f32 dt) {
                             dir = {dx * k, dy * k, k * 0.0f};
                         }
 
-                        const f32 c =
-                            evalCurve(distanceByDotCurve_, dir.y * look.y + dir.x * look.x + dir.z * look.z, 0.0f);
+                        const f32 c = evalCurve(m_DistancebyDotProductCurve,
+                                                dir.y * look.y + dir.x * look.x + dir.z * look.z, 0.0f);
                         seen = d < c * D;
                         break;
                     }
@@ -259,10 +259,10 @@ void ActorDetector::perceptionUpdate(f32 dt) {
                         seen = true;
                         break;
                     case 3:
-                        seen = d < D && dz < H && lineOfSight(*pa, sightAngle_ * 0.017453292f);
+                        seen = d < D && dz < H && lineOfSight(*pa, m_SightAngle * 0.017453292f);
                         break;
                     case 4:
-                        seen = lineOfSight(*pa, sightAngle_ * 0.017453292f);
+                        seen = lineOfSight(*pa, m_SightAngle * 0.017453292f);
                         break;
                     default:
                         break;

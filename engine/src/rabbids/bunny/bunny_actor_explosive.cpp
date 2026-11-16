@@ -26,7 +26,7 @@ void BunnyActor::explosiveZoneMake() {
     // +0xD28 (0x1000B810) when the template resolves and +0xD28 holds no live copy. The copy isn't
     // applied (its control flags lack 0x4) until it explodes
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    OBJ* model = explosifZoneObj_ ? g_ai_EngineInterface->objectGet(explosifZoneObj_) : nullptr;
+    OBJ* model = m_Explosif_EffectZoneObj ? g_ai_EngineInterface->objectGet(m_Explosif_EffectZoneObj) : nullptr;
     if (!model) return;
     if (explosiveZone_ && ai.SCR_ObjRefResolve(explosiveZone_)) return;
     OBJ* copy = ai.OBJ_Duplicate(model);
@@ -44,9 +44,9 @@ bool BunnyActor::explosiveTrigger(DamageInfo& paf) {
     u32 bone = kSpine;
     if (enemyPuppet() && !(paf.type & 0x8000)) bone = pafBone(paf.parts);
     bool ok = bone != kHead && bone != kNeck;
-    if (!explodeOnMembersShoot_)
+    if (!m_Explosif_ExplodeOnMembersShoot)
         ok = ok && bone != kLeftForeArm && bone != kRightForeArm && bone != kLeftLeg && bone != kRightLeg;
-    if (!explodeOnPush_) ok = ok && !(paf.type & 0x8000) && paf.weaponType != 9;
+    if (!m_Explosif_ExplodeOnPush) ok = ok && !(paf.type & 0x8000) && paf.weaponType != 9;
     const bool melee = paf.weaponType == 6 || paf.weaponType == 0x15 || paf.weaponType == 0x16;
     const u32 t = paf.type;
     if (!(((t >> 12) | (t >> 9)) & 1) && !(t != 0x8020 && (melee || ok))) return false;
@@ -89,7 +89,7 @@ void BunnyActor::gasLeakUpdate(f32 d) {
     if (!explosive_) return;
     auto* bp = dynamic_cast<BunnyPuppet*>(body());  // vt+0xA4
     if (!bp) return;
-    bp->gasLeakSet(!(decaying_ || exploded_ || explosifStopSound_ <= d));
+    bp->gasLeakSet(!(decaying_ || exploded_ || m_Explosif_DistanceToStopSound <= d));
 }
 
 }  // namespace rabbids

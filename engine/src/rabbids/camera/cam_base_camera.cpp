@@ -17,7 +17,7 @@ CAM_BaseCamera::CAM_BaseCamera(const reflx::View& camera) {
     Tuning t(camera, kClassName);
     displayTarget = t.i("m_DisplayTarget");
     focaleCurrent = t.f("m_Focale_Current");
-    context_ = t.i("m_cameraContext");
+    m_cameraContext = t.i("m_cameraContext");
 }
 
 void CAM_BaseCamera::reset() {
@@ -32,8 +32,8 @@ void CAM_BaseCamera::reset() {
 
 void CAM_BaseCamera::contextSet(i32 context) {
     // 0x10190A00
-    if (context == context_) return;
-    context_ = context;
+    if (context == m_cameraContext) return;
+    m_cameraContext = context;
     if (ViewportManager* views = ViewportManager::instance()) views->layout();
 }
 

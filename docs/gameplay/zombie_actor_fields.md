@@ -30,7 +30,7 @@ The 146 fields the registration lists, by offset. **mirrored**: ours reads it by
 | `0x474` | `m_V2ToV3Limit` | unreachable | As `m_V1ToV2Limit`, at `0x100C4CC2`, `0x100C5B03`, `0x100C760A`. Shipped 3. |
 | `0x478` | `m_RadarJammer_Enabled` | mirrored | read by name in `bunny_actor.cpp`, `zombi_tunning.cpp` |
 | `0x47C` | `m_JammerType` | mirrored | read by name in `zombi_tunning.cpp` |
-| `0x480` | `m_RadarJammer_Radius` | mirrored | Replaced by the tuning's `m_JamRadius` at the take (`jammerRadius_`, `bunny_actor_specials.cpp`); read at `0x100982E0`. |
+| `0x480` | `m_RadarJammer_Radius` | mirrored | Replaced by the tuning's `m_JamRadius` at the take (`m_RadarJammer_Radius`, `bunny_actor_specials.cpp`); read at `0x100982E0`. |
 | `0x484` | `m_JammerDamageBeforeTeleport` | mirrored | read by name in `bunny_actor_specials.cpp` |
 | `0x488` | `m_JammerTimeBeforeReappearing` | mirrored | read by name in `bunny_actor_specials.cpp` |
 | `0x48C` | `m_JammerTimeBeforeReappearingMaxRand` | mirrored | read by name in `bunny_actor_specials.cpp` |

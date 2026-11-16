@@ -26,14 +26,14 @@ constexpr u32 kHead = 0x07C159A2;
 constexpr i32 kFinishHimGeneric = 0x1000003;
 }  // namespace
 
-bool BunnyActor::finishHimOffered() const { return finishHim_ && finishHim_->enabled(); }
+bool BunnyActor::finishHimOffered() const { return m_finishHimCallback && m_finishHimCallback->enabled(); }
 
 void BunnyActor::finishHimReset() {
     // 0x1009B940's part: the callback's modifier the actor's (+0x680 = +0x20), its object
     // (0x1015E270), its reset (vt+0x10), then its delegates (+0x168..+0x1A8: this and the method).
     // The loot's (+0xE5C, 0x10093150: the object's rabbids::AI_InteractiveObjectCallback).
     loot_ = instanceOf<AI_InteractiveObjectCallback>(object);
-    InteractiveCallback& cb = *finishHim_;
+    InteractiveCallback& cb = *m_finishHimCallback;
     cb.objectSet(object, modifier);
     cb.reset();
     cb.testSet([this](Player* p) { return finishHimTest(p); });          // 0x10095720
@@ -53,7 +53,7 @@ void BunnyActor::finishHimRefresh() {
     // (vt+0x18C), +0xE8B and +0xD2E clear, no helmet (+0x4F8 bit 0), and a ray from the Head bone
     // 0.5 m down (1 m in action 0x71) hitting something, the base point then the hit 0.2 m up.
     // (The fake player zombie's parts, +0xE79: not mirrored, never set.)
-    InteractiveCallback& cb = *finishHim_;
+    InteractiveCallback& cb = *m_finishHimCallback;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const core::Vec3 sight = object->sightGet();  // vt+0x2C
     core::Vec3 point = eye();                          // vt+0x5C

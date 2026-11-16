@@ -30,13 +30,13 @@ void subtitleLog(i32 a, const char* text) {
 
 void DialogManager::subtitleAdd(const char* text, f32 duration) {
     // 0x10298D60
-    if (subtitlesDisplay_ && player0()) {
+    if (m_Subtitles_Display && player0()) {
         hudSubtitle(true, text, duration);  // 0x1012ED30(1, ...)
         subtitleLog(3, text);
     }
 
     const f32 time =
-        subtitlesMaxDuration_ <= duration ? longSubtitlesOvertime_ + duration : subtitlesOvertime_ * duration;
+        m_Subtitles_Max_Duration <= duration ? m_Long_Subtitles_Overtime + duration : m_Subtitles_Overtime * duration;
     subtitles_.push_front({text, time});  // 0x10299750
 }
 

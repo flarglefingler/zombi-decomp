@@ -31,7 +31,7 @@ public:
     OBJ* viewObject() const override { return boneObject_ ? boneObject_ : object; }
 
 private:
-    i32 targetBone_ = -1;           // +0x8C m_TargetBone
+    i32 m_TargetBone = -1;           // +0x8C m_TargetBone
     u32 emptyObjectKey_ = 0;        // +0xA4 m_EmptyObject
     OBJ* boneObject_ = nullptr;  // +0xAC: m_EmptyObject's copy
     MDF* kit_ = nullptr;         // +0xB0

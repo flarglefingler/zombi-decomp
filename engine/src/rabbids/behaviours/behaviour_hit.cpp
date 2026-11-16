@@ -52,7 +52,7 @@ void BehaviourHit::apply() {
 
     // (the attacker's damage statistic, +0x370, and a damage power-up's ×(1 + boost) on a zombie:
     // not mirrored)
-    const f32 before = owner_->healthOf(head_);
+    const f32 before = owner_->healthOf(m_UseHeadHealth);
     if (kill_ && damage - before < 0.0f) damage = before;
     f32 health = 0.0f;
     if (!kill_) {
@@ -60,9 +60,9 @@ void BehaviourHit::apply() {
         if (0.0f <= -health) health = 0.0f;
     }
 
-    const bool wasAlive = 0.0f < owner_->healthOf(head_);
-    owner_->healthSet(health, head_, true);  // vt+0xE0
-    killed_ = wasAlive && !(0.0f < owner_->healthOf(head_));
+    const bool wasAlive = 0.0f < owner_->healthOf(m_UseHeadHealth);
+    owner_->healthSet(health, m_UseHeadHealth, true);  // vt+0xE0
+    killed_ = wasAlive && !(0.0f < owner_->healthOf(m_UseHeadHealth));
     if (killed_) owner_->killed(paf_.type);                  // vt+0x15C
     owner_->damageDone(attackerPlayer, damage, killed_);     // vt+0x164
 
@@ -70,7 +70,7 @@ void BehaviourHit::apply() {
     // head hit also earns award 3. 0x10054160 accepts 1..3 and 11..20, plus 10 here.
     const i32 weapon = paf_.weaponType;
     const bool headWeapon = weapon == 10 || (weapon >= 1 && weapon <= 3) || (weapon >= 11 && weapon <= 20);
-    if (wasAlive && head_ && headWeapon)
+    if (wasAlive && m_UseHeadHealth && headWeapon)
         if (AchievementManager* manager = AchievementManager::instance()) manager->award(3);
 
     // The attacker's credit: a player's playable attacker, a kill, the owner a zombie (0x10049490: its

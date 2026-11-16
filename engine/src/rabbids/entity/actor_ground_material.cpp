@@ -23,7 +23,7 @@ constexpr i64 kWallReports = 1, kReportMaterial = 201, kReportCob = 206;
 void Actor::groundMaterialUpdate(f32 dt) {
     // 0x10255B50. The surface above (0x10255CC0), under and against the actor (0x10255D80), each
     // sampled when its timer has run out, and the timers counted down otherwise
-    if (!gmatCheck_) return;
+    if (!m_GMat_Check) return;
     GMatManager* gmat = GMatManager::instance();  // (DAT_1038D7B4 + 0x70)
     if (!puppet_) return;
     const core::Vec3 up{0.0f, 0.0f, 1.0f};              // DAT_1035C0E8

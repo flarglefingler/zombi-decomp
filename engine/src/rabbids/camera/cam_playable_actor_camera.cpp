@@ -28,23 +28,23 @@ CAM_PlayableActorCamera::CAM_PlayableActorCamera(const reflx::View& camera) : CA
     // The registration 0x10195CD0's fields (the base's, m_DisplayTarget, m_Focale_Current and
     // m_cameraContext, read by CAM_BaseCamera)
     Tuning t(camera, kClassName);
-    firstToThirdTime_ = t.f("m_FirstToThirdBlendTime");
-    firstToThirdCurve_ = curveGet(t.key("m_FirstToThirdBlendFactor"));
-    thirdToFirstTime_ = t.f("m_ThirdToFirstBlendTime");
-    thirdToFirstCurve_ = curveGet(t.key("m_ThirdToFirstBlendFactor"));
+    m_FirstToThirdBlendTime = t.f("m_FirstToThirdBlendTime");
+    m_FirstToThirdBlendFactor = curveGet(t.key("m_FirstToThirdBlendFactor"));
+    m_ThirdToFirstBlendTime = t.f("m_ThirdToFirstBlendTime");
+    m_ThirdToFirstBlendFactor = curveGet(t.key("m_ThirdToFirstBlendFactor"));
     camMode_ = t.i("m_CamMode");
-    boneOffset_ = t.v("m_Attached_To_Bone_Offset");
-    boneFocal_ = t.f("m_Attached_To_Bone_Focale");
-    lookToAimOffset_ = t.v("m_Look_To_Aim_Offset");
-    lookToAimFocal_ = t.f("m_Look_To_Aim_Focale");
-    localOffset_ = t.v("m_Local_Offset");
+    m_Attached_To_Bone_Offset = t.v("m_Attached_To_Bone_Offset");
+    m_Attached_To_Bone_Focale = t.f("m_Attached_To_Bone_Focale");
+    m_Look_To_Aim_Offset = t.v("m_Look_To_Aim_Offset");
+    m_Look_To_Aim_Focale = t.f("m_Look_To_Aim_Focale");
+    m_Local_Offset = t.v("m_Local_Offset");
     localAngle_ = t.v("m_Local_Angle");
-    localFocal_ = t.f("m_Local_Offset_Focale");
-    globalOffset_ = t.v("m_Global_Offset");
+    m_Local_Offset_Focale = t.f("m_Local_Offset_Focale");
+    m_Global_Offset = t.v("m_Global_Offset");
     globalAngle_ = t.v("m_Global_Angle");
-    globalFocal_ = t.f("m_Global_Offset_Focale");
-    objectFocal_ = t.f("m_Attached_To_Object_Focale");
-    customFocal_ = t.f("m_CustomCam_Focale");
+    m_Global_Offset_Focale = t.f("m_Global_Offset_Focale");
+    m_Attached_To_Object_Focale = t.f("m_Attached_To_Object_Focale");
+    m_CustomCam_Focale = t.f("m_CustomCam_Focale");
     customObjectKey_ = t.key("m_CustomCam_Object");
     // (The constructor 0x10192890: +0x164 and +0x1A4 the identity, +0x1F8 too, +0x238 set.)
     // m_EmptyObject is null in the instance, so the view object is the camera itself (0x10195860)
@@ -66,8 +66,8 @@ void CAM_PlayableActorCamera::init() {
     // screen off (+0x300)
     mode_ = 1;
     waterScreen_ = false;
-    firstToThirdTime0_ = firstToThirdTime_;
-    thirdToFirstTime0_ = thirdToFirstTime_;
+    firstToThirdTime0_ = m_FirstToThirdBlendTime;
+    thirdToFirstTime0_ = m_ThirdToFirstBlendTime;
     request_ = 0;
     flag1ED_ = false;
     lag_[0] = lag_[1] = 0;

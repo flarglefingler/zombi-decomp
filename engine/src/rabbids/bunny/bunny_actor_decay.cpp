@@ -29,8 +29,8 @@ void BunnyActor::deactivated() {
 
 bool BunnyActor::decayAllowed() const {
     // 0x10095C40: Actor's released flag and no active finish/loot/serum interaction.
-    return Actor::decayAllowed() && (!finishHim_ || !finishHim_->inUse()) && !serum_->inUse() &&
-           (!loot_ || !loot_->enterCallback().inUse());
+    return Actor::decayAllowed() && (!m_finishHimCallback || !m_finishHimCallback->inUse()) &&
+           !m_takeSerumCallback->inUse() && (!loot_ || !loot_->enterCallback().inUse());
 }
 
 void BunnyActor::decayStart() {

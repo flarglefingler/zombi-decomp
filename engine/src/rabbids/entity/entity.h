@@ -43,7 +43,7 @@ public:
     void update(f32 dt) override;
 
     SoundKitPlayer& sounds() { return sounds_; }
-    i32 type() const { return type_; }  // +0x54 m_type (9 the zombies, 0x15 the player)
+    i32 type() const { return m_type; }  // +0x54 m_type (9 the zombies, 0x15 the player)
 
     // 0x10259B20: the entity's handle (+0x198 / +0x19C: its object's reference and itself, made the
     // first time, 0x102A7070)
@@ -166,7 +166,7 @@ protected:
     virtual void update3(f32 dt) { (void)dt; }
 
     // The init of a class that makes itself an entity of another kind (rabbids::InterestPoint's, 0x102965E0)
-    void typeSet(i32 type) { type_ = type; }
+    void typeSet(i32 type) { m_type = type; }
 
     // 0x1025B790: the Entity's own update (its active state, 0x1025B980; the command's reset,
     // 0x10259F00; the puppet's follow check), which a class's vt+0x48 calls first
@@ -234,9 +234,9 @@ private:
     // (0x10274B00), then vt+0xC8 with the old one
     void puppetFromTemplate();
 
-    u32 puppetKey_ = 0;      // +0x4C m_aiPuppetObject (an object reference)
+    u32 m_aiPuppetObject = 0;      // +0x4C m_aiPuppetObject (an object reference)
     EntityHandle handle_; // +0x198 / +0x19C
-    i32 type_ = -1;          // +0x54 m_type
+    i32 m_type = -1;          // +0x54 m_type
     bool active_ = false;    // +0x1A0: the object and the AI modifier apply (0x1025B980)
     core::Vec3 position_;    // +0x68: the position the after-physics keeps (for the AI's perception)
 };

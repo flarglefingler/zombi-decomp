@@ -15,31 +15,35 @@ namespace rabbids {
 Actor::Actor(const reflx::View& values, const char* className)
     : Entity(values.base("rabbids::Entity"), className), table_(&playerBehaviourTable()) {
     // 0x10256C10: the reflected fields this code reads
-    health_ = values.f32Field("m_Health").value_or(0.0f);
+    m_Health = values.f32Field("m_Health").value_or(0.0f);
     ignoreImpactDuration_ = values.f32Field("IGNORE_IMPACT_TIMER").value_or(0);
     minFallSpeed_ = values.f32Field("MIN_FALL_SPEED").value_or(0);
-    headHealth_ = values.f32Field("m_HeadHealth").value_or(0.0f);
-    useHeadHealth_ = values.boolField("m_UseHeadHealth").value_or(false);
+    m_HeadHealth = values.f32Field("m_HeadHealth").value_or(0.0f);
+    m_UseHeadHealth = values.boolField("m_UseHeadHealth").value_or(false);
     pathFindRecomputeCoef_ = curveGet(values.keyField("m_PathFindRecomputeCoef").value_or(0));
     pathFindLayer_ = values.i32Field("m_PathFindLayer").value_or(0);
     alwaysLookingAtTarget_ = values.boolField("m_IsAlwaysLookingAtTarget").value_or(false);
-    deathDuration_ = values.f32Field("m_DeathDuration").value_or(0.0f);
-    autoDeathTimer_ = values.f32Field("m_AutoDeathTimer").value_or(0.0f);
-    keepCadaver_ = values.boolField("m_KeepCadaver").value_or(false);
-    gmatCheck_ = values.boolField("m_GMat_Check").value_or(false);
-    burnDurationAfterDeath_ = values.f32Field("m_BurnDurationAfterDeath").value_or(0.0f);
-    burnDamageTimer_ = values.f32Field("m_BurnDamageTimer").value_or(0.0f);
-    burnDuration_ = values.f32Field("m_BurnDuration").value_or(0.0f);
+    m_DeathDuration = values.f32Field("m_DeathDuration").value_or(0.0f);
+    m_AutoDeathTimer = values.f32Field("m_AutoDeathTimer").value_or(0.0f);
+    m_KeepCadaver = values.boolField("m_KeepCadaver").value_or(false);
+    m_GMat_Check = values.boolField("m_GMat_Check").value_or(false);
+    m_BurnDurationAfterDeath = values.f32Field("m_BurnDurationAfterDeath").value_or(0.0f);
+    m_BurnDamageTimer = values.f32Field("m_BurnDamageTimer").value_or(0.0f);
+    m_BurnDuration = values.f32Field("m_BurnDuration").value_or(0.0f);
 
-    burnDamageAmount_ = values.f32Field("m_BurnDamageAmount").value_or(0.0f);
-    headshotMultiplier_ = values.f32Field("m_Damage_HeadshotMultiplier").value_or(0.0f);
-    legFallProbability_ = values.f32Field("m_DamageHitLegFallProbability").value_or(0.0f);
-    damageCoefFromDotDir_ = curveGet(values.keyField("m_DamageCoefFromDotDir").value_or(0));
-    ejectionThreshold_[0] = values.f32Field("m_DamageExplosion_EjectionThresholdMin").value_or(0.0f);
-    ejectionThreshold_[1] = values.f32Field("m_DamageExplosion_EjectionThresholdMax").value_or(0.0f);
-    limbThreshold_[0] = values.f32Field("m_DamageExplosion_DismemberedLimbThresholdMin").value_or(0.0f);
-    limbThreshold_[1] = values.f32Field("m_DamageExplosion_DismemberedLimbThresholdMax").value_or(0.0f);
-    burningProbability_ = values.f32Field("m_DamageExplosion_BurningProbability").value_or(0.0f);
+    m_BurnDamageAmount = values.f32Field("m_BurnDamageAmount").value_or(0.0f);
+    m_Damage_HeadshotMultiplier = values.f32Field("m_Damage_HeadshotMultiplier").value_or(0.0f);
+    m_DamageHitLegFallProbability = values.f32Field("m_DamageHitLegFallProbability").value_or(0.0f);
+    m_DamageCoefFromDotDir = curveGet(values.keyField("m_DamageCoefFromDotDir").value_or(0));
+    m_DamageExplosion_EjectionThresholdMin[0] =
+        values.f32Field("m_DamageExplosion_EjectionThresholdMin").value_or(0.0f);
+    m_DamageExplosion_EjectionThresholdMin[1] =
+        values.f32Field("m_DamageExplosion_EjectionThresholdMax").value_or(0.0f);
+    m_DamageExplosion_DismemberedLimbThresholdMin[0] =
+        values.f32Field("m_DamageExplosion_DismemberedLimbThresholdMin").value_or(0.0f);
+    m_DamageExplosion_DismemberedLimbThresholdMin[1] =
+        values.f32Field("m_DamageExplosion_DismemberedLimbThresholdMax").value_or(0.0f);
+    m_DamageExplosion_BurningProbability = values.f32Field("m_DamageExplosion_BurningProbability").value_or(0.0f);
     const char* level[3] = {"Light", "Medium", "Heavy"};
     for (int i = 0; i < 3; i++) {
         const std::string l = level[i];
@@ -75,7 +79,7 @@ void Actor::actorReset() {
     // (the manager's lists emptied: a fresh actor's are empty), +0x2C0 = m_Health, +0x2BC = the head
     // health (with m_UseHeadHealth) or m_Health, +0x2F4 / +0x300 / +0x304 = 0, +0x2C5, +0x2C8 and
     // +0x310 (under a water curtain) cleared
-    maxHealth_ = health_;
+    maxHealth_ = m_Health;
     fallReference_ = 0;
     ignoreImpactTimer_ = 0;
     timeDead_ = 0;
@@ -122,7 +126,7 @@ void Actor::healthSet(f32 value, bool head, bool notify) {
     }
 
     // +0x1B8 with `head` and m_UseHeadHealth, else +0x1B4; never below 0
-    f32& h = head && useHeadHealth_ ? headHealth_ : health_;
+    f32& h = head && m_UseHeadHealth ? m_HeadHealth : m_Health;
     h = value < 0.0f ? 0.0f : value;
 }
 

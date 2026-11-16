@@ -39,7 +39,8 @@ protected:
     i32 attack_ = 0;          // +8
     WeaponHits hits_;      // +0xC
     i32 action_ = -1;         // +0x1C
-    bool shot_ = false;       // +0x20: the actor's shot done (at once without m_SignalAnimation_HaveShootSignal)
+    bool m_SignalAnimation_HaveShootSignal =
+        false;       // +0x20: the actor's shot done (at once without m_SignalAnimation_HaveShootSignal)
     bool b2_ = false;         // +0x21
     bool continued_ = false;  // +0x22: a continuous fire's start
     i32 clip_ = 0;            // +0x24: the clip at the enter

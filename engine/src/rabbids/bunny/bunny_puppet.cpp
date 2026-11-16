@@ -25,9 +25,9 @@ constexpr i64 kPushed = 5005;  // 0x138D
 BunnyPuppet::BunnyPuppet(const reflx::View& values) : BaseEnemy_Puppet(values.base("rabbids::BaseEnemy_Puppet")) {
     // 0x10085A50 (its fields m_Type, bZombie and the Wii U scales aren't read yet)
     kind_ = 0;
-    hatEjectionFactor_ = values.f32Field("m_HatEjection_ImpulsionFactor").value_or(0.0f);  // +0xA4C
+    m_HatEjection_ImpulsionFactor = values.f32Field("m_HatEjection_ImpulsionFactor").value_or(0.0f);  // +0xA4C
     shouldCrawlFactor_ = values.f32Field("m_ShouldCrawl_Factor").value_or(0.0f);
-    needToUsePushedAnim_ = values.boolField("m_needToUsedPushedAnim").value_or(false);  // +0xA49
+    m_needToUsedPushedAnim = values.boolField("m_needToUsedPushedAnim").value_or(false);  // +0xA49
 }
 
 void BunnyPuppet::signals() {
@@ -36,7 +36,7 @@ void BunnyPuppet::signals() {
     MDF* kit = actions_.kit();  // +0xE4
     if (!kit) return;
     pushedId_ = -1;
-    if (!needToUsePushedAnim_) return;
+    if (!m_needToUsedPushedAnim) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i64 n = ai.ACT_CurNumSignalsGet(kit, kPushed);
     for (i64 i = 0; i < n; i++) pushedId_ = i32(ai.ACT_CurSignalIdIdGet(kit, kPushed, i));

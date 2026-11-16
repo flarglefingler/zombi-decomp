@@ -236,8 +236,8 @@ private:
     SoundInstanceList lootSounds_{{0}, 0};  // +0xA70 (one slot, 0, as the constructor's)
     SoundInstanceList gasLeak_{{0}, 0};  // +0xA98 (one slot, 0, as the constructor's)
     bool hatEjected_ = false;  // +0xACA
-    f32 hatEjectionFactor_ = 0;  // +0xA4C m_HatEjection_ImpulsionFactor
-    bool needToUsePushedAnim_ = false;  // +0xA49 m_needToUsedPushedAnim
+    f32 m_HatEjection_ImpulsionFactor = 0;  // +0xA4C m_HatEjection_ImpulsionFactor
+    bool m_needToUsedPushedAnim = false;  // +0xA49 m_needToUsedPushedAnim
     i32 pushedId_ = -1;                 // +0xA64 (the constructor's −1)
     MDF* zde4_ = nullptr;   // +0xA60
     MDF* ragdollMotion_ = nullptr;  // +0xB1C: the ragdoll's MOTION component (rank 1)

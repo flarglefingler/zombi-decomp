@@ -24,7 +24,7 @@ void CAM_PlayableActorCamera::globalFrameSet(const core::Mat4& frame, bool setPo
     // 0x10194570 -> 0x102FF000.
     globalAngle_ = matrixAngles(frame);
     if (setPosition && target_ && target_->puppet())
-        globalOffset_ = core::Vec3{frame.m[12], frame.m[13], frame.m[14]} - target_->puppet()->object->posGet();
+        m_Global_Offset = core::Vec3{frame.m[12], frame.m[13], frame.m[14]} - target_->puppet()->object->posGet();
 }
 
 void CAM_PlayableActorCamera::firstPersonRequest(bool noBlend) {
@@ -68,7 +68,7 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
         request3_ = q;
     } else if (p->signalNow(kSignalFirstPerson)) {
         request_ = 1;
-        requestNoBlend_ = 1e-07f <= thirdToFirstTime_;
+        requestNoBlend_ = 1e-07f <= m_ThirdToFirstBlendTime;
     }
 
     switch (request_) {
@@ -144,7 +144,7 @@ void CAM_PlayableActorCamera::firstPersonSet(bool noBlend) {
     // 0x10192FE0: from the identity back to the focal kept at the switch (+0x23C) over
     // m_ThirdToFirstBlendTime, by m_ThirdToFirstBlendFactor
     if (mode_ == 1) return;
-    blendStart(core::Mat4{}, thirdToFirstTime_, savedFocal_, thirdToFirstCurve_);
+    blendStart(core::Mat4{}, m_ThirdToFirstBlendTime, savedFocal_, m_ThirdToFirstBlendFactor);
     mode_ = 1;
     prevMode_ = 2;
     flag1EC_ = !noBlend;
@@ -162,17 +162,17 @@ void CAM_PlayableActorCamera::thirdPersonSet(i32 camMode) {
 
     switch (camMode) {
         case 0:
-            f = boneFocal_;
+            f = m_Attached_To_Bone_Focale;
             lag = true;
             break;
         case 1:
-            f = lookToAimFocal_;
+            f = m_Look_To_Aim_Focale;
             break;
         case 2:
-            f = localFocal_;
+            f = m_Local_Offset_Focale;
             break;
         case 3:
-            f = globalFocal_;
+            f = m_Global_Offset_Focale;
             lag = true;
             break;
         case 4:
@@ -183,9 +183,9 @@ void CAM_PlayableActorCamera::thirdPersonSet(i32 camMode) {
     }
 
     if (lag) lag_[0] = lag_[1] = 0.0f;  // DAT_1039A3BC, DAT_1039A3C0
-    thirdToFirstTime_ = thirdToFirstTime0_;
-    firstToThirdTime_ = firstToThirdTime0_;
-    blendStart(core::Mat4{}, firstToThirdTime0_, f, firstToThirdCurve_);
+    m_ThirdToFirstBlendTime = thirdToFirstTime0_;
+    m_FirstToThirdBlendTime = firstToThirdTime0_;
+    blendStart(core::Mat4{}, firstToThirdTime0_, f, m_FirstToThirdBlendFactor);
     mode_ = 2;
     prevMode_ = 1;
     flag1EC_ = false;
@@ -205,47 +205,47 @@ void CAM_PlayableActorCamera::thirdPersonSet(const CamModeParams& q) {
     if (f < 0.0f) {
         switch (q.camMode) {
             case 0:
-                f = boneFocal_;
+                f = m_Attached_To_Bone_Focale;
                 break;
             case 1:
-                f = lookToAimFocal_;
+                f = m_Look_To_Aim_Focale;
                 break;
             case 2:
-                f = localFocal_;
+                f = m_Local_Offset_Focale;
                 break;
             case 3:
-                f = globalFocal_;
+                f = m_Global_Offset_Focale;
                 break;
             case 4:
-                f = objectFocal_;
+                f = m_Attached_To_Object_Focale;
                 break;
             case 5:
-                f = customFocal_;
+                f = m_CustomCam_Focale;
                 break;
             default:
                 break;
         }
     }
 
-    firstToThirdTime_ = q.firstToThirdTime < 0.0f ? firstToThirdTime0_ : q.firstToThirdTime;
-    thirdToFirstTime_ = q.thirdToFirstTime < 0.0f ? thirdToFirstTime0_ : q.thirdToFirstTime;
+    m_FirstToThirdBlendTime = q.firstToThirdTime < 0.0f ? firstToThirdTime0_ : q.firstToThirdTime;
+    m_ThirdToFirstBlendTime = q.thirdToFirstTime < 0.0f ? thirdToFirstTime0_ : q.thirdToFirstTime;
     camMode_ = q.camMode;
     bool lag = false;
 
     switch (q.camMode) {
         case 0:
-            boneOffset_ = q.offset;
+            m_Attached_To_Bone_Offset = q.offset;
             lag = true;
             break;
         case 1:
-            lookToAimOffset_ = q.offset;
+            m_Look_To_Aim_Offset = q.offset;
             break;
         case 2:
-            localOffset_ = q.offset;
+            m_Local_Offset = q.offset;
             localAngle_ = q.angle;
             break;
         case 3:
-            globalOffset_ = q.offset;
+            m_Global_Offset = q.offset;
             globalAngle_ = q.angle;
             lag = true;
             break;
@@ -262,7 +262,7 @@ void CAM_PlayableActorCamera::thirdPersonSet(const CamModeParams& q) {
     }
 
     if (lag) lag_[0] = lag_[1] = 0.0f;
-    blendStart(core::Mat4{}, firstToThirdTime_, f, firstToThirdCurve_);
+    blendStart(core::Mat4{}, m_FirstToThirdBlendTime, f, m_FirstToThirdBlendFactor);
     mode_ = 2;
     prevMode_ = 1;
     flag1EC_ = !q.flag2C;

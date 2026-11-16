@@ -117,16 +117,16 @@ private:
     void cineUpdate(f32 dt);
 
     // Reflected (+0x32..+0x48)
-    bool subtitlesDisplay_ = true;      // +0x32 m_Subtitles_Display
-    f32 subtitlesOvertime_ = 1.5f;      // +0x34 m_Subtitles_Overtime
-    f32 subtitlesMaxDuration_ = 15.0f;  // +0x38 m_Subtitles_Max_Duration
-    f32 longSubtitlesOvertime_ = 5.0f;  // +0x3C m_Long_Subtitles_Overtime
+    bool m_Subtitles_Display = true;      // +0x32 m_Subtitles_Display
+    f32 m_Subtitles_Overtime = 1.5f;      // +0x34 m_Subtitles_Overtime
+    f32 m_Subtitles_Max_Duration = 15.0f;  // +0x38 m_Subtitles_Max_Duration
+    f32 m_Long_Subtitles_Overtime = 5.0f;  // +0x3C m_Long_Subtitles_Overtime
     struct SpecificBank {
         i32 type = 0;  // m_type: the speaker's (0x10298660)
         i32 id = 0;    // m_ID: the radio kit's bank
     };
 
-    std::vector<SpecificBank> specificBanks_;  // +0x40 m_dialogSpecificBank (+0x44 data, +0x48 count)
+    std::vector<SpecificBank> m_dialogSpecificBank;  // +0x40 m_dialogSpecificBank (+0x44 data, +0x48 count)
 
     // Run time
     struct Subtitle {
@@ -138,7 +138,7 @@ private:
     i32 voice_ = 0;                   // +0x84: the voice's instance
     SoundKitPlayer radioSounds_;   // +0x88: on the radio's object (0x10039B30)
     bool cineFlagCC_ = false;         // +0xCC
-    OBJRef* textOwner_ = nullptr;  // +0xD0: Exec_PlayDialog's m_TextOwner
+    OBJRef* m_TextOwner = nullptr;  // +0xD0: Exec_PlayDialog's m_TextOwner
     f32 cineTimer_ = -1.0f, cineTimer2_ = -1.0f;  // +0xD4, +0xD8
     bool cine_ = false;               // +0xDC
     u32 line_ = 0xFFFFFFFFu;          // +0xE0

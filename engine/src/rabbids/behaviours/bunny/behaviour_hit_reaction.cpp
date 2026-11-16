@@ -99,7 +99,7 @@ void BehaviourHitReaction::enter(bool resumed) {
         bone_ = kHead;
     }
 
-    head_ = bone_ == kHead;
+    m_UseHeadHealth = bone_ == kHead;
     leg_ = (bone_ == kLeftLeg || bone_ == kRightLeg) && first && first->category(0);
 
     // The armour (m_Armored +0x4F8: 1 the head, 2 the spine, 4 the forearms, 8 the legs)
@@ -125,7 +125,7 @@ void BehaviourHitReaction::enter(bool resumed) {
 
     f32 graded = paf_.damage;  // local_14: what the combo grades
     if (!armourHit_ || explosion) {
-        if (head_) {
+        if (m_UseHeadHealth) {
             if (!(paf_.type & 0x100000)) paf_.damage = graded * owner_->headshotMultiplier();  // +0x1C0
             zombie->rageHeadshot();  // 0x10098340
         }
@@ -135,11 +135,11 @@ void BehaviourHitReaction::enter(bool resumed) {
     }
 
     damageApplied_ = paf_.damage;
-    const bool wasDead = owner_->healthOf(head_) == 0.0f;  // local_5
+    const bool wasDead = owner_->healthOf(m_UseHeadHealth) == 0.0f;  // local_5
     BehaviourAction::enter(resumed);  // 0x1000E600
     deathGeneric_ = owner_->deathGeneric();  // vt+0x144
     apply();  // 0x1025FDE0
-    const bool deadNow = owner_->healthOf(head_) == 0.0f;  // local_18
+    const bool deadNow = owner_->healthOf(m_UseHeadHealth) == 0.0f;  // local_18
     bool down = deadNow;                                   // local_1c
     comboAnimate_ = true;
     i32 level = owner_->comboGrade(graded, explosion || wasDead, down, comboAnimate_);  // 0x10254900
@@ -148,16 +148,16 @@ void BehaviourHitReaction::enter(bool resumed) {
     if (deadNow) {
         // The deaths are light or heavy: a medium one is either, by the generator
         if (level == 2) level = (i32(g_zd_Random.step()) % 2 != 0) ? 3 : 1;
-        decap = head_ && !armourHit_;
+        decap = m_UseHeadHealth && !armourHit_;
     }
 
     // A cut (local_10)
-    bool cut = !armourHit_ && (decap || (level == 3 && bone_ != kSpine) || (head_ && comboAnimate_));
+    bool cut = !armourHit_ && (decap || (level == 3 && bone_ != kSpine) || (m_UseHeadHealth && comboAnimate_));
 
     // A player (a sender of type 0x15) that killed it by the head or hit it with a 0x100000 type,
     // within its m_Headshot_ProjectionDistance (+0xB68; the objects' positions, 3D): the player's
     // blood (0x100DC660)
-    if (((deadNow && head_) || (paf_.type & 0x100000)) && !armourHit_) {
+    if (((deadNow && m_UseHeadHealth) || (paf_.type & 0x100000)) && !armourHit_) {
         Entity* s = paf_.sender.get();
         if (auto* pa = s && s->type() == 0x15 ? dynamic_cast<PlayableActor*>(s) : nullptr) {
             const core::Vec3 d = s->object->posGet() - owner_->object->posGet();
@@ -181,21 +181,21 @@ void BehaviourHitReaction::enter(bool resumed) {
 
         if (cut && !armourHit_) {
             u32 part = bone_;  // local_c
-            if (head_) {
+            if (m_UseHeadHealth) {
                 if (!deadNow) part = kHeadDeform1;
 
                 // 0x1008CA20(dir, pos, 0)
                 if (auto* bp = dynamic_cast<BunnyPuppet*>(enemy)) bp->hatEject(paf_.dir, paf_.pos, false);
             }
 
-            if (!zombie->d2e() || !head_) {
+            if (!zombie->d2e() || !m_UseHeadHealth) {
                 cut = (explosion && explosionLevel != 0) || !enemy->effects().boneCut(part);
                 if (paf_.weaponType == 4) {
                     if (!enemy->effects().boneStuck(part)) enemy->effects().boneStick(part);  // 0x10266D50, 0x102668B0
                 } else if (cut) {
                     enemy->effects().cut(part);  // 0x102663C0
                     SoundInstanceList tmp{{0}, 0};  // 0x1000D3F0
-                    owner_->playSound(head_ ? 0x35 : 0x32, tmp, -1, -1, 0);  // vt+0x98
+                    owner_->playSound(m_UseHeadHealth ? 0x35 : 0x32, tmp, -1, -1, 0);  // vt+0x98
                 }
             }
         }
@@ -285,7 +285,7 @@ void BehaviourHitReaction::enter(bool resumed) {
     HitReaction r;
     r.level = level;
     r.dead = down;
-    r.headshot = head_;
+    r.headshot = m_UseHeadHealth;
     r.cut = cut;
     r.bone = bone_;
     r.armour = armourHit_;
@@ -352,7 +352,7 @@ void BehaviourHitReaction::enter(bool resumed) {
     }
 
     // Killed now by anything but a melee weapon or a push, not by the head (or +0xD2E): item 0x15
-    if (deadNow && (!head_ || zombie->d2e()) && !wasDead && !melee(paf_.weaponType) && paf_.weaponType != 9) {
+    if (deadNow && (!m_UseHeadHealth || zombie->d2e()) && !wasDead && !melee(paf_.weaponType) && paf_.weaponType != 9) {
         SoundInstanceList tmp{{0}, 0};
         owner_->playSound(0x15, tmp, -1, -1, 0);
     }

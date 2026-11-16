@@ -65,7 +65,7 @@ i32 BehaviourMeleeAttack::update(f32 dt, bool abort) {
         }
     }
 
-    if (abort) r = shot_ ? kDone : kFailed;  // (+0x20 == 0) + 1
+    if (abort) r = m_SignalAnimation_HaveShootSignal ? kDone : kFailed;  // (+0x20 == 0) + 1
     return r;
 }
 

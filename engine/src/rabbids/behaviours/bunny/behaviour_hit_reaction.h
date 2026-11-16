@@ -35,7 +35,7 @@ public:
 
     // What the enter found, for the tools
     u32 bone() const { return bone_; }        // +0x84: the hit bone's hash
-    bool headshot() const { return head_; }   // +0x7F
+    bool headshot() const { return m_UseHeadHealth; }   // +0x7F
     f32 damageApplied() const { return damageApplied_; }  // +0x34 after the multiplier
     i32 level() const { return level_; }      // the combo meter's grade
     bool down() const { return down_; }       // dead or knocked down (the meter's overflow)

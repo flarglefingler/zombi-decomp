@@ -49,10 +49,10 @@ public:
 
     // --- Health ---
     // +0x1B4 m_Health: the reflected value, then the health (vt+0xE0 writes it)
-    f32 health() const { return health_; }
+    f32 health() const { return m_Health; }
 
     // 0x10255200: the health, the head's (+0x1B8) with `head` and m_UseHeadHealth
-    f32 healthOf(bool head) const { return head && useHeadHealth_ ? headHealth_ : health_; }
+    f32 healthOf(bool head) const { return head && m_UseHeadHealth ? m_HeadHealth : m_Health; }
 
     // +0x2C0: the maximum, m_Health as the reset (0x10256AC0) found it (0x10255240)
     f32 maxHealth() const { return maxHealth_; }
@@ -65,11 +65,11 @@ public:
     virtual void healthSet(f32 value, bool head, bool notify);
 
     // 0x1019A350: alive (+0x1B4 > 0)
-    bool alive() const { return health_ > 0.0f; }
+    bool alive() const { return m_Health > 0.0f; }
 
     // vt+0x180 (0x10254C40): with m_UseHeadHealth, the head's health above 0 and +0x2C4: its body's
     // health at 0 but not dead for good (false for the campaign's zombies, m_UseHeadHealth 0)
-    bool reviving() const { return useHeadHealth_ && 0.0f < headHealth_ && revive_; }
+    bool reviving() const { return m_UseHeadHealth && 0.0f < m_HeadHealth && revive_; }
     void reviveSet(bool on) { revive_ = on; }  // +0x2C4
 
     // +0x310 (0 from the constructor 0x10252AC0 and the reset 0x10256AC0): under a water curtain, in
@@ -87,25 +87,25 @@ public:
     f32 timeDead() const { return timeDead_; }
 
     // vt+0x170 (0x1006D3B0): m_DeathDuration (+0x228)
-    f32 deathDuration() const { return deathDuration_; }
-    void deathDurationSet(f32 d) { deathDuration_ = d; }  // (the jammer's finished death: 0)
+    f32 deathDuration() const { return m_DeathDuration; }
+    void deathDurationSet(f32 d) { m_DeathDuration = d; }  // (the jammer's finished death: 0)
 
     // vt+0x184 (0x10254C80: true; BunnyActor's 0x10095CC0): the death's time may run
     virtual bool deathClockOn() const { return true; }
 
     // vt+0x188 (0x10254E90): vt+0x184 and not m_KeepCadaver (+0x234) (BunnyActor's 0x10096010
     // adds the previous survivor's killed/empty-loot gate)
-    virtual bool deathCounting() const { return deathClockOn() && !keepCadaver_; }
+    virtual bool deathCounting() const { return deathClockOn() && !m_KeepCadaver; }
 
     // +0x234 m_KeepCadaver: the body stays (the items' drop counts it, 0x102C9F40)
-    bool keepCadaver() const { return keepCadaver_; }
+    bool keepCadaver() const { return m_KeepCadaver; }
 
     // vt+0x18C (0x10254EC0): the death over: m_DeathDuration (vt+0x170) not negative and within
     // the time dead (the enemy manager then takes the zombie as a cadaver)
     bool deathOver() const { return 0.0f <= deathDuration() && deathDuration() <= timeDead_; }
 
     // 0x10254C00: m_AutoDeathTimer (+0x22C) not negative and within the time dead
-    bool autoDeathOver() const { return 0.0f <= autoDeathTimer_ && autoDeathTimer_ <= timeDead_; }
+    bool autoDeathOver() const { return 0.0f <= m_AutoDeathTimer && m_AutoDeathTimer <= timeDead_; }
 
     // 0x10254CB0 / 0x10254C30: +0x2C5, released by the enemy manager's cadaver list (past
     // ms_MaxCadaverCount): the decay's start test (vt+0x19C) reads it
@@ -281,8 +281,8 @@ public:
     f32 noAnimTime() const { return noAnimTime_; }
     u32 comboCount() const { return comboCount_; }
     i32 comboLevel() const { return comboLevel_; }
-    f32 headshotMultiplier() const { return headshotMultiplier_; }  // +0x1C0 m_Damage_HeadshotMultiplier
-    f32 legFallProbability() const { return legFallProbability_; }  // +0x1D0 m_DamageHitLegFallProbability
+    f32 headshotMultiplier() const { return m_Damage_HeadshotMultiplier; }  // +0x1C0 m_Damage_HeadshotMultiplier
+    f32 legFallProbability() const { return m_DamageHitLegFallProbability; }  // +0x1D0 m_DamageHitLegFallProbability
     u32 killedBy() const { return killedBy_; }                       // +0x358
 
     // The explosions' (actor_damage.cpp; docs/gameplay/zombie_types.md 6.4). 0x10254B90: thrown
@@ -295,10 +295,10 @@ public:
     i32 explosionLimbs(f32 damage) const;
     bool burnDraw() const;
     virtual void burnStart(const DamageInfo& paf, bool quiet); // vt+0x118, 0x102543F0
-    f32 burnDuration() const { return burnDuration_; }
-    f32 burnDurationAfterDeath() const { return burnDurationAfterDeath_; }
-    f32 burnDamageTimer() const { return burnDamageTimer_; }
-    f32 burnDamageAmount() const { return burnDamageAmount_; }
+    f32 burnDuration() const { return m_BurnDuration; }
+    f32 burnDurationAfterDeath() const { return m_BurnDurationAfterDeath; }
+    f32 burnDamageTimer() const { return m_BurnDamageTimer; }
+    f32 burnDamageAmount() const { return m_BurnDamageAmount; }
     bool pafThisFrame() const { return pafFrame_; }  // +0x308, tested by 0x100ADD30
 
     // +0x2B8: the game material under the actor (-1 for none), the player's noise by its surface
@@ -350,7 +350,7 @@ protected:
 
     // The special zombies' tuning (BunnyActor 0x100994A0, docs/gameplay/zombie_types.md): the
     // headshot multiplier (+0x1C0) and the jammer's combo thresholds ×3 (+0x1D4..+0x1DC)
-    void headshotMultiplierSet(f32 m) { headshotMultiplier_ = m; }
+    void headshotMultiplierSet(f32 m) { m_Damage_HeadshotMultiplier = m; }
     void comboThresholdsScale(f32 k) {
         for (f32& t : comboThreshold_) t = t * k;
     }
@@ -363,9 +363,9 @@ protected:
     std::vector<u32> pathLinkTypes_;       // +0x284 (data), +0x288 (count)
     std::vector<u8> pathAreaMasks_;        // +0x294 (data), +0x298 (count)
     bool crossing_[2] = {false, false};    // +0x2C6, +0x2C7
-    f32 health_ = 0;                  // +0x1B4 m_Health
-    f32 headHealth_ = 0;              // +0x1B8 m_HeadHealth
-    bool useHeadHealth_ = false;      // +0x1BC m_UseHeadHealth
+    f32 m_Health = 0;                  // +0x1B4 m_Health
+    f32 m_HeadHealth = 0;              // +0x1B8 m_HeadHealth
+    bool m_UseHeadHealth = false;      // +0x1BC m_UseHeadHealth
     bool revive_ = false;             // +0x2C4: the zombie's reset sets it, its finishing blow clears it
     f32 maxHealth_ = 0;               // +0x2C0
     f32 ignoreImpactDuration_ = 0;   // +0x278 IGNORE_IMPACT_TIMER
@@ -375,7 +375,7 @@ protected:
 
     // +0x2F8: the constructors of the player (0x100DA147) and the zombie (0x10093625) set it
     bool damageable_ = false;
-    bool keepCadaver_ = false;        // +0x234 m_KeepCadaver (the zombies' tuning sets it too)
+    bool m_KeepCadaver = false;        // +0x234 m_KeepCadaver (the zombies' tuning sets it too)
 
     // Behaviour 10; the armoured zombie's take overrides duration and damage.
     BehaviourHandle burn_;        // +0x314
@@ -385,10 +385,10 @@ protected:
     };
 
     std::vector<DeathDelegate> deathCallbacks_;
-    f32 burnDurationAfterDeath_ = 0; // +0x23C m_BurnDurationAfterDeath
-    f32 burnDamageTimer_ = 0;        // +0x244 m_BurnDamageTimer
-    f32 burnDuration_ = 0;            // +0x238 m_BurnDuration
-    f32 burnDamageAmount_ = 0;        // +0x240 m_BurnDamageAmount
+    f32 m_BurnDurationAfterDeath = 0; // +0x23C m_BurnDurationAfterDeath
+    f32 m_BurnDamageTimer = 0;        // +0x244 m_BurnDamageTimer
+    f32 m_BurnDuration = 0;            // +0x238 m_BurnDuration
+    f32 m_BurnDamageAmount = 0;        // +0x240 m_BurnDamageAmount
 
 private:
     // Callback_Paf (0x102529E0 -> 0x102542A0): +0x32D, the paf queued (vt+0x110); vt+0x1A0(0)
@@ -402,22 +402,23 @@ private:
     void pafsDispatch();
 
     // The reflected damage fields (0x10256C30)
-    f32 headshotMultiplier_ = 0;                 // +0x1C0 m_Damage_HeadshotMultiplier
-    f32 legFallProbability_ = 0;                 // +0x1D0 m_DamageHitLegFallProbability
-    MathCurve* damageCoefFromDotDir_ = nullptr;  // +0x1C8 m_DamageCoefFromDotDir
+    f32 m_Damage_HeadshotMultiplier = 0;                 // +0x1C0 m_Damage_HeadshotMultiplier
+    f32 m_DamageHitLegFallProbability = 0;                 // +0x1D0 m_DamageHitLegFallProbability
+    MathCurve* m_DamageCoefFromDotDir = nullptr;  // +0x1C8 m_DamageCoefFromDotDir
     f32 comboThreshold_[3] = {};                 // +0x1D4 m_DamageCombo_{Light,Medium,Heavy}HitThreshold
     u32 comboNumber_[3] = {};                    // +0x1E0 m_DamageCombo_*HitNumber
     f32 comboTimer_[3] = {};                     // +0x1EC m_DamageCombo_*HitTimer
     f32 comboNoAnimTimer_[3] = {};               // +0x1F8 m_DamageCombo_*HitNoAnimTimer
-    f32 deathDuration_ = 0;                      // +0x228 m_DeathDuration
-    f32 autoDeathTimer_ = 0;                     // +0x22C m_AutoDeathTimer
-    f32 ejectionThreshold_[2] = {};              // +0x204 / +0x208 m_DamageExplosion_EjectionThresholdMin / Max
-    f32 limbThreshold_[2] = {};  // +0x20C / +0x210 m_DamageExplosion_DismemberedLimbThresholdMin / Max
-    f32 burningProbability_ = 0;  // +0x214 m_DamageExplosion_BurningProbability
+    f32 m_DeathDuration = 0;                      // +0x228 m_DeathDuration
+    f32 m_AutoDeathTimer = 0;                     // +0x22C m_AutoDeathTimer
+    f32 m_DamageExplosion_EjectionThresholdMin[2] = {};  // +0x204 / +0x208 m_DamageExplosion_EjectionThresholdMin / Max
+    f32 m_DamageExplosion_DismemberedLimbThresholdMin[2] =
+        {};  // +0x20C / +0x210 m_DamageExplosion_DismemberedLimbThresholdMin / Max
+    f32 m_DamageExplosion_BurningProbability = 0;  // +0x214 m_DamageExplosion_BurningProbability
 
     // The ground material (0x10255B50; the constructor 0x10252AC0 sets the timers to 1 s and the
     // materials to -1): m_GMat_Check (+0x274), the samples' timers and what they found
-    bool gmatCheck_ = false;  // +0x274 m_GMat_Check
+    bool m_GMat_Check = false;  // +0x274 m_GMat_Check
     f32 gmatDownTimer_ = 1;  // +0x2A0: the ray down
     f32 gmatUpTimer_ = 1;  // +0x2A4: the ray up
     f32 gmatContactTimer_ = 1;  // +0x2A8: the DYN's wall contact

@@ -12,11 +12,11 @@ namespace rabbids {
 AI_Horde::AI_Horde(const reflx::View& values) {
     // 0x101703D0 and the reflected fields (0x10173320; the wave's struct, the enemy's and the micro
     // wave's registrations)
-    automaticStartFirstWave_ = values.boolField("m_Horde_AutomaticStartFirstWave").value_or(false);
-    loopAtEnd_ = values.boolField("m_Horde_LoopAtEnd").value_or(false);
-    save_ = values.boolField("m_Horde_Save").value_or(false);
+    m_Horde_AutomaticStartFirstWave = values.boolField("m_Horde_AutomaticStartFirstWave").value_or(false);
+    m_Horde_LoopAtEnd = values.boolField("m_Horde_LoopAtEnd").value_or(false);
+    m_Horde_Save = values.boolField("m_Horde_Save").value_or(false);
     for (size_t i = 0, n = values.arraySize("m_Horde_ListObjectSpawn"); i < n; i++)
-        objectSpawn_.push_back(values.keyElement("m_Horde_ListObjectSpawn", i).value_or(0));
+        m_Horde_ListObjectSpawn.push_back(values.keyElement("m_Horde_ListObjectSpawn", i).value_or(0));
     for (size_t i = 0, n = values.arraySize("m_Horde_ListWave"); i < n; i++)
         waves_.emplace_back(values.element("m_Horde_ListWave", i));
 }
@@ -28,7 +28,7 @@ void AI_Horde::init() {
     saveMask_ = 0;
 
     // 0x10171940: the reader 0x101BE0D0 returns a boolean, so only bit zero survives in retail.
-    if (save_) {
+    if (m_Horde_Save) {
         if (Universe* universe = Universe::instance())
             saveMask_ = universe->saves().hordeRead(object->saveKeyGet()) ? 1 : 0;
         for (size_t i = 0; i < waves_.size() && i < 32; ++i) {
@@ -45,7 +45,7 @@ void AI_Horde::init() {
 void AI_Horde::wavesReset() {
     // 0x10171690
     for (size_t i = 0; i < waves_.size(); i++)
-        waves_[i].reset(objectSpawn_, object, i == 0 && automaticStartFirstWave_);  // 0x10171410
+        waves_[i].reset(m_Horde_ListObjectSpawn, object, i == 0 && m_Horde_AutomaticStartFirstWave);  // 0x10171410
 }
 
 void AI_Horde::update(f32 dt) {
@@ -85,7 +85,7 @@ void AI_Horde::update(f32 dt) {
     }
 
     if (lastRunOver) {
-        if (!loopAtEnd_) {
+        if (!m_Horde_LoopAtEnd) {
             g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
             log(-1, 4, 0, "");
         } else {
@@ -96,7 +96,7 @@ void AI_Horde::update(f32 dt) {
     }
 
     // 0x101719B0: save finished waves or waves which may activate their successor.
-    if (save_) {
+    if (m_Horde_Save) {
         u32 mask = 0;
         for (size_t i = 0; i < waves_.size() && i < 32; ++i)
             if (waves_[i].finished || waves_[i].canActivateNext) mask |= u32(1) << i;

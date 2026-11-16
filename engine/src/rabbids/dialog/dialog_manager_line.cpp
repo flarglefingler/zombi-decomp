@@ -27,7 +27,7 @@ i32 speakerType(const char* output) {
 i32 DialogManager::speakerBank(const char* output) const {
     // 0x10298620: m_dialogSpecificBank's m_ID for the speaker's type, −1 without one
     const i32 type = speakerType(output);
-    for (const SpecificBank& b : specificBanks_)
+    for (const SpecificBank& b : m_dialogSpecificBank)
         if (b.type == type) return b.id;
 
     return -1;

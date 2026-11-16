@@ -105,11 +105,11 @@ void Actor::pafsDispatch() {
         if (0.0001f <= len) {
             const f32 k = 1.0f / len;
             p.dir = {k * p.dir.x, k * p.dir.y, k * p.dir.z};
-            if (damageCoefFromDotDir_) {
+            if (m_DamageCoefFromDotDir) {
                 // × the curve at dot(−dir, the object's sight) (vt+0x2C)
                 const core::Vec3 s = object->sightGet();
                 const f32 d = -p.dir.y * s.y + -p.dir.x * s.x + -p.dir.z * s.z;
-                p.damage = g_AIFunctionTable->MTH_FloatCurve(damageCoefFromDotDir_, d) * p.damage;
+                p.damage = g_AIFunctionTable->MTH_FloatCurve(m_DamageCoefFromDotDir, d) * p.damage;
             }
         } else {
             const core::Vec3 s = object->sightGet();
@@ -222,7 +222,7 @@ void Actor::pafDispatch(const DamageInfo& paf) {
         // player's kills (+0x450) one more, the kills' awards 0x102B13D0 and weapon types 4 and 0x52's
         // 0x102B12E0 (0x10272340 does nothing); then the entity manager's destroy list (0x102A7010): its object goes at
         // the manager's next update, the health untouched, no death, no corpse
-        if (0.0f < health_) {
+        if (0.0f < m_Health) {
             Entity* sender = paf.sender.get();  // 0x1025C1C0
             auto* playable = sender ? dynamic_cast<PlayableActor*>(sender->playableGet()) : nullptr;
             if (Player* gp = playable ? playable->player() : nullptr) {
@@ -277,7 +277,7 @@ std::unique_ptr<Behaviour> Actor::hitBehaviour(const DamageInfo& paf) {
     Puppet* p = puppet_ ? puppet_->puppetOfKind(0) : nullptr;
     if (!p) return nullptr;
     if (!p->category(7) && !p->category(2) && !p->category(3) && !(p->customFlags() & 8)) {
-        if (health_ <= 0.0f) {
+        if (m_Health <= 0.0f) {
             auto b = hitMake<BehaviourHitReactionDown>(*table_, 8);
             b->initDown(paf);
             return b;
@@ -309,14 +309,19 @@ std::unique_ptr<Behaviour> Actor::deathBehaviour() {
 bool Actor::explosionEjects(f32 damage) const {
     // 0x10254B90
 #pragma clang fp contract(off)
-    const f32 t = (ejectionThreshold_[1] - ejectionThreshold_[0]) * g_zd_RandomTable.next() + ejectionThreshold_[0];
+    const f32 t = (m_DamageExplosion_EjectionThresholdMin[1] - m_DamageExplosion_EjectionThresholdMin[0]) *
+                      g_zd_RandomTable.next() +
+                  m_DamageExplosion_EjectionThresholdMin[0];
     return t < damage;
 }
 
 i32 Actor::explosionLimbs(f32 damage) const {
     // 0x10254A90
 #pragma clang fp contract(off)
-    const f32 t = (limbThreshold_[1] - limbThreshold_[0]) * g_zd_RandomTable.next() + limbThreshold_[0];
+    const f32 t =
+        (m_DamageExplosion_DismemberedLimbThresholdMin[1] - m_DamageExplosion_DismemberedLimbThresholdMin[0]) *
+            g_zd_RandomTable.next() +
+        m_DamageExplosion_DismemberedLimbThresholdMin[0];
     if (!(0.0001f < t)) return 0;
     f32 n = damage / t;
     n = 0.0f < n ? n + 0.5f : n - 0.5f;
@@ -327,7 +332,7 @@ i32 Actor::explosionLimbs(f32 damage) const {
 bool Actor::burnDraw() const {
     // 0x10254B40
 #pragma clang fp contract(off)
-    return f32(i32(g_zd_Random.step())) * 7.629453e-06f < burningProbability_;
+    return f32(i32(g_zd_Random.step())) * 7.629453e-06f < m_DamageExplosion_BurningProbability;
 }
 
 i32 Actor::comboGrade(f32 damage, bool fatal, bool& down, bool& animate) {

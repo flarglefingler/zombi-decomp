@@ -18,7 +18,7 @@ bool BunnyActor::screamDue(f32 d) const {
     // (+0xD10) fewer than his maximum (+0xD20), not crossing a link (0x10255390(1)), and not eating,
     // lying or on a ladder (7, 2, 3)
     if (!(0.0f < health())) return false;
-    if (!screamForced_ && !(screamIn_ <= screamClock_ && noScreamRadius_ < d)) return false;
+    if (!screamForced_ && !(screamIn_ <= screamClock_ && m_Screamer_NoScreamRadius < d)) return false;
     const Puppet* first = puppet_ ? puppet_->puppetOfKind(0) : nullptr;  // vt+0x94(0)
     if (!first) return false;
     if (first->category(4) || !(screamerCopies_.size() < screamerMax_) || crossing(true)) return false;

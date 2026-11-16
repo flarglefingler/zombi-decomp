@@ -27,9 +27,11 @@ BaseEnemy_Puppet::BaseEnemy_Puppet(const reflx::View& values) : effects_(values.
     headBone_ = effects_.headBone();
 
     // The look-at's (0x100D07F0: +0x930, +0x934, +0x93C; the class defaults on, both curves)
-    lookAtEnabled_ = values.boolField("m_bLookAt_Enabled").value_or(false);
-    if (const u32 k = values.keyField("m_LookAt_VerticalAngleFactor").value_or(0)) lookAtVertical_ = curveGet(k);
-    if (const u32 k = values.keyField("m_LookAt_HorizontalAngleFactor").value_or(0)) lookAtHorizontal_ = curveGet(k);
+    m_bLookAt_Enabled = values.boolField("m_bLookAt_Enabled").value_or(false);
+    if (const u32 k = values.keyField("m_LookAt_VerticalAngleFactor").value_or(0))
+        m_LookAt_VerticalAngleFactor = curveGet(k);
+    if (const u32 k = values.keyField("m_LookAt_HorizontalAngleFactor").value_or(0))
+        m_LookAt_HorizontalAngleFactor = curveGet(k);
     footstepEffectLoad(values.base("rabbids::Puppet"));
     ragdollFieldRead(values.base("rabbids::Puppet"));
 }

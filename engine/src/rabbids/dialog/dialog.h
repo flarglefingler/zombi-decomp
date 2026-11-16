@@ -49,10 +49,10 @@ private:
         bool enabled = true;
     };
 
-    bool randomSpeech_ = false;     // +0x30 m_RandomSpeech
-    f32 randomSpeechDelay_ = 0;     // +0x34 m_RandomSpeech_Delay
-    i32 randomSpeechTxtRank_ = 0;   // +0x38 m_RandomSpeech_TxtRank
-    i32 randomSpeechTxdRank_ = 0;   // +0x3C m_RandomSpeech_TxdRank
+    bool m_RandomSpeech = false;     // +0x30 m_RandomSpeech
+    f32 m_RandomSpeech_Delay = 0;     // +0x34 m_RandomSpeech_Delay
+    i32 m_RandomSpeech_TxtRank = 0;   // +0x38 m_RandomSpeech_TxtRank
+    i32 m_RandomSpeech_TxdRank = 0;   // +0x3C m_RandomSpeech_TxdRank
     std::vector<Entry> entries_;    // +0x44
     f32 timer_ = 0;                 // +0x50
 };

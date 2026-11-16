@@ -103,7 +103,7 @@ void PlayableActor::pafReceive(const DamageInfo& paf) {
     // 0x100E16D0. Immune (0x10273FC0): the actor's puppet's kind 0 (vt+0x94(0), either person's)
     if (paf.type == 0x101) return;
     if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr; first && first->pafImmune()) return;
-    if (!(0.0f < health_)) return;
+    if (!(0.0f < m_Health)) return;
 
     // The spitter's puddle's paf (0x10002) while the spit's slime is on the view (+0xF74)
     if (paf.type == 0x10002 && g_AIFunctionTable->SCR_ObjRefResolve(spitScreenFx_)) return;

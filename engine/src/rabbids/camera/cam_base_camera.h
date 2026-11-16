@@ -49,7 +49,7 @@ public:
     // vt+0x58 (0x10190A00): m_cameraContext; a change has the views manager (when there's one) lay
     // its views out again (0x102DF440)
     virtual void contextSet(i32 context);
-    i32 context() const { return context_; }
+    i32 context() const { return m_cameraContext; }
 
     // +0x38: what's left of the blend (behaviour 0x43 waits for 0)
     f32 blend() const { return blend_; }
@@ -90,7 +90,7 @@ protected:
     void blendStart(const core::Mat4& from, f32 time, f32 focalTo, MathCurve* curve);
 
     PlayableActor* target_ = nullptr;        // +0x30
-    i32 context_ = 0;                        // +0x2C m_cameraContext
+    i32 m_cameraContext = 0;                        // +0x2C m_cameraContext
     f32 blend_ = 0;                          // +0x38: what's left of the blend, 1 -> 0
     f32 blendTime_ = 0;                      // +0x3C
     core::Mat4 blendFrom_;                   // +0x40

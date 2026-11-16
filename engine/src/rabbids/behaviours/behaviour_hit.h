@@ -48,7 +48,7 @@ protected:
     bool kill_ = false;        // +0x7C: the paf takes all the health
     bool animate_ = false;     // +0x7D: the reaction's generic action is played
     bool genericB1_ = false;   // +0x7E: its b1
-    bool head_ = false;        // +0x7F: a headshot (the head's health with m_UseHeadHealth)
+    bool m_UseHeadHealth = false;        // +0x7F: a headshot (the head's health with m_UseHeadHealth)
     bool leg_ = false;         // +0x80
     bool killed_ = false;      // +0x81
     bool b8B_ = false;         // +0x8B

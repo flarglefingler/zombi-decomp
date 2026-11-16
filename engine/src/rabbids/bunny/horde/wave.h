@@ -50,10 +50,11 @@ public:
     bool startedLogged = false, finishedLogged = false;
 
 private:
-    i32 filter_ = 0;                  // +0x88 m_Wave_Filter_ValueEnum
-    std::vector<u32> indices_;        // +0x8C m_Wave_Filter_ListSpawnPointIndex
-    u32 threshold_ = 0;               // +0x9C m_Wave_ThresholdBeforeNextWave
-    f32 radiusMin_ = 0, radiusMax_ = 0;  // +0xA0 / +0xA4 m_Wave_Filter_SearchSpawnerInListScripted_RadiusMin / Max
+    i32 m_Wave_Filter_ValueEnum = 0;                  // +0x88 m_Wave_Filter_ValueEnum
+    std::vector<u32> m_Wave_Filter_ListSpawnPointIndex;        // +0x8C m_Wave_Filter_ListSpawnPointIndex
+    u32 m_Wave_ThresholdBeforeNextWave = 0;               // +0x9C m_Wave_ThresholdBeforeNextWave
+    f32 m_Wave_Filter_SearchSpawnerInListScripted_RadiusMin = 0,
+        radiusMax_ = 0;  // +0xA0 / +0xA4 m_Wave_Filter_SearchSpawnerInListScripted_RadiusMin / Max
 };
 
 }  // namespace rabbids

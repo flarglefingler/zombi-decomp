@@ -23,10 +23,10 @@ ObstacleAvoidance::~ObstacleAvoidance() {
 
 void ObstacleAvoidance::load(const reflx::View& view) {
     Tuning t(view, "rabbids::ObstacleAvoidance");
-    distanceMax_ = t.f("m_DistanceMax");
-    curve_ = curveGet(t.key("m_CoeffByDistanceCurve"));
-    immediate_ = t.f("m_ImmediateObstacleDistanceMax");
-    rayOffset_ = t.f("m_StaticGeometryRaycastOffset");
+    m_DistanceMax = t.f("m_DistanceMax");
+    m_CoeffByDistanceCurve = curveGet(t.key("m_CoeffByDistanceCurve"));
+    m_ImmediateObstacleDistanceMax = t.f("m_ImmediateObstacleDistanceMax");
+    m_StaticGeometryRaycastOffset = t.f("m_StaticGeometryRaycastOffset");
 }
 
 void ObstacleAvoidance::init(Puppet* puppet) {
@@ -69,8 +69,8 @@ void ObstacleAvoidance::contrib(core::Vec3 p, f32 near, bool* flag) {
     if (!(std::fabs(a) < 1.5707964f)) return;
     const f32 sign = 0.0f <= a ? 1.0f : -1.0f;
     const f32 dist = std::sqrt(qy * qy + qx * qx + qz * qz);
-    if (curve_) {
-        const f32 w = g_AIFunctionTable->MTH_FloatCurve(curve_, dist);
+    if (m_CoeffByDistanceCurve) {
+        const f32 w = g_AIFunctionTable->MTH_FloatCurve(m_CoeffByDistanceCurve, dist);
         const f32 m1 = 1.0f - k_ * (a < 0.0f ? -1.0f : 1.0f);
         f32 c = 0.2f;
 
@@ -93,14 +93,14 @@ f32 ObstacleAvoidance::compute(f32 distance, f32 k) {
     sight_ = object->sightGet();  // vt+0x2C
     right_ = object->xAxisGet();  // vt+0x24
     object->matrixGetM44(&matrix_);
-    f32 near = immediate_;
+    f32 near = m_ImmediateObstacleDistanceMax;
     bothRaysHit_ = actorNear_ = false;
 
     // The range: the distance to the target, at least 1.1 × the immediate distance, at most the
     // maximum
     f32 range = near * 1.1f;
     if (0.0f <= distance - near * 1.1f) range = distance;
-    if (distanceMax_ - distance < 0.0f) range = distanceMax_;
+    if (m_DistanceMax - distance < 0.0f) range = m_DistanceMax;
     if (range - near < 0.0f) near = range;
 
     // The other actors (0x10291D10: the enemy manager's alive rabbids::Actors within the range)
@@ -116,8 +116,10 @@ f32 ObstacleAvoidance::compute(f32 distance, f32 k) {
     const core::Vec3 delta{sight_.x * range, sight_.y * range, sight_.z * range};
     const core::Vec3 base{pos_.x + 0.0f * 0.5f, pos_.y + 0.0f * 0.5f, pos_.z + 1.0f * 0.5f};
     const core::Vec3 origins[2] = {
-        {base.x - right_.x * rayOffset_, base.y - right_.y * rayOffset_, base.z - right_.z * rayOffset_},
-        {right_.x * rayOffset_ + base.x, right_.y * rayOffset_ + base.y, right_.z * rayOffset_ + base.z}};
+        {base.x - right_.x * m_StaticGeometryRaycastOffset, base.y - right_.y * m_StaticGeometryRaycastOffset,
+         base.z - right_.z * m_StaticGeometryRaycastOffset},
+        {right_.x * m_StaticGeometryRaycastOffset + base.x, right_.y * m_StaticGeometryRaycastOffset + base.y,
+         right_.z * m_StaticGeometryRaycastOffset + base.z}};
     bool hit[2] = {false, false};
     for (int i = 0; i < 2; i++) {
         Ray& r = rays_[i];

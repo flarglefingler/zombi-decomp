@@ -60,11 +60,11 @@ public:
     // entity's own position (+0x154 1), the spawner not saved (+0x140 m_Save 0)
     void hordeSpawnSet() {
         horde_ = true;
-        save_ = false;
+        m_Save = false;
     }
 
     f32 timer() const { return timer_; }           // +0x15C
-    f32 delay() const { return delay_; }           // +0x30 m_DelaiBeforeActivation
+    f32 delay() const { return m_DelaiBeforeActivation; }           // +0x30 m_DelaiBeforeActivation
     const ZombiTunning& tuning() const { return tuning_; }
 
     // Tool only: make this placed spawner's next zombie evolved before its ready callback.
@@ -136,9 +136,9 @@ private:
     // status 1
     void post();
 
-    f32 delay_ = 0;            // +0x30 m_DelaiBeforeActivation
+    f32 m_DelaiBeforeActivation = 0;            // +0x30 m_DelaiBeforeActivation
     ZombiTunning tuning_;   // +0x34 zombi_type
-    bool save_ = true;         // +0x140 m_Save
+    bool m_Save = true;         // +0x140 m_Save
     i32 status_ = -1;          // +0x144
     OBJRef* zombieRef_ = nullptr;  // +0x148
     BunnyActor* zombie_ = nullptr;    // +0x14C
@@ -146,8 +146,8 @@ private:
     OBJRef* self_ = nullptr;       // +0x158
     f32 timer_ = 0;            // +0x15C: −1 once it tried
     bool screamer_ = false;    // +0x16C: spawned by a screamer
-    i32 perceptionMode_ = 0;   // +0x170: Exec_ChangeZombiPerception's m_VisionCapacity, pending
-    f32 perceptionDuration_ = 0;  // +0x174: its m_DurationOnlyForOmniscient
+    i32 m_VisionCapacity = 0;   // +0x170: Exec_ChangeZombiPerception's m_VisionCapacity, pending
+    f32 m_DurationOnlyForOmniscient = 0;  // +0x174: its m_DurationOnlyForOmniscient
     bool perceptionPending_ = false;  // +0x178
 };
 
