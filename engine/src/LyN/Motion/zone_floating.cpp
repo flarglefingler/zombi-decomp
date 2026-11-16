@@ -46,7 +46,7 @@ Vec3 centre(const Vec3 box[2]) {
 f32 dampingToLibrary(f32 d) {
     const f32 a = (d - 0.0f >= 0.0f) ? d : 0.0f;
     const f32 b = (1.0f - d >= 0.0f) ? a : 1.0f;
-    return 1.0f - crt::libm_sse2_powf(10.0f, -6.0f * b);
+    return 1.0f - LyN::CRuntime::libm_sse2_powf(10.0f, -6.0f * b);
 }
 
 // 0x79C5A0(object, on, scale): the object's first PAR modifier (0x6339A0(10, 0)): its global size
@@ -151,7 +151,7 @@ void PhysicsBody::applyBuoyancy(f32 h) {
         const f32 x = d - zone->floating.waveSpeed * t;
         const f32 m = f32(std::fmod(double(x), double(length)));  // _CIfmod (0xAA20D2) on doubles
 
-        wave = crt::libm_sse2_cosf((m / length) * 6.2831855f);  // 0xAA20CC
+        wave = LyN::CRuntime::libm_sse2_cosf((m / length) * 6.2831855f);  // 0xAA20CC
     }
 
     const f32 level = wave * zone->floating.waveHalfAmplitude + zoneBox[1].z;

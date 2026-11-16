@@ -148,7 +148,7 @@ std::vector<Vec3> convexHull(const std::vector<Vec3>& input, f32 weld) {
             keys[i].key = -1.0f - (w.x * u.x + w.y * u.y + w.z * u.z);
     }
 
-    crt::qsort(keys.data(), c, sizeof(SortKey), compareKeys);
+    LyN::CRuntime::qsort(keys.data(), c, sizeof(SortKey), compareKeys);
     for (u16 i = 0; i < c; i++) p[i] = keys[i].p;
 
     // The start: least along U, then least along V

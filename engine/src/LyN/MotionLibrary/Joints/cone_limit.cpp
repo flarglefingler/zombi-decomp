@@ -135,8 +135,8 @@ ConeLimit coneLimit(V4 swing, V4 phi, V4 cone1, V4 cone2, V4 c, V4 base) {
     const f32 tiny = 9.9999997e-06f;  // 0xCB28A0
     if (swing.x < tiny && swing.y < tiny && swing.z < tiny) return out;
     const f32 s = swing.x;
-    const f32 x = crt::libm_sse2_cosf(phi.x) * s;
-    const f32 y = crt::libm_sse2_sinf(phi.x) * s;
+    const f32 x = LyN::CRuntime::libm_sse2_cosf(phi.x) * s;
+    const f32 y = LyN::CRuntime::libm_sse2_sinf(phi.x) * s;
     f32 px = 0, py = 0, nx = 0, ny = 0;
 
     ellipseClosestPoint(x, y, cone1.x, cone2.x, px, py);
@@ -147,7 +147,7 @@ ConeLimit coneLimit(V4 swing, V4 phi, V4 cone1, V4 cone2, V4 c, V4 base) {
     f32 sine = (-1.0f - v >= 0.0f) ? -1.0f : v;
 
     if (!(1.0f - sine >= 0.0f)) sine = 1.0f;
-    const Matrix3 turn = axisAngle(base.xyz(), crt::libm_sse2_asinf(sine));
+    const Matrix3 turn = axisAngle(base.xyz(), LyN::CRuntime::libm_sse2_asinf(sine));
     const M34 rows{V4::from(turn.row[0]), V4::from(turn.row[1]), V4::from(turn.row[2])};
     out.axis = mulRows(rows, c).masked();
     out.error = V4::splat(err);

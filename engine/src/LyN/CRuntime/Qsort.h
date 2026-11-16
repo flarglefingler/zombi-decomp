@@ -10,8 +10,8 @@
 // that moves the largest to the end (docs/formats/motion_library.md 7). [I] The DLL isn't among the
 // game's files: this is the VS2012 CRT's published algorithm, not checked against the DLL's bytes
 // (docs/deviations.md).
-namespace crt {
+namespace LyN::CRuntime {
 
 void qsort(void* base, size_t num, size_t width, int (*compare)(const void*, const void*));
 
-}  // namespace crt
+}  // namespace LyN::CRuntime

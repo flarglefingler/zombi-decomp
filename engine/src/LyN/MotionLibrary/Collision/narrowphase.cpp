@@ -97,7 +97,7 @@ void NarrowPhase::run(const std::vector<PairEntry>& pairs) {
 
     // 0x88CDB0: the new records sorted, linked into their bodies' lists and filed
     if (newRecords_.size() > 1)
-        crt::qsort(newRecords_.data(), newRecords_.size(), sizeof(ContactRecord*), compareRecords);
+        LyN::CRuntime::qsort(newRecords_.data(), newRecords_.size(), sizeof(ContactRecord*), compareRecords);
     for (ContactRecord* r : newRecords_) {
         r->bodyA->records.push_back(r);
         r->bodyB->records.push_back(r);

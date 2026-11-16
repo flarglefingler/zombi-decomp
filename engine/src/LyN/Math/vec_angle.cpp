@@ -51,7 +51,7 @@ f32 vecSignedAngle(const Gear::Vec3& a, const Gear::Vec3& b, const Gear::Vec3& a
     const f32 c = !(1.0f - c0 >= 0.0f) ? 1.0f : lo;
     const Gear::Vec3 cr = {a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
     const f32 s = (cr.x * axis.x + cr.y * axis.y) + cr.z * axis.z;
-    const f32 angle = crt::libm_sse2_acosf(c);
+    const f32 angle = LyN::CRuntime::libm_sse2_acosf(c);
 
     return !(s >= 0.0f) ? -angle : angle;
 }

@@ -37,7 +37,7 @@ Quaternion unitQuaternion(const Matrix3& m) {
 f32 clampedAsin(f32 v) {
     f32 c = (-1.0f - v >= 0.0f) ? -1.0f : v;
     if (!(1.0f - c >= 0.0f)) c = 1.0f;
-    return crt::libm_sse2_asinf(c);
+    return LyN::CRuntime::libm_sse2_asinf(c);
 }
 
 }  // namespace

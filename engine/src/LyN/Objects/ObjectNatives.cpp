@@ -116,7 +116,7 @@ void OBJ_RotateLocal(OBJ* object, f32 x, f32 y, f32 z) {
     GameObject& o = *GameObject::from(object);
     Gear::Mat4 m = rotationBlock(o);
     auto turn = [&m](int a, int b, f32 angle) {  // axis a toward axis b
-        const f32 c = crt::libm_sse2_cosf(angle), s = crt::libm_sse2_sinf(angle);
+        const f32 c = LyN::CRuntime::libm_sse2_cosf(angle), s = LyN::CRuntime::libm_sse2_sinf(angle);
         for (int row = 0; row < 3; ++row) {
             const f32 first = m.at(row, a), second = m.at(row, b);
             m.at(row, a) = first * c + second * s;
@@ -141,7 +141,7 @@ void OBJ_RotateGlobal(OBJ* object, f32 x, f32 y, f32 z) {
     GameObject& o = *GameObject::from(object);
     Gear::Mat4 m = rotationBlock(o);
     auto turn = [&m](int a, int b, f32 angle) {  // component a toward component b
-        const f32 c = crt::libm_sse2_cosf(angle), s = crt::libm_sse2_sinf(angle);
+        const f32 c = LyN::CRuntime::libm_sse2_cosf(angle), s = LyN::CRuntime::libm_sse2_sinf(angle);
         for (int axis = 0; axis < 3; ++axis) {
             const f32 first = m.at(a, axis), second = m.at(b, axis);
             m.at(a, axis) = first * c - second * s;

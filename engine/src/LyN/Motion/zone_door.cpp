@@ -55,7 +55,7 @@ void PhysicsBody::updateDoorZone(f32 dt) {
         const Vec3 w = angularVelocity();
         const f32 omega = (w.x * 0.0f + w.y * 0.0f) + w.z * 1.0f;
         const f32 twoR = 2.0f * r;
-        const f32 arc = twoR * crt::libm_sse2_sinf((omega * dt) * 0.5f);
+        const f32 arc = twoR * LyN::CRuntime::libm_sse2_sinf((omega * dt) * 0.5f);
 
         // The body's side of the zone along its Y and the turn's sign must agree (COMISS: a NaN
         // counts as negative; UCOMISS: unequal when either is)

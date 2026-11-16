@@ -8,9 +8,9 @@ namespace mot {
 
 Matrix3 axisAngle(Vec3 axis, f32 angle) {
     const f32 half = angle * 0.5f;
-    const f32 s = crt::libm_sse2_sinf(half);
+    const f32 s = LyN::CRuntime::libm_sse2_sinf(half);
     const f32 qx = axis.x * s, qy = axis.y * s, qz = axis.z * s;
-    const f32 w = crt::libm_sse2_cosf(half);
+    const f32 w = LyN::CRuntime::libm_sse2_cosf(half);
     const f32 x2 = qx * 2.0f, y2 = qy * 2.0f, z2 = qz * 2.0f;
     const f32 wz = w * z2, wy = w * y2, wx = w * x2;
     const f32 yy = y2 * qy, xx = x2 * qx, zz = qz * z2;
@@ -59,7 +59,7 @@ V4 angleAbout(V4 a, V4 b, V4 c) {
     const f32 cosine = (b * c).hsumYXZ();
     const f32 sine = (b * n).hsumYXZ();
 
-    return V4::splat(f32(crt::libm_sse2_atan2(f64(sine), f64(cosine))));
+    return V4::splat(f32(LyN::CRuntime::libm_sse2_atan2(f64(sine), f64(cosine))));
 }
 
 Quaternion quaternionOf(const Matrix3& m) {

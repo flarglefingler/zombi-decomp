@@ -30,7 +30,7 @@ namespace {
 f32 dampingToLibrary(f32 d) {
     const f32 a = (d - 0.0f >= 0.0f) ? d : 0.0f;
     const f32 b = (1.0f - d >= 0.0f) ? a : 1.0f;
-    return 1.0f - crt::libm_sse2_powf(10.0f, -6.0f * b);
+    return 1.0f - LyN::CRuntime::libm_sse2_powf(10.0f, -6.0f * b);
 }
 
 }  // namespace

@@ -1,6 +1,6 @@
 #include "CRuntime/Qsort.h"
 
-namespace crt {
+namespace LyN::CRuntime {
 
 namespace {
 
@@ -120,4 +120,4 @@ void qsort(void* base, size_t num, size_t width, int (*compare)(const void*, con
     }
 }
 
-}  // namespace crt
+}  // namespace LyN::CRuntime

@@ -464,7 +464,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 }
                 case 0x081E0000: {  // 0x6F48E0: SCR cint, _ftol2 (0xAA23D6)'s EAX
                     const f32 value = std::bit_cast<f32>(load(pop()));
-                    pushWord(u32(u64(crt::ftol2(value))));
+                    pushWord(u32(u64(LyN::CRuntime::ftol2(value))));
                     ++ip;
                     break;
                 }

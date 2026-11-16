@@ -360,7 +360,7 @@ void IslandManager::sortIslands() {
         std::swap(active_[i], active_[n]);
     }
 sorted:
-    if (1 < n) crt::qsort(active_.data(), n, sizeof(Island*), compareRows);
+    if (1 < n) LyN::CRuntime::qsort(active_.data(), n, sizeof(Island*), compareRows);
     for (u32 k = 0; k < active_.size(); k++) active_[k]->index = k;
 }
 

@@ -191,7 +191,7 @@ void mergeCoplanar(std::vector<BuildFace>& faces, std::vector<PolytopeEdge>& edg
 
         if (-1.0f - c >= 0.0f) c = -1.0f;
         if (!(1.0f - c >= 0.0f)) c = 1.0f;
-        if (!(0.05f > crt::libm_sse2_acosf(c))) continue;
+        if (!(0.05f > LyN::CRuntime::libm_sse2_acosf(c))) continue;
         std::vector<u16> merged = mergedPolygon(faces[f0].points, faces[f1].points, edge.v0, edge.v1);
         const Plane plane = newellPlane(merged, p);
         bool flat = true;

@@ -71,7 +71,7 @@ bool ContactRecord::shapesRespond(u16 shapeA, u16 shapeB) const {
 }
 
 void ContactRecord::updateMeshManifolds(Contact* c, u32 n, u16 shapeA, u16 shapeB, bool fullKey) {
-    crt::qsort(c, n, sizeof(Contact), fullKey ? compareFullKey : comparePatch);
+    LyN::CRuntime::qsort(c, n, sizeof(Contact), fullKey ? compareFullKey : comparePatch);
     auto keyOf = [&](u32 i) { return fullKey ? c[i].key : u32(c[i].key & 0xFFFF); };
     auto runEnd = [&](u32 start) {
         const u32 k = keyOf(start);

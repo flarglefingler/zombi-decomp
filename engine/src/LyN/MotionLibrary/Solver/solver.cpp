@@ -45,8 +45,8 @@ void initBodies(const Island& island, f32 h, V4 gravity, SolverState& s) {
 
             if (h != 0.0f) {
                 const f32 d[4] = {b.linearDamping[0], b.linearDamping[1], b.linearDamping[2], b.angularDamping};
-                f = {crt::libm_sse2_powf(1.0f - d[0], h), crt::libm_sse2_powf(1.0f - d[1], h),
-                     crt::libm_sse2_powf(1.0f - d[2], h), crt::libm_sse2_powf(1.0f - d[3], h)};
+                f = {LyN::CRuntime::libm_sse2_powf(1.0f - d[0], h), LyN::CRuntime::libm_sse2_powf(1.0f - d[1], h),
+                     LyN::CRuntime::libm_sse2_powf(1.0f - d[2], h), LyN::CRuntime::libm_sse2_powf(1.0f - d[3], h)};
             }
 
             v = f * vg;

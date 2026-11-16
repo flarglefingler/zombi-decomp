@@ -5,7 +5,7 @@
 
 // Double-precision kernels from IEEE operations only (+, −, ×, ÷ and the exact frexp, ldexp,
 // nearbyint, fmod): no system libm call, so the results don't depend on the platform's.
-namespace crt {
+namespace LyN::CRuntime {
 
 i64 ftol2(f32 x) {
     // 0xAA23D6
@@ -192,4 +192,4 @@ f32 libm_sse2_acosf(f32 x) {
     return f32(libm_sse2_atan2(std::sqrt((1.0 - d) * (1.0 + d)), d));
 }
 
-}  // namespace crt
+}  // namespace LyN::CRuntime

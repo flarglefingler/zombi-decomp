@@ -45,7 +45,7 @@ f32 motorGain(f32 s) {
     // 0x72AC60: c = (s − 0 ≥ 0) ? s : 0, then (1 − s ≥ 0) ? c : 1
     f32 c = (s - 0.0f >= 0.0f) ? s : 0.0f;
     if (!(1.0f - s >= 0.0f)) c = 1.0f;
-    return crt::libm_sse2_powf(10.0f, 6.0f * c) - 1.0f;
+    return LyN::CRuntime::libm_sse2_powf(10.0f, 6.0f * c) - 1.0f;
 }
 
 u32 Joint::kind() const { return library_->type(); }

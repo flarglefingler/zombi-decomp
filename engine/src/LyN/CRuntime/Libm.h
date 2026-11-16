@@ -11,7 +11,7 @@
 // within a few units of its last place (docs/deviations.md #9). MOTION's damping (0x724D90, the
 // solver's 0x90D210), its rotations (0x8E7FE0), the motors' gain (0x72AC60) and the joints' angles,
 // cone and orientation motor (0x916D50, 0x936E50, 0x9557D0) use them.
-namespace crt {
+namespace LyN::CRuntime {
 
 f32 libm_sse2_powf(f32 x, f32 y);
 f32 libm_sse2_sinf(f32 x);
@@ -33,4 +33,4 @@ f64 libm_sse2_atan2(f64 y, f64 x);
 // callers keep EAX, the low 32 bits.
 i64 ftol2(f32 x);
 
-}  // namespace crt
+}  // namespace LyN::CRuntime

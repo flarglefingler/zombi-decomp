@@ -33,12 +33,12 @@ Vec3 rotate(const Vec3& v, f32 angle, const Vec3& a) {
     const f32 proj = ((a.x * v.x + a.y * v.y) + a.z * v.z) / ((a.x * a.x + a.y * a.y) + a.z * a.z);
     const Vec3 pa = {a.x * proj, a.y * proj, a.z * proj};
     const Vec3 perp = {v.x - pa.x, v.y - pa.y, v.z - pa.z};
-    const f32 c = crt::libm_sse2_cosf(angle);
+    const f32 c = LyN::CRuntime::libm_sse2_cosf(angle);
     Vec3 out = {c * perp.x, c * perp.y, c * perp.z};
     const f32 k = 1.0f / std::sqrt((a.x * a.x + a.y * a.y) + a.z * a.z);
     const Vec3 n = {k * a.x, k * a.y, k * a.z};
     const Vec3 w = {n.z * perp.y - n.y * perp.z, n.x * perp.z - n.z * perp.x, n.y * perp.x - n.x * perp.y};
-    const f32 s = crt::libm_sse2_sinf(angle);
+    const f32 s = LyN::CRuntime::libm_sse2_sinf(angle);
 
     out.x = (s * w.x + out.x) + pa.x;
     out.y = (out.y + s * w.y) + pa.y;

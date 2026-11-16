@@ -42,7 +42,7 @@ std::vector<Vec3> outwardNormals(const Vec3* p, const HullTriangle* triangles, u
 u16 angleKey(Vec3 n, Vec3 t, Vec3 b) {
     const f32 y = (b.x * n.x + b.y * n.y) + b.z * n.z;
     const f32 x = (t.x * n.x + t.y * n.y) + t.z * n.z;
-    const f32 angle = f32(crt::libm_sse2_atan2(f64(y), f64(x)));
+    const f32 angle = f32(LyN::CRuntime::libm_sse2_atan2(f64(y), f64(x)));
 
     return u16(truncate((angle + 3.1415927f) * 10430.219f));
 }

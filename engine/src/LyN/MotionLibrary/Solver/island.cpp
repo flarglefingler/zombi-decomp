@@ -205,7 +205,7 @@ void Island::integrateVelocities(f32 h, Vec3 gravity) {
         f32 f[4] = {1, 1, 1, 1};
         if (h != 0.0f || h != h) {
             const f32 d[4] = {b.linearDamping[0], b.linearDamping[1], b.linearDamping[2], b.angularDamping};
-            for (int i = 0; i < 4; i++) f[i] = crt::libm_sse2_powf(1.0f - d[i], h);
+            for (int i = 0; i < 4; i++) f[i] = LyN::CRuntime::libm_sse2_powf(1.0f - d[i], h);
         }
 
         const Vec3 g = b.gravityDisabled() ? Vec3{0, 0, 0} : gh;

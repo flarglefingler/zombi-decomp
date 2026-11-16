@@ -47,8 +47,8 @@ Matrix3 Spherical::clampedTarget() const {
         const Matrix3 quarter = axisAngle(n.xyz(), 1.5707964f);
         const V4 w = mulRows(rowsOf(quarter), d.axisB);
         const V4 phi = angleAbout(d.axisB, d.secondaryB, w);
-        const f32 p = crt::libm_sse2_cosf(phi.x) * d.cone1;
-        const f32 q = crt::libm_sse2_sinf(phi.x) * d.cone2;
+        const f32 p = LyN::CRuntime::libm_sse2_cosf(phi.x) * d.cone1;
+        const f32 q = LyN::CRuntime::libm_sse2_sinf(phi.x) * d.cone2;
         const f32 radius = (d.cone2 * d.cone1) / std::sqrt(q * q + p * p);
 
         if (swing.x > radius) t = product(t, axisAngle(n.xyz(), radius - swing.x));

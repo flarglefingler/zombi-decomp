@@ -173,7 +173,7 @@ void selectOccluders(const OcclusionView& view, std::vector<Occluder*>& list) {
         }
     }
 
-    crt::qsort(list.data(), n, sizeof(Occluder*), compareArea);
+    LyN::CRuntime::qsort(list.data(), n, sizeof(Occluder*), compareArea);
     const size_t keep = std::min<size_t>(n, kMaxKept);
     const size_t first = std::min<size_t>(keep, kMaxGroups);
     for (size_t i = 0; i < first; i++)
