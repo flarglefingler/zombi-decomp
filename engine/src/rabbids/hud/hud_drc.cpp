@@ -4,7 +4,7 @@
 
 namespace rabbids {
 
-zd_HudDrc::zd_HudDrc(u32 firePlayer) : firePlayer_(firePlayer) {
+HudDrc::HudDrc(u32 firePlayer) : firePlayer_(firePlayer) {
     // 0x10128A30: the elements (0x101252B0 with the dps id and FIRe's player), in the constructor's
     // order of making: +0x20, +0x24, +0x48, +0x08, +0x0C, +0x10, +0x14, +0x18, +0x1C, +0x28, +0x2C,
     // +0x30, +0x38, +0x34, +0x3C, +0x40, +0x44, +0x4C, +0x50
@@ -25,9 +25,9 @@ zd_HudDrc::zd_HudDrc(u32 firePlayer) : firePlayer_(firePlayer) {
                          {15, "dps_text_level", 0},      {17, "dps_drc_speedUp", 0},
                          {18, "dps_ordering", 0}};
 
-    for (const Made& m : made) elements_[m.slot] = std::make_unique<zd_HudElement>(m.dpsId, m.player);
+    for (const Made& m : made) elements_[m.slot] = std::make_unique<HudElement>(m.dpsId, m.player);
 }
 
-zd_HudDrc::~zd_HudDrc() = default;
+HudDrc::~HudDrc() = default;
 
 }  // namespace rabbids

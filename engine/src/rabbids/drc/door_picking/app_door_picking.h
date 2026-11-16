@@ -14,8 +14,8 @@ public:
     static constexpr const char* kClassName = "rabbids::AppDoorPicking";
     static constexpr u32 kClassHash = 0x7027E94A;
     explicit AppDoorPicking(const reflx::View& values);
-    void zd_Reset() override;              // 0x10208730
-    void zd_Update(f32 dt) override;       // 0x10208600
+    void reset() override;              // 0x10208730
+    void update(f32 dt) override;       // 0x10208600
     std::string name() const override { return {}; }
     void activeSet(bool on) override;     // 0x10207C80
     bool ready() override;                // 0x10207870
@@ -25,13 +25,13 @@ public:
     // Nothing in the DLL writes either but the reset (-1) and the constructor (the object reference, 0): no
     // lock ever gives the application a level or a door (docs/gpe/doors.md 11.6)
     i32 unlockLevel() const { return unlockLevel_; }
-    zd_OBJ* lockTarget() const { return lockTarget_; }
+    OBJ* lockTarget() const { return lockTarget_; }
 
-    size_t zd_Pin() const { return pin_; }
-    f32 zd_Goal() const { return pin_ < goals_.size() ? goals_[pin_].centre : 0; }
-    f32 zd_Angle() const { return angle_; }
-    f32 zd_Tolerance() const { return pin_ < goals_.size() ? goals_[pin_].high - goals_[pin_].centre : 0; }
-    f32 zd_Blend() const { return pointerBlend_; }
+    size_t pin() const { return pin_; }
+    f32 goal() const { return pin_ < goals_.size() ? goals_[pin_].centre : 0; }
+    f32 angle() const { return angle_; }
+    f32 tolerance() const { return pin_ < goals_.size() ? goals_[pin_].high - goals_[pin_].centre : 0; }
+    f32 blend() const { return pointerBlend_; }
 
 private:
     struct Sequence {
@@ -60,13 +60,13 @@ private:
     bool moving_ = false;  // +0x1F8
     size_t pin_ = 0;  // +0x200
     i32 unlockLevel_ = 0;  // +0x234: zero from the allocator, -1 from the first reset
-    zd_OBJ* lockTarget_ = nullptr;  // +0x298: cleared by the constructor, released by the destructor
+    OBJ* lockTarget_ = nullptr;  // +0x298: cleared by the constructor, released by the destructor
 
     // 0x704520 zeroes the entire AI instance before 0x10206F70 constructs it.
     // The PC update reads +0x224 without changing that initial zero.
     f32 speed_ = 0, holdTime_ = 0, shake_ = 0;  // +0x224, +0x22C, +0x230
-    zd_SoundKitPlayer sounds_;
-    zd_SoundInstanceList feedbackSound_;
+    SoundKitPlayer sounds_;
+    SoundInstanceList feedbackSound_;
     u32 savedPlayers_ = 0;  // +0x308
     bool success_ = false, feedbackPlaying_ = false;
 };

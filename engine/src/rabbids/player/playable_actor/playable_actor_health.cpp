@@ -52,9 +52,9 @@ f32 PlayableActor::fallDamageOf(f32 height) const {
     // 0x100E77D0: the curve's damage; none in the protected state (0x101242B0: m_CheatMode_God or the
     // first-person puppet ignoring pafs); with m_CheatMode_Buddha (+0x106C) at most the health less 1
     if (height < 0.0f) height = 0.0f;
-    const f32 damage = evalCurve(fallDamageCurve_, height, 0.0f);  // 0x10011490
-    if (zd_CheatProtected(puppet_ ? puppet()->puppetOfKind(0) : nullptr)) return 0.0f;
-    if (zd_CheatBuddha()) {
+    const f32 damage = evalCurve(m_Fall_DamageFromHeight, height, 0.0f);  // 0x10011490
+    if (cheatProtected(puppet_ ? puppet()->puppetOfKind(0) : nullptr)) return 0.0f;
+    if (cheatBuddha()) {
         const f32 spare = std::max(healthOf(false) - 1.0f, 0.0f);  // 0x10255200(0)
         if (spare - damage < 0.0f) return spare;
     }
@@ -70,8 +70,8 @@ f32 PlayableActor::ladderGrabFallDamage(f32 bottomZ) const {
 bool PlayableActor::fatalFall() const {
     // 0x100E7BF0, then 0x100ED9B0: no ground contact, minimum drop, damage >= current health.
     if (!puppet() || puppet()->onGround()) return false;
-    const f32 height = fallReference_ - object->zd_PosGet().z;
-    return fallToDeathMinHeight_ <= height && healthOf(false) <= fallDamageOf(height);
+    const f32 height = fallReference_ - object->posGet().z;
+    return m_Fall_ToDeathMinHeight <= height && healthOf(false) <= fallDamageOf(height);
 }
 
 void PlayableActor::fallDamage() {
@@ -81,29 +81,29 @@ void PlayableActor::fallDamage() {
     // the actor's puppet's kind 0 (vt+0x94(0): the puppet itself, the third person's while it's
     // swapped in)
     if (!puppet_ || !puppet()->onGround()) return;
-    const f32 d = fallDamageOf(fallReference_ - object->zd_PosGet().z);
+    const f32 d = fallDamageOf(fallReference_ - object->posGet().z);
     if (!(0.0001f < d)) return;
     const Puppet* first = puppet()->puppetOfKind(0);
-    zd_MDF* target = first ? g_AIFunctionTable->OBJ_MdfByRankGet(first->object, 0) : nullptr;
-    zd_PafSend(target, kFallType, {0.0f, 0.0f, 1.0f}, d, 0.0f, nullptr, object->zd_PosGet(), -1, 0, 0, zd_PafBodyPart{},
-               nullptr);
+    MDF* target = first ? g_AIFunctionTable->OBJ_MdfByRankGet(first->object, 0) : nullptr;
+    pafMessageSend(target, kFallType, {0.0f, 0.0f, 1.0f}, d, 0.0f, nullptr, object->posGet(), -1, 0, 0,
+                   DamageInfoBodyPart{}, nullptr);
 }
 
 f32 PlayableActor::hitMoveTime() const {
     // 0x100DF5E0
-    return hitMoveAnim_ ? g_AIFunctionTable->MTH_FloatCurveMaxXGet(hitMoveAnim_) : 0.0f;
+    return m_Hit_MoveAnim ? g_AIFunctionTable->MTH_FloatCurveMaxXGet(m_Hit_MoveAnim) : 0.0f;
 }
 
 f32 PlayableActor::hitMoveSpeed(f32 t) const {
     // 0x100DF610
-    return hitMoveAnim_ ? g_AIFunctionTable->MTH_FloatCurve(hitMoveAnim_, t) : 0.0f;
+    return m_Hit_MoveAnim ? g_AIFunctionTable->MTH_FloatCurve(m_Hit_MoveAnim, t) : 0.0f;
 }
 
-void PlayableActor::pafReceive(const zd_Paf& paf) {
+void PlayableActor::pafReceive(const DamageInfo& paf) {
     // 0x100E16D0. Immune (0x10273FC0): the actor's puppet's kind 0 (vt+0x94(0), either person's)
     if (paf.type == 0x101) return;
-    if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr; first && first->zd_PafImmune()) return;
-    if (!(0.0f < health_)) return;
+    if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr; first && first->pafImmune()) return;
+    if (!(0.0f < m_Health)) return;
 
     // The spitter's puddle's paf (0x10002) while the spit's slime is on the view (+0xF74)
     if (paf.type == 0x10002 && g_AIFunctionTable->SCR_ObjRefResolve(spitScreenFx_)) return;
@@ -112,18 +112,18 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
         // (0x100D86A0), whose start ends a running interaction; without one, 8 (0x100D8740), or
         // 0x57 for 0x8020 / 0x1000, an explosion's knock-back (0x100D86F0; the table's factory
         // 0x1000DB40 makes the same class)
-        std::unique_ptr<zd_BehaviourHit> b;
+        std::unique_ptr<BehaviourHit> b;
         if (puppet_ && puppet()->puppetOfKind(2))
-            b = std::make_unique<zd_BehaviourPlayerHitThird>();
+            b = std::make_unique<BehaviourPlayerHitThird>();
         else if (paf.type != 0x8020 && !(paf.type & 0x1000))
-            b = std::make_unique<zd_BehaviourPlayerHit>();
+            b = std::make_unique<BehaviourPlayerHit>();
         else
-            b = std::make_unique<zd_BehaviourPlayerHitExplosion>();
+            b = std::make_unique<BehaviourPlayerHitExplosion>();
         if (b) {
             // 0x100E26C0 -> 0x10262550 (damage, impulse, type, kill 0, animate 1, pos, dir, weapon type,
             // sender), then +0x78 = 0x100000
             b->init(paf.damage, paf.impulse, paf.type, false, true, paf.pos, paf.dir, paf.weaponType, paf.sender);
-            zd_BehaviourHandle h;
+            BehaviourHandle h;
             startDirect(h, std::move(b));  // 0x10253F60
         }
 
@@ -136,10 +136,10 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
         if (paf.type == 0x10001) {
             spitScreen();
         } else if (paf.f2C == 0) {
-            if (hitScreenTimer_ < hitScreenDuration_) hitScreenTimer_ = hitScreenDuration_;
+            if (hitScreenTimer_ < m_HitScreen_Duration) hitScreenTimer_ = m_HitScreen_Duration;
         } else {
             vomiting_ = true;
-            if (vomitTimer_ < vomitScreenDuration_) vomitTimer_ = vomitScreenDuration_;
+            if (vomitTimer_ < m_VomitoScreen_Duration) vomitTimer_ = m_VomitoScreen_Duration;
         }
     }
 
@@ -154,14 +154,14 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
                 if (sender && sender->type() == 0xC) {
                     shake = 7;
                 } else {
-                    const core::Vec3 sight = object->zd_SightGet();
+                    const core::Vec3 sight = object->sightGet();
                     const f32 dot = sight.y * paf.dir.y + paf.dir.x * sight.x + sight.z * paf.dir.z;
                     if (dot <= -0.7f)
                         shake = 2;
                     else if (0.7f <= dot)
                         shake = 1;
                     else {
-                        const core::Vec3 x = object->zd_XAxisGet();
+                        const core::Vec3 x = object->xAxisGet();
                         const f32 side = paf.dir.y * x.y + paf.dir.x * x.x + paf.dir.z * x.z;
                         shake = side <= 0.0f ? 4 : 3;
                     }
@@ -175,9 +175,9 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
     if (paf.type & 0x200) burnTime_ = 3.0f; // 0x100E19C1
 }
 
-std::unique_ptr<zd_Behaviour> PlayableActor::deathBehaviour() {
+std::unique_ptr<Behaviour> PlayableActor::deathBehaviour() {
     // 0x1019AF50 with the player's table: its slot 2's factory (0x1000D9D0)
-    return zd_BehaviourCreate(2);
+    return behaviourCreate(2);
 }
 
 void PlayableActor::deathStart() {
@@ -187,8 +187,7 @@ void PlayableActor::deathStart() {
     // the camera to its mode 2 for the crunches, the falls into water and the crouch deaths
     // (0x10193630(0), before the action)
     // 0x100DD790 -> 0x1019F8B0: single-player death is posted before the death action.
-    if (zd_GameFlow* flow = zd_GameFlow::instance(); flow && !(flow->flags() & zd_GameFlow::kFlagMultiplayer))
-        flow->post(0x15);
+    if (GameFlow* flow = GameFlow::instance(); flow && !(flow->flags() & GameFlow::kFlagMultiplayer)) flow->post(0x15);
     if (camera_) camera_->deadSet(true);
     hudDeath();
     HumanPuppet* p = puppet();
@@ -203,7 +202,7 @@ void PlayableActor::deathStart() {
             death = 4;
             break;
         case 10:
-            death = p->zd_InDeepWater() ? 0xC : 8;
+            death = p->inDeepWater() ? 0xC : 8;
             break;  // (0x10273F60 != 0) * 4 + 8
         case 0xEE:
         case 0xEF:
@@ -242,7 +241,7 @@ void PlayableActor::deathStart() {
     // The held weapon's vt+0x15C is empty (0x101FFEF0). The authored action signal 1012
     // handles lowering in HumanPuppet::humanSignals. Last, the HUD's active text sent with
     // `visible` 2 (0x1012EEE0(0, 0); with the game flags' bit 6, 0x1012E530(0, "", −1) first)
-    if (zd_Hud* h = zd_GameHud()) h->activeTextSend(0, false);
+    if (Hud* h = gameHud()) h->activeTextSend(0, false);
 }
 
 void PlayableActor::deadUpdate(f32 dt) {
@@ -253,7 +252,7 @@ void PlayableActor::deadUpdate(f32 dt) {
     deathDialogPending_ = false;
 
     // (Universe +0x10CC: the game flow, its +0xA8 the map; 0x68 the Nightmare's)
-    if (const zd_GameFlow* flow = zd_GameFlow::instance(); flow && flow->mapId() == 0x68) return;
+    if (const GameFlow* flow = GameFlow::instance(); flow && flow->mapId() == 0x68) return;
     if (AIManager* m = AIManager::instance())
         if (ScoreManager* score = m->score()) score->deathDialog();
 }

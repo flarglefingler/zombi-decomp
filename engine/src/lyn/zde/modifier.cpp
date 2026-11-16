@@ -52,7 +52,7 @@ void Modifier::enterWorld() {
     controlApply(applied() && owner() && (owner()->control & obj::GameObject::kControlApplied) != 0);
 }
 
-void Modifier::zd_ApplyChanged(bool applies, bool flag) {
+void Modifier::applyChanged(bool applies, bool flag) {
     // 0x75CA50
     if (!owner()) return;
     if (flag && !(owner()->control & obj::GameObject::kControlApplied)) return;

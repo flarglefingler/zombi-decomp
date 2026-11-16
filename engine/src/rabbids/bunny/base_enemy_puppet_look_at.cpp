@@ -44,7 +44,7 @@ core::Vec3 BaseEnemy_Puppet::look() {
         return s;
     }
 
-    s = object->zd_SightGet();  // vt+0x2C
+    s = object->sightGet();  // vt+0x2C
     return s;
 }
 
@@ -53,7 +53,7 @@ void BaseEnemy_Puppet::lookAtUpdate(f32 dt) {
 #pragma clang fp contract(off)
     const bool headOn = !effects_.boneCut(kHead);  // 0x10266DA0 on the effects (+0x5D4)
     f32 to = 0.0f;
-    if (lookAtEnabled_ && headOn && u32(target_.i4C - 1) <= 2u) {  // +0x930, +0xB4
+    if (m_bLookAt_Enabled && headOn && u32(target_.i4C - 1) <= 2u) {  // +0x930, +0xB4
         to = 1.0f;
         lookAtDir_ = target_.look;  // +0x954 = +0x8C
     }
@@ -76,7 +76,7 @@ void BaseEnemy_Puppet::lookAtHeadNeck(u32 head, u32 neck, u32 parent, core::Vec3
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.SKL_BoneExists(skeleton_, head) == 0 || ai.SKL_BoneExists(skeleton_, neck) == 0) return;
     core::Mat4 objectMatrix;
-    object->zd_MatrixGetM44(&objectMatrix);  // vt+0x3C (read, then not used)
+    object->matrixGetM44(&objectMatrix);  // vt+0x3C (read, then not used)
     core::Mat4 lh, ln, op;
     ai.SKL_LocalGet(skeleton_, head, &lh);
     ai.SKL_LocalGet(skeleton_, neck, &ln);
@@ -133,8 +133,10 @@ void BaseEnemy_Puppet::lookAtHeadNeck(u32 head, u32 neck, u32 parent, core::Vec3
 
     // Scaled down where the animation already turns the same way (0x10011490)
     const f32 a = pitchH + pitchN, b = yawH + yawN;
-    if (0.0f < lookAtYaw_ * a && lookAtHorizontal_) yaw = ai.MTH_FloatCurve(lookAtHorizontal_, a) * lookAtYaw_;
-    if (0.0f < lookAtPitch_ * b && lookAtVertical_) pitch = ai.MTH_FloatCurve(lookAtVertical_, b) * lookAtPitch_;
+    if (0.0f < lookAtYaw_ * a && m_LookAt_HorizontalAngleFactor)
+        yaw = ai.MTH_FloatCurve(m_LookAt_HorizontalAngleFactor, a) * lookAtYaw_;
+    if (0.0f < lookAtPitch_ * b && m_LookAt_VerticalAngleFactor)
+        pitch = ai.MTH_FloatCurve(m_LookAt_VerticalAngleFactor, b) * lookAtPitch_;
 
     // 0.4 of each to the neck, and 0.4 more to the head after it
     const f32 yawPart = yaw * -0.4f, pitchPart = pitch * 0.4f;

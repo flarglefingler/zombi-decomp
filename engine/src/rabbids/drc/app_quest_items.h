@@ -19,7 +19,7 @@
 // (docs/gameplay/quest_items.md).
 namespace rabbids {
 
-class zd_HudElement;
+class HudElement;
 
 class APPQuestItems final : public DRCApplication {
 public:
@@ -40,13 +40,13 @@ public:
 
     // vt+0x10 (0x102122A0): the base's reset, not ready (+0x1A4), the zones none (+0x1A0, +0x188,
     // each slot's: not freed)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x1C (0x10211C50, app_quest_items_screen.cpp): vt+0x64 (the base's key guide, 0x101CF600),
     // ready once vt+0x80 says so (+0x1A4); then, on or asked for by the carousel, the screen: the
     // grid at the carousel's slide, the selection by the stick (its repeat's clock) or a slot's
     // touch, the slots' frames and displayQuestItemInfoEvent
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x70 (0x10211520, app_quest_items_screen.cpp): the base's, the selection 0, +0x188 none; on,
     // the DRC manager's elements shown, the 18 slots shown and the 15 quest items' with their touch
@@ -165,7 +165,7 @@ private:
     struct Slot {
         i32 index = 0;   // +0
         u32 zone = 0x80; // +4
-        std::unique_ptr<zd_HudElement> element;  // +8 dps_quest_slot_<index>
+        std::unique_ptr<HudElement> element;  // +8 dps_quest_slot_<index>
     };
 
     std::vector<Slot> slots_;                // +0x194 (19)

@@ -8,19 +8,19 @@
 namespace rabbids {
 
 namespace {
-loading::zd_Status status() { return g_loading_Interface ? g_loading_Interface->zd_StatusGet() : loading::kIdle; }
+loading::Status status() { return g_loading_Interface ? g_loading_Interface->statusGet() : loading::kIdle; }
 }  // namespace
 
 LoadingManager::LoadingManager(const reflx::View& values) {
     // 0x101B1C70 (the fields), the universe's m_LoadingManager
     rebirthWogByMission_ = KeyByMission(values.structField("m_RebirthWogByMission"));
-    rebirthMapId_ = zd_EnumValue(values, "m_RebirthMapId");
+    rebirthMapId_ = enumValue(values, "m_RebirthMapId");
     outgameWog_ = values.keyField("m_OutgameWog").value_or(0);
 }
 
 void LoadingManager::loadedTake() {
     // 0x101B1E50
-    const u32 s = g_loading_Interface ? g_loading_Interface->zd_StateGet(0) : 0;
+    const u32 s = g_loading_Interface ? g_loading_Interface->stateGet(0) : 0;
     wanted_ = s;
     wantedMode_ = 3;
     loaded_ = s;
@@ -31,9 +31,9 @@ void LoadingManager::giveUp(u32 state) {
     // 0x101B1E90
     if (wanted_ == 0 || wanted_ != state || (loaded_ != 0 && loaded_ == wanted_)) return;
     if (handed_ != 0 && handed_ == state) {
-        const loading::zd_Status s = status();
+        const loading::Status s = status();
         if (s != loading::kCommitting && s != loading::kCommitted) {
-            if (g_loading_Interface) g_loading_Interface->zd_Cancel(false);  // vt+0x14(0)
+            if (g_loading_Interface) g_loading_Interface->cancel(false);  // vt+0x14(0)
             handed_ = 0;
             kitsPending_ = kitsPending_ || kitsLoading_;
             handedMode_ = 0;
@@ -93,7 +93,7 @@ bool LoadingManager::isPreloaded(u32 state) const {
     // 0x101B2540
     if (wanted_ == 0 || load_ || (loaded_ != 0 && loaded_ == wanted_)) return false;
     if (handed_ == 0 || handed_ != state) return false;
-    const loading::zd_Status s = status();
+    const loading::Status s = status();
 
     return s == loading::kLoaded || s == loading::kCommitted;
 }
@@ -117,14 +117,14 @@ void LoadingManager::kitsSet(const std::vector<u32>& kits) {
 
 bool LoadingManager::committing() const {
     // 0x101B1FD0
-    const loading::zd_Status s = status();
+    const loading::Status s = status();
     if (handed_ == 0 && s == loading::kIdle) return false;
     return s == loading::kCommitting || s == loading::kCommitted;
 }
 
 void LoadingManager::cancel(bool force) {
     // 0x101B1F90
-    if (g_loading_Interface) g_loading_Interface->zd_Cancel(!force);
+    if (g_loading_Interface) g_loading_Interface->cancel(!force);
     handed_ = 0;
     kitsPending_ = kitsPending_ || kitsLoading_;
     handedMode_ = 0;
@@ -136,7 +136,7 @@ void LoadingManager::hand(u32 state, i32 mode) {
     std::vector<u32> keys;
     keys.push_back(state);
     keys.insert(keys.end(), kits_.begin(), kits_.end());
-    if (g_loading_Interface) g_loading_Interface->zd_Request(keys.data(), u32(keys.size()));
+    if (g_loading_Interface) g_loading_Interface->request(keys.data(), u32(keys.size()));
     handed_ = state;
     handedMode_ = mode;
     kitsLoading_ = kitsPending_;
@@ -171,12 +171,12 @@ void LoadingManager::step(bool hold) {
     const bool wasLoaded = wantedLoaded;
     const bool commit = wantedLoaded || load_;
     if (status() == loading::kLoaded && commit) {
-        if (g_loading_Interface) g_loading_Interface->zd_CommitAllow();  // vt+0xC
+        if (g_loading_Interface) g_loading_Interface->commitAllow();  // vt+0xC
         if (hold) return;
     }
 
     if (handed_ != 0 && status() == loading::kCommitted) {
-        if (loaded_ != handed_) zd_FlowLogAdd({zd_FlowEvent::kLoading, 2, 0, i32(handed_)});  // (the tools' log)
+        if (loaded_ != handed_) flowLogAdd({FlowEvent::kLoading, 2, 0, i32(handed_)});  // (the tools' log)
         loaded_ = handed_;
         loadedMode_ = handedMode_;
         handed_ = 0;
@@ -191,7 +191,7 @@ void LoadingManager::step(bool hold) {
             // 0x10284D70: the weather's lists rebuilt over the new area and its state applied again
             // (0x102B8750), the enemy manager's zones (list 7, 0x10292A50); [I] the message manager's
             // (the AI manager's +0x94, 0x102BFD80) isn't mirrored (T191)
-            if (WeatherManager* weather = WeatherManager::instance()) weather->zd_AreaLoaded();
+            if (WeatherManager* weather = WeatherManager::instance()) weather->areaLoaded();
             if (EnemyManager* enemies = EnemyManager::instance()) enemies->zonesRebuild();
         }
     }

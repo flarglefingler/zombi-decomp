@@ -485,7 +485,7 @@ inline void sightAngles(core::Vec3 s, f32* yaw, f32* pitch) {
 
 // 0x102FF000: Euler angles of the three rotation rows. The SSE atan2 wrapper
 // takes its numerator in xmm0 and denominator in xmm1 (0x102FF01C..0x102FF0AF).
-inline core::Vec3 zd_MatrixAngles(const core::Mat4& m) {
+inline core::Vec3 matrixAngles(const core::Mat4& m) {
     if (std::fabs(m.m[2]) > 0.999f) return {f32(std::atan2(-double(m.m[9]), double(m.m[5]))), m.m[2] * 1.5707964f, 0};
     return {f32(std::atan2(double(m.m[6]), double(m.m[10]))), -std::asin(m.m[2]),
             f32(std::atan2(double(m.m[1]), double(m.m[0])))};

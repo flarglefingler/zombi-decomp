@@ -43,10 +43,10 @@ private:
     // 0x1026F870: a point's contribution (its angle and distance in the puppet's frame)
     void contrib(core::Vec3 p, f32 near, bool* flag);
 
-    f32 distanceMax_ = 0;                 // +0 m_DistanceMax
-    zd_MTH_tt_Curve* curve_ = nullptr;    // +4 m_CoeffByDistanceCurve
-    f32 immediate_ = 0;                   // +0xC m_ImmediateObstacleDistanceMax
-    f32 rayOffset_ = 0;                   // +0x10 m_StaticGeometryRaycastOffset
+    f32 m_DistanceMax = 0;                 // +0 m_DistanceMax
+    MathCurve* m_CoeffByDistanceCurve = nullptr;    // +4 m_CoeffByDistanceCurve
+    f32 m_ImmediateObstacleDistanceMax = 0;                   // +0xC m_ImmediateObstacleDistanceMax
+    f32 m_StaticGeometryRaycastOffset = 0;                   // +0x10 m_StaticGeometryRaycastOffset
     Puppet* puppet_ = nullptr;            // +0x18
     bool bothRaysHit_ = false;            // +0x1C
     bool actorNear_ = false;              // +0x1D
@@ -58,9 +58,9 @@ private:
 
     // The two rays (+0x88..: shape, params, pending result), left and right
     struct Ray {
-        physics::zd_Ray* ray = nullptr;
-        physics::zd_QueryParams* params = nullptr;
-        physics::zd_Result* result = nullptr;
+        physics::Ray* ray = nullptr;
+        physics::QueryParams* params = nullptr;
+        physics::Result* result = nullptr;
     } rays_[2];
 };
 

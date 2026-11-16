@@ -19,7 +19,7 @@ using namespace rabbids;
 
 namespace exec {
 
-i32 switchPlayerFlashLightMode(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 switchPlayerFlashLightMode(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001BDF0 -> 0x10022F90 {m_FlashLightType}: the SCR stock's word 0, else the trigger's
     // struct (0xB8CC131E, 0x1001A7F0); 0 without parameters. The active players' actors
     // (0x102DB610, at most 4): none, 0; else the first one's torch mode (the jump table at
@@ -34,23 +34,23 @@ i32 switchPlayerFlashLightMode(ai::Model*, const reflx::zd_MethodParams* p) {
     }
 
     PlayerManager* pm = PlayerManager::instance();
-    zd_Player* first = nullptr;
+    Player* first = nullptr;
     for (u32 slot = 0; pm && slot < 4 && !first; ++slot)
-        if (zd_Player* player = pm->player(slot); player && player->state == 0 && player->actor) first = player;
+        if (Player* player = pm->player(slot); player && player->state == 0 && player->actor) first = player;
     if (!first) return 0;
     first->actor->switchFlashLightMode(type);
 
     return 1;
 }
 
-i32 resetPlayerHealthAndFlashLight(ai::Model*, const reflx::zd_MethodParams*) {
+i32 resetPlayerHealthAndFlashLight(ai::Model*, const reflx::MethodParams*) {
     // 0x1001BB50 -> 0x10021F30 (no parameters read): the first active player's actor (0x102DB610: state 0
     // with an actor) gets its health back to its maximum (vt+0xE0(0x10255240(0), 0, 0)), its battery
     // (+0xEC0) to 99 and its torch count to 99 (0x100E2650): PlayableActor::refill, the body of
     // 0x1001E290. 1; 0 without one.
     PlayerManager* pm = PlayerManager::instance();
     for (u32 slot = 0; pm && slot < 4; ++slot) {
-        zd_Player* player = pm->player(slot);
+        Player* player = pm->player(slot);
         if (player && player->state == 0 && player->actor) {
             player->actor->refill();
             return 1;
@@ -64,12 +64,12 @@ namespace {
 // 0x102DB320: slot `id` (below 4) active with a game player: that player's actor (+0x44)
 PlayableActor* playerActor(u32 id) {
     PlayerManager* pm = PlayerManager::instance();
-    zd_Player* player = pm && id < 4 ? pm->player(id) : nullptr;
+    Player* player = pm && id < 4 ? pm->player(id) : nullptr;
     return player ? player->actor : nullptr;
 }
 }  // namespace
 
-i32 startPlayerAction(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 startPlayerAction(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001BD30 -> 0x10022D20 {m_PlayerId, m_ActionId}: the SCR stock's words 0 and 4, else the
     // trigger's struct (0x1001A2E0); 0 without parameters. With that player's actor (0x102DB320),
     // 0x100242E0: behaviour 0x23 from its table (0x1025D300; without the table's slot a bare
@@ -88,19 +88,19 @@ i32 startPlayerAction(ai::Model*, const reflx::zd_MethodParams* p) {
     }
 
     if (PlayableActor* actor = playerActor(id)) {
-        zd_BehaviourHandle h;
-        actor->startDirect(h, std::make_unique<zd_BehaviourPlayerAction>(action));
+        BehaviourHandle h;
+        actor->startDirect(h, std::make_unique<BehaviourPlayerAction>(action));
     }
 
     return 1;
 }
 
-i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams* params) {
+i32 forcePlayerMovesSet(ai::Model*, const reflx::MethodParams* params) {
     // 0x1001B700 -> 0x1001FF30, ForcePlayerMoves (0x48BA4E85).
     // Event tracks call this every frame; they merge into +0x1010 rather
     // than moving or teleporting the actor directly.
-    zd_OBJ* mover = nullptr;
-    zd_OBJ* targeter = nullptr;
+    OBJ* mover = nullptr;
+    OBJ* targeter = nullptr;
     bool onlyInFront = false;
 
     if (const auto stock = methodStock(params); !stock.empty()) {
@@ -118,7 +118,7 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams* params) {
     PlayableActor* actor = playerActor(0);
     if (!actor || !actor->puppet()) return 0;
 
-    zd_EntityCommand command;
+    EntityCommand command;
     if (mover) {
         command.goToObject(mover, 0.0001f);  // 0x38D1B717
         command.speed.factor2(1.0f);
@@ -126,8 +126,8 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams* params) {
 
     if (targeter) {
         command.sight.object(targeter);
-        const core::Vec3 direction = targeter->zd_PosGet() - actor->eye();
-        const core::Vec3 sight = actor->object->zd_SightGet();
+        const core::Vec3 direction = targeter->posGet() - actor->eye();
+        const core::Vec3 sight = actor->object->sightGet();
         const bool nonzero =
             std::fabs(direction.x) > 1e-7f || std::fabs(direction.y) > 1e-7f || std::fabs(direction.z) > 1e-7f;
 
@@ -136,11 +136,11 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams* params) {
         }
     }
 
-    actor->zd_ForcedMoveSet(command);
+    actor->forcedMoveSet(command);
     return 1;
 }
 
-i32 forcePlayerDyn(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 forcePlayerDyn(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001B6D0 -> 0x1001FE40 {m_ForceTo}: the SCR stock's word 0, else the trigger's struct
     // (0x10019DF0); 0 without parameters. Player 0's actor (0x102DB320(0)) with a puppet (+0xBC)
     // whose vt+0x94(0) gives one: that puppet's steering (vt+0xD4, 0x1007EF50: its +0x304) gets
@@ -169,7 +169,7 @@ i32 forcePlayerDyn(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 startPlayersound(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 startPlayersound(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001BD60 -> 0x10022D90 {m_PlayerId, m_SoundId, m_soundBank}: the SCR stock's three words,
     // else the trigger's struct (class 0x3E44E9FC, cached at the trigger's +0x70); 0 without
     // parameters. With that player's actor, its puppet (+0xBC) plays the item from that kit
@@ -192,7 +192,7 @@ i32 startPlayersound(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 shakeCamOfPlayer(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 shakeCamOfPlayer(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001BC70 -> 0x10022A00 {playerId, animation, duration}: the SCR stock's words 0 and 4
     // and its float at +0x14, else the trigger's struct (class 0x21CEB97F, cached at the
     // trigger's +0x70); 0 without parameters. With that player's actor (0x102DB320), its camera
@@ -218,16 +218,16 @@ i32 shakeCamOfPlayer(ai::Model*, const reflx::zd_MethodParams* p) {
     if (PlayableActor* actor = playerActor(id)) {
         actor->shakeAdd(animation, kScriptChannel, duration, false);
 
-        zd_FlowEvent e{zd_FlowEvent::kNote};  // (tools)
+        FlowEvent e{FlowEvent::kNote};  // (tools)
         std::snprintf(e.text, sizeof(e.text), "shake cam of player %u: animation %d for %.3f s", id, animation,
                       f64(duration));
-        zd_FlowLogAdd(e);
+        flowLogAdd(e);
     }
 
     return 1;
 }
 
-i32 teleportObjectToPlayerBone(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 teleportObjectToPlayerBone(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001BE80 -> 0x10023600, TeleportObjectToPlayerBoneParam (class 0x915DA8BB, registration
     // 0x10027590: m_Object +0, m_Bone +8, m_RotationOffset +0xC, m_PositionOffset +0x18). The SCR
     // stock holds the object at +0x28, the bone at +4, the vector the body uses at +0x50 and the
@@ -237,7 +237,7 @@ i32 teleportObjectToPlayerBone(ai::Model*, const reflx::zd_MethodParams* p) {
     // written and never read): scaled by -pi/180 it's the three angles, and the scaled values
     // are then the offset along the bone's axes (docs/known-bugs.md #217). Both vectors are
     // zero in the two shipped cues.
-    zd_OBJ* object = nullptr;
+    OBJ* object = nullptr;
     u32 bone = 0;
     core::Vec3 offset;
 
@@ -306,7 +306,7 @@ i32 teleportObjectToPlayerBone(ai::Model*, const reflx::zd_MethodParams* p) {
     for (int i = 0; i < 3; i++)
         out.m[12 + i] += boneMatrix.m[4 + i] * angle[1] + boneMatrix.m[i] * angle[0] + boneMatrix.m[8 + i] * angle[2];
 
-    object->zd_MatrixSetM44(&out);  // the object's vt+0x40
+    object->matrixSetM44(&out);  // the object's vt+0x40
     return 1;
 }
 

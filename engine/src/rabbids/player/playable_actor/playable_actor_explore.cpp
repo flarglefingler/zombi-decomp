@@ -22,7 +22,7 @@ constexpr core::Vec3 kY{0, 1, 0}, kZ{0, 0, 1};  // DAT_1035C0DC / C0E8
 // input (cos / sin on its X and Y axes), the look taken into the body's frame (the matrix's
 // transpose, 0x100246B0), pitched by the pitch input about X (FUN_10301500), and back through the
 // turned axes, normalised. Both are exact.
-void turnCommand(zd_EntityCommand& c, const core::Mat4& m, core::Vec3 look, f32 yaw, f32 pitch) {
+void turnCommand(EntityCommand& c, const core::Mat4& m, core::Vec3 look, f32 yaw, f32 pitch) {
     const f32* r = m.m;
     core::Vec3 l{r[1] * look.y + r[0] * look.x + r[2] * look.z, r[5] * look.y + r[4] * look.x + r[6] * look.z,
                  r[9] * look.y + r[8] * look.x + r[10] * look.z};
@@ -43,7 +43,7 @@ void turnCommand(zd_EntityCommand& c, const core::Mat4& m, core::Vec3 look, f32 
 }
 
 // The move part: stay for a zero move (0x1025A5D0), else a relative move at its length
-void moveCommand(zd_EntityCommand& c, core::Vec3 v) {
+void moveCommand(EntityCommand& c, core::Vec3 v) {
     if (v.x == 0.0f && v.y == 0.0f && v.z == 0.0f) {
         c.stay();
     } else {
@@ -56,12 +56,12 @@ void moveCommand(zd_EntityCommand& c, core::Vec3 v) {
 void PlayableActor::walkCommand() {
     // 0x100F5A50. (The controller's modes 3 and 4, +0x1A0, take the yaw and pitch from a pad's
     // stick or from +0x198 / +0x19C: not the keyboard and mouse.)
-    zd_EntityCommand c;
+    EntityCommand c;
     core::Vec3 v = moveVelocity_;  // +0x864
-    if (isRunning(0x46)) v = v * crouchSpeedFactor_;  // Crouched: × m_Crouch_SpeedFactor (+0x8E4)
+    if (isRunning(0x46)) v = v * m_Crouch_SpeedFactor;  // Crouched: × m_Crouch_SpeedFactor (+0x8E4)
     moveCommand(c, v);
     core::Mat4 m;
-    object->zd_MatrixGetM44(&m);  // vt+0x3C
+    object->matrixGetM44(&m);  // vt+0x3C
     const core::Vec3 look = puppet_ ? puppet()->look() : core::Vec3{m.m[4], m.m[5], m.m[6]};
     turnCommand(c, m, look, yaw_, pitch_);
     c.f50 = 2;
@@ -70,9 +70,9 @@ void PlayableActor::walkCommand() {
 
 void PlayableActor::runCommand() {
     // 0x100F6020: the walk's, without the crouch's factor (the sight before the move)
-    zd_EntityCommand c;
+    EntityCommand c;
     core::Mat4 m;
-    object->zd_MatrixGetM44(&m);
+    object->matrixGetM44(&m);
     const core::Vec3 look = puppet_ ? puppet()->look() : core::Vec3{m.m[4], m.m[5], m.m[6]};
     turnCommand(c, m, look, yaw_, pitch_);
     moveCommand(c, moveVelocity_);
@@ -84,7 +84,7 @@ void PlayableActor::runCommand() {
 core::Vec3 PlayableActor::eye() const {
     // vt+0x5C (0x100534E0): the puppet's vt+0xF0, its cached CamProp1 position (+0x708); the
     // object's position without one
-    if (!puppet_) return object->zd_PosGet();
+    if (!puppet_) return object->posGet();
     const core::Mat4& h = puppet()->headFrameCached();
 
     return {h.m[12], h.m[13], h.m[14]};
@@ -106,7 +106,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     // (+0x64: three lines of text and a teleport to the chosen one) has no list to show, nothing fills it
     // (docs/debug_features.md, Fly); with the flag off the whole function is the one false and a vt+0xDC(0) that
     // finds nothing to undo
-    const bool blocked = zd_CheatFlyHeld(manager());
+    const bool blocked = cheatFlyHeld(manager());
     if (HumanPuppet* first = static_cast<HumanPuppet*>(puppet.puppetOfKind(0)))
         if (blocked || first->unbound()) first->unboundSet(blocked);
     const bool runAllowed = canRun && !blocked;
@@ -160,7 +160,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     // water (0x10273F60 on the puppet of kind 0, vt+0x94(0)) and unblocked (FUN_100EC380); the
     // run-strafe branch below asks for it too
     const Puppet* kind0 = puppet.puppetOfKind(0);
-    const bool deepWater = kind0 && kind0->zd_InDeepWater();
+    const bool deepWater = kind0 && kind0->inDeepWater();
     if (!deepWater && in.uturn && !blocked) uturn_ = true;
     f32 strafe = 0;
     if (!runAllowed || !run_) {
@@ -265,7 +265,7 @@ bool PlayableActor::shotReleaseLatch(bool start) {
     shotLatchNow_ = !live;
     if (!live && !shotLatchReleased_ && start) {
         // The release (0x100D8570 -> 0x10253DA0) into a handle let go at once (0x10024360)
-        zd_BehaviourHandle h;
+        BehaviourHandle h;
         startResumable(h, 0x21);
         shotLatchReleased_ = true;
 
@@ -275,7 +275,7 @@ bool PlayableActor::shotReleaseLatch(bool start) {
     return false;
 }
 
-f32 PlayableActor::calibrationFactor(zd_MTH_tt_Curve* curve, const core::Vec3& stick) {
+f32 PlayableActor::calibrationFactor(MathCurve* curve, const core::Vec3& stick) {
     // 0x100E3290 (the move's) and 0x100E33B0 (the look's): 1 unless the stick isn't null (either axis above 1e-7)
     // and the tweak has a curve; then the curve at the stick's direction's angle from X (the unit 2D direction
     // through FUN_10300540 about Z), in degrees, 0 to 360

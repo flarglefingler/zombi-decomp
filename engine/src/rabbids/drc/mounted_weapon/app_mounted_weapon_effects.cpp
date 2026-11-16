@@ -11,7 +11,7 @@
 namespace rabbids {
 namespace {
 
-zd_OBJ* resolve(zd_OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
+OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
 
 }  // namespace
 
@@ -23,12 +23,12 @@ void AppMountedWeapon::muzzleFlash() {
 
     ai.SKL_GlobalTranslationGet(weapon_->skeleton_, 0xF1F657E4, &position);
     ai.SKL_GlobalSightGet(weapon_->skeleton_, 0xF1F657E4, &sight);
-    zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(weapon_->muzzleFlashKey_);
+    OBJ* model = g_ai_EngineInterface->objectGet(weapon_->muzzleFlashKey_);
     if (!model) return;
-    zd_OBJ* flash = ai.OBJ_DuplicatePosSet(model, &position);
-    flash->zd_ControlApplySet(true);
-    flash->zd_ControlRenderSet(true);
-    flash->zd_SightBankingSet(&sight, &up);
+    OBJ* flash = ai.OBJ_DuplicatePosSet(model, &position);
+    flash->controlApplySet(true);
+    flash->controlRenderSet(true);
+    flash->sightBankingSet(&sight, &up);
     if (weapon_->animation_) ai.TBL_LinkCreate(weapon_->animation_, 0xF1F657E4, flash);
 }
 
@@ -40,32 +40,32 @@ void AppMountedWeapon::cartridgeUpdate() {
     ai.SKL_GlobalSightGet(weapon_->skeleton_, 0xF70A8149, &sight);
     ai.SKL_GlobalBankingGet(weapon_->skeleton_, 0xF70A8149, &bank);
     cartridgeEnding_ = false;
-    zd_OBJ* cartridge = resolve(cartridge_);
+    OBJ* cartridge = resolve(cartridge_);
     if (!cartridge) {
-        zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(weapon_->cartridgeKey_);
+        OBJ* model = g_ai_EngineInterface->objectGet(weapon_->cartridgeKey_);
         if (!model) return;
         cartridge = ai.OBJ_DuplicatePosSet(model, &position);
         cartridge_ = ai.OBJ_ObjRefGet(cartridge);
-        cartridge->zd_ControlApplySet(true);
-        cartridge->zd_ControlRenderSet(true);
-        cartridge->zd_PosSet(&position);
-        cartridge->zd_SightBankingSet(&sight, &bank);
+        cartridge->controlApplySet(true);
+        cartridge->controlRenderSet(true);
+        cartridge->posSet(&position);
+        cartridge->sightBankingSet(&sight, &bank);
         if (weapon_->animation_) ai.TBL_LinkCreate(weapon_->animation_, 0xF70A8149, cartridge);
 
         return;
     }
 
     cartridgeEmissionSet(true);
-    cartridge->zd_PosSet(&position);
-    cartridge->zd_SightBankingSet(&sight, &bank);
+    cartridge->posSet(&position);
+    cartridge->sightBankingSet(&sight, &bank);
 }
 
 void AppMountedWeapon::cartridgeEmissionSet(bool on) {
     // 0x1020BFA0: every sub-system in the rank-0 PAR modifier.
-    zd_OBJ* cartridge = resolve(cartridge_);
+    OBJ* cartridge = resolve(cartridge_);
     if (!cartridge) return;
     const auto& ai = *g_AIFunctionTable;
-    zd_MDF* par = ai.OBJ_MDFGet(cartridge, 0xA, 0);
+    MDF* par = ai.OBJ_MDFGet(cartridge, 0xA, 0);
     const i64 count = ai.MDF_Geti(par, 0x32, 0);
 
     for (i64 i = 0; i < count; ++i) ai.MDF_Seti(par, 0x3A, i, on);
@@ -74,7 +74,7 @@ void AppMountedWeapon::cartridgeEmissionSet(bool on) {
 
 void AppMountedWeapon::cartridgeEndUpdate() {
     // 0x1020BEF0: as with the barrel smoke, only the last PAR's count is tested.
-    zd_OBJ* cartridge = resolve(cartridge_);
+    OBJ* cartridge = resolve(cartridge_);
     if (!cartridge) return;
     const auto& ai = *g_AIFunctionTable;
     const i64 count = ai.OBJ_MdfCountGetByType(cartridge, 0xA);
@@ -86,7 +86,7 @@ void AppMountedWeapon::cartridgeEndUpdate() {
 
 void AppMountedWeapon::cartridgeDestroy() {
     // 0x1020C060
-    if (zd_OBJ* cartridge = resolve(cartridge_)) {
+    if (OBJ* cartridge = resolve(cartridge_)) {
         cartridgeEnding_ = false;
         g_AIFunctionTable->OBJ_DestroyRequest(cartridge);
         cartridge_ = nullptr;
@@ -104,7 +104,7 @@ void AppMountedWeapon::cameraShake() {
     if (!player_ || !player_->cameras[1]) return;
     shakeSecond_ = true;
     core::Mat4 matrix;
-    player_->cameras[1]->viewObject()->zd_MatrixGetM44(&matrix);
+    player_->cameras[1]->viewObject()->matrixGetM44(&matrix);
     const core::Vec3 position{matrix.at(0, 3), matrix.at(1, 3), matrix.at(2, 3)};
     if (shakeFirst_) {
         lastPosition_ = position;
@@ -117,7 +117,7 @@ void AppMountedWeapon::cameraShake() {
     const core::Vec3 displaced = position + core::Vec3{matrix.at(0, 0), matrix.at(1, 0), matrix.at(2, 0)} * x +
                                  core::Vec3{matrix.at(0, 2), matrix.at(1, 2), matrix.at(2, 2)} * z;
 
-    object->zd_PosSet(&displaced);
+    object->posSet(&displaced);
 }
 
 }  // namespace rabbids

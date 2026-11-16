@@ -16,26 +16,26 @@ namespace rabbids {
 
 namespace {
 
-zd_OBJ* resolve(zd_OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }
+OBJ* resolve(OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }
 
 // An object's place: its sonar entry's with one (0x10006150, 0x101EB360), else its own
-core::Vec3 placeOf(zd_OBJ* obj) {
+core::Vec3 placeOf(OBJ* obj) {
     if (const PlayerManager* pm = PlayerManager::instance())
-        for (const zd_SonarActor* s : pm->sonarActors())
+        for (const SonarActor* s : pm->sonarActors())
             if (s && resolve(s->object) == obj) return s->position;
-    return obj->zd_PosGet();
+    return obj->posGet();
 }
 
 }  // namespace
 
-zd_HudElement* MiniMap::markerIcon() {
+HudElement* MiniMap::markerIcon() {
     // 0x101EC270
     if (!hudDrc()) return nullptr;
-    zd_HudElement* icon = nullptr;
+    HudElement* icon = nullptr;
     if (markerIconsUsed_ < markerIcons_.size()) {
         icon = markerIcons_[markerIconsUsed_].get();
     } else {
-        auto made = zd_HudDrc::itemAdd(markerIconsUsed_);  // 0x10129E40
+        auto made = HudDrc::itemAdd(markerIconsUsed_);  // 0x10129E40
         icon = made.get();
         markerIcons_.push_back(std::move(made));
         icon->elementCreate();  // vt+0x14
@@ -49,7 +49,7 @@ zd_HudElement* MiniMap::markerIcon() {
     return icon;
 }
 
-bool MiniMap::markerIconPlace(zd_HudElement* icon, i32 frame, zd_OBJ* obj, const core::Vec3& offset, f32 scale) {
+bool MiniMap::markerIconPlace(HudElement* icon, i32 frame, OBJ* obj, const core::Vec3& offset, f32 scale) {
     // 0x101EC3A0
     if (!icon) return false;
     if (icon->frame() != frame || (icon->flags() & 4)) {
@@ -65,7 +65,7 @@ bool MiniMap::markerIconPlace(zd_HudElement* icon, i32 frame, zd_OBJ* obj, const
     icon->positionSetRatio(at.x, at.y, 1, true);
 
     // Scaled by the zoom: close (1) the far / close ratio, zooming (2) blended over its time
-    const f32 ratio = distanceFar_ / distanceClose_;
+    const f32 ratio = m_cameraDistanceFar / m_cameraDistanceClose;
     f32 s = (state_ & 1) ? ratio : scale;
     if (state_ & 2) {
         const f32 t = zoomTime_;
@@ -83,11 +83,11 @@ void MiniMap::markersUpdate(f32 dt) {
     if (!gm) return;
     f32 best = 999.0f;
     bool gone = false;
-    const std::vector<GameManager::zd_Marker> markers = gm->markers();
+    const std::vector<GameManager::Marker> markers = gm->markers();
 
     for (size_t i = 0; i < markers.size(); i++) {
-        const GameManager::zd_Marker& m = markers[i];
-        zd_OBJ* obj = resolve(m.object);
+        const GameManager::Marker& m = markers[i];
+        OBJ* obj = resolve(m.object);
         if (!obj) {
             gone = true;
             continue;
@@ -114,7 +114,7 @@ void MiniMap::markersUpdate(f32 dt) {
                 ai.CAM_View3Dto2D(1, &place, &at);
                 ai.STR_DisplayViewport_W(u"???", &at, 0, 1);
             } else {
-                zd_HudElement* icon = markerIcon();  // 0x101EC270
+                HudElement* icon = markerIcon();  // 0x101EC270
                 markersCount_++;
                 if (icon) {
                     i32 frame = m.kind;
@@ -127,8 +127,8 @@ void MiniMap::markersUpdate(f32 dt) {
                             frame = 0x16;
                         } else if (m.targetFloor < m.floor) {
                             frame = 0x15;
-                        } else if (zd_OBJ* hub = resolve(m.target)) {
-                            const core::Vec3 hubPlace = hub->zd_PosGet();
+                        } else if (OBJ* hub = resolve(m.target)) {
+                            const core::Vec3 hubPlace = hub->posGet();
                             core::Vec3 centre{};
                             ai.CAM_View3Dto2D(1, &place, &centre);
                             centre.z = 0.0f;
@@ -142,11 +142,11 @@ void MiniMap::markersUpdate(f32 dt) {
 
                     // A new marker's grow (m_crvNewIconScale over its time, +0x18: the manager's own counted)
                     f32 scale = 1.0f;
-                    if (newIconScaleCurve_) {
-                        const f32 last = ai.MTH_FloatCurveMaxXGet(newIconScaleCurve_);
+                    if (m_crvNewIconScale) {
+                        const f32 last = ai.MTH_FloatCurveMaxXGet(m_crvNewIconScale);
                         if (m.time < last) {
                             gm->markers()[i].time += dt;
-                            scale = ai.MTH_FloatCurve(newIconScaleCurve_, m.time);
+                            scale = ai.MTH_FloatCurve(m_crvNewIconScale, m.time);
                         }
                     }
 

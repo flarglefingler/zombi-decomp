@@ -38,19 +38,19 @@ void softColSet(HumanPuppet* p, bool on) {
 
 }  // namespace
 
-zd_OBJ* PlayableActor::puppetContextObject(int i) const {
+OBJ* PlayableActor::puppetContextObject(int i) const {
     if (i < 0 || i > 1 || !puppetsContext_[i]) return nullptr;
     return g_AIFunctionTable->OBJ_IsDuplicated(puppetsContext_[i]) != 0 ? puppetsContext_[i] : nullptr;
 }
 
-zd_OBJ* PlayableActor::puppetFixedPart(i32 kind) {
+OBJ* PlayableActor::puppetFixedPart(i32 kind) {
     // vt+0x208 (0x100DF670)
     const CharactersCyclingManager* characters = CharactersCyclingManager::instance();
     if (!characters) return nullptr;
 
     const u32 key = kind == 2 ? characters->playerPuppetFixedPartThird()   // +0x88
                               : characters->playerPuppetFixedPartFirst();  // +0x90
-    zd_OBJ* fixedPart = key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
+    OBJ* fixedPart = key ? g_ai_EngineInterface->objectGet(key) : nullptr;
 
     if (!fixedPart) return nullptr;
 
@@ -59,9 +59,9 @@ zd_OBJ* PlayableActor::puppetFixedPart(i32 kind) {
     // giving every model that table changes what the animals' own ACT_KitMerge (0x10182930, from the
     // model 0x5AD05AD0) does at load. A copy of the fixed part enters the world, so its table is
     // the kit's, as the object's would be; made once and found again through its reference.
-    zd_OBJRef*& reference = fixedPartCopy_[kind == 2 ? 1 : 0];
+    OBJRef*& reference = fixedPartCopy_[kind == 2 ? 1 : 0];
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* copy = reference ? ai.SCR_ObjRefResolve(reference) : nullptr;
+    OBJ* copy = reference ? ai.SCR_ObjRefResolve(reference) : nullptr;
     if (!copy) {
         copy = ai.OBJ_Duplicate(fixedPart);
         reference = copy ? ai.OBJ_ObjRefGet(copy) : nullptr;
@@ -78,8 +78,8 @@ CAM_BaseCamera* PlayableActor::gamePlayerCamera(i32 screen) const {
     for (CAM_BaseCamera* c : player_->cameras)
         if (c && (screen == 4 || c->displayTarget == screen)) return c;
     if (const GameManager* gm = GameManager::instance())
-        if (zd_Hud* hud = gm->hud())
-            if (zd_Crosshair* crosshair = hud->crosshair()) crosshair->positionSet(0.5f, 0.5f);
+        if (Hud* hud = gm->hud())
+            if (Crosshair* crosshair = hud->crosshair()) crosshair->positionSet(0.5f, 0.5f);
 
     return nullptr;
 }
@@ -92,12 +92,12 @@ HumanPuppet* PlayableActor::puppetOfContext(i32 kind, bool* made) {
     const size_t i = (kind & 1) ? 0 : (kind & 2) ? 1 : 2;
     if (i > 1) return nullptr;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ*& o = puppetsContext_[i];
+    OBJ*& o = puppetsContext_[i];
     if (!o || ai.OBJ_IsDuplicated(o) == 0) {
         PlayerManager* pm = PlayerManager::instance();
         CharactersCyclingManager* cycling = CharactersCyclingManager::instance();
-        zd_OBJ* tpl = pm ? pm->puppetTemplate(kind, survivorFamily_, survivorOutfit_) : nullptr;
-        zd_OBJ* made_ = tpl && cycling ? cycling->puppetMake(tpl, kind) : nullptr;
+        OBJ* tpl = pm ? pm->puppetTemplate(kind, survivorFamily_, survivorOutfit_) : nullptr;
+        OBJ* made_ = tpl && cycling ? cycling->puppetMake(tpl, kind) : nullptr;
 
         if (!made_) return nullptr;
         o = made_;
@@ -161,7 +161,7 @@ void PlayableActor::setupPuppets() {
             }
 
             changed = true;
-            p->object->zd_ControlRenderSet(true);  // vt+0x74(1)
+            p->object->controlRenderSet(true);  // vt+0x74(1)
         }
     }
 
@@ -216,7 +216,7 @@ void PlayableActor::setupPuppets() {
             // old puppet's object, the kind 1 or 2, the game flags' bit 6 [I] 0), its picks back into
             // the actor's (0x1027B930)
             shapes->spawnDataSet(survivorLook_);
-            shapes->zd_PuppetSetup(oldMain ? oldMain->object : nullptr, main->object, main->kind() == 2 ? 2 : 1, false);
+            shapes->puppetSetup(oldMain ? oldMain->object : nullptr, main->object, main->kind() == 2 ? 2 : 1, false);
 
             // 0x1027B930(+0xFB4): the set-up's picks (a third person's skin set and colour when the
             // DNA had none) back into the actor's DNA, which the next puppet's set-up reads
@@ -279,14 +279,14 @@ void PlayableActor::backpackShow() {
     const i32 size = q ? q->backpack() : -1;
 
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object)) {
-        shapes->zd_PartsShow(8, size >= 0);
-        if (size >= 0) shapes->zd_PartMaterialLevelSet(8, 0, size);
+        shapes->partsShow(8, size >= 0);
+        if (size >= 0) shapes->partMaterialLevelSet(8, 0, size);
     }
 
     if (size < 0) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* bag = p->backpackObject();
-    zd_MDF* visual = bag ? ai.OBJ_MDFGet(bag, 3, 0) : nullptr;
+    OBJ* bag = p->backpackObject();
+    MDF* visual = bag ? ai.OBJ_MDFGet(bag, 3, 0) : nullptr;
     const i64 anim = visual ? ai.MATANIM_CreateInstanceAnim(visual, 0) : 0;
 
     if (anim) {

@@ -9,12 +9,12 @@ class InteractiveBed;
 // Behaviour 0x4A (vtable 0x1031AAA4, 0x14 bytes; priority 3, channel 1), the sleep a bed's use
 // starts (InteractiveBed's activation, 0x1017C9A0). It holds the bed's object's reference (+0xC),
 // its time (+8) and whether the one-shot ran (+0x10). docs/gameplay/flow/saves.md 1.
-class zd_BehaviourSleep final : public zd_Behaviour {
+class BehaviourSleep final : public Behaviour {
 public:
     i32 id() const override { return 0x4A; }  // vt+0x20 (0x1000E430)
 
     // +0xC: the bed's object's reference (OBJ_ObjRefGet), which the activation writes
-    void bedSet(zd_OBJRef* ref) { bed_ = ref; }
+    void bedSet(OBJRef* ref) { bed_ = ref; }
 
     // vt+0x10 (0x100F81A0): the HUD's displayFadeEvent(1), the player's controller's action set 3
     // (0x10196A90), the time and the one-shot cleared; the bed off (+0x338) and its cinematic's
@@ -38,7 +38,7 @@ private:
     // snapshot, the bed's resume state and the save request
     void oneShot();
 
-    zd_OBJRef* bed_ = nullptr;  // +0xC
+    OBJRef* bed_ = nullptr;  // +0xC
     f32 time_ = 0;              // +8
     bool done_ = false;         // +0x10
 };

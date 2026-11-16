@@ -17,21 +17,21 @@ namespace {
 template <class B>
 bool sweepConvexShape(Vec3 dir, f32 length, const Shape& s, const B& b, f32 rB, ShapeHits* hits) {
     switch (s.type()) {
-        case Shape::Sphere: {
+        case Shape::kSphere: {
             const gjk::PointSide a{V4{}};
             return sweepConvex(dir, length, a, static_cast<const ShapeSphere&>(s).radius, s.hitMaterial(), b, rB, hits);
         }
-        case Shape::Box: {
+        case Shape::kBox: {
             const Vec3 he = static_cast<const ShapeBox&>(s).halfExtents;
             const gjk::BoxSide a{Frame{}, V4{he.x, he.y, he.z, 0.0f}};
             return sweepConvex(dir, length, a, 0.0f, s.hitMaterial(), b, rB, hits);
         }
-        case Shape::Capsule: {
+        case Shape::kCapsule: {
             const auto& c = static_cast<const ShapeCapsule&>(s);
             const gjk::SegmentSide a{V4{0.0f, c.halfLength, 0.0f, 0.0f}, V4{0.0f, -c.halfLength, 0.0f, 0.0f}};
             return sweepConvex(dir, length, a, c.radius, s.hitMaterial(), b, rB, hits);
         }
-        case Shape::Convex: {
+        case Shape::kConvex: {
             const gjk::HullSide a{Frame{}, &static_cast<const ShapeConvex&>(s)};
             return sweepConvex(dir, length, a, 0.0f, s.hitMaterial(), b, rB, hits);
         }
@@ -45,7 +45,7 @@ bool sweepConvexShape(Vec3 dir, f32 length, const Shape& s, const B& b, f32 rB, 
 bool sweepSphereShape(const QueryRecord& q, const Shape& s, V4 centre, f32 radius, ShapeHits* hits) {
     // 0x8C6AF0, by the type less 2 (0x8C6C48's table)
     if (hits) hits->clear();
-    if (s.type() == Shape::TriMesh) return sweepSphereMesh(q, static_cast<const ShapeMesh&>(s), centre, radius, hits);
+    if (s.type() == Shape::kTriMesh) return sweepSphereMesh(q, static_cast<const ShapeMesh&>(s), centre, radius, hits);
     const gjk::PointSide b{centre};
 
     return sweepConvexShape(q.sphere.dir, q.sphere.length, s, b, radius, hits);
@@ -54,7 +54,7 @@ bool sweepSphereShape(const QueryRecord& q, const Shape& s, V4 centre, f32 radiu
 bool sweepCapsuleShape(const QueryRecord& q, const Shape& s, V4 p0, V4 p1, f32 radius, ShapeHits* hits) {
     // 0x8C6D50, by the type less 2 (0x8C6EA8's table)
     if (hits) hits->clear();
-    if (s.type() == Shape::TriMesh) return sweepCapsuleMesh(q, static_cast<const ShapeMesh&>(s), p0, p1, radius, hits);
+    if (s.type() == Shape::kTriMesh) return sweepCapsuleMesh(q, static_cast<const ShapeMesh&>(s), p0, p1, radius, hits);
     const gjk::SegmentSide b{p0, p1};
 
     return sweepConvexShape(q.capsule.dir, q.capsule.length, s, b, radius, hits);

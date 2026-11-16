@@ -10,7 +10,7 @@ namespace {
 constexpr u32 kFlowMultiplayer = 0x40;  // GF+0x84 bit 6
 }  // namespace
 
-i32 zd_Player::seenSlot(i32 item) {
+i32 Player::seenSlot(i32 item) {
     // 0x1019A2E0: the types' ranges packed one after the other
     if (0x267 < item) return -1;
     i32 s = item;
@@ -27,7 +27,7 @@ i32 zd_Player::seenSlot(i32 item) {
     return s;
 }
 
-void zd_Player::itemSeen(i32 item, bool notice) {
+void Player::itemSeen(i32 item, bool notice) {
     // 0x10199D90
     for (;;) {
         const u32 slot = u32(seenSlot(item));
@@ -56,22 +56,22 @@ void zd_Player::itemSeen(i32 item, bool notice) {
     }
 }
 
-void zd_Player::perkSet(i32 weapon, u32 perk) {
+void Player::perkSet(i32 weapon, u32 perk) {
     // 0x10199E40 (the save's 0x101BB530 first: [I] a read, unused)
     if (u32(weapon - 1) >= 0x16 || perk >= 6) return;
     seenItems[size_t(weapon - 1)].perks |= u8(1u << perk);  // +0x4D + 8 × weapon
 }
 
-bool zd_Player::perkIs(i32 weapon, u32 perk) const {
+bool Player::perkIs(i32 weapon, u32 perk) const {
     // 0x1019A240
     if (u32(weapon - 1) >= 0x16 || perk >= 6) return false;
     return (seenItems[size_t(weapon - 1)].perks >> perk) & 1;
 }
 
-void zd_Player::weaponProgressionRestore(const std::vector<zd_WeaponState>& states) {
+void Player::weaponProgressionRestore(const std::vector<WeaponState>& states) {
     // 0x1019A460
-    for (zd_SeenItem& e : seenItems) e = zd_SeenItem{};  // (+0x50 −1, the u16 at +0x54 0)
-    for (const zd_WeaponState& w : states) {
+    for (SeenItem& e : seenItems) e = SeenItem{};  // (+0x50 −1, the u16 at +0x54 0)
+    for (const WeaponState& w : states) {
         if (w.known) {
             const i32 t = w.type;
             if (t < 0x268) {
@@ -94,11 +94,11 @@ void zd_Player::weaponProgressionRestore(const std::vector<zd_WeaponState>& stat
     }
 }
 
-std::vector<zd_Player::zd_WeaponState> zd_Player::weaponProgressionCapture() const {
+std::vector<Player::WeaponState> Player::weaponProgressionCapture() const {
     // 0x1019A5C0
-    std::vector<zd_WeaponState> out;
-    for (const zd_SeenItem& e : seenItems) {
-        zd_WeaponState w;
+    std::vector<WeaponState> out;
+    for (const SeenItem& e : seenItems) {
+        WeaponState w;
         w.type = e.item;
         w.known = e.seen;
         if (0 < e.item && e.item < 0x17)
@@ -109,7 +109,7 @@ std::vector<zd_Player::zd_WeaponState> zd_Player::weaponProgressionCapture() con
     return out;
 }
 
-bool zd_Player::itemIsSeen(i32 item) const {
+bool Player::itemIsSeen(i32 item) const {
     // 0x1019A210
     const u32 slot = u32(seenSlot(item));
     return slot < 0x70 && seenItems[slot].seen;

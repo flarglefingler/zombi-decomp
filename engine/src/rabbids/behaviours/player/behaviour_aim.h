@@ -10,7 +10,7 @@
 // (behaviour 0x33) ends it. docs/gameplay/melee.md 3.2.
 namespace rabbids {
 
-class zd_BehaviourAim final : public zd_Behaviour {
+class BehaviourAim final : public Behaviour {
 public:
     i32 id() const override { return 0x32; }
 

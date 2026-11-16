@@ -24,7 +24,7 @@ constexpr u32 kTouchPressed = 8, kTouchHeld = 0x10, kTouchReleased = 0x20;
 // 0x10288D60 with the game manager: a cinematic doesn't lock the inputs
 bool inputsAllowed() {
     const GameManager* gm = GameManager::instance();
-    return !gm || gm->zd_StickRead();
+    return !gm || gm->stickRead();
 }
 
 }  // namespace
@@ -71,7 +71,7 @@ void APPMacroMap::travelChoose() {
     // travel chosen (+0x8B6) at this time (+0x8B8), the SFX manager's fade {2, 2.0, 0, −1} (0x10024270,
     // 0x1028E960)
     if (destination_ < 0 || kLevels <= destination_) return;
-    zd_OBJ* o = manhole_ ? g_AIFunctionTable->SCR_ObjRefResolve(manhole_) : nullptr;
+    OBJ* o = manhole_ ? g_AIFunctionTable->SCR_ObjRefResolve(manhole_) : nullptr;
     if (o)
         if (ShortcutLoading* s = instanceOf<ShortcutLoading>(o)) s->animToPlaySet(0x100002E);
     travelling_ = true;
@@ -106,7 +106,7 @@ void APPMacroMap::input(f32 dt) {
             const GameManager* gm = GameManager::instance();
             for (i32 i = 0; i < kLevels; i++) {
                 if (!levels_[size_t(i)].sewer) continue;
-                if (!gm || !gm->shortcutDiscovered(levelToMapId_[size_t(i)]) || i == currentPlace_) continue;
+                if (!gm || !gm->shortcutDiscovered(m_LevelToMapId[size_t(i)]) || i == currentPlace_) continue;
                 const f32 t = ai.TIME_Get();
                 if (!(0.1f < t - lastTap_)) continue;
                 const f32 bx = (buttonAt_[size_t(i)].x * 0.8f + scrollX_) / 684.0f;
@@ -302,7 +302,7 @@ void APPMacroMap::input(f32 dt) {
 
         // E (0x103) on a discovered shortcut but the current place's: the popup for it
         const GameManager* gm = GameManager::instance();
-        if (!gm || !gm->shortcutDiscovered(levelToMapId_[size_t(selection_)])) return;
+        if (!gm || !gm->shortcutDiscovered(m_LevelToMapId[size_t(selection_)])) return;
         if (!inputsAllowed() || !in->menuPressed(0x103)) return;
         if (currentPlace_ == selection_) return;
         popupOpen(selection_, now);

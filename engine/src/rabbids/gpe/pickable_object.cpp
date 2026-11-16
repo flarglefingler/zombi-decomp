@@ -30,7 +30,7 @@ std::vector<PickableObject*>& all() {
 }
 }  // namespace
 
-const std::vector<PickableObject*>& PickableObject::zd_All() { return all(); }
+const std::vector<PickableObject*>& PickableObject::allInstances() { return all(); }
 
 PickableObject::~PickableObject() { std::erase(all(), this); }
 
@@ -43,38 +43,38 @@ PickableObject::PickableObject(const reflx::View& values, const char* className)
     // the heal's ratio and probability and m_Pickable_Offset aren't read by
     // what's mirrored)
     Tuning t(values, kClassName);
-    callback_ = std::make_unique<InteractiveCallback>(values.structField("m_PickUpCallback"));
-    textFull_ = StringStruct(values, "m_TextFull");
-    save_ = t.b("m_Save");
-    mustBeScanned_ = t.b("m_MustBeScannedToBePickable");
-    inventoryType_ = values.i32Field("m_Pickable_InventoryType").value_or(-1);
-    capacityCount_ = values.i32Field("m_Pickable_CapacityCount").value_or(0);
-    capacityMax_ = values.i32Field("m_Pickable_CapacityMax").value_or(0);
-    templateItem_ = values.keyField("m_TemplateItem_Reference").value_or(0);
-    if (const auto m = values.mat4Field("m_Pickable_Offset")) offset_ = *m;
+    m_PickUpCallback = std::make_unique<InteractiveCallback>(values.structField("m_PickUpCallback"));
+    m_TextFull = StringStruct(values, "m_TextFull");
+    m_Save = t.b("m_Save");
+    m_MustBeScannedToBePickable = t.b("m_MustBeScannedToBePickable");
+    m_Pickable_InventoryType = values.i32Field("m_Pickable_InventoryType").value_or(-1);
+    m_Pickable_CapacityCount = values.i32Field("m_Pickable_CapacityCount").value_or(0);
+    m_Pickable_CapacityMax = values.i32Field("m_Pickable_CapacityMax").value_or(0);
+    m_TemplateItem_Reference = values.keyField("m_TemplateItem_Reference").value_or(0);
+    if (const auto m = values.mat4Field("m_Pickable_Offset")) m_Pickable_Offset = *m;
     for (size_t i = 0, n = values.arraySize("m_PickedUpExecTriggers"); i < n; ++i)
-        pickedUpExec_.emplace_back(values.element("m_PickedUpExecTriggers", i));
+        m_PickedUpExecTriggers.emplace_back(values.element("m_PickedUpExecTriggers", i));
 }
 
-void PickableObject::zd_Reset() {
+void PickableObject::reset() {
     // 0x1016A0B0: the Entity's (0x1025CE00); not picked, the objectives' flag cleared; a copy (the
     // object's vt+0x84: its +0x18's 0x10000000) never saved
-    Entity::zd_Reset();
+    Entity::reset();
     picked_ = false;
     ressource_ = false;
-    if (g_AIFunctionTable->OBJ_IsDuplicated(object) != 0) save_ = false;
+    if (g_AIFunctionTable->OBJ_IsDuplicated(object) != 0) m_Save = false;
 }
 
-void PickableObject::zd_Init() {
+void PickableObject::init() {
     // 0x10169EA0
-    Entity::zd_Init();  // 0x1025CAA0 (the spawn queued with the entity manager)
-    InteractiveCallback& cb = *callback_;
+    Entity::init();  // 0x1025CAA0 (the spawn queued with the entity manager)
+    InteractiveCallback& cb = *m_PickUpCallback;
     cb.objectSet(object, modifier);  // +0x1C8 = +0x20, 0x1015E270
-    cb.zd_Reset();                   // vt+0x10
+    cb.reset();                   // vt+0x10
     cb.endsAtUseSet(true);           // +0x308 (cb+0x160)
     cb.activationSet([this] { use(); });                                // +0x340: 0x102F643D -> vt+0xEC
-    cb.beginCheckSet([this](zd_Player* p) { return beginCheck(p); });  // +0x330: 0x101697F0
-    for (ai::Trigger& trigger : pickedUpExec_) trigger.bind(modifier);
+    cb.beginCheckSet([this](Player* p) { return beginCheck(p); });  // +0x330: 0x101697F0
+    for (ai::Trigger& trigger : m_PickedUpExecTriggers) trigger.bind(modifier);
 
     // (+0x628..+0x638: the callback's text copied, which nothing mirrored reads)
     item_ = nullptr;  // +0x4A8 released
@@ -83,22 +83,22 @@ void PickableObject::zd_Init() {
     // variant (0x102DC9D0(1): Ubisoft's services' vt+0x30 asked whether it's unlocked, then the
     // list's +0x104D) rendered alone, the others not (+0x63C). [I] No Ubisoft services here: not
     // unlocked, so variant 0
-    if (inventoryType_ == 6 && PlayerManager::instance()) {
+    if (m_Pickable_InventoryType == 6 && PlayerManager::instance()) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         const i64 variant = 0;
         for (i64 i = 0; i < ai.OBJ_MdfCountGet(object); i++)
-            if (zd_MDF* v = ai.OBJ_MDFGet(object, 3, i)) ai.MDF_ControlRenderSet(v, i == variant ? 1 : 0);
+            if (MDF* v = ai.OBJ_MDFGet(object, 3, i)) ai.MDF_ControlRenderSet(v, i == variant ? 1 : 0);
     }
 
     // 0x101BE310: only objects with m_Save and a stable resource key restore their taken bit.
-    picked_ = save_ && Universe::instance() && Universe::instance()->saves().pickupTaken(object->zd_SaveKeyGet());
+    picked_ = m_Save && Universe::instance() && Universe::instance()->saves().pickupTaken(object->saveKeyGet());
     highlightFind();  // 0x10169690
 }
 
-void PickableObject::zd_Start() {
+void PickableObject::start() {
     // 0x10169E70: the Entity's (0x1025CA20); picked already: destroyed (vt+0xE8); else the
     // highlight's group 0x33 on
-    Entity::zd_Start();
+    Entity::start();
     if (picked_) {
         destroy();
         return;
@@ -107,13 +107,13 @@ void PickableObject::zd_Start() {
     display(shown34_, true, false);
 }
 
-void PickableObject::zd_Update1(f32 dt) {
+void PickableObject::update1(f32 dt) {
     // 0x10169490: the Entity's update (0x1025B790), then, not picked, the callback's (vt+0x48)
     entityUpdate(dt);
-    if (!picked_) callback_->update(dt);
+    if (!picked_) m_PickUpCallback->callbackUpdate(dt);
 }
 
-void PickableObject::zd_Update3(f32) {
+void PickableObject::update3(f32) {
     // 0x101693B0: the Entity's command resolved (0x1025B300); not picked: the refresh (vt+0xE4).
     // (The bat's reward variant changed since, 0x102DCA30(1): its visuals switched; [I] no Ubisoft
     // services, it never changes)
@@ -126,33 +126,33 @@ void PickableObject::refresh() {
     // (+0x249, cb+0xA1) unless m_MustBeScannedToBePickable with its object's ScannerPickable
     // (0x1001B0F0) not done (0x101E05B0); the highlight (0x10169C50) with group 0x34 while the
     // callback is offered (0x1015DAA0), the others as they are
-    InteractiveCallback& cb = *callback_;
-    cb.basePositionSet(object->zd_PosGet());
+    InteractiveCallback& cb = *m_PickUpCallback;
+    cb.basePositionSet(object->posGet());
     bool enabled = true;
-    if (mustBeScanned_)
+    if (m_MustBeScannedToBePickable)
         if (const ScannerPickable* s = instanceOf<ScannerPickable>(object)) enabled = s->scanDone();
     cb.enable(enabled);
     display(cb.offered(), shown33_, shownThird_);
 }
 
-bool PickableObject::beginCheck(zd_Player* player) {
+bool PickableObject::beginCheck(Player* player) {
     // 0x101697F0: with a user (the callback's +0xA8) whose actor's inventory (vt+0x12C, 0x100DCF60 ->
     // Inventory 0x1024A290) has no room for the count: m_TextFull (its rank −1: InteractiveText's
     // 0x24) shown for 1.5 s in place of the prompt to the player asking (the user set to it for the
     // text, then cleared), no use
-    InteractiveCallback& cb = *callback_;
-    zd_Player* user = cb.user();
+    InteractiveCallback& cb = *m_PickUpCallback;
+    Player* user = cb.user();
     if (!user) return true;
     const PlayableActor* a = user->actor;
     const Inventory* inv = a ? a->inventory() : nullptr;
-    if (!inv || inv->fits(inventoryType_, capacityCount_)) return true;
-    if (textFull_.txdRank == -1) {
-        textFull_.txdRank = kTextFullRank;
-        textFull_.owner = kInteractiveText;
+    if (!inv || inv->fits(m_Pickable_InventoryType, m_Pickable_CapacityCount)) return true;
+    if (m_TextFull.txdRank == -1) {
+        m_TextFull.txdRank = kTextFullRank;
+        m_TextFull.owner = kInteractiveText;
     }
 
     cb.userSet(player);
-    cb.timedTextShow(textFull_, 1.5f);  // 0x1015DF70
+    cb.timedTextShow(m_TextFull, 1.5f);  // 0x1015DF70
     cb.userSet(nullptr);
     return false;
 }
@@ -163,28 +163,29 @@ bool PickableObject::use() {
     // Inventory 0x1024A110(type, matrix, count, max, 1)) and the pickup destroyed (vt+0xE8); otherwise
     // the prompt hidden (the callback's vt+0x58(0))
     sounds_.playItem(1, false, nullptr, 0, false, i64(0xFFFFFFFFu));  // +0x78, 0x1003A180
-    InteractiveCallback& cb = *callback_;
-    zd_Player* user = cb.user();
+    InteractiveCallback& cb = *m_PickUpCallback;
+    Player* user = cb.user();
     PlayableActor* a = user ? user->actor : nullptr;
     Inventory* inv = a ? a->inventory() : nullptr;
 
     // (the map items 0x1C3..0x1C8: the objectives' notice 0x102E1280(0x21): [I] not mirrored)
-    if (inv && inv->fits(inventoryType_, capacityCount_)) {
+    if (inv && inv->fits(m_Pickable_InventoryType, m_Pickable_CapacityCount)) {
         core::Mat4 m = core::Mat4::identity();
-        object->zd_MatrixGetM44(&m);  // vt+0x3C
-        inv->add(inventoryType_, m, capacityCount_, capacityMax_, true);
+        object->matrixGetM44(&m);  // vt+0x3C
+        inv->add(m_Pickable_InventoryType, m, m_Pickable_CapacityCount, m_Pickable_CapacityMax, true);
         destroy();
-        if (save_ && Universe::instance())
-            Universe::instance()->saves().pickupWrite(object->zd_SaveKeyGet(), true);  // 0x101BFCA0
+        if (m_Save && Universe::instance())
+            Universe::instance()->saves().pickupWrite(object->saveKeyGet(), true);  // 0x101BFCA0
 
         // 0x101698D0 runs each bound m_PickedUpExecTriggers after the item is
         // added, the pickup destroyed and its taken record written
-        for (const ai::Trigger& trigger : pickedUpExec_)
+        for (const ai::Trigger& trigger : m_PickedUpExecTriggers)
             if (trigger.hasMethod()) trigger.run();
 
         // A resources manager's copy (+0x640): the manager told (0x102C4D80(type, count))
         if (ressource_)
-            if (RessourcesManager* m = RessourcesManager::instance()) m->taken(inventoryType_, capacityCount_);
+            if (RessourcesManager* m = RessourcesManager::instance())
+                m->taken(m_Pickable_InventoryType, m_Pickable_CapacityCount);
         return true;
     }
 
@@ -197,8 +198,8 @@ void PickableObject::destroy() {
     // none)); the callback disabled (+0x249, cb+0xA1) and its prompt hidden (vt+0x58(0)), the object's
     // destruction asked (OBJ_DestroyRequest)
     if (GameManager* gm = GameManager::instance()) gm->markerRemove(object, nullptr);
-    callback_->enable(false);
-    callback_->promptShow(false);
+    m_PickUpCallback->enable(false);
+    m_PickUpCallback->promptShow(false);
     g_AIFunctionTable->OBJ_DestroyRequest(object);
 }
 
@@ -226,7 +227,7 @@ void PickableObject::highlightFind() {
     shown34_ = shown33_ = shownThird_ = false;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     visual_ = ai.OBJ_MDFGet(object, 3, 0);
-    zd_MAT* mat = visual_ ? ai.VIS_MaterialGet(visual_) : nullptr;
+    MAT* mat = visual_ ? ai.VIS_MaterialGet(visual_) : nullptr;
     const i64 subs = mat ? ai.MAT_SubCountGet(mat) : 0;
     for (i64 s = 0; s < subs && s < 10; s++) {
         const i64 inst = ai.MATANIM_CreateInstanceAnim(visual_, s);
@@ -242,14 +243,14 @@ void PickableObject::highlightFind() {
     }
 }
 
-zd_OBJ* PickableObject::itemInstance() {
+OBJ* PickableObject::itemInstance() {
     // 0x10169600: none yet (or gone) and a template: the template duplicated (OBJ_Duplicate) and
     // referenced (0x1000B810)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* item = item_ ? ai.SCR_ObjRefResolve(item_) : nullptr;
-    if (!item && templateItem_) {
-        if (zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(templateItem_)) {
-            zd_OBJ* copy = ai.OBJ_Duplicate(model);
+    OBJ* item = item_ ? ai.SCR_ObjRefResolve(item_) : nullptr;
+    if (!item && m_TemplateItem_Reference) {
+        if (OBJ* model = g_ai_EngineInterface->objectGet(m_TemplateItem_Reference)) {
+            OBJ* copy = ai.OBJ_Duplicate(model);
             item_ = copy ? ai.OBJ_ObjRefGet(copy) : nullptr;
             item = copy;
         }
@@ -269,18 +270,20 @@ void PickableObject::offsetApply() {
     // moved by it, then its matrix's three axes those of the offset (0x10300440: the rows copied,
     // their fourth words 0, the last 1)
     core::Mat4 m;
-    if ((std::bit_cast<u32>(offset_.m[12]) | std::bit_cast<u32>(offset_.m[13]) | std::bit_cast<u32>(offset_.m[14])) &
+    if ((std::bit_cast<u32>(m_Pickable_Offset.m[12]) | std::bit_cast<u32>(m_Pickable_Offset.m[13]) |
+         std::bit_cast<u32>(m_Pickable_Offset.m[14])) &
         0x7FFFFFFFu) {
-        const core::Vec3 p = object->zd_PosGet();  // vt+0x18
-        const core::Vec3 to{offset_.m[12] + p.x, offset_.m[13] + p.y, offset_.m[14] + p.z};
-        object->zd_PosSet(&to);         // vt+0x1C
-        object->zd_MatrixGetM44(&m);    // vt+0x3C
-        for (int i = 0; i < 12; i++) m.m[i] = offset_.m[i];  // 0x10300440: the three rows
+        const core::Vec3 p = object->posGet();  // vt+0x18
+        const core::Vec3 to{m_Pickable_Offset.m[12] + p.x, m_Pickable_Offset.m[13] + p.y,
+                            m_Pickable_Offset.m[14] + p.z};
+        object->posSet(&to);         // vt+0x1C
+        object->matrixGetM44(&m);    // vt+0x3C
+        for (int i = 0; i < 12; i++) m.m[i] = m_Pickable_Offset.m[i];  // 0x10300440: the three rows
         m.m[3] = 0.0f;
         m.m[7] = 0.0f;
         m.m[11] = 0.0f;
         m.m[15] = 1.0f;
-        object->zd_MatrixSetM44(&m);    // vt+0x40
+        object->matrixSetM44(&m);    // vt+0x40
     }
 }
 

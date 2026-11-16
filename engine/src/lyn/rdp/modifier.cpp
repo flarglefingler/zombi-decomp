@@ -26,7 +26,7 @@ void Modifier::prepare() {
     if (manager_ && applied()) manager_->globalAdd(&block_);
 }
 
-void Modifier::zd_Setf(u64 key, f32 value) {
+void Modifier::setf(u64 key, f32 value) {
     // 0x7AA910: param (the key's low 16 bits) 0x67..0x644 with index 0
     if ((key >> 16) != 0) return;
     switch (key & 0xFFFF) {
@@ -154,7 +154,7 @@ void Modifier::effectSet(bool on, u32 effectBit) {
         settings_.post.effects &= ~effectBit;
 }
 
-void Modifier::zd_Seti(u64 key, i64 value) {
+void Modifier::seti(u64 key, i64 value) {
     // 0x7AB580: the parameter in the key's low 16 bits, the index (0 only) above
     if ((key >> 16) != 0) return;
     const u32 v = u32(value);
@@ -237,7 +237,7 @@ void Modifier::zd_Seti(u64 key, i64 value) {
     }
 }
 
-void Modifier::zd_Reinit() {
+void Modifier::reinit() {
     // 0x7475B0: 0x7479C0 copies +0x30 over +0x2C when the header has 0x10000; 0x63EBC0
     if (headerFlags_ & 0x10000) {
         block_.fadeIn = fileFadeIn_;

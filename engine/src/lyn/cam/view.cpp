@@ -38,9 +38,9 @@ void CAM_ViewFocalSet(i64 viewport, f32 focal) {
     if (View* v = at(viewport)) v->focal = std::clamp(focal, 0.05f, 2.8f);
 }
 
-void CAM_ViewMatrixSet(i64 viewport, zd_OBJ* camera) {
+void CAM_ViewMatrixSet(i64 viewport, OBJ* camera) {
     if (View* v = at(viewport); v && camera) {
-        camera->zd_MatrixGetM44(&v->matrix);
+        camera->matrixGetM44(&v->matrix);
         v->hasCamera = true;
     }
 }

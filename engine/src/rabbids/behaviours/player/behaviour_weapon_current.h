@@ -9,11 +9,11 @@
 // 0x100D85B0, 0x10105F60(1, 0)). docs/gameplay/inventory.md 4.3.
 namespace rabbids {
 
-class zd_BehaviourWeaponCurrent final : public zd_Behaviour {
+class BehaviourWeaponCurrent final : public Behaviour {
 public:
     // 0x100D85B0 (+8 1, the types −1), then 0x10105F60(first, second): +0xC, +0x10, +8 = second
-    zd_BehaviourWeaponCurrent() = default;
-    zd_BehaviourWeaponCurrent(i32 first, i32 second) : sound_(u8(second) != 0), types_{first, second} {}
+    BehaviourWeaponCurrent() = default;
+    BehaviourWeaponCurrent(i32 first, i32 second) : sound_(u8(second) != 0), types_{first, second} {}
 
     i32 id() const override { return 0x26; }
     void enter(bool resumed) override;        // 0x100F69E0

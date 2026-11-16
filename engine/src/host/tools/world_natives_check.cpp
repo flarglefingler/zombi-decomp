@@ -23,10 +23,10 @@ void languages(const big::Library& lib) {
     txt::DialogSdk sdk(lib);
     bool table = true;
     for (int language = -2; language < 0x24; ++language) {
-        sdk.zd_LanguagesSet(language, language);
+        sdk.languagesSet(language, language);
         const bool voices = language == 0 || (language >= 2 && language <= 5) || language == 0x1A;
         const bool texts = voices || language == 6 || language == 7 || language == 0xB;
-        if (sdk.zd_AudioLanguageGet() != (voices ? language : 0) || sdk.zd_TextLanguageGet() != (texts ? language : 0))
+        if (sdk.audioLanguageGet() != (voices ? language : 0) || sdk.textLanguageGet() != (texts ? language : 0))
             table = false;
     }
 

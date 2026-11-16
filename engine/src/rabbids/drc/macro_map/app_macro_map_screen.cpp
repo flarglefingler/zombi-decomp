@@ -20,14 +20,14 @@ namespace {
 constexpr u32 kPlayer = 2;
 
 // An element made once (0x1000C300(0x3C), 0x101252B0 on player 2, vt+0x14) when its name exists
-void make(std::unique_ptr<zd_HudElement>& e, const char* name) {
+void make(std::unique_ptr<HudElement>& e, const char* name) {
     if (e || !name) return;
-    e = std::make_unique<zd_HudElement>(name, kPlayer);
+    e = std::make_unique<HudElement>(name, kPlayer);
     e->elementCreate();
 }
 
 // The DLL's inline show / hide (0x10098A80's body)
-void show(zd_HudElement* e, bool on) {
+void show(HudElement* e, bool on) {
     if (e) e->visibleSet(on);
 }
 
@@ -38,7 +38,7 @@ bool APPMacroMap::ready() {
     if (!DRCApplication::ready()) return false;  // 0x101CF0B0
     const PlayableActor* actor = player_ ? player_->actor : nullptr;
     if (!actor || !actor->inventory()) return false;  // (vt+0x12C's +0xDB0)
-    zd_Hud* hud = zd_GameHud();                        // 0x100241F0
+    Hud* hud = gameHud();                        // 0x100241F0
     if (!hud) return false;
 
     // (0x102DB5C0: the first game player of state 1 with an actor, unused)
@@ -51,7 +51,7 @@ bool APPMacroMap::ready() {
     // (dps_macro_map, FIRe vt+0x94)
     controller_ = PlayerManager::instance();
     if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface)
-        fire->zd_MovieElementSizeGet(kPlayer, drc->macroMapElement(), &contentWidth_, &contentHeight_);
+        fire->movieElementSizeGet(kPlayer, drc->macroMapElement(), &contentWidth_, &contentHeight_);
     for (i32 i = 0; i < kLevels; i++) {
         Level& l = levels_[size_t(i)];
         make(l.objective, macro_map::kObjectives[i]);
@@ -159,7 +159,7 @@ void APPMacroMap::screenUpdate(f32 dt) {
             const bool button = travel_ && sewer;
             show(l.button.get(), button);
             if (button) {
-                const bool open = gm && gm->shortcutDiscovered(levelToMapId_[size_t(i)]);  // 0x101B3520
+                const bool open = gm && gm->shortcutDiscovered(m_LevelToMapId[size_t(i)]);  // 0x101B3520
                 if (i == currentPlace_ || !open) {
                     if (l.button->frame() != 1 || (l.button->flags() & 4)) {
                         l.button->frameSet(1);
@@ -181,8 +181,8 @@ void APPMacroMap::screenUpdate(f32 dt) {
     }
 
     for (Level& l : levels_) {
-        for (zd_HudElement* e : {l.zombie.get(), l.objective.get(), l.part.get(), l.glow.get(), l.sewerEl.get(),
-                                 l.button.get(), l.shelterEl.get(), l.flag.get(), l.pinEl.get()})
+        for (HudElement* e : {l.zombie.get(), l.objective.get(), l.part.get(), l.glow.get(), l.sewerEl.get(),
+                              l.button.get(), l.shelterEl.get(), l.flag.get(), l.pinEl.get()})
             if (e) e->update(dt);  // (vt+0x10)
     }
 
@@ -221,7 +221,7 @@ void APPMacroMap::screenUpdate(f32 dt) {
             show(no_.get(), true);
 
             // Yes at frame 2 and no at 1 while yes is chosen, else the other way
-            auto frameAt = [](zd_HudElement* e, i32 f) {
+            auto frameAt = [](HudElement* e, i32 f) {
                 if (e->frame() != f || (e->flags() & 4)) {
                     e->frameSet(f);
                     e->flagsSet((e->flags() & ~4u) | 8u);

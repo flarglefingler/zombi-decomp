@@ -20,7 +20,7 @@ namespace rabbids {
 
 namespace {
 
-zd_OBJ* resolve(zd_OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }
+OBJ* resolve(OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }
 
 constexpr f32 kPi = 3.1415927f;
 
@@ -33,13 +33,13 @@ f32 arrowAngle(f32 dx, f32 dy) {
 }
 
 // The DLL's inline 0x10098A80
-void shownSet(zd_HudElement* e, bool shown) { e->visibleSet(shown); }
+void shownSet(HudElement* e, bool shown) { e->visibleSet(shown); }
 
 // The alpha 1 when it differs (the inline 0x100E2420)
-void opaque(zd_HudElement* e) { e->alphaSetIfChanged(1.0f); }
+void opaque(HudElement* e) { e->alphaSetIfChanged(1.0f); }
 
 // The frame to send when it differs or plays (the DLL's inline: flag 4 cleared, 8 set)
-void frameShow(zd_HudElement* e, i32 frame) {
+void frameShow(HudElement* e, i32 frame) {
     if (e->frame() != frame || (e->flags() & 4)) {
         e->frameSet(frame);
         e->flagsSet((e->flags() & ~4u) | 8u);
@@ -48,15 +48,15 @@ void frameShow(zd_HudElement* e, i32 frame) {
 
 }  // namespace
 
-bool MiniMap::shownOnFloor(zd_OBJ* obj, i32 kind) const {
+bool MiniMap::shownOnFloor(OBJ* obj, i32 kind) const {
     // 0x101EBAA0
-    if (iconDisplayMode_ == 3) return true;
+    if (m_IconDisplayMode == 3) return true;
     PlayerManager* pm = PlayerManager::instance();  // (DAT_103952F4)
-    core::Vec3 pos = obj->zd_PosGet();  // vt+0x18
+    core::Vec3 pos = obj->posGet();  // vt+0x18
 
     // Its sonar entry's place with one (0x10006150, 0x101EB360)
     if (pm)
-        for (const zd_SonarActor* s : pm->sonarActors())
+        for (const SonarActor* s : pm->sonarActors())
             if (s && resolve(s->object) == obj) {
                 pos = s->position;
                 break;
@@ -72,9 +72,9 @@ bool MiniMap::shownOnFloor(zd_OBJ* obj, i32 kind) const {
     const i64 count = ai.OBJ_MdfCountGet(obj);
 
     for (i64 rank = 0; rank < count; rank++) {
-        zd_MDF* m = ai.OBJ_MdfByRankGet(obj, rank);
+        MDF* m = ai.OBJ_MdfByRankGet(obj, rank);
         if (!m || ai.MDF_GetType(m) != 0x45) continue;
-        ai::Model* model = g_ai_EngineInterface->zd_ModelGet(m);
+        ai::Model* model = g_ai_EngineInterface->modelGet(m);
         if (!objective)
             if (auto* o = dynamic_cast<MiniMap_Objective*>(model)) {
                 objective = o;
@@ -94,7 +94,7 @@ bool MiniMap::shownOnFloor(zd_OBJ* obj, i32 kind) const {
             if (objective->useObjectiveFloor()) return objective->objectiveFloor() == floorId_;
             if (pm) {
                 u32 index = 0;
-                pm->minimapFloorOf(objective->object->zd_PosGet(), &index);
+                pm->minimapFloorOf(objective->object->posGet(), &index);
                 if (index < pm->minimapFloors().size()) return pm->minimapFloors()[index].floor == floorId_;
             }
         }
@@ -112,13 +112,13 @@ bool MiniMap::shownOnFloor(zd_OBJ* obj, i32 kind) const {
         if (text && text->useSpecificFloor()) return text->specificFloor() == floorId_;
     }
 
-    if (iconDisplayMode_ != 0) {
+    if (m_IconDisplayMode != 0) {
         // 1: its floor's index against the player's (666 none)
         if (!pm) return false;
         u32 index = 0;
         pm->minimapFloorOf(pos, &index);
 
-        return iconDisplayMode_ == 1 && floorIndex_ != 0x29A && index == floorIndex_;
+        return m_IconDisplayMode == 1 && floorIndex_ != 0x29A && index == floorIndex_;
     }
 
     // 0: its height against the player's within its kind's deltas (5..7 the zombies', 0x19 the fake
@@ -126,7 +126,7 @@ bool MiniMap::shownOnFloor(zd_OBJ* obj, i32 kind) const {
     if (!player_) return false;
     const f32 dz = pos.z - playerPos().z;
     if (objective) return objectiveZMin_ <= dz && dz <= objectiveZMax_;
-    if (4 < kind && kind < 8) return zombiesZMin_ <= dz && dz <= zombiesZMax_;
+    if (4 < kind && kind < 8) return zombiesZMin_ <= dz && dz <= m_Floor_Delta_Z_max;
     if (kind == 0x19) return fakeZMin_ <= dz && dz <= fakeZMax_;
 
     return otherZMin_ <= dz && dz <= otherZMax_;
@@ -175,10 +175,10 @@ void MiniMap::playerUpdate() {
     // 0x101EAF60: the player's place in view 1 within the map's ellipse (kept to 0.05..0.95, 0.2..0.95):
     // inside, dps_player there and dps_playerArrow hidden; outside, dps_player there at frame 1 and the
     // arrow at frame 1 turned to it
-    zd_HudDrc* hud = hudDrc();
+    HudDrc* hud = hudDrc();
     if (!hud) return;
-    zd_HudElement* icon = hud->playerIcon();    // +0x10
-    zd_HudElement* arrow = hud->playerArrow();  // +0x0C
+    HudElement* icon = hud->playerIcon();    // +0x10
+    HudElement* arrow = hud->playerArrow();  // +0x0C
     const core::Vec3 player = playerPos();
     core::Vec3 out;
     f32 angle = 0;
@@ -217,11 +217,11 @@ void MiniMap::objectivesUpdate(f32 dt) {
     // The icons to the list's count: past it removed from the last (0x1012AEB0 with the count, not the
     // index: docs/known-bugs.md #181), short of it made (0x10129EB0: shown, opaque, scale 1)
     while (n < objectiveIcons_.size()) {
-        zd_HudDrc::objectiveRemove(u32(objectiveIcons_.size()), false);
+        HudDrc::objectiveRemove(u32(objectiveIcons_.size()), false);
         objectiveIcons_.pop_back();
     }
     while (objectiveIcons_.size() < n) {
-        auto icon = zd_HudDrc::objectiveAdd(u32(objectiveIcons_.size()), false);
+        auto icon = HudDrc::objectiveAdd(u32(objectiveIcons_.size()), false);
         icon->elementCreate();  // vt+0x14
         shownSet(icon.get(), true);
         opaque(icon.get());
@@ -232,8 +232,8 @@ void MiniMap::objectivesUpdate(f32 dt) {
     f32 best = 999.0f;
     for (u32 i = 0; i < n; i++) {
         const auto& entry = list[i];
-        zd_HudElement* icon = objectiveIcons_[i].get();
-        zd_OBJ* obj = resolve(entry.object);
+        HudElement* icon = objectiveIcons_[i].get();
+        OBJ* obj = resolve(entry.object);
         bool shown = obj != nullptr;
 
         // The save manager's +0xBF8 with the active mission of m_HasGenericObjective: its objectives
@@ -243,19 +243,19 @@ void MiniMap::objectivesUpdate(f32 dt) {
         if (lostHiddenLogged_.size() != n) lostHiddenLogged_.resize(n, false);
         if (lostHidden != lostHiddenLogged_[i]) {  // (tools only: the original keeps no such record)
             lostHiddenLogged_[i] = lostHidden;
-            zd_MinimapLog(14, obj, lostHidden);
+            minimapLog(14, obj, lostHidden);
         }
 
         // The game manager's HUD gauges hidden by a cinematic (0x10288C10): hidden
         if (shown)
-            if (const GameManager* gm = GameManager::instance(); gm && !gm->zd_HudGaugesShown()) shown = false;
+            if (const GameManager* gm = GameManager::instance(); gm && !gm->hudGaugesShown()) shown = false;
         if (!shown) {
             shownSet(icon, false);
             icon->update(dt);
             continue;
         }
 
-        const core::Vec3 pos = obj->zd_PosGet();
+        const core::Vec3 pos = obj->posGet();
         MiniMap_Objective* objective = entry.instance;
         const bool big = objective && objective->icon() == 2;  // m_icon
         const bool onFloor = shownOnFloor(obj, 0);
@@ -302,7 +302,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
                 // (0x101EB450's inline copy: the angle only when outside the ellipse)
             } else {
                 icon->framePlaySet(2, false);
-                scale = objectiveCircleScale_ * scale;
+                scale = m_UI_ObjectiveCircleScale * scale;
                 ai.CAM_View3Dto2D(1, &pos, &at);
             }
 
@@ -310,16 +310,16 @@ void MiniMap::objectivesUpdate(f32 dt) {
         }
 
         // Shown while its object's first AI modifier applies (MDF_IsApply), opaque
-        zd_MDF* aiMdf = ai.OBJ_MDFGet(obj, 0x45, 0);
+        MDF* aiMdf = ai.OBJ_MDFGet(obj, 0x45, 0);
         shownSet(icon, aiMdf && ai.MDF_IsApply(aiMdf) != 0);
         opaque(icon);
 
         // A new icon's grow (m_crvNewIconScale over the entry's time, +8: the players list's own counted)
-        if (!circle && newIconScaleCurve_) {
-            const f32 last = ai.MTH_FloatCurveMaxXGet(newIconScaleCurve_);
+        if (!circle && m_crvNewIconScale) {
+            const f32 last = ai.MTH_FloatCurveMaxXGet(m_crvNewIconScale);
             if (entry.time < last) {
                 pm->minimapObjectiveTimeAdd(i, dt);
-                scale = ai.MTH_FloatCurve(newIconScaleCurve_, entry.time) * scale;
+                scale = ai.MTH_FloatCurve(m_crvNewIconScale, entry.time) * scale;
             }
         }
 
@@ -327,9 +327,9 @@ void MiniMap::objectivesUpdate(f32 dt) {
         if (arrow) {
             // Its arrow (miniMapObjArrow_%d, made when there are too few), at the icon's place, turned
             arrowsUsed_++;
-            zd_HudElement* a = nullptr;
+            HudElement* a = nullptr;
             if (arrowIcons_.size() < arrowsUsed_) {
-                auto made = zd_HudDrc::objectiveAdd(u32(arrowIcons_.size()), true);
+                auto made = HudDrc::objectiveAdd(u32(arrowIcons_.size()), true);
                 made->elementCreate();
                 a = made.get();
                 arrowIcons_.push_back(std::move(made));
@@ -368,7 +368,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
 
     // The arrows past those used removed from the last (with the count, #181)
     while (arrowsUsed_ < arrowIcons_.size()) {
-        zd_HudDrc::objectiveRemove(u32(arrowIcons_.size()), true);
+        HudDrc::objectiveRemove(u32(arrowIcons_.size()), true);
         arrowIcons_.pop_back();
     }
 }

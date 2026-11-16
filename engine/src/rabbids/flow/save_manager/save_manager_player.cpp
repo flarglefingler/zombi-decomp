@@ -59,7 +59,7 @@ void SaveManager::snapshot() {
         if (const PlayableActor* actor = pm->actor()) {
             // 0x101BFD50 copies the live slot's +0x450, +0x448 and +0x458
             // into the reflected player state before rebirth replaces it.
-            if (const zd_Player* slot = pm->player(0)) {
+            if (const Player* slot = pm->player(0)) {
                 Node& state = objectField(objectField(profile_, "player", "rabbids_save::Player"), "state",
                                           "rabbids_save::PlayerState");
                 setU32(state, "kills", slot->kills);
@@ -88,7 +88,7 @@ void SaveManager::snapshot() {
                                                 "weaponProgression", "rabbids_save::WeaponProgression");
                 Node& weapons = array(progression, "weapons");
 
-                for (const zd_Player::zd_WeaponState& w : slot->weaponProgressionCapture()) {
+                for (const Player::WeaponState& w : slot->weaponProgressionCapture()) {
                     Node n = makeNode("rabbids_save::WeaponState", 0x20, 4);
                     setI32(n, "weaponType", w.type);
                     setBool(n, "known", w.known);
@@ -141,7 +141,7 @@ void SaveManager::snapshot() {
     // 0x101BFD50's end, with the game player whether or not it has an actor: the pad's level
     // (0x1019A920 into +0xD3C)
     if (const PlayerManager* pm = PlayerManager::instance())
-        if (const zd_Player* slot = pm->player(0)) drcLevel_ = slot->drcLevel;
+        if (const Player* slot = pm->player(0)) drcLevel_ = slot->drcLevel;
 
     // With the game manager, its discovered shortcuts into +0xD50 (0x101B34A0)
     if (const GameManager* gm = GameManager::instance()) shortcuts_ = gm->shortcutsRecord();
@@ -163,8 +163,8 @@ void SaveManager::restore() {
     // the actor. Its inventory and health are applied when that new actor is made.
     if (!hasProfile_) return;
     if (PlayerManager* pm = PlayerManager::instance()) {
-        pm->zd_InventoryStateSet(&inventory_);
-        if (zd_Player* slot = pm->player(0)) slot->dnaSet(characterDna());  // 0x101BE380 -> 0x101BE800
+        pm->inventoryStateSet(&inventory_);
+        if (Player* slot = pm->player(0)) slot->dnaSet(characterDna());  // 0x101BE380 -> 0x101BE800
         if (!usedCharacters_.empty()) pm->survivorUsedSet(usedCharacters_);
     }
 
@@ -196,14 +196,14 @@ void SaveManager::playerApply() {
             // survivor starts from the rebirth state's zeros rather than the dead one's.
             if (!newCharacter_ && hasHealth_) actor->healthSet(health_, false, false);
             const reflx::View state = viewOf(profile_).structField("player").structField("state");
-            if (zd_Player* slot = pm->player(0)) {
+            if (Player* slot = pm->player(0)) {
                 // 0x1019A460 (+0xC08): the items seen and the weapons' perks from the player's
                 // weaponProgression, before the inventory's load (0x1024A7A0) sees its items
                 const reflx::View progression = viewOf(profile_).structField("player").structField("weaponProgression");
-                std::vector<zd_Player::zd_WeaponState> states;
+                std::vector<Player::WeaponState> states;
                 for (size_t i = 0, n = progression.arraySize("weapons"); i < n; i++) {
                     const reflx::View w = progression.element("weapons", i);
-                    zd_Player::zd_WeaponState st;
+                    Player::WeaponState st;
                     st.type = w.i32Field("weaponType").value_or(-1);
                     st.known = w.boolField("known").value_or(false);
                     for (size_t j = 0, m = w.arraySize("perks"); j < m; j++) {
@@ -333,7 +333,7 @@ void SaveManager::lastZombieRecord(i32 map, core::Vec3 position, bool infected) 
     record.position = position;
     record.infected = infected;  // +0xCB8
     const PlayerManager* pm = PlayerManager::instance();
-    if (const zd_Player* player = pm ? pm->player(0) : nullptr) record.backpackLevel = player->drcLevel;
+    if (const Player* player = pm ? pm->player(0) : nullptr) record.backpackLevel = player->drcLevel;
     const reflx::View state = viewOf(profile_).structField("player").structField("state");
     record.score = state.structField("score").u32Field("currentScore").value_or(0);
     if (const Node* dna = state.structField("character").rawNode()) record.dna = *dna;
@@ -441,7 +441,7 @@ void SaveManager::rebirth(bool useRebirthState) {
     if (!replacement || !replacement->hash) return;
     field(player, "state", 0x20).children = {*replacement};
     Node& state = objectField(player, "state", "rabbids_save::PlayerState");
-    zd_RebirthTorchesFill(state);  // 0x101BDDF0
+    rebirthTorchesFill(state);  // 0x101BDDF0
     setBool(state, "newCharacter", true);
     if (PlayerManager* pm = PlayerManager::instance()) {
         const PlayerManager::Survivor selected = pm->survivorNext(current, usedCharacters_);
@@ -600,10 +600,10 @@ void SaveManager::deathRecap() {
         }
     }
 
-    zd_FlowEvent event{zd_FlowEvent::kNote};
+    FlowEvent event{FlowEvent::kNote};
     std::snprintf(event.text, sizeof(event.text), "death: recap score %u best %u deaths %u", lastDeathScore_, best,
                   stats.u32Field("deaths").value_or(0));
-    zd_FlowLogAdd(event);
+    flowLogAdd(event);
 }
 
 i32 SaveManager::currentMap() const {

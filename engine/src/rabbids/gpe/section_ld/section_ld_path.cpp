@@ -21,10 +21,10 @@ bool trace() {
 
 // An object a path names: the level's object of its key, null when the key is 0 or the state doesn't load it (the
 // original's handle: its count (+8) above 0 and its object (+4))
-zd_OBJ* resolve(u32 key) { return key ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr; }
+OBJ* resolve(u32 key) { return key ? g_ai_EngineInterface->levelObjectGet(key) : nullptr; }
 
 // OBJ_ControlApplySet, then OBJ_ControlRenderSet, with the same value (0x10246F43..0x10246F81)
-void objectSwitch(zd_OBJ* object, bool on, u32 sectionKey, u32 key) {
+void objectSwitch(OBJ* object, bool on, u32 sectionKey, u32 key) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const int wasApply = int(ai.OBJ_IsApply(object));
     const int wasRender = int(ai.OBJ_IsRender(object));
@@ -46,7 +46,7 @@ void Section_LD::LD_Path::apply(bool on, u32 sectionKey) {
 
     // m_Objects: each one that's there
     for (const u32 key : objects)
-        if (zd_OBJ* object = resolve(key)) objectSwitch(object, on, sectionKey, key);
+        if (OBJ* object = resolve(key)) objectSwitch(object, on, sectionKey, key);
 
     // m_TrigExec: each trigger with a method run (0x102FE8D0)
     for (const ai::Trigger& trigger : trigExec) {
@@ -100,7 +100,7 @@ void Section_LD::LD_Path::apply(bool on, u32 sectionKey) {
         for (i32 i = 0; i < count; i++) {
             if (!picked[size_t(i)]) continue;
             const u32 key = random.objectsList[size_t(i)];
-            if (zd_OBJ* object = resolve(key)) objectSwitch(object, on, sectionKey, key);
+            if (OBJ* object = resolve(key)) objectSwitch(object, on, sectionKey, key);
         }
     }
 }

@@ -11,15 +11,15 @@ namespace rabbids {
 Dialog::Dialog(const reflx::View& values) {
     // 0x1017AE70 and the reflected fields (0x1017AF00)
     Tuning t(values, kClassName);
-    randomSpeech_ = t.b("m_RandomSpeech");
-    randomSpeechDelay_ = t.f("m_RandomSpeech_Delay");
-    randomSpeechTxtRank_ = t.i("m_RandomSpeech_TxtRank");
-    randomSpeechTxdRank_ = t.i("m_RandomSpeech_TxdRank");
+    m_RandomSpeech = t.b("m_RandomSpeech");
+    m_RandomSpeech_Delay = t.f("m_RandomSpeech_Delay");
+    m_RandomSpeech_TxtRank = t.i("m_RandomSpeech_TxtRank");
+    m_RandomSpeech_TxdRank = t.i("m_RandomSpeech_TxdRank");
 }
 
-void Dialog::zd_Reset() {
+void Dialog::reset() {
     // 0x1017ACD0
-    timer_ = randomSpeechDelay_;
+    timer_ = m_RandomSpeech_Delay;
     entries_.clear();
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     TeXTs::DialogSDK* sdk = g_TeXTs_DialogSDK_Interface;
@@ -27,26 +27,26 @@ void Dialog::zd_Reset() {
     i32 rank = 0;
 
     for (i64 i = 0, n = ai.OBJ_MdfCountGet(object); i < n; i++) {
-        zd_MDF* m = ai.OBJ_MdfByRankGet(object, i);
+        MDF* m = ai.OBJ_MdfByRankGet(object, i);
         if (!m || ai.MDF_GetType(m) != 8) continue;
-        const u32 count = sdk->zd_FileCountGet(m);  // vt+0x24
+        const u32 count = sdk->fileCountGet(m);  // vt+0x24
         PlayerManager* pm = PlayerManager::instance();
-        if (const zd_Player* p = pm ? pm->slot(0) : nullptr; p && count) file = u32(p->characterWoman()) % count;
+        if (const Player* p = pm ? pm->slot(0) : nullptr; p && count) file = u32(p->characterWoman()) % count;
         Entry e;
         e.txt = m;
         e.rank = rank++;
         entries_.push_back(e);  // 0x1017AC50
     }
 
-    for (Entry& e : entries_) sdk->zd_FileGet(e.txt, i32(file), &e.cursor);  // vt+0x20
+    for (Entry& e : entries_) sdk->fileGet(e.txt, i32(file), &e.cursor);  // vt+0x20
 }
 
-void Dialog::zd_Update(f32 dt) {
+void Dialog::update(f32 dt) {
     // 0x10251910 -> vt+0x48 (0x1017A7C0)
-    if (!randomSpeech_) return;
+    if (!m_RandomSpeech) return;
     if (timer_ <= 0.0f) {
-        timer_ = randomSpeechDelay_;
-        play(randomSpeechTxtRank_, true, randomSpeechTxdRank_, -1, 0);
+        timer_ = m_RandomSpeech_Delay;
+        play(m_RandomSpeech_TxtRank, true, m_RandomSpeech_TxdRank, -1, 0);
         return;
     }
 
@@ -65,7 +65,7 @@ void Dialog::play(i32 rank, bool random, i32 txdRank, i32 sub, i32 priority) {
 }
 
 namespace {
-i32 dialogPlay(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 dialogPlay(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_Dialog_Play (0x1017A6C0 -> 0x1017A800) {m_Rank, m_UseRandom, m_TxdRank, m_TxdSubRank, m_Speaker,
     // m_priority}: during the held missions (DialogManager::heldMissionsActive), refused while the flow
     // holds the dialogues or a voice plays (0x10298800); the speaker given to the manager (+0xE8, none
@@ -88,7 +88,7 @@ i32 dialogPlay(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_Dialog_Play", 0, 0, &dialogPlay},
 };
 }  // namespace

@@ -25,7 +25,7 @@ namespace rabbids {
 // What a hit's enter hands the actor's reaction (vt+0x140) and gets back (0x10260650's locals):
 // the combo's severity, dead or knocked down, the headshot, a cut, the bone, the armour, the
 // attacker in front, the fall; the generic action to play, the sound item and its switch.
-struct zd_HitReaction {
+struct HitReaction {
     i32 level = 0;
     bool dead = false;
     bool headshot = false;
@@ -45,14 +45,14 @@ public:
     Actor(const reflx::View& values, const char* className);
 
     // vt+0xAC (0x100DF6B0): itself
-    Entity* zd_ActorGet() override { return this; }
+    Entity* actorGet() override { return this; }
 
     // --- Health ---
     // +0x1B4 m_Health: the reflected value, then the health (vt+0xE0 writes it)
-    f32 health() const { return health_; }
+    f32 health() const { return m_Health; }
 
     // 0x10255200: the health, the head's (+0x1B8) with `head` and m_UseHeadHealth
-    f32 healthOf(bool head) const { return head && useHeadHealth_ ? headHealth_ : health_; }
+    f32 healthOf(bool head) const { return head && m_UseHeadHealth ? m_HeadHealth : m_Health; }
 
     // +0x2C0: the maximum, m_Health as the reset (0x10256AC0) found it (0x10255240)
     f32 maxHealth() const { return maxHealth_; }
@@ -65,11 +65,11 @@ public:
     virtual void healthSet(f32 value, bool head, bool notify);
 
     // 0x1019A350: alive (+0x1B4 > 0)
-    bool alive() const { return health_ > 0.0f; }
+    bool alive() const { return m_Health > 0.0f; }
 
     // vt+0x180 (0x10254C40): with m_UseHeadHealth, the head's health above 0 and +0x2C4: its body's
     // health at 0 but not dead for good (false for the campaign's zombies, m_UseHeadHealth 0)
-    bool reviving() const { return useHeadHealth_ && 0.0f < headHealth_ && revive_; }
+    bool reviving() const { return m_UseHeadHealth && 0.0f < m_HeadHealth && revive_; }
     void reviveSet(bool on) { revive_ = on; }  // +0x2C4
 
     // +0x310 (0 from the constructor 0x10252AC0 and the reset 0x10256AC0): under a water curtain, in
@@ -87,25 +87,25 @@ public:
     f32 timeDead() const { return timeDead_; }
 
     // vt+0x170 (0x1006D3B0): m_DeathDuration (+0x228)
-    f32 deathDuration() const { return deathDuration_; }
-    void deathDurationSet(f32 d) { deathDuration_ = d; }  // (the jammer's finished death: 0)
+    f32 deathDuration() const { return m_DeathDuration; }
+    void deathDurationSet(f32 d) { m_DeathDuration = d; }  // (the jammer's finished death: 0)
 
     // vt+0x184 (0x10254C80: true; BunnyActor's 0x10095CC0): the death's time may run
     virtual bool deathClockOn() const { return true; }
 
     // vt+0x188 (0x10254E90): vt+0x184 and not m_KeepCadaver (+0x234) (BunnyActor's 0x10096010
     // adds the previous survivor's killed/empty-loot gate)
-    virtual bool deathCounting() const { return deathClockOn() && !keepCadaver_; }
+    virtual bool deathCounting() const { return deathClockOn() && !m_KeepCadaver; }
 
     // +0x234 m_KeepCadaver: the body stays (the items' drop counts it, 0x102C9F40)
-    bool keepCadaver() const { return keepCadaver_; }
+    bool keepCadaver() const { return m_KeepCadaver; }
 
     // vt+0x18C (0x10254EC0): the death over: m_DeathDuration (vt+0x170) not negative and within
     // the time dead (the enemy manager then takes the zombie as a cadaver)
     bool deathOver() const { return 0.0f <= deathDuration() && deathDuration() <= timeDead_; }
 
     // 0x10254C00: m_AutoDeathTimer (+0x22C) not negative and within the time dead
-    bool autoDeathOver() const { return 0.0f <= autoDeathTimer_ && autoDeathTimer_ <= timeDead_; }
+    bool autoDeathOver() const { return 0.0f <= m_AutoDeathTimer && m_AutoDeathTimer <= timeDead_; }
 
     // 0x10254CB0 / 0x10254C30: +0x2C5, released by the enemy manager's cadaver list (past
     // ms_MaxCadaverCount): the decay's start test (vt+0x19C) reads it
@@ -130,11 +130,11 @@ public:
     bool cheapAllowed() const;
 
     // --- The behaviours (+0x320; docs/player.md, Behaviours) ---
-    const zd_BehaviourManager& behaviours() const { return behaviours_; }
-    zd_BehaviourManager& behavioursMutable() { return behaviours_; }
+    const BehaviourManager& behaviours() const { return behaviours_; }
+    BehaviourManager& behavioursMutable() { return behaviours_; }
 
     // +0x324: the behaviour table (vt+0x104 sets it; the player's until then)
-    const zd_BehaviourTable& behaviourTable() const { return *table_; }
+    const BehaviourTable& behaviourTable() const { return *table_; }
 
     // 0x10255190: a behaviour of `id` (a slot of the table) may start (0x1025DA60); false without one
     bool canDo(i32 id, bool force) const;
@@ -142,18 +142,18 @@ public:
 
     // 0x10253F60: `b` started, not resumable (its actor set, vt+0x30); deleted, `h` null, without a
     // table slot
-    void startDirect(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> b);
+    void startDirect(BehaviourHandle& h, std::unique_ptr<Behaviour> b);
 
     // 0x10253DA0: a behaviour of `id` started resumable. The caller's object goes through its
     // serialize into a fresh one from the table's factory (none of the player's carry data that
     // way), so it's made from the table here.
-    void startResumable(zd_BehaviourHandle& h, i32 id);
+    void startResumable(BehaviourHandle& h, i32 id);
 
     // 0x10253DA0 with a configured behaviour (the brain's): serialized (vt+4) into a fresh one of
     // its id from the table's factory. The classes' serializes carry what their configuration sets
     // (the action, generic, sound and flags, the duration and mode, the command, the variant), and
     // their constructors the rest, so `b` itself is scheduled here; dropped without a slot.
-    void startResumable(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> b);
+    void startResumable(BehaviourHandle& h, std::unique_ptr<Behaviour> b);
 
     // --- Where it is (the path following's and the interactions' tests) ---
     // vt+0xE8 (0x10256320): the actor's and the puppet's positions within `tolerance` of `pos`,
@@ -169,7 +169,7 @@ public:
 
     // --- The path finding (docs/gameplay/zombies.md 6.1, 6.3) ---
     // +0x218 m_PathFindRecomputeCoef (a curve, null without one)
-    zd_MTH_tt_Curve* pathFindRecomputeCoef() const { return pathFindRecomputeCoef_; }
+    MathCurve* pathFindRecomputeCoef() const { return pathFindRecomputeCoef_; }
 
     // +0x220 m_PathFindLayer: the navmesh layer of its path requests
     u8 pathFindLayer() const { return u8(pathFindLayer_); }
@@ -218,16 +218,16 @@ public:
     // vt+0x110 (0x10254000): a paf queued for the next update (+0x34C): with damage over 0.0001
     // its direction and position weighted by it; one of the same type already queued this frame
     // takes its sums (direction, damage, impulse, position) and its first record instead
-    void pafQueue(const zd_Paf& paf);
+    void pafQueue(const DamageInfo& paf);
 
     // vt+0x160: a paf from the queue (the base: the dispatch by type, 0x10255510; the player's
     // 0x100E16D0, the detector's 0x10258810, the zombie's 0x10097F20)
-    virtual void pafReceive(const zd_Paf& paf) { pafDispatch(paf); }
+    virtual void pafReceive(const DamageInfo& paf) { pafDispatch(paf); }
 
     // vt+0x120 (0x10254630): the hit behaviour for a paf of the hit types (7 standing and alive, 8
     // dead or not standing, 9 ragdolled), made from the table or the class's default; the dispatch
     // starts it directly. Null when the table has none mirrored.
-    virtual std::unique_ptr<zd_Behaviour> hitBehaviour(const zd_Paf& paf);
+    virtual std::unique_ptr<Behaviour> hitBehaviour(const DamageInfo& paf);
 
     // vt+0x15C (0x1006DC40): killed by a paf of that type (+0x358)
     virtual void killed(u32 type) { killedBy_ = type; }
@@ -238,11 +238,11 @@ public:
 
     // vt+0x168: the largest queued PAF damage, once after a nonempty dispatch batch.
     // The player's 0x1019F8A0 is empty; BunnyActor's 0x100974E0 retires a former survivor's body.
-    virtual void zd_PafBatchEnd(f32 damage) { (void)damage; }
+    virtual void pafBatchEnd(f32 damage) { (void)damage; }
 
     // vt+0x140: the reaction a hit plays (the player's 0x100DF5C0: generic 0x80000, no sound; the
     // zombie's 0x10096850)
-    virtual void hitAction(const zd_Paf& paf, zd_HitReaction& r) {
+    virtual void hitAction(const DamageInfo& paf, HitReaction& r) {
         (void)paf;
         r.generic = -1;
         r.sound = -1;
@@ -267,7 +267,7 @@ public:
 
     // 0x1019AF50: the death behaviour (2) the update starts once the actor is dead: the table's,
     // else the default (vtable 0x1031A388)
-    virtual std::unique_ptr<zd_Behaviour> deathBehaviour();
+    virtual std::unique_ptr<Behaviour> deathBehaviour();
 
     // 0x10254900: the combo meter's level for a hit of `damage` (1 light, 2 medium, 3 heavy:
     // above m_DamageCombo_MediumHitThreshold / _HeavyHitThreshold, or `fatal`); the hits counted at
@@ -281,8 +281,8 @@ public:
     f32 noAnimTime() const { return noAnimTime_; }
     u32 comboCount() const { return comboCount_; }
     i32 comboLevel() const { return comboLevel_; }
-    f32 headshotMultiplier() const { return headshotMultiplier_; }  // +0x1C0 m_Damage_HeadshotMultiplier
-    f32 legFallProbability() const { return legFallProbability_; }  // +0x1D0 m_DamageHitLegFallProbability
+    f32 headshotMultiplier() const { return m_Damage_HeadshotMultiplier; }  // +0x1C0 m_Damage_HeadshotMultiplier
+    f32 legFallProbability() const { return m_DamageHitLegFallProbability; }  // +0x1D0 m_DamageHitLegFallProbability
     u32 killedBy() const { return killedBy_; }                       // +0x358
 
     // The explosions' (actor_damage.cpp; docs/gameplay/zombie_types.md 6.4). 0x10254B90: thrown
@@ -294,11 +294,11 @@ public:
     bool explosionEjects(f32 damage) const;
     i32 explosionLimbs(f32 damage) const;
     bool burnDraw() const;
-    virtual void burnStart(const zd_Paf& paf, bool quiet); // vt+0x118, 0x102543F0
-    f32 burnDuration() const { return burnDuration_; }
-    f32 burnDurationAfterDeath() const { return burnDurationAfterDeath_; }
-    f32 burnDamageTimer() const { return burnDamageTimer_; }
-    f32 burnDamageAmount() const { return burnDamageAmount_; }
+    virtual void burnStart(const DamageInfo& paf, bool quiet); // vt+0x118, 0x102543F0
+    f32 burnDuration() const { return m_BurnDuration; }
+    f32 burnDurationAfterDeath() const { return m_BurnDurationAfterDeath; }
+    f32 burnDamageTimer() const { return m_BurnDamageTimer; }
+    f32 burnDamageAmount() const { return m_BurnDamageAmount; }
     bool pafThisFrame() const { return pafFrame_; }  // +0x308, tested by 0x100ADD30
 
     // +0x2B8: the game material under the actor (-1 for none), the player's noise by its surface
@@ -324,7 +324,7 @@ protected:
 
     // 0x10254FF0: the damage (+0x2AC) a sample found sent as a paf of type 0x4000 from the entity of
     // the object it hit, to the actor's puppet's rank-0 modifier
-    void surfaceDamage(zd_OBJ* hitObject);
+    void surfaceDamage(OBJ* hitObject);
     void fallUpdate(f32 dt);  // 0x1025395C: airborne/landing behaviours and reference height
 
     // 0x10255510: a paf by its type: 0x1000 (an explosion) behaviour 0xF, 0x80000 a kill that
@@ -332,7 +332,7 @@ protected:
     // / 0x100000 / 0x20000 / 0x10000 the hit behaviour (vt+0x120), started directly, 0x4000 (a
     // surface's damage, groundMaterialUpdate) behaviour 0xD (vt+0x124, 0x10254890). [I] 0x400 and
     // 0x40000 aren't mirrored; 0x200 also starts the burn through vt+0x118.
-    void pafDispatch(const zd_Paf& paf);
+    void pafDispatch(const DamageInfo& paf);
 
     // vt+0xB8 (0x102553C0): Callback_Paf registered on the puppet's rank-0 modifier (and slib::ai
     // vt+0x140 with the puppet's object: [I] not mirrored); vt+0xBC (0x10255420): taken out
@@ -346,26 +346,26 @@ protected:
 
     // vt+0x104's part (the player's 0x100E00A0, the zombie's 0x10097960): the table (+0x324) and
     // the manager's channel mask (0x1025DE10)
-    void behavioursInit(const zd_BehaviourTable& table, u32 mask);
+    void behavioursInit(const BehaviourTable& table, u32 mask);
 
     // The special zombies' tuning (BunnyActor 0x100994A0, docs/gameplay/zombie_types.md): the
     // headshot multiplier (+0x1C0) and the jammer's combo thresholds ×3 (+0x1D4..+0x1DC)
-    void headshotMultiplierSet(f32 m) { headshotMultiplier_ = m; }
+    void headshotMultiplierSet(f32 m) { m_Damage_HeadshotMultiplier = m; }
     void comboThresholdsScale(f32 k) {
         for (f32& t : comboThreshold_) t = t * k;
     }
 
-    zd_BehaviourManager behaviours_;  // +0x320
-    const zd_BehaviourTable* table_;  // +0x324
-    zd_MTH_tt_Curve* pathFindRecomputeCoef_ = nullptr;  // +0x218
+    BehaviourManager behaviours_;  // +0x320
+    const BehaviourTable* table_;  // +0x324
+    MathCurve* pathFindRecomputeCoef_ = nullptr;  // +0x218
     i32 pathFindLayer_ = 0;                // +0x220
     bool alwaysLookingAtTarget_ = false;   // +0x224
     std::vector<u32> pathLinkTypes_;       // +0x284 (data), +0x288 (count)
     std::vector<u8> pathAreaMasks_;        // +0x294 (data), +0x298 (count)
     bool crossing_[2] = {false, false};    // +0x2C6, +0x2C7
-    f32 health_ = 0;                  // +0x1B4 m_Health
-    f32 headHealth_ = 0;              // +0x1B8 m_HeadHealth
-    bool useHeadHealth_ = false;      // +0x1BC m_UseHeadHealth
+    f32 m_Health = 0;                  // +0x1B4 m_Health
+    f32 m_HeadHealth = 0;              // +0x1B8 m_HeadHealth
+    bool m_UseHeadHealth = false;      // +0x1BC m_UseHeadHealth
     bool revive_ = false;             // +0x2C4: the zombie's reset sets it, its finishing blow clears it
     f32 maxHealth_ = 0;               // +0x2C0
     f32 ignoreImpactDuration_ = 0;   // +0x278 IGNORE_IMPACT_TIMER
@@ -375,25 +375,25 @@ protected:
 
     // +0x2F8: the constructors of the player (0x100DA147) and the zombie (0x10093625) set it
     bool damageable_ = false;
-    bool keepCadaver_ = false;        // +0x234 m_KeepCadaver (the zombies' tuning sets it too)
+    bool m_KeepCadaver = false;        // +0x234 m_KeepCadaver (the zombies' tuning sets it too)
 
     // Behaviour 10; the armoured zombie's take overrides duration and damage.
-    zd_BehaviourHandle burn_;        // +0x314
+    BehaviourHandle burn_;        // +0x314
     struct DeathDelegate {
         ai::Model* owner;
         DeathCallback callback;
     };
 
     std::vector<DeathDelegate> deathCallbacks_;
-    f32 burnDurationAfterDeath_ = 0; // +0x23C m_BurnDurationAfterDeath
-    f32 burnDamageTimer_ = 0;        // +0x244 m_BurnDamageTimer
-    f32 burnDuration_ = 0;            // +0x238 m_BurnDuration
-    f32 burnDamageAmount_ = 0;        // +0x240 m_BurnDamageAmount
+    f32 m_BurnDurationAfterDeath = 0; // +0x23C m_BurnDurationAfterDeath
+    f32 m_BurnDamageTimer = 0;        // +0x244 m_BurnDamageTimer
+    f32 m_BurnDuration = 0;            // +0x238 m_BurnDuration
+    f32 m_BurnDamageAmount = 0;        // +0x240 m_BurnDamageAmount
 
 private:
     // Callback_Paf (0x102529E0 -> 0x102542A0): +0x32D, the paf queued (vt+0x110); vt+0x1A0(0)
     // when +0x2C8
-    static void callbackPaf(ai::Model* instance, const zd_Paf& paf);
+    static void callbackPaf(ai::Model* instance, const DamageInfo& paf);
 
     // 0x10253210's dispatch: the queue sorted by damage (0x1006C1A0 with 0x102554F0), each paf's
     // direction normalised (else the sight reversed), its damage × m_DamageCoefFromDotDir
@@ -402,22 +402,23 @@ private:
     void pafsDispatch();
 
     // The reflected damage fields (0x10256C30)
-    f32 headshotMultiplier_ = 0;                 // +0x1C0 m_Damage_HeadshotMultiplier
-    f32 legFallProbability_ = 0;                 // +0x1D0 m_DamageHitLegFallProbability
-    zd_MTH_tt_Curve* damageCoefFromDotDir_ = nullptr;  // +0x1C8 m_DamageCoefFromDotDir
+    f32 m_Damage_HeadshotMultiplier = 0;                 // +0x1C0 m_Damage_HeadshotMultiplier
+    f32 m_DamageHitLegFallProbability = 0;                 // +0x1D0 m_DamageHitLegFallProbability
+    MathCurve* m_DamageCoefFromDotDir = nullptr;  // +0x1C8 m_DamageCoefFromDotDir
     f32 comboThreshold_[3] = {};                 // +0x1D4 m_DamageCombo_{Light,Medium,Heavy}HitThreshold
     u32 comboNumber_[3] = {};                    // +0x1E0 m_DamageCombo_*HitNumber
     f32 comboTimer_[3] = {};                     // +0x1EC m_DamageCombo_*HitTimer
     f32 comboNoAnimTimer_[3] = {};               // +0x1F8 m_DamageCombo_*HitNoAnimTimer
-    f32 deathDuration_ = 0;                      // +0x228 m_DeathDuration
-    f32 autoDeathTimer_ = 0;                     // +0x22C m_AutoDeathTimer
-    f32 ejectionThreshold_[2] = {};              // +0x204 / +0x208 m_DamageExplosion_EjectionThresholdMin / Max
-    f32 limbThreshold_[2] = {};  // +0x20C / +0x210 m_DamageExplosion_DismemberedLimbThresholdMin / Max
-    f32 burningProbability_ = 0;  // +0x214 m_DamageExplosion_BurningProbability
+    f32 m_DeathDuration = 0;                      // +0x228 m_DeathDuration
+    f32 m_AutoDeathTimer = 0;                     // +0x22C m_AutoDeathTimer
+    f32 m_DamageExplosion_EjectionThresholdMin[2] = {};  // +0x204 / +0x208 m_DamageExplosion_EjectionThresholdMin / Max
+    f32 m_DamageExplosion_DismemberedLimbThresholdMin[2] =
+        {};  // +0x20C / +0x210 m_DamageExplosion_DismemberedLimbThresholdMin / Max
+    f32 m_DamageExplosion_BurningProbability = 0;  // +0x214 m_DamageExplosion_BurningProbability
 
     // The ground material (0x10255B50; the constructor 0x10252AC0 sets the timers to 1 s and the
     // materials to -1): m_GMat_Check (+0x274), the samples' timers and what they found
-    bool gmatCheck_ = false;  // +0x274 m_GMat_Check
+    bool m_GMat_Check = false;  // +0x274 m_GMat_Check
     f32 gmatDownTimer_ = 1;  // +0x2A0: the ray down
     f32 gmatUpTimer_ = 1;  // +0x2A4: the ray up
     f32 gmatContactTimer_ = 1;  // +0x2A8: the DYN's wall contact
@@ -431,7 +432,7 @@ private:
     bool released_ = false;  // +0x2C5
     bool cheap_ = false;  // +0x2C8
     std::vector<i64> frozen_;  // +0x2D0 (count +0x2D4): the ranks a cheap corpse switched off
-    std::vector<zd_Paf> pafs_;  // +0x34C (count +0x350)
+    std::vector<DamageInfo> pafs_;  // +0x34C (count +0x350)
     bool pafFrame_ = false;  // +0x308: a paf was dispatched this frame
     f32 pafMax_ = 0;  // +0x30C: its largest damage
     bool underWaterCurtain_ = false;  // +0x310

@@ -14,8 +14,8 @@
 // the others' weights. docs/formats/animation.md 3.6.
 namespace act {
 
-// A crossed signal (0x2C bytes, made by 0x786D30). zd_: the name isn't known.
-struct zd_CurSignal {
+// A crossed signal (0x2C bytes, made by 0x786D30). ours: the name isn't known.
+struct CurSignal {
     // flags (+0x18): 1 it began this step, 2 it ended (then it's dropped at the next render
     // pass), 4 its anim let go of it before it ended (0xCB0530 / 0xCB0534 / 0xCB0538)
     static constexpr u32 kIn = 1, kOut = 2, kCut = 4;
@@ -38,10 +38,10 @@ class CurSignals {
 public:
     // 0x786D30: a new crossed signal at the end of list `listId` (the list made when it's missing,
     // 0x786E40), with the defaults of the constructor.
-    zd_CurSignal* add(u32 listId, const anim::Signal* signal);
+    CurSignal* add(u32 listId, const anim::Signal* signal);
 
     // 0x787100: the list's signals, null when there's no such list.
-    const std::vector<std::unique_ptr<zd_CurSignal>>* list(u32 listId) const;
+    const std::vector<std::unique_ptr<CurSignal>>* list(u32 listId) const;
 
     // 0x805DE0's walk (flag 0x10000): each list's signals in order
     template <class F>
@@ -61,7 +61,7 @@ public:
 private:
     struct List {  // 0x14 bytes: the id, the signals' vector
         u32 id = 0;
-        std::vector<std::unique_ptr<zd_CurSignal>> signals;
+        std::vector<std::unique_ptr<CurSignal>> signals;
     };
 
     std::vector<List> lists_;

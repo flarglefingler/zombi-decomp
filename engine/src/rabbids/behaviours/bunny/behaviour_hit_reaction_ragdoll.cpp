@@ -8,12 +8,12 @@
 
 namespace rabbids {
 
-void zd_BehaviourHitReactionRagdoll::enter(bool resumed) {
+void BehaviourHitReactionRagdoll::enter(bool resumed) {
     // 0x10261440
 #pragma clang fp contract(off)
     restTime_ = 1.0f;
     maxTime_ = 5.0f;
-    zd_BehaviourHitReaction::enter(resumed);  // 0x10260650
+    BehaviourHitReaction::enter(resumed);  // 0x10260650
     if (!comboAnimate_) return;
     Puppet* p = owner_->puppet();
     const i32 action = p ? p->actions().action() : -1;  // +0xE8
@@ -31,10 +31,10 @@ void zd_BehaviourHitReactionRagdoll::enter(bool resumed) {
     // its centre (vt+0x30, a shot's, woken) by the paf's impulse along its direction, whose z
     // between −0.9 and 0 is taken as 0
     if (paf_.parts.empty()) return;
-    const zd_PafBodyPart& r = paf_.parts[0];
-    zd_MDF* motion = g_AIFunctionTable->OBJ_MDFGet(enemy->object, 0x44, r.kind());
+    const DamageInfoBodyPart& r = paf_.parts[0];
+    MDF* motion = g_AIFunctionTable->OBJ_MDFGet(enemy->object, 0x44, r.kind());
     if (!motion) return;
-    physics::zd_Body* body = g_physics_Interface->zd_EntityGet(motion)->zd_BodyGet(u32(r.part()));
+    physics::Body* body = g_physics_Interface->entityGet(motion)->bodyGet(u32(r.part()));
     if (!body) return;
     const f32 x = paf_.dir.x, y = paf_.dir.y;
     f32 z = paf_.dir.z;
@@ -43,10 +43,10 @@ void zd_BehaviourHitReactionRagdoll::enter(bool resumed) {
     const f32 j = paf_.impulse;
     const core::Vec3 impulse{j * (k * x), j * (k * y), j * (k * z)};
 
-    body->zd_ImpulseApply(&impulse, true, true);
+    body->impulseApply(&impulse, true, true);
 }
 
-i32 zd_BehaviourHitReactionRagdoll::update(f32 dt, bool abort) {
+i32 BehaviourHitReactionRagdoll::update(f32 dt, bool abort) {
     // 0x10261ED0
     restTime_ = restTime_ - dt;
     if (0.0f <= -restTime_) restTime_ = 0.0f;

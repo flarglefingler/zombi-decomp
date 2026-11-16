@@ -9,7 +9,7 @@
 // docs/gameplay/zombies.md 4.4.
 namespace rabbids {
 
-class zd_BehaviourPairedPlayer final : public zd_BehaviourPairedAction {
+class BehaviourPairedPlayer final : public BehaviourPairedAction {
 public:
     // 0x100F7E40: the first-person puppet's soft collision excludes bits 6 (0x100130C0(6, 0): the
     // player's and the zombies')
@@ -36,7 +36,7 @@ private:
     // its ray (none when a hit is within the shape's size); then given to the puppet as a target
     // block (vt+0xD8)
     void place();
-    static void placeThunk(void* self) { static_cast<zd_BehaviourPairedPlayer*>(self)->place(); }
+    static void placeThunk(void* self) { static_cast<BehaviourPairedPlayer*>(self)->place(); }
 };
 
 }  // namespace rabbids

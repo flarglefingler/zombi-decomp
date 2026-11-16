@@ -10,7 +10,7 @@
 // ONO_EFF_KICKBAT). docs/gameplay/melee.md 3.3.
 namespace rabbids {
 
-class zd_BehaviourMeleeAttack final : public zd_BehaviourShoot {
+class BehaviourMeleeAttack final : public BehaviourShoot {
 public:
     i32 id() const override { return 0x3F; }
 

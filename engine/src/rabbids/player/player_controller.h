@@ -17,15 +17,15 @@ namespace rabbids {
 class PlayableActor;
 struct ControlInput;
 
-class zd_PlayerController {
+class PlayerController {
 public:
-    explicit zd_PlayerController(PlayableActor& actor);
+    explicit PlayerController(PlayableActor& actor);
 
     // vt+4 (0x100F4380): the keyboard input's cursor recentring (0x10004500), the machine's tick
     // (0x10014800), then the HUD's d-pad inventory (0x100EBD30)
     void update(f32 dt, const ControlInput& in);
 
-    const zd_StateMachine& machine() const { return machine_; }
+    const StateMachine& machine() const { return machine_; }
 
     // +0x198 / +0x19C: this frame's look (0x100EFA70), which the GamePad's aim view turns by
     // (0x101D6100)
@@ -111,8 +111,8 @@ private:
     void cycleControl(bool drcPress);
 
     PlayableActor& actor_;          // +4
-    zd_StateMachine machine_;       // +0x1B4
-    zd_BehaviourHandle handle_;     // +0x1B0: the current sub-state's behaviour
+    StateMachine machine_;       // +0x1B4
+    BehaviourHandle handle_;     // +0x1B0: the current sub-state's behaviour
 
     // +0x198 / +0x19C: the look input's (0x100EFA70, each frame it runs: the pad's turn this frame,
     // fmod 2π, with the mouse's, before the sensitivity); on a ladder the mouse's look offset,
@@ -127,7 +127,7 @@ private:
     f32 strafe_ = 0;                // +0x24: the strafe tracking
     bool snapOn_ = false;           // +0x28: the snap has a target
     f32 snapTimer_ = 0;             // +0x2C: how long the snap has been going (s)
-    zd_OBJRef* snapTarget_ = nullptr;  // +0x30: the snap target's object
+    OBJRef* snapTarget_ = nullptr;  // +0x30: the snap target's object
     core::Vec2 stick_;              // +0x9C / +0xA0: the look stick after the rotation tweaks' angle remap
     core::Vec2 stickPrevious_;      // +0xA4 / +0xA8: the last frame's
     f32 pitchRate_ = 0;             // +0xB4: the smoothed turn rates (rad/s)
@@ -159,9 +159,9 @@ private:
     // The weapon part's (the constructor 0x100EB9C0: 0, 0, −1, −1)
     f32 attackTime_ = 0;  // +0x58: how long the attack has been held (−1 not held)
     f32 pushTime_ = 0;  // +0x5C: the push's held time, from −1.35 after an attack (its lock-out)
-    zd_BehaviourHandle swing_;  // +0x88: the swing's behaviour (0x3F)
+    BehaviourHandle swing_;  // +0x88: the swing's behaviour (0x3F)
     f32 attackPress_ = -1.0f;  // +0x8C: TIME_Get at the attack's press, −1 none
-    zd_BehaviourHandle push_;  // +0x94: the push's behaviour (0x2B)
+    BehaviourHandle push_;  // +0x94: the push's behaviour (0x2B)
     f32 pushPress_ = -1.0f;  // +0x98: TIME_Get at the push's press, −1 none
     i32 ammunitionAtShot_ = 0;  // +0x1F4: the weapon in use's ammunition when its shot started (0x100F2757)
     const ControlInput* in_ = nullptr;  // this frame's input

@@ -37,7 +37,7 @@ void PlayableActor::landing(f32 dt) {
 
     // 0x100DB340: before the ground transition, the actor's current position updates the
     // engine's applied-sector list (ABI 1788, 0x6C9820 -> 0x602340).
-    const core::Vec3 actorPos = object->zd_PosGet();
+    const core::Vec3 actorPos = object->posGet();
     applySectorCount_ =
         u32(g_AIFunctionTable->ViD_SectoUpdateApply(&actorPos, 8, 0, applySectors_.data(), applySectorCount_));
     if (onGround == inAir_) {
@@ -45,18 +45,18 @@ void PlayableActor::landing(f32 dt) {
             inAir_ = true;
             airTime_ = 0;
         } else {
-            zd_OBJ* hitObject = nullptr;
-            const core::Vec3 pos = object->zd_PosGet();
+            OBJ* hitObject = nullptr;
+            const core::Vec3 pos = object->posGet();
             const GMatManager* gmat = GMatManager::instance();
 
             m = gmat ? i32(gmat->groundRay(pos, kDown, first->object, &hitObject, nullptr)) : 0;
             if (inAir_ && 0.25f < airTime_) {
                 if (landingReactions_) {
                     shakeAdd(kLandingShake, kLandingShakeChannel, kShakeActionDuration, false);  // 0x100E31B0
-                    f32 h = fallReference_ - object->zd_PosGet().z;
+                    f32 h = fallReference_ - object->posGet().z;
                     if (h < 0.0f) h = 0.0f;
                     g_AIFunctionTable->SND_InstanceParamSet(-1, 0xA0, h);
-                    zd_SoundInstanceList list{{0}, 0};  // 0x1000D3F0
+                    SoundInstanceList list{{0}, 0};  // 0x1000D3F0
                     playSound(5, list, kMaterialSwitch, m, 0);  // vt+0x98
                 }
 

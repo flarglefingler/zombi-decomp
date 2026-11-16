@@ -23,7 +23,7 @@ void event(const char* name, std::initializer_list<std::string> args) {
     if (!fire) return;
     std::vector<const char*> argv;
     for (const std::string& a : args) argv.push_back(a.c_str());
-    fire->zd_EventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
+    fire->eventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
 }
 
 std::string number(i32 v) {
@@ -170,7 +170,7 @@ void APPNotebook::activeSet(bool on) {
     // 0x1021A5C0
     DRCApplication::activeSet(on);  // 0x101CF350
     PlayerManager* c = controller_;
-    zd_HudElement* drcHealth = hudDrc_ ? hudDrc_->element(3) : nullptr;  // the part's +0x14
+    HudElement* drcHealth = hudDrc_ ? hudDrc_->element(3) : nullptr;  // the part's +0x14
     auto zoneFree = [&](u32& zone) {
         if (zone == 0x80) return;
         if (c) c->zoneRemove(zone);  // 0x10196BE0
@@ -222,7 +222,7 @@ void APPNotebook::activeSet(bool on) {
             char name[64];
             if (l == kDee) {
                 PlayerManager* pm = PlayerManager::instance();
-                const zd_Player* gp = pm ? pm->player(0) : nullptr;  // 0x102DBCF0(0)
+                const Player* gp = pm ? pm->player(0) : nullptr;  // 0x102DBCF0(0)
                 const i32 level = gp ? gp->drcLevel : 0;  // 0x1019A070
 
                 std::snprintf(name, sizeof name, level < 4 ? "dee_%zu" : "dee_%zub", i);

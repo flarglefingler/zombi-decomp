@@ -36,19 +36,19 @@ void event(const char* name, std::initializer_list<std::string> args) {
     const char* argv[4] = {};
     u16 n = 0;
     for (const std::string& a : args) argv[n++] = a.c_str();
-    g_FIRe_FIRe_Interface->zd_EventCall(kHudPlayer, name, n, argv);
+    g_FIRe_FIRe_Interface->eventCall(kHudPlayer, name, n, argv);
 }
 
 // The element's alpha set to 1 when it isn't (the inline form of 0x100E2420 the callers repeat)
-void alphaOne(zd_HudElement& e) {
+void alphaOne(HudElement& e) {
     if (g_AIFunctionTable->MTH_FloatNullEpsilon(e.alpha() - 1.0f) != 0) return;
     e.flagsSet(e.flags() | 0x80);
     e.alphaSet(1.0f);
 }
 
-zd_Hud* hud() {
+Hud* hud() {
     // DAT_1038D7B4 +0x44 -> +0x508 (the DLL reads through a null HUD; here nothing happens)
-    return zd_GameHud();
+    return gameHud();
 }
 
 }  // namespace
@@ -62,7 +62,7 @@ void PlayableActor::hitScreenUpdate(f32 dt) {
     // 0x100DFFD0: the time left counted down; with the HUD, the hit screen shown while some is left
     // (0x1012FCD0) at alpha time × 2/3 (0x1032AEBC) kept to 0..1 (0x1012FCB0)
     if (0.0f < hitScreenTimer_) hitScreenTimer_ = hitScreenTimer_ - dt;
-    zd_Hud* h = hud();
+    Hud* h = hud();
     if (!h) return;
     h->hitScreenVisibleSet(0.0f < hitScreenTimer_);
     f32 a = hitScreenTimer_ * std::bit_cast<f32>(0x3F2AAAABu);  // 0.6666667
@@ -85,7 +85,7 @@ void PlayableActor::hudUpdate(f32 dt) {
             if (category == -1) {
                 levels->levelNotice(0, 1, weaponState_, 0, 0.0f);
             } else {
-                const zd_Player* gp = player_;  // (+0x328)
+                const Player* gp = player_;  // (+0x328)
                 const i32 level = gp ? i32(gp->weaponLevel(u32(category))) : 0;
                 i32 kind = u32(weaponState_) < u32(level) ? 2 : 0;
 
@@ -95,9 +95,9 @@ void PlayableActor::hudUpdate(f32 dt) {
             }
         }
     const GameManager* gm = GameManager::instance();
-    if (!gm || !gm->zd_HudGaugesShown()) return;  // 0x10288C10
+    if (!gm || !gm->hudGaugesShown()) return;  // 0x10288C10
     const bool gamePad = kGamePadShows;
-    zd_Hud* h = hud();
+    Hud* h = hud();
     if (!h) return;
 
     // The health bar (+0x4C): from a change of the health (or while the GamePad's application
@@ -106,14 +106,14 @@ void PlayableActor::hudUpdate(f32 dt) {
     // alpha 1, for 8 s; otherwise its time counts down, its alpha follows it over the last second
     // and it hides at 0. +0xDA9 holds it while the GamePad's application shows or the health
     // itself (not its ratio: the DLL compares the health with the percentage) is at most it.
-    if (zd_HudElement* bar = h->element(zd_Hud::kHealthBar)) {
+    if (HudElement* bar = h->element(Hud::kHealthBar)) {
         const f32 health = healthOf(false);    // 0x10255200(0)
         const f32 max = maxHealth();           // 0x10255240(0)
         const f32 ratio = health / max;
         bool change = !(health == healthShown_);  // ucomiss: unordered is a change
 
         if (!change && !healthBarHeld_) {
-            if (gamePad || healthBarLowPercentage_ >= ratio) {
+            if (gamePad || m_healthbar_lowPercentage >= ratio) {
                 change = true;
             } else if (0.0f < healthBarTimer_) {
                 const f32 t = healthBarTimer_ - dt;
@@ -143,7 +143,7 @@ void PlayableActor::hudUpdate(f32 dt) {
             if (!alive) bar->update(0.0f);  // vt+0x10(0): sent at once
         }
 
-        healthBarHeld_ = gamePad || healthBarLowPercentage_ >= health;
+        healthBarHeld_ = gamePad || m_healthbar_lowPercentage >= health;
     }
 
     // The battery gauge (+0x6C): held up while the battery is at most m_flashLight_BatterieMinToBlink
@@ -151,9 +151,9 @@ void PlayableActor::hudUpdate(f32 dt) {
     // (0x100E2AB0) when it starts, then setBatteryEvent every frame. Otherwise, once it's let go,
     // 8 s more, then setBatteryEvent every frame while time is left (its alpha following the last
     // second), and displayBatteryEvent("0") when it runs out.
-    if (zd_HudElement* gauge = h->element(zd_Hud::kBatteryIndicator)) {
+    if (HudElement* gauge = h->element(Hud::kBatteryIndicator)) {
         bool send = true;
-        if (minToBlink_ >= battery_ || drainWhileOff_ || gamePad) {
+        if (m_flashLight_BatterieMinToBlink >= battery_ || drainWhileOff_ || gamePad) {
             if (!batteryHeld_) {
                 batteryHeld_ = true;
                 batteryDisplay();
@@ -168,7 +168,7 @@ void PlayableActor::hudUpdate(f32 dt) {
             const f32 t = batteryTimer_ - dt;
             batteryTimer_ = t;
             if (!(0.0f < t)) {
-                event("displayBatteryEvent", {zd_FormatW(8, 7, "0")});  // L"0" (0x10318D1C)
+                event("displayBatteryEvent", {formatW(8, 7, "0")});  // L"0" (0x10318D1C)
                 send = false;
             } else if (!(1.0f < t)) {
                 gauge->alphaSetIfChanged(t);  // 0x100E2420
@@ -178,14 +178,14 @@ void PlayableActor::hudUpdate(f32 dt) {
         if (send) {
             // 1 − battery × 0.010101 (0x1032AEB4, 1/99 in floats), "%f" into (8, 7)
             const f32 used = 1.0f - battery_ * std::bit_cast<f32>(0x3C257EB5u);
-            event("setBatteryEvent", {zd_FormatW(8, 7, "%f", f64(used))});
+            event("setBatteryEvent", {formatW(8, 7, "%f", f64(used))});
         }
     }
 
     // The ammunition gauge (+0x70): with the GamePad's application newly up, its display
     // (0x100E2860, +0xE0A set), else the frame's update (0x100E20C0); then, without the GamePad's
     // and not low, its time counts down: its alpha over the last second, displayAmmoEvent("0") at 0
-    if (zd_HudElement* ammo = h->element(zd_Hud::kAmmoIndicator)) {
+    if (HudElement* ammo = h->element(Hud::kAmmoIndicator)) {
         if (gamePad && !ammoGamePad_) {
             ammoDisplay();
             weaponReEquipped_ = true;
@@ -198,7 +198,7 @@ void PlayableActor::hudUpdate(f32 dt) {
             const f32 t = ammoTimer_ - dt;
             ammoTimer_ = t;
             if (!(0.0f < t)) {
-                event("displayAmmoEvent", {zd_FormatW(8, 7, "0")});
+                event("displayAmmoEvent", {formatW(8, 7, "0")});
                 return;
             }
 
@@ -210,12 +210,12 @@ void PlayableActor::hudUpdate(f32 dt) {
 void PlayableActor::batteryDisplay() {
     // 0x100E2AB0: with the gauge (+0x6C), displayBatteryEvent(alive, state): 1 off, 2 the low beam,
     // 3 the high beam or the drain while off (+0xECD); its alpha 1; up for 8 s (+0xEA8)
-    zd_Hud* h = hud();
-    zd_HudElement* gauge = h ? h->element(zd_Hud::kBatteryIndicator) : nullptr;
+    Hud* h = hud();
+    HudElement* gauge = h ? h->element(Hud::kBatteryIndicator) : nullptr;
     if (!gauge) return;
-    const std::string alive = zd_FormatW(8, 7, gamePlayerAlive() ? "1" : "0");  // L"1" 0x10318CF8 / L"0" 0x10318D1C
-    const i32 state = drainWhileOff_ ? 3 : (displayFlashLight_ ? (highBeam_ ? 3 : 2) : 1);
-    event("displayBatteryEvent", {alive, zd_FormatW(8, 7, "%d", state)});
+    const std::string alive = formatW(8, 7, gamePlayerAlive() ? "1" : "0");  // L"1" 0x10318CF8 / L"0" 0x10318D1C
+    const i32 state = drainWhileOff_ ? 3 : (m_displayFlashLight ? (highBeam_ ? 3 : 2) : 1);
+    event("displayBatteryEvent", {alive, formatW(8, 7, "%d", state)});
     alphaOne(*gauge);
     batteryTimer_ = kGaugeTime;
 }
@@ -227,18 +227,18 @@ void PlayableActor::ammoUpdate() {
     // displayAmmoEvent("1"), up for 8 s, alpha 1; while up, setAmmoEvent(1 − ratio, clip,
     // capacity) when the ratio changed. (The bat's clip and capacity are −1: ratio 1, never low)
     const GameManager* gm = GameManager::instance();
-    if (!weaponInUse_ || !gm || !gm->zd_HudGaugesShown()) return;
-    zd_Hud* h = hud();
-    zd_HudElement* ammo = h ? h->element(zd_Hud::kAmmoIndicator) : nullptr;
+    if (!weaponInUse_ || !gm || !gm->hudGaugesShown()) return;
+    Hud* h = hud();
+    HudElement* ammo = h ? h->element(Hud::kAmmoIndicator) : nullptr;
     if (!ammo) return;
     const i32 clip = weaponInUse_->ammunition();
     const i32 capacity = weaponInUse_->clipCapacityNow();
     const f32 ratio = f32(clip) / f32(capacity);
-    const bool low = ammoLowPercentage_ >= ratio;
+    const bool low = m_ammoIndicator_lowPercentage >= ratio;
     const bool reloading = weaponInUse_->machine().active(0xE);
 
     if ((low && !ammoLow_) || reloading) {
-        event("displayAmmoEvent", {zd_FormatW(8, 7, "1")});
+        event("displayAmmoEvent", {formatW(8, 7, "1")});
         ammoTimer_ = kGaugeTime;
         alphaOne(*ammo);
     }
@@ -246,8 +246,8 @@ void PlayableActor::ammoUpdate() {
     ammoLow_ = low;
     if (0.0f < ammoTimer_ && ratio != ammoRatio_) {
         ammoRatio_ = ratio;
-        event("setAmmoEvent", {zd_FormatW(0x10, 0xF, "%f", f64(1.0f - ratio)), zd_FormatW(0x10, 0xF, "%d", clip),
-                               zd_FormatW(0x10, 0xF, "%d", capacity)});
+        event("setAmmoEvent", {formatW(0x10, 0xF, "%f", f64(1.0f - ratio)), formatW(0x10, 0xF, "%d", clip),
+                               formatW(0x10, 0xF, "%d", capacity)});
     }
 }
 
@@ -259,9 +259,9 @@ void PlayableActor::ammoDisplay() {
     // 0xB / 0xC, 0 for 0x13 / 0x14, else 6), 0 without a weapon. Not shown: the timer cleared.
     // Shown: alpha 1, up for 8 s, the low state, the ratio and setAmmoEvent
     const GameManager* gm = GameManager::instance();
-    if (!gm || !gm->zd_HudGaugesShown()) return;
-    zd_Hud* h = hud();
-    zd_HudElement* ammo = h ? h->element(zd_Hud::kAmmoIndicator) : nullptr;
+    if (!gm || !gm->hudGaugesShown()) return;
+    Hud* h = hud();
+    HudElement* ammo = h ? h->element(Hud::kAmmoIndicator) : nullptr;
     if (!ammo) return;
     bool shown = false;
     i32 icon = 0;
@@ -303,7 +303,7 @@ void PlayableActor::ammoDisplay() {
         }
     }
 
-    event("displayAmmoEvent", {zd_FormatW(8, 7, shown ? "1" : "0"), zd_FormatW(8, 7, "%d", icon)});
+    event("displayAmmoEvent", {formatW(8, 7, shown ? "1" : "0"), formatW(8, 7, "%d", icon)});
     if (!shown) {
         ammoTimer_ = 0.0f;
         return;
@@ -315,10 +315,10 @@ void PlayableActor::ammoDisplay() {
     const i32 capacity = weaponInUse_->clipCapacityNow();
     const f32 ratio = f32(clip) / f32(capacity);
 
-    ammoLow_ = ammoLowPercentage_ >= ratio;
+    ammoLow_ = m_ammoIndicator_lowPercentage >= ratio;
     ammoRatio_ = ratio;
-    event("setAmmoEvent", {zd_FormatW(0x10, 0xF, "%f", f64(1.0f - ratio)), zd_FormatW(0x10, 0xF, "%d", clip),
-                           zd_FormatW(0x10, 0xF, "%d", capacity)});
+    event("setAmmoEvent", {formatW(0x10, 0xF, "%f", f64(1.0f - ratio)), formatW(0x10, 0xF, "%d", clip),
+                           formatW(0x10, 0xF, "%d", capacity)});
 }
 
 void PlayableActor::hudDeath() {
@@ -331,9 +331,9 @@ void PlayableActor::hudDeath() {
     deathDialogPending_ = true;
     deathDialogTimer_ = 1.0f;
     if (manager_) manager_->hudFlagsSet((manager_->hudFlags() & ~2u) | 4u);
-    zd_Hud* h = hud();
+    Hud* h = hud();
     if (!h) return;
-    if (zd_Crosshair* c = h->crosshair()) c->visibleSet(false);  // vt+0x14(0)
+    if (Crosshair* c = h->crosshair()) c->visibleSet(false);  // vt+0x14(0)
     h->lootLogClear();
     hitScreenTimer_ = 0.0f;
     h->hitScreenVisibleSet(false);

@@ -12,15 +12,15 @@ public:
     static constexpr const char* kClassName = "rabbids::Projectile_Arrow";
 
     explicit Projectile_Arrow(const reflx::View& values);
-    bool breakAtZombie() const { return breakAtZombie_; }  // +0x4B4, read by 0x10260BAF
+    bool breakAtZombie() const { return m_Break_AtZombiImpact; }  // +0x4B4, read by 0x10260BAF
 
 protected:
     void flightUpdate(f32 dt) override;  // 0x1004BA90
     void impactEnter() override;         // 0x1004BC40
 
 private:
-    f32 destroyAfterImpact_ = 15.0f;  // +0x4B0 m_Timer_BeforeDestroyAfterImpact
-    bool breakAtZombie_ = false;      // +0x4B4 m_Break_AtZombiImpact
+    f32 m_Timer_BeforeDestroyAfterImpact = 15.0f;  // +0x4B0 m_Timer_BeforeDestroyAfterImpact
+    bool m_Break_AtZombiImpact = false;      // +0x4B4 m_Break_AtZombiImpact
 };
 
 }  // namespace rabbids

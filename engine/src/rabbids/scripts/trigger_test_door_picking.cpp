@@ -27,7 +27,7 @@ const AppDoorPicking* doorPicking() {
 }
 }  // namespace
 
-i32 enterDoorPicking(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 enterDoorPicking(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002E1C0 -> 0x10030A00: the DRC manager's (the AI manager's +0x5C) +0x6E0 bit 19 (0x80000: the lockpick
     // opened the frame before). A trigger's m_door isn't read (the door reference starts empty and only the
     // stock fills it: the data's SEQSAV_M15 names the bunker vault's door and any lockpick passes); an SCR
@@ -38,14 +38,14 @@ i32 enterDoorPicking(ai::Model*, const reflx::zd_MethodParams* p) {
     const auto stock = methodStock(p);
 
     if (stock.empty()) return entered ? 1 : 0;
-    zd_OBJ* door = stockObject(stock, kStockDoor);
+    OBJ* door = stockObject(stock, kStockDoor);
     const AppDoorPicking* app = doorPicking();
     if (door && app && app->lockTarget() != door) entered = false;
 
     return entered ? 1 : 0;
 }
 
-i32 lockPickUnlockLevel(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 lockPickUnlockLevel(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002E580 -> 0x100315C0 {m_levelID, m_door}: the lockpick application's level (+0x234) equals m_levelID,
     // and, when m_door names an object the world has (a reference with a positive count and an object), the
     // door it holds (+0x298) is that object. False without the application. The SCR stock gives the level at
@@ -53,7 +53,7 @@ i32 lockPickUnlockLevel(ai::Model*, const reflx::zd_MethodParams* p) {
     // level of -1 without a door, or a door the world lacks, can pass
     i32 level = 0;
     bool doorNamed = false;
-    zd_OBJ* door = nullptr;
+    OBJ* door = nullptr;
 
     if (const auto stock = methodStock(p); !stock.empty()) {
         level = i32(stockWord(stock, kStockLevel));

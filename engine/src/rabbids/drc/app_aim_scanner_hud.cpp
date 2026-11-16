@@ -26,8 +26,8 @@ namespace rabbids {
 namespace {
 
 // The HUD's GamePad part (the game manager's HUD +0xD8), which the scanner's HUD needs
-zd_HudDrc* hudPart() {
-    zd_Hud* hud = zd_GameHud();
+HudDrc* hudPart() {
+    Hud* hud = gameHud();
     return hud ? hud->drcPart() : nullptr;
 }
 
@@ -47,7 +47,7 @@ i32 entityLineIcon(i32 type) {
 }
 
 // The zombie of a scanned object: its rabbids::Puppet's actor (0x10140E70, +0xBC)
-const BunnyActor* zombieOf(zd_OBJ* object) {
+const BunnyActor* zombieOf(OBJ* object) {
     const Puppet* p = object ? instanceOf<Puppet>(object) : nullptr;
     return p ? dynamic_cast<const BunnyActor*>(p->entity()) : nullptr;
 }
@@ -191,7 +191,7 @@ i32 APPAim::itemIcon(i32 item) {
 bool APPAim::matchupItem(i32 type, i32* item) const {
     // 0x101D5E80: the inventory item the first matchup of a scanner type names
     *item = -1;
-    for (const Matchup& m : matchups_)
+    for (const Matchup& m : m_matchupScannerInventory)
         if (m.scannerPickableType == type) {
             *item = m.inventoryItemType;
             return true;
@@ -204,7 +204,7 @@ bool APPAim::blockerHelp(i32 type, i32* unblocker, i32* helpRank) const {
     // 0x101DA610: a blocker's m_scannedBlockers entry, its unblocker's type and its help text's rank
     *unblocker = 0;
     *helpRank = -1;
-    for (const Blocker& b : blockers_)
+    for (const Blocker& b : m_scannedBlockers)
         if (b.type == type) {
             *unblocker = b.unblocker;
             *helpRank = b.helpRank;
@@ -223,7 +223,7 @@ void APPAim::textsLoad() {
     }
 
     if (!scannerInitSent_ && player_ && hudPart()) {
-        zd_HudDrc::scannerInit(texts_[14], texts_[15], texts_[16], texts_[17]);
+        HudDrc::scannerInit(texts_[14], texts_[15], texts_[16], texts_[17]);
         scannerInitSent_ = true;
     }
 }
@@ -243,13 +243,13 @@ void APPAim::scannerLightPage(i32 page, bool force) {
         visible = 1, state = 2;
     else if (page == 2)
         visible = 1, state = 3;
-    zd_HudDrc::scannerLight(visible, state);  // 0x1012B1B0
+    HudDrc::scannerLight(visible, state);  // 0x1012B1B0
     lightPage_ = page;
 }
 
 void APPAim::linesClear(i32 count) {
     // 0x101DB180: the lines from 4 − count to 3 shown (+0x340 + i) hidden (0x1012A790(0, i, "", 1, 0))
-    zd_HudDrc* part = hudPart();
+    HudDrc* part = hudPart();
     for (i32 i = 4 - count; i < 4; i++) {
         if (part && linesShown_[size_t(i)]) {
             linesShown_[size_t(i)] = false;
@@ -261,7 +261,7 @@ void APPAim::linesClear(i32 count) {
 void APPAim::lineShow(const std::string& text, i32 icon, bool flag) {
     // 0x101DA140 (its last argument 0): line 0 shown (+0x340, 0x1012A790(1, 0, text, icon, flag)), the
     // others hidden (0x101DB180(3))
-    if (zd_HudDrc* part = hudPart()) {
+    if (HudDrc* part = hudPart()) {
         linesShown_[0] = true;
         part->scannerLineDisplay(true, 0, text, icon, flag);
     }
@@ -319,7 +319,7 @@ void APPAim::targetInfo(const Target& t, std::string* name, std::string* details
     *count = 0;
     name->clear();
     *lineIcon = 2;
-    zd_OBJ* obj = t.object();
+    OBJ* obj = t.object();
     if (!obj || !t.pickable) return;
     details->clear();
     const AI_InteractiveObjectCallback* loot = nullptr;  // (local_c)
@@ -433,7 +433,7 @@ void APPAim::contentsShow(const Target& t, i32 count) {
     // 0x101DA1B0: a known zombie's or container's contents on the info lines: an entry a line (its name
     // and icon, a pickup's item's icon for a plain one), the first three and +0x4BC's line when there are
     // more than four; none: +0x438's line; the lines past them hidden
-    zd_HudDrc* part = hudPart();
+    HudDrc* part = hudPart();
     if (count == -1) count = 1;
     bool more = false;
     if (4 < count) {
@@ -449,7 +449,7 @@ void APPAim::contentsShow(const Target& t, i32 count) {
         i32 n = 0, icon = 0;
         targetInfo(t, &name, &details, &n, i, &icon);
         if (icon == 2)
-            if (zd_OBJ* o = t.object())
+            if (OBJ* o = t.object())
                 if (const PickableObject* pick = instanceOf<PickableObject>(o)) icon = itemIcon(pick->inventoryType());
         if (i < 4 && part && (!linesShown_[size_t(i)] || i == 0)) {
             linesShown_[size_t(i)] = true;
@@ -486,7 +486,7 @@ void APPAim::contentsShow(const Target& t, i32 count) {
 
 void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
     // 0x101D9960
-    zd_HudDrc* part = hudPart();
+    HudDrc* part = hudPart();
     if (!part) return;
     std::string name, line1, line2, details, text;
     i32 icon = 0, count = 0, lineIcon = 0;
@@ -498,7 +498,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
     targetInfo(*t, &name, &details, &count, 0, &lineIcon);  // 0x101DA670
     if (!t->pickable) return send();
     ScannerPickable* p = t->pickable;
-    zd_OBJ* obj = t->object();
+    OBJ* obj = t->object();
     icon = iconOf(*t, count);  // 0x101DAB00
     const i32 type = p->type();
 
@@ -562,7 +562,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
             }
         } else {
             flag = true;
-            if (doorHackingDevice_ && (type == 0x16 || type == 0x12)) {
+            if (m_DoorHackingDevice && (type == 0x16 || type == 0x12)) {
                 text = texts_[44];
                 lineIcon = 0x16;
             } else if (type == ScannerPickable::kDoorHack) {

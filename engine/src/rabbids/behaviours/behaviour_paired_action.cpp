@@ -82,8 +82,8 @@ bool tilt(const Puppet& ground, bool noLift, core::Vec3 from, core::Vec3 to, cor
 
 }  // namespace
 
-void zd_BehaviourPairedAction::configure(i32 generic, const Entity* partner, u32 update, i32 reference, i32 align,
-                                         bool done, const core::Mat4& fixedFrame, f32 verticalScale) {
+void BehaviourPairedAction::configure(i32 generic, const Entity* partner, u32 update, i32 reference, i32 align,
+                                      bool done, const core::Mat4& fixedFrame, f32 verticalScale) {
     // 0x100A3360 (+0x60..+0x9C the fixed alignment frame; +0xA4 = 1, 1, 1 by default)
     generic_ = generic;
     partner_ = partner ? g_AIFunctionTable->OBJ_ObjRefGet(partner->object) : nullptr;
@@ -95,10 +95,10 @@ void zd_BehaviourPairedAction::configure(i32 generic, const Entity* partner, u32
     verticalScale_ = verticalScale;
 }
 
-i32 zd_BehaviourPairedAction::pairedUpdate(bool abort, bool player, void (*hook)(void*)) {
+i32 BehaviourPairedAction::pairedUpdate(bool abort, bool player, void (*hook)(void*)) {
     // 0x10091A60 / 0x10101880
     i32 r = 0;
-    auto* partner = dynamic_cast<Actor*>(zd_EntityOfRef(partner_));  // 0x10090330
+    auto* partner = dynamic_cast<Actor*>(entityOfRef(partner_));  // 0x10090330
     if (!partner) return 2;
     Puppet* p = owner_->puppet();
     switch (state_) {
@@ -107,8 +107,8 @@ i32 zd_BehaviourPairedAction::pairedUpdate(bool abort, bool player, void (*hook)
             const AIManager* m = AIManager::instance();
             const u32 now = m ? m->updates() : 0;  // DAT_1038D7B4 +0x34
             if (now != update_) break;
-            const zd_BehaviourRecord* rec = partner->behaviours().first(0x3D);  // 0x1025D940, 0x100A4620
-            const auto* other = rec ? dynamic_cast<const zd_BehaviourPairedAction*>(rec->behaviour.get()) : nullptr;
+            const BehaviourRecord* rec = partner->behaviours().first(0x3D);  // 0x1025D940, 0x100A4620
+            const auto* other = rec ? dynamic_cast<const BehaviourPairedAction*>(rec->behaviour.get()) : nullptr;
             if (!other || other->update_ != now) break;
             if (p) {
                 p->playGenericAction(generic_, false, false, 0);  // 0x1025BF90(generic, 0, 0)
@@ -141,7 +141,7 @@ i32 zd_BehaviourPairedAction::pairedUpdate(bool abort, bool player, void (*hook)
     return abort ? 3 : r;
 }
 
-bool zd_BehaviourPairedAction::reference(core::Mat4& out) const {
+bool BehaviourPairedAction::reference(core::Mat4& out) const {
     // 0x10091530 / 0x100F66D0
 #pragma clang fp contract(off)
     const Puppet* p = owner_ ? owner_->puppet() : nullptr;
@@ -156,12 +156,12 @@ bool zd_BehaviourPairedAction::reference(core::Mat4& out) const {
     return true;
 }
 
-bool zd_BehaviourPairedAction::align() {
+bool BehaviourPairedAction::align() {
     // 0x1025EC20
 #pragma clang fp contract(off)
     const AIManager* mgr = AIManager::instance();
     const bool late = update_ + 1u < (mgr ? mgr->updates() : 0u);
-    auto* partner = dynamic_cast<Actor*>(zd_EntityOfRef(partner_));
+    auto* partner = dynamic_cast<Actor*>(entityOfRef(partner_));
     Puppet* p = owner_->puppet();
 
     if (!p || !partner) return false;
@@ -170,8 +170,8 @@ bool zd_BehaviourPairedAction::align() {
 
     // (the DLL reads the first 0x3D record's behaviour without a null check: a partner without one
     // never meets this here)
-    zd_BehaviourRecord* rec = partner->behavioursMutable().first(0x3D);
-    auto* other = rec ? dynamic_cast<zd_BehaviourPairedAction*>(rec->behaviour.get()) : nullptr;
+    BehaviourRecord* rec = partner->behavioursMutable().first(0x3D);
+    auto* other = rec ? dynamic_cast<BehaviourPairedAction*>(rec->behaviour.get()) : nullptr;
     if (!other) return false;
 
     // Both still ask for their generic actions (0x100966E0: the puppet's +0x21C)
@@ -296,7 +296,7 @@ bool zd_BehaviourPairedAction::align() {
     }
 }
 
-core::Mat4 zd_BehaviourPairedAction::placement(core::Mat4& before) {
+core::Mat4 BehaviourPairedAction::placement(core::Mat4& before) {
     // 0x10091EB0 / 0x101061E0 up to the new matrix
 #pragma clang fp contract(off)
     Puppet* p = owner_->puppet();

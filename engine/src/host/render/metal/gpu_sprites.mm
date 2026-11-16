@@ -161,7 +161,7 @@ bool gpuSpriteConstants(const k3d::MaterialLayer::GpuSprite& g, core::Vec3 right
 
 }  // namespace
 
-void Renderer::setSpritePacks(k3d::zd_SpritePackManager* packs) { impl_->spritePacks = packs; }
+void Renderer::setSpritePacks(k3d::SpritePackManager* packs) { impl_->spritePacks = packs; }
 
 id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d::SpriteRecord>& sprites,
                                               std::vector<GpuSpriteDraw>& draws, bool viewFog) {
@@ -206,7 +206,7 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d
 
             // 0x548A90: the expired sprites dropped (0x4EBE20 at the pack's time), then its ring
             // drawn from the oldest, in up to two ranges (0x548960), at the pack's time (f3_ExtraParam)
-            pack.zd_DrawRetire(clock);
+            pack.drawRetire(clock);
             if (pack.count() == 0) continue;
             GpuSpriteDraw d;
             d.first = u32(sprites.size());

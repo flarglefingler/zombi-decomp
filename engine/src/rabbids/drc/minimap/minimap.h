@@ -22,10 +22,10 @@
 // docs/gameplay/minimap.md 3, 4.
 namespace rabbids {
 
-class zd_HudElement;
-class zd_HudDrc;
+class HudElement;
+class HudDrc;
 class CAM_BaseCamera;
-struct zd_SonarActor;
+struct SonarActor;
 
 class MiniMap final : public DRCApplication {
 public:
@@ -43,22 +43,22 @@ public:
     static void methodsRegister();
 
     // vt+0x10 (0x101EE830): the base's reset (0x101CF890: +0xC4 cleared), then visible (0x101E85B0(1))
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x101EDDC0): off, not ready, its touch zones none (0x80), not shown, the save's floors'
     // reveal lists emptied, no render parameters, the touch rectangles (0x101EB830), no sonar running
     // (+0x1E8 1, +0x1EC, +0x2E4, +0x440 0), not black, the floors none (666, 666, −1), the objectives'
     // counts 0, no exit, not touched
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x18 (0x101EDC20): ready (vt+0x80, once); the game player's camera slot 1's camera kept (+0x1E0)
     // and its own (its object's CAM_BaseCamera, 0x1001AE70) put there (0x1019A7C0); the player's place
     // kept (+0x1FC); its object above it by m_cameraDistanceClose, looking along −Y with Z up (vt+0x1C,
     // vt+0x30); not on (+0x444's 4), no dot in the radius (+0x1F0)
-    void zd_Start() override;
+    void start() override;
 
     // vt+0x1C (0x101EDF30, minimap.cpp)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x68 (0x101EB720): "MINIMAP"
     std::string name() const override { return "MINIMAP"; }
@@ -93,13 +93,13 @@ public:
     void levelRead();
 
     // The minimap's state the tools print (ZOMBI --headless --minimap)
-    bool zd_Visible() const { return visible_; }
-    bool zd_Black() const { return blackShown_; }
-    u32 zd_DotCount() const { return u32(dots_.size()); }
+    bool visible() const { return visible_; }
+    bool black() const { return blackShown_; }
+    u32 dotCount() const { return u32(dots_.size()); }
 
     // 0x101EBAA0: an object shown on the minimap's floor (minimap_icons.cpp); the scanner's tags and
     // icons ask it too (0x101D5BD0, 0x101D5F30)
-    bool shownOnFloor(zd_OBJ* object, i32 kind) const;
+    bool shownOnFloor(OBJ* object, i32 kind) const;
 
 private:
     struct AreaTextOasis {
@@ -110,8 +110,8 @@ private:
     // A sonar dot (+0x2EC, 0x20 bytes, 0x101E7830): the object found, its sonar entry, within the radius,
     // where it was found, the time since, its icon's frame
     struct Dot {
-        zd_OBJRef* object = nullptr;         // +0x00
-        const zd_SonarActor* entry = nullptr; // +0x04
+        OBJRef* object = nullptr;         // +0x00
+        const SonarActor* entry = nullptr; // +0x04
         bool shown = false;                  // +0x08: within the radius at the last update
         core::Vec3 position{};               // +0x0C
         f32 time = 0;                        // +0x18
@@ -137,7 +137,7 @@ private:
     void popupClose();
 
     // The HUD's GamePad part (the AI manager's game manager's HUD +0xD8), null without
-    static zd_HudDrc* hudDrc();
+    static HudDrc* hudDrc();
 
     // 0x1019A150 / 0x1019A180: the game player's actor's object's position and sight (the zero vector
     // without an actor)
@@ -190,11 +190,11 @@ private:
     void markersUpdate(f32 dt);
 
     // 0x101EC270: the next marker icon (+0x370), made (0x10129E40) when there are too few
-    zd_HudElement* markerIcon();
+    HudElement* markerIcon();
 
     // 0x101EC3A0: a marker icon at an object (its sonar entry's place with one) + an offset, its frame,
     // scaled by the zoom
-    bool markerIconPlace(zd_HudElement* icon, i32 frame, zd_OBJ* object, const core::Vec3& offset, f32 scale);
+    bool markerIconPlace(HudElement* icon, i32 frame, OBJ* object, const core::Vec3& offset, f32 scale);
 
     // --- minimap_doors.cpp ---
     // 0x101E91D0: the players list's doors (+0x1114) as marker icons (MINI_MAP_ITEM's door frames), at
@@ -233,48 +233,48 @@ private:
     void trustZonesFree();
 
     // Reflected (0x101EE9D0)
-    u32 cameraKey_ = 0;                  // +0xD8 m_camera (DRC_CamMiniMap.obj)
-    f32 distanceClose_ = 0;              // +0xE0 m_cameraDistanceClose
-    f32 distanceFar_ = 0;                // +0xE4 m_cameraDistanceFar
-    f32 moveSpeedX_ = 0;                 // +0xE8 m_cameraMoveSpeedX
-    f32 moveSpeedY_ = 0;                 // +0xEC m_cameraMoveSpeedY
-    f32 closeSpeedFactor_ = 0;           // +0xF0 m_cameraCloseSpeedFactor
-    f32 zoomDuration_ = 0;               // +0xF4 m_cameraZoomDuration
-    zd_MTH_tt_Curve* autoRecalCurve_ = nullptr;  // +0xF8 m_cameraAutoRecalCurve
-    f32 autoRecalDuration_ = 0;          // +0x100 m_cameraAutoRecalDuration
-    f32 zombiesZMax_ = 0, zombiesZMin_ = 0;      // +0x104, +0x108 m_Floor_Delta_Z_max / min_Zombies
+    u32 m_camera = 0;                  // +0xD8 m_camera (DRC_CamMiniMap.obj)
+    f32 m_cameraDistanceClose = 0;              // +0xE0 m_cameraDistanceClose
+    f32 m_cameraDistanceFar = 0;                // +0xE4 m_cameraDistanceFar
+    f32 m_cameraMoveSpeedX = 0;                 // +0xE8 m_cameraMoveSpeedX
+    f32 m_cameraMoveSpeedY = 0;                 // +0xEC m_cameraMoveSpeedY
+    f32 m_cameraCloseSpeedFactor = 0;           // +0xF0 m_cameraCloseSpeedFactor
+    f32 m_cameraZoomDuration = 0;               // +0xF4 m_cameraZoomDuration
+    MathCurve* m_cameraAutoRecalCurve = nullptr;  // +0xF8 m_cameraAutoRecalCurve
+    f32 m_cameraAutoRecalDuration = 0;          // +0x100 m_cameraAutoRecalDuration
+    f32 m_Floor_Delta_Z_max = 0, zombiesZMin_ = 0;      // +0x104, +0x108 m_Floor_Delta_Z_max / min_Zombies
     f32 fakeZMax_ = 0, fakeZMin_ = 0;            // +0x10C, +0x110 (_Fake_Zombies)
     f32 objectiveZMax_ = 0, objectiveZMin_ = 0;  // +0x114, +0x118 (_Objective)
-    bool objectiveTvArrowOn_ = false;    // +0x11C m_Objective_TV_Arrow_Display_ON
-    f32 objectiveTvArrowDist_ = 0;       // +0x120 m_Objective_TV_Arrow_Display_Dist
-    f32 objectiveTvArrowZOffset_ = 0;    // +0x124 m_Objective_TV_Arrow_Display_Z_offset
+    bool m_Objective_TV_Arrow_Display_ON = false;    // +0x11C m_Objective_TV_Arrow_Display_ON
+    f32 m_Objective_TV_Arrow_Display_Dist = 0;       // +0x120 m_Objective_TV_Arrow_Display_Dist
+    f32 m_Objective_TV_Arrow_Display_Z_offset = 0;    // +0x124 m_Objective_TV_Arrow_Display_Z_offset
     f32 otherZMax_ = 0, otherZMin_ = 0;  // +0x128, +0x12C (_Other)
-    f32 objectiveCircleScale_ = 0;       // +0x130 m_UI_ObjectiveCircleScale
-    f32 objectiveOtherFloorAlpha_ = 0;   // +0x134 m_UI_ObjectiveOtherFloorAlpha
-    f32 dangerCircleScale_ = 0;          // +0x138 m_UI_DangerCircleScale
-    i32 iconDisplayMode_ = 0;            // +0x13C m_IconDisplayMode
-    zd_MTH_tt_Curve* newIconScaleCurve_ = nullptr;  // +0x140 m_crvNewIconScale
-    f32 dotDisplayDuration_ = 0;         // +0x148 m_sonarDotDisplayDuration
-    bool dotMatchCycle_ = false;         // +0x14C m_sonarDotDisplayDuration_MatchCycle
-    f32 defaultRadius_ = 0;              // +0x150 m_defaultRadius
-    f32 greenCircleFadingRatio_ = 0;     // +0x154 m_sonarGreenCircleDurationFadingRatio
-    f32 aggressiveRadius_ = 0;           // +0x158 m_sonarSoundZombieAggressiveRadius
-    bool sonarAuto_ = false;             // +0x15C m_sonarAutoReload (the level's: automatic)
-    f32 sonarRadius_ = 0;                // +0x160 m_sonarRadius
-    f32 sonarDuration_ = 0;              // +0x164 m_sonarDuration
-    f32 sonarReload_ = 0;                // +0x168 m_sonarReloadDuration
-    i32 level_ = 0;                      // +0x16C m_DRCUpgradeLevel (the game player's, levelRead)
-    f32 manualRadius_ = 0, manualDuration_ = 0, manualReload_ = 0;  // +0x170..+0x178 m_ManualSonar*
-    f32 autoRadius_ = 0, autoDuration_ = 0, autoReload_ = 0;        // +0x17C..+0x184 m_AutomaticSonar*
-    f32 dbgSonarForceGreenCircleScale_ = 0;  // +0x198 m_DBG_SonarForceGreenCircleScale
-    std::vector<AreaTextOasis> areaTextNameToOasis_;  // +0x1A0 m_AreaTextNameToOasis
+    f32 m_UI_ObjectiveCircleScale = 0;       // +0x130 m_UI_ObjectiveCircleScale
+    f32 m_UI_ObjectiveOtherFloorAlpha = 0;   // +0x134 m_UI_ObjectiveOtherFloorAlpha
+    f32 m_UI_DangerCircleScale = 0;          // +0x138 m_UI_DangerCircleScale
+    i32 m_IconDisplayMode = 0;            // +0x13C m_IconDisplayMode
+    MathCurve* m_crvNewIconScale = nullptr;  // +0x140 m_crvNewIconScale
+    f32 m_sonarDotDisplayDuration = 0;         // +0x148 m_sonarDotDisplayDuration
+    bool m_sonarDotDisplayDuration_MatchCycle = false;         // +0x14C m_sonarDotDisplayDuration_MatchCycle
+    f32 m_defaultRadius = 0;              // +0x150 m_defaultRadius
+    f32 m_sonarGreenCircleDurationFadingRatio = 0;     // +0x154 m_sonarGreenCircleDurationFadingRatio
+    f32 m_sonarSoundZombieAggressiveRadius = 0;           // +0x158 m_sonarSoundZombieAggressiveRadius
+    bool m_sonarAutoReload = false;             // +0x15C m_sonarAutoReload (the level's: automatic)
+    f32 m_sonarRadius = 0;                // +0x160 m_sonarRadius
+    f32 m_sonarDuration = 0;              // +0x164 m_sonarDuration
+    f32 m_sonarReloadDuration = 0;                // +0x168 m_sonarReloadDuration
+    i32 m_DRCUpgradeLevel = 0;                      // +0x16C m_DRCUpgradeLevel (the game player's, levelRead)
+    f32 m_ManualSonar = 0, manualDuration_ = 0, manualReload_ = 0;  // +0x170..+0x178 m_ManualSonar*
+    f32 m_AutomaticSonar = 0, autoDuration_ = 0, autoReload_ = 0;        // +0x17C..+0x184 m_AutomaticSonar*
+    f32 m_DBG_SonarForceGreenCircleScale = 0;  // +0x198 m_DBG_SonarForceGreenCircleScale
+    std::vector<AreaTextOasis> m_AreaTextNameToOasis;  // +0x1A0 m_AreaTextNameToOasis
 
     // Run time
-    std::unique_ptr<zd_HudElement> black_;                  // +0x1B0 dps_blackMiniMap (player 7)
+    std::unique_ptr<HudElement> black_;                  // +0x1B0 dps_blackMiniMap (player 7)
     bool blackShown_ = false;                               // +0x1B4
-    std::array<std::unique_ptr<zd_HudElement>, 8> exits_;   // +0x1B8..+0x1D4: sortie1, its text, ...
+    std::array<std::unique_ptr<HudElement>, 8> exits_;   // +0x1B8..+0x1D4: sortie1, its text, ...
     u32 exitCount_ = 0;                                     // +0x1D8
-    zd_MDF* renderParams_ = nullptr;                        // +0x1DC: the worlds' MiniMap.rdp (0x28, ID 0x76)
+    MDF* renderParams_ = nullptr;                        // +0x1DC: the worlds' MiniMap.rdp (0x28, ID 0x76)
     CAM_BaseCamera* savedCamera_ = nullptr;                 // +0x1E0 (a reference to its object in the DLL)
     u32 zone1_ = 0x80;                                      // +0x1E4: a touch zone (0x80 none)
     f32 greenAlpha_ = 1;                                    // +0x1E8: the sonar wave's alpha
@@ -286,11 +286,11 @@ private:
     core::Vec3 cameraScroll_{};                             // +0x22C: the touch's scroll (x, y)
     core::Vec3 player2D_{}, player3D_{};                    // +0x238, +0x244
     bool newDot_ = false;                                   // +0x250
-    zd_SoundKitPlayer soundKit_;                            // +0x2B0 (its own list +0x2BC)
+    SoundKitPlayer soundKit_;                            // +0x2B0 (its own list +0x2BC)
     f32 sonarTime_ = 0;                                     // +0x2E4
     std::vector<Dot> dots_;                                 // +0x2EC
     u32 sonarSounds_ = 0;                                   // +0x2F8
-    zd_OBJRef* closest_ = nullptr;                          // +0x2FC
+    OBJRef* closest_ = nullptr;                          // +0x2FC
     f32 closestDist2_ = 1e8f;                               // +0x300
     f32 soundTimer_ = 0;                                    // +0x308
     Rect trustRects_[4];                                    // +0x30C, +0x318, +0x324, +0x330
@@ -299,16 +299,16 @@ private:
     f32 trustTimer_ = 5;                                    // +0x34C
     void* trustTarget_ = nullptr;                           // +0x350
     u32 trustZones_[2] = {0x80, 0x80};                      // +0x358, +0x35C
-    std::vector<std::unique_ptr<zd_HudElement>> markerIcons_;     // +0x364 (miniMap_%d)
+    std::vector<std::unique_ptr<HudElement>> markerIcons_;     // +0x364 (miniMap_%d)
     u32 markerIconsUsed_ = 0;                               // +0x370
     u32 field374_ = 0;  // +0x374: the doors counted (0x101E91D0; nothing reads it)
     u32 markersCount_ = 0;  // +0x378: the markers drawn as icons
     core::Vec3 cameraBanking_{};  // +0x37C
-    std::vector<std::unique_ptr<zd_HudElement>> objectiveIcons_;  // +0x38C (miniMapObj_%d)
+    std::vector<std::unique_ptr<HudElement>> objectiveIcons_;  // +0x38C (miniMapObj_%d)
     std::vector<bool> lostHiddenLogged_;  // tools only: the icons the lost items hide, to log the changes
-    std::vector<std::unique_ptr<zd_HudElement>> arrowIcons_;  // +0x39C (miniMapObjArrow_%d)
+    std::vector<std::unique_ptr<HudElement>> arrowIcons_;  // +0x39C (miniMapObjArrow_%d)
     u32 arrowsUsed_ = 0;  // +0x3A8
-    std::vector<std::unique_ptr<zd_HudElement>> dangerIcons_;  // +0x3B0 (miniMapDanger_%d)
+    std::vector<std::unique_ptr<HudElement>> dangerIcons_;  // +0x3B0 (miniMapDanger_%d)
     u32 zone2_ = 0x80;  // +0x3BC: a touch zone (0x80 none)
     f32 recalTime_ = 0;  // +0x3C0
     core::Vec3 recalFrom_{}, recalFromSight_{};  // +0x3C4, +0x3D0
@@ -319,9 +319,9 @@ private:
     bool floorsDirty_ = false;  // +0x400
     core::Vec3 touchPos_{};  // +0x404
     bool touched_ = false;  // +0x410
-    zd_OBJRef* selected_ = nullptr;  // +0x418
+    OBJRef* selected_ = nullptr;  // +0x418
     core::Vec3 selectedPos_{};  // +0x41C
-    zd_OBJRef* popupObject_ = nullptr;  // +0x428
+    OBJRef* popupObject_ = nullptr;  // +0x428
     bool popupShown_ = false;  // +0x430
     bool visible_ = false;  // +0x43C
     bool shown_ = false;  // +0xC4: shown (its on's zones and elements)

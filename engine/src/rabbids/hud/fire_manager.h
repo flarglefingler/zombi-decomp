@@ -38,9 +38,9 @@ private:
     // The listener (+0x30; its +0x34 the slot, +0x38 the interface), whose vt+4 (0x102F3580)
     // keeps the commands in the manager's fields by the first argument (its +0x10...+0x24 are the
     // manager's +0x40...+0x54)
-    struct Listener final : FIRe::zd_Listener {
+    struct Listener final : FIRe::Listener {
         explicit Listener(FireManager& m) : manager(m) {}
-        void zd_FsCommand(u16 player, u16 count, const char* const* args) override;
+        void fsCommand(u16 player, u16 count, const char* const* args) override;
         FireManager& manager;
         FIRe::FIRe_Interface* iface = nullptr;  // +8
     };

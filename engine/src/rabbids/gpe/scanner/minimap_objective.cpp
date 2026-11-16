@@ -15,14 +15,14 @@ namespace rabbids {
 MiniMap_Objective::MiniMap_Objective(const reflx::View& values) : ScannerPickable(values) {
     // 0x101F0380 with the reflected fields (0x101F03C0)
     Tuning t(values, kClassName);
-    missionEnumId_ = zd_EnumValue(values, "m_mission_enumID");
-    objectiveEnumId_ = zd_EnumValue(values, "m_objective_enumID");
-    icon_ = t.i("m_icon");
-    circleRadius_ = t.f("m_CircleRadius");
+    m_mission_enumID = enumValue(values, "m_mission_enumID");
+    m_objective_enumID = enumValue(values, "m_objective_enumID");
+    m_icon = t.i("m_icon");
+    m_CircleRadius = t.f("m_CircleRadius");
     tvDisplayOn_ = t.b("mb_TV_Display_ON");
-    tvDisplayZOffset_ = t.f("m_TV_Display_Z_Offset");
-    useObjectiveFloor_ = t.b("m_Use_Specific_MiniMap_Floor");
-    objectiveFloor_ = t.i("m_Specific_MiniMap_Floor_ID");
+    m_TV_Display_Z_Offset = t.f("m_TV_Display_Z_Offset");
+    m_Use_Specific_MiniMap_Floor = t.b("m_Use_Specific_MiniMap_Floor");
+    m_Specific_MiniMap_Floor_ID = t.i("m_Specific_MiniMap_Floor_ID");
 }
 
 namespace {
@@ -48,10 +48,10 @@ void MiniMap_Objective::applyOff() {
     if (PlayerManager* pm = PlayerManager::instance()) pm->minimapObjectiveRemove(object);
 }
 
-void MiniMap_Objective::zd_Start() {
+void MiniMap_Objective::start() {
     // 0x101F01E0 (the base's start, 0x101FFEF0, nothing)
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
     applyOn();  // (with the players list: 0x101E0630)
     bool apply = true;
     if (MissionManager* mm = MissionManager::instance()) {
@@ -65,26 +65,27 @@ void MiniMap_Objective::zd_Start() {
         }
     }
 
-    if (useObjectiveFloor_) ScannerPickable::floorSet(objectiveFloor_);  // 0x101E1F90 (+0x110, +0x114 the same)
+    if (m_Use_Specific_MiniMap_Floor)
+        ScannerPickable::floorSet(m_Specific_MiniMap_Floor_ID);  // 0x101E1F90 (+0x110, +0x114 the same)
     if (modifier) g_AIFunctionTable->MDF_ControlApplySet(modifier, apply ? 1 : 0);
 }
 
 namespace {
 
-i32 applyOn(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 applyOn(ai::Model* m, const reflx::MethodParams*) {
     // 0x101F00E0 -> 0x101F01B0: with the players list (DAT_103952F4), on its minimap objectives
     // (0x101E0630); 1
     callbackApplyOn(m);
     return 1;
 }
 
-i32 applyOff(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 applyOff(ai::Model* m, const reflx::MethodParams*) {
     // 0x101F00B0 -> 0x101F0180: with the players list, off them (0x101E11E0); 1
     callbackApplyOff(m);
     return 1;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"ApplyOn_CB", 0, 0, &applyOn},    // 0x101F00E0
     {"ApplyOff_CB", 0, 0, &applyOff},  // 0x101F00B0
 };
@@ -99,9 +100,9 @@ bool MiniMap_Objective::hiddenByLostItems() const {
     if (!u || !u->saves().hasLostItems()) return false;
     MissionManager* mm = MissionManager::instance();
     if (!mm || !mm->activeWithGenericObjective()) return false;
-    const s_mission* m = mm->mission(missionEnumId_);
+    const s_mission* m = mm->mission(m_mission_enumID);
 
-    return m && m->hasGenericObjective && objectiveEnumId_ != 0xB;
+    return m && m->hasGenericObjective && m_objective_enumID != 0xB;
 }
 
 }  // namespace rabbids

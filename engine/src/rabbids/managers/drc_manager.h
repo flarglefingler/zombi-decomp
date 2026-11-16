@@ -22,14 +22,14 @@
 namespace rabbids {
 
 class AI_InteractiveObjectCallback;
-class zd_HudDrc;
+class HudDrc;
 class CAM_BaseCamera;
 class APPMacroMap;
 class APPQuestItems;
 class AppInventory;
 class DRCApplication;
 class PlayerManager;
-struct zd_Player;
+struct Player;
 
 class DRCManager final : public ai::Model {
 public:
@@ -67,19 +67,19 @@ public:
     // Prepper pad, the table emptied, no current application, no request. [I] Its other fields (the
     // touch zones +0x5C8..+0x5D8, +0x610, the carousel, the jamming's but its mask +0x670) aren't
     // mirrored
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x0C (0x102AFD00): the attach, the AIManager's +0x5C. [I] As the other managers', the
     // instance's init does it here (docs/deviations.md T24).
-    void zd_Init() override;
+    void init() override;
 
     // DAT_1038D7B4 +0x5C, null without either
     // m_DRCTouch_ClickMaxDistance (+0x50, 0x1019A060): how far a press may move and still be a tap
-    f32 clickMaxDistance() const { return clickMaxDistance_; }
+    f32 clickMaxDistance() const { return m_DRCTouch_ClickMaxDistance; }
 
     // 0x102ABE70: the current application (+0x658) is the sniper's (7) or 0x13 (the table entry's
     // type): the controller's pointer isn't drawn
-    bool zd_PointerHidden() const { return current_ == 7 || current_ == 0x13; }
+    bool pointerHidden() const { return current_ == 7 || current_ == 0x13; }
     static DRCManager* instance();
 
     // 0x102AFF70's methods (vt+0x28; rabbids/managers/drc_manager_methods.cpp):
@@ -96,7 +96,7 @@ public:
     // 18, 20, 23): the first listed object of the type, its m_Group and type, its AI instance (its
     // +0xC8 the type). [I] An application whose instance isn't a mirrored DRC application (the
     // sniper's, 10's, …) or whose object the world doesn't have keeps its entry with no
-    // instance: the switch keeps its on state (zd_on) where the DLL asks the instance; the entries'
+    // instance: the switch keeps its on state (onState) where the DLL asks the instance; the entries'
     // names (+0x60, 0x102FDC20), the minimap's sounds (0x10039B30, 0x10039B10) and the FIRe elements
     // (dps_application_*) aren't mirrored
     void appsInit();
@@ -106,11 +106,11 @@ public:
     // buttons (0x102AE350), the switch (0x102AD010), the carousel and the close by the keys (0x102AD320),
     // the jamming (0x102AE7A0), the tutorials' states (0x102AE110), Tab (0x102AE1D0); then +0x6E0's
     // events moved on
-    void update(f32 dt);
+    void managerUpdate(f32 dt);
 
     // 0x102AAB80: the AI instance of the listed object of that type (m_AvailableApplications'
     // m_Object, the first entry whose m_Type it is); null without one. [I] The object is the one the
-    // world runs (ai::EngineInterface::zd_KitObjectGet)
+    // world runs (ai::EngineInterface::kitObjectGet)
     ai::Model* application(i32 type) const;
 
     // 0x102AABF0: the table's application of that type, null when absent
@@ -133,7 +133,7 @@ public:
     // 0x102AC9A0 (a manhole's use, rabbids::ShortcutLoading 0x101B37D0): the travel asked (+0x6C1); the
     // macro map current when its entry has a group, none is current or the current one's has one; the
     // macro map travelling from the manhole (+0x8B4, +0x8C4)
-    void macroMapTravelOpen(zd_OBJ* manhole);
+    void macroMapTravelOpen(OBJ* manhole);
 
     // 0x102AC930 (the CCTV application's, 0x10228FE0): the quick view asked (+0x6C2); the CCTV application
     // (27) current: none; the macro map current as above, in its quick view of the level (0x102159B0)
@@ -197,7 +197,7 @@ public:
     // 0x102ACA00 (a door lock's use: a barricade's mode 4, a bar's 5): with the mashing application
     // listed (entry 30's +4), its set-up (0x102304C0: the mode, 8 presses, the target) and current
     // (30) when its group isn't 0, nothing is current or the current one's group isn't 0
-    void mashingOpen(i32 mode, zd_OBJ* target);
+    void mashingOpen(i32 mode, OBJ* target);
 
     // 0x102ACD50 (the mashing's closing): with it listed, none current when it's current
     void mashingClose();
@@ -240,7 +240,7 @@ public:
     // 0x102AC2E0 (a jammer within her m_RadarJammer_Radius, her command update 0x10094640): the mask
     // (+0x670: set when it's 3 or none was, else 3 when it differs); the source closest to the game player's
     // actor kept (+0x664, its distance +0x668)
-    void jam(zd_OBJ* source, i32 mask);
+    void jam(OBJ* source, i32 mask);
 
     // 0x102AE7A0 (the update, after the close): jammed (+0x660) as the mask and the applications on say;
     // the jam's sound (0x23 at its start, 0x24 at its end, the tracked list; the distance as the parameter
@@ -297,7 +297,7 @@ public:
     i32 allItemsElement() const { return elements_[kAllItems]; }      // +0x674
 
     // +0x410: the sound helper the applications' notices play through (0x101CF150)
-    zd_SoundKitPlayer& sounds() { return sounds_; }
+    SoundKitPlayer& sounds() { return sounds_; }
 
     // 0x102ABF40: a request to open or close (+0x62B, +0x62A)
     bool requestPending() const { return open_ || close_; }
@@ -338,7 +338,7 @@ public:
 
     // ZD_LOOT_TRACE (drc_manager_loot_trace.cpp): one line of the manager's and the inventory
     // application's state, for the loot's steps. A read only
-    void zd_LootTrace(const char* why) const;
+    void lootTrace(const char* why) const;
 
     // 0x102ACC70: the close asked (+0x62A); unless from the exit callback's use, the container
     // closed by the game player (+0x5BC, 0x10177710)
@@ -360,20 +360,20 @@ public:
     void eventSet(u32 bits) { events_ |= bits; }
 
     // A bit of +0x6E0 set or cleared (the scanner's 0x1000000 as its look's flag, 0x101DBA40)
-    void zd_EventBitSet(u32 bit, bool on) { events_ = on ? events_ | bit : events_ & ~bit; }
+    void eventBitSet(u32 bit, bool on) { events_ = on ? events_ | bit : events_ & ~bit; }
 
     // +0x66C: the player's behaviour 0x43 (the switch's, 0x102AC4F0)
-    const zd_BehaviourHandle& backpackBehaviour() const { return backpack_; }
+    const BehaviourHandle& backpackBehaviour() const { return backpack_; }
 
 private:
-    struct zd_Entry {
+    struct Entry {
         DRCApplication* app = nullptr;  // +0x00: null for an application not mirrored (appsInit)
         bool present = false;           // +0x04
         i32 group = 0;                  // +0x08: m_Group (1: the backpack's group)
         i32 type = -1;                  // +0x14: m_Type
         i32 groupIndex = 0;             // +0x18: a group-1 application's index (12 → 1, 20 → 2, …)
         std::string icon;               // +0x0C: a group-1 application's carousel icon ("1" the inventory, …)
-        bool zd_on = false;             // [I] the on state of an application not mirrored
+        bool onState = false;             // [I] the on state of an application not mirrored
         bool on() const;
         void activeSet(bool on);
     };
@@ -519,7 +519,7 @@ private:
     // 0.27), +0x610 the bottom's call (0.4, 0.85, 0.6, 1), +0x5D0 the close button, the X (0.738,
     // 0.217, 0.765, 0.261), +0x5D4 (0.635, 0.307, 0.661, 0.351) and +0x5D8 (0.769, 0.239, 0.795,
     // 0.285), the applications' two other buttons (buttonReleased 1 and 2)
-    enum zd_Zone : u32 { kZoneTop, kZoneStrip, kZoneBottom, kZoneClose, kZoneButton1, kZoneButton2, kZoneCount };
+    enum Zone : u32 { kZoneTop, kZoneStrip, kZoneBottom, kZoneClose, kZoneButton1, kZoneButton2, kZoneCount };
     std::array<u32, kZoneCount> zones_{~0u, ~0u, ~0u, ~0u, ~0u, ~0u};
 
     // The carousel's (the reset 0x102AFD30's values)
@@ -549,7 +549,7 @@ private:
     i32 callEl_ = -1, callTxtEl_ = -1, callBackEl_ = -1, callBackTxtEl_ = -1, carouselEl_ = -1, fadeEl_ = -1;
 
     // 0x102AB360's FIRe elements, in the order of their offsets' fields
-    enum zd_Element : u32 {
+    enum Element : u32 {
         kAllItems,         // +0x674, player 2: dps_application_backpack_all_items
         kHack,             // +0x678, 4: dps_application_hack
         kMinimap,          // +0x67C, 7: dps_application_minimap
@@ -574,35 +574,35 @@ private:
     };
 
     std::array<i32, kElements> elements_{};
-    struct zd_Application {
+    struct AvailableApplication {
         u32 object = 0;  // m_Object (+0)
         i32 type = -1;   // m_Type (+8)
         i32 group = 0;   // m_Group (+0xC)
     };
 
-    std::vector<zd_Application> applications_;  // m_AvailableApplications (+0x40: +0x44 / +0x48)
-    std::array<zd_Entry, kTypes> entries_{};    // +0x54: the table by type, 0x1C each
-    zd_SoundKitPlayer sounds_;                  // +0x410: its object's sound kits
+    std::vector<AvailableApplication> m_AvailableApplications;  // m_AvailableApplications (+0x40: +0x44 / +0x48)
+    std::array<Entry, kTypes> entries_{};    // +0x54: the table by type, 0x1C each
+    SoundKitPlayer sounds_;                  // +0x410: its object's sound kits
     bool ready_ = false;                        // +0x5B8
-    zd_Player* player_ = nullptr;               // +0x5BC: the game player 0
+    Player* player_ = nullptr;               // +0x5BC: the game player 0
     std::array<i32, 5> tutorials_{};            // +0x6C4: the GamePad tutorials' states (0 at the reset)
     PlayerManager* controller_ = nullptr;       // +0x620: its controller (+0x34; [I] the player manager)
     bool close_ = false;                        // +0x62A
     bool open_ = false;                         // +0x62B
     i32 asked_ = 12;                            // +0x650
     i32 current_ = -1;                          // +0x658
-    zd_BehaviourHandle backpack_;               // +0x66C
+    BehaviourHandle backpack_;               // +0x66C
     bool groupOneOff_ = false;                  // +0x6C0
     bool travelAsked_ = false;                  // +0x6C1: the macro map's travel (0x102AC9A0)
     bool quickViewAsked_ = false;               // +0x6C2: its quick view (0x102AC930)
-    f32 clickMaxDistance_ = 0;                  // m_DRCTouch_ClickMaxDistance (+0x50)
+    f32 m_DRCTouch_ClickMaxDistance = 0;                  // m_DRCTouch_ClickMaxDistance (+0x50)
     bool hasBackpack_ = false;                  // +0x6D9
     bool hasPrepperPad_ = false;                // +0x6DA
-    zd_HudDrc* hudDrc_ = nullptr;               // +0x6DC: the HUD's GamePad part (the HUD's +0xD8)
+    HudDrc* hudDrc_ = nullptr;               // +0x6DC: the HUD's GamePad part (the HUD's +0xD8)
     u32 events_ = 0;                            // +0x6E0
     bool jammed_ = false;                       // +0x660
     bool jamSound_ = false;                     // +0x661: the jam's sound playing
-    zd_OBJRef* jamSource_ = nullptr;            // +0x664: the closest jammer this frame
+    OBJRef* jamSource_ = nullptr;            // +0x664: the closest jammer this frame
     f32 jamDistance_ = 0;                       // +0x668
     u32 jamMask_ = 0;                           // +0x670
 };

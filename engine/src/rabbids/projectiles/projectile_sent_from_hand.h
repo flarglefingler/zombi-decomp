@@ -4,7 +4,7 @@
 #include "rabbids/projectiles/projectile_throwing.h"
 
 namespace physics {
-class zd_Entity;
+class Entity;
 }
 
 // rabbids::Projectile_SentFromHand (hash 0x23E80214, size 0x348, registration 0x1004AAC0,
@@ -27,13 +27,13 @@ public:
     // vt+0x10 (0x1004AA20): the throwing's (0x1004B280), +0x320 = 0, +0x304 = its position, its
     // custom bit 4, and with m_DeadIfShooting the paf listener ProjectileIsPaffed_CB on its own
     // rank-0 modifier (0x100106E0)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x1004A7D0): the touched object forgotten (+0x344); the impact effect (+0x104) =
     // m_Effect (0x1002F9A0); its MOTION entity (+0x334, +0x340); the interest manager (+0x33C);
     // +0x2F8 = 0; a duplicate: m_IdleFx_Template copied at its position + m_IdleFx_offset (+0x2F0),
     // fathered to it (OBJ_HieSetFather), rendered and applied
-    void zd_Init() override;
+    void init() override;
 
 protected:
     // vt+0x74 (0x1004B1F0): event 6 at once (the flight); (the statistics of weapon types 0x51,
@@ -51,26 +51,26 @@ protected:
 
 private:
     // 0x100495D0 -> 0x1004A410: a paf on its rank-0 modifier ends the flight (event 7 queued)
-    static void projectileIsPaffed(ai::Model* instance, const zd_Paf& paf);
+    static void projectileIsPaffed(ai::Model* instance, const DamageInfo& paf);
 
     // The reflected fields (0x1004AAC0)
-    u32 idleFxTemplate_ = 0;          // +0x2A0 m_IdleFx_Template
-    core::Vec3 idleFxOffset_;         // +0x2A8 m_IdleFx_offset
-    u32 trajectoryCurve_ = 0;         // +0x2B4 m_Trajectory_Curve (vt+0x88's: [I] not mirrored, unused)
-    f32 angularBanking_ = 0;          // +0x2C0 m_AngularVelocity_AxePercentBanking
-    f32 angularSpeed_ = 0;            // +0x2C4 m_AngularVelocity_Speed
-    i32 collReaction_ = 0;            // +0x2C8 m_CollReaction
-    f32 collReactTimer_ = 0;          // +0x2CC m_CollReact_TimerBeforeEffect
-    f32 linearDamping_ = 0;           // +0x2D0 m_LinearDamping
-    f32 angularDamping_ = 0;          // +0x2D4 m_AngularDamping
-    bool deadIfShooting_ = false;     // +0x2D8 m_DeadIfShooting
-    u32 effectKey_ = 0;               // +0x2DC m_Effect
-    f32 soundImpactDelay_ = 0;        // +0x2E4 m_SoundImpact_DelayBetweenTwoPlay
-    f32 soundImpactMinSpeed_ = 0;     // +0x2E8 m_SoundImpact_MinSpeedbyLinearVelocity
-    f32 soundRollMinSpeed_ = 0;       // +0x2EC m_SoundRoll_MinSpeedbyAngularVelocity
+    u32 m_IdleFx_Template = 0;          // +0x2A0 m_IdleFx_Template
+    core::Vec3 m_IdleFx_offset;         // +0x2A8 m_IdleFx_offset
+    u32 m_Trajectory_Curve = 0;         // +0x2B4 m_Trajectory_Curve (vt+0x88's: [I] not mirrored, unused)
+    f32 m_AngularVelocity_AxePercentBanking = 0;          // +0x2C0 m_AngularVelocity_AxePercentBanking
+    f32 m_AngularVelocity_Speed = 0;            // +0x2C4 m_AngularVelocity_Speed
+    i32 m_CollReaction = 0;            // +0x2C8 m_CollReaction
+    f32 m_CollReact_TimerBeforeEffect = 0;          // +0x2CC m_CollReact_TimerBeforeEffect
+    f32 m_LinearDamping = 0;           // +0x2D0 m_LinearDamping
+    f32 m_AngularDamping = 0;          // +0x2D4 m_AngularDamping
+    bool m_DeadIfShooting = false;     // +0x2D8 m_DeadIfShooting
+    u32 m_Effect = 0;               // +0x2DC m_Effect
+    f32 m_SoundImpact_DelayBetweenTwoPlay = 0;        // +0x2E4 m_SoundImpact_DelayBetweenTwoPlay
+    f32 m_SoundImpact_MinSpeedbyLinearVelocity = 0;     // +0x2E8 m_SoundImpact_MinSpeedbyLinearVelocity
+    f32 m_SoundRoll_MinSpeedbyAngularVelocity = 0;       // +0x2EC m_SoundRoll_MinSpeedbyAngularVelocity
 
     // State
-    zd_OBJ* idleFx_ = nullptr;        // +0x2F0
+    OBJ* idleFx_ = nullptr;        // +0x2F0
     bool rolling_ = false;            // +0x2F4 (the roll's sound's previous frame)
     bool rollPlaying_ = false;        // +0x2F5
     f32 soundTimer_ = 0;              // +0x2F8
@@ -80,10 +80,10 @@ private:
     bool stimuli_ = false;            // +0x324
     bool touched_ = false;            // +0x325
     core::Vec3 boxCentre_;            // +0x328
-    zd_MDF* motion_ = nullptr;        // +0x334
+    MDF* motion_ = nullptr;        // +0x334
     bool damped_ = false;             // +0x338
-    physics::zd_Entity* entity_ = nullptr;  // +0x340
-    zd_OBJ* touchedObject_ = nullptr; // +0x344
+    physics::Entity* entity_ = nullptr;  // +0x340
+    OBJ* touchedObject_ = nullptr; // +0x344
     bool listening_ = false;          // (the listener registered, for its removal)
 };
 

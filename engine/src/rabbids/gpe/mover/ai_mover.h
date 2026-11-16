@@ -21,8 +21,8 @@ public:
     explicit AI_Mover(const reflx::View& values);
     static void methodsRegister();
 
-    void zd_Init() override;
-    void zd_Update(f32 dt) override;
+    void init() override;
+    void update(f32 dt) override;
 
     // Exec_Move (0x101482A0): +0x247 = move; a start prepares every object again (0x10148B90)
     void moveSet(bool move);
@@ -65,15 +65,15 @@ private:
         core::Vec3 start{}, end{};
     };
 
-    zd_OBJ* resolve(const MovingObject& item) const;
+    OBJ* resolve(const MovingObject& item) const;
     void prepare();                                          // 0x10148B90
-    void prepareReach(MovingObject& item, zd_OBJ* target);   // 0x10148470
-    void prepareTranslation(MovingObject& item, zd_OBJ& target);  // 0x101487F0
+    void prepareReach(MovingObject& item, OBJ* target);   // 0x10148470
+    void prepareTranslation(MovingObject& item, OBJ& target);  // 0x101487F0
     void prepareRotation(MovingObject& item);                // 0x10148560
-    void updateTranslation(MovingObject& item, zd_OBJ& target, f32 dt);  // 0x10149370
-    void updateRotation(MovingObject& item, zd_OBJ& target, f32 dt);     // 0x101491B0
-    void updateReach(MovingObject& item, zd_OBJ& target, f32 dt);        // 0x10148FE0
-    void playPointSound(bool atPointA, zd_OBJ* target);      // 0x10148C80
+    void updateTranslation(MovingObject& item, OBJ& target, f32 dt);  // 0x10149370
+    void updateRotation(MovingObject& item, OBJ& target, f32 dt);     // 0x101491B0
+    void updateReach(MovingObject& item, OBJ& target, f32 dt);        // 0x10148FE0
+    void playPointSound(bool atPointA, OBJ* target);      // 0x10148C80
 
     // The last object's counter that Test_IsOver / Test_IsMoving read (0x10148E00, 0x10148D70)
     i32 lastLegs() const;
@@ -88,13 +88,13 @@ private:
     f32 waitA_ = 0, waitB_ = 0;                        // +0x1E4, +0x1E8
     i32 cycleType_ = 0, cycleCount_ = 0;               // +0x224, +0x228
     i32 cycles_ = 1;                                   // +0x24C: the cycles left to make (-1 endless)
-    u32 reachObject_ = 0;                              // +0x1EC m_ObjectToReach_Obj
+    u32 m_ObjectToReach_Obj = 0;                              // +0x1EC m_ObjectToReach_Obj
     f32 reachTime_ = 0;                                // +0x1F4
     core::Vec3 rotation_{};                            // +0x210 m_Rotation_AxeAndDegre (degrees)
     f32 rotationSpeed_ = 0;                            // +0x21C
-    i32 soundItems_[2]{-1, -1};                        // +0x1AC, +0x1C8 m_SoundIDPlay of the points
-    zd_SoundInstanceList pointSounds_[2];              // +0x1B0, +0x1CC
-    zd_SoundKitPlayer sounds_;
+    i32 m_SoundIDPlay[2]{-1, -1};                        // +0x1AC, +0x1C8 m_SoundIDPlay of the points
+    SoundInstanceList pointSounds_[2];              // +0x1B0, +0x1CC
+    SoundKitPlayer sounds_;
     bool soundAtA_ = true;                             // +0x244: the point the next sound is for
     bool soundPlayed_[2]{};                            // +0x1C4 (A), +0x1E0 (B)
     bool reach_ = false;                               // +0x1A8 < 1

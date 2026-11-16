@@ -13,7 +13,7 @@ bool GPE_Raven::pickup() {
     // 0x10181440: rat 212, pigeon 213, raven 211. The callback's user owns the inventory.
     if (pickedUp_) return false;
     pickedUp_ = true;
-    zd_Player* user = pickup_.user();
+    Player* user = pickup_.user();
     Inventory* inventory = user && user->actor ? user->actor->inventory() : nullptr;
     if (!inventory) return false;
     const i32 item = animalType_ == 1 ? 212 : animalType_ == 2 ? 213 : 211;

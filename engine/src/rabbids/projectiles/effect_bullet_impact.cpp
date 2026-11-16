@@ -18,19 +18,20 @@ namespace rabbids {
 Effect_BulletImpact::Effect_BulletImpact(const reflx::View& values)
     : Effect_Base(values.base("rabbids::Effect_Base"), kClassName) {
     Tuning t(values, kClassName);
-    lifeTimeMax_ = t.f("m_BulletImpact_LifeTimeMax");
-    shootImpulse_ = t.f("m_Effect_ShootImpulse");
+    m_BulletImpact_LifeTimeMax = t.f("m_BulletImpact_LifeTimeMax");
+    m_Effect_ShootImpulse = t.f("m_Effect_ShootImpulse");
 }
 
-void Effect_BulletImpact::zd_Update(f32 dt) {
+void Effect_BulletImpact::update(f32 dt) {
     // 0x10251910 -> vt+0x4C (0x1003C290): destroyed once its life time is past
     // m_BulletImpact_LifeTimeMax (strictly); then the life time + dt
-    if (lifeTimeMax_ <= life_ && life_ != lifeTimeMax_) g_AIFunctionTable->OBJ_DestroyRequest(object);
+    if (m_BulletImpact_LifeTimeMax <= life_ && life_ != m_BulletImpact_LifeTimeMax)
+        g_AIFunctionTable->OBJ_DestroyRequest(object);
     life_ = dt + life_;
 }
 
-void Effect_BulletImpact::apply(core::Vec3 offset, const zd_WeaponPafRecord& record, bool autoDelete, Entity* owner,
-                                i32 weaponType, zd_OBJ* projectile, i32 a9, bool a10) {
+void Effect_BulletImpact::apply(core::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner,
+                                i32 weaponType, OBJ* projectile, i32 a9, bool a10) {
     // 0x1003C820
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -54,13 +55,13 @@ void Effect_BulletImpact::apply(core::Vec3 offset, const zd_WeaponPafRecord& rec
     // The object hit: with an entity, its record's reference (+0x4C) resolved (none: nothing more
     // happens, no impact and no paf), then the entity's object unless dying, its owner's when it
     // has one (OBJ_OwnerGet); without one, none
-    zd_OBJ* hit = nullptr;
+    OBJ* hit = nullptr;
     if (Entity* e = record_.entity) {
         if (!ai.SCR_ObjRefResolve(record_.objectRef)) return;
         hit = e->object;
         if (!hit || ai.OBJ_IsDying(hit) != 0) {
             hit = nullptr;
-        } else if (zd_OBJ* o = ai.OBJ_OwnerGet(hit)) {
+        } else if (OBJ* o = ai.OBJ_OwnerGet(hit)) {
             hit = o;
         }
     }
@@ -78,22 +79,22 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     physics::Interface& phys = *g_physics_Interface;
     const core::Vec3 pos = record_.position;  // +0xB0
-    zd_MDF* mdf = nullptr;                    // the paf's target, the object's rank-0 modifier
-    physics::zd_Body* body = nullptr;
+    MDF* mdf = nullptr;                    // the paf's target, the object's rank-0 modifier
+    physics::Body* body = nullptr;
 
-    auto bodyOf = [&](zd_OBJ* o) -> physics::zd_Body* {
+    auto bodyOf = [&](OBJ* o) -> physics::Body* {
         // The record's body part's kind and part (0x10010600 of +0x8C): its MOTION component and
         // body (physics::Interface vt+0x2C, vt+0x28)
-        zd_MDF* motion = ai.OBJ_MDFGet(o, 0x44, record_.part.kind());
-        physics::zd_Entity* e = motion ? phys.zd_EntityGet(motion) : nullptr;
-        return e ? e->zd_BodyGet(u32(record_.part.part())) : nullptr;
+        MDF* motion = ai.OBJ_MDFGet(o, 0x44, record_.part.kind());
+        physics::Entity* e = motion ? phys.entityGet(motion) : nullptr;
+        return e ? e->bodyGet(u32(record_.part.part())) : nullptr;
     };
     if (Entity* e = record_.entity) {
         // The entity's object, its puppet's (vt+0x94(0)) when it has one, its owner's when it has one
-        zd_OBJ* o = e->object;
+        OBJ* o = e->object;
         if (e->puppet())
             if (Puppet* p = e->puppet()->puppetOfKind(0)) o = p->object;
-        if (zd_OBJ* w = ai.OBJ_OwnerGet(o)) o = w;
+        if (OBJ* w = ai.OBJ_OwnerGet(o)) o = w;
         mdf = ai.OBJ_MdfByRankGet(o, 0);
         body = bodyOf(o);
     } else {
@@ -104,29 +105,29 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
         const core::Vec3 from{pos.x - inv * offset.x * 0.6f, pos.y - inv * offset.y * 0.6f,
                               pos.z - inv * offset.z * 0.6f};
         const core::Vec3 delta{inv * offset.x * 2.0f, inv * offset.y * 2.0f, inv * offset.z * 2.0f};
-        physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
-        physics::zd_Ray* ray = phys.zd_RayNew();
+        physics::QueryParams* params = phys.queryParamsNew();
+        physics::Ray* ray = phys.rayNew();
 
-        ray->zd_Set(&from, &delta);
-        params->zd_QueryMaskSet(0x50801, 0);
+        ray->set(&from, &delta);
+        params->queryMaskSet(0x50801, 0);
         if (owner_ && owner_->puppet())
-            if (Puppet* p = owner_->puppet()->puppetOfKind(0)) params->zd_IgnoreObject(p->object);
-        ray->zd_Commit();
-        params->zd_Commit();
-        physics::zd_Result* r = phys.zd_CastRayWorld(0, phys.zd_WorldGet(0), ray, 1, params);
-        phys.zd_QueriesRun(0);
-        if (r && r->zd_CountGet() != 0) {
-            zd_OBJ* o = r->zd_HitGet(0)->zd_ObjectGet();
-            if (zd_OBJ* w = o ? ai.OBJ_OwnerGet(o) : nullptr) o = w;
+            if (Puppet* p = owner_->puppet()->puppetOfKind(0)) params->ignoreObject(p->object);
+        ray->commit();
+        params->commit();
+        physics::Result* r = phys.castRayWorld(0, phys.worldGet(0), ray, 1, params);
+        phys.queriesRun(0);
+        if (r && r->countGet() != 0) {
+            OBJ* o = r->hitGet(0)->objectGet();
+            if (OBJ* w = o ? ai.OBJ_OwnerGet(o) : nullptr) o = w;
             if (o) {
                 mdf = ai.OBJ_MdfByRankGet(o, 0);
                 body = bodyOf(o);
             }
         }
 
-        if (r) phys.zd_ResultRelease(r);
-        phys.zd_QueryParamsRelease(params);
-        phys.zd_RayRelease(ray);
+        if (r) phys.resultRelease(r);
+        phys.queryParamsRelease(params);
+        phys.rayRelease(ray);
     }
 
     u32 type = pafType_;                 // +0x68
@@ -137,18 +138,19 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
     // rabbids::BunnyActor, class 0xDDE20F06): an impulse along the offset normalised, × the
     // impulse, at the point (its vt+0x34, as a shot's, the point moved toward the centre of mass,
     // waking it); +0xE4 the impulse
-    if (body && !body->zd_StaticIs() && !(record_.entity && dynamic_cast<const BunnyActor*>(record_.entity))) {
+    if (body && !body->staticIs() && !(record_.entity && dynamic_cast<const BunnyActor*>(record_.entity))) {
         const f32 k = 1.0f / std::sqrt((offset.y * offset.y + offset.x * offset.x) + offset.z * offset.z);
         const core::Vec3 j{(offset.x * k) * impulse, (offset.y * k) * impulse, (offset.z * k) * impulse};
-        shootImpulse_ = impulse;
-        body->zd_ImpulseApplyAt(&j, &pos, true, true, true);
+        m_Effect_ShootImpulse = impulse;
+        body->impulseApplyAt(&j, &pos, true, true, true);
     }
 
     // The paf (0x10010780): the record's body part, the offset as its direction (not normalised),
     // the impulse, the owner, the point, the weapon type (+0x60), +0x74
     // 0x1003C787 passes Effect_Base+0x6C, the shot's projectile reference. CharacterVFX uses
     // it to attach a crossbow arrow to the zombie's hit bone (0x10260BAF -> 0x10269250).
-    zd_PafSend(mdf, type, offset, damage, impulse, owner_, pos, weaponType_, pafFlag2C, 0, record_.part, projectile_);
+    pafMessageSend(mdf, type, offset, damage, impulse, owner_, pos, weaponType_, pafFlag2C, 0, record_.part,
+                   projectile_);
 }
 
 }  // namespace rabbids

@@ -14,9 +14,9 @@ namespace rabbids {
 
 class SlideArea;
 
-class zd_BehaviourSlide final : public zd_Behaviour {
+class BehaviourSlide final : public Behaviour {
 public:
-    explicit zd_BehaviourSlide(SlideArea* area = nullptr) : area_(area) {}
+    explicit BehaviourSlide(SlideArea* area = nullptr) : area_(area) {}
     i32 id() const override { return 0x49; }
     void enter(bool resumed) override;        // 0x100F8230
     i32 update(f32 dt, bool abort) override;  // 0x10103170

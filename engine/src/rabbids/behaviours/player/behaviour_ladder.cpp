@@ -97,14 +97,14 @@ core::Vec3 translation(const core::Mat4& m) { return {m.at(0, 3), m.at(1, 3), m.
 
 }  // namespace
 
-core::Mat4 zd_BehaviourLadder::snapBox() const {
+core::Mat4 BehaviourLadder::snapBox() const {
     // 0x10273E90 (the bone's owner matrix, identity without it) through the puppet's object's
     // matrix (vt+0x3C)
     const HumanPuppet* p = actor_->puppet();
     return p->matrix() * p->boneOrIdentity(kSnapBox1);
 }
 
-void zd_BehaviourLadder::place(const core::Mat4& m) {
+void BehaviourLadder::place(const core::Mat4& m) {
     // A target block (0x100909D0) with the frame's position, its Y as the sight and the look, its
     // Z as the up, given to the puppet's vt+0xD8 (0x1007A850)
     SteeringTarget cmd;
@@ -115,7 +115,7 @@ void zd_BehaviourLadder::place(const core::Mat4& m) {
     actor_->puppet()->place(cmd);
 }
 
-void zd_BehaviourLadder::enter(bool) {
+void BehaviourLadder::enter(bool) {
     // 0x100F6D30. (With the ladder's +0x681, never set, it would start on a rung: dead code.)
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
@@ -131,7 +131,7 @@ void zd_BehaviourLadder::enter(bool) {
     restoreAtStop_ = true;
 }
 
-i32 zd_BehaviourLadder::update(f32 dt, bool abort) {
+i32 BehaviourLadder::update(f32 dt, bool abort) {
     // 0x100FB490: 3 whenever aborted
     if (!ladder_ || !callback_ || !actor_->puppet()) return abort ? kAborted : kFailed;
     i32 r = kRunning;
@@ -146,7 +146,7 @@ i32 zd_BehaviourLadder::update(f32 dt, bool abort) {
     return r;
 }
 
-i32 zd_BehaviourLadder::approach(f32 dt) {
+i32 BehaviourLadder::approach(f32 dt) {
     // State 0 (0x100FBDF4)
     PlayableActor& a = *actor_;
     HumanPuppet& p = *a.puppet();
@@ -157,12 +157,12 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
         // 0x100FB490: wait for 49/54 Weapon_TakeIn to finish before starting 310/321.
         // PA vt+0x1D4 is 0x100E6D30, which accepts no lowering action or a finished one.
         const bool weaponDown = a.loweredOrNone();
-        if (p.actions().zd_NotPlaying(act) || weaponDown) {
+        if (p.actions().notPlaying(act) || weaponDown) {
             // The entry: the callback's point brought down by its height (vt+0x60), 0.5 m out
             // along its direction (not normalised); the actor's object within 0.316 m of it
             const core::Vec3 pt = callback_->point(), d = callback_->direction();
             const core::Vec3 tgt{pt.x + d.x * 0.5f, pt.y + d.y * 0.5f, (pt.z - callback_->pointHeight()) + d.z * 0.5f};
-            const core::Vec3 o = a.object->zd_PosGet();
+            const core::Vec3 o = a.object->posGet();
             const core::Vec3 e{o.x - tgt.x, o.y - tgt.y, o.z - tgt.z};
 
             if (e.x * e.x + e.y * e.y + e.z * e.z < 0.1f) {
@@ -211,8 +211,8 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
     if (nonNull(Y) && 1e-07f < std::fabs(std::asin(look.z) - std::asin(Y.z))) look = vecSlerp(lookStart_, Y, t, true);
     f32 speed = callback_->approachSpeedRatio();  // vt+0x64: m_SpeedAtInteractionPosition
     if (speed < 0.0f) speed = a.maxSpeed() <= 0.0001f ? 0.0f : a.speed() / a.maxSpeed();
-    zd_EntityCommand c;
-    zd_CommandSpeed arrive;
+    EntityCommand c;
+    CommandSpeed arrive;
     arrive.factor2(speed);
     c.goTo(T, 0.0001f, arrive);
     c.speed.factor2(1.0f);
@@ -225,12 +225,12 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
     return kRunning;
 }
 
-void zd_BehaviourLadder::enterAlign(i32 act) {
+void BehaviourLadder::enterAlign(i32 act) {
     // 0x100FC5C0: the enter pulls SnapBox1 onto the first rung (the bottom's 1, the top's count − 7)
     // over the first half of its action
     HumanPuppet& p = *actor_->puppet();
     core::Mat4 ml;
-    ladder_->object->zd_MatrixGetM44(&ml);
+    ladder_->object->matrixGetM44(&ml);
     const i32 k = callback_ == &ladder_->up() ? ladder_->barCount() - 7 : 1;
     const f32 h = f32(k) * ladder_->barDistance() + ladder_->barOffset();
     for (int r = 0; r < 3; r++) ml.at(r, 3) = ml.at(r, 3) + ml.at(r, 2) * h;
@@ -255,7 +255,7 @@ void zd_BehaviourLadder::enterAlign(i32 act) {
         // (the inverse is the DLL's 0x1005F560, inverseRows)
         place(mi * inverseRows(s) * p.matrix());
         const i32 next = act == kUpEnter ? 311 : act == kDownEnter ? 313 : -1;
-        if (p.actions().zd_NotPlaying(act) && next != -1) {
+        if (p.actions().notPlaying(act) && next != -1) {
             p.playAction(next, false, true, 0);
             p.viewModeSet(1, 0.2f);  // vt+0x1C8: the free look
             state_ = 1;
@@ -265,19 +265,19 @@ void zd_BehaviourLadder::enterAlign(i32 act) {
     enterFrames_++;
 }
 
-i32 zd_BehaviourLadder::climb() {
+i32 BehaviourLadder::climb() {
     // State 1 (0x100FB5B5)
     PlayableActor& a = *actor_;
     HumanPuppet& p = *a.puppet();
     core::Vec3 look = a.ladderLook();  // +0xC80
     const i32 act = p.actions().action();
 
-    if (p.actions().zd_NotPlaying(act) && isStep(act)) {
+    if (p.actions().notPlaying(act) && isStep(act)) {
         // Snapped to the nearest rung: SnapBox1's distance from the ladder's origin (3D) in rungs,
         // rounded half away from zero
         const core::Mat4 s = snapBox();
         core::Mat4 ml;
-        ladder_->object->zd_MatrixGetM44(&ml);
+        ladder_->object->matrixGetM44(&ml);
         const f32 dx = ml.at(0, 3) - s.at(0, 3), dy = ml.at(1, 3) - s.at(1, 3), dz = ml.at(2, 3) - s.at(2, 3);
         const f32 dist = std::sqrt((dy * dy + dx * dx) + dz * dz);
         f32 x = (dist - ladder_->barOffset()) * (1.0f / ladder_->barDistance());
@@ -336,11 +336,11 @@ i32 zd_BehaviourLadder::climb() {
     return kRunning;
 }
 
-i32 zd_BehaviourLadder::leave() {
+i32 BehaviourLadder::leave() {
     // State 2 (0x100FB4DA): the facing held until the exit's action has played
     HumanPuppet& p = *actor_->puppet();
     const i32 act = p.actions().action();
-    const bool done = p.actions().zd_NotPlaying(act);  // 0x1025BE80
+    const bool done = p.actions().notPlaying(act);  // 0x1025BE80
     const core::Mat4 m = p.matrix();
     SteeringTarget cmd;
 
@@ -350,7 +350,7 @@ i32 zd_BehaviourLadder::leave() {
     return done ? kDone : kRunning;
 }
 
-void zd_BehaviourLadder::exit(bool aborted) {
+void BehaviourLadder::exit(bool aborted) {
     // 0x100F8FA0
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();

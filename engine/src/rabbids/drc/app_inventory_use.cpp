@@ -80,7 +80,7 @@ bool AppInventory::use(i32 slot, bool forced) {
         const bool running2B = a->isRunning(0x2B);
         if (a->inCrouchArea() || a->ladder()) return false;
         HumanPuppet* p = a->puppet();
-        if (p && p->zd_InDeepWater()) return false;
+        if (p && p->inDeepWater()) return false;
         if (throwable && (slot == equipped_ || slot == currentSlot_)) return false;
         if (!forced && !a->canDo(0x25, !running2B)) return false;
         if (p && p->signalNow(0x177C)) return true;
@@ -88,8 +88,8 @@ bool AppInventory::use(i32 slot, bool forced) {
         // The equipped slot's type: [I] with nothing equipped (−1) the DLL reads the word before the
         // slots (+0x128), taken as no match
         if (!throwable && 0 <= equipped_ && slots_[size_t(equipped_)].type == type) return true;
-        zd_BehaviourHandle h;
-        a->startResumable(h, std::make_unique<zd_BehaviourWeaponSwitch>(2, type));
+        BehaviourHandle h;
+        a->startResumable(h, std::make_unique<BehaviourWeaponSwitch>(2, type));
         currentSlot_ = slot;
         currentType_ = type;
 
@@ -177,7 +177,7 @@ bool AppInventory::use(i32 slot, bool forced) {
             const i32 held = hotkeyHolding(slot);
             if (held == -1) return true;
             hotkeyClear(slot);
-            for (i32 i = 0; i < nbSlot_; i++) {
+            for (i32 i = 0; i < m_NbSlot; i++) {
                 if (hotkeyHolding(i) != -1 || !medicine(slots_[size_t(i)].type)) continue;
                 hotkeyWordSet(held, i);
                 break;
@@ -211,7 +211,7 @@ bool AppInventory::medicineUse(i32 type) {
     // vt+0xE0 (not the head's, notified)
     bool lower = false;
     f32 ratio = 0;
-    zd_MTH_tt_Curve* proba = nullptr;
+    MathCurve* proba = nullptr;
 
     if (inventory_ && inventory_->templateHeal(type, &ratio, &proba)) {
         if (type == 0xD3 || type == 0xD4 || type == 0xD5) {

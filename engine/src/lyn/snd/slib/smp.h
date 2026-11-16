@@ -14,12 +14,12 @@ struct MultiPlayer {
     // The instance's start (0x5DAED0) by mode: 0 plays every child together (0x5DAF90; e.g. a
     // neon buzz loop + its switch-on clicks, or a sound + a scene-mix snapshot), 1 picks one
     // by chance (0x5EB790), 2 the child whose switch value is the variable's (0x5DB050).
-    enum Mode : u32 { All = 0, Random = 1, Switch = 2 };
+    enum Mode : u32 { kAll = 0, kRandom = 1, kSwitch = 2 };
 
     u32 version = 0;
     u32 fileCount = 0;
     u16 flags = 0;            // version >= 1
-    u32 mode = All;           // version >= 2
+    u32 mode = kAll;           // version >= 2
     std::vector<u16> chances; // Random: per child
     u8 history = 0;           // Random, version >= 3: no-repeat depth
     u16 variable = 0;         // Switch (+0x2C): the sound variable (Variables_SWITCH.sva)

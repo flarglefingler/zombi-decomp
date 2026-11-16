@@ -20,25 +20,25 @@ constexpr i32 kHitTeleport = 0x8002F;  // 602 HIT_TELEPORT
 
 // 0x1006E130(object, 0) on the reference's object: its entity, none when it's an actor with no
 // health left
-Entity* livingEntity(zd_OBJRef* ref) {
-    Entity* e = zd_EntityOfRef(ref);
+Entity* livingEntity(OBJRef* ref) {
+    Entity* e = entityOfRef(ref);
     if (!e) return nullptr;
 
     // vt+0xAC
-    if (const auto* a = dynamic_cast<const Actor*>(e->zd_ActorGet()); a && a->health() <= 0.0f) return nullptr;
+    if (const auto* a = dynamic_cast<const Actor*>(e->actorGet()); a && a->health() <= 0.0f) return nullptr;
     return e;
 }
 
 // 0x1008D830: every MOTION component (class 0x44) of the object on or off
-void motionApply(zd_OBJ* object, bool on) {
+void motionApply(OBJ* object, bool on) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i64 n = ai.OBJ_MdfCountGetByType(object, 0x44);
     for (i64 i = 0; i < n; i++)
-        if (zd_MDF* m = ai.OBJ_MDFGet(object, 0x44, i)) ai.MDF_ControlApplySet(m, on ? 1 : 0);
+        if (MDF* m = ai.OBJ_MDFGet(object, 0x44, i)) ai.MDF_ControlApplySet(m, on ? 1 : 0);
 }
 }  // namespace
 
-void zd_BehaviourJammerTeleport::enter(bool) {
+void BehaviourJammerTeleport::enter(bool) {
     // 0x100A5EA0
     goneClock_ = -1.0f;
     whisperClock_ = -1.0f;
@@ -50,7 +50,7 @@ void zd_BehaviourJammerTeleport::enter(bool) {
     owner_->followModeSet(2);  // +0x1A4
 }
 
-void zd_BehaviourJammerTeleport::vanish() {
+void BehaviourJammerTeleport::vanish() {
     // 0x100A5FE0's first branch, once the reaction's over
     auto* zombie = dynamic_cast<BunnyActor*>(owner_);
     if (Puppet* p = owner_->puppet()) p->stopGenericAction(kHitTeleport);  // 0x1025BFE0
@@ -64,9 +64,9 @@ void zd_BehaviourJammerTeleport::vanish() {
     // without the hum's stop (0x10268530(0)), her object unrendered (vt+0x74(0)), her soft collision
     // (vt+0xE0, 0x10012C80(0)) and her MOTION bodies (0x1008D830(0)) off. (0x10268370(1), the
     // projectiles stuck in her hidden: [I] none kept)
-    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) shapes->zd_PartsShow(0x7F, false);
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) shapes->partsShow(0x7F, false);
     body->effects().jammerLookSet(false, false);
-    body->object->zd_ControlRenderSet(false);
+    body->object->controlRenderSet(false);
     if (sharedLib::SoftCol* s = body->softColGet()) s->applySet(false);
     motionApply(body->object, false);
 
@@ -75,40 +75,40 @@ void zd_BehaviourJammerTeleport::vanish() {
     // her untracked list +0x18C)
     core::Vec3 dir;
     if (Entity* t = livingEntity(target_)) {
-        const core::Vec3 a = owner_->object->zd_PosGet(), b = t->object->zd_PosGet();
+        const core::Vec3 a = owner_->object->posGet(), b = t->object->posGet();
         dir = {b.x - a.x, b.y - a.y, b.z - a.z};
     } else {
-        dir = body->object->zd_SightGet();
+        dir = body->object->sightGet();
     }
 
     body->effects().ghostMake(dir);
     body->playSoundAt(0x39, body->wetSoundList(), body->object, -1, -1, 0);  // 0x10274E90
 }
 
-void zd_BehaviourJammerTeleport::reappear() {
+void BehaviourJammerTeleport::reappear() {
     // 0x100A5FE0's reappearance
 #pragma clang fp contract(off)
     auto* zombie = dynamic_cast<BunnyActor*>(owner_);
     BaseEnemy_Puppet* body = zombie ? zombie->body() : nullptr;
     if (body) body->effects().ghostDestroy();  // 0x10268930
     Entity* t = livingEntity(target_);
-    core::Vec3 pos = owner_->object->zd_PosGet();
-    core::Vec3 sight = owner_->object->zd_SightGet();
+    core::Vec3 pos = owner_->object->posGet();
+    core::Vec3 sight = owner_->object->sightGet();
 
     // Her teleport points (0x100A5E40, A+0xCB0). With a target that's a player's actor: those
     // farther than m_JammerTeleportPointsRadiusMin (A+0x498) from it and off its view
     // (CAM_View3Dto2D: behind, or x or y outside [0, 1]; [I] the player's viewport is 0), else
     // every one; one drawn by the generator (0x10046D90), its position and sight
-    std::vector<zd_OBJ*> points = zombie ? zombie->jammerPointObjects() : std::vector<zd_OBJ*>{};
+    std::vector<OBJ*> points = zombie ? zombie->jammerPointObjects() : std::vector<OBJ*>{};
     if (!points.empty()) {
-        auto* pa = t ? dynamic_cast<PlayableActor*>(t->zd_ActorGet()) : nullptr;
+        auto* pa = t ? dynamic_cast<PlayableActor*>(t->actorGet()) : nullptr;
         if (pa && pa->player()) {
-            const core::Vec3 tp = t->object->zd_PosGet();
+            const core::Vec3 tp = t->object->posGet();
             const f32 minR = zombie->jammerPointsRadiusMin();
-            std::vector<zd_OBJ*> kept;
+            std::vector<OBJ*> kept;
 
-            for (zd_OBJ* o : points) {
-                const core::Vec3 pp = o->zd_PosGet();
+            for (OBJ* o : points) {
+                const core::Vec3 pp = o->posGet();
                 const f32 dx = pp.x - tp.x, dy = pp.y - tp.y, dz = pp.z - tp.z;
                 const f32 d = std::sqrt(dy * dy + dx * dx + dz * dz);
 
@@ -121,20 +121,20 @@ void zd_BehaviourJammerTeleport::reappear() {
             if (!kept.empty()) points = std::move(kept);
         }
 
-        zd_OBJ* pick = points[size_t(zd_RandomRange(0, i32(points.size())))];
-        pos = pick->zd_PosGet();
-        sight = pick->zd_SightGet();
+        OBJ* pick = points[size_t(randomRange(0, i32(points.size())))];
+        pos = pick->posGet();
+        sight = pick->sightGet();
     }
 
     // Facing the target (3D, normalised) when it's away from the point, else her own sight
     if (t) {
-        const core::Vec3 tp = t->object->zd_PosGet();
+        const core::Vec3 tp = t->object->posGet();
         const f32 x = tp.x - pos.x, y = tp.y - pos.y, z = tp.z - pos.z;
         if (0.0001f < std::fabs(x) || 0.0001f < std::fabs(y) || 0.0001f < std::fabs(z)) {
             const f32 k = 1.0f / std::sqrt(x * x + y * y + z * z);
             sight = {k * x, k * y, k * z};
         } else {
-            sight = owner_->object->zd_SightGet();
+            sight = owner_->object->sightGet();
         }
     }
 
@@ -148,7 +148,7 @@ void zd_BehaviourJammerTeleport::reappear() {
     }
 }
 
-i32 zd_BehaviourJammerTeleport::update(f32 dt, bool abort) {
+i32 BehaviourJammerTeleport::update(f32 dt, bool abort) {
     // 0x100A5FE0
 #pragma clang fp contract(off)
     if (abort) return kAborted;
@@ -170,9 +170,9 @@ i32 zd_BehaviourJammerTeleport::update(f32 dt, bool abort) {
         // Each second her presence's whisper (item 0x37, Zmb_Nrs_N1_Vox_Teleport_PresenceOff) from
         // a teleport point drawn by the generator
         whisperClock_ = 0.0f;
-        const std::vector<zd_OBJ*> points = zombie ? zombie->jammerPointObjects() : std::vector<zd_OBJ*>{};
+        const std::vector<OBJ*> points = zombie ? zombie->jammerPointObjects() : std::vector<OBJ*>{};
         if (!points.empty()) {
-            zd_OBJ* pick = points[size_t(zd_RandomRange(0, i32(points.size())))];
+            OBJ* pick = points[size_t(randomRange(0, i32(points.size())))];
             if (BaseEnemy_Puppet* body = zombie->body()) body->playSoundAt(0x37, body->wetSoundList(), pick, -1, -1, 0);
         }
     }
@@ -180,7 +180,7 @@ i32 zd_BehaviourJammerTeleport::update(f32 dt, bool abort) {
     return kRunning;
 }
 
-void zd_BehaviourJammerTeleport::exit(bool) {
+void BehaviourJammerTeleport::exit(bool) {
     // 0x100A5F00
     auto* zombie = dynamic_cast<BunnyActor*>(owner_);
     if (!zombie) return;
@@ -191,10 +191,10 @@ void zd_BehaviourJammerTeleport::exit(bool) {
     // Her object rendered (vt+0x74(1)), her soft collision (0x10012C80(1)) and MOTION bodies
     // (0x1008D830(1)) back; (0x10268370(0): [I] none kept); her parts shown (0x1027B7F0(0x7F, 1));
     // the ghost ended (0x10268930)
-    body->object->zd_ControlRenderSet(true);
+    body->object->controlRenderSet(true);
     if (sharedLib::SoftCol* s = body->softColGet()) s->applySet(true);
     motionApply(body->object, true);
-    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) shapes->zd_PartsShow(0x7F, true);
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) shapes->partsShow(0x7F, true);
     body->effects().ghostDestroy();
 }
 

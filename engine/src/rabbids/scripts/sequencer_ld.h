@@ -48,15 +48,15 @@ public:
     // activation delay |MTH_FloatRand(min, max) + delay| (min and max swapped when reversed), +0x78 (save on
     // change) m_Save without m_Reinit or any sequence's m_Save; then all re-armed (0x10248BA0(1, 0): a
     // second draw), the cursor (+0x74) and +0x40 cleared
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x10248F40): with +0x78, the save's record restored (0x101BE640 -> 0x10248CA0: [I] no
     // saves). [I] The triggers bound here (ai::Trigger::bind: the original binds them at the load)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x10251910, rabbids::AIRoot's): vt+0x48 (0x102488C0, update) with the frame's dt; vt+0x4C
     // and vt+0x50 do nothing for the sequencer
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // 0x10248A70: every sequence complete, +0x40 set, (with `save`, +0x78 and m_Save, the save's
     // 0x101C0190: [I] no saves), then switched off: its AI modifier (MDF_ControlApplySet) or, with
@@ -68,7 +68,7 @@ public:
     void rearm(bool random, bool apply);
 
     bool allComplete() const { return allComplete_; }                      // +0x40 m_AllSequencesComplete
-    const std::vector<Sequence>& sequences() const { return sequences_; }  // +0x30
+    const std::vector<Sequence>& sequences() const { return m_Sequences; }  // +0x30
 
 private:
     // 0x10248A00: how many activation triggers with a method return non-zero; AND (0): every one (an
@@ -81,13 +81,13 @@ private:
     void saveRecord();                      // 0x101C0190 -> 0x10248D30
     void bypassRun(const Sequence::Bypass& b);  // 0x1024E330
 
-    std::vector<Sequence> sequences_;     // +0x30 m_Sequences
+    std::vector<Sequence> m_Sequences;     // +0x30 m_Sequences
     bool allComplete_ = false;            // +0x40
-    bool reinit_ = false;                 // +0x41 m_Reinit
-    bool deactivateObject_ = false;       // +0x42 m_DeactivateObjectWhenComplete
-    bool save_ = false;                   // +0x43 m_Save
+    bool m_Reinit = false;                 // +0x41 m_Reinit
+    bool m_DeactivateObjectWhenComplete = false;       // +0x42 m_DeactivateObjectWhenComplete
+    bool m_Save = false;                   // +0x43 m_Save
     bool saveOnChange_ = false;           // +0x78
-    Sequence::Bypass skip_;               // +0x44 m_SkipActivate / +0x54 m_SkipDeactivate / +0x64 m_SkipTriggers
+    Sequence::Bypass m_SkipActivate;  // +0x44 m_SkipActivate / +0x54 m_SkipDeactivate / +0x64 m_SkipTriggers
 };
 
 }  // namespace rabbids

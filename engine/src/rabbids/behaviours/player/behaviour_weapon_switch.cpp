@@ -11,7 +11,7 @@ namespace {
 constexpr i32 kTakeOut = 0x1E;
 }
 
-void zd_BehaviourWeaponSwitch::enter(bool) {
+void BehaviourWeaponSwitch::enter(bool) {
     // 0x100F83A0: PA+0xDF8 the weapon in use's type; a type: its selection (0x100E6BE0(type, 1));
     // else mode 0 the next melee weapon (0x100E6B20), mode 1 the previous gun (0x100E6B80)
     PlayableActor* a = actor_;
@@ -28,7 +28,7 @@ void zd_BehaviourWeaponSwitch::enter(bool) {
     aimAfter_ = false;
 }
 
-i32 zd_BehaviourWeaponSwitch::update(f32, bool abort) {
+i32 BehaviourWeaponSwitch::update(f32, bool abort) {
     // 0x10104290: done once the switch is over (0x100E6AC0); while it isn't, with the aim wanted
     // (0x100DC4B0) and 30 Weapon_TakeOut the puppet's action, +8 and done; else running (done when
     // aborted: the function returns the abort as its bool)
@@ -41,14 +41,14 @@ i32 zd_BehaviourWeaponSwitch::update(f32, bool abort) {
     return kDone;
 }
 
-i32 zd_BehaviourWeaponSwitch::stop(i32 reason) {
+i32 BehaviourWeaponSwitch::stop(i32 reason) {
     // 0x100F8F40: done with +8: the aim (0x100EB600, its +8 = 0: the take-out's) started
     // (0x10253F60); aborted: failed (no resumption)
     if (reason == kDone) {
         if (aimAfter_ && actor_) {
-            auto aim = std::make_unique<zd_BehaviourAim>();
+            auto aim = std::make_unique<BehaviourAim>();
             aim->modeSet(0);
-            zd_BehaviourHandle h;
+            BehaviourHandle h;
             actor_->startDirect(h, std::move(aim));
         }
     } else if (reason == kAborted) {

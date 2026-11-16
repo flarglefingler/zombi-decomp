@@ -20,7 +20,7 @@ f32 moveToward0(f32 to, f32 maxStep) {
 }
 }  // namespace
 
-void zd_BehaviourSlide::enter(bool) {
+void BehaviourSlide::enter(bool) {
     // 0x100F8230: the weapon lowered (0x100E5A40 at 1.5: 49), the look kept (the puppet's vt+0xFC,
     // the object's sight without one), the soft collision's excluded bits 6 (puppet vt+0xE0(6, 0)),
     // the walk-in
@@ -31,14 +31,14 @@ void zd_BehaviourSlide::enter(bool) {
         p->softColGet()->excludedSet(6, 0);
     } else {
         core::Mat4 m;
-        a.object->zd_MatrixGetM44(&m);
+        a.object->matrixGetM44(&m);
         lookStart_ = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     }
 
     state_ = 0;
 }
 
-i32 zd_BehaviourSlide::update(f32 dt, bool abort) {
+i32 BehaviourSlide::update(f32 dt, bool abort) {
     // 0x10103170: 2 without an area; 3 whenever aborted
     if (!area_) return kFailed;
     i32 r = kRunning;
@@ -51,7 +51,7 @@ i32 zd_BehaviourSlide::update(f32 dt, bool abort) {
     return r;
 }
 
-i32 zd_BehaviourSlide::walkIn() {
+i32 BehaviourSlide::walkIn() {
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
 
@@ -79,7 +79,7 @@ i32 zd_BehaviourSlide::walkIn() {
 
     // The look: toward 6 m beyond the area's object (from the eye, PA vt+0x5C), slerped from the
     // kept one by the weapon's lowering (0 while it's asked for, its ratio while it plays, 1 after)
-    const core::Vec3 o = area_->object->zd_PosGet();
+    const core::Vec3 o = area_->object->posGet();
     const core::Vec3 eye = a.eye();
     core::Vec3 v{(o.x - D.x * 6.0f) - eye.x, (o.y - D.y * 6.0f) - eye.y, (o.z - D.z * 6.0f) - eye.z};
     core::Vec3 look;
@@ -88,7 +88,7 @@ i32 zd_BehaviourSlide::walkIn() {
         look = p->look();
     } else {
         core::Mat4 m;
-        a.object->zd_MatrixGetM44(&m);
+        a.object->matrixGetM44(&m);
         look = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     }
 
@@ -109,8 +109,8 @@ i32 zd_BehaviourSlide::walkIn() {
     // maximum (vt+0x64 is −1), cruising at the maximum; facing f with the frame's up; the look
     f32 ratio = area_->approachSpeedRatio();
     if (ratio < 0.0f) ratio = a.maxSpeed() <= 0.0001f ? 0.0f : a.speed() / a.maxSpeed();
-    zd_EntityCommand c;
-    zd_CommandSpeed arrive;
+    EntityCommand c;
+    CommandSpeed arrive;
     arrive.factor2(ratio);
     c.goTo(s, 0.0001f, arrive);  // 0x1025A420
     c.speed.factor2(1.0f);
@@ -138,7 +138,7 @@ i32 zd_BehaviourSlide::walkIn() {
     if (!a.facing(f, 0.0174533f)) {
         // More than 1° off: the actor object's sight and banking set (vt+0x30); the puppet's +0xD4
         // too ([I] its reader isn't traced, as CrouchIn's)
-        a.object->zd_SightBankingSet(&f, &up);
+        a.object->sightBankingSet(&f, &up);
     }
 
     // The slide's action (0x1025BF90(0x100000A, 0, 1)), the area used (vt+0xC8: locked to the
@@ -151,14 +151,14 @@ i32 zd_BehaviourSlide::walkIn() {
     return kRunning;
 }
 
-i32 zd_BehaviourSlide::slide(f32 dt) {
+i32 BehaviourSlide::slide(f32 dt) {
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
     if (!p) return kRunning;
 
     // The look's pitch back to the body's sight's at most π/2 rad/s, about the actor's X
     core::Mat4 m;
-    a.object->zd_MatrixGetM44(&m);
+    a.object->matrixGetM44(&m);
     const f32 sightZ = m.at(2, 1);  // vt+0x2C
     core::Vec3 look = p->look();
     const f32 diff = std::asin(look.z) - std::asin(sightZ);
@@ -168,17 +168,17 @@ i32 zd_BehaviourSlide::slide(f32 dt) {
         look = rotateCW(look, moveToward0(diff, dt * 1.5707964f), X);  // FUN_103016D0
     }
 
-    zd_EntityCommand c;
+    EntityCommand c;
     c.look.direction(look);
     a.commandSubmit(c);
 
     // Done once the action the generic one maps to (0x100D14C0, −1 without a map) has played
     const i32 act = p->genericLookup(kSlideUnder);
-    if (!p->actions().pending(act) && p->actions().zd_NotPlaying(act)) return kDone;
+    if (!p->actions().pending(act) && p->actions().notPlaying(act)) return kDone;
     return kRunning;
 }
 
-void zd_BehaviourSlide::exit(bool aborted) {
+void BehaviourSlide::exit(bool aborted) {
     // 0x100FA2F0: the area's use over (vt+0xCC), the head sphere on (0x10272520(1)), the weapon
     // raised (0x100E5870(1): with 0x48), the soft collision's bits 6 back (vt+0xE0(0, 6))
     PlayableActor& a = *actor_;

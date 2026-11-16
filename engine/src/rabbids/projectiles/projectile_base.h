@@ -24,8 +24,8 @@ class Weapon_Entity;
 // spitter's: +0x1C and +0x34..+0x44 cleared, +0x20 DAT_10362500 = 0x3063305A). [I] Its +0x24..
 // +0x30, which 0x1004D4E0 leaves as the stack had them, are 0 here: the spit's paf doesn't read
 // them (docs/gameplay/zombie_types.md 5.3)
-struct zd_ProjectileAttack {
-    zd_MTH_tt_Curve* damageCurve = nullptr;  // +0x1C
+struct ProjectileAttack {
+    MathCurve* damageCurve = nullptr;  // +0x1C
     u32 f20 = 0x3063305Au;                   // +0x20
     f32 damageBonus = 0;                     // +0x24
     f32 reduction = 0;                       // +0x2C
@@ -41,18 +41,18 @@ public:
     explicit Projectile_Base(const reflx::View& values) : Projectile_Base(values, kClassName) {}
 
     // vt+0x18 (0x10045BC0): the machine started (0x100143D0): its root 5, then 6
-    void zd_Start() override;
+    void start() override;
 
     // vt+0x1C (0x10251910): vt+0x48 (nothing), vt+0x4C (0x100447D0: the machine's tick), vt+0x50
     // (nothing)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x80 (0x10045260): launched by `weapon` toward `record`: the weapon type, the owner, the
     // attack's damage curve and its last x, the damage (m_Damage_Normal plus the press's critical,
     // WE+0x1F0), the penetration's reduction, the impulse, the projectile type, the direction
     // (WE+0x5BC), the impact effect (m_Effect_Obj, when it has none of its own), the start, the
     // record, the speed at life time 0
-    void launch(Weapon_Entity& weapon, const zd_WeaponPafRecord& record);
+    void launch(Weapon_Entity& weapon, const WeaponPafRecord& record);
 
     // vt+0x7C (0x10045570): launched by `actor` (null: weapon type −1, no puppet left out): weapon
     // type 10, its puppet's object left out of the rays (+0x220); the attack's damage curve,
@@ -62,8 +62,8 @@ public:
     // life time 0; then a ray of `range` along the direction from the start (world 0, one hit,
     // its puppet left out). A hit fills the world point, normal and material; an entity
     // hit also retains its object reference and body part (0x10045570).
-    virtual void launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 range, const zd_ProjectileAttack& attack,
-                          zd_OBJ* effect, core::Vec3 velocity, Entity* actor);
+    virtual void launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 range, const ProjectileAttack& attack,
+                          OBJ* effect, core::Vec3 velocity, Entity* actor);
 
     // 0x100447F0: the damage curve (+0x19C) at a distance (−1: the distance flown, √+0x144), 1
     // without one
@@ -77,18 +77,18 @@ public:
     i32 weaponType() const { return weaponType_; }        // +0x14C (and +0x1F4)
     Entity* owner() const { return owner_; }              // +0x190
     f32 travelled2() const { return travelled2_; }        // +0x144: the distance flown, squared
-    core::Vec3 start() const { return start_; }           // +0x12C
-    bool autoDeleteByEffect() const { return autoDeleteByEffect_; }  // +0x71 m_AutoDeleteByEffect
-    bool desactivateAtSpawnEffect() const { return desactivateAtSpawnEffect_; }  // +0x70
+    core::Vec3 startPoint() const { return start_; }           // +0x12C
+    bool autoDeleteByEffect() const { return m_AutoDeleteByEffect; }  // +0x71 m_AutoDeleteByEffect
+    bool desactivateAtSpawnEffect() const { return m_AutomaticDesactivateAtSpawnEffect; }  // +0x70
 
     // vt+0x84: the projectile ends without an impact effect (the effect's destructor calls it on a
     // rabbids::Projectile_Ray, 0x1003B810)
     virtual void end();
 
     // Tools (ZOMBI --headless --melee): the projectiles' launches and impacts since the last take
-    struct zd_Event {
+    struct Event {
         bool impact = false;
-        zd_OBJ* object = nullptr;
+        OBJ* object = nullptr;
         core::Vec3 position, dir;
         f32 speed = 0, life = 0;
         i32 order = 0;
@@ -96,7 +96,7 @@ public:
         core::Vec3 velocity;  // tools: a weapon launch's +0x138 (WE vt+0x124; zero for the guns)
     };
 
-    static std::vector<zd_Event> zd_EventsTake();
+    static std::vector<Event> eventsTake();
 
 protected:
     // The machine's states (0x10044AD0): 5 the root; 6 the launch (enter vt+0x74); 7 the flight
@@ -127,14 +127,14 @@ protected:
     // applied and rendered
     void impactEffectSpawn();
     bool inWater() const;  // 0x10044CC0: MOTION floating zone, else a water-mask ray
-    static void zd_EventRecord(const zd_Event& e);
+    static void eventRecord(const Event& e);
 
     // The reflected fields (0x10045C80)
-    zd_MTH_tt_Curve* speedByLifeTime_ = nullptr;  // +0x60 m_ProjectileSpeed_ByLifeTime
-    u32 visual_ = 0;                              // +0x68 m_ProjectileVisual (an object's key)
-    bool desactivateAtSpawnEffect_ = false;       // +0x70 m_AutomaticDesactivateAtSpawnEffect
-    bool autoDeleteByEffect_ = false;             // +0x71 m_AutoDeleteByEffect
-    struct zd_ImpactStimulus {
+    MathCurve* m_ProjectileSpeed_ByLifeTime = nullptr;  // +0x60 m_ProjectileSpeed_ByLifeTime
+    u32 m_ProjectileVisual = 0;                              // +0x68 m_ProjectileVisual (an object's key)
+    bool m_AutomaticDesactivateAtSpawnEffect = false;       // +0x70 m_AutomaticDesactivateAtSpawnEffect
+    bool m_AutoDeleteByEffect = false;             // +0x71 m_AutoDeleteByEffect
+    struct ImpactStimulus {
         i32 type = 0;
         f32 timer = 0;
         f32 radius = 0;
@@ -142,16 +142,16 @@ protected:
         f32 pathRadius = 0;
     };
 
-    std::vector<zd_ImpactStimulus> impactStimuli_;  // +0x74, consumed by 0x100498B0
+    std::vector<ImpactStimulus> impactStimuli_;  // +0x74, consumed by 0x100498B0
     // +0x84 m_ListStimulus_Start: no reader in these projectile classes (firearms.md 8.5).
 
     // State
-    zd_StateMachine machine_;                 // +0x34
-    zd_OBJ* visualObject_ = nullptr;          // +0x68's copy (FUN_1000B810's reference)
-    zd_MDF* soundKit_ = nullptr;              // +0x94
-    zd_SoundKitPlayer flightSounds_;         // +0x98
-    zd_SoundInstanceList flightLoop_;        // +0xDC
-    zd_OBJ* effect_ = nullptr;                // +0x104: the impact effect's template
+    StateMachine machine_;                 // +0x34
+    OBJ* visualObject_ = nullptr;          // +0x68's copy (FUN_1000B810's reference)
+    MDF* soundKit_ = nullptr;              // +0x94
+    SoundKitPlayer flightSounds_;         // +0x98
+    SoundInstanceList flightLoop_;        // +0xDC
+    OBJ* effect_ = nullptr;                // +0x104: the impact effect's template
     f32 speed_ = 0;                           // +0x108
     f32 lifeMax_ = 0;                         // +0x10C: the speed curve's last x
     f32 life_ = 0;                            // +0x110
@@ -164,9 +164,9 @@ protected:
     core::Mat4 weaponMatrix_ = core::Mat4::identity();  // +0x150: the weapon's object's
     Entity* owner_ = nullptr;                 // +0x190
     u32 projectileType_ = 0;                  // +0x194
-    zd_MTH_tt_Curve* damageCurve_ = nullptr;  // +0x19C
-    zd_WeaponPafRecord record_;               // +0x1A4
-    zd_OBJ* ignored_ = nullptr;               // the weapon's +0x4D0 (the holder's first-person puppet); +0x220
+    MathCurve* damageCurve_ = nullptr;  // +0x19C
+    WeaponPafRecord record_;               // +0x1A4
+    OBJ* ignored_ = nullptr;               // the weapon's +0x4D0 (the holder's first-person puppet); +0x220
     u32 attackF20_ = 0;                       // +0x1A0 (the attack's +0x20)
     core::Vec3 velocity_;                     // +0x138: a launch by an actor's
     f32 damage_ = 0;                          // +0x210

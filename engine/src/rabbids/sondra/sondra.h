@@ -16,9 +16,9 @@ public:
     static constexpr const char* kClassName = "rabbids::Sondra";
     explicit Sondra(const reflx::View& values);
     ~Sondra() override;
-    void zd_Init() override;
-    void zd_Start() override;
-    void zd_Update(f32 dt) override;
+    void init() override;
+    void start() override;
+    void update(f32 dt) override;
 
 private:
     struct InterestPoint {
@@ -30,25 +30,25 @@ private:
     };
 
     enum class State { Idle = 1, Snipe, GotoStrafe, Strafe, GotoSnipe };
-    enum Action : i32 { Idle, Snipe, GotoStrafe, GotoSnipe, Strafe };
+    enum Action : i32 { kIdle, kSnipe, kGotoStrafe, kGotoSnipe, kStrafe };
 
     void actionSet(Action action);
     bool actionFinished() const;
     void pointAdvance(bool validated);
-    void idle(InterestPoint& point, zd_OBJ* target, zd_OBJ* laserHit, f32 dt);
-    void shoot(const InterestPoint& point, zd_OBJ* target);
-    void move(zd_OBJ* waypoint);
-    void faceStrafe(const zd_OBJ& waypoint, f32 blend);
+    void idle(InterestPoint& point, OBJ* target, OBJ* laserHit, f32 dt);
+    void shoot(const InterestPoint& point, OBJ* target);
+    void move(OBJ* waypoint);
+    void faceStrafe(const OBJ& waypoint, f32 blend);
     core::Vec3 muzzle() const;
     void attachmentsRender(bool render);
     void attachmentsUpdate();
     void aimAt(core::Vec3 position, f32 dt);
     void aimFieldsRead(const reflx::View& values);
     void aimPoseUpdate(f32 dt);
-    void laserUpdate(zd_OBJ& rifle, zd_OBJ& laser);
-    struct AfterObjects final : zd_LyNUser {
+    void laserUpdate(OBJ& rifle, OBJ& laser);
+    struct AfterObjects final : LyNUser {
         explicit AfterObjects(Sondra& owner) : owner(owner) {}
-        void zd_ObjectPassEnd() override { owner.attachmentsUpdate(); }
+        void objectPassEnd() override { owner.attachmentsUpdate(); }
         Sondra& owner;
     } afterObjects_{*this};
     static void afterAnim(ai::Model* model);
@@ -73,18 +73,18 @@ private:
     State state_ = State::Idle;
     i32 action_ = -1;
     i64 node_ = -1;
-    zd_MDF* kit_ = nullptr;
-    zd_MDF* dyn_ = nullptr;
-    zd_MDF* skeleton_ = nullptr;
+    MDF* kit_ = nullptr;
+    MDF* dyn_ = nullptr;
+    MDF* skeleton_ = nullptr;
     u32 rifleKey_ = 0;
     u32 laserKey_ = 0;
     core::Vec3 laserOffset_{};
-    zd_OBJRef* rifle_ = nullptr;
-    zd_OBJRef* laser_ = nullptr;
-    zd_MDF* laserEffect_ = nullptr;
-    zd_OBJRef* laserHit_ = nullptr;
+    OBJRef* rifle_ = nullptr;
+    OBJRef* laser_ = nullptr;
+    MDF* laserEffect_ = nullptr;
+    OBJRef* laserHit_ = nullptr;
     struct AimCurve {
-        zd_MTH_tt_Curve* curve = nullptr;
+        MathCurve* curve = nullptr;
         f32 angle = 0;
         void follow(f32 target, f32 step);
     };

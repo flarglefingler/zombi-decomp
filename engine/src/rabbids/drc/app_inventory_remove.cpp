@@ -54,8 +54,8 @@ bool AppInventory::take(i32 type, i32 n) {
         }
     };
 
-    for (i32 i = 0; i < nbSlot_ && !done; i++) from(slots_[size_t(i)]);
-    for (i32 i = 0; i < nbHolster_ && !done; i++) from(holsters_[size_t(i)]);
+    for (i32 i = 0; i < m_NbSlot && !done; i++) from(slots_[size_t(i)]);
+    for (i32 i = 0; i < m_NbHolster && !done; i++) from(holsters_[size_t(i)]);
     return done;
 }
 

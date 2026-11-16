@@ -23,7 +23,7 @@ void Player::pass() {
 
 bool Player::update(double dt) {
     if (!bink_->stream || finished_ || paused_) return false;
-    zd_BinkAdvance(*bink_, dt);
+    binkAdvance(*bink_, dt);
     bool changed = false;
     if (!started_) {
         started_ = true;

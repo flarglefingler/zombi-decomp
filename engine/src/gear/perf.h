@@ -14,38 +14,38 @@
 namespace core::perf {
 
 enum Slot : size_t {
-    Frame,
-    Events,
-    DrawableWait,
-    Input,
-    Update,
-    ObjectPass,
-    Universe,
-    WorldObjects,
-    Motion,
-    Queries,
-    ObjectEnd,
-    RenderUpdate,
-    AiSound,
-    Fire,
-    Sound,
-    SceneUpdate,
-    RenderEncode,
-    RenderTargets,
-    VisualCollect,
-    Shadows,
-    EnvCaptures,
-    SceneEncode,
-    PostEncode,
-    FireEncode,
-    PresentCommit,
-    AudioMixer,
-    ViewerSets,
-    Particles,
-    Count
+    kFrame,
+    kEvents,
+    kDrawableWait,
+    kInput,
+    kUpdate,
+    kObjectPass,
+    kUniverse,
+    kWorldObjects,
+    kMotion,
+    kQueries,
+    kObjectEnd,
+    kRenderUpdate,
+    kAiSound,
+    kFire,
+    kSound,
+    kSceneUpdate,
+    kRenderEncode,
+    kRenderTargets,
+    kVisualCollect,
+    kShadows,
+    kEnvCaptures,
+    kSceneEncode,
+    kPostEncode,
+    kFireEncode,
+    kPresentCommit,
+    kAudioMixer,
+    kViewerSets,
+    kParticles,
+    kCount
 };
 
-inline constexpr std::array<const char*, Count> names = {
+inline constexpr std::array<const char*, kCount> names = {
     "frame",          "events",         "drawable wait",     "input",
     "update",         "object pass",    "universe",          "world objects",
     "MOTION",         "queries",        "object end",        "render update",
@@ -60,13 +60,13 @@ inline bool enabled() {
 }
 
 using Clock = std::chrono::steady_clock;
-inline std::array<double, Count> current{};
-inline std::array<std::array<double, Count>, 240> samples{};
+inline std::array<double, kCount> current{};
+inline std::array<std::array<double, kCount>, 240> samples{};
 inline size_t sampled = 0;
 
 // Every frame since the benchmark run began (tools/perf_bench.py): kept only when asked for
 inline bool keepAll = false;
-inline std::vector<std::array<double, Count>> all;
+inline std::vector<std::array<double, kCount>> all;
 
 struct Scope {
     Slot slot;
@@ -83,12 +83,12 @@ inline void frameBegin() {
 
 inline void frameEnd(double frameMs) {
     if (!enabled()) return;
-    current[Frame] = frameMs;
+    current[kFrame] = frameMs;
     if (keepAll) all.push_back(current);
     samples[sampled++] = current;
     if (sampled != samples.size()) return;
     std::fprintf(stderr, "ZD_CPU_PROFILE %zu frames (ms: median / p95 / p99 / max)\n", sampled);
-    for (size_t s = 0; s < Count; ++s) {
+    for (size_t s = 0; s < kCount; ++s) {
         std::array<double, 240> sorted{};
         for (size_t i = 0; i < sampled; ++i) sorted[i] = samples[i][s];
         std::sort(sorted.begin(), sorted.end());
@@ -102,7 +102,7 @@ inline void frameEnd(double frameMs) {
 // The kept frames' mean, median and 95th percentile of every slot, one line each ("ZD_BENCH_CPU slot
 // mean median p95 max", milliseconds), for the benchmark harness to read
 inline void summary(std::FILE* out) {
-    for (size_t s = 0; s < Count && !all.empty(); ++s) {
+    for (size_t s = 0; s < kCount && !all.empty(); ++s) {
         std::vector<double> v;
         v.reserve(all.size());
         double sum = 0;

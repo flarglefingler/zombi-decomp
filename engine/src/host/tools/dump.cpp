@@ -102,8 +102,8 @@ static int checkLights(const big::Library& lib) {
                 if (l.flags & k3d::LightFlags::kKeepsInitial) {
                     keeps++;
                     k3d::LightModifier m(e.key, 0, std::make_shared<const k3d::Light>(l));
-                    m.zd_Setf(1, l.multiplier + 1.0f);
-                    m.zd_Seti(3, 1);
+                    m.setf(1, l.multiplier + 1.0f);
+                    m.seti(3, 1);
                     const bool changed = m.multiplier() != l.multiplier || m.flags() != l.flags;
                     m.init();
                     const bool back = m.multiplier() == l.multiplier && m.flags() == l.flags &&

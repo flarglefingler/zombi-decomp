@@ -37,16 +37,16 @@ public:
     EffectModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const LineEffect> file);
     static std::unique_ptr<EffectModifier> load(const big::Library& library, u32 key, u32 objectKey);
     std::unique_ptr<obj::Modifier> copy() const override;
-    void zd_Seti(u64 key, i64 value) override;
-    void zd_Setf(u64 key, f32 value) override;
-    bool zd_Setv(u64 key, const core::Vec3& value) override;
+    void seti(u64 key, i64 value) override;
+    void setf(u64 key, f32 value) override;
+    bool setv(u64 key, const core::Vec3& value) override;
     void stateChange(u32 flags) override;
-    void zd_RenderChanged(bool) override { stateChange(1); }
+    void renderChanged(bool) override { stateChange(1); }
 
     // vt+0x4C (0x818E30: +0xF0): the volume object, made by 0xB6EF90 (a point at the origin) and handed the item's
     // box by the render's update (0x4DB480), which follows the object's first placement. [I] Not mirrored: the
     // box a moved effect is placed by later.
-    std::optional<ObjectVolume> zd_Volume() const override { return volumeObjectAsMade(); }
+    std::optional<ObjectVolume> volume() const override { return volumeObjectAsMade(); }
 
     const LineEffect& effect() const { return current_; }
     bool registered() const { return registered_; }

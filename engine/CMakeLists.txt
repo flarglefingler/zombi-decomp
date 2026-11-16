@@ -586,7 +586,7 @@ set_source_files_properties(src/lyn/pilot/nav_mesh.cpp src/lyn/pilot/nav_mesh_lo
 # ZOMBI.app's Contents/Frameworks (src/host/app/zombi_app.cmake), which ZOMBI loads at start-up
 # (ai/library.h). Its includes reach only src/abi, src/gear and
 # src/rabbids (docs/conventions.md, 2); it exports
-# rabbids_Library_start and the tools' zd_rabbids_ToolsGet.
+# rabbids_Library_start and the tools' rabbidsToolsGet.
 add_library(rabbids SHARED
   src/rabbids/library.cpp
   src/rabbids/vfx/sfx_particule_auto_destroy.cpp

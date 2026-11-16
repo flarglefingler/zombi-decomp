@@ -32,7 +32,7 @@ u16 clampLevel(u32 level, size_t count) {
 }  // namespace
 
 std::shared_ptr<MatAnimInstance> MatAnimInstance::create(const std::vector<u32>& mat, u32 sub, Assets& assets,
-                                                         zd_MatAnimCommands* commands, u32 specifiedMaterial) {
+                                                         MatAnimCommands* commands, u32 specifiedMaterial) {
     // 0x4EA700: the entry exists, is loaded and has layers
     if (sub >= mat.size() || !mat[sub]) return nullptr;
     const u32 materialKey = specifiedMaterial ? specifiedMaterial : mat[sub];
@@ -124,7 +124,7 @@ i32 MatAnimInstance::customBitsGet(i64 level) const {
     return i32(layers_[size_t(l)].group());
 }
 
-void MatAnimInstance::addProjDesc(i32 level, const zd_TextureProjectorDesc& desc, i32 rank, bool attach) {
+void MatAnimInstance::addProjDesc(i32 level, const TextureProjectorDesc& desc, i32 rank, bool attach) {
     // 0x4EAF80: the level from 0 to the last; 0x499A30 then takes its low 16 bits (clamped to the last)
     if (level < 0 || u32(level) >= layers_.size()) return;
     layers_[clampLevel(u32(level), layers_.size())].addProjDesc(desc, rank, attach, renderInstance_);

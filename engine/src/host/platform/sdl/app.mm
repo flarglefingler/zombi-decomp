@@ -76,7 +76,7 @@ public:
             core::perf::frameBegin();
             const auto frameStart = core::perf::Clock::now();
             {
-                core::perf::Scope scope(core::perf::Events);
+                core::perf::Scope scope(core::perf::kEvents);
                 pollEvents();
             }
 
@@ -189,16 +189,16 @@ private:
             // too); the input is read after the wait, just before it's used
             id<CAMetalDrawable> drawable;
             {
-                core::perf::Scope scope(core::perf::DrawableWait);
+                core::perf::Scope scope(core::perf::kDrawableWait);
                 drawable = [layer_ nextDrawable];
             }
             {
-                core::perf::Scope scope(core::perf::Events);
+                core::perf::Scope scope(core::perf::kEvents);
                 pollEvents();
             }
             if (!gRunning) return;
             {
-                core::perf::Scope scope(core::perf::Input);
+                core::perf::Scope scope(core::perf::kInput);
                 syncCapture();
                 pads_.read(input_.pads);
                 input_.windowActive = (SDL_GetWindowFlags(window_) & SDL_WINDOW_INPUT_FOCUS) != 0;
@@ -207,8 +207,8 @@ private:
                 int ww = 0, wh = 0;
                 SDL_GetWindowSize(window_, &ww, &wh);
                 // The pointer is normalised to the 16:9 rectangle centred in the window, as the exe's is
-                // (io::zd_PointerInWindow: 0x45EB30 with 0x45EE70's sizes, in the window's own units)
-                io::zd_PointerInWindow(px, py, ww, wh, input_.pointerX, input_.pointerY);
+                // (io::pointerInWindow: 0x45EB30 with 0x45EE70's sizes, in the window's own units)
+                io::pointerInWindow(px, py, ww, wh, input_.pointerX, input_.pointerY);
                 // A click that came and went between two frames (a long frame, a quick tap) is shown down for
                 // one frame, as DirectInput's "pressed since the last poll" (0x45EF90, 0x45F040) reports it
                 // to the exe; the frame-to-frame edges the game's IO takes would otherwise never see it
@@ -234,7 +234,7 @@ private:
             const f32 dt = last_ ? f32(double(now - last_) * 1e-9) : 0.0f;
             last_ = now;
             {
-                core::perf::Scope scope(core::perf::Update);
+                core::perf::Scope scope(core::perf::kUpdate);
                 handler_.update(dt, input_);
             }
             deliveredButtons_ = input_.mouseButtons;
@@ -250,12 +250,12 @@ private:
             pass.colorAttachments[0].clearColor = MTLClearColorMake(0.10, 0.10, 0.10, 1);
             id<MTLCommandBuffer> cb = [queue_ commandBuffer];
             {
-                core::perf::Scope scope(core::perf::RenderEncode);
+                core::perf::Scope scope(core::perf::kRenderEncode);
                 handler_.render((__bridge void*)cb, (__bridge void*)pass, u32(drawable.texture.width),
                                 u32(drawable.texture.height));
             }
             {
-                core::perf::Scope scope(core::perf::PresentCommit);
+                core::perf::Scope scope(core::perf::kPresentCommit);
                 [cb presentDrawable:drawable];
                 [cb commit];
             }

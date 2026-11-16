@@ -40,7 +40,7 @@ View* viewMutable(size_t index);
 
 // The natives (abi/ai_function_table.h).
 void CAM_ViewFocalSet(i64 viewport, f32 focal);        // 0x64A190: clamped to 0.05..2.8
-void CAM_ViewMatrixSet(i64 viewport, zd_OBJ* camera);  // 0x64A4C0
+void CAM_ViewMatrixSet(i64 viewport, OBJ* camera);  // 0x64A4C0
 
 // 0x64A5A0: the view's position (+0x60..+0x68), the translation of the matrix CAM_ViewMatrixSet took
 void CAM_ViewPosGet(i64 viewport, core::Vec3* out);

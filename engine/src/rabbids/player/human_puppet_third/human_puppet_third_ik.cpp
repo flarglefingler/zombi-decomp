@@ -47,9 +47,9 @@ void HumanPuppetThird::objectPassEnd() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.OBJ_IsApply(object) == 0) return;
     const f32 dt = ai.TIME_GetDT();
-    steering_.afterAnim(dt);  // 0x1027FAF0: the root motion, the push into the DYN
-    steering_.frameEnd();     // 0x10280C20
-    speed_ = steering_.measuredSpeed();  // +0x264 = +0x500
+    m_Steering.afterAnim(dt);  // 0x1027FAF0: the root motion, the push into the DYN
+    m_Steering.frameEnd();     // 0x10280C20
+    speed_ = m_Steering.measuredSpeed();  // +0x264 = +0x500
 
     // [I] The original has no test: the third-person puppet always has its skeleton
     if (!skeleton_) return;
@@ -71,9 +71,9 @@ void HumanPuppetThird::objectPassEnd() {
     if ((customFlags() >> 5) & 1u) {
         aimingIk(dt);
     } else {
-        f32 b = aimingBlend_ - dt * 20.0f;
+        f32 b = m_Aiming_Blend_Factor - dt * 20.0f;
         if (b < 0.0f) b = 0.0f;
-        aimingBlend_ = b;
+        m_Aiming_Blend_Factor = b;
         aimRoom_ = 3.402822e+38f;  // 0x7F7FFFF8
     }
 
@@ -85,15 +85,15 @@ void HumanPuppetThird::objectPassEnd() {
 void HumanPuppetThird::aimingIk(f32 dt) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     ikRan_ = true;  // +0xADC
-    f32 b = dt * 20.0f + aimingBlend_;
+    f32 b = dt * 20.0f + m_Aiming_Blend_Factor;
     if (1.0f - b < 0.0f) b = 1.0f;
-    aimingBlend_ = b;
+    m_Aiming_Blend_Factor = b;
 
     // The aim: the body frame's look (+0xB2C) kept within 1.2 rad of the object's sight (its
     // matrix's Y, vt+0x3C; 0x10300CD0). [I] The original also inverts the object's matrix
     // (0x1005F560) and never reads it
     core::Mat4 objectMatrix;
-    object->zd_MatrixGetM44(&objectMatrix);
+    object->matrixGetM44(&objectMatrix);
     core::Vec3 sight{objectMatrix.m[4], objectMatrix.m[5], objectMatrix.m[6]};
     const core::Vec3 aim = coneClamp(frameLook_, sight, 1.2f);
 
@@ -111,26 +111,26 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     // nearer than the room grown by dt; clear, the room grows by dt while below 2
     core::Vec3 from = pivotPos;
     ai.OBJ_VecLocalToGlobal(object, &from, &from);
-    const core::Vec3 pos = object->zd_PosGet();  // vt+0x18
+    const core::Vec3 pos = object->posGet();  // vt+0x18
     from = {pos.x + from.x, pos.y + from.y, pos.z + from.z};
     const core::Vec3 to{aim.x + from.x, aim.y + from.y, aim.z + from.z};
     physics::Interface& physics = *g_physics_Interface;
-    physics::zd_QueryParams* params = physics.zd_QueryParamsNew();  // vt+0xF4
-    physics::zd_SphereSweep* sweep = physics.zd_SphereSweepNew();   // vt+0xC4
+    physics::QueryParams* params = physics.queryParamsNew();  // vt+0xF4
+    physics::SphereSweep* sweep = physics.sphereSweepNew();   // vt+0xC4
     const core::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
 
-    sweep->zd_Set(0.1f, &from, &delta);
-    params->zd_IgnoreObject(object);
-    params->zd_QueryMaskSet(0x1002, 0);
-    physics::zd_World* world = physics.zd_WorldGet(0);
-    sweep->zd_Commit();
-    params->zd_Commit();
-    physics::zd_Result* result = physics.zd_CastSphereSweepWorld(0, world, sweep, 1, params);
-    physics.zd_QueriesRun(0);
-    if (result == nullptr || result->zd_CountGet() == 0) {
+    sweep->set(0.1f, &from, &delta);
+    params->ignoreObject(object);
+    params->queryMaskSet(0x1002, 0);
+    physics::World* world = physics.worldGet(0);
+    sweep->commit();
+    params->commit();
+    physics::Result* result = physics.castSphereSweepWorld(0, world, sweep, 1, params);
+    physics.queriesRun(0);
+    if (result == nullptr || result->countGet() == 0) {
         if (aimRoom_ < 2.0f) aimRoom_ = aimRoom_ + dt;
     } else {
-        const physics::zd_CastHit* hit = result->zd_HitGet(0);
+        const physics::CastHit* hit = result->hitGet(0);
         f32 room = aimRoom_ + dt;
         if (hit->distance - room < 0.0f) room = hit->distance;
         aimRoom_ = room;
@@ -189,16 +189,16 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     for (int i = 0; i < 3; i++) {
         core::Mat4 m;
         ai.SKL_LocalGet(skeleton_, kSpine[i], &m);
-        const f32 k = blendStep(aimingBlendSpeedSpine_[i], dt);
-        if (horizontalAimingSpine_[i]) {
+        const f32 k = blendStep(m_Aiming_BlendSpeed_Spine0[i], dt);
+        if (m_HorizontalAiming_Spine0[i]) {
             f32& a = spineAngles_[i][0];
-            a = (ai.MTH_FloatCurve(horizontalAimingSpine_[i], yaw) - a) * k + a;
+            a = (ai.MTH_FloatCurve(m_HorizontalAiming_Spine0[i], yaw) - a) * k + a;
             rotateLocalX(m, a);
         }
 
-        if (verticalAimingSpine_[i]) {
+        if (m_VerticalAiming_Spine0[i]) {
             f32& a = spineAngles_[i][1];
-            a = (ai.MTH_FloatCurve(verticalAimingSpine_[i], pitch) - a) * k + a;
+            a = (ai.MTH_FloatCurve(m_VerticalAiming_Spine0[i], pitch) - a) * k + a;
             rotateLocalZ(m, a);
         }
 
@@ -212,17 +212,17 @@ void HumanPuppetThird::aimingIk(f32 dt) {
         core::Mat4 right, left;
         ai.SKL_LocalGet(skeleton_, kShoulder[0], &right);
         ai.SKL_LocalGet(skeleton_, kShoulder[1], &left);
-        const f32 k = blendStep(aimingBlendSpeedShoulder_, dt);
-        if (horizontalAimingShoulder_) {
+        const f32 k = blendStep(m_Aiming_BlendSpeed_Shoulder, dt);
+        if (m_HorizontalAiming_Shoulder) {
             f32& a = shoulderAngles_[0];
-            a = (ai.MTH_FloatCurve(horizontalAimingShoulder_, yaw) - a) * k + a;
+            a = (ai.MTH_FloatCurve(m_HorizontalAiming_Shoulder, yaw) - a) * k + a;
             rotateLocalZ(right, a);
             rotateLocalZ(left, -a);
         }
 
-        if (verticalAimingShoulder_) {
+        if (m_VerticalAiming_Shoulder) {
             f32& a = shoulderAngles_[1];
-            a = (ai.MTH_FloatCurve(verticalAimingShoulder_, pitch) - a) * k + a;
+            a = (ai.MTH_FloatCurve(m_VerticalAiming_Shoulder, pitch) - a) * k + a;
             rotateLocalY(right, a);
             rotateLocalY(left, -a);
         }
@@ -277,8 +277,8 @@ void HumanPuppetThird::aimingIk(f32 dt) {
         ai.SKL_OwnerGet(skeleton_, kSpine[2], &spine2);
         const core::Mat4 spine2Inv = inverseRows(spine2);
         const core::Mat4 neckInv = inverseRows(neck);
-        if (aimingHead_) {
-            const f32 k = blendStep(aimingBlendSpeedHead_, dt);
+        if (m_Aiming_Head) {
+            const f32 k = blendStep(m_Aiming_BlendSpeed_Head, dt);
             core::Vec3 d{target.x - head.m[12], target.y - head.m[13], target.z - head.m[14]};
             const f32 dl = std::sqrt((d.y * d.y + d.x * d.x) + d.z * d.z);
 
@@ -300,7 +300,7 @@ void HumanPuppetThird::aimingIk(f32 dt) {
                 axis = {inv * axis.x, inv * axis.y, inv * axis.z};
             }
 
-            const f32 angle = ai.MTH_FloatCurve(aimingHead_, signedAngle(h, d, axis));
+            const f32 angle = ai.MTH_FloatCurve(m_Aiming_Head, signedAngle(h, d, axis));
             headAngle_ = (angle - headAngle_) * k + headAngle_;
             const core::Mat4 turn = axisRotation(axis, headAngle_);
             const core::Mat4 identity;
@@ -323,9 +323,9 @@ void HumanPuppetThird::aimingIk(f32 dt) {
     }
 
     // vt+0xB8, vt+0xF8, vt+0xC8
-    if (result) physics.zd_ResultRelease(result);
-    physics.zd_QueryParamsRelease(params);
-    physics.zd_SphereSweepRelease(sweep);
+    if (result) physics.resultRelease(result);
+    physics.queryParamsRelease(params);
+    physics.sphereSweepRelease(sweep);
 }
 
 void HumanPuppetThird::aimingPoseBlend(AimingLocals& anim) {
@@ -333,7 +333,7 @@ void HumanPuppetThird::aimingPoseBlend(AimingLocals& anim) {
     // kept one by the blend (kept to 0..1), its rotation slerped (0x102FEFB0), set (SKL_LocalSet)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     auto blend = [&](core::Mat4& m, const core::Mat4& pose, u32 bone) {
-        const f32 f = aimingBlend_;
+        const f32 f = m_Aiming_Blend_Factor;
         f32 c = f;
         if (f < 0.0f) c = 0.0f;
         if (1.0f - f < 0.0f) c = 1.0f;

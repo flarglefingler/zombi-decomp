@@ -76,7 +76,7 @@ bool ScannerPickable::worldMarkerDraw() {
 
     // The minimap's objective (type 0x56): only the "get back the lost items" one (0xB), with items to
     // get back (0x101BCE00), in the objective's green, at full alpha
-    if (type_ == kMiniMapObjective) {
+    if (m_type == kMiniMapObjective) {
         Universe* u = Universe::instance();
         if (!u || !u->saves().hasLostItems()) return false;
         MiniMap_Objective* objective = instanceOf<MiniMap_Objective>(object);  // 0x1001AFB0
@@ -96,12 +96,12 @@ bool ScannerPickable::worldMarkerDraw() {
 
     // The game player 0 (0x102DBCF0(0)); without it nothing shows
     PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* player = pm ? pm->slot(0) : nullptr;
+    const Player* player = pm ? pm->slot(0) : nullptr;
 
     core::Vec3 at = point(true, {});
     const char16_t* colour = nullptr;
     if (!destructible_ && !destructibleAlt_) {
-        if (type_ == kZombie) {
+        if (m_type == kZombie) {
             // The zombie's body (its BunnyActor, 0x10049490; vt+0xA4) rendering, its marker still valid
             // (a lost one retires the pickable): over its head by 0.3 m, blue
             BunnyActor* z = instanceOf<BunnyActor>(object);
@@ -120,10 +120,10 @@ bool ScannerPickable::worldMarkerDraw() {
             // It renders, or has its custom bit 2 (0x6CDA30 & 2)
             if (!ai.OBJ_IsRender(object) && !(ai.OBJ_CustomBitsGet(object) & 2)) return false;
             at = point(true, {});
-            if (APPAim::blockerType(type_)) {  // 0x101DA430
+            if (APPAim::blockerType(m_type)) {  // 0x101DA430
                 colour = kOrange;
             } else {
-                switch (type_) {
+                switch (m_type) {
                     case 0xC:
                     case 0xD:
                     case 0xB:
@@ -140,7 +140,7 @@ bool ScannerPickable::worldMarkerDraw() {
                         break;
                     default:
                         // 0x101DA530 / 0x101DA4B0
-                        colour = APPAim::itemType(type_) || APPAim::containerType(type_) ? kLight : kBlack;
+                        colour = APPAim::itemType(m_type) || APPAim::containerType(m_type) ? kLight : kBlack;
                         break;
                 }
             }
@@ -148,7 +148,7 @@ bool ScannerPickable::worldMarkerDraw() {
     } else {
         // A raven (+0xDC: its own scan point, 0x10181990) or the other destructible (+0xE4): 0.2 m
         // up, blue for type 0x50 else the light green
-        colour = type_ == 0x50 ? kBlue : kLight;
+        colour = m_type == 0x50 ? kBlue : kLight;
 
         if (destructible_)
             if (GPE_Raven* raven = instanceOf<GPE_Raven>(object)) at = raven->scanPoint();
@@ -159,7 +159,7 @@ bool ScannerPickable::worldMarkerDraw() {
 
     // The distance from the player's position (0x1019A150: its actor's object) within the scanner's
     // range; the alpha 1 at 5 m inside it, 0 at the edge
-    const core::Vec3 p = player->actor ? player->actor->object->zd_PosGet() : core::Vec3{};
+    const core::Vec3 p = player->actor ? player->actor->object->posGet() : core::Vec3{};
     const f32 dx = (p.x - at.x) * (p.x - at.x);
     const f32 dist = std::sqrt(((p.y - at.y) * (p.y - at.y) + dx) + (p.z - at.z) * (p.z - at.z));
     const f32 range = scanner->distanceDetection();
@@ -182,7 +182,7 @@ void ScannerPickable::worldMarker() {
     const bool shown = worldMarkerDraw();
     if (shown != markerShown_) {
         markerShown_ = shown;
-        zd_ScannerLog(12, object, shown ? 1 : 0);
+        scannerLog(12, object, shown ? 1 : 0);
     }
 }
 

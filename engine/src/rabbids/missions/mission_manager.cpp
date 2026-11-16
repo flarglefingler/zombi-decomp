@@ -33,8 +33,8 @@ constexpr i32 kMissionTextFile = 2;
 constexpr i32 kLettersMission = 0x12;
 
 void missionLog(i32 mission, i32 objective, i32 what) {
-    zd_FlowEvent e{zd_FlowEvent::kMission, mission, objective, what};
-    zd_FlowLogAdd(e);
+    FlowEvent e{FlowEvent::kMission, mission, objective, what};
+    flowLogAdd(e);
 }
 
 // An objective's macro map sector (+0x24) but 20: the DRC manager's application 24 (0x102AABF0(0x18))
@@ -53,21 +53,21 @@ MissionManager::MissionManager(const reflx::View& values) {
     showMissions_ = true;
     recapReset();
     for (size_t i = 0, n = values.arraySize("m_missions"); i < n; i++)
-        missions_.emplace_back(values.element("m_missions", i));
+        m_missions.emplace_back(values.element("m_missions", i));
     const reflx::View reminder = values.structField("m_ReminderDialogs");
     for (size_t i = 0, n = reminder.arraySize("m_Dialogs"); i < n; i++) {
         const reflx::View e = reminder.element("m_Dialogs", i);
         ReminderEntry r;
-        r.mission = zd_EnumValue(e, "m_FromMission");
-        r.objective = zd_EnumValue(e, "m_FromObjective");
+        r.mission = enumValue(e, "m_FromMission");
+        r.objective = enumValue(e, "m_FromObjective");
         r.txdRank = e.structField("m_Dialog").i32Field("m_TxdRank").value_or(-1);
         reminders_.push_back(r);
     }
 
     for (size_t i = 0, n = values.arraySize("m_genericObjectives"); i < n; i++)
-        genericObjectives_.emplace_back(values.element("m_genericObjectives", i));
-    displayTree_ = values.boolField("m_displayTree").value_or(false) ||
-                   core::debugWordNamed(core::debugDisplayWords(), "missiontree");  // ZD_DEBUG_DISPLAYS
+        m_genericObjectives.emplace_back(values.element("m_genericObjectives", i));
+    m_displayTree = values.boolField("m_displayTree").value_or(false) ||
+                    core::debugWordNamed(core::debugDisplayWords(), "missiontree");  // ZD_DEBUG_DISPLAYS
     missionActivationDuration_ = values.f32Field("m_missionActivationDisplayDuration").value_or(0.0f);
     missionValidationDuration_ = values.f32Field("m_missionValidationDisplayDuration").value_or(0.0f);
     missionDeactivationDuration_ = values.f32Field("m_missionDesactivationDisplayDuration").value_or(0.0f);
@@ -86,8 +86,8 @@ MissionManager* MissionManager::instance() { return g_instance; }
 std::vector<MissionManager::SaveMission> MissionManager::saveCapture() const {
     // 0x102E7850: one record per mission and its objectives, by enum id.
     std::vector<SaveMission> out;
-    out.reserve(missions_.size());
-    for (const s_mission& m : missions_) {
+    out.reserve(m_missions.size());
+    for (const s_mission& m : m_missions) {
         SaveMission r{m.enumID, m.active, m.validated, {}};
         for (const s_objective& o : m.objectives) r.objectives.push_back({o.enumID, o.active, o.validated});
         out.push_back(std::move(r));
@@ -147,9 +147,9 @@ void MissionManager::genericObjectiveAdd() {
     if (!pick) return;
 
     // 0x102E68A0: the generic objectives' index of type 1
-    const auto g = std::find_if(genericObjectives_.begin(), genericObjectives_.end(),
+    const auto g = std::find_if(m_genericObjectives.begin(), m_genericObjectives.end(),
                                 [](const s_objective& o) { return o.genericObjectiveType == 1; });
-    if (g == genericObjectives_.end()) return;
+    if (g == m_genericObjectives.end()) return;
     s_objective o = *g;  // 0x102E5C70
     o.missionIndex = pick->index;                // +0x48 (+0x44 the mission)
     o.index = i32(pick->objectives.size());      // +0x4C
@@ -189,7 +189,7 @@ bool MissionManager::genericObjectiveDone(i32 type) {
 }
 
 void MissionManager::recapReset(u8 hide) {
-    if (zd_Hud* hud = zd_GameHud()) {
+    if (Hud* hud = gameHud()) {
         hud->recapDisplay(0, 1);  // 0x1012ECC0
         hud->recapHideAll(hide);  // 0x1012F530
     }
@@ -198,7 +198,7 @@ void MissionManager::recapReset(u8 hide) {
     objectiveEntries_.clear();
 }
 
-void MissionManager::zd_Reset() {
+void MissionManager::reset() {
     // 0x102E9B00
     bannerClock_ = 0;
     recapFlags_ = 0;
@@ -211,7 +211,7 @@ void MissionManager::zd_Reset() {
 void MissionManager::stateReset() {
     // 0x102E7340
     genericObjectivesRemove();
-    for (s_mission& m : missions_) {
+    for (s_mission& m : m_missions) {
         m.active = m.validated = false;
         for (s_objective& o : m.objectives) {
             o.active = o.validated = false;
@@ -224,10 +224,10 @@ void MissionManager::stateReset() {
     recapReset();
 }
 
-void MissionManager::zd_Init() {
+void MissionManager::init() {
     // 0x102E8A60
-    for (size_t i = 0; i < missions_.size(); i++) {
-        s_mission& m = missions_[i];
+    for (size_t i = 0; i < m_missions.size(); i++) {
+        s_mission& m = m_missions[i];
         m.index = i32(i);
         for (size_t k = 0; k < m.objectives.size(); k++) {
             m.objectives[k].index = i32(k);
@@ -237,7 +237,7 @@ void MissionManager::zd_Init() {
 
     recapReset();
     sounds_.init(object);                    // 0x10039B30 (+0xD0)
-    soundList_ = zd_SoundInstanceList{{-1}, -1};  // 0x10039B10 (+0x114)
+    soundList_ = SoundInstanceList{{-1}, -1};  // 0x10039B10 (+0x114)
 
     // 0x102E8A60 ends with 0x101BE270: apply the saved mission state after WOR_Reinit's reset.
     if (Universe* u = Universe::instance()) u->saves().missionsRestore();
@@ -245,19 +245,19 @@ void MissionManager::zd_Init() {
 
 s_mission* MissionManager::mission(i32 enumID) {
     // 0x102E6B40
-    for (s_mission& m : missions_)
+    for (s_mission& m : m_missions)
         if (m.enumID == enumID) return &m;
     return nullptr;
 }
 
 s_mission* MissionManager::missionAt(u32 index) {
     // 0x102E6B80
-    return index < missions_.size() ? &missions_[index] : nullptr;
+    return index < m_missions.size() ? &m_missions[index] : nullptr;
 }
 
 s_objective* MissionManager::genericObjective(i32 enumID) {
     // 0x102E6B00
-    for (s_objective& o : genericObjectives_)
+    for (s_objective& o : m_genericObjectives)
         if (o.enumID == enumID) return &o;
     return nullptr;
 }
@@ -280,15 +280,15 @@ void MissionManager::markerApply(const s_objective& o, bool apply) const {
     // m_MiniMapObjective), its object's first AI modifier whose instance is a
     // rabbids::MiniMap_Objective (0x1001AFB0: OBJ_MDFGet 0x45 and the class registrator's test with
     // hash 0x299AA557), MDF_ControlApplySet on it. [I] The class test by the AI modifier's class name
-    zd_OBJ* obj = o.marker             ? g_AIFunctionTable->SCR_ObjRefResolve(o.marker)
-                  : o.miniMapObjective ? g_AIFunctionTable->OBJ_IsLoaded(o.miniMapObjective)
-                                       : nullptr;
+    OBJ* obj = o.marker             ? g_AIFunctionTable->SCR_ObjRefResolve(o.marker)
+               : o.miniMapObjective ? g_AIFunctionTable->OBJ_IsLoaded(o.miniMapObjective)
+                                    : nullptr;
 
     if (!obj) return;
     for (i64 i = 0;; i++) {
-        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(obj, 0x45, i);
+        MDF* m = g_AIFunctionTable->OBJ_MDFGet(obj, 0x45, i);
         if (!m) return;
-        const char* name = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+        const char* name = g_ai_EngineInterface->modelClassNameGet(m);
         if (name && reflx::hashName(name) == 0x299AA557u) {
             g_AIFunctionTable->MDF_ControlApplySet(m, apply ? 1 : 0);
             return;
@@ -315,7 +315,7 @@ bool MissionManager::bannerHeld() {
     // backpack, DRC +0x6D9)
     const DRCManager* drc = DRCManager::instance();
     if (!drc) return false;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     const bool multiplayer = flow && (flow->flags() & 0x40u);
 
     return !(multiplayer || drc->hasBackpack());
@@ -373,7 +373,7 @@ void MissionManager::objectiveStart(s_objective& o, f32 delay) {
     const bool was = o.active;
     o.active = true;
     o.validated = false;
-    if (!was) missionLog(missions_[size_t(o.missionIndex)].enumID, o.enumID, 1);
+    if (!was) missionLog(m_missions[size_t(o.missionIndex)].enumID, o.enumID, 1);
     if (Universe* universe = Universe::instance()) universe->saves().missionsCapture();
     entryAdd(1, 1, o.missionIndex, o.index, delay);
 
@@ -384,7 +384,7 @@ void MissionManager::objectiveStart(s_objective& o, f32 delay) {
     if (o.oasisRankVoice >= 0) {
         const PlayerManager* players = PlayerManager::instance();
         const u32 bank = players ? players->localizationMenuBank() : 0;
-        zd_OBJ* owner = bank ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr;
+        OBJ* owner = bank ? g_ai_EngineInterface->objectGet(bank) : nullptr;
 
         if (DialogManager* dialogs = DialogManager::instance())
             dialogs->ownerPlay(owner, kMissionTextFile, false, o.oasisRankVoice, 0, 0);
@@ -406,7 +406,7 @@ void MissionManager::recapChanged() {
         if (MissionRecap* recap = recapApplication()) recap->objectivesChanged();
 }
 
-void MissionManager::zd_TestPlayerTake() { player_ = true; }
+void MissionManager::testPlayerTake() { player_ = true; }
 
 bool MissionManager::validate(i32 missionID, i32 objectiveID) {
     // 0x102E71B0
@@ -548,7 +548,7 @@ bool MissionManager::objectiveDone(const s_objective& o) const {
     // 0x102E8240: with player 0 (PM+0x10C4, +0x10C8): a plain objective when validated; an item
     // objective when the player's actor (+0x44) and the inventory holds its item (0x101F6E30)
     const PlayerManager* pm = PlayerManager::instance();
-    zd_Player* p = pm ? const_cast<PlayerManager*>(pm)->slot(0) : nullptr;
+    Player* p = pm ? const_cast<PlayerManager*>(pm)->slot(0) : nullptr;
     if (!p) return false;
     if (o.type == 0) return o.validated;
     if (o.type == 1 && p->actor) return itemCount(o.itemType) != 0;
@@ -561,7 +561,7 @@ void MissionManager::objectiveComplete(s_objective& o) {
     if (!o.active) return;
     o.active = false;
     o.validated = true;
-    missionLog(missions_[size_t(o.missionIndex)].enumID, o.enumID, 5);
+    missionLog(m_missions[size_t(o.missionIndex)].enumID, o.enumID, 5);
 
     // 0x102E83F0 compares the list indices (+0x48/+0x4C), not the enum IDs.
     if (AchievementManager* achievements = AchievementManager::instance()) {
@@ -623,9 +623,9 @@ bool MissionManager::missionStep(s_mission& m) {
     return true;
 }
 
-void MissionManager::zd_Update(f32 dt) {
+void MissionManager::update(f32 dt) {
     // 0x102E8B50
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     if (!flow) return;
     const u32 flags = flow->flags();
     if ((flags & 0x40u) || !(flags & 0x20u) || (flags & 0x18u)) return;
@@ -662,7 +662,7 @@ void MissionManager::zd_Update(f32 dt) {
             activate(m->nextMissionEnumID, m->nextMissionObjectiveEnumID);
     }
 
-    if (displayTree_) treeDisplay();  // +0x64 m_displayTree: the debug display 0x102E61F0(dt, 1)
+    if (m_displayTree) treeDisplay();  // +0x64 m_displayTree: the debug display 0x102E61F0(dt, 1)
     displayUpdate(dt);
 }
 

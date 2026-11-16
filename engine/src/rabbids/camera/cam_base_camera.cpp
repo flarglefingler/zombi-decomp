@@ -17,10 +17,10 @@ CAM_BaseCamera::CAM_BaseCamera(const reflx::View& camera) {
     Tuning t(camera, kClassName);
     displayTarget = t.i("m_DisplayTarget");
     focaleCurrent = t.f("m_Focale_Current");
-    context_ = t.i("m_cameraContext");
+    m_cameraContext = t.i("m_cameraContext");
 }
 
-void CAM_BaseCamera::zd_Reset() {
+void CAM_BaseCamera::reset() {
     // 0x10190E80
     g_AIFunctionTable->OBJ_ApplyRankSet(object, 50);
     g_AIFunctionTable->OBJ_RenderRankSet(object, 50);
@@ -32,22 +32,22 @@ void CAM_BaseCamera::zd_Reset() {
 
 void CAM_BaseCamera::contextSet(i32 context) {
     // 0x10190A00
-    if (context == context_) return;
-    context_ = context;
+    if (context == m_cameraContext) return;
+    m_cameraContext = context;
     if (ViewportManager* views = ViewportManager::instance()) views->layout();
 }
 
-void CAM_BaseCamera::update(f32 dt) {
+void CAM_BaseCamera::cameraUpdate(f32 dt) {
     // 0x10190C40
     core::Mat4 m;
-    object->zd_MatrixGetM44(&m);  // vt+0x3C
+    object->matrixGetM44(&m);  // vt+0x3C
     if (target_) {
         // The target's vt+0 (0x10051070): its puppet's vt+0x15C (the first-person puppet's head
         // frame, 0x10074C50), else the actor object's matrix
         if (const HumanPuppet* p = target_->puppet())
             m = p->headFrame();
         else
-            target_->object->zd_MatrixGetM44(&m);
+            target_->object->matrixGetM44(&m);
     }
 
     view(m, dt);       // vt+0x44
@@ -75,7 +75,7 @@ void CAM_BaseCamera::update(f32 dt) {
     a[8] = inv * z0;
     a[9] = inv * z1;
     a[10] = inv * z2;
-    object->zd_MatrixSetM44(&m);  // vt+0x40
+    object->matrixSetM44(&m);  // vt+0x40
 }
 
 void CAM_BaseCamera::blendStep(core::Mat4& m, f32 dt) {
@@ -111,7 +111,7 @@ void CAM_BaseCamera::blendStep(core::Mat4& m, f32 dt) {
     }
 }
 
-void CAM_BaseCamera::blendStart(const core::Mat4& from, f32 time, f32 focalTo, zd_MTH_tt_Curve* curve) {
+void CAM_BaseCamera::blendStart(const core::Mat4& from, f32 time, f32 focalTo, MathCurve* curve) {
     // 0x10190A30
     blendTime_ = time;
     blend_ = 1.0f;

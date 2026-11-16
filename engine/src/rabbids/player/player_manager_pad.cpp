@@ -21,14 +21,14 @@ void PlayerManager::readPadActions(f32 dt) {
     io::Interface* io = g_io_Interface;
     const i32 pad = player_.pad;
     if (triggerPress_.empty()) triggerPressMake();
-    if (!io || !io->zd_WindowActive() || !io->zd_PadExists(pad)) {
+    if (!io || !io->windowActive() || !io->padExists(pad)) {
         padGroupHeld_.fill(false);
         triggerPressApply();  // (their reads don't depend on a pad)
         listenersUpdate(dt);  // (the updates read io with their own window test)
         return;
     }
 
-    const auto button = [&](u32 mask) { return io->zd_PadHeld(pad, mask); };
+    const auto button = [&](u32 mask) { return io->padHeld(pad, mask); };
     const bool rt = button(0x80);
 
     // Groups 23 and 24, the double presses: read as their update left them (0x10004DB0 held: the
@@ -42,14 +42,14 @@ void PlayerManager::readPadActions(f32 dt) {
     // T265), so the double press read before its update keeps that frame between them
     std::array<bool, 2> doubleHeld{}, doubleChanged{};
     for (size_t i = 0; i < 2; i++) {
-        const zd_DoublePress& d = dpadDouble_[i];
+        const DoublePress& d = dpadDouble_[i];
         doubleHeld[i] = button(d.mask) && d.active;
         doubleChanged[i] = d.justPressed && d.active;
     }
 
     core::Vec3 left{}, right{};
-    io->zd_PadStick(&left, pad, 0);
-    io->zd_PadStick(&right, pad, 1);
+    io->padStick(&left, pad, 0);
+    io->padStick(&right, pad, 1);
     for (size_t group = 0; group < 28 && group < padXbox360_.size(); group++) {
         bool down = false;
         switch (group) {
@@ -176,7 +176,7 @@ void PlayerManager::triggerPressApply() {
     // long press's 0x10004FC0 (a time past 0.5 s, or its action's key held) and 0x10005940 (its
     // action's key just pressed or released, or the result). Each action has its binding; the read
     // doesn't depend on a pad
-    for (const zd_TriggerPress& t : triggerPress_) {
+    for (const TriggerPress& t : triggerPress_) {
         bool down = false, changed = false;
         if (t.group == kShortTriggerGroup) {
             down = t.result && 0 < t.timer;
@@ -212,7 +212,7 @@ void PlayerManager::actionSetSet(i32 set) {
     // vt+0x24 of the bindings that keep a history: 0x10005B40 (the double presses: timer, waiting,
     // pressed twice and the just-pressed flag cleared) and 0x10005B60 (the trigger's short and long
     // presses: timer and result cleared)
-    for (zd_DoublePress& d : dpadDouble_) {
+    for (DoublePress& d : dpadDouble_) {
         d.timer = 0;
         d.waiting = false;
         d.active = false;
@@ -220,7 +220,7 @@ void PlayerManager::actionSetSet(i32 set) {
     }
 
     // 0x10005B60: the trigger presses' timer and result cleared
-    for (zd_TriggerPress& t : triggerPress_) {
+    for (TriggerPress& t : triggerPress_) {
         t.timer = 0;
         t.result = false;
     }
@@ -231,10 +231,10 @@ void PlayerManager::doublePressUpdate(f32 dt) {
     // window's test is the reads', not the update's)
     io::Interface* io = g_io_Interface;
     if (!io) return;
-    for (zd_DoublePress& d : dpadDouble_) {
-        d.justPressed = io->zd_PadJustPressed(player_.pad, d.mask);
+    for (DoublePress& d : dpadDouble_) {
+        d.justPressed = io->padJustPressed(player_.pad, d.mask);
         if (d.active) {
-            if (io->zd_PadJustReleased(player_.pad, d.mask)) d.waiting = d.active = false;
+            if (io->padJustReleased(player_.pad, d.mask)) d.waiting = d.active = false;
             continue;
         }
 
@@ -292,9 +292,9 @@ void PlayerManager::triggerPressUpdate(f32 dt) {
 
     // The binding's button part (0x10004E00 -> 0x10001A80): its action's key or the pad's button
     // 0x80 (RT), read only while the game's window is the active one
-    const bool windowActive = io && io->zd_WindowActive();
-    for (zd_TriggerPress& t : triggerPress_) {
-        const bool held = windowActive && (actionKeyHeld(t.action) || io->zd_PadHeld(player_.pad, 0x80));
+    const bool windowActive = io && io->windowActive();
+    for (TriggerPress& t : triggerPress_) {
+        const bool held = windowActive && (actionKeyHeld(t.action) || io->padHeld(player_.pad, 0x80));
         if (t.group == kShortTriggerGroup) {
             // 0x10005CC0: held, the time counted; let go within the threshold, the result set (the
             // time kept); the result seen for a frame, then the time cleared, then the result taken back

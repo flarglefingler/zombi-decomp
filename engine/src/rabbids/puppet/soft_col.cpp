@@ -23,7 +23,7 @@ void SoftCol::load(const reflx::View& view) {
     curve_ = curveGet(t.key("c_SpeedByPenetration"));
 }
 
-void SoftCol::init(zd_OBJ* object) {
+void SoftCol::init(OBJ* object) {
     // 0x100130E0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     object_ = object;
@@ -64,7 +64,7 @@ core::Vec3 SoftCol::compute(f32 scale) {
     // The zones (class 0x13) of ID 11 the zone's body overlaps, at most 10
     ai.SCR_AddFilter(0x10001, kZde, 0, 0, 0);
     ai.SCR_AddFilter(0x90001, kSoftColZone, 0, 0, 0);
-    zd_MDF* zones[10];
+    MDF* zones[10];
     const i64 n = ai.ZDE_OverlapSnPBvBvGetAllMdf(zone_, zones, 10);
 
     // [I] MTH_FloatCurve has no null test in the DLL; a missing curve reads 0
@@ -97,7 +97,7 @@ core::Vec3 SoftCol::compute(f32 scale) {
                 out.y = out.y + away.y * c;
             } else {
                 // A zone with bit 8 within 45° in front: straight up, and no more
-                const core::Vec3 s = object_->zd_SightGet();
+                const core::Vec3 s = object_->sightGet();
                 const f32 front = s.y * d.y + s.x * d.x + s.z * d.z;
                 if (ai.MTH_FloatCos(0.78539819f) * dist < front) {
                     out = {0.0f, 0.0f, 2.0f};

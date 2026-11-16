@@ -30,24 +30,24 @@ EnumObjectManager::~EnumObjectManager() {
     if (CharactersCyclingManager* c = CharactersCyclingManager::instance()) c->enumObjectManagerRemove(this);
 }
 
-void EnumObjectManager::zd_Init() {
+void EnumObjectManager::init() {
     // 0x102C7AA0: with the AI manager and its characters manager
     if (CharactersCyclingManager* c = CharactersCyclingManager::instance()) c->enumObjectManagerAdd(this);
 }
 
-zd_OBJ* EnumObjectManager::object(const ObjectId& e) const {
+OBJ* EnumObjectManager::object(const ObjectId& e) const {
     // (m_Object resolved: [I] the model of that key, docs/deviations.md T9)
-    return e.object ? g_ai_EngineInterface->zd_ObjectGet(e.object) : nullptr;
+    return e.object ? g_ai_EngineInterface->objectGet(e.object) : nullptr;
 }
 
-zd_OBJ* EnumObjectManager::objectById(i32 id) const {
+OBJ* EnumObjectManager::objectById(i32 id) const {
     // 0x102C7850
     for (const ObjectId& e : objects_)
         if (e.id == id) return object(e);
     return nullptr;
 }
 
-zd_OBJ* EnumObjectManager::pick(i32* id) const {
+OBJ* EnumObjectManager::pick(i32* id) const {
     // 0x102C78B0: the weights' sum, four running sums when there are more than three (addps over
     // four lanes, then movhlps / addps / shufps 0xF5 / addss: (2 + 0) + (3 + 1)), then the rest in
     // order

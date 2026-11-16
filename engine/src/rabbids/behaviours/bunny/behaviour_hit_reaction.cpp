@@ -26,7 +26,7 @@ bool melee(i32 weaponType) { return weaponType == 6 || weaponType == 0x15 || wea
 f32 randomFloat(f32 a, f32 b) { return f32(i32(g_zd_Random.step())) * (b - a) * 7.629453e-06f + a; }
 }  // namespace
 
-u32 zd_PafBone(const std::vector<zd_PafBodyPart>& parts) {
+u32 pafBone(const std::vector<DamageInfoBodyPart>& parts) {
     // 0x102668E0: the table of 11, the counts by bone (zero), the most counted of the records of
     // kind 1 (flags & 6 == 2) whose part is in the table, the first to reach a count winning
     static const u32 kBones[11] = {kSpine, kRightLeg,    kLeftLeg,     kLeftLeg,      kRightLeg,    kSpine,
@@ -34,7 +34,7 @@ u32 zd_PafBone(const std::vector<zd_PafBodyPart>& parts) {
     std::map<u32, u32> counts;
     u32 best = 0, bone = kSpine;
 
-    for (const zd_PafBodyPart& p : parts) {
+    for (const DamageInfoBodyPart& p : parts) {
         if ((p.flags & 6) != 2) continue;
         const u32 part = u32(p.flags) >> 3;
         if (part >= 11) continue;
@@ -48,7 +48,7 @@ u32 zd_PafBone(const std::vector<zd_PafBodyPart>& parts) {
     return bone;
 }
 
-void zd_BehaviourHitReaction::initHit(const zd_Paf& paf, bool b) {
+void BehaviourHitReaction::initHit(const DamageInfo& paf, bool b) {
     // 0x10262650
     init(paf, b);
     turnLeft_ = 0.0f;
@@ -56,7 +56,7 @@ void zd_BehaviourHitReaction::initHit(const zd_Paf& paf, bool b) {
     headForced_ = false;
 }
 
-void zd_BehaviourHitReaction::initSniperHit(core::Vec3 position, core::Vec3 direction) {
+void BehaviourHitReaction::initSniperHit(core::Vec3 position, core::Vec3 direction) {
     init(2000.0f, 10.0f, 0, false, true, position, direction, -1, {});
     headForced_ = true;
     armourHit_ = false;
@@ -64,7 +64,7 @@ void zd_BehaviourHitReaction::initSniperHit(core::Vec3 position, core::Vec3 dire
     b8B_ = false;
 }
 
-void zd_BehaviourHitReaction::enter(bool resumed) {
+void BehaviourHitReaction::enter(bool resumed) {
     // 0x10260650
 #pragma clang fp contract(off)
     Puppet* first = owner_->puppet();  // its vt+0x94(0)
@@ -81,7 +81,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     if (!headForced_) {
         bone_ = kSpine;
         if (!explosion) {
-            if (enemy && !(paf_.type & 0x8000)) bone_ = zd_PafBone(paf_.parts);
+            if (enemy && !(paf_.type & 0x8000)) bone_ = pafBone(paf_.parts);
         } else {
             // An explosion: thrown (killed, +0x7C) past a draw of the ejection threshold
             // (0x10254B90); without armour, the limbs it cuts (0x10254A90) and, with an enemy
@@ -99,7 +99,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
         bone_ = kHead;
     }
 
-    head_ = bone_ == kHead;
+    m_UseHeadHealth = bone_ == kHead;
     leg_ = (bone_ == kLeftLeg || bone_ == kRightLeg) && first && first->category(0);
 
     // The armour (m_Armored +0x4F8: 1 the head, 2 the spine, 4 the forearms, 8 the legs)
@@ -125,7 +125,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
 
     f32 graded = paf_.damage;  // local_14: what the combo grades
     if (!armourHit_ || explosion) {
-        if (head_) {
+        if (m_UseHeadHealth) {
             if (!(paf_.type & 0x100000)) paf_.damage = graded * owner_->headshotMultiplier();  // +0x1C0
             zombie->rageHeadshot();  // 0x10098340
         }
@@ -135,11 +135,11 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     }
 
     damageApplied_ = paf_.damage;
-    const bool wasDead = owner_->healthOf(head_) == 0.0f;  // local_5
-    zd_BehaviourAction::enter(resumed);  // 0x1000E600
+    const bool wasDead = owner_->healthOf(m_UseHeadHealth) == 0.0f;  // local_5
+    BehaviourAction::enter(resumed);  // 0x1000E600
     deathGeneric_ = owner_->deathGeneric();  // vt+0x144
     apply();  // 0x1025FDE0
-    const bool deadNow = owner_->healthOf(head_) == 0.0f;  // local_18
+    const bool deadNow = owner_->healthOf(m_UseHeadHealth) == 0.0f;  // local_18
     bool down = deadNow;                                   // local_1c
     comboAnimate_ = true;
     i32 level = owner_->comboGrade(graded, explosion || wasDead, down, comboAnimate_);  // 0x10254900
@@ -148,19 +148,19 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     if (deadNow) {
         // The deaths are light or heavy: a medium one is either, by the generator
         if (level == 2) level = (i32(g_zd_Random.step()) % 2 != 0) ? 3 : 1;
-        decap = head_ && !armourHit_;
+        decap = m_UseHeadHealth && !armourHit_;
     }
 
     // A cut (local_10)
-    bool cut = !armourHit_ && (decap || (level == 3 && bone_ != kSpine) || (head_ && comboAnimate_));
+    bool cut = !armourHit_ && (decap || (level == 3 && bone_ != kSpine) || (m_UseHeadHealth && comboAnimate_));
 
     // A player (a sender of type 0x15) that killed it by the head or hit it with a 0x100000 type,
     // within its m_Headshot_ProjectionDistance (+0xB68; the objects' positions, 3D): the player's
     // blood (0x100DC660)
-    if (((deadNow && head_) || (paf_.type & 0x100000)) && !armourHit_) {
+    if (((deadNow && m_UseHeadHealth) || (paf_.type & 0x100000)) && !armourHit_) {
         Entity* s = paf_.sender.get();
         if (auto* pa = s && s->type() == 0x15 ? dynamic_cast<PlayableActor*>(s) : nullptr) {
-            const core::Vec3 d = s->object->zd_PosGet() - owner_->object->zd_PosGet();
+            const core::Vec3 d = s->object->posGet() - owner_->object->posGet();
             const f32 r = pa->headshotProjectionDistance();
             if (d.y * d.y + d.x * d.x + d.z * d.z <= r * r) pa->headshotBlood();
         }
@@ -171,31 +171,31 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
         // attach it to the bone picked from the paf's parts; a successful link adds one round of
         // inventory type 104 to the zombie's loot record (+0xE90 counts those entries).
         if (paf_.f50 && paf_.weaponType == 4) {
-            zd_OBJ* boltObj = g_AIFunctionTable->SCR_ObjRefResolve(paf_.f50);
+            OBJ* boltObj = g_AIFunctionTable->SCR_ObjRefResolve(paf_.f50);
             if (auto* bolt = boltObj ? instanceOf<Projectile_Arrow>(boltObj) : nullptr) {
                 if (!bolt->breakAtZombie() &&
-                    enemy->effects().projectileStick(paf_.f50, zd_PafBone(paf_.parts), paf_.pos, cut))
+                    enemy->effects().projectileStick(paf_.f50, pafBone(paf_.parts), paf_.pos, cut))
                     zombie->boltLootAdd();
             }
         }
 
         if (cut && !armourHit_) {
             u32 part = bone_;  // local_c
-            if (head_) {
+            if (m_UseHeadHealth) {
                 if (!deadNow) part = kHeadDeform1;
 
                 // 0x1008CA20(dir, pos, 0)
                 if (auto* bp = dynamic_cast<BunnyPuppet*>(enemy)) bp->hatEject(paf_.dir, paf_.pos, false);
             }
 
-            if (!zombie->d2e() || !head_) {
+            if (!zombie->d2e() || !m_UseHeadHealth) {
                 cut = (explosion && explosionLevel != 0) || !enemy->effects().boneCut(part);
                 if (paf_.weaponType == 4) {
                     if (!enemy->effects().boneStuck(part)) enemy->effects().boneStick(part);  // 0x10266D50, 0x102668B0
                 } else if (cut) {
                     enemy->effects().cut(part);  // 0x102663C0
-                    zd_SoundInstanceList tmp{{0}, 0};  // 0x1000D3F0
-                    owner_->playSound(head_ ? 0x35 : 0x32, tmp, -1, -1, 0);  // vt+0x98
+                    SoundInstanceList tmp{{0}, 0};  // 0x1000D3F0
+                    owner_->playSound(m_UseHeadHealth ? 0x35 : 0x32, tmp, -1, -1, 0);  // vt+0x98
                 }
             }
         }
@@ -211,7 +211,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     turnLeft_ = 0.0f;
     bool front = true;  // local_24
     Puppet* body = owner_->puppet();
-    const core::Vec3 sight = (body ? body->object : owner_->object)->zd_SightGet();  // vt+0x2C
+    const core::Vec3 sight = (body ? body->object : owner_->object)->sightGet();  // vt+0x2C
 
     if (!b8B_ || !first || zombie->jammer() || zombie->stuck()) {
         // A jammer turns on the spot instead: +0x90 the signed angle (0x10300540) from the
@@ -232,7 +232,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
                 v = {k * x, k * y, k * 0.0f};
             }
 
-            const f32 angle = signedAngle(v, sight, first->object->zd_BankingGet());
+            const f32 angle = signedAngle(v, sight, first->object->bankingGet());
             turnLeft_ = (level == 1 ? 0.5f : 1.0f) * angle;
         }
     } else {
@@ -282,10 +282,10 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     }
 
     // The reaction (vt+0x140)
-    zd_HitReaction r;
+    HitReaction r;
     r.level = level;
     r.dead = down;
-    r.headshot = head_;
+    r.headshot = m_UseHeadHealth;
     r.cut = cut;
     r.bone = bone_;
     r.armour = armourHit_;
@@ -304,7 +304,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
 
                 // The third combo action (0x70) of a medium generic: sometimes the other one
                 if (first && first->actions().genericMap() && first->genericLookup(generic) == 0x70) {
-                    if (first->zd_InDeepWater() || zd_RandomRange(0, 5) == 0) generic = 0x80044;
+                    if (first->inDeepWater() || randomRange(0, 5) == 0) generic = 0x80044;
                 }
             }
 
@@ -344,7 +344,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
 
     // The sound: alive, or a melee hit, or an armoured zombie
     if ((!wasDead || melee(paf_.weaponType) || armour != 0) && r.sound != -1) {
-        zd_SoundInstanceList tmp{{0}, 0};
+        SoundInstanceList tmp{{0}, 0};
         if (r.switchVariable == -1)
             owner_->playSound(r.sound, tmp, -1, -1, 0);  // vt+0x98
         else
@@ -352,8 +352,8 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     }
 
     // Killed now by anything but a melee weapon or a push, not by the head (or +0xD2E): item 0x15
-    if (deadNow && (!head_ || zombie->d2e()) && !wasDead && !melee(paf_.weaponType) && paf_.weaponType != 9) {
-        zd_SoundInstanceList tmp{{0}, 0};
+    if (deadNow && (!m_UseHeadHealth || zombie->d2e()) && !wasDead && !melee(paf_.weaponType) && paf_.weaponType != 9) {
+        SoundInstanceList tmp{{0}, 0};
         owner_->playSound(0x15, tmp, -1, -1, 0);
     }
 
@@ -362,12 +362,12 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     reaction_ = generic;
     fall_ = fall;
     front_ = front;
-    zombie->zd_HitRecord(*this);
+    zombie->hitRecord(*this);
 }
 
-i32 zd_BehaviourHitReaction::update(f32 dt, bool abort) {
+i32 BehaviourHitReaction::update(f32 dt, bool abort) {
     // 0x10261E20
-    const i32 r = zd_BehaviourHit::update(dt, abort);  // 0x10261D10
+    const i32 r = BehaviourHit::update(dt, abort);  // 0x10261D10
     if (r != kRunning) return r;
     auto* enemy = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet());
     if (turnLeft_ != 0.0f && enemy) {

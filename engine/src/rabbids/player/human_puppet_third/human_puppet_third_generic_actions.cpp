@@ -50,7 +50,7 @@ constexpr struct {
 
 }  // namespace
 
-GenericActionMap* HumanPuppetThird::genericActionsGet(zd_MDF* kit) {
+GenericActionMap* HumanPuppetThird::genericActionsGet(MDF* kit) {
     // 0x1007DCC0: the global map 10 (0x10273CF0), filled once (0x100D1490: while it's empty) from
     // the kit (the variations of each action, 0x100D12F0)
     GenericActionMap& map = GenericActionMap::get(10);

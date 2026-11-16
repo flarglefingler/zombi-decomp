@@ -10,14 +10,14 @@ namespace rabbids {
 
 class Entity;
 
-struct zd_EntityHandle {
-    zd_OBJRef* ref = nullptr;
+struct EntityHandle {
+    OBJRef* ref = nullptr;
     Entity* entity = nullptr;
 
     // 0x102A6CC0 (single player, no network replica): the entity when its object reference
     // resolves (SCR_ObjRefResolve), else null
     Entity* get() const;
-    bool operator==(const zd_EntityHandle& o) const { return ref == o.ref && entity == o.entity; }
+    bool operator==(const EntityHandle& o) const { return ref == o.ref && entity == o.entity; }
 };
 
 }  // namespace rabbids

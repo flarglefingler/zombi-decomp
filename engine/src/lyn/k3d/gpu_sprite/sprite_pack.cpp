@@ -27,7 +27,7 @@ u32 SpritePack::retire(f32 age) {
     return count_;
 }
 
-u32 SpritePack::zd_LiveCount(f64 clock) const {
+u32 SpritePack::liveCount(f64 clock) const {
     const f32 a = age(clock);
     u32 n = 0;
     for (u32 i = 0, slot = head_; i < count_; i++, slot = (slot + 1) % kCapacity)

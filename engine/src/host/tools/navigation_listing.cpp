@@ -31,26 +31,26 @@ void navigationListing(navigation::Implementation& navigation, u32 frame, f32 dt
         // A short path entirely on this triangle exercises the live ABI point conversion too.
         const core::Vec3 from = mesh->toWorld(centre).xyz();
         const core::Vec3 to = mesh->toWorld((centre + mesh->vertex(triangle.v[0])) * 0.5f).xyz();
-        navigation::zd_PathRequest request;
+        navigation::PathRequest request;
 
         request.start = from;
         request.dest = to;
         request.layer = mesh->layer();
-        navigation::zd_Path* path = navigation.zd_PathNew();
-        const i32 result = path->zd_Compute(&request);
-        navigation::zd_PathPoint point;
+        navigation::Path* path = navigation.pathNew();
+        const i32 result = path->compute(&request);
+        navigation::PathPoint point;
         u32 count = 0;
 
-        if (path->zd_PointFirst(&point)) {
+        if (path->pointFirst(&point)) {
             do {
                 std::printf("%6u %7.3f nav actor path %d result %d point %u at %.4f,%.4f,%.4f "
                             "up %.4f,%.4f,%.4f noactor %d\n",
                             frame, frame * dt, mesh->actorId(), result, count++, point.pos.x, point.pos.y, point.pos.z,
                             point.up.x, point.up.y, point.up.z, point.noActor);
-            } while (path->zd_PointNext(&point));
+            } while (path->pointNext(&point));
         }
 
-        path->zd_Release();
+        path->release();
     }
 }
 

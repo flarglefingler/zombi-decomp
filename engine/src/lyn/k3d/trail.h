@@ -42,8 +42,8 @@ public:
     std::unique_ptr<obj::Modifier> copy() const override;
     void enterWorld() override;
     void stateChange(u32 flags) override;
-    void zd_RenderChanged(bool) override { stateChange(1); }
-    void zd_RenderUpdate(f32 dt) override;
+    void renderChanged(bool) override { stateChange(1); }
+    void renderUpdate(f32 dt) override;
     void setViewBackward(core::Vec3 axis) { viewBackward_ = axis; }
     bool registered() const { return registered_; }
     TrailItem item() const;

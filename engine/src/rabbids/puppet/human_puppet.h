@@ -97,10 +97,10 @@ public:
 
     // vt+0x1B8 (0x10072380), vt+0x1BC (0x10072450), vt+0x1C0 (0x100723E0): the backpack's, the
     // syringe's and the hammer's copies (+0x2E0, +0x2E4, +0x2E8), none without
-    zd_OBJ* backpackObject() const { return backpack_; }
-    zd_OBJ* syringeObject() const { return syringe_; }
+    OBJ* backpackObject() const { return backpack_; }
+    OBJ* syringeObject() const { return syringe_; }
     void syringeHoldSet(bool hold);  // 0x100724C0: keep the prop when its visibility signal ends
-    zd_OBJ* hammerObject() const { return hammer_; }
+    OBJ* hammerObject() const { return hammer_; }
 
     // The actor it's the puppet of, as a playable one (vt+0xAC -> vt+0x12C), none for another
     PlayableActor* playableActor() const;
@@ -144,7 +144,7 @@ public:
     virtual void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch) = 0;
 
     // vt+0x138: adjust an interaction target by its action's approach offset.
-    virtual void zd_InteractionFrameAdjust(core::Mat4& frame, i32 action) const = 0;
+    virtual void interactionFrameAdjust(core::Mat4& frame, i32 action) const = 0;
 
     // vt+0x15C: the camera's frame (the first person's CamProp1, the third person's CamBox)
     virtual core::Mat4 headFrame() const = 0;
@@ -161,7 +161,7 @@ public:
 
     // vt+0x1C4: the effects of its FX items stopped (the third person's 0x1007EB30; the first
     // person's nothing, 0x101FFEF0)
-    virtual void effectsReset() {}
+    virtual void humanEffectsReset() {}
 
     // vt+0x1A0: the gait (+0x2B0), 1 running (the steering's +0x20E, the puppet's +0x512)
     virtual void setGait(int gait) = 0;
@@ -201,7 +201,7 @@ public:
 
 protected:
     // Shared maths of 0x10076000 / 0x1007EBA0; the subclasses supply their loot action.
-    void zd_InteractionFrameAdjust(core::Mat4& frame, i32 action, i32 lootAction) const;
+    void interactionFrameAdjust(core::Mat4& frame, i32 action, i32 lootAction) const;
 
     // 0x10071D10 (vt+0x54 of the survivors' puppets; the first-person one's 0x10074860 runs it
     // first): the base's signals (0x10271420), then its own lists, among them 0x1772 (the actor's
@@ -209,15 +209,15 @@ protected:
     void humanSignals();
 
     int gait_ = 0;  // +0x2B0
-    u32 slaveTemplate_ = 0;     // +0x2B8 m_SlavePuppetTemplate
-    u32 backpackTemplate_ = 0;  // +0x2C0 m_BackpackTemplate (GPE_BackPack.obj)
-    u32 syringeTemplate_ = 0;   // +0x2C8 m_SyringeTemplate
-    u32 hammerTemplate_ = 0;    // +0x2D0 m_HammerTemplate
-    zd_OBJ* slave_ = nullptr;       // +0x2D8: the other puppet's object
+    u32 m_SlavePuppetTemplate = 0;     // +0x2B8 m_SlavePuppetTemplate
+    u32 m_BackpackTemplate = 0;  // +0x2C0 m_BackpackTemplate (GPE_BackPack.obj)
+    u32 m_SyringeTemplate = 0;   // +0x2C8 m_SyringeTemplate
+    u32 m_HammerTemplate = 0;    // +0x2D0 m_HammerTemplate
+    OBJ* slave_ = nullptr;       // +0x2D8: the other puppet's object
     HumanPuppet* other_ = nullptr;  // +0x2DC
-    zd_OBJ* backpack_ = nullptr;    // +0x2E0
-    zd_OBJ* syringe_ = nullptr;     // +0x2E4
-    zd_OBJ* hammer_ = nullptr;      // +0x2E8
+    OBJ* backpack_ = nullptr;    // +0x2E0
+    OBJ* syringe_ = nullptr;     // +0x2E4
+    OBJ* hammer_ = nullptr;      // +0x2E8
     bool syringeShown_ = false;     // +0x2EC (0x10072040)
     bool keepSyringeShown_ = false;             // +0x2ED
     i32 syringeLink_ = -1;          // +0x2F0: the syringe's table link

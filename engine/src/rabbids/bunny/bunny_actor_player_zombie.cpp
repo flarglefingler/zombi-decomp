@@ -23,7 +23,7 @@ constexpr i32 kPistolDiscoveryRank = 0x8F;    // PlayerItemDiscovery.txd: the pi
 constexpr i32 kCountMaxFromTemplate = -1;     // Inventory::add takes the item template's maximum
 }  // namespace
 
-void BunnyActor::zd_PlayerCorpseSearched() {
+void BunnyActor::playerCorpseSearched() {
     // 0x10099060: the ordinary death hook skips a scripted dead stance (+0xE8A).
     // Opening/closing its loot instead retires that former survivor's saved record.
     if (playerZombie_ && deadStance_) playerZombieKilled();
@@ -34,7 +34,7 @@ void BunnyActor::damageDone(Actor*, f32, bool) {
     if (playerZombie_ && deadStance_) playerZombieKilled();
 }
 
-void BunnyActor::zd_PafBatchEnd(f32) {
+void BunnyActor::pafBatchEnd(f32) {
     // 0x100974E0: retire an already-dead survivor after receiving a PAF as well as after a search.
     if (playerZombie_ && deadStance_) playerZombieKilled();
 }
@@ -43,7 +43,7 @@ void BunnyActor::playerZombieKilled() {
     // 0x10098600. Offline actors have no network identity (+0xC98..+0xCA0 are -1, T93).
     if (playerZombieKilled_) return;
     playerZombieKilled_ = true;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     if (!playerZombie_ || (flow && flow->lifeEnded())) return;
     if (Universe* universe = Universe::instance()) universe->saves().lastZombieClear();
     if (DRCManager* drc = DRCManager::instance())
@@ -89,11 +89,11 @@ i32 BunnyActor::playerZombieLootTake() {
     // a real former survivor's loot (--loot-zombie) takes the same path
     if (Puppet* body = puppet_ ? puppet_->puppetOfKind(0) : nullptr)
         if (body->object)
-            if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) shapes->zd_PartsShow(8, false);
+            if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) shapes->partsShow(8, false);
     PlayerManager* players = PlayerManager::instance();
     const PlayableActor* first = nullptr;
     for (u32 i = 0; players && i < 4 && !first; i++) {
-        const zd_Player* player = players->player(i);
+        const Player* player = players->player(i);
         if (player && player->state == 0 && player->actor) first = player->actor;
     }
 

@@ -62,7 +62,7 @@ NavFile parse(const res::Resource& resource) {
 
     // the LyN navlinks (0x76B89E..0x76B9FC), kept when their layer is below 8
     for (u32 n = r.readU32(); n; n--) {
-        navigation::zd_LinkDescriptor d;
+        navigation::LinkDescriptor d;
         d.id = u64(r.readU32());
         d.id |= u64(r.readU32()) << 32;
         d.kind = v > 8 ? r.readU32() : 0;

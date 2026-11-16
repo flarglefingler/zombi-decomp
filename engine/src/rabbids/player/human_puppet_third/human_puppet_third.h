@@ -27,8 +27,8 @@ class GenericActionMap;
 class HumanPuppetThird final : public HumanPuppet {
 public:
     // vt+0x138 (0x1007EBA0): the loot action supplies the approach distance.
-    void zd_InteractionFrameAdjust(core::Mat4& frame, i32 action) const override {
-        HumanPuppet::zd_InteractionFrameAdjust(frame, action, 0x102);
+    void interactionFrameAdjust(core::Mat4& frame, i32 action) const override {
+        HumanPuppet::interactionFrameAdjust(frame, action, 0x102);
     }
 
     static constexpr const char* kClassName = "rabbids::HumanPuppetThird";
@@ -38,7 +38,7 @@ public:
     ~HumanPuppetThird() override;
 
     // vt+0x10 (0x10276570, the Puppet's reset)
-    void zd_Reset() override { puppetReset(); }
+    void reset() override { puppetReset(); }
 
     // vt+0x14 (0x1007F890): HumanPuppet's init (0x10072C50, with the base's 0x10263C20: the action
     // kit, the third-person generic-action map, the table, the sound helper), the skeleton
@@ -49,19 +49,19 @@ public:
     // banking (+0x6F4, +0x700), the aiming IK's table and turns (+0x70C..+0x794), the aiming
     // blend (+0x5DC) 0, the room ahead (+0xAE0) FLT_MAX, the hammer's link (+0x2F8) −1, the body
     // frame's sight (+0xB2C) the object's, then the effects' reset (vt+0x1C4)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x18 (0x1007F840): BeforeDestroy_CB on its AI modifier, AfterAction_CB on the action kit
     // (0x2FFFF), its user-manager listener (+0x300) on event 0x2000 (the object pass's end)
-    void zd_Start() override;
+    void start() override;
 
     // vt+0x1C (0x10251910): vt+0x48 (0x10071BE0: the delegate), vt+0x4C (0x10271390: the kit merge
     // when asked, the ground timer, vt+0x6C, vt+0x78)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x144 (0x1007DCC0): the third-person generic-action map (global map 10), filled once from
     // the kit (98 adds)
-    static GenericActionMap* genericActionsGet(zd_MDF* kit);
+    static GenericActionMap* genericActionsGet(MDF* kit);
 
     // vt+0x58 (0x1007DA00, human_puppet_third_effects.cpp): list 4000's ids, with the SFX manager
     // (the AI manager's +0x4C): 100 its template at the Neck's (0x8023796D) matrix, 0x6D at
@@ -71,7 +71,7 @@ public:
     // vt+0x1C4 (0x1007EB30): the FX items' lists (m_FXItemsList's three, +0x5F0) whose effects run
     // (+0x24 each) stopped: the channel off (0x102742D0(channel, 0, 0x7F)) and each effect object let
     // go (0x10272820)
-    void effectsReset() override;
+    void humanEffectsReset() override;
 
     // The FX items (m_FXItemsList, +0x5F0 + 0x28 i). The survivor's (Puppet_Daren_Third($38D)_1):
     // 0 channel 12 with three effects, 1 the rain (06D1134C on both shoulders, 06D11350 on the
@@ -127,21 +127,21 @@ public:
     void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch) override;
 
     // vt+0xA4 (0x10076750): the steering's maximum speed
-    f32 maxSpeed() const override { return steering_.maxSpeed(); }
+    f32 maxSpeed() const override { return m_Steering.maxSpeed(); }
 
     // vt+0xB0 (0x1007EF60): the steering's measured velocity (+0x4D8.. × +0x500)
-    core::Vec3 steeringVelocity() const override { return steering_.measuredVelocity(); }
+    core::Vec3 steeringVelocity() const override { return m_Steering.measuredVelocity(); }
 
     // vt+0xBC / +0xC0 (0x1007F220, 0x1007EE60): the steering's acceleration scale (+0x514)
-    void accelScaleSet(f32 s) override { steering_.accelScale = s; }
-    f32 accelScale() const override { return steering_.accelScale; }
+    void accelScaleSet(f32 s) override { m_Steering.accelScale = s; }
+    f32 accelScale() const override { return m_Steering.accelScale; }
 
     // vt+0xD4 (0x1007EF50): the steering (+0x304)
-    Steering& steeringMutable() override { return steering_; }
-    const Steering& steering() const { return steering_; }
+    Steering& steeringMutable() override { return m_Steering; }
+    const Steering& steering() const { return m_Steering; }
 
     // vt+0xE0 (0x1007EF40): the soft collision (+0x55C)
-    sharedLib::SoftCol* softColGet() override { return &softCol_; }
+    sharedLib::SoftCol* softColGet() override { return &m_SoftCol; }
 
     // vt+0xD8 (0x1007F280): HumanPuppet's placement (0x10072BF0), the steering's reset (0x10282410)
     // and the object's matrix read (vt+0x3C)
@@ -174,9 +174,9 @@ public:
 private:
     // The listener the puppet registers with the user manager (+0x300, vtable 0x103235F8): event
     // 0x2000 (0x1007FBA0, human_puppet_third_ik.cpp)
-    struct User final : zd_LyNUser {
+    struct User final : LyNUser {
         HumanPuppetThird* puppet = nullptr;
-        void zd_ObjectPassEnd() override { puppet->objectPassEnd(); }
+        void objectPassEnd() override { puppet->objectPassEnd(); }
     };
 
     // AfterAction_CB (0x1007CED0 -> 0x1007D9D0): the camera box's matrix (CamBox) into +0x6A8
@@ -237,28 +237,28 @@ private:
     struct FXItem {
         i32 channel = 0;
         std::vector<FXSpawner> spawners;
-        std::vector<zd_OBJRef*> spawned;
+        std::vector<OBJRef*> spawned;
         bool running = false;
     };
 
     std::array<FXItem, 3> fxItems_;
     User user_;                          // +0x300
-    Steering steering_;                  // +0x304 m_Steering
-    sharedLib::SoftCol softCol_;         // +0x55C m_SoftCol
+    Steering m_Steering;                  // +0x304 m_Steering
+    sharedLib::SoftCol m_SoftCol;         // +0x55C m_SoftCol
 
     // The aiming IK's fields (0x10084230): the curves from the aim's yaw (horizontal) and pitch
     // (vertical) to each spine bone's and the shoulders' turns, from the head's angle to the aim to
     // its turn, and the speeds the turns follow them at; the init copies them into its table
     // (+0x718..+0x768, +0x5BC.. read in place)
-    zd_MTH_tt_Curve* verticalAimingSpine_[3] = {};          // +0x580 m_VerticalAiming_Spine0..2
-    zd_MTH_tt_Curve* horizontalAimingSpine_[3] = {};        // +0x598 m_HorizontalAiming_Spine0..2
-    f32 aimingBlendSpeedSpine_[3] = {0, 0, 0};              // +0x5B0 m_Aiming_BlendSpeed_Spine0..2
-    zd_MTH_tt_Curve* verticalAimingShoulder_ = nullptr;     // +0x5BC m_VerticalAiming_Shoulder
-    zd_MTH_tt_Curve* horizontalAimingShoulder_ = nullptr;   // +0x5C4 m_HorizontalAiming_Shoulder
-    f32 aimingBlendSpeedShoulder_ = 0;                      // +0x5CC m_Aiming_BlendSpeed_Shoulder
-    zd_MTH_tt_Curve* aimingHead_ = nullptr;                 // +0x5D0 m_Aiming_Head
-    f32 aimingBlendSpeedHead_ = 0;                          // +0x5D8 m_Aiming_BlendSpeed_Head
-    f32 aimingBlend_ = 0;                // +0x5DC m_Aiming_Blend_Factor (the init's 0)
+    MathCurve* m_VerticalAiming_Spine0[3] = {};          // +0x580 m_VerticalAiming_Spine0..2
+    MathCurve* m_HorizontalAiming_Spine0[3] = {};        // +0x598 m_HorizontalAiming_Spine0..2
+    f32 m_Aiming_BlendSpeed_Spine0[3] = {0, 0, 0};              // +0x5B0 m_Aiming_BlendSpeed_Spine0..2
+    MathCurve* m_VerticalAiming_Shoulder = nullptr;     // +0x5BC m_VerticalAiming_Shoulder
+    MathCurve* m_HorizontalAiming_Shoulder = nullptr;   // +0x5C4 m_HorizontalAiming_Shoulder
+    f32 m_Aiming_BlendSpeed_Shoulder = 0;                      // +0x5CC m_Aiming_BlendSpeed_Shoulder
+    MathCurve* m_Aiming_Head = nullptr;                 // +0x5D0 m_Aiming_Head
+    f32 m_Aiming_BlendSpeed_Head = 0;                          // +0x5D8 m_Aiming_BlendSpeed_Head
+    f32 m_Aiming_Blend_Factor = 0;                // +0x5DC m_Aiming_Blend_Factor (the init's 0)
     core::Mat4 head_;                    // +0x668: Head's world matrix
     core::Mat4 camBox_;                  // +0x6A8: CamBox's world matrix
     f32 pitch_ = 0;                      // +0x6EC

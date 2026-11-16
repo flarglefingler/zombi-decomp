@@ -27,7 +27,7 @@ public:
 
     // vt+0x18 (0x101F1DF0): ApplyOn_CB and ApplyOff_CB hooked on its AI modifier's apply events
     // (0x14FFFF, 0x15FFFF; 0x1000B280); (with the players list) on its area texts (0x101F1BD0)
-    void zd_Start() override;
+    void start() override;
 
     // 0x101F1B20 (ApplyOn_CB) / 0x101F1AF0 (ApplyOff_CB): on, off the players list's area texts
     void applyOn();
@@ -39,19 +39,19 @@ public:
     // without a hub or a pickable)
     bool shown() const;
 
-    i32 macroMapLink() const { return macroMapLink_; }        // m_MacroMapLink (+0x30)
-    i32 areaText() const { return areaText_; }                // m_AreaText (+0x34)
-    i32 textAlign() const { return textAlign_; }              // m_TextAlign (+0x38): 0 left, 1 right, else centre
-    bool useSpecificFloor() const { return useSpecificFloor_; }  // m_Use_Specific_MiniMap_Floor (+0x44)
-    i32 specificFloor() const { return specificFloor_; }         // m_Specific_MiniMap_Floor_ID (+0x48)
+    i32 macroMapLink() const { return m_MacroMapLink; }        // m_MacroMapLink (+0x30)
+    i32 areaText() const { return m_AreaText; }                // m_AreaText (+0x34)
+    i32 textAlign() const { return m_TextAlign; }              // m_TextAlign (+0x38): 0 left, 1 right, else centre
+    bool useSpecificFloor() const { return m_Use_Specific_MiniMap_Floor; }  // m_Use_Specific_MiniMap_Floor (+0x44)
+    i32 specificFloor() const { return m_Specific_MiniMap_Floor_ID; }         // m_Specific_MiniMap_Floor_ID (+0x48)
 
 private:
-    i32 macroMapLink_ = 0;         // +0x30 m_MacroMapLink (an enum's value)
-    i32 areaText_ = 0;             // +0x34 m_AreaText (the MiniMap's m_AreaTextNameToOasis's names)
-    i32 textAlign_ = 0;            // +0x38 m_TextAlign
-    u32 hubKey_ = 0;               // +0x3C m_CCTV_Hub (an object reference)
-    bool useSpecificFloor_ = false;  // +0x44 m_Use_Specific_MiniMap_Floor
-    i32 specificFloor_ = 0;          // +0x48 m_Specific_MiniMap_Floor_ID
+    i32 m_MacroMapLink = 0;         // +0x30 m_MacroMapLink (an enum's value)
+    i32 m_AreaText = 0;             // +0x34 m_AreaText (the MiniMap's m_AreaTextNameToOasis's names)
+    i32 m_TextAlign = 0;            // +0x38 m_TextAlign
+    u32 m_CCTV_Hub = 0;               // +0x3C m_CCTV_Hub (an object reference)
+    bool m_Use_Specific_MiniMap_Floor = false;  // +0x44 m_Use_Specific_MiniMap_Floor
+    i32 m_Specific_MiniMap_Floor_ID = 0;          // +0x48 m_Specific_MiniMap_Floor_ID
     bool visible_ = false;           // +0x4C mb_Visible
 };
 

@@ -22,13 +22,13 @@ public:
     explicit SFX_MaterialSetup(const reflx::View& values);
 
     // vt+0x1C (0x1011ECE0, not AIRoot's)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
 private:
-    std::vector<std::vector<std::vector<u8>>> visuals_;  // +0x34: m_Visual[visual].m_Level[entry].m_Sub[layer]
-    bool fromTable_ = false;                             // +0x40 m_GetVisualFromTBL
-    i32 bone_ = 0;                                       // +0x44 m_BoneHavingVisualInTBL (a name hash)
-    i32 boneId_ = 0;                                     // +0x48 m_BoneChannelId
+    std::vector<std::vector<std::vector<u8>>> m_Visual;  // +0x34: m_Visual[visual].m_Level[entry].m_Sub[layer]
+    bool m_GetVisualFromTBL = false;                             // +0x40 m_GetVisualFromTBL
+    i32 m_BoneHavingVisualInTBL = 0;  // +0x44 m_BoneHavingVisualInTBL (a name hash)
+    i32 m_BoneChannelId = 0;  // +0x48 m_BoneChannelId
 };
 
 }  // namespace rabbids

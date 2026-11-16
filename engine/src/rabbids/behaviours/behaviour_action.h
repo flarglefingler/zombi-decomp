@@ -11,7 +11,7 @@ namespace rabbids {
 
 class Puppet;
 
-class zd_BehaviourAction : public zd_Behaviour {
+class BehaviourAction : public Behaviour {
 public:
     // 0x1000E600: the action asked for before (or else the generic action) asked for again after
     // the puppet's current action is stopped (0x1025BFC0), then the sound (0x10274E90)

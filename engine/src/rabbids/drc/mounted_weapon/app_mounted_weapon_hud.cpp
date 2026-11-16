@@ -17,11 +17,11 @@ namespace rabbids {
 
 void AppMountedWeapon::hudUpdate(f32 dt) {
     // 0x1020B970
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (!player_ || !weapon_ || !hud) return;
     if (hud->crosshair()) {
         hud->crosshairIndexSet(1);
-        zd_Crosshair* crosshair = hud->crosshair();
+        Crosshair* crosshair = hud->crosshair();
         crosshair->visibleSet(!reloadCamera_);
         crosshair->alternateSet(weapon_->targetHit());
         crosshair->positionSet(0.5f, 0.5f);
@@ -44,7 +44,7 @@ void AppMountedWeapon::hudUpdate(f32 dt) {
         text.txtRank = 7;
         text.txdRank = 0x11;
         text.subRank = 0;
-        const i32 icon = zd_Hud::icon(controller_ ? controller_->inputType() : 0, 20, 0);
+        const i32 icon = Hud::icon(controller_ ? controller_->inputType() : 0, 20, 0);
         hud->activeTextSet(prompt, text.text(), icon);
     }
 

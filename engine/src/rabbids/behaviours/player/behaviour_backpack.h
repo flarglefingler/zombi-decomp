@@ -17,7 +17,7 @@ namespace rabbids {
 
 class PlayableActor;
 
-class zd_BehaviourBackpack final : public zd_Behaviour {
+class BehaviourBackpack final : public Behaviour {
 public:
     i32 id() const override { return 0x43; }
 
@@ -45,11 +45,11 @@ private:
 
     // The bag hidden, unlinked and let go (0x100FADD0's state 3, 0x100F8E00)
     void bagRelease(PlayableActor& a);
-    zd_OBJ* bag_ = nullptr;    // +0xC: the bag's reference
+    OBJ* bag_ = nullptr;    // +0xC: the bag's reference
     i32 bagLink_ = -1;         // +0x10: its link to the third-person puppet's bone
 };
 
 // 0x102A9C40: the actor's table's 0x43 when it has a factory (the player's hasn't), else this class
-std::unique_ptr<zd_Behaviour> zd_BehaviourBackpackMake();
+std::unique_ptr<Behaviour> behaviourBackpackMake();
 
 }  // namespace rabbids

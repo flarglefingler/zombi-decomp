@@ -24,14 +24,14 @@ public:
     // (0x10039B30) and item 0 played into the blink's list; each light's multiplier (MDF_Getf 1),
     // each material layer's colour alpha (MATANIM_GetFloat 0x10006) taken as its full value, the
     // lens flares' set to 0
-    void zd_Start() override;
+    void start() override;
 
     // vt+0x1C (AIRoot's 0x10251910): vt+0x48 (0x1024B810, update()); vt+0x4C and vt+0x50 do nothing
-    void zd_Update(f32 dt) override { update(dt); }
+    void update(f32 dt) override { blinkUpdate(dt); }
 
 private:
     // 0x1024B810
-    void update(f32 dt);
+    void blinkUpdate(f32 dt);
 
     // +0x40 m_Struct_Light: {+0 m_Light_Object, +8 m_Light_InitValue} (12 bytes); the start
     // replaces the value with the light's multiplier
@@ -53,18 +53,18 @@ private:
         std::vector<Layer> layers;
     };
 
-    f32 timerBlink_ = 0;            // +0x30 m_Timer_Blink: the curve's length in seconds
-    bool timerLoop_ = false;        // +0x34 m_Timer_Loop
-    zd_MTH_tt_Curve* curve_ = nullptr;  // +0x38 m_Curve_Blink (none: the update does nothing)
+    f32 m_Timer_Blink = 0;            // +0x30 m_Timer_Blink: the curve's length in seconds
+    bool m_Timer_Loop = false;        // +0x34 m_Timer_Loop
+    MathCurve* m_Curve_Blink = nullptr;  // +0x38 m_Curve_Blink (none: the update does nothing)
     std::vector<Light> lights_;     // +0x40
     std::vector<Matanim> matanims_; // +0x50
-    std::vector<u32> lenses_;       // +0x60 m_Lens_Object
+    std::vector<u32> m_Lens_Object;       // +0x60 m_Lens_Object
 
     f32 time_ = 0;                  // +0x70
     f32 last_ = 0;                  // +0x78: the value of the last near-0 crossing (item 1)
     bool played_ = false;           // +0x7C: item 0 played this frame
-    zd_SoundInstanceList blink_{{0}, 0};  // +0x80 (one slot, 0, as the constructor's)
-    zd_SoundKitPlayer sounds_;      // +0x94
+    SoundInstanceList blink_{{0}, 0};  // +0x80 (one slot, 0, as the constructor's)
+    SoundKitPlayer sounds_;      // +0x94
     bool above_ = false;            // +0xD8: the value at or above 0.85 (item 2 played on the way up)
 };
 

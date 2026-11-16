@@ -25,7 +25,7 @@ AimingHelpManager::~AimingHelpManager() {
     if (AIManager* m = AIManager::instance(); m && m->aimingHelp() == this) m->aimingHelpSet(nullptr);
 }
 
-void AimingHelpManager::zd_Init() {
+void AimingHelpManager::init() {
     // vt+0x0C (0x102B4720)
     if (AIManager* m = AIManager::instance()) m->aimingHelpSet(this);
 }
@@ -35,7 +35,7 @@ AimingHelpManager* AimingHelpManager::instance() {
     return m ? m->aimingHelp() : nullptr;
 }
 
-void AimingHelpManager::reset() {
+void AimingHelpManager::managerReset() {
     // 0x102B4660: the count back to 0 (the buffer's reallocation to one slot is the vector's capacity)
     helpers_.clear();
 }
@@ -46,7 +46,7 @@ void AimingHelpManager::remove(const AimingHelper* helper) {
     if (it != helpers_.end()) helpers_.erase(it);
 }
 
-f32 AimingHelpManager::update(core::Vec2 point, i32 view, const PlayableActor& actor) {
+f32 AimingHelpManager::aimingUpdate(core::Vec2 point, i32 view, const PlayableActor& actor) {
     // 0x102B4280
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     f32 bestScore = 0.0f;

@@ -12,7 +12,7 @@ APPMacroMap* DRCManager::macroMap() const {
     return dynamic_cast<APPMacroMap*>(entries_[kMacroMap].app);
 }
 
-void DRCManager::macroMapTravelOpen(zd_OBJ* manhole) {
+void DRCManager::macroMapTravelOpen(OBJ* manhole) {
     // 0x102AC9A0
     travelAsked_ = true;
     if (entries_[kMacroMap].group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = kMacroMap;

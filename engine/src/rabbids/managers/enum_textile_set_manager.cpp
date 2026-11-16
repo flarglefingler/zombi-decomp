@@ -16,7 +16,7 @@ EnumTextileSetManager::EnumTextileSetManager(const reflx::View& values) {
     }
 }
 
-void EnumTextileSetManager::zd_Init() {
+void EnumTextileSetManager::init() {
     // 0x102C8520
     if (CharactersCyclingManager* c = CharactersCyclingManager::instance()) c->textileSetManagerSet(this);
 }

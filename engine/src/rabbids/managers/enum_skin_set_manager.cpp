@@ -16,7 +16,7 @@ EnumSkinSetManager::EnumSkinSetManager(const reflx::View& values) {
     }
 }
 
-void EnumSkinSetManager::zd_Init() {
+void EnumSkinSetManager::init() {
     // 0x102C8040
     if (CharactersCyclingManager* c = CharactersCyclingManager::instance()) c->skinSetManagerSet(this);
 }

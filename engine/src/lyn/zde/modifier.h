@@ -80,7 +80,7 @@ public:
     // vt+0x9C (0x75CA50): with `flag`, only while the object applies (0x400); without, unless its
     // run-time flags (+0x18) have 0x10000: flag 8 follows `applies` (its body in or out of the Zde
     // world, 0x75E3B0)
-    void zd_ApplyChanged(bool applies, bool flag) override;
+    void applyChanged(bool applies, bool flag) override;
 
     // 0x775DE0: its body is in its world (0x75E3B0's rule)
     bool active() const { return !(flags_ & 2) && (flags_ & 8) && !zone_.affectsNavmesh; }

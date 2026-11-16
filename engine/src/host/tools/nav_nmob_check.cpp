@@ -11,7 +11,7 @@ int nmobCheck() {
     tuning.minimumDelayToCheck = 0.125f;
     tuning.maxAllowedError = 0.5f;
     tuning.minimumDelayToApply = 1;
-    nav::zd_DelayedPlacement state;
+    nav::DelayedPlacement state;
     core::Mat4 frame;
     state.reset(frame);
     auto expect = [&](f32 time, bool wanted) {

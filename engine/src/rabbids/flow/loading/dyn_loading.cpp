@@ -19,23 +19,24 @@ bool sessionLoadWanted(const LoadingManager& lm) { return lm.isWantedLoad(lm.wan
 
 // The tools' log (--flow): asked for (1) or dropped (0)
 void loadingLog(const DynLoading& d, i32 what, u32 state) {
-    zd_FlowEvent e{zd_FlowEvent::kLoading, what, 0, i32(state)};
+    FlowEvent e{FlowEvent::kLoading, what, 0, i32(state)};
     e.object = d.object;
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 }  // namespace
 
 DynLoading::DynLoading(const reflx::View& values)
-    : trigger_(values.structField("m_TriggerTest")), targetMap_(values.structField("m_TargetMapByMission")) {}
+    : m_TriggerTest(values.structField("m_TriggerTest")),
+      m_TargetMapByMission(values.structField("m_TargetMapByMission")) {}
 
-void DynLoading::zd_Init() { trigger_.bind(modifier); }
+void DynLoading::init() { m_TriggerTest.bind(modifier); }
 
-void DynLoading::zd_Update(f32) {
+void DynLoading::update(f32) {
     // 0x101B13F0
     LoadingManager* lm = loadingManager();
     if (!lm || sessionLoadWanted(*lm)) return;
     if (picked_ == 0) {
-        if (trigger_.hasMethod() && trigger_.run() != 0) load();
+        if (m_TriggerTest.hasMethod() && m_TriggerTest.run() != 0) load();
         return;
     }
 
@@ -45,14 +46,14 @@ void DynLoading::zd_Update(f32) {
         return;
     }
 
-    if (trigger_.hasMethod()) trigger_.run();
+    if (m_TriggerTest.hasMethod()) m_TriggerTest.run();
     loadingLog(*this, 0, picked_);
     picked_ = 0;
 }
 
 void DynLoading::load() {
     // 0x101B12B0
-    picked_ = targetMap_.key();
+    picked_ = m_TargetMapByMission.key();
     LoadingManager* lm = loadingManager();
     if (picked_ != 0) {
         loadingLog(*this, 1, picked_);
@@ -80,22 +81,22 @@ void DynLoading::execLoad() {
 }
 
 namespace {
-i32 isLoaded(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 isLoaded(ai::Model* instance, const reflx::MethodParams*) {
     const auto* d = dynamic_cast<const DynLoading*>(instance);
     return d && d->loaded() ? 1 : 0;
 }
 
-i32 isLoading(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 isLoading(ai::Model* instance, const reflx::MethodParams*) {
     const auto* d = dynamic_cast<const DynLoading*>(instance);
     return d && d->loading() ? 1 : 0;
 }
 
-i32 execLoadMethod(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 execLoadMethod(ai::Model* instance, const reflx::MethodParams*) {
     if (auto* d = dynamic_cast<DynLoading*>(instance)) d->execLoad();
     return 1;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Test_IsLoaded", 0, 0, &isLoaded},
     {"Test_IsLoading", 0, 0, &isLoading},
     {"Exec_Load", 0, 0, &execLoadMethod},

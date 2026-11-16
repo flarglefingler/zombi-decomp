@@ -116,11 +116,11 @@ int motionIgnoreCheck() {
     {
         Prop door = makeProp("door", half, {0, 0, 5}, true, kQuery);
         Prop zombie = makeProp("zombie", small, {0.7f, 0, 5}, false, kQuery);
-        door.body->zd_CollisionSet(false);
+        door.body->collisionSet(false);
         expect("collision off records nothing", world.disabledPairs().empty());
-        door.body->zd_CollisionSet(true);
+        door.body->collisionSet(true);
         expect("collision on over the zombie: the pair is recorded", world.disabledPairs().size() == 1);
-        door.body->zd_CollisionSet(true);
+        door.body->collisionSet(true);
         expect("... once", world.disabledPairs().size() == 1);
 
         // The zombie's entity destroyed: its pairs go from the list (the exe keeps the pointers)

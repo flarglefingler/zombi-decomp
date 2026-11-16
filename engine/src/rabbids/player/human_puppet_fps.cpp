@@ -42,68 +42,68 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     actions_.variationEnable();  // the first person's vt+0x148 (0x10076290)
     steering_.load(puppet.structField("m_Steering"));
     steering_.snapToGround = true;  // the puppet's init (vt+0x14, 0x1007B560) sets the steering's +0x23C
-    softCol_.load(puppet.structField("m_SoftCol"));
-    lookUp_ = t.f("m_View_VerticalLookAtMax_Up");
+    m_SoftCol.load(puppet.structField("m_SoftCol"));
+    m_View_VerticalLookAtMax_Up = t.f("m_View_VerticalLookAtMax_Up");
     lookDown_ = t.f("m_View_VerticalLookAtMax_Down");
-    runRollCurve_ = curveGet(t.key("m_IK_RunRollEffect_AngleFromRotationSpeed"));
-    runRollDelay_ = t.f("m_IK_RunRollEffect_DelayToReachMaxAngleFromZero");
-    rotationBlend_ = t.f("m_IK_Rotation_Blend");
-    landingCoef_ = curveGet(t.key("m_IK_Landing_CoefCurve"));
-    landingHips_ = curveGet(t.key("m_IK_Landing_HipsCurve"));
-    deepWaterRotation_ = curveGet(t.key("m_IK_DeepWater_VerticalRotationCurve"));
-    deepWaterPosition_ = curveGet(t.key("m_IK_DeepWater_VerticalPositionCurve"));
+    m_IK_RunRollEffect_AngleFromRotationSpeed = curveGet(t.key("m_IK_RunRollEffect_AngleFromRotationSpeed"));
+    m_IK_RunRollEffect_DelayToReachMaxAngleFromZero = t.f("m_IK_RunRollEffect_DelayToReachMaxAngleFromZero");
+    m_IK_Rotation_Blend = t.f("m_IK_Rotation_Blend");
+    m_IK_Landing_CoefCurve = curveGet(t.key("m_IK_Landing_CoefCurve"));
+    m_IK_Landing_HipsCurve = curveGet(t.key("m_IK_Landing_HipsCurve"));
+    m_IK_DeepWater_VerticalRotationCurve = curveGet(t.key("m_IK_DeepWater_VerticalRotationCurve"));
+    m_IK_DeepWater_VerticalPositionCurve = curveGet(t.key("m_IK_DeepWater_VerticalPositionCurve"));
     recoilDefaultsRead(puppet);
     armsFieldsRead(puppet);
 
     // The animation's stamina weights (0x1007A8A0)
-    restCurve_ = curveGet(t.key("m_Animation_StaminaBlendFilter_Resting"));
-    runCurve_ = curveGet(t.key("m_Animation_StaminaBlendFilter_Running"));
+    m_Animation_StaminaBlendFilter_Resting = curveGet(t.key("m_Animation_StaminaBlendFilter_Resting"));
+    m_Animation_StaminaBlendFilter_Running = curveGet(t.key("m_Animation_StaminaBlendFilter_Running"));
 
     // The footsteps (0x10075D60)
-    stepDelayCurve_ = curveGet(t.key("m_Footsteps_DelayToPlayFSFromSpeed"));
-    foleyDelay_ = t.f("m_Footsteps_FolleyDelay");
-    scuffFrequency_ = u8(t.u("m_SpinningTopFootsteps_ScuffFrequency"));
-    spinDelayCurve_ = curveGet(t.key("m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed"));
+    m_Footsteps_DelayToPlayFSFromSpeed = curveGet(t.key("m_Footsteps_DelayToPlayFSFromSpeed"));
+    m_Footsteps_FolleyDelay = t.f("m_Footsteps_FolleyDelay");
+    m_SpinningTopFootsteps_ScuffFrequency = u8(t.u("m_SpinningTopFootsteps_ScuffFrequency"));
+    m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed =
+        curveGet(t.key("m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed"));
 
     // The camera bone: m_HeadFrame_JointIndex, a bone name hash (CamProp1), which the DLL pushes
     // sign-extended
-    headJoint_ = i64(i32(t.u("m_HeadFrame_JointIndex")));
+    m_HeadFrame_JointIndex = i64(i32(t.u("m_HeadFrame_JointIndex")));
 
     // The crouch's curves (X, Y, Z)
-    auto curves3 = [&](const char* name, zd_MTH_tt_Curve** out) {
+    auto curves3 = [&](const char* name, MathCurve** out) {
         for (size_t i = 0; i < 3 && i < puppet.arraySize(name); i++)
             if (auto key = puppet.keyElement(name, i)) out[i] = curveGet(*key);
     };
 
-    curves3("m_IK_CrouchingUp_CameraCurve", upCamera_);
-    curves3("m_IK_CrouchingDown_CameraCurve", downCamera_);
-    curves3("m_IK_CrouchingUp_HipsCurve", upHips_);
-    curves3("m_IK_CrouchingDown_HipsCurve", downHips_);
+    curves3("m_IK_CrouchingUp_CameraCurve", m_IK_CrouchingUp_CameraCurve);
+    curves3("m_IK_CrouchingDown_CameraCurve", m_IK_CrouchingDown_CameraCurve);
+    curves3("m_IK_CrouchingUp_HipsCurve", m_IK_CrouchingUp_HipsCurve);
+    curves3("m_IK_CrouchingDown_HipsCurve", m_IK_CrouchingDown_HipsCurve);
     user_.puppet = this;
 }
 
 HumanPuppetFPS::~HumanPuppetFPS() {
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&user_);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(&user_);
 }
 
-void HumanPuppetFPS::zd_Start() {
+void HumanPuppetFPS::start() {
     // 0x1007B520: the listener (+0x300) on event 0x2000 (LyNUserManagerInterface vt+0xC)
-    if (g_LyNUserManagerInterface)
-        g_LyNUserManagerInterface->zd_UserAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
 }
 
 void HumanPuppetFPS::objectPassEnd() {
     // 0x1007B6D0: while the object applies (vt+0x68), the other puppet's object at this object's
     // position (vt+0x1B4, 0x10072810: its vt+0x1C with this one's vt+0x18); then the water ray
-    if (object->zd_ControlAppliedGet())
+    if (object->controlAppliedGet())
         if (HumanPuppet* o = other(); o && o->object) {
-            const core::Vec3 p = object->zd_PosGet();
-            o->object->zd_PosSet(&p);
+            const core::Vec3 p = object->posGet();
+            o->object->posSet(&p);
         }
     waterRay();  // 0x102754D0
 }
 
-void HumanPuppetFPS::zd_Init() {
+void HumanPuppetFPS::init() {
     // 0x1007B560 -> 0x10072C50 -> 0x10263C20 -> the base's init (0x10275DC0): the object's action
     // kit (+0xE4), the generic-action map (vt+0x144) and the action tree; its water fields
     actions_.init(object, &genericActionsGet);
@@ -131,11 +131,11 @@ void HumanPuppetFPS::zd_Init() {
 
     // 0x1007B5E8: the soft collision (0x100130E0 with its reflected bits 2 and curve): the zone of
     // ID 11 the zombies' zones push against
-    softCol_.init(object);
+    m_SoftCol.init(object);
 
     // Callback_Action_AfterApply on the action kit, run right after its apply (0x1000B2E0 with
     // id 0x2FFFF)
-    g_ai_EngineInterface->zd_CallbackAdd(actions_.kit(), ai::kCallbackAfterApply, modifier, &callbackActionAfterApply);
+    g_ai_EngineInterface->callbackAdd(actions_.kit(), ai::kCallbackAfterApply, modifier, &callbackActionAfterApply);
 
     // The base's init (0x10275DC0): the sound helper on the object's sound kits
     sounds_.init(object);
@@ -153,7 +153,7 @@ void HumanPuppetFPS::zd_Init() {
     foleyDone_ = true;
     stepRight_ = false;
     spinTime_ = 0;
-    scuffCount_ = scuffFrequency_;
+    scuffCount_ = m_SpinningTopFootsteps_ScuffFrequency;
 }
 
 PlayableActor* HumanPuppetFPS::actor() const {
@@ -174,7 +174,7 @@ void HumanPuppetFPS::setMatrix(const core::Mat4& m) {
 
 core::Mat4 HumanPuppetFPS::headFrame() const {
     core::Mat4 m;
-    g_AIFunctionTable->SKL_GlobalGet(skeleton_, headJoint_, &m);
+    g_AIFunctionTable->SKL_GlobalGet(skeleton_, m_HeadFrame_JointIndex, &m);
     return m;
 }
 
@@ -184,7 +184,7 @@ void HumanPuppetFPS::place(const SteeringTarget& cmd) {
     HumanPuppet::place(cmd);
     lookDirty_ = true;
     steering_.reset(cmd, dyn_, ai.TIME_GetDT(), object, groundTimer_, actions_.customFlags());  // 0x10282410
-    if (skeleton_) ai.SKL_GlobalGet(skeleton_, headJoint_, &headCache_);  // +0x6D8
+    if (skeleton_) ai.SKL_GlobalGet(skeleton_, m_HeadFrame_JointIndex, &headCache_);  // +0x6D8
 }
 
 void HumanPuppetFPS::depthRangeSet(bool on, bool shapes) {
@@ -192,10 +192,10 @@ void HumanPuppetFPS::depthRangeSet(bool on, bool shapes) {
     // table, Puppet's (0x10275430, the object's own)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i64 set = on ? 0x100 : 0, clear = on ? 0 : 0x100;
-    auto visuals = [&](zd_OBJ* o) {
+    auto visuals = [&](OBJ* o) {
         const i64 n = ai.OBJ_MdfCountGet(o);
         for (i64 r = 0; r < n; r++)
-            if (zd_MDF* m = ai.OBJ_MdfByRankGet(o, r); m && ai.MDF_GetType(m) == 3) ai.VIS_DrawMaskSet(m, set, clear);
+            if (MDF* m = ai.OBJ_MdfByRankGet(o, r); m && ai.MDF_GetType(m) == 3) ai.VIS_DrawMaskSet(m, set, clear);
     };
 
     if (!table_) {
@@ -205,9 +205,9 @@ void HumanPuppetFPS::depthRangeSet(bool on, bool shapes) {
 
     const i64 count = ai.TBL_NumShapeObjsGet(table_);
     if (count <= 0) return;
-    std::vector<zd_OBJ*> objs(size_t(count), nullptr);
+    std::vector<OBJ*> objs(size_t(count), nullptr);
     ai.TBL_ShapeObjsGet(table_, objs.data(), count);
-    for (zd_OBJ* o : objs)
+    for (OBJ* o : objs)
         if (o) visuals(o);
 }
 
@@ -261,7 +261,7 @@ void HumanPuppetFPS::updateLook(f32 dt) {
     // interactions at the sight's turn rates
     core::Mat4 m = matrix();  // vt+0x3C
     steering_.sight(m, target_, dt, actions_.customFlags(), actions_.kit());
-    object->zd_MatrixSetM44(&m);  // vt+0x40
+    object->matrixSetM44(&m);  // vt+0x40
     const f32 oldPitch = pitch_;
     yawSpeed_ = steering_.yawRate();  // +0x268 = the steering's +0x204
 
@@ -270,7 +270,7 @@ void HumanPuppetFPS::updateLook(f32 dt) {
     // == 1 keeps the look's own: [I] neither for the player.)
     f32 p = std::asin(std::fmin(1.0f, std::fmax(-1.0f, target_.look.z)));
     if (p - lookDown_ < 0.0f) p = lookDown_;
-    if (lookUp_ - p < 0.0f) p = lookUp_;
+    if (m_View_VerticalLookAtMax_Up - p < 0.0f) p = m_View_VerticalLookAtMax_Up;
     pitch_ = p;
     if (viewMode_ == 1) {
         // The free look (the ladder's): the pitch the target's look's, unclamped, and +0x6C0 the
@@ -300,7 +300,7 @@ void HumanPuppetFPS::updateLook(f32 dt) {
     g_AIFunctionTable->SND_InstanceParamSet(-1, 0xA1, v);
 }
 
-void HumanPuppetFPS::zd_Update(f32 dt) {
+void HumanPuppetFPS::update(f32 dt) {
     // vt+0x48 (0x10071BE0 -> 0x10272E20): the delegate, when it has a function (the commode's follow)
     delegateRun();
 
@@ -336,15 +336,15 @@ void HumanPuppetFPS::kitMerge() {
     constexpr i64 kEverySlot = 0;
 
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_MDF* kit = actions_.kit();
+    MDF* kit = actions_.kit();
     kitMergeRequested_ = false;
 
-    zd_MDF* source = kit;
+    MDF* source = kit;
     if (weapon_) {
         source = ai.OBJ_MDFGetByID(weapon_->object, kActionKit, kWeaponKitId);
     } else if (PlayableActor* playable = actor()) {
-        if (zd_OBJ* fixedPart = playable->puppetFixedPart(1)) {
-            if (zd_MDF* unarmed = ai.OBJ_MDFGet(fixedPart, kActionKit, 0)) source = unarmed;
+        if (OBJ* fixedPart = playable->puppetFixedPart(1)) {
+            if (MDF* unarmed = ai.OBJ_MDFGet(fixedPart, kActionKit, 0)) source = unarmed;
         }
     }
 
@@ -361,8 +361,8 @@ void HumanPuppetFPS::animationUpdate(f32 dt) {
     in.speed = speed_;
     in.maxSpeed = maxSpeed();
     in.stamina = actor_ ? actor()->stamina() : 1.0f;
-    in.restCurve = restCurve_;
-    in.runCurve = runCurve_;
+    in.restCurve = m_Animation_StaminaBlendFilter_Resting;
+    in.runCurve = m_Animation_StaminaBlendFilter_Running;
     if (actor_) in.crouchSpeedFactor = actor()->crouchSpeedFactor();
     actions_.variablesSet(in);
 }
@@ -396,8 +396,8 @@ void HumanPuppetFPS::afterApply(f32 dt) {
     // has a command (0x10272BF0; 0x10282610's wobble is off for the player's blocks), or slows down,
     // adds the push, clamps and corrects toward the target's error
     core::Vec3 push{};
-    if (softCol_.applied()) {
-        const core::Vec3 p = softCol_.compute(1.0f);
+    if (m_SoftCol.applied()) {
+        const core::Vec3 p = m_SoftCol.compute(1.0f);
         const f32 m = maxSpeed();
         push = {p.x * m, p.y * m, p.z * m};
     }
@@ -417,7 +417,7 @@ void HumanPuppetFPS::afterApply(f32 dt) {
 
     // CamProp1's world matrix cached at +0x6D8 (SKL_GlobalGet with m_HeadFrame_JointIndex), which
     // the torch reads at the end of the object pass
-    if (skeleton_) g_AIFunctionTable->SKL_GlobalGet(skeleton_, headJoint_, &headCache_);
+    if (skeleton_) g_AIFunctionTable->SKL_GlobalGet(skeleton_, m_HeadFrame_JointIndex, &headCache_);
 
     // 0x10276F90: the repulsive zone of its MOTION 0 (Puppet_HM_First_Repulsive_zone.mtn) switched
     // on with m_bAuthorizeForcefield (the player's: 1) unless fully ragdolled (+0x282, which the
@@ -458,7 +458,7 @@ void HumanPuppetFPS::ik(f32 dt) {
                 if (actor_ && actor()->landingReactions()) {
                     landT_ = 0;
                     if ((actions_.customFlags() & 0x20u) == 0) {
-                        landCoef_ = evalCurve(landingCoef_, landCoef_, 0.0f);
+                        landCoef_ = evalCurve(m_IK_Landing_CoefCurve, landCoef_, 0.0f);
                         coef = true;
                     }
                 }
@@ -471,7 +471,7 @@ void HumanPuppetFPS::ik(f32 dt) {
         }
     }
 
-    if (0.0f <= landT_) hips.z += evalCurve(landingHips_, landT_, 0.0f) * landCoef_;
+    if (0.0f <= landT_) hips.z += evalCurve(m_IK_Landing_HipsCurve, landT_, 0.0f) * landCoef_;
     if (!inAir) airTime_ = 0;
     constexpr i64 kHips = i64(i32(0xDED10611u));
     if (std::fabs(hips.x) > 0.001f || std::fabs(hips.y) > 0.001f || std::fabs(hips.z) > 0.001f) {  // MTH_VecNullToler
@@ -483,14 +483,17 @@ void HumanPuppetFPS::ik(f32 dt) {
 
     core::Mat4 spine, cam;
     ai.SKL_OwnerGet(skeleton_, kSpine2, &spine);
-    ai.SKL_OwnerGet(skeleton_, headJoint_, &cam);
+    ai.SKL_OwnerGet(skeleton_, m_HeadFrame_JointIndex, &cam);
 
     // FUN_10078E90: while running, the upper body rolls into turns, about Spine2's forward axis
     f32 target = 0;
     if (gait_ == 1)
-        target = (yawSpeed_ < 0.0f ? -1.0f : 1.0f) * evalCurve(runRollCurve_, std::fabs(yawSpeed_), 0.0f) * -1.0f;
-    const f32 maxY = runRollCurve_ ? ai.MTH_FloatCurveMaxYGet(runRollCurve_) : 0.0f;
-    roll_ = moveToward(roll_, target, (maxY * dt) / runRollDelay_);
+        target = (yawSpeed_ < 0.0f ? -1.0f : 1.0f) *
+                 evalCurve(m_IK_RunRollEffect_AngleFromRotationSpeed, std::fabs(yawSpeed_), 0.0f) * -1.0f;
+    const f32 maxY = m_IK_RunRollEffect_AngleFromRotationSpeed
+                         ? ai.MTH_FloatCurveMaxYGet(m_IK_RunRollEffect_AngleFromRotationSpeed)
+                         : 0.0f;
+    roll_ = moveToward(roll_, target, (maxY * dt) / m_IK_RunRollEffect_DelayToReachMaxAngleFromZero);
     if (roll_ != 0.0f) {
         const f32 c = std::cos(roll_), s = std::sin(roll_);
         const core::Vec3 sx = column(spine, 0), sz = column(spine, 2);
@@ -565,7 +568,7 @@ void HumanPuppetFPS::ik(f32 dt) {
             cam.at(0, 3) = cam.at(0, 3) - o.x;
             cam.at(1, 3) = cam.at(1, 3) - o.y;
             cam.at(2, 3) = cam.at(2, 3) - o.z;
-            ai.SKL_OwnerSet(skeleton_, headJoint_, &cam);
+            ai.SKL_OwnerSet(skeleton_, m_HeadFrame_JointIndex, &cam);
         }
     }
 
@@ -622,9 +625,9 @@ void HumanPuppetFPS::ik(f32 dt) {
     core::Mat4 shouldersNow[2];
     ai.SKL_OwnerGet(skeleton_, kLeftShoulder, &shouldersNow[0]);
     ai.SKL_OwnerGet(skeleton_, kRightShoulder, &shouldersNow[1]);
-    if (zd_InDeepWater()) {
-        const f32 tp = ai.MTH_FloatCurve(deepWaterPosition_, pitch_);  // +0x648 (0x10011490)
-        const f32 tr = ai.MTH_FloatCurve(deepWaterRotation_, pitch_);  // +0x640
+    if (inDeepWater()) {
+        const f32 tp = ai.MTH_FloatCurve(m_IK_DeepWater_VerticalPositionCurve, pitch_);  // +0x648 (0x10011490)
+        const f32 tr = ai.MTH_FloatCurve(m_IK_DeepWater_VerticalRotationCurve, pitch_);  // +0x640
         for (int i = 0; i < 2; i++) {
             f32 f = 0.0f <= tp ? tp : 0.0f;
             if (!(0.0f <= 1.0f - tp)) f = 1.0f;

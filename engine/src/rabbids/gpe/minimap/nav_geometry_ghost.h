@@ -26,23 +26,23 @@ public:
     // (OBJ_SetViewportVisibility: the minimap's views' 0x100000 and 0x200000 and 0x10 on, the TV's
     // 0x20 and 0x40 off); (with the players list) its floor added (0x102DC3B0); with a hub
     // (m_CCTV_Hub) whose object has a scanner pickable, its object kept on the hub's (0x101E0380)
-    void zd_Start() override;
+    void start() override;
 
-    i32 layer() const { return layer_; }   // m_pathFindLayer (+0x30)
-    i32 floor() const { return floor_; }   // m_FloorID (+0x34)
+    i32 layer() const { return m_pathFindLayer; }   // m_pathFindLayer (+0x30)
+    i32 floor() const { return m_FloorID; }   // m_FloorID (+0x34)
     bool visible() const { return visible_; }  // mb_Visible (+0x38)
 
     // 0x1010BFE0: mb_Visible
     void visibleSet(bool on) { visible_ = on; }
 
     // m_CCTV_Hub (+0x3C): the hub's object, as the world runs it (null without one)
-    zd_OBJ* hub() const;
+    OBJ* hub() const;
 
 private:
-    i32 layer_ = 0;          // +0x30 m_pathFindLayer
-    i32 floor_ = 0;          // +0x34 m_FloorID
+    i32 m_pathFindLayer = 0;          // +0x30 m_pathFindLayer
+    i32 m_FloorID = 0;          // +0x34 m_FloorID
     bool visible_ = false;   // +0x38 mb_Visible
-    u32 hubKey_ = 0;         // +0x3C m_CCTV_Hub (an object reference)
+    u32 m_CCTV_Hub = 0;         // +0x3C m_CCTV_Hub (an object reference)
 };
 
 }  // namespace rabbids

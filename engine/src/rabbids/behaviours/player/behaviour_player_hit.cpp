@@ -4,22 +4,22 @@
 
 namespace rabbids {
 
-void zd_BehaviourPlayerHit::enter(bool resumed) {
+void BehaviourPlayerHit::enter(bool resumed) {
     // 0x100F7450: first person, no reaction animation
     animate_ = false;
     hitEnter(resumed);
 }
 
-void zd_BehaviourPlayerHit::hitEnter(bool resumed) {
+void BehaviourPlayerHit::hitEnter(bool resumed) {
     // 0x100F7240
     const bool wasAlive = owner_->healthOf(false) != 0.0f;  // 0x10255200(0)
-    zd_BehaviourHit::enter(resumed);                          // 0x10260620
+    BehaviourHit::enter(resumed);                          // 0x10260620
     const bool dead = owner_->healthOf(false) == 0.0f;
     if (!wasAlive) return;
 
     // The reaction (vt+0x140 with level 2: the player's 0x100DF5C0 gives the generic 0x80000 and no
     // sound), played only with +0x7D
-    zd_HitReaction r;
+    HitReaction r;
     r.level = 2;
     r.dead = dead;
     owner_->hitAction(paf_, r);
@@ -27,7 +27,7 @@ void zd_BehaviourPlayerHit::hitEnter(bool resumed) {
 
     // The voices, each into a list of its own (0x1000D3F0), not followed after
     if (dead) {
-        zd_SoundInstanceList voice{{0}, 0};
+        SoundInstanceList voice{{0}, 0};
         owner_->playSound(0x23, voice, -1, -1, 1);  // 35 ONO_DIE (kit 1, the voice)
         return;
     }
@@ -42,11 +42,11 @@ void zd_BehaviourPlayerHit::hitEnter(bool resumed) {
         item = 0x28;  // 40 (blinding)
     } else {
         // The effects kit's (kit 0) item 30, or 78 for type 0x400000 (a fall)
-        zd_SoundInstanceList effect{{0}, 0};
+        SoundInstanceList effect{{0}, 0};
         owner_->playSound((t & 0x400000) ? 0x4E : 0x1E, effect, -1, -1, 0);
     }
 
-    zd_SoundInstanceList voice{{0}, 0};
+    SoundInstanceList voice{{0}, 0};
     owner_->playSound(item, voice, -1, -1, 1);
 }
 

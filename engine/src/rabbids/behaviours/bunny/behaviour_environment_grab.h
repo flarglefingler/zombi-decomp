@@ -8,7 +8,7 @@ namespace rabbids {
 class Entity;
 
 // The paired phases shared by the crouch-area and ladder grabs (0x52 and 0x5C).
-class zd_BehaviourEnvironmentGrab : public zd_Behaviour {
+class BehaviourEnvironmentGrab : public Behaviour {
 public:
     void targetSet(const Entity* target);
 
@@ -20,15 +20,15 @@ protected:
     void bite(PlayableActor& player);  // 0x100A4570 / 0x100A5D10
     void feed();
 
-    zd_OBJRef* target_ = nullptr;
-    zd_BehaviourHandle zombiePair_, playerPair_;
+    OBJRef* target_ = nullptr;
+    BehaviourHandle zombiePair_, playerPair_;
     core::Mat4 frame_;
     i32 phase_ = 1;
     bool bitten_ = false;
     bool spared_ = true;
 };
 
-class zd_BehaviourCrouchGrab final : public zd_BehaviourEnvironmentGrab {
+class BehaviourCrouchGrab final : public BehaviourEnvironmentGrab {
 public:
     i32 id() const override { return 0x52; }
     void enter(bool resumed) override;        // 0x100A3810
@@ -42,9 +42,9 @@ private:
     bool struggleStarted_ = false;  // +0x5D, set when phase 3 starts the struggle pair
 };
 
-class zd_BehaviourLadderGrab final : public zd_BehaviourEnvironmentGrab {
+class BehaviourLadderGrab final : public BehaviourEnvironmentGrab {
 public:
-    enum Kind { Top, BottomRight, BottomLeft, Middle };
+    enum Kind { kTop, kBottomRight, kBottomLeft, kMiddle };
     i32 id() const override { return 0x5C; }
     void kindSet(Kind kind) { kind_ = kind; }  // 0x100A5CC0
     void enter(bool resumed) override;        // 0x100A4800
@@ -55,8 +55,8 @@ private:
     i32 begin(PlayableActor& player);
     void restorePlayerCollision(PlayableActor& player);
     void fallHit(PlayableActor& player, f32 damage);
-    zd_OBJRef* ladder_ = nullptr;
-    Kind kind_ = Top;
+    OBJRef* ladder_ = nullptr;
+    Kind kind_ = kTop;
     f32 fallDamage_ = 0.0f;
 };
 

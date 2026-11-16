@@ -19,46 +19,46 @@ void CAM_PlayableActorCamera::frameEnd() {
     // 0x10, 0x100: the torch's own test) and the game manager's HUD gauges shown (0x10288C10), the
     // game manager's walk of the scannables (0x10289BA0)
     CAM_BaseCamera::frameEnd();
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     if (flow && (flow->flags() & (0x10u | 0x100u | 0x8u))) return;
-    if (GameManager* gm = GameManager::instance(); gm && gm->zd_HudGaugesShown()) gm->scannableMarkers();
+    if (GameManager* gm = GameManager::instance(); gm && gm->hudGaugesShown()) gm->scannableMarkers();
 }
 
 CAM_PlayableActorCamera::CAM_PlayableActorCamera(const reflx::View& camera) : CAM_BaseCamera(camera) {
     // The registration 0x10195CD0's fields (the base's, m_DisplayTarget, m_Focale_Current and
     // m_cameraContext, read by CAM_BaseCamera)
     Tuning t(camera, kClassName);
-    firstToThirdTime_ = t.f("m_FirstToThirdBlendTime");
-    firstToThirdCurve_ = curveGet(t.key("m_FirstToThirdBlendFactor"));
-    thirdToFirstTime_ = t.f("m_ThirdToFirstBlendTime");
-    thirdToFirstCurve_ = curveGet(t.key("m_ThirdToFirstBlendFactor"));
+    m_FirstToThirdBlendTime = t.f("m_FirstToThirdBlendTime");
+    m_FirstToThirdBlendFactor = curveGet(t.key("m_FirstToThirdBlendFactor"));
+    m_ThirdToFirstBlendTime = t.f("m_ThirdToFirstBlendTime");
+    m_ThirdToFirstBlendFactor = curveGet(t.key("m_ThirdToFirstBlendFactor"));
     camMode_ = t.i("m_CamMode");
-    boneOffset_ = t.v("m_Attached_To_Bone_Offset");
-    boneFocal_ = t.f("m_Attached_To_Bone_Focale");
-    lookToAimOffset_ = t.v("m_Look_To_Aim_Offset");
-    lookToAimFocal_ = t.f("m_Look_To_Aim_Focale");
-    localOffset_ = t.v("m_Local_Offset");
+    m_Attached_To_Bone_Offset = t.v("m_Attached_To_Bone_Offset");
+    m_Attached_To_Bone_Focale = t.f("m_Attached_To_Bone_Focale");
+    m_Look_To_Aim_Offset = t.v("m_Look_To_Aim_Offset");
+    m_Look_To_Aim_Focale = t.f("m_Look_To_Aim_Focale");
+    m_Local_Offset = t.v("m_Local_Offset");
     localAngle_ = t.v("m_Local_Angle");
-    localFocal_ = t.f("m_Local_Offset_Focale");
-    globalOffset_ = t.v("m_Global_Offset");
+    m_Local_Offset_Focale = t.f("m_Local_Offset_Focale");
+    m_Global_Offset = t.v("m_Global_Offset");
     globalAngle_ = t.v("m_Global_Angle");
-    globalFocal_ = t.f("m_Global_Offset_Focale");
-    objectFocal_ = t.f("m_Attached_To_Object_Focale");
-    customFocal_ = t.f("m_CustomCam_Focale");
+    m_Global_Offset_Focale = t.f("m_Global_Offset_Focale");
+    m_Attached_To_Object_Focale = t.f("m_Attached_To_Object_Focale");
+    m_CustomCam_Focale = t.f("m_CustomCam_Focale");
     customObjectKey_ = t.key("m_CustomCam_Object");
     // (The constructor 0x10192890: +0x164 and +0x1A4 the identity, +0x1F8 too, +0x238 set.)
     // m_EmptyObject is null in the instance, so the view object is the camera itself (0x10195860)
 }
 
-void CAM_PlayableActorCamera::zd_Reset() {
+void CAM_PlayableActorCamera::reset() {
     // 0x10192170: the base's (0x10190E80); the object's action kit (MDF 0xF, the shakes'
     // Cam_Shk.ack); +0xB8 cleared; not dead (without the death's sound)
-    CAM_BaseCamera::zd_Reset();
+    CAM_BaseCamera::reset();
     kit_ = g_AIFunctionTable->OBJ_MDFGet(object, 0xF, 0);
     if (dead_) dead_ = false;
 }
 
-void CAM_PlayableActorCamera::zd_Init() {
+void CAM_PlayableActorCamera::init() {
     // 0x10195860: first person; (0x10192030: the m_EmptyObject's bone link, none); the data's
     // blend times kept for the requests that don't give theirs; no request; the view limits
     // (+0x154: −1, 1, −1, 1) and the last view the identity; the custom camera's object (mode 5)
@@ -66,8 +66,8 @@ void CAM_PlayableActorCamera::zd_Init() {
     // screen off (+0x300)
     mode_ = 1;
     waterScreen_ = false;
-    firstToThirdTime0_ = firstToThirdTime_;
-    thirdToFirstTime0_ = thirdToFirstTime_;
+    firstToThirdTime0_ = m_FirstToThirdBlendTime;
+    thirdToFirstTime0_ = m_ThirdToFirstBlendTime;
     request_ = 0;
     flag1ED_ = false;
     lag_[0] = lag_[1] = 0;
@@ -84,9 +84,9 @@ void CAM_PlayableActorCamera::zd_Init() {
     customInit();
 }
 
-void CAM_PlayableActorCamera::zd_Update(f32 dt) {
+void CAM_PlayableActorCamera::update(f32 dt) {
     // 0x10195AC0: the base's update (0x10190C40), then the water on the lens
-    if (target_ && target_->puppet()) update(dt);
+    if (target_ && target_->puppet()) cameraUpdate(dt);
     waterScreenCheck();
 }
 
@@ -100,8 +100,8 @@ void CAM_PlayableActorCamera::waterScreenCheck() {
     Puppet* p = target_->puppet();
     bool under = false;
     if (0.0f < p->waterDepth()) {
-        const f32 surface = p->object->zd_PosGet().z + p->waterDepth();
-        under = object->zd_PosGet().z < surface;
+        const f32 surface = p->object->posGet().z + p->waterDepth();
+        under = object->posGet().z < surface;
     }
 
     const bool on = target_->underWaterCurtain() || under;

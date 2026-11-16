@@ -45,7 +45,7 @@ void SCR_AddFilter(i64 filter, i64 a, i64 b, i64 c, i64 d) {
     wor::queryFilters().add(u32(filter), u32(a), u32(b), u32(c), u32(d));
 }
 
-zd_OBJ* SCR_ObjRefResolve(zd_OBJRef* ref) { return obj::GameObject::resolve(ref); }
+OBJ* SCR_ObjRefResolve(OBJRef* ref) { return obj::GameObject::resolve(ref); }
 
 void mainActorsClear() { g_mainActors = {}; }
 
@@ -58,9 +58,9 @@ i32 SCR_CallAINativeOperation(obj::GameObject& object, const ai::ClassRegistrato
         const auto* modifier = dynamic_cast<const ai::Modifier*>(item.get());
         if (!modifier || !modifier->model()) continue;
         const u32 classHash = methodHash(modifier->component().className);
-        const reflx::zd_Method* method = classes.method(classHash, operation);
+        const reflx::Method* method = classes.method(classHash, operation);
         if (!method || !method->function) continue;
-        const reflx::zd_MethodParams params{stock.data(), 0x8c, 0xA423B612u, false};
+        const reflx::MethodParams params{stock.data(), 0x8c, 0xA423B612u, false};
 
         return method->function(modifier->model(), &params);
     }
@@ -68,7 +68,7 @@ i32 SCR_CallAINativeOperation(obj::GameObject& object, const ai::ClassRegistrato
     return -1;
 }
 
-void zd_ScrRegister(Registry& r) {
+void scrRegister(Registry& r) {
     r.add(0x1BE80000, [](Evaluator& e) {  // 0x66E5A0 -> 0x66E5F0 -> 0x618010: SCR_ResetStock
         const Evaluator::Address stock = e.popAddress();
         if (stock.size < 0x8c) throw std::runtime_error("SCR stock is smaller than 140 bytes");

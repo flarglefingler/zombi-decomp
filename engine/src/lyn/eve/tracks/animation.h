@@ -7,7 +7,7 @@
 #include "eve/tracks/track.h"
 
 namespace anim {
-class TrackList;
+class AnimationTrackList;
 struct Signal;
 }  // namespace anim
 namespace edge {
@@ -32,13 +32,14 @@ public:
 
 private:
     void stopSounds(EventModifier& event);
-    void rootMotionApply(EventModifier& event, size_t track, obj::GameObject& target, const anim::TrackList& list,
-                         const edge::Skeleton& skeleton, f32 baseTime, f32 poseTime, const core::Mat4& now);
+    void rootMotionApply(EventModifier& event, size_t track, obj::GameObject& target,
+                         const anim::AnimationTrackList& list, const edge::Skeleton& skeleton, f32 baseTime,
+                         f32 poseTime, const core::Mat4& now);
 
     u32 key_ = 0;
-    std::shared_ptr<const anim::TrackList> list_;
+    std::shared_ptr<const anim::AnimationTrackList> list_;
     u32 previousKey_ = 0;
-    std::shared_ptr<const anim::TrackList> previousList_;
+    std::shared_ptr<const anim::AnimationTrackList> previousList_;
     f32 time_ = 0;
 
     // The magic box (joint 0) of the last pose, which the exe keeps in the skeleton's local 0 between

@@ -15,7 +15,7 @@
 // and the save manager (+0xA4). docs/gameplay/flow/campaign.md 1.
 namespace rabbids {
 
-class zd_GameFlow;
+class GameFlow;
 class LoadingManager;
 class SaveManager;
 
@@ -34,18 +34,18 @@ public:
 
     // vt+0x14 (0x1018F740): the save manager's init (0x101BCE60), the game flow's (0x101A0870), and
     // the AI manager's +0x60 ([I] not loaded here: skipped)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x1018F770): the game flow (0x101A0D00), the loading manager (0x101B24C0) and the save
     // manager (0x101C0280), in that order
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // 0x1018F7E0, the AI manager's reset (rabbids::AIManager vt+0x10, 0x10285070): the game flow's
     // direct start (0x1019CAC0), then +0x1090 m_ControlTweaks_DeadZonesPercentage (kept as |x|, at
     // least 1e-7) to io::Interface vt+0x28: the pad threshold of the interface (0xBB4D00)
     void managerReset();
 
-    zd_GameFlow& gameFlow() { return *gameFlow_; }      // +0x10CC
+    GameFlow& gameFlow() { return *gameFlow_; }      // +0x10CC
     LoadingManager& loading() { return *loading_; }     // +0x58
     SaveManager& saves() { return *saves_; }            // +0xA4
     const SaveManager& saves() const { return *saves_; }
@@ -89,10 +89,10 @@ public:
 private:
     std::unique_ptr<LoadingManager> loading_;
     std::unique_ptr<SaveManager> saves_;
-    std::unique_ptr<zd_GameFlow> gameFlow_;
+    std::unique_ptr<GameFlow> gameFlow_;
     u32 loadingCine_ = 0, introCine_ = 0;
     f32 minimumSavingDisplayDuration_ = 0;
-    f32 deadZonesPercentage_ = 0;  // +0x1090 m_ControlTweaks_DeadZonesPercentage
+    f32 m_ControlTweaks_DeadZonesPercentage = 0;  // +0x1090 m_ControlTweaks_DeadZonesPercentage
     CheatModes cheats_;
     bool mapLauncher_ = false;
     std::vector<MapLauncherEntry> mapLauncherList_;

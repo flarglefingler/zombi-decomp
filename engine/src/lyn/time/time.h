@@ -24,6 +24,6 @@ f32 TIME_Get();    // 0x677430
 i64 TIME_Elapsed(f32 since, f32 duration);
 
 // TIME_GetDT and TIME_Get's stack wrappers, which 0x657520 registers for the scripts
-void zd_ScrRegister(scr::Registry& registry);
+void scrRegister(scr::Registry& registry);
 
 }  // namespace time_

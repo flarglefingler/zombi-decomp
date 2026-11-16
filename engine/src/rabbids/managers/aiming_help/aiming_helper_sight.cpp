@@ -22,23 +22,23 @@ constexpr int kBlockedMax = 1;
 // One ray from `from` along `delta`, the player's puppet's bodies ignored; whether what it meets first is not the
 // helper's object (nor an object whose rabbids::ObjOwner names it): 0x102B3500..0x102B372A, and the aim point's
 // 0x102B3786..0x102B3950 (the default query mask there). `maskSet` makes the bones' rays' mask 0x801.
-bool blocked(const AimingHelper* helper, zd_OBJ* helperObject, zd_OBJ* ignored, const core::Vec3& from,
+bool blocked(const AimingHelper* helper, OBJ* helperObject, OBJ* ignored, const core::Vec3& from,
              const core::Vec3& delta, bool maskSet) {
     physics::Interface& physics = *g_physics_Interface;
-    physics::zd_QueryParams* params = physics.zd_QueryParamsNew();  // vt+0xF4
-    physics::zd_Ray* ray = physics.zd_RayNew();                     // vt+0xBC
+    physics::QueryParams* params = physics.queryParamsNew();  // vt+0xF4
+    physics::Ray* ray = physics.rayNew();                     // vt+0xBC
 
-    ray->zd_Set(&from, &delta);
-    params->zd_IgnoreObject(ignored);  // vt+0xC on the player's puppet's object
-    if (maskSet) params->zd_QueryMaskSet(kBoneRayMask, 0);
-    physics::zd_World* world = physics.zd_WorldGet(0);
-    ray->zd_Commit();
-    params->zd_Commit();
-    physics::zd_Result* result = physics.zd_CastRayWorld(0, world, ray, 1, params);  // vt+0x84: context 0, one hit
-    physics.zd_QueriesRun(0);                                                         // vt+0xFC
+    ray->set(&from, &delta);
+    params->ignoreObject(ignored);  // vt+0xC on the player's puppet's object
+    if (maskSet) params->queryMaskSet(kBoneRayMask, 0);
+    physics::World* world = physics.worldGet(0);
+    ray->commit();
+    params->commit();
+    physics::Result* result = physics.castRayWorld(0, world, ray, 1, params);  // vt+0x84: context 0, one hit
+    physics.queriesRun(0);                                                         // vt+0xFC
     bool isBlocked = false;
-    if (result && result->zd_CountGet() != 0) {
-        zd_OBJ* hit = result->zd_HitGet(0)->zd_ObjectGet();
+    if (result && result->countGet() != 0) {
+        OBJ* hit = result->hitGet(0)->objectGet();
         if (hit != helperObject) {
             // 0x1008EB10: the hit object's rabbids::ObjOwner, its owner against the helper's object
             const ObjOwner* owner = instanceOf<ObjOwner>(hit);
@@ -46,9 +46,9 @@ bool blocked(const AimingHelper* helper, zd_OBJ* helperObject, zd_OBJ* ignored, 
         }
     }
 
-    if (result) physics.zd_ResultRelease(result);  // vt+0xB8
-    physics.zd_QueryParamsRelease(params);         // vt+0xF8
-    physics.zd_RayRelease(ray);                    // vt+0xC0
+    if (result) physics.resultRelease(result);  // vt+0xB8
+    physics.queryParamsRelease(params);         // vt+0xF8
+    physics.rayRelease(ray);                    // vt+0xC0
     (void)helper;
 
     return isBlocked;
@@ -62,12 +62,12 @@ bool AimingHelper::lineOfSight(i32 viewIndex, const PlayableActor& actor) const 
     core::Vec3 eye;
     ai.CAM_ViewPosGet(viewIndex, &eye);
     core::Mat4 frame;
-    object->zd_MatrixGetM44(&frame);  // vt+0x3C
+    object->matrixGetM44(&frame);  // vt+0x3C
 
     // The player's puppet (vt+0x94(0)): its object is the one the rays ignore
     HumanPuppet* body = actor.puppet();
     Puppet* kind0 = body ? body->puppetOfKind(0) : nullptr;
-    zd_OBJ* ignored = kind0 ? kind0->object : nullptr;
+    OBJ* ignored = kind0 ? kind0->object : nullptr;
 
     // The bones' lowest and highest points (by z) and their weighted sum, in the object's frame
     f32 lowZ = FLT_MAX, highZ = -FLT_MAX;
@@ -75,7 +75,7 @@ bool AimingHelper::lineOfSight(i32 viewIndex, const PlayableActor& actor) const 
     core::Vec3 sum{};
     bool any = false;
 
-    for (const SnapBone& bone : bones_) {
+    for (const SnapBone& bone : m_ShapeSnapBones) {
         if (bone.id == 0) continue;
         if (bone.position.z < lowZ) lowZ = bone.position.z;
         if (highZ < bone.position.z) {
@@ -96,7 +96,7 @@ bool AimingHelper::lineOfSight(i32 viewIndex, const PlayableActor& actor) const 
 
     // The bones' rays: the weighted centre, then the highest bone raised by m_ShapeSnapBoneOffSet's second number
     // (the lowest bone's point, lowered by its first, is computed too but the loop of 2 never reaches it)
-    const core::Vec3 points[2] = {sum, {high.x, high.y, boneOffset_[1] + highZ}};
+    const core::Vec3 points[2] = {sum, {high.x, high.y, m_ShapeSnapBoneOffSet[1] + highZ}};
     int blockedCount = 0;
     for (const core::Vec3& local : points) {
         const f32 x = local.x, y = local.y, z = local.z;

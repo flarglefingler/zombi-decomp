@@ -12,15 +12,15 @@
 // rabbids/bunny/bunny_controller_states.cpp.
 namespace rabbids {
 
-zd_BunnyController::zd_BunnyController(BunnyActor& actor) : actor_(actor) {
+BunnyController::BunnyController(BunnyActor& actor) : actor_(actor) {
     // 0x100AFAD0: the machine (0x100134A0), the fields cleared, +0x15C and +0x16C −1
 }
 
-zd_BunnyController::~zd_BunnyController() { machine_.reset(); }
+BunnyController::~BunnyController() { machine_.reset(); }
 
-void zd_BunnyController::init() {
+void BunnyController::init() {
     // 0x100B0D40
-    home_ = actor_.object->zd_PosGet();  // +0x4C
+    home_ = actor_.object->posGet();  // +0x4C
     handle_.release();                   // +0x58: the null record
     phase_ = 0;                          // +0x144
     reappear_ = -1.0f;                   // +0x15C
@@ -29,7 +29,7 @@ void zd_BunnyController::init() {
 
     // The states (0x10013CF0 the root, 0x10013D80 each: id, parent, enter, exit, update), in the
     // DLL's order: a parent's first child is its default
-    zd_StateMachine& m = machine_;
+    StateMachine& m = machine_;
     m.stateAdd(4, -1);
     m.stateAdd(0x12, 4, [this](f32) { interruptedEnter(); });
     m.stateAdd(7, 4, [this](f32) { idleEnter(); }, {}, [this](f32 dt) { idleUpdate(dt); });
@@ -113,14 +113,14 @@ void zd_BunnyController::init() {
     roamCentreReset_ = true;    // +0x155
 }
 
-void zd_BunnyController::tick(f32 dt) {
+void BunnyController::tick(f32 dt) {
     // 0x100B2E20
     if (!actor_.puppet() || !actor_.puppet()->object) return;
     actor_.jammerTeleportingSet(machine_.active(0x1C));  // A+0xCA8
     Entity* t = target(true);
     f32 dist = 3.402822e+38f;
     if (t) {
-        const core::Vec3 a = actor_.object->zd_PosGet(), b = t->object->zd_PosGet();
+        const core::Vec3 a = actor_.object->posGet(), b = t->object->posGet();
         const f32 x = b.x - a.x, y = b.y - a.y, z = b.z - a.z;
         dist = std::sqrt(y * y + x * x + z * z);
     }
@@ -141,7 +141,7 @@ void zd_BunnyController::tick(f32 dt) {
     time_ = time_ + dt;
 }
 
-void zd_BunnyController::tickDecide(f32 dist) {
+void BunnyController::tickDecide(f32 dist) {
     // 0x100B2E20's part without +0xE78
     const bool active = machine_.active(0x11);
 
@@ -176,41 +176,41 @@ void zd_BunnyController::tickDecide(f32 dist) {
         machine_.dispatch(0x20);
 }
 
-void zd_BunnyController::pointForget() {
+void BunnyController::pointForget() {
     // 0x100B22E0
     pointValid_ = false;
     pointStimulus_ = 0;
     actor_.roamPointClear();
 }
 
-Entity* zd_BunnyController::target(bool alive) const {
+Entity* BunnyController::target(bool alive) const {
     // 0x100B0480
-    Entity* e = zd_EntityOfRef(target_);
+    Entity* e = entityOfRef(target_);
     if (alive && e)
-        if (Entity* p = e->zd_PlayableGet(); p && !static_cast<Actor*>(p)->alive()) return nullptr;
+        if (Entity* p = e->playableGet(); p && !static_cast<Actor*>(p)->alive()) return nullptr;
 
     return e;
 }
 
-void zd_BunnyController::targetSet(const Entity* e) {
+void BunnyController::targetSet(const Entity* e) {
     // 0x1000B810: the object's reference (ref-counted in the DLL)
     target_ = e ? g_AIFunctionTable->OBJ_ObjRefGet(e->object) : nullptr;
 }
 
-void zd_BunnyController::targetTake(Entity* e, bool living) {
+void BunnyController::targetTake(Entity* e, bool living) {
     // 0x100B2CA0
     target_ = nullptr;
     if (!e) return;
     if (living)
-        if (const auto* a = dynamic_cast<const Actor*>(e->zd_ActorGet()); a && a->health() <= 0.0f) return;
+        if (const auto* a = dynamic_cast<const Actor*>(e->actorGet()); a && a->health() <= 0.0f) return;
     targetSet(e);
 }
 
-Entity* zd_BunnyController::bestTarget(bool playersOnly, bool playersFirst) const {
+Entity* BunnyController::bestTarget(bool playersOnly, bool playersFirst) const {
     return actor_.bestTarget(playersOnly, playersFirst);  // vt+0x28 (0x100B0350 -> 0x10258260)
 }
 
-bool zd_BunnyController::fresh(u32 mask) const {
+bool BunnyController::fresh(u32 mask) const {
     // vt+0x24 (0x100B4500)
     if ((actor_.perceived() & mask) == 0) return false;
     Entity* best = bestTarget(true, true);
@@ -225,27 +225,27 @@ bool zd_BunnyController::fresh(u32 mask) const {
     return false;
 }
 
-void zd_BunnyController::start(std::unique_ptr<zd_Behaviour> b) {
+void BunnyController::start(std::unique_ptr<Behaviour> b) {
     // 0x10253DA0 into a fresh handle, assigned to +0x58 (0x100942F0)
-    zd_BehaviourHandle h;
+    BehaviourHandle h;
     actor_.startResumable(h, std::move(b));
     handle_.assign(h.record());
 }
 
-void zd_BunnyController::handleKill(bool clearResumable) {
+void BunnyController::handleKill(bool clearResumable) {
     // 0x10097990, then 0x100942F0 with the null record
     handle_.kill(clearResumable);
     handle_.release();
 }
 
-void zd_BunnyController::commandStay() {
+void BunnyController::commandStay() {
     command_.reset();                                          // 0x10259F00
-    command_.goToValue(actor_.object->zd_PosGet(), 0.0001f, 0.0f);  // 0x1025A460
+    command_.goToValue(actor_.object->posGet(), 0.0001f, 0.0f);  // 0x1025A460
     command_.speed.factor2(1.0f);                              // 0x1025A5B0
     command_.sight.type = 0;                                   // 0x1025A520
     command_.look.type = 0;
 }
 
-bool zd_BunnyController::actorCrossing(bool both) const { return actor_.crossing(both); }  // 0x10255390
+bool BunnyController::actorCrossing(bool both) const { return actor_.crossing(both); }  // 0x10255390
 
 }  // namespace rabbids

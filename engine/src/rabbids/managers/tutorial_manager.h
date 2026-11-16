@@ -29,11 +29,11 @@ public:
 
     // vt+0x14 (0x102F1770): the window's state cleared and the window hidden
     // (DisplayTutoWindowEvent("0", "")), then the save's tutorials restored (0x101BE730 -> 0x102F18E0)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x102F17E0): once restored (+0x44), a timed tutorial's time (+0x4C) counted to its
     // duration (+0x48), then the window hidden
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // 0x102F1410: the tutorial of that id shown (`visible`, as its template allows: section 2) or its
     // window hidden; true when it was shown
@@ -62,14 +62,14 @@ private:
     struct Tutorial {
         i32 id = 0;               // +0x00 m_TutorialId (data::EnumRef's m_value)
         u32 enumKey = 0;
-        i32 template_ = 0;        // +0x08 m_template: 1 once, 2 m_nbCanTrigger times, 3 always, 4 as 2
+        i32 m_template = 0;        // +0x08 m_template: 1 once, 2 m_nbCanTrigger times, 3 always, 4 as 2
         u32 canTrigger = 0;       // +0x0C m_nbCanTrigger
         u32 oasisId = 0;          // +0x10 m_oasisId: the text's entry
         u32 triggered = 0;        // +0x14 m_nbTriggered
         bool canBeTriggered = true;  // +0x18 m_canBeTriggered
     };
 
-    std::vector<Tutorial> tutorials_;  // +0x34 m_tutorialList (+0x38 data, +0x3C count)
+    std::vector<Tutorial> m_tutorialList;  // +0x34 m_tutorialList (+0x38 data, +0x3C count)
     bool restored_ = false;            // +0x44
     f32 duration_ = -1.0f;             // +0x48
     f32 time_ = 0;                     // +0x4C

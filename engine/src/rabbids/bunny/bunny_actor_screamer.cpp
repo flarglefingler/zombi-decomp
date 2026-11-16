@@ -18,7 +18,7 @@ bool BunnyActor::screamDue(f32 d) const {
     // (+0xD10) fewer than his maximum (+0xD20), not crossing a link (0x10255390(1)), and not eating,
     // lying or on a ladder (7, 2, 3)
     if (!(0.0f < health())) return false;
-    if (!screamForced_ && !(screamIn_ <= screamClock_ && noScreamRadius_ < d)) return false;
+    if (!screamForced_ && !(screamIn_ <= screamClock_ && m_Screamer_NoScreamRadius < d)) return false;
     const Puppet* first = puppet_ ? puppet_->puppetOfKind(0) : nullptr;  // vt+0x94(0)
     if (!first) return false;
     if (first->category(4) || !(screamerCopies_.size() < screamerMax_) || crossing(true)) return false;
@@ -35,12 +35,12 @@ void BunnyActor::screamRearm() {
     screamIn_ = g_zd_RandomTable.next() * screamerTimer_[1] + screamerTimer_[0];
 }
 
-bool BunnyActor::screamerSpawners(std::vector<zd_OBJ*>& out) const {
+bool BunnyActor::screamerSpawners(std::vector<OBJ*>& out) const {
     // 0x100AD8C0: a copy of his list (+0xCF8); false when an entry's object is gone. [I] Each
     // the level's object of its key (the tuning's references)
     out.clear();
     for (u32 key : screamerList_) {
-        zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(key);
+        OBJ* o = g_ai_EngineInterface->levelObjectGet(key);
         if (!o) return false;
         out.push_back(o);
     }
@@ -48,7 +48,7 @@ bool BunnyActor::screamerSpawners(std::vector<zd_OBJ*>& out) const {
     return true;
 }
 
-void BunnyActor::screamerCopyAdd(zd_OBJ* copy) {
+void BunnyActor::screamerCopyAdd(OBJ* copy) {
     // 0x100AD830: the copy's reference kept (+0xD0C)
     screamerCopies_.push_back(g_AIFunctionTable->OBJ_ObjRefGet(copy));
 }
@@ -62,7 +62,7 @@ void BunnyActor::screamerUpdate(f32 dt) {
     if (screamer_) {
         screamClock_ = screamClock_ + dt;
         for (size_t i = 0; i < screamerCopies_.size();) {
-            zd_OBJ* copy = ai.SCR_ObjRefResolve(screamerCopies_[i]);
+            OBJ* copy = ai.SCR_ObjRefResolve(screamerCopies_[i]);
             const AI_Spawner_Template* s = copy ? instanceOf<AI_Spawner_Template>(copy) : nullptr;
             if (!s || (s->status() != -1 && !s->liveZombie())) {
                 ai.OBJ_DestroyRequest(copy);

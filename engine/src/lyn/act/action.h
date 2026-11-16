@@ -30,7 +30,7 @@ struct TreeData {
 
         // anim (type 4, 0x782400)
         u32 trlKey = 0;
-        const anim::TrackList* trl = nullptr;
+        const anim::AnimationTrackList* trl = nullptr;
 
         // mix (type 5, 0x77FAC0)
         std::vector<f32> weights;
@@ -62,7 +62,7 @@ constexpr u32 kSpanSignalList = 60000;
 // An item (0x836A80; 0x18 bytes in memory).
 struct Item {
     u32 trlKey = 0;                           // +0x00 m_ref: a .trl, or 0 when the item has a tree
-    const anim::TrackList* trl = nullptr;
+    const anim::AnimationTrackList* trl = nullptr;
     std::vector<Transition> transitions;      // +0x08, count +0x0C
     u16 customFlags = 0;                      // +0x0E, u16_CustomFlags (0x80: a random variation)
     u8 byte10 = 0;                            // +0x10

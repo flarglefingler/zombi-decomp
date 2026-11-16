@@ -23,13 +23,13 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aiKey,
 
 std::unique_ptr<obj::Modifier> Modifier::copy() const { return std::make_unique<Modifier>(*this); }
 
-void Modifier::zd_RenderChanged(bool render) {
+void Modifier::renderChanged(bool render) {
     // 0x7030C0
     stateChange(1);
     callbacksRun(render ? kCallbackRenderOn : kCallbackRenderOff);
 }
 
-void Modifier::zd_ApplyChanged(bool applies, bool) {
+void Modifier::applyChanged(bool applies, bool) {
     // 0x703080
     callbacksRun(applies ? kCallbackApplyOn : kCallbackApplyOff);
 }
@@ -40,7 +40,7 @@ void Modifier::enterWorld() {
 
 void Modifier::instantiate(const wor::Objects& world) {
     if (model_ || component_.className.empty()) return;
-    const reflx::zd_CreateFn create = world.classes().find(component_.className);
+    const reflx::CreateFn create = world.classes().find(component_.className);
     if (!create) return;
     Model* m = nullptr;
     try {
@@ -66,7 +66,7 @@ void Modifier::initReset() {
     initialised_ = true;
 
     // 0x632250 -> modifier vt+0x1C (0x7032B0): only the model's reset.
-    model_->zd_Reset();
+    model_->reset();
     initPending_ = true;
 }
 
@@ -75,10 +75,10 @@ void Modifier::initFinish() {
     initPending_ = false;
 
     // 0x601880 -> 0x6A2FC0 -> 0x6E9680 -> modifier vt+0xCC (0x702F30).
-    model_->zd_Init();
+    model_->init();
 }
 
-void Modifier::zd_Reinit() {
+void Modifier::reinit() {
     // 0x7032B0: the instance's values applied again (0x704790, 0x7043D0: [I] not mirrored, the
     // gamecode reads its values once), its vt+0x10, the flag 0x10000000 set (vt+0x18 at the next apply)
     //
@@ -91,16 +91,16 @@ void Modifier::zd_Reinit() {
     appliedSet((component_.headerFlags & 1) != 0);
 
     if (!model_) return;
-    model_->zd_Reset();
+    model_->reset();
     started_ = false;
 }
 
-void Modifier::zd_ReinitInit() {
-    if (model_) model_->zd_Init();
+void Modifier::reinitInit() {
+    if (model_) model_->init();
 }
 
-void Modifier::zd_ObjectReinit() {
-    // zd_OBJ::zd_Reinit (0x632250's vt+0x1C, 0x6E9680's vt+0xCC): the first time the instance's init
+void Modifier::objectReinit() {
+    // OBJ::reinit (0x632250's vt+0x1C, 0x6E9680's vt+0xCC): the first time the instance's init
     // (init() runs once); after it the pair the world's reinit runs, the callbacks hooked on it
     // freed first (0x63EBC0 -> 0x63E8F0), so an object a script initialises again starts over
     if (!initialised_) {
@@ -109,8 +109,8 @@ void Modifier::zd_ObjectReinit() {
     }
 
     callbacksClear();
-    zd_Reinit();
-    zd_ReinitInit();
+    reinit();
+    reinitInit();
 }
 
 void Modifier::apply(f32 dt) {
@@ -121,10 +121,10 @@ void Modifier::apply(f32 dt) {
     if (!model_) return;
     if (!started_) {
         started_ = true;
-        model_->zd_Start();
+        model_->start();
     }
 
-    model_->zd_Update(dt);
+    model_->update(dt);
 }
 
 }  // namespace ai

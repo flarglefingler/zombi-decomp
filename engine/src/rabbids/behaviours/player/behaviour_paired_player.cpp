@@ -56,18 +56,18 @@ bool letsGo(i32 g, bool& cameraBack) {
 
 }  // namespace
 
-void zd_BehaviourPairedPlayer::enter(bool) {
+void BehaviourPairedPlayer::enter(bool) {
     // 0x100F7E40: the puppet (+0xBC, vt+0x94(0)), its soft collision (vt+0xE0)
     Puppet* p = owner_->puppet();
     if (sharedLib::SoftCol* s = p ? p->softColGet() : nullptr) s->excludedSet(6, 0);
 }
 
-i32 zd_BehaviourPairedPlayer::update(f32, bool abort) {
+i32 BehaviourPairedPlayer::update(f32, bool abort) {
     // 0x10101880
     return pairedUpdate(abort, true, &placeThunk);
 }
 
-void zd_BehaviourPairedPlayer::place() {
+void BehaviourPairedPlayer::place() {
     // 0x101061E0
 #pragma clang fp contract(off)
     Puppet* p = owner_->puppet();
@@ -82,18 +82,18 @@ void zd_BehaviourPairedPlayer::place() {
         physics::Interface& physics = *g_physics_Interface;
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         struct Cast {
-            physics::zd_Ray* ray = nullptr;
-            physics::zd_QueryParams* params = nullptr;
-            physics::zd_Result* result = nullptr;
+            physics::Ray* ray = nullptr;
+            physics::QueryParams* params = nullptr;
+            physics::Result* result = nullptr;
             f32 size = -1.0f;
         } casts[3];
         for (int i = 2; i >= 0; i--) {
-            casts[2 - i].params = physics.zd_QueryParamsNew();  // vt+0xF4
-            casts[2 - i].ray = physics.zd_RayNew();             // vt+0xBC
+            casts[2 - i].params = physics.queryParamsNew();  // vt+0xF4
+            casts[2 - i].ray = physics.rayNew();             // vt+0xBC
         }
 
-        zd_MDF* dyn = p->dyn();  // +0x1F8
-        const std::vector<zd_OBJ*> ignored = p->unColList();  // a copy of +0x254 (0x10041F60)
+        MDF* dyn = p->dyn();  // +0x1F8
+        const std::vector<OBJ*> ignored = p->unColList();  // a copy of +0x254 (0x10041F60)
         const f32* M = before.m;
         const f32* N = m.m;
 
@@ -126,24 +126,24 @@ void zd_BehaviourPairedPlayer::place() {
             c.size = size;
             const f32 k = size + len;
             d = {d.x * k, d.y * k, d.z * k};
-            c.ray->zd_Set(&a, &d);                  // vt+8
-            c.params->zd_QueryMaskSet(0x1002, 0);   // +0x10, +0x14
-            for (zd_OBJ* o : ignored) c.params->zd_IgnoreObject(o);  // vt+0xC
-            physics::zd_World* world = physics.zd_WorldGet(0);  // vt+0x1C
-            c.ray->zd_Commit();                     // vt+0x10
-            c.params->zd_Commit();                  // vt+8
-            if (c.result) physics.zd_ResultRelease(c.result);
-            c.result = physics.zd_CastRayWorld(2, world, c.ray, 1, c.params);  // vt+0x84
+            c.ray->set(&a, &d);                  // vt+8
+            c.params->queryMaskSet(0x1002, 0);   // +0x10, +0x14
+            for (OBJ* o : ignored) c.params->ignoreObject(o);  // vt+0xC
+            physics::World* world = physics.worldGet(0);  // vt+0x1C
+            c.ray->commit();                     // vt+0x10
+            c.params->commit();                  // vt+8
+            if (c.result) physics.resultRelease(c.result);
+            c.result = physics.castRayWorld(2, world, c.ray, 1, c.params);  // vt+0x84
         }
 
-        physics.zd_QueriesRun(2);  // vt+0xFC
+        physics.queriesRun(2);  // vt+0xFC
         f32 share = 1.0f;
         for (int i = 0; i < 3; i++) {
             const Cast& c = casts[i];
-            if (!(c.size > 0.0f) || !c.result || c.result->zd_CountGet() == 0) continue;
+            if (!(c.size > 0.0f) || !c.result || c.result->countGet() == 0) continue;
             f32 h = 0.0f;
-            const physics::zd_CastHit* hit = c.result->zd_HitGet(0);
-            if (hit && hit->distance > c.size) h = hit->distance / c.ray->zd_LengthGet();  // the ray's +0x1C
+            const physics::CastHit* hit = c.result->hitGet(0);
+            if (hit && hit->distance > c.size) h = hit->distance / c.ray->lengthGet();  // the ray's +0x1C
             if (share > h) share = h;
         }
 
@@ -152,9 +152,9 @@ void zd_BehaviourPairedPlayer::place() {
         pos = {(pos.x - from.x) * s + from.x, (pos.y - from.y) * s + from.y, (pos.z - from.z) * s + from.z};
         for (int i = 2; i >= 0; i--) {
             Cast& c = casts[i];
-            if (c.result) physics.zd_ResultRelease(c.result);   // vt+0xB8
-            if (c.params) physics.zd_QueryParamsRelease(c.params);  // vt+0xF8
-            if (c.ray) physics.zd_RayRelease(c.ray);             // vt+0xC0
+            if (c.result) physics.resultRelease(c.result);   // vt+0xB8
+            if (c.params) physics.queryParamsRelease(c.params);  // vt+0xF8
+            if (c.ray) physics.rayRelease(c.ray);             // vt+0xC0
         }
     }
 
@@ -166,7 +166,7 @@ void zd_BehaviourPairedPlayer::place() {
     p->place(t);  // vt+0xD8
 }
 
-void zd_BehaviourPairedPlayer::exit(bool) {
+void BehaviourPairedPlayer::exit(bool) {
     // 0x100F9B20 (the puppet's object matrix it reads first goes unused)
     owner_->followModeSet(0);  // +0x1A4
     Puppet* pd = owner_->puppet();
@@ -175,8 +175,8 @@ void zd_BehaviourPairedPlayer::exit(bool) {
     const bool release = letsGo(generic_, cameraBack);
     auto* pa = dynamic_cast<PlayableActor*>(owner_);  // vt+0x12C
     Puppet* p = owner_->puppet();
-    const bool raise = 0.0f < owner_->health() && !(pa && pa->inCrouchArea()) && !(p && p->zd_InDeepWater());
-    auto* partner = dynamic_cast<Actor*>(zd_EntityOfRef(partner_));  // 0x10090330
+    const bool raise = 0.0f < owner_->health() && !(pa && pa->inCrouchArea()) && !(p && p->inDeepWater());
+    auto* partner = dynamic_cast<Actor*>(entityOfRef(partner_));  // 0x10090330
 
     // (the puppet's update delegates cleared above) The first set: the camera back to the first
     // person (vt+0x12C -> +0xBC4, 0x101935F0(0))

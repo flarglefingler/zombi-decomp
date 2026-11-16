@@ -8,7 +8,7 @@ namespace mot {
 
 class ShapeSphere final : public Shape {
 public:
-    explicit ShapeSphere(f32 radius) : Shape(Sphere), radius(radius) {}
+    explicit ShapeSphere(f32 radius) : Shape(kSphere), radius(radius) {}
     Aabb aabb(const Transform& world) const override;  // 0x8EF400
     f32 volume() const override;                       // 0x879F60
     Matrix3 unitInertia() const override;              // 0x879BB0

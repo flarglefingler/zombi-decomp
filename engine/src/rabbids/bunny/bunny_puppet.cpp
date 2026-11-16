@@ -10,10 +10,10 @@
 
 namespace rabbids {
 
-void BunnyPuppet::zd_EffectsReset(bool start) {
+void BunnyPuppet::effectsReset(bool start) {
     // 0x1008D920 -> 0x10086A60, then 0x100D01A0.
     effects_.visualNormalSet(100);
-    BaseEnemy_Puppet::zd_EffectsReset(start);
+    BaseEnemy_Puppet::effectsReset(start);
 }
 
 
@@ -25,18 +25,18 @@ constexpr i64 kPushed = 5005;  // 0x138D
 BunnyPuppet::BunnyPuppet(const reflx::View& values) : BaseEnemy_Puppet(values.base("rabbids::BaseEnemy_Puppet")) {
     // 0x10085A50 (its fields m_Type, bZombie and the Wii U scales aren't read yet)
     kind_ = 0;
-    hatEjectionFactor_ = values.f32Field("m_HatEjection_ImpulsionFactor").value_or(0.0f);  // +0xA4C
+    m_HatEjection_ImpulsionFactor = values.f32Field("m_HatEjection_ImpulsionFactor").value_or(0.0f);  // +0xA4C
     shouldCrawlFactor_ = values.f32Field("m_ShouldCrawl_Factor").value_or(0.0f);
-    needToUsePushedAnim_ = values.boolField("m_needToUsedPushedAnim").value_or(false);  // +0xA49
+    m_needToUsedPushedAnim = values.boolField("m_needToUsedPushedAnim").value_or(false);  // +0xA49
 }
 
 void BunnyPuppet::signals() {
     // 0x10086420
     Puppet::signals();  // 0x10271420
-    zd_MDF* kit = actions_.kit();  // +0xE4
+    MDF* kit = actions_.kit();  // +0xE4
     if (!kit) return;
     pushedId_ = -1;
-    if (!needToUsePushedAnim_) return;
+    if (!m_needToUsedPushedAnim) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i64 n = ai.ACT_CurNumSignalsGet(kit, kPushed);
     for (i64 i = 0; i < n; i++) pushedId_ = i32(ai.ACT_CurSignalIdIdGet(kit, kPushed, i));
@@ -46,7 +46,7 @@ BunnyPuppet::~BunnyPuppet() {
     // 0x10085E60: with the AI manager's game manager, its object's marker out (0x102893A0(object, none))
     antiPenetrationRelease();
     if (GameManager* gm = GameManager::instance()) gm->markerRemove(object, nullptr);
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&user_);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(&user_);
 }
 
 void BunnyPuppet::effectSignal(i32 id) {
@@ -64,13 +64,13 @@ void BunnyPuppet::effectSignal(i32 id) {
     effects_.headSmash();
 }
 
-void BunnyPuppet::zd_Reset() {
+void BunnyPuppet::reset() {
     // vt+0x10 = 0x10276570
     forcedCategory_ = -1;  // (+0xACC, the init's; the reset's category draw reads it)
     puppetReset();
 }
 
-void BunnyPuppet::zd_Init() {
+void BunnyPuppet::init() {
     // 0x1008E180 -> 0x100D0490
     baseEnemyInit(&genericActionsGet, 0, true);
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -92,23 +92,22 @@ void BunnyPuppet::zd_Init() {
     smellSoundOn_ = false;                               // +0xAAC, 0x1008E180
 }
 
-void BunnyPuppet::zd_Start() {
+void BunnyPuppet::start() {
     // 0x1008DEB0: (0x101FFEF0: nothing) the ragdoll's MOTION component kept (+0xB1C), the target at
     // its position, its axes the object's
     ragdollMotion_ = g_AIFunctionTable->OBJ_MDFGet(object, 0x44, 1);
 
     // BeforeDestroy_CB first (0x1000B280, id 0xDFFFF), then the target and the three callbacks
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
     SteeringTarget t;
-    t.pos = object->zd_PosGet();
-    t.dir = object->zd_SightGet();
-    t.up = object->zd_BankingGet();
+    t.pos = object->posGet();
+    t.dir = object->sightGet();
+    t.up = object->bankingGet();
     target_ = t;
-    g_ai_EngineInterface->zd_CallbackAdd(actions_.kit(), ai::kCallbackAfterApply, modifier, &callbackAfterAnim);
-    g_ai_EngineInterface->zd_CallbackAdd(dyn_, ai::kCallbackAfterApply, modifier, &callbackAfterDyna);
-    g_ai_EngineInterface->zd_WorldCallbackAdd(modifier, 0, 1, &callbackAfterPhysics);
-    if (g_LyNUserManagerInterface)
-        g_LyNUserManagerInterface->zd_UserAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
+    g_ai_EngineInterface->callbackAdd(actions_.kit(), ai::kCallbackAfterApply, modifier, &callbackAfterAnim);
+    g_ai_EngineInterface->callbackAdd(dyn_, ai::kCallbackAfterApply, modifier, &callbackAfterDyna);
+    g_ai_EngineInterface->worldCallbackAdd(modifier, 0, 1, &callbackAfterPhysics);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
 
     // The ragdoll's start command (0x10276080(0xE, 0): the random spawn effector, none in the
     // zombie's file). (The Wii U's head scales, with the game flags' bits 6 and 12: [I] not
@@ -125,14 +124,14 @@ bool BunnyPuppet::atRest() const {
     // state's not-moving bits (vt+0x7C & 0x30), else not
     const bool still = std::fabs(speed_) <= 1e-07f;
     if (!ragdollFull() || !ragdollMotion_) return still;
-    physics::zd_Entity* e = g_physics_Interface->zd_EntityGet(ragdollMotion_);
-    if (e->zd_BodyGet(0)->zd_IsAsleep()) return true;           // vt+0x28(0) -> vt+0xD8
-    if (e->zd_ContactAnalyzeGet()) return (e->zd_ContactStateGet() & 0x30) != 0;
+    physics::Entity* e = g_physics_Interface->entityGet(ragdollMotion_);
+    if (e->bodyGet(0)->isAsleep()) return true;           // vt+0x28(0) -> vt+0xD8
+    if (e->contactAnalyzeGet()) return (e->contactStateGet() & 0x30) != 0;
 
     return false;
 }
 
-void BunnyPuppet::zd_Update(f32 dt) {
+void BunnyPuppet::update(f32 dt) {
     // vt+0x48 (0x10086160): the delegate (0x10272E20), then 0x100869C0(+0x270) (the helmet's
     // sound parameter 10)
     delegateRun();
@@ -166,7 +165,7 @@ void BunnyPuppet::movementStep(f32 dt) {
     // The obstacle avoidance while the DYN's feet sphere is on (DYN_ZDMFlagsGet bit 2)
     f32 avoid = 0.0f;
     if ((ai.DYN_ZDMFlagsGet(dyn_, 0) & 2) == 0) {
-        const core::Vec3 pos = object->zd_PosGet();
+        const core::Vec3 pos = object->posGet();
         const f32 dx = target_.pos.x - pos.x, dy = target_.pos.y - pos.y, dz = target_.pos.z - pos.z;
         const f32 distance = std::sqrt(dy * dy + dx * dx + dz * dz);
 
@@ -194,14 +193,14 @@ void BunnyPuppet::movementStep(f32 dt) {
     if (actor && 0.0f < actor->health()) {
         standRoom_ = !effects_.legCut();
         ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
-        core::Vec3 p = object->zd_PosGet();
+        core::Vec3 p = object->posGet();
         if (standRoom_) {
-            const core::Vec3 sight = object->zd_SightGet();
+            const core::Vec3 sight = object->sightGet();
             p = {sight.x * shouldCrawlFactor_ + p.x, sight.y * shouldCrawlFactor_ + p.y,
                  sight.z * shouldCrawlFactor_ + p.z};
         }
 
-        zd_MDF* zones[4];
+        MDF* zones[4];
         const i64 n = ai.ZDE_OverlapSnPBvBvGetAllMdf(softCol_.zone(), zones, 4);
         for (i64 i = 0; i < n; i++)
             if (ai.MDF_IDGet(zones[i]) == 0xE) crawlZone_ = crawlZone_ || ai.ZDE_OverlapBvPos(zones[i], &p) != 0;
@@ -259,12 +258,12 @@ void BunnyPuppet::callbackBeforeDestroy(ai::Model* puppet) {
     // 0x100866D0
     BunnyPuppet& p = *static_cast<BunnyPuppet*>(puppet);
     soundListStop(p.smellSounds_);                            // 0x10274FF0 on +0xA84
-    g_ai_EngineInterface->zd_WorldCallbacksRemove(p.modifier);  // vt+0x58 on +0x20
+    g_ai_EngineInterface->worldCallbacksRemove(p.modifier);  // vt+0x58 on +0x20
     p.effects_.clear(false);                                  // 0x10269930(0)
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&p.user_);  // vt+0x10
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(&p.user_);  // vt+0x10
 }
 
-void BunnyPuppet::ropeSet(zd_OBJ* rope) {
+void BunnyPuppet::ropeSet(OBJ* rope) {
     // 0x1008D940
     rope_ = rope;
     ropeSkeleton_ = rope ? g_AIFunctionTable->OBJ_MDFGet(rope, 6, 0) : nullptr;
@@ -280,7 +279,7 @@ void BunnyPuppet::ropeFollow() {
     core::Vec3 neck{};
 
     ai.SKL_GlobalTranslationGet(skeleton(), kNeck, &neck);
-    const core::Vec3 r = rope_->zd_PosGet();  // vt+0x18
+    const core::Vec3 r = rope_->posGet();  // vt+0x18
     const core::Vec3 up{r.x - neck.x, r.y - neck.y, r.z - neck.z};
     core::Vec3 sight{};
 

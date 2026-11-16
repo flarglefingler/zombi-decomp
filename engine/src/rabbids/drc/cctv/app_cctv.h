@@ -16,14 +16,14 @@ public:
 
     explicit APP_CCTV(const reflx::View& values);
     static void methodsRegister();
-    void zd_Reset() override;
-    void zd_Update(f32 dt) override;
+    void reset() override;
+    void update(f32 dt) override;
     bool ready() override;
     void activeSet(bool on) override;
     void lettersUnlock();
     bool closeAsked() const { return closeAsked_; }
 
-    // The tools' view (zd_CctvInfo): the filter, the ward, the row, the popup, the Letters of Dee, and the
+    // The tools' view (CctvInfo): the filter, the ward, the row, the popup, the Letters of Dee, and the
     // frame of the pictos (all, guns, ammunition, supplies, Letters of Dee)
     i32 category() const { return category_; }
     i32 ward() const { return i32(ward_); }
@@ -34,28 +34,28 @@ public:
 
 private:
     enum Clip : size_t {
-        Popup,
-        All,
-        Ammo,
-        Letters,
-        Various,
-        Weapon,
-        Right,
-        Left,
-        Back,
-        Area1,
-        Pin1,
-        Area2,
-        Pin2,
-        Area3,
-        Pin3,
-        PopupBack,
-        PopupPin,
-        PopupGuns,
-        PopupAmmo,
-        PopupHealth,
-        PopupOther,
-        ClipCount
+        kPopup,
+        kAll,
+        kAmmo,
+        kLetters,
+        kVarious,
+        kWeapon,
+        kRight,
+        kLeft,
+        kBack,
+        kArea1,
+        kPin1,
+        kArea2,
+        kPin2,
+        kArea3,
+        kPin3,
+        kPopupBack,
+        kPopupPin,
+        kPopupGuns,
+        kPopupAmmo,
+        kPopupHealth,
+        kPopupOther,
+        kClipCount
     };
 
     struct Area {
@@ -79,9 +79,9 @@ private:
         i32 item;
     };
 
-    std::vector<Letter> letters_; // +0xDC m_deeLetters
-    std::array<zd_HudElement, ClipCount> clips_;
-    std::array<u32, ClipCount> zones_{};
+    std::vector<Letter> m_deeLetters; // +0xDC m_deeLetters
+    std::array<HudElement, kClipCount> clips_;
+    std::array<u32, kClipCount> zones_{};
     std::vector<i32> wards_;
     std::vector<Area> areas_;
     size_t ward_ = 0;  // +0x14C
@@ -94,7 +94,7 @@ private:
 
     // +0x1C4..+0x1C7 (the constructor, 0x10228B5E): moving back
     std::array<bool, 4> listBack_{{true, true, true, true}};
-    zd_SoundKitPlayer audio_;
+    SoundKitPlayer audio_;
 };
 
 }  // namespace rabbids

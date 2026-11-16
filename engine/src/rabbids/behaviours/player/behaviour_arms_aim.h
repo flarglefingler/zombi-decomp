@@ -13,7 +13,7 @@
 // (0x1000E720). docs/gameplay/firearms.md 3.4.
 namespace rabbids {
 
-class zd_BehaviourArmsAim final : public zd_BehaviourAction {
+class BehaviourArmsAim final : public BehaviourAction {
 public:
     i32 id() const override { return 0x13; }
     void enter(bool resumed) override { (void)resumed; }  // 0x1019F8A0

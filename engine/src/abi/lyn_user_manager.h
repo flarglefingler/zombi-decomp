@@ -27,25 +27,25 @@
 // 0x400000 vt+0x64, called at other points of the world's frame, 0x603290) aren't mirrored.
 
 // A listener (the DLL's base vtable 0x1031AD60; names not known).
-class zd_LyNUser {
+class LyNUser {
 public:
     // vt+0x40: event 0x2000.
-    virtual void zd_ObjectPassEnd() {}
+    virtual void objectPassEnd() {}
 
     // vt+0x6C: event 0x1000000.
-    virtual void zd_PrepareEnd() {}
+    virtual void prepareEnd() {}
 
     // vt+0xC: event 4, the world's reinit begins.
-    virtual void zd_WorldReinitBegin() {}
+    virtual void worldReinitBegin() {}
 
     // vt+0x10: event 8, the world's reinit is done.
-    virtual void zd_WorldReinitEnd() {}
+    virtual void worldReinitEnd() {}
 
     // vt+0x30: event 0x8000000, the modifier being destroyed.
-    virtual void zd_ModifierDestroyed(zd_MDF*) {}
+    virtual void modifierDestroyed(MDF*) {}
 
 protected:
-    ~zd_LyNUser() = default;
+    ~LyNUser() = default;
 };
 
 class LyNUserManagerInterface {
@@ -57,10 +57,10 @@ public:
     static constexpr u32 kModifierDestroyed = 0x8000000;
 
     // vt+0xC (0x464180): adds the listener with its events, or sets the events of one already in.
-    virtual void zd_UserAdd(zd_LyNUser* user, u32 events) = 0;
+    virtual void userAdd(LyNUser* user, u32 events) = 0;
 
     // vt+0x10 (0x4642E0): takes it out.
-    virtual void zd_UserRemove(zd_LyNUser* user) = 0;
+    virtual void userRemove(LyNUser* user) = 0;
 
 protected:
     ~LyNUserManagerInterface() = default;

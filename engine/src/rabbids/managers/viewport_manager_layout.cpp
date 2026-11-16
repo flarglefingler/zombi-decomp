@@ -15,7 +15,7 @@ namespace {
 // 0x10288C10 through 0x10009250 (the game manager): its HUD's gauges shown
 bool hudGaugesShown() {
     const GameManager* gm = GameManager::instance();
-    return gm && gm->zd_HudGaugesShown();
+    return gm && gm->hudGaugesShown();
 }
 
 }  // namespace
@@ -50,16 +50,16 @@ void ViewportManager::layout() {
     // The sound of the count of views with a camera: the last one stopped (slib::ai vt+0x68), the
     // kit's item count − 1 played (SND_InstanceRqPlay). Mng_Viewport.skm's ID is 0, so its kit
     // (asked for by ID 1) is none and nothing plays
-    if (sound_) g_slib_ai->zd_InstanceStop(i32(sound_));
+    if (sound_) g_slib_ai->instanceStop(i32(sound_));
     i64 n = 0;
-    for (const zd_View& v : views_) n += v.camera != nullptr;
+    for (const View& v : views_) n += v.camera != nullptr;
     sound_ = ai.SND_InstanceRqPlay(soundKit_, n - 1);
 }
 
 void ViewportManager::screensCameras(Taken& t) {
     // 0x102DF9E0
     if (CAM_BaseCamera* c = screenCameras_[0]) {
-        zd_View& v = views_[0];
+        View& v = views_[0];
         displayModeSet(v, c->context() == 1 ? 7 : 2);
         cameraSet(v, c);
         v.rank = -1;
@@ -68,8 +68,8 @@ void ViewportManager::screensCameras(Taken& t) {
     }
 
     if (CAM_BaseCamera* c = screenCameras_[2]) {
-        for (zd_View** taken : {&t.main, &t.pip, &t.second}) {
-            zd_View& v = views_[taken == &t.main ? 2 : taken == &t.pip ? 1 : 3];
+        for (View** taken : {&t.main, &t.pip, &t.second}) {
+            View& v = views_[taken == &t.main ? 2 : taken == &t.pip ? 1 : 3];
             displayModeSet(v, 0);
             cameraSet(v, c);
             v.rank = -1;
@@ -86,23 +86,23 @@ void ViewportManager::playersCameras(Taken& t) {
     PlayerManager* pm = PlayerManager::instance();
     if (!pm) return;
     for (u32 i = 0; i < 4; i++) {
-        zd_Player* p = pm->player(i);
+        Player* p = pm->player(i);
         if (p && p->state == 1 && p->actor) {
-            if (zd_Player* gp = p->actor->player()) playerCameras(t, *gp);
+            if (Player* gp = p->actor->player()) playerCameras(t, *gp);
             break;
         }
     }
 
     u32 found = 0;
     for (u32 i = 0; i < 4 && found < 2; i++) {
-        zd_Player* p = pm->player(i);
+        Player* p = pm->player(i);
         if (!p || p->state != 0 || !p->actor) continue;
         found++;
-        if (zd_Player* gp = p->actor->player()) playerCameras(t, *gp);
+        if (Player* gp = p->actor->player()) playerCameras(t, *gp);
     }
 }
 
-void ViewportManager::playerCameras(Taken& t, zd_Player& player) {
+void ViewportManager::playerCameras(Taken& t, Player& player) {
     // 0x102DFD80
     CAM_BaseCamera* first = player.cameras[0];
     if (!first) return;
@@ -119,12 +119,12 @@ void ViewportManager::playerCameras(Taken& t, zd_Player& player) {
     if (player.drcDisplay) mainScale_ = 854.0f / 1280.0f;  // (0x1019A370)
 }
 
-void ViewportManager::cameraPut(Taken& t, zd_Player& player, CAM_BaseCamera* camera, i32 screen) {
+void ViewportManager::cameraPut(Taken& t, Player& player, CAM_BaseCamera* camera, i32 screen) {
     // 0x102DFBE0
     if (0 <= screen && screen < 4 && screenCameras_[size_t(screen)]) return;
-    zd_View* view = nullptr;
-    zd_View* pip = nullptr;
-    zd_View* second = nullptr;
+    View* view = nullptr;
+    View* pip = nullptr;
+    View* second = nullptr;
 
     if (screen == 0) {
         view = &views_[0];
@@ -188,7 +188,7 @@ void ViewportManager::cameraPut(Taken& t, zd_Player& player, CAM_BaseCamera* cam
 void ViewportManager::viewsDefault(Taken& t) {
     // 0x102DFAE0: view 0 mode 1, the GamePad's mode 0
     struct Default {
-        zd_View** taken;
+        View** taken;
         size_t view;
         u32 mode;
     };
@@ -196,7 +196,7 @@ void ViewportManager::viewsDefault(Taken& t) {
     for (const Default& d :
          {Default{&t.tv, 0, 1}, Default{&t.main, 2, 0}, Default{&t.pip, 1, 0}, Default{&t.second, 3, 0}}) {
         if (*d.taken) continue;
-        zd_View& v = views_[d.view];
+        View& v = views_[d.view];
         displayModeSet(v, d.mode);
         v.camera = nullptr;
         v.rank = -1;
@@ -205,23 +205,23 @@ void ViewportManager::viewsDefault(Taken& t) {
     }
 }
 
-void ViewportManager::tvRect(zd_View* view, f32 scale) {
+void ViewportManager::tvRect(View* view, f32 scale) {
     // 0x102DF840: full while there's no IO interface or the GamePad's pad index is set (≥ 0); else
     // centred across at the scale, from the top
     if (!view) return;
     f32 x = 0.0f;
-    if (!g_io_Interface || 0 <= g_io_Interface->zd_DrcPadIndex())
+    if (!g_io_Interface || 0 <= g_io_Interface->drcPadIndex())
         scale = 1.0f;
     else
         x = (1.0f - scale) * 0.5f;
     g_AIFunctionTable->CAM_ViewRectSet(view->index, x, 0.0f, scale, scale);
 }
 
-void ViewportManager::mainRect(zd_View* view, f32 scale) {
+void ViewportManager::mainRect(View* view, f32 scale) {
     // 0x102DF7A0: its origin (+0x44, +0x48) 0.5 − scale / 2; full while the GamePad's pad index is
     // set, else centred at the scale
     if (!view) return;
-    const i32 pad = g_io_Interface ? g_io_Interface->zd_DrcPadIndex() : 0;
+    const i32 pad = g_io_Interface ? g_io_Interface->drcPadIndex() : 0;
     f32 o = 0.5f - scale * 0.5f;
     mainOrigin_[0] = mainOrigin_[1] = o;
     if (-1 < pad) {

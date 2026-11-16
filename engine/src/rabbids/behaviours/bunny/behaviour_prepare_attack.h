@@ -15,9 +15,9 @@ namespace rabbids {
 class Entity;
 class PlayableActor;
 
-class zd_BehaviourPrepareAttack final : public zd_BehaviourPathMove {
+class BehaviourPrepareAttack final : public BehaviourPathMove {
 public:
-    explicit zd_BehaviourPrepareAttack(i32 id) : zd_BehaviourPathMove(id) {}
+    explicit BehaviourPrepareAttack(i32 id) : BehaviourPathMove(id) {}
 
     // vt+0x34 (0x100AB990): the target (its object's reference), the generic action, the variant,
     // the dodge's type, window, prompt start, distance, angle (degrees), height and debug display
@@ -54,7 +54,7 @@ private:
     // 0x100AAD00 (connected: 1; avoided: the result once the miss ended, and the cool-down)
     void finish(i32* ret);
 
-    zd_OBJRef* target_ = nullptr;  // +0x300
+    OBJRef* target_ = nullptr;  // +0x300
     i32 generic_ = -1;             // +0x304
     i32 variant_ = 0;              // +0x308
     i32 avoidType_ = 0;            // +0x30C

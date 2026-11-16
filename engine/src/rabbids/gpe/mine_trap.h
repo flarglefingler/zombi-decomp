@@ -13,8 +13,8 @@ public:
     static constexpr const char* kClassName = "rabbids::AI_MineTrap";
     explicit AI_MineTrap(const reflx::View& v);
     ~AI_MineTrap() override;
-    void zd_Reset() override;
-    void zd_Init() override;
+    void reset() override;
+    void init() override;
     static void methodsRegister();
     void scriptActivate(); // 0x10166060
     f32 fuse() const { return fuse_; }
@@ -33,9 +33,9 @@ protected:
     void triggeredUpdate(f32 dt) override;
 
 private:
-    static void onPaf(ai::Model*, const zd_Paf&);
-    bool moved(zd_OBJ* candidate, bool initial); // 0x10166E10
-    bool blocked(zd_OBJ* candidate) const; // 0x10165B70
+    static void onPaf(ai::Model*, const DamageInfo&);
+    bool moved(OBJ* candidate, bool initial); // 0x10166E10
+    bool blocked(OBJ* candidate) const; // 0x10165B70
     void halo(bool on); // 0x10165340
     void haloDestroy(); // 0x10165EC0
     void beep(f32 dt); // 0x10166B20
@@ -50,17 +50,17 @@ private:
     f32 medium_ = 0, near_ = 0, far_ = 0; // +0x684..68C
     bool scriptActivation_ = false, paffed_ = false; // +0x690/691
     f32 fuse_ = 0, beepTimer_ = 0, haloTimer_ = 0; // +0x694..69C
-    zd_MDF* sound_ = nullptr; // +0x6A0
-    zd_MDF* zone_ = nullptr; // +0x6A8
+    MDF* sound_ = nullptr; // +0x6A0
+    MDF* zone_ = nullptr; // +0x6A8
     bool playerSafe_ = false; // +0x6AC
     struct Initial {
         core::Vec3 position;
-        zd_OBJRef* object;
+        OBJRef* object;
     };
 
     std::vector<Initial> initial_; // +0x6B0
-    zd_OBJRef* halo_ = nullptr; // +0x6C0
+    OBJRef* halo_ = nullptr; // +0x6C0
     ScannerPickable* scanner_ = nullptr; // +0x6C4
-    zd_MDF* pafTarget_ = nullptr;
+    MDF* pafTarget_ = nullptr;
 };
 } // namespace rabbids

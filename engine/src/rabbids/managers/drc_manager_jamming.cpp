@@ -10,7 +10,7 @@
 
 namespace rabbids {
 
-void DRCManager::jam(zd_OBJ* source, i32 mask) {
+void DRCManager::jam(OBJ* source, i32 mask) {
     // 0x102AC2E0: the mask (+0x670: 1 the minimap, 2 the scanner) set when it's 3 or none was, else 3 when
     // it differs; the closest source kept (+0x664, +0x668: its distance to the game player's actor)
     if (mask == 0) return;
@@ -19,8 +19,8 @@ void DRCManager::jam(zd_OBJ* source, i32 mask) {
     else if (u32(mask) != jamMask_)
         jamMask_ = 3;
     if (!source || !player_ || !player_->actor) return;  // ([I] the DLL reads the game player's actor without a test)
-    const core::Vec3 s = source->zd_PosGet();
-    const core::Vec3 p = player_->actor->object->zd_PosGet();
+    const core::Vec3 s = source->posGet();
+    const core::Vec3 p = player_->actor->object->posGet();
     const bool kept = jamSource_ && g_AIFunctionTable->SCR_ObjRefResolve(jamSource_);
     const f32 d = std::sqrt((p.y - s.y) * (p.y - s.y) + (p.x - s.x) * (p.x - s.x) + (p.z - s.z) * (p.z - s.z));
 

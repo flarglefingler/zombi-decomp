@@ -24,7 +24,7 @@ core::Vec3 stockVector(std::span<const u8> stock, size_t at) {
 }
 }  // namespace
 
-i32 addLinearImpulse(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 addLinearImpulse(ai::Model*, const reflx::MethodParams* p) {
     // 0x1001B400 -> 0x1001EEA0, AddLinearImpulseParam (class 0x33635297: m_objImpulse +0,
     // m_useObjectPivot +8, m_offset +0xC, m_impulsion +0x18, m_shapeId +0x24); the SCR stock's fields, else the
     // trigger's struct; 0 without parameters. The object's MOTION modifier (class 0x44, rank 0) and
@@ -34,7 +34,7 @@ i32 addLinearImpulse(ai::Model*, const reflx::zd_MethodParams* p) {
     // (vt+0x5C) or, with m_useObjectPivot, the object's position, plus m_offset; and the impulse m_impulsion
     // goes through the object's matrix as 0x100247F0 does (its components along the matrix's axes).
     // 1 when applied.
-    zd_OBJ* object = nullptr;
+    OBJ* object = nullptr;
     bool useObjectPivot = false;
     core::Vec3 offset, impulsion;
     i32 shape = 0;
@@ -58,28 +58,28 @@ i32 addLinearImpulse(ai::Model*, const reflx::zd_MethodParams* p) {
 
     if (!object || !g_physics_Interface) return 0;
 
-    zd_MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotionModifier, 0);
+    MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotionModifier, 0);
     if (!motion) return 0;
-    physics::zd_Entity* entity = g_physics_Interface->zd_EntityGet(motion);
+    physics::Entity* entity = g_physics_Interface->entityGet(motion);
 
     // [I] The DLL indexes the entity's bodies without a check; a missing entity or shape is skipped here
-    if (!entity || shape < 0 || u32(shape) >= entity->zd_BodyCountGet()) return 0;
-    physics::zd_Body* body = entity->zd_BodyGet(u32(shape));
-    if (!body || body->zd_StaticIs()) return 0;
+    if (!entity || shape < 0 || u32(shape) >= entity->bodyCountGet()) return 0;
+    physics::Body* body = entity->bodyGet(u32(shape));
+    if (!body || body->staticIs()) return 0;
 
     core::Vec3 point;
     if (useObjectPivot) {
-        point = object->zd_PosGet();
+        point = object->posGet();
     } else {
-        body->zd_WorldCenterOfMassGet(&point);
+        body->worldCenterOfMassGet(&point);
     }
 
     point = point + offset;
 
     core::Mat4 frame;
-    object->zd_MatrixGetM44(&frame);
+    object->matrixGetM44(&frame);
     const core::Vec3 impulse = vecInFrame(frame, impulsion);  // 0x100247F0
-    body->zd_ImpulseApplyAt(&impulse, &point, true, true, true);
+    body->impulseApplyAt(&impulse, &point, true, true, true);
 
     return 1;
 }

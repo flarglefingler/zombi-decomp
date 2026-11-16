@@ -22,10 +22,10 @@ void STR_InsText_W(i64 index, i64 position, const char16_t* text);
 
 // AI table 1599, exe 0x6766C0 -> 0x517890; called at outgame init
 // (DLL 0x102EEC20) with the m_Fonts visual's material.
-void STR_MaterialSet(zd_MAT* material);
+void STR_MaterialSet(MAT* material);
 
 // The STR natives' stack wrappers, which 0x657520 registers for the scripts: display, delete,
 // insert (text, integer, hexadecimal, float), the text's pointer, 3D, order and the font material
-void zd_ScrRegister(scr::Registry& registry);
+void scrRegister(scr::Registry& registry);
 
 }  // namespace str

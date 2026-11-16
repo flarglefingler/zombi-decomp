@@ -56,12 +56,12 @@ public:
     std::unique_ptr<obj::Modifier> copy() const override;
     void apply(f32 dt) override;
     void enterWorld() override;
-    void zd_Reinit() override;
+    void reinit() override;
 
-    // zd_OBJ::zd_Reinit's vt+0x1C (0x6DFF10): the same rewind as the world's reinit, its callbacks freed first
-    void zd_ObjectReinit() override {
+    // OBJ::reinit's vt+0x1C (0x6DFF10): the same rewind as the world's reinit, its callbacks freed first
+    void objectReinit() override {
         callbacksClear();
-        zd_Reinit();
+        reinit();
     }
 
     const EventComponent& component() const { return *file_; }
@@ -82,7 +82,7 @@ public:
         stopTrack_ = std::move(stop);
     }
 
-    // 0x770770's walk of the tracks, with DAT_00DAD3B8 set while it runs (zd_eventCueScale)
+    // 0x770770's walk of the tracks, with DAT_00DAD3B8 set while it runs (eventCueScale)
     void advance(f32 dt);
 
     // The frame time of the advance in progress (DAT_00D93A64, which the sound track's apply tests: eve/tracks/sound.h)

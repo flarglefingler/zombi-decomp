@@ -1013,7 +1013,7 @@ struct Renderer::Impl {
 
     // The GPU sprite packs (render/metal/gpu_sprites.mm, shaders/material/GPUSprite.metal): the
     // world's manager (setSpritePacks), whose drawn packs' expired sprites the draw drops
-    k3d::zd_SpritePackManager* spritePacks = nullptr;
+    k3d::SpritePackManager* spritePacks = nullptr;
     id<MTLRenderPipelineState> gpuSpritePass[5];  // by blend: 0 none, 1..4 the blend states 0x25..0x28
     struct GpuSpriteDraw {
         u32 first = 0, count = 0;  // sprites in the frame's buffer

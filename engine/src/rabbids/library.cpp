@@ -141,7 +141,7 @@
 
 namespace rabbids {
 
-void zd_SoundActionRegister();
+void soundActionRegister();
 
 const ai::AIFunctionTable* g_AIFunctionTable = nullptr;
 io::Interface* g_io_Interface = nullptr;
@@ -164,8 +164,8 @@ savegame::SaveInterface* g_savegame_SaveInterface = nullptr;
 bootEnvironment::Interface* g_bootEnvironment_Interface = nullptr;
 msvcr110::Interface* g_msvcr110_Interface = nullptr;
 core::Rand17 g_zd_Random;
-zd_RandomTable g_zd_RandomTable;
-zd_CrtRand g_zd_CrtRand;
+RandomTable g_zd_RandomTable;
+CrtRand g_zd_CrtRand;
 
 }  // namespace rabbids
 
@@ -173,54 +173,52 @@ zd_CrtRand g_zd_CrtRand;
 // original asks for 44; these are the ones the gamecode uses so far), the AI function table from
 // ai::EngineInterface, then the classes registered with the engine's class registrator. [I] In
 // the DLL the classes' registration functions run from its static initialisers.
-extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void*, zd_LibraryContext* context) {
+extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void*, LibraryContext* context) {
     using namespace rabbids;
-    zd_InterfaceRegistry& registry = *context->registry;
+    InterfaceRegistry& registry = *context->registry;
     g_reflx_ClassRegistratorInterface =
-        static_cast<reflx::ClassRegistratorInterface*>(registry.zd_InterfaceGet("reflx::ClassRegistratorInterface"));
+        static_cast<reflx::ClassRegistratorInterface*>(registry.interfaceGet("reflx::ClassRegistratorInterface"));
     g_reflx_IdentifiableServicesInterface = static_cast<reflx::IdentifiableServicesInterface*>(
-        registry.zd_InterfaceGet("reflx::IdentifiableServicesInterface"));
-    rabbids_save::zd_OptionsRecordsRegister();
-    rabbids_save::zd_ProfileRecordsRegister();
-    rabbids_save::zd_WorldRecordsRegister();
-    g_ai_EngineInterface = static_cast<ai::EngineInterface*>(registry.zd_InterfaceGet("ai::EngineInterface"));
-    g_io_Interface = static_cast<io::Interface*>(registry.zd_InterfaceGet("io::Interface"));
-    g_physics_Interface = static_cast<physics::Interface*>(registry.zd_InterfaceGet("physics::Interface"));
-    g_LyNUserManagerInterface =
-        static_cast<LyNUserManagerInterface*>(registry.zd_InterfaceGet("LyNUserManagerInterface"));
-    g_slib_ai = static_cast<slib::ai*>(registry.zd_InterfaceGet("slib::ai"));
-    g_snk_Interface = static_cast<snk::Interface*>(registry.zd_InterfaceGet("snk::Interface"));
-    g_snf_Interface = static_cast<snf::Interface*>(registry.zd_InterfaceGet("snf::Interface"));
-    g_snl_Interface = static_cast<snl::Interface*>(registry.zd_InterfaceGet("snl::Interface"));  // 0x1000C5FC
-    g_TeXTs_DialogSDK_Interface = static_cast<TeXTs::DialogSDK*>(registry.zd_InterfaceGet("TeXTs::DialogSDK"));
+        registry.interfaceGet("reflx::IdentifiableServicesInterface"));
+    rabbids_save::optionsRecordsRegister();
+    rabbids_save::profileRecordsRegister();
+    rabbids_save::worldRecordsRegister();
+    g_ai_EngineInterface = static_cast<ai::EngineInterface*>(registry.interfaceGet("ai::EngineInterface"));
+    g_io_Interface = static_cast<io::Interface*>(registry.interfaceGet("io::Interface"));
+    g_physics_Interface = static_cast<physics::Interface*>(registry.interfaceGet("physics::Interface"));
+    g_LyNUserManagerInterface = static_cast<LyNUserManagerInterface*>(registry.interfaceGet("LyNUserManagerInterface"));
+    g_slib_ai = static_cast<slib::ai*>(registry.interfaceGet("slib::ai"));
+    g_snk_Interface = static_cast<snk::Interface*>(registry.interfaceGet("snk::Interface"));
+    g_snf_Interface = static_cast<snf::Interface*>(registry.interfaceGet("snf::Interface"));
+    g_snl_Interface = static_cast<snl::Interface*>(registry.interfaceGet("snl::Interface"));  // 0x1000C5FC
+    g_TeXTs_DialogSDK_Interface = static_cast<TeXTs::DialogSDK*>(registry.interfaceGet("TeXTs::DialogSDK"));
 
     // 0x1000C584
-    g_navigation_Interface = static_cast<navigation::Interface*>(registry.zd_InterfaceGet("navigation::Interface"));
-    g_FIRe_FIRe_Interface = static_cast<FIRe::FIRe_Interface*>(registry.zd_InterfaceGet("FIRe::FIRe_Interface"));
+    g_navigation_Interface = static_cast<navigation::Interface*>(registry.interfaceGet("navigation::Interface"));
+    g_FIRe_FIRe_Interface = static_cast<FIRe::FIRe_Interface*>(registry.interfaceGet("FIRe::FIRe_Interface"));
 
     // 0x1000C601: the texture projectors' manager (the exe's K3D_TextureProjectorManager)
-    g_Interface = static_cast<K3D_TextureProjectorManager*>(registry.zd_InterfaceGet("Interface"));
-    g_loading_Interface = static_cast<loading::Interface*>(registry.zd_InterfaceGet("loading::Interface"));
+    g_Interface = static_cast<K3D_TextureProjectorManager*>(registry.interfaceGet("Interface"));
+    g_loading_Interface = static_cast<loading::Interface*>(registry.interfaceGet("loading::Interface"));
     g_lynutils_DisplayInterface =
-        static_cast<lynutils::DisplayInterface*>(registry.zd_InterfaceGet("lynutils::DisplayInterface"));
-    g_savegame_SaveInterface =
-        static_cast<savegame::SaveInterface*>(registry.zd_InterfaceGet("savegame::SaveInterface"));
+        static_cast<lynutils::DisplayInterface*>(registry.interfaceGet("lynutils::DisplayInterface"));
+    g_savegame_SaveInterface = static_cast<savegame::SaveInterface*>(registry.interfaceGet("savegame::SaveInterface"));
     g_bootEnvironment_Interface =
-        static_cast<bootEnvironment::Interface*>(registry.zd_InterfaceGet("bootEnvironment::Interface"));
+        static_cast<bootEnvironment::Interface*>(registry.interfaceGet("bootEnvironment::Interface"));
 
     // [I] The CRT's rand(), shared with the exe through MSVCR110.DLL in the original (T335)
-    g_msvcr110_Interface = static_cast<msvcr110::Interface*>(registry.zd_InterfaceGet("msvcr110::Interface"));
-    g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
-    g_reflx_ClassRegistratorInterface->zd_TriggerStockRegister(&ai::zd_TriggerStockCreate);
-    g_reflx_ClassRegistratorInterface->zd_EventTriggerRegister(&ai::zd_EventTriggerRun);
-    g_reflx_ClassRegistratorInterface->zd_EventDialogueRegister(&ai::zd_EventDialogueRun);
+    g_msvcr110_Interface = static_cast<msvcr110::Interface*>(registry.interfaceGet("msvcr110::Interface"));
+    g_AIFunctionTable = g_ai_EngineInterface->functionTableGet();  // vt+0xC -> 0x1035C308
+    g_reflx_ClassRegistratorInterface->triggerStockRegister(&ai::triggerStockCreate);
+    g_reflx_ClassRegistratorInterface->eventTriggerRegister(&ai::eventTriggerRun);
+    g_reflx_ClassRegistratorInterface->eventDialogueRegister(&ai::eventDialogueRun);
     context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
 
     // 0x1000C870: the random table filled (0x102FDE30), then 0x102FDE80's other tables (the sine
     // table at 0x1039A568, not used here) and the table filled again
     g_zd_RandomTable.fill(g_zd_Random);
     g_zd_RandomTable.fill(g_zd_Random);
-    zd_PafListenersRegister();  // 0x1000ED60's end
+    pafListenersRegister();  // 0x1000ED60's end
 
     registerClass<PlayableActor>();             // 0x100E88A0
     registerClass<HumanPuppetFPS>();            // 0x1007BC20
@@ -247,7 +245,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<AI_Mover>();  // 0x1014A270
     AI_Mover::methodsRegister();
     registerClass<Sondra>();  // 0x1018CF40
-    zd_SoundActionRegister();
+    soundActionRegister();
     registerClass<CrouchArea>();                // 0x10179DC0
     registerClass<CheckPoint>();                // 0x10287140
     registerClass<ProhibitedPlayerZombie>();    // 0x1018D910

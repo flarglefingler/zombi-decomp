@@ -10,7 +10,7 @@
 namespace k3d {
 
 class Assets;
-class zd_SpritePackManager;
+class SpritePackManager;
 
 // K3D_ShapeSpriteGen (0xC15020, vtable 0xD1FFF8, 0x3C bytes): the class-86 modifier's visual
 // (k3d/gpu_sprite/shape_sprite_gen_modifier.h). Every render update (0xC16A30) each subsystem
@@ -55,7 +55,7 @@ public:
     // vt+0x5C (0xC16A30), from the render's update list (0x48D630) with the item's world matrix
     // (+0x20), its viewport mask (+0x1C), the frame's views and the render's dt (clamped to 0.05)
     void update(const core::Mat4& world, u32 viewportMask, const std::vector<View>& views, f32 dt,
-                zd_SpritePackManager& packs);
+                SpritePackManager& packs);
 
 private:
     // 0xC15740: subsystem `index`'s material, the first layer of its .mat entry if it's a GPUSprite

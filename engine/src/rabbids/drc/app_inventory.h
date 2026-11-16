@@ -21,12 +21,12 @@ namespace rabbids {
 class AI_InteractiveObjectCallback;
 class Inventory;
 class PlayableActor;
-class zd_HudBagItem;
-class zd_HudElement;
+class HudBagItem;
+class HudElement;
 
 // The save's inventory layout (rabbids_save::InventoryLayout) and current item
 // (rabbids_save::PlayerInventoryState): what the load (0x101F9610) reads
-struct zd_InventoryLayout {
+struct InventoryLayout {
     i32 nbSlot = 0;                   // nb_slot
     i32 nbHolster = 0;                // nb_holster (never read: docs/gameplay/inventory.md 2.2)
     u32 hotkeys = 0xFFFFFFFF;         // hotkeyAssignments (4 × 5 bits, 31 = none)
@@ -53,14 +53,14 @@ public:
 
     // vt+0x14 (0x101FF8C0): everything emptied: 30 slots in use, no holsters, nothing equipped or
     // current, not naked, off, not ready
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x101FFB30), which the DRC manager's switch runs: ready once vt+0x80 says so (+0x910);
     // the inventory (+0x90C) from the actor when none; the letter's timer (+0x9FC) counted down to
     // 0; the screen's layout (0x101FCC40), drag and drop (0x101FD700), keys (0x101FA990), the loot
     // list (0x101FD4B0), the touch zones (0x101F39A0) and state (0x101F4790); first, the key guide
     // (vt+0x64). [I] Not the DRC manager's tutorials' states (+0x6C8 / +0x6D4).
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x64 (0x101FD160, app_inventory_icons.cpp), the key guide while on: looting from the
     // loot's side, slot 0 the take (3) when there's room (an empty slot, a stack of the type below
@@ -143,16 +143,16 @@ public:
     // --- The load (app_inventory_load.cpp; inventory.md 3.2) ---
     // 0x101F9610: the save's layout into the slots (slotsLoad), the current item taken out
     // (behaviour 0x25), the empty slots counted
-    void load(const zd_InventoryLayout& layout);
+    void load(const InventoryLayout& layout);
 
     // 0x101F9610's first part: the slots in use, the hotkeys and the items into the slots (the torch's
     // state from its item, the counts clamped, the types' instances made); the tools' --give fills
-    // the slots this way too (PlayableActor::zd_WeaponGive)
-    void slotsLoad(const zd_InventoryLayout& layout);
+    // the slots this way too (PlayableActor::weaponGive)
+    void slotsLoad(const InventoryLayout& layout);
 
     // Tools only (docs/deviations.md 7): the first free slot in use loaded with {type, count} as the
-    // load loads a slot (PlayableActor::zd_WeaponGive); false when none is free
-    bool zd_SlotPut(i32 type, i32 count);
+    // load loads a slot (PlayableActor::weaponGive); false when none is free
+    bool slotPut(i32 type, i32 count);
 
     // --- Adding (app_inventory_add.cpp; inventory.md 6.2, 6.3) ---
     // 0x101F31E0: an item come in (`matrix` where the rest is dropped); what was placed
@@ -261,14 +261,14 @@ public:
     i32 firstWeaponSlot() const;
 
     const Slot& slot(i32 i) const { return slots_[size_t(i)]; }
-    i32 slotCount() const { return nbSlot_; }        // m_NbSlot (+0xD8)
+    i32 slotCount() const { return m_NbSlot; }        // m_NbSlot (+0xD8)
 
     // 0x101F6FC0: the type's first m_OasisItemInfos entry's title and description ranks (the
     // application object's text file 1), -1 / -1 without one
     void oasisRanks(i32 type, i32* title, i32* description) const {
         *title = -1;
         *description = -1;
-        for (const zd_Oasis& o : oasis_)
+        for (const Oasis& o : oasis_)
             if (o.item == type) {
                 *title = o.title;
                 *description = o.description;
@@ -283,11 +283,11 @@ public:
     i32 emptySlots() const { return emptySlots_; }   // +0x138
 
     // 0x101F6480: confiscate into loot, discard basic weapons/torch, clear weapon instances.
-    void setNaked(bool naked, zd_OBJ* loot);
+    void setNaked(bool naked, OBJ* loot);
     bool naked() const { return naked_; }            // +0x9DC
     void inventorySet(Inventory* inventory) { inventory_ = inventory; }  // +0x90C
     Inventory* inventory() const { return inventory_; }
-    i32 holsterCount() const { return nbHolster_; }  // m_NbHolster (+0xDC)
+    i32 holsterCount() const { return m_NbHolster; }  // m_NbHolster (+0xDC)
     const Slot& holster(i32 i) const { return holsters_[size_t(i)]; }  // +0x48C's
 
     // +0x9FC: a letter of Dee just picked (the add of 0x218 sets 1; the update counts it down)
@@ -302,9 +302,9 @@ private:
     // FIRe's player 2 ---
     // A slot's or a loot entry's screen part (the DLL's entries are 0x1C: {type, count, countMax,
     // x +0xC, y +0x10, its bag item +0x14, its sound played +0x18})
-    struct zd_SlotScreen {
+    struct SlotScreen {
         f32 x = 0, y = 0;                          // +0xC, +0x10: its place (0x101FCC40)
-        std::unique_ptr<zd_HudBagItem> element;   // +0x14: bag_<n> / Loot<n>
+        std::unique_ptr<HudBagItem> element;   // +0x14: bag_<n> / Loot<n>
         bool sounded = false;                      // +0x18: its notice (sound 8) played
     };
 
@@ -436,10 +436,10 @@ private:
     // the torch's state (+0x950)
     void torchCounts(Slot& s, i32* countMode, i32* maxMode) const;
 
-    std::array<zd_SlotScreen, kSlots> slotScreen_{};  // the slots' (+0x144's)
-    std::array<zd_SlotScreen, 32> lootScreen_{};      // the loot entries' (+0x490's)
-    std::unique_ptr<zd_HudBagItem> drag_;             // +0x824: dps_dragNdrop
-    std::unique_ptr<zd_HudElement> lootType_, backpackType_, scrollbar_, topTab_, bottomTab_;  // +0x948..+0x958
+    std::array<SlotScreen, kSlots> slotScreen_{};  // the slots' (+0x144's)
+    std::array<SlotScreen, 32> lootScreen_{};      // the loot entries' (+0x490's)
+    std::unique_ptr<HudBagItem> drag_;             // +0x824: dps_dragNdrop
+    std::unique_ptr<HudElement> lootType_, backpackType_, scrollbar_, topTab_, bottomTab_;  // +0x948..+0x958
     i32 background_ = -1, trash_ = -1, emptySlotsText_ = -1, lootableText_ = -1, lootableTitle_ = -1;  // +0x914..+0x944
 
     // The looting's drop targets (0x10200800): the bag's (+0x95C toward +0x960, 1.2) and the chest's
@@ -447,7 +447,7 @@ private:
     // values; nothing reads them but this), and the notice's latches (+0xA00, +0xA04)
     f32 bagPulse_ = 1.0f, bagPulseTarget_ = 1.2f, chestPulse_ = 1.0f, chestPulseTarget_ = 1.2f;
     bool bagDropNoticed_ = false, chestDropNoticed_ = false;
-    i32 oasisEmptySlot_ = 0;  // m_OasisEmptySlot (+0x128): the empty slots' text, the object's file 0
+    i32 m_OasisEmptySlot = 0;  // m_OasisEmptySlot (+0x128): the empty slots' text, the object's file 0
     f32 trashX_ = 0, trashY_ = 0, trashW_ = 0, trashH_ = 0;  // +0x990..+0x99C
     i32 lootCount_ = 0;  // +0x130: the loot entries
     f32 slotSize_ = 0;  // +0x13C (the update's 0.0995)
@@ -511,13 +511,13 @@ private:
 
     // m_OasisItemInfos (+0x11C, rabbids::AppInventory::Oasis, hash 0x4150C97D, 0xC each): an item
     // type's title and description in the application's text file 1
-    struct zd_Oasis {
+    struct Oasis {
         i32 item = -1;  // m_Item
         i32 title = -1;  // m_Title
         i32 description = -1;  // m_Description
     };
 
-    std::vector<zd_Oasis> oasis_;
+    std::vector<Oasis> oasis_;
     f32 alphaTarget_ = 1;  // +0x8FC
     f32 alpha_ = 0.5f;  // +0x900
     f32 xOffset_ = 0;  // +0x984
@@ -531,7 +531,7 @@ private:
 
     // 0x101F9610's loop: slot i loaded from the layout's item (the torch's state, the clamps, the
     // type's instance)
-    void slotLoad(i32 i, const zd_InventoryLayout::Item& item, PlayableActor* actor);
+    void slotLoad(i32 i, const InventoryLayout::Item& item, PlayableActor* actor);
 
     // 0x101F6B20: the slot of `type` from the equipped slot in the direction (wrapping, skipping
     // the duplicate throwable stacks), or the first one with nothing equipped; −1 none
@@ -568,17 +568,17 @@ private:
     bool newSlot(i32 type, i32* n, i32 countMax);
 
     // A holster or a slot by the searches' index (0..nbSlot−1 the slots, then the holsters)
-    Slot& entry(i32 i) { return i < nbSlot_ ? slots_[size_t(i)] : holsters_[size_t(i - nbSlot_)]; }
-    const Slot& entry(i32 i) const { return i < nbSlot_ ? slots_[size_t(i)] : holsters_[size_t(i - nbSlot_)]; }
+    Slot& entry(i32 i) { return i < m_NbSlot ? slots_[size_t(i)] : holsters_[size_t(i - m_NbSlot)]; }
+    const Slot& entry(i32 i) const { return i < m_NbSlot ? slots_[size_t(i)] : holsters_[size_t(i - m_NbSlot)]; }
 
     // 0x102AC010: a backpack (the DRC manager's +0x6D9)
     static bool backpack();
 
     std::array<Slot, kSlots> slots_{};  // +0x144
     std::array<Slot, 32> holsters_{};  // +0x48C's (+0x490)
-    i32 nbSlot_ = kSlots;  // m_NbSlot (+0xD8)
-    i32 nbHolster_ = 0;  // m_NbHolster (+0xDC)
-    i32 nbSlotBackpack_[3] = {};  // m_NbSlotLittleBackpack / Medium / Big (+0xE0..+0xE8)
+    i32 m_NbSlot = kSlots;  // m_NbSlot (+0xD8)
+    i32 m_NbHolster = 0;  // m_NbHolster (+0xDC)
+    i32 m_NbSlotLittleBackpack[3] = {};  // m_NbSlotLittleBackpack / Medium / Big (+0xE0..+0xE8)
     i32 emptySlots_ = 0;  // +0x138
     i32 hotkeys_[4] = {-1, -1, -1, -1};  // +0x894
     i32 hotkeyTypes_[4] = {-1, -1, -1, -1};  // +0x8A4
@@ -593,7 +593,7 @@ private:
     bool ready_ = false;  // +0x910
     bool looting_ = false;  // +0x9C4
     bool lootRight_ = false;  // +0x9C5: the loot's side (looting)
-    zd_OBJRef* lootRef_ = nullptr;  // +0x9C8: the container's object
+    OBJRef* lootRef_ = nullptr;  // +0x9C8: the container's object
     i32 lootEntries_ = 0;  // +0x134: the container's entries (vt+0x58)
 
     // +0x490's 32 loot entries {type, count, countMax} (0x1C each with their screen parts,

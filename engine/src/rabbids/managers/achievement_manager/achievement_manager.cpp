@@ -34,7 +34,7 @@ void AchievementManager::structSet(const reflx::View& values) {
         Entry entry;
         entry.active = value.boolField("m_IsActivate").value_or(false);
         entry.name = value.keyField("m_AchievementName").value_or(0);
-        entry.type = zd_EnumValue(value, "m_Type");
+        entry.type = enumValue(value, "m_Type");
         entry.pounds = value.u32Field("m_PoundToGet").value_or(0);
         entry.fever = value.f32Field("m_FeverTimer").value_or(0);
         entry.lastFever = value.f32Field("m_LastFeverTimer").value_or(0);
@@ -63,7 +63,7 @@ void AchievementManager::worldInit() {
     }
 }
 
-void AchievementManager::update(f32 dt) {
+void AchievementManager::managerUpdate(f32 dt) {
     // 0x102B14C0. The PC's notification endpoint 0x1012E370 is empty.
     // Its display queue has no producer in this DLL's AchievementManager.
     if (displayTimer_ >= 0) displayTimer_ -= dt;
@@ -76,9 +76,9 @@ void AchievementManager::award(u32 index) {
 
     // [I] T128: native builds have no Steam/Uplay award transport. The DLL's
     // saved mask remains independent of success (exe 0x464D00 -> 0x462F30).
-    zd_FlowEvent event{zd_FlowEvent::kNote};
+    FlowEvent event{FlowEvent::kNote};
     std::snprintf(event.text, sizeof(event.text), "achievement: %u", index);
-    zd_FlowLogAdd(event);
+    flowLogAdd(event);
     earned_ |= mask;
 }
 

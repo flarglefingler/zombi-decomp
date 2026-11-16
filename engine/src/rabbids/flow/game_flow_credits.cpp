@@ -12,13 +12,13 @@
 
 namespace rabbids {
 
-void zd_GameFlow::launchCredits() {
+void GameFlow::launchCredits() {
     // 0x10020F00, called by the ending cinematic's Exec_LaunchCredits.
     flags_ |= 0x8000;
     post(0x1B);
 }
 
-void zd_GameFlow::creditsEnter() {
+void GameFlow::creditsEnter() {
     // 0x1019E6B0: the same shipped presentation as menu credits, with the world paused.
     const SaveManager& saves = Universe::instance()->saves();
     const i32 language = saves.running().languageText;
@@ -27,22 +27,22 @@ void zd_GameFlow::creditsEnter() {
     creditsEnding_ = false;
     creditsFinished_ = 0;
     creditsTime_ = 0;
-    zd_MenuEvent(7, "displayCreditsEvent", {"1", japanese, "0"});
-    const std::string title = zd_MenuText(0x52);
-    zd_MenuEvent(8, "displayCreditsEvent", {"1", "4", title.c_str(), japanese, "7500"});
+    menuEvent(7, "displayCreditsEvent", {"1", japanese, "0"});
+    const std::string title = menuText(0x52);
+    menuEvent(8, "displayCreditsEvent", {"1", "4", title.c_str(), japanese, "7500"});
     mainMenu_.creditsMusicSet(true);
     g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
 }
 
-void zd_GameFlow::creditsExit() {
+void GameFlow::creditsExit() {
     // 0x1019E7F0
-    zd_MenuEvent(8, "displayCreditsEvent", {"0"});
-    zd_MenuEvent(7, "displayCreditsEvent", {"0"});
+    menuEvent(8, "displayCreditsEvent", {"0"});
+    menuEvent(7, "displayCreditsEvent", {"0"});
     mainMenu_.creditsMusicSet(false);
     g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
 }
 
-void zd_GameFlow::creditsUpdate(f32 dt) {
+void GameFlow::creditsUpdate(f32 dt) {
     // 0x1019E560: completion consumes a one-shot FIRe command. The countdown subtracts
     // GameFlow's existing +0x94 clock, not dt or a new credits clock.
     if (FireManager* fire = FireManager::instance())
@@ -55,11 +55,11 @@ void zd_GameFlow::creditsUpdate(f32 dt) {
 
     bool done = creditsEnding_ && creditsTime_ <= 0;
     if (creditsEnding_ && creditsTime_ > 0) creditsTime_ -= clock_;
-    bool confirm = zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
+    bool confirm = slotKeyJustPressed(0x65, false) || slotKeyJustPressed(0x63, false);
     if (g_io_Interface)
         for (i32 pad = 0; pad < 4; ++pad)
-            confirm = confirm || (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&
-                                  g_io_Interface->zd_PadJustPressed(pad, 1));
+            confirm = confirm || (g_io_Interface->padExists(pad) && g_io_Interface->padInUse(pad) &&
+                                  g_io_Interface->padJustPressed(pad, 1));
     if (done || confirm) {
         if (!(flags_ & 0x8000))
             quitToMenu();

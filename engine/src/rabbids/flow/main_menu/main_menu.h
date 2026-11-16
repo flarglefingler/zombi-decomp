@@ -114,11 +114,11 @@ public:
     void loadingScreensHide();
 
     // The input's view of the menu (0x10009A60 and its readers)
-    bool zd_CursorShown() const { return cursorShown_; }        // +0xCC (0x101A6CE0)
-    void zd_CursorShownSet(bool on) { cursorShown_ = on; }      // 0x101AFED0
-    i32 zd_ScrollStart() const { return scroll_; }              // +0x244
-    bool zd_PopupChoice() const { return popupChoice_; }        // +0x226
-    void zd_PopupChoiceSet(bool second) { popupChoice_ = second; }
+    bool cursorShown() const { return cursorShown_; }        // +0xCC (0x101A6CE0)
+    void cursorShownSet(bool on) { cursorShown_ = on; }      // 0x101AFED0
+    i32 scrollStart() const { return scroll_; }              // +0x244
+    bool popupChoice() const { return popupChoice_; }        // +0x226
+    void popupChoiceSet(bool second) { popupChoice_ = second; }
 
     void creditsMusicSet(bool on);  // 0x101AB600, also called by GameFlow credits
 
@@ -128,7 +128,7 @@ private:
     void startScreenExit();    // 0x101AF180
     void startScreenUpdate();  // 0x101AE920
     void startPressed();       // 0x101AF1F0
-    zd_OBJ* attractObject() const;  // the universe's m_LoadingCine (the attract movie's cinematic)
+    OBJ* attractObject() const;  // the universe's m_LoadingCine (the attract movie's cinematic)
     void attractEnter();       // 0x101A7800
     void attractExit();        // 0x101A7890
     void attractUpdate();      // 0x101A7690
@@ -219,8 +219,8 @@ private:
     void slotsUpdate();        // 0x101A79A0
     void slotChosen(i32 slot, bool newGame, bool easy);  // 0x101A79A0's confirm paths
 
-    zd_StateMachine machine_;   // +0x04 (context +0x1C)
-    zd_StateMachine overlay_;   // +0x44 (context +0x5C)
+    StateMachine machine_;   // +0x04 (context +0x1C)
+    StateMachine overlay_;   // +0x44 (context +0x5C)
     f32 timer_ = 0;             // +0x84: the input's timer (0x10009A60)
     f32 overlayClock_ = 0;      // +0x88
     i32 selection_ = 0;         // +0x8C

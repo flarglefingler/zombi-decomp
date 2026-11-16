@@ -12,7 +12,7 @@
 // behaviour 0x57 (behaviour_player_hit_explosion.h), on the same enter. docs/gameplay/melee.md 7.2.
 namespace rabbids {
 
-class zd_BehaviourPlayerHit : public zd_BehaviourHit {
+class BehaviourPlayerHit : public BehaviourHit {
 public:
     i32 id() const override { return 8; }
 

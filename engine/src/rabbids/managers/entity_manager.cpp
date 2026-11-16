@@ -10,11 +10,11 @@ EntityManager::EntityManager(const reflx::View&) {}
 
 EntityManager::~EntityManager() {
     // 0x102A67C0: the same request/list cleanup as reset, then unlink the manager.
-    zd_Reset();
+    reset();
     if (AIManager* m = AIManager::instance(); m && m->entities() == this) m->entitiesSet(nullptr);
 }
 
-void EntityManager::zd_Reset() {
+void EntityManager::reset() {
     // 0x102A7B30, vtable 0x1034A4D8 +0x10: free requests, clear +0x34/+0x38,
     // clear the entity map through 0x102A77B0, and empty the destruction list (+0x64).
     for (Request* r : requests_) delete r;
@@ -25,7 +25,7 @@ void EntityManager::zd_Reset() {
     destroy_.clear();
 }
 
-void EntityManager::zd_Init() {
+void EntityManager::init() {
     // vt+0x0C (0x102A77A0)
     if (AIManager* m = AIManager::instance()) m->entitiesSet(this);
 }
@@ -114,10 +114,10 @@ Entity* EntityManager::make(Request& r) {
         // the entity's object copied (OBJ_Duplicate), its first AI's instance (OBJ_MDFGet 0x45, 0;
         // ai::EngineInterface vt+0x2C)
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-        zd_OBJ* o = ai.OBJ_Duplicate(r.entity->object);
-        zd_MDF* m = o ? ai.OBJ_MDFGet(o, 0x45, 0) : nullptr;
+        OBJ* o = ai.OBJ_Duplicate(r.entity->object);
+        MDF* m = o ? ai.OBJ_MDFGet(o, 0x45, 0) : nullptr;
 
-        e = m ? dynamic_cast<Entity*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
+        e = m ? dynamic_cast<Entity*>(g_ai_EngineInterface->modelGet(m)) : nullptr;
         if (!e) {
             r.count--;
             return nullptr;
@@ -149,7 +149,7 @@ u32 EntityManager::callbacksRun(Request& r) {
     return u32(ready.size());
 }
 
-void EntityManager::update(f32) {
+void EntityManager::managerUpdate(f32) {
     // 0x102A7180
     lock_ = false;
 

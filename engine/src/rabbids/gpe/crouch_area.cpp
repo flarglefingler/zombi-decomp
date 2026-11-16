@@ -10,26 +10,26 @@
 
 namespace rabbids {
 
-CrouchArea::CrouchArea(const reflx::View& values) : InteractiveTemplate(values, kClassName), text_(values, "m_Text") {
+CrouchArea::CrouchArea(const reflx::View& values) : InteractiveTemplate(values, kClassName), m_Text(values, "m_Text") {
     Tuning t(values, kClassName);
-    allowedAngle_ = t.f("m_AllowedAngle");
-    allowedVerticalAngle_ = t.f("m_AllowedVerticalAngle");
-    range_ = t.f("m_Range");
-    angle_ = t.f("m_Angle");
-    onlyInZde_ = t.b("m_InteractionOnlyInZDE");
-    noZombieGrab_ = t.b("m_NoZombieGrab");
+    m_AllowedAngle = t.f("m_AllowedAngle");
+    m_AllowedVerticalAngle = t.f("m_AllowedVerticalAngle");
+    m_Range = t.f("m_Range");
+    m_Angle = t.f("m_Angle");
+    m_InteractionOnlyInZDE = t.b("m_InteractionOnlyInZDE");
+    m_NoZombieGrab = t.b("m_NoZombieGrab");
 }
 
-void CrouchArea::zd_Reset() {
+void CrouchArea::reset() {
     // 0x10179BB0
-    InteractiveTemplate::zd_Reset();
+    InteractiveTemplate::reset();
 
     // (Callback_ControlApplyOn / Off hooked on the object's apply events 0x14FFFF / 0x15FFFF, which
     // enable and disable the area: no such events here, the area stays enabled)
     type_ = 2;
     enabledSet(true);
     core::Mat4 m;
-    object->zd_MatrixGetM44(&m);  // rows X +0xFC, Y +0x10C, Z +0x11C, T +0x12C
+    object->matrixGetM44(&m);  // rows X +0xFC, Y +0x10C, Z +0x11C, T +0x12C
     const core::Vec3 X{m.at(0, 0), m.at(1, 0), m.at(2, 0)}, Y{m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     frameZ_ = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
     const core::Vec3 T{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
@@ -49,24 +49,24 @@ void CrouchArea::zd_Reset() {
 void CrouchArea::promptShow(bool show) {
     // 0x101799D0: its text (0x10010D10, none: nothing) to the HUD with its icon
     if (!user()) return;
-    const std::string text = text_.text();
+    const std::string text = m_Text.text();
     if (text.empty()) return;
-    zd_PromptToHud(*this, show, text);
+    promptToHud(*this, show, text);
 }
 
-bool CrouchArea::canInteract(zd_Player* player) {
+bool CrouchArea::canInteract(Player* player) {
     // 0x10179910
     if (!InteractiveTemplate::canInteract(player) || !player) return false;
     if (player->actor->inCrouchArea()) return false;  // vt+0x134
-    if (onlyInZde_ && zoneF_) {
-        const core::Vec3 p = player->actor->object->zd_PosGet();  // FUN_1019A150
+    if (m_InteractionOnlyInZDE && zoneF_) {
+        const core::Vec3 p = player->actor->object->posGet();  // FUN_1019A150
         if (g_AIFunctionTable->ZDE_OverlapBvPos(zoneF_, &p) == 0) return false;
     }
 
     return true;
 }
 
-void CrouchArea::use(zd_Player* player) {
+void CrouchArea::use(Player* player) {
     // 0x10179B50
     InteractiveTemplate::use(player);
     player->actor->crouchAreaSet(this);  // 0x100DD6C0: PA +0xC90 = +0xC98 = the area

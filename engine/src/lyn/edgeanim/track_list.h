@@ -11,10 +11,10 @@
 // its signal lists (trl+0x1C, edgeanim/signal.h).
 namespace anim {
 
-class TrackList {
+class AnimationTrackList {
 public:
     // Throws core::LoadError, also for the versions below 0x21 that carry event tracks.
-    static TrackList load(const res::Resource& resource);
+    static AnimationTrackList load(const res::Resource& resource);
 
     u32 flags() const { return flags_; }             // trl+0x04, m_Flags (0x2: signals follow)
     f32 frameDelay() const { return frameDelay_; }   // trl+0x08, m_FrameDelay (1/30)

@@ -23,16 +23,16 @@ public:
     static void methodsRegister();
 
     // vt+0x10 (0x101B48D0): no state picked (+0xC4), the timer at -1 (+0xC8)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x101B4780): 0x1019F8A0 with the object's name (nothing)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x101B47A0): with the timer running, a second counted, then the load; once the state
     // picked is neither wanted nor loaded by the loading manager, it's dropped and the object switched
     // off. Idle with no state picked: the trigger fired (a method and a non-zero run) starts the timer
     // and resets the missions' recap (0x102E8FC0(0))
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // 0x101B46E0: with no state picked, the pick of m_TargetMapByMission (0x101B1F40); with one, the
     // session's snapshot unless a life has ended (GF+0x14, 0x101C0020) and the game flow's level change
@@ -41,10 +41,10 @@ public:
     void load();
 
 private:
-    ai::Trigger trigger_;           // +0x28 m_TriggerTest
-    i32 targetMapId_ = 0;           // +0xA8 m_TargetMapId (a data::EnumRef's value)
-    KeyByMission targetMap_;        // +0xB0 m_TargetMapByMission
-    bool noEllipseCine_ = false;    // +0xC0 m_NoEllipseCine
+    ai::Trigger m_TriggerTest;           // +0x28 m_TriggerTest
+    i32 m_TargetMapId = 0;           // +0xA8 m_TargetMapId (a data::EnumRef's value)
+    KeyByMission m_TargetMapByMission;        // +0xB0 m_TargetMapByMission
+    bool m_NoEllipseCine = false;    // +0xC0 m_NoEllipseCine
     u32 picked_ = 0;                // +0xC4: the state picked (DAT_1037B814 none)
     f32 timer_ = -1.0f;             // +0xC8
 };

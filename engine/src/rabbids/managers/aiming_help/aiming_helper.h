@@ -23,7 +23,7 @@ namespace rabbids {
 class Puppet;
 class PlayableActor;
 
-class AimingHelper final : public ai::Model, private zd_LyNUser {
+class AimingHelper final : public ai::Model, private LyNUser {
 public:
     static constexpr const char* kClassName = "rabbids::AimingHelper";
     static constexpr u32 kHash = 0xE417C8FB;
@@ -35,12 +35,12 @@ public:
 
     // vt+0x14 (0x102B39C0): listed with the manager (the AI manager's +0x78, when there is one), the object's
     // skeleton component found (OBJ_MDFGet class 6, +0x120)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x18 (0x102B3980): its puppet found (the object's first rabbids::Puppet, 0x10140E70, +0x11C),
     // BeforeDestroy_CB hooked on the modifier (0xDFFFF) and the user manager's event 0x2000 (the object pass's
     // end) asked for
-    void zd_Start() override;
+    void start() override;
 
     // 0x102B2050 (the manager's per-helper test): the helper's record for this frame, or false for none. The
     // helper takes part when it has no puppet or its puppet is of category 0 or 4 with an actor that is none
@@ -89,38 +89,38 @@ public:
 
 private:
     // The listener (+0x30, vtable 0x1034B058): vt+0x40 (0x102B3A30) at the object pass's end
-    void zd_ObjectPassEnd() override;
+    void objectPassEnd() override;
 
     // BeforeDestroy_CB (0x102B1DE0 -> 0x102B2000): out of the manager's list and the user manager's
     static void callbackBeforeDestroy(ai::Model* helper);
 
     // The shape's size, scaled by the distance curves, and the snap bones
     // The curves read from the reflection; the helper's own reflected fields
-    i32 shape_ = 0;                       // +0x34 m_HelperShape: 0 an ellipse, 1 a box
-    core::Vec3 shapeSize_;                // +0x38 m_HelperShapeSize (x, y read)
-    core::Vec3 shapePosition_;            // +0x44 m_HelperShapePosition (the bones' weighted position replaces it)
-    zd_MTH_tt_Curve* distanceFactor_ = nullptr;      // +0x50 m_DistanceFactorCurve
-    zd_MTH_tt_Curve* distanceScaleX_ = nullptr;      // +0x58 m_DistanceScaleCurve_X
-    zd_MTH_tt_Curve* distanceScaleY_ = nullptr;      // +0x60 m_DistanceScaleCurve_Y
-    zd_MTH_tt_Curve* shapeFactor_ = nullptr;         // +0x68 m_ShapeFactorCurve
-    core::Vec3 shapeAimingScale_;                    // +0x70 m_ShapeAimingScale (x, y read)
-    std::array<SnapBone, 4> bones_;                  // +0x7C m_ShapeSnapBones
-    f32 boneOffset_[2] = {0, 0};                     // +0xCC m_ShapeSnapBoneOffSet
-    zd_MTH_tt_Curve* snapShapeFactor_ = nullptr;     // +0xD4 m_SnapShapeFactorCurve
-    zd_MTH_tt_Curve* snapDistanceFactor_ = nullptr;  // +0xDC m_SnapDistanceFactorCurve
-    zd_MTH_tt_Curve* snapDistanceScaleX_ = nullptr;  // +0xE4 m_SnapDistanceScaleCurve_X
-    zd_MTH_tt_Curve* snapDistanceScaleY_ = nullptr;  // +0xEC m_SnapDistanceScaleCurve_Y
+    i32 m_HelperShape = 0;                       // +0x34 m_HelperShape: 0 an ellipse, 1 a box
+    core::Vec3 m_HelperShapeSize;                // +0x38 m_HelperShapeSize (x, y read)
+    core::Vec3 m_HelperShapePosition;  // +0x44 m_HelperShapePosition (the bones' weighted position replaces it)
+    MathCurve* m_DistanceFactorCurve = nullptr;  // +0x50 m_DistanceFactorCurve
+    MathCurve* m_DistanceScaleCurve_X = nullptr;  // +0x58 m_DistanceScaleCurve_X
+    MathCurve* m_DistanceScaleCurve_Y = nullptr;  // +0x60 m_DistanceScaleCurve_Y
+    MathCurve* m_ShapeFactorCurve = nullptr;  // +0x68 m_ShapeFactorCurve
+    core::Vec3 m_ShapeAimingScale;  // +0x70 m_ShapeAimingScale (x, y read)
+    std::array<SnapBone, 4> m_ShapeSnapBones;  // +0x7C m_ShapeSnapBones
+    f32 m_ShapeSnapBoneOffSet[2] = {0, 0};  // +0xCC m_ShapeSnapBoneOffSet
+    MathCurve* m_SnapShapeFactorCurve = nullptr;  // +0xD4 m_SnapShapeFactorCurve
+    MathCurve* m_SnapDistanceFactorCurve = nullptr;  // +0xDC m_SnapDistanceFactorCurve
+    MathCurve* m_SnapDistanceScaleCurve_X = nullptr;  // +0xE4 m_SnapDistanceScaleCurve_X
+    MathCurve* m_SnapDistanceScaleCurve_Y = nullptr;  // +0xEC m_SnapDistanceScaleCurve_Y
 
     // The record
-    core::Vec3 aimPoint_;     // +0xF4
-    core::Vec2 screen_;       // +0x100: the aim point on the screen
-    f32 score_ = 0;           // +0x108
-    f32 distance_ = 0;        // +0x10C
-    f32 ratio_ = 0;           // +0x110
-    f32 snapScore_ = 0;       // +0x114
-    f32 snapRatio_ = 0;       // +0x118
-    Puppet* puppet_ = nullptr;      // +0x11C: the object's rabbids::Puppet
-    zd_MDF* skeleton_ = nullptr;    // +0x120: the object's skeleton component
+    core::Vec3 aimPoint_;  // +0xF4
+    core::Vec2 screen_;  // +0x100: the aim point on the screen
+    f32 score_ = 0;  // +0x108
+    f32 distance_ = 0;  // +0x10C
+    f32 ratio_ = 0;  // +0x110
+    f32 snapScore_ = 0;  // +0x114
+    f32 snapRatio_ = 0;  // +0x118
+    Puppet* puppet_ = nullptr;  // +0x11C: the object's rabbids::Puppet
+    MDF* skeleton_ = nullptr;  // +0x120: the object's skeleton component
     bool listed_ = false;
 };
 

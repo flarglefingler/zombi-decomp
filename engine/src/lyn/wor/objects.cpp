@@ -131,8 +131,8 @@ void Objects::modifierTrack(const obj::Modifier* modifier) { modifierHandles_.in
 
 void Objects::modifierForget(const obj::Modifier* modifier) { modifierHandles_.erase(modifier); }
 
-bool Objects::modifierHandleLive(const zd_MDF* handle) const {
-    return handle && modifierHandles_.contains(obj::Modifier::from(const_cast<zd_MDF*>(handle)));
+bool Objects::modifierHandleLive(const MDF* handle) const {
+    return handle && modifierHandles_.contains(obj::Modifier::from(const_cast<MDF*>(handle)));
 }
 
 void Objects::setUniverse(obj::Modifier* universe) {
@@ -175,7 +175,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     // (render) from 0x10 (rendered from load, 0x6322AC), bit 0x40000 (active whatever the sectors)
     // from 0x20000, and 0x1000 cleared; then the applied bit 0x400 from 8 (0x632BA0: the fathers'
     // too, which these objects don't have), whatever the file's 0x400 says. The rendered bit 0x40 is the
-    // init's (initialise: 0x632D10, GameObject::zd_RenderedUpdate), as a copy's is (GameObject::duplicate)
+    // init's (initialise: 0x632D10, GameObject::renderedUpdate), as a copy's is (GameObject::duplicate)
     u32 control = file.controlFlags;
     control = (control & 4) ? (control | 8) : (control & ~8u);
     control = (control & obj::kControlRenderInit) ? (control | obj::GameObject::kControlRender)
@@ -259,7 +259,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                 break;
             case nav::kNmobClass:
                 try {
-                    o->modifierAdd(nav::zd_NmobModifier::load(library_, ref.key, key));
+                    o->modifierAdd(nav::NmobModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
@@ -509,8 +509,8 @@ obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const cor
     obj::GameObject* o = add(std::move(read));
     for (const auto& m : o->modifiers()) m->enterWorld();
     if (deferInit) {
-        o->zd_initPending = true;
-        levelInits_.push_back(o->zd_serial);
+        o->initPending = true;
+        levelInits_.push_back(o->serial);
         return o;
     }
 
@@ -519,8 +519,8 @@ obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const cor
 }
 
 void Objects::initialise(obj::GameObject& o, bool deferInit) {
-    o.zd_AppliedUpdate();
-    o.zd_RenderedUpdate();
+    o.appliedUpdate();
+    o.renderedUpdate();
     o.stateChange(1);
 
     // 0x632250 queues all initial changes before the modifiers' init callbacks.
@@ -535,15 +535,15 @@ void Objects::initialise(obj::GameObject& o, bool deferInit) {
     }
 
     if (deferInit) {
-        levelInitFinishes_.push_back(o.zd_serial);
-        o.zd_initFinishPending = true;
+        levelInitFinishes_.push_back(o.serial);
+        o.initFinishPending = true;
     }
 
     // 0x632250 calls 0x632D10 to recompute the rendered bit from control +0x20,
     // then queues the initial state flags; 0x610AE0 flushes them through 0x63DB30.
     // The sniper sight's file has +0x40 set while +0x20 is clear: it must start hidden,
     // so OBJ_ControlRenderSet(1) later produces the transition that registers its visual.
-    o.zd_RenderedUpdate();
+    o.renderedUpdate();
     o.stateChange(1);
 }
 
@@ -585,7 +585,7 @@ bool Objects::levelInitStep() {
     // still waiting initialised (0x601E90); one gone before its turn is skipped
     while (levelInitAt_ < levelInits_.size()) {
         obj::GameObject* o = loadedObjectBySerial(levelInits_[levelInitAt_++]);
-        if (o && o->zd_initPending) {
+        if (o && o->initPending) {
             levelInit(*o);
             return true;
         }
@@ -613,16 +613,16 @@ void Objects::levelInitFinish() {
 
     // (every object of the load is applied from here: the objects pass runs after the whole init)
     for (u64 serial : pending)
-        if (obj::GameObject* object = loadedObjectBySerial(serial)) object->zd_initFinishPending = false;
+        if (obj::GameObject* object = loadedObjectBySerial(serial)) object->initFinishPending = false;
 }
 
 void Objects::levelInit(obj::GameObject& o) {
     // 0x601E90: its father first while the father waits (+0xC's object, flag 0x10), then the object:
     // the flags 0x40000 and 0x80000, its init (0x632250); its placement (0x63E1E0) is made as it
     // enters the world here (enter)
-    if (o.father && o.father->zd_initPending && !o.father->destroyed) levelInit(*o.father);
-    if (!o.zd_initPending) return;
-    o.zd_initPending = false;
+    if (o.father && o.father->initPending && !o.father->destroyed) levelInit(*o.father);
+    if (!o.initPending) return;
+    o.initPending = false;
     initialise(o, true);
 }
 
@@ -749,7 +749,7 @@ void Objects::linkLevelHierarchy() {
 
         if (child == live.end() || father == live.end() || child->second->father == father->second) continue;
         child->second->hierarchyLocal = placed.hierarchyLocal;
-        child->second->zd_FatherSet(father->second);  // 0x62ED80 -> 0x62F1D0
+        child->second->fatherSet(father->second);  // 0x62ED80 -> 0x62F1D0
     }
 }
 
@@ -792,8 +792,8 @@ obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
         std::move(read), &so.transform,
         [&](obj::GameObject& g) {
             g.volume = so.volume;
-            g.zd_level = true;
-            g.zd_worldKey = so.worldKey;
+            g.level = true;
+            g.worldKey = so.worldKey;
             for (const auto& m : g.modifiers()) {
                 if (auto* c = dynamic_cast<cob::Modifier*>(m.get()); c && collision_) {
                     for (cob::Instance& i : collision_->instances)
@@ -803,7 +803,7 @@ obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
                         }
                 }
 
-                if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get())) v->zd_SceneDrawnSet();
+                if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get())) v->sceneDrawnSet();
             }
         },
         levelLoad_ == LevelLoad::Adding);
@@ -825,7 +825,7 @@ obj::GameObject* Objects::levelObject(u32 key, bool model) {
     // erasing objects. std::remove_if moves unique_ptrs before their final
     // destructors run, so this search can see a moved-from (null) slot.
     for (const auto& o : objects_)
-        if (o && o->key() == key && !o->duplicated && !o->destroyed && !o->zd_appliedByOwner) return o.get();
+        if (o && o->key() == key && !o->duplicated && !o->destroyed && !o->appliedByOwner) return o.get();
     if (placed_) {
         if (auto it = placedIndex_.find(key); it != placedIndex_.end()) {
             // During the level load's adds the object isn't added before its turn (levelLoadBegin)
@@ -857,8 +857,7 @@ bool Objects::loaderHolds(u32 key) const {
 obj::GameObject* Objects::loadedObject(u32 key) const {
     if (!key) return nullptr;
     for (const auto& object : objects_)
-        if (object->key() == key && !object->destroyed && !object->zd_unloaded && object->inWorld())
-            return object.get();
+        if (object->key() == key && !object->destroyed && !object->unloaded && object->inWorld()) return object.get();
 
     return nullptr;
 }
@@ -871,7 +870,7 @@ obj::GameObject* Objects::loadedObjectBySerial(u32 serial) const {
 
 u32 Objects::scrObjectWord(const obj::GameObject* object) {
     if (!object || object->destroyed) return 0;
-    const u32 serial = object->zd_DebugSerialGet();
+    const u32 serial = object->debugSerialGet();
     if (const auto found = scrSerialTokens_.find(serial); found != scrSerialTokens_.end()) return found->second;
 
     // These words stand for pointers. Avoid every shipped resource key so a literal object
@@ -990,8 +989,8 @@ const std::vector<k3d::ObjectPlacement>& Objects::placements() const {
         // 0x20, the scene's rule at load), is out of the visibility manager (0x63F550)
         for (u32 i = e.visuals[0]; i < e.visuals[1]; i++) {
             const k3d::VisualModifier* v = lists_.levelVisuals()[i];
-            if (!v->zd_SceneDrawn()) continue;
-            if (!v->rendered() || !(o->flags & obj::GameObject::kFlagVisuals) || v->zd_DrawnAsItem())
+            if (!v->sceneDrawn()) continue;
+            if (!v->rendered() || !(o->flags & obj::GameObject::kFlagVisuals) || v->drawnAsItem())
                 p.hiddenVisuals.push_back(v->fileKey());
             p.viewports.emplace_back(v->fileKey(), v->viewportVisibility());
         }
@@ -1060,9 +1059,9 @@ obj::GameObject* Objects::add(std::unique_ptr<obj::GameObject> o) {
     o->flags &= ~0x30C000u;
     if ((flags_ & 0x1000u) && !(o->control & 0x4000u)) o->flags |= 0x100000u;
     if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
-    o->zd_serial = ++serial_;
-    o->zd_maker = applying_;
-    serialObjects_.emplace(o->zd_serial, o.get());
+    o->serial = ++serial_;
+    o->maker = applying_;
+    serialObjects_.emplace(o->serial, o.get());
     objects_.push_back(std::move(o));
     lists_.invalidate();
 
@@ -1179,10 +1178,10 @@ size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
     size_t n = 0;
     std::unordered_set<u32> gone;
     for (obj::GameObject* o : level_)
-        if (!o->destroyed && worlds.count(o->zd_worldKey)) {
-            o->zd_unloaded = true;
+        if (!o->destroyed && worlds.count(o->worldKey)) {
+            o->unloaded = true;
             destroy(*o);
-            gone.insert(o->zd_serial);
+            gone.insert(o->serial);
             n++;
         }
 
@@ -1193,10 +1192,10 @@ size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
     // an entity's BeforeDestroy_CB, its teardown out of the managers' lists, runs), [I] for the
     // managers' reset at the loading's end
     for (const auto& o : objects_)
-        if (o->duplicated && !o->destroyed && o->zd_maker && gone.count(o->zd_maker)) {
+        if (o->duplicated && !o->destroyed && o->maker && gone.count(o->maker)) {
             o->control |= obj::GameObject::kControlDestroyRequested;
             destroy(*o);
-            gone.insert(o->zd_serial);
+            gone.insert(o->serial);
             copiesDropped_++;
         }
     std::erase_if(worldModifiersPending_, [&](const obj::Modifier* m) { return worlds.count(m->objectKey()) != 0; });
@@ -1300,7 +1299,7 @@ void Objects::worldFrameEnd() {
         // the gamecode's paf listeners' list is emptied (0x10010BC0) and the instances' resets add theirs
         // back (docs/deviations.md T94)
         if (users_) users_->worldReinitBegin();
-        scr::zd_WorldReinit();  // 0x618D10, with 0x601880's parameter 0, before 0x601CF0
+        scr::worldReinit();  // 0x618D10, with 0x601880's parameter 0, before 0x601CF0
         if (soundReinit_) soundReinit_();  // 0x5C0D60 (parameter 0): the sound system's pauses dropped
         flags_ &= ~0x3000u;
 
@@ -1321,7 +1320,7 @@ void Objects::worldFrameEnd() {
         // are reset by the reinit that follows. (A table-linked copy is first let go by 0x6A0910,
         // the flush's table teardown.)
         for (const auto& o : objects_)
-            if (!o->destroyed && o->duplicated && !o->zd_appliedByOwner) destroy(*o);
+            if (!o->destroyed && o->duplicated && !o->appliedByOwner) destroy(*o);
         flush();
 
         // 0x601CF0 -> 0x632250: every retained object's modifiers receive reinit (vt+0x1C),
@@ -1329,15 +1328,15 @@ void Objects::worldFrameEnd() {
         // newly loaded map. The initial transform is given back (below); the sectors and the change
         // flags aren't mirrored.
         for (const auto& o : objects_) {
-            if (o->destroyed || (o->flags & obj::GameObject::kFlagTableShape) || o->zd_appliedByOwner) continue;
+            if (o->destroyed || (o->flags & obj::GameObject::kFlagTableShape) || o->appliedByOwner) continue;
 
             // 0x632250: the run-time control flags from the file's again, as at the load: apply (8)
             // from 4, render (0x20) from 0x10, 0x40000 from 0x20000, 0x1000 and 0x4000000 cleared;
             // then 0x632BA0 / 0x632D10 (the applied and rendered bits, their modifiers told).
-            // Restore every retained object's file control, before Entity::zd_Init decides
+            // Restore every retained object's file control, before Entity::init decides
             // whether to enqueue its new spawn. EntityManager's reset (0x102A7B30) discards
             // the old requests; preserving only those old requests left stale copy pointers.
-            o->zd_destroyRequestedOff = false;
+            o->destroyRequestedOff = false;
 
             // 0x632250: the custom bits back at the file's (+0x20 = +0x1C), so what a script set on a
             // kept object (the cinematic survivor's bit 1, which a resume cinematic's start test reads)
@@ -1346,8 +1345,8 @@ void Objects::worldFrameEnd() {
             u32 c = o->control;
             c = (c & 0x20000u) ? (c | 0x40000u) : (c & ~0x40000u);
             o->control = c & ~(0x1000u | 0x4000000u);
-            o->zd_ControlApplySet((c & 4u) != 0);
-            o->zd_ControlRenderSet((c & obj::kControlRenderInit) != 0);
+            o->controlApplySet((c & 4u) != 0);
+            o->controlRenderSet((c & obj::kControlRenderInit) != 0);
             o->flags &= ~0x30C000u;
 
             // 0x632250 -> 0x62F470: every object back at its initial transform (zd_OBJ_GetInitTransform,
@@ -1357,7 +1356,7 @@ void Objects::worldFrameEnd() {
             // had opened (open in the level, or by its saved state after a load) was opened a second
             // time from there, the leaf turned 180 degrees into the wall (gpe/doors.md 11.4). A
             // child's (0x62F540, as its local transform) isn't mirrored: its father's set places it
-            if ((o->control & obj::GameObject::kControlInitCopy) && !o->father) o->zd_MatrixSetM44(&o->initMatrix);
+            if ((o->control & obj::GameObject::kControlInitCopy) && !o->father) o->matrixSetM44(&o->initMatrix);
             if ((flags_ & 0x1000u) && !(o->control & 0x4000u)) o->flags |= 0x100000u;
             if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
         }
@@ -1379,8 +1378,7 @@ void Objects::worldFrameEnd() {
         // that walk stable; the new copies receive their own init when entering.
         std::vector<obj::GameObject*> retained;
         for (const auto& o : objects_)
-            if (!o->destroyed && !o->duplicated && !(o->flags & obj::GameObject::kFlagTableShape) &&
-                !o->zd_appliedByOwner)
+            if (!o->destroyed && !o->duplicated && !(o->flags & obj::GameObject::kFlagTableShape) && !o->appliedByOwner)
                 retained.push_back(o.get());
 
         // Each modifier's init starts with its own (0x63EBC0), which frees the callbacks hooked on
@@ -1389,26 +1387,25 @@ void Objects::worldFrameEnd() {
         for (obj::GameObject* o : retained)
             for (const auto& m : o->modifiers()) {
                 m->callbacksClear();
-                m->zd_Reinit();
+                m->reinit();
             }
 
         // (the scene objects' sound kits and fields, the sound world's: 0x75F340, 0x738D50)
         if (soundObjectsReinit_) soundObjectsReinit_();
         for (const auto& m : worldModifiers_) {
             m->callbacksClear();
-            m->zd_Reinit();
+            m->reinit();
         }
 
-        for (const auto& m : worldModifiers_) m->zd_ReinitInit();
+        for (const auto& m : worldModifiers_) m->reinitInit();
         for (obj::GameObject* o : retained)
-            for (const auto& m : o->modifiers()) m->zd_ReinitInit();
+            for (const auto& m : o->modifiers()) m->reinitInit();
         if (users_) users_->worldReinitEnd();  // 0x4639E0
     }
 }
 
-bool Objects::zd_ObjectActive(const obj::GameObject& o) const {
-    if (o.zd_appliedByOwner || o.destroyed || o.zd_initPending || o.zd_initFinishPending || (o.flags & 0x300000u))
-        return false;
+bool Objects::objectActive(const obj::GameObject& o) const {
+    if (o.appliedByOwner || o.destroyed || o.initPending || o.initFinishPending || (o.flags & 0x300000u)) return false;
     return sectorsActive(o.sectors, o.control) && (o.control & obj::GameObject::kControlApplied) &&
            !(o.control & 0x20000000u);
 }
@@ -1418,7 +1415,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
     // whatever the pause; then (unless the engine's own pause, 0x5FE9D0) every world's own modifiers
     // (0x6A21D0: each applied one's apply, then its after-apply callbacks), then the objects
     {
-        core::perf::Scope scope(core::perf::Universe);
+        core::perf::Scope scope(core::perf::kUniverse);
         if (universe_) universe_->apply(dt);
     }
 
@@ -1441,11 +1438,11 @@ void Objects::pass(f32 dt, bool loadingSession) {
     // and control +0x40000 are always active. The apply bit alone must not run an upstairs
     // sleeper whose sector has no active count.
     auto applies = [this](obj::GameObject& o) {
-        if (o.zd_appliedByOwner || o.destroyed || (o.flags & 0x300000u)) return false;
+        if (o.appliedByOwner || o.destroyed || (o.flags & 0x300000u)) return false;
 
         // [I] Not before its init: the asynchronous load's walk runs in slices between the passes
-        // (docs/deviations.md T22), and not before the end of the load's init either (zd_initFinishPending)
-        if (o.zd_initPending || o.zd_initFinishPending) return false;
+        // (docs/deviations.md T22), and not before the end of the load's init either (initFinishPending)
+        if (o.initPending || o.initFinishPending) return false;
         const bool sectorActive = sectorsActive(o.sectors, o.control);
         const bool wasInactive = (o.flags & 0x10000u) != 0;
         if (sectorActive != !wasInactive) {
@@ -1455,7 +1452,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
                 o.flags |= 0x10000u;
             soundObjectEvent(sectorActive ? 0x12 : 0x11, o);  // 0x630A10 tells SLib first
             for (const auto& m : o.modifiers())
-                if (m->applied()) m->zd_ApplyChanged(sectorActive, true);
+                if (m->applied()) m->applyChanged(sectorActive, true);
         }
 
         return sectorActive && (o.control & obj::GameObject::kControlApplied) && !(o.control & 0x20000000u);
@@ -1475,7 +1472,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
     // its rank's list at once) is applied in this pass when its rank is the current one or a later
     // one, after the object that made it (a thrown projectile, made at rank 30, starts at its rank
     // 32 before the physics step), and in the next pass otherwise
-    core::perf::Scope objectScope(core::perf::WorldObjects);
+    core::perf::Scope objectScope(core::perf::kWorldObjects);
 
     // (the lists of the last pass, emptied, with their storage; a pass reached from inside the pass finds them
     // taken and makes its own)
@@ -1493,14 +1490,14 @@ void Objects::pass(f32 dt, bool loadingSession) {
             // A hierarchy's child at its local in its father as he is now (obj/game_object.h, [I])
             if (o->father) {
                 if (o->father->destroyed) {
-                    o->zd_FatherSet(nullptr);
+                    o->fatherSet(nullptr);
                 } else {
                     const core::Mat4 m = mth::mul(o->hierarchyLocal, o->father->matrix);
-                    o->zd_HierarchyMatrixSet(m);
+                    o->hierarchyMatrixSet(m);
                 }
             }
 
-            applying_ = o->zd_serial;
+            applying_ = o->serial;
             o->apply(dt);
             applying_ = 0;
             for (; seen < objects_.size(); seen++) {
@@ -1532,7 +1529,7 @@ void Objects::prepare() {
     // (a table's shape objects get theirs from their table, 0x69E7C0)
     for (size_t i = 0; i < objects_.size(); i++) {
         obj::GameObject* o = objects_[i].get();
-        if (o->zd_appliedByOwner || o->destroyed) continue;
+        if (o->appliedByOwner || o->destroyed) continue;
         for (const auto& m : o->modifiers()) m->prepare();
     }
 
@@ -1571,7 +1568,7 @@ void Objects::destroy(obj::GameObject& o) {
 
 void Objects::modifierRelease(std::unique_ptr<obj::Modifier> m) {
     if (!m) return;
-    if (auto* t = dynamic_cast<tbl::Modifier*>(m.get())) t->zd_Teardown();
+    if (auto* t = dynamic_cast<tbl::Modifier*>(m.get())) t->teardown();
     if (worldCallbacks_) worldCallbacks_->remove(m.get());
     if (users_) users_->modifierDestroyed(m->handle());
     modifierForget(m.get());
@@ -1619,12 +1616,12 @@ void Objects::flush() {
             for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackBeforeDestroy);
             if (o->control & obj::GameObject::kControlDestroyRequested)
                 for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackBeforeDestroyRequested);
-            if (o->zd_tableLink && o->zd_tableLink->table) o->zd_tableLink->table->zd_LinkForget(*o);
+            if (o->tableLink && o->tableLink->table) o->tableLink->table->linkForget(*o);
 
             // Its table's links undone (0x6A0AA0, the table's vt+0x14): its shapes' copies destroyed
             // (they go in this flush too), the objects linked to it let go
             for (const auto& m : o->modifiers())
-                if (auto* t = dynamic_cast<tbl::Modifier*>(m.get())) t->zd_Teardown();
+                if (auto* t = dynamic_cast<tbl::Modifier*>(m.get())) t->teardown();
 
             // Its AI modifiers' teardown (0x7049A0 -> 0x706450(0)) takes their world callbacks out
             // (0x6059A0)
@@ -1640,21 +1637,21 @@ void Objects::flush() {
             // A COB modifier's destructor (0x6B9A50) frees its sweep-and-prune reference (0xBB66D0): the
             // instance leaves the DYN's pairs
             for (const auto& m : o->modifiers())
-                if (auto* c = dynamic_cast<cob::Modifier*>(m.get())) c->zd_Release();
+                if (auto* c = dynamic_cast<cob::Modifier*>(m.get())) c->release();
         }
     }
 
     // Out of the level's list too (a picked-up item is the first level object a run destroys), its
     // scene draws hidden from then on (the world drops the object and its visuals with it)
     for (const obj::GameObject* o : level_) {
-        if (!o->destroyed || o->zd_unloaded) continue;
+        if (!o->destroyed || o->unloaded) continue;
         k3d::ObjectPlacement g;
         g.objectKey = o->key();
         g.transform = o->matrix;
         g.sectors = o->sectors;
         g.lightsVisible = false;
         for (const auto& m : o->modifiers())
-            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn())
+            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->sceneDrawn())
                 g.hiddenVisuals.push_back(v->fileKey());
             else if (const auto* f = dynamic_cast<const k3d::LensFlareModifier*>(m.get()))
                 g.lensFlares.push_back({f->fileKey(), false, f->intensity()});  // (its instance goes with it)
@@ -1667,11 +1664,11 @@ void Objects::flush() {
 
     // (out of their hierarchies first: 0x62F1D0's lists keep no deleted object)
     for (const auto& o : objects_)
-        if (o->destroyed) o->zd_HierarchyLeave();
+        if (o->destroyed) o->hierarchyLeave();
     objects_.erase(std::remove_if(objects_.begin(), objects_.end(),
                                   [&](const auto& o) {
                                       if (!o->destroyed) return false;
-                                      serialObjects_.erase(o->zd_serial);
+                                      serialObjects_.erase(o->serial);
                                       return true;
                                   }),
                    objects_.end());
@@ -1686,7 +1683,7 @@ void Objects::place(obj::GameObject& o, bool changes) const {
     // sectors; with one, the sectors its volume (+0x64, obj::GameObject::volumeUpdate) overlaps, or
     // without one its position's. A table's shape object (+0x18 & 0x200) isn't placed: it keeps
     // the sectors its copy took from its owner (tbl/modifier.h).
-    if (o.zd_ownerSectors) return;
+    if (o.ownerSectors) return;
     const k3d::SectorList before = o.sectors;
     const core::Vec3 pos{o.matrix.at(0, 3), o.matrix.at(1, 3), o.matrix.at(2, 3)};
     if (o.volume && sectors_) {
@@ -1722,7 +1719,7 @@ void Objects::visualItemsInto(std::vector<k3d::VisualItem>& out, bool filtered, 
         const obj::GameObject* o = e.object;
         if (o->destroyed) continue;
         const k3d::VisualModifier* v = e.modifier;
-        if (!v->zd_ItemShown()) continue;
+        if (!v->itemShown()) continue;
         if (check) visited.push_back(v);
 
         // (a view's viewport test, 0x47D820, on the bits the item will carry: the others aren't made)
@@ -1730,7 +1727,7 @@ void Objects::visualItemsInto(std::vector<k3d::VisualItem>& out, bool filtered, 
             continue;
         k3d::VisualItem& it = next();
         v->itemInto(it);
-        if (v->zd_SceneDrawn()) {
+        if (v->sceneDrawn()) {
             // [I] A level object's visual drawn as an item (its material animation): its
             // object's flags, matrix and dynamic state aren't kept (a level object's are the
             // scene's: its changes aren't flushed), so the scene's rule for its draw
@@ -1834,18 +1831,18 @@ void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
         bool fresh = false;
         for (u32 i = e.visuals[0]; i < e.visuals[1]; i++) {
             k3d::VisualModifier* visual = lists_.levelVisuals()[i];
-            if (!visual->zd_SceneDrawn()) continue;
+            if (!visual->sceneDrawn()) continue;
             if (check) visitedSkeletons.push_back(visual);
-            if (!visual->skinned() || visual->zd_SkinPosed()) continue;
-            if (!skeleton->zd_Posed() && !visual->zd_DrawnAsItem()) continue;
-            visual->zd_SkinPosedSet();
+            if (!visual->skinned() || visual->skinPosed()) continue;
+            if (!skeleton->posed() && !visual->drawnAsItem()) continue;
+            visual->skinPosedSet();
             fresh = true;
         }
 
         if (fresh) skeleton->stateChange(2);
     }
 
-    // Every modifier of the world's objects had its zd_RenderUpdate called, in order; only these four classes have
+    // Every modifier of the world's objects had its renderUpdate called, in order; only these four classes have
     // one (a trail first takes the view's backward axis). An object destroyed is skipped whole: its flag is read when
     // the sweep reaches the object (its entries are together), not again for each modifier
     const obj::GameObject* current = nullptr;
@@ -1860,7 +1857,7 @@ void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
         if (skip) continue;
         if (check) visitedUpdates.push_back(e.modifier);
         if (e.trail) e.trail->setViewBackward(viewBackward);
-        e.modifier->zd_RenderUpdate(dt);
+        e.modifier->renderUpdate(dt);
     }
 
     if (check) {
@@ -1885,7 +1882,7 @@ const std::vector<k3d::LightItem>& Objects::lightItems() const {
         // light whose file doesn't render (0x752BE0 -> 0x6375C0). Take that registered item
         // through the same live visibility path as a duplicated object's light.
         const obj::GameObject* o = e.object;
-        const bool sceneLights = o->zd_level && (o->control & obj::kControlRenderInit);
+        const bool sceneLights = o->level && (o->control & obj::kControlRenderInit);
         const k3d::LightModifier* l = e.modifier;
 
         if (!l->registered() || (sceneLights && l->fileRendered())) continue;

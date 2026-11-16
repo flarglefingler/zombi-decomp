@@ -103,12 +103,12 @@ void ContactAnalysis::playSounds(PhysicsEntity& entity) {
     if ((state & 0x104) != 0 && !active(0) && settled) {
         sound[0] = play(0, found.surface(1.0f, 1));
         const f32 jump = norm3({current.x - previous.x, current.y - previous.y, current.z - previous.z});
-        if (slib) slib->zd_InstanceParamSet(sound[0], 0x7D, jump);  // vt+0x88
+        if (slib) slib->instanceParamSet(sound[0], 0x7D, jump);  // vt+0x88
     }
 
     const bool canSlide = !impactStopsOthers || !active(0);
     if (contactMoving && canSlide && !active(1) && settled) sound[1] = play(1, found.surface(1.0f, 1));
-    if (active(1) && slib) slib->zd_InstanceParamSet(sound[1], 0x7D, norm3(current));
+    if (active(1) && slib) slib->instanceParamSet(sound[1], 0x7D, norm3(current));
     const bool impactStops = impactStopsOthers && active(0);
     if ((stopSlide || impactStops) && active(1)) {
         slib->stop(sound[1]);  // vt+0x68

@@ -26,10 +26,10 @@ void event(const char* name, const std::vector<std::string>& args) {
     if (!fire) return;
     std::vector<const char*> argv;
     for (const std::string& a : args) argv.push_back(a.c_str());
-    fire->zd_EventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
+    fire->eventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
 }
 
-std::string number(i32 v) { return zd_FormatW(0x20, 0x1F, "%d", v); }
+std::string number(i32 v) { return formatW(0x20, 0x1F, "%d", v); }
 
 // The players list's menu bank (+0x1000), a file's entry, sub-entry 0
 std::string menuText(i32 file, i32 rank) {
@@ -52,9 +52,9 @@ APPWeaponLevel::APPWeaponLevel(const reflx::View& values) : DRCApplication(value
     stepAlmost_ = values.u32Field("step_Almost").value_or(0);
 }
 
-void APPWeaponLevel::zd_Reset() {
+void APPWeaponLevel::reset() {
     // 0x10210400
-    DRCApplication::zd_Reset();  // 0x101CF890
+    DRCApplication::reset();  // 0x101CF890
     ready_ = false;
     noticeDelay_ = 0;
 }
@@ -65,7 +65,7 @@ bool APPWeaponLevel::ready() {
     if (!DRCApplication::ready()) return false;
     PlayableActor* actor = player_ ? player_->actor : nullptr;  // (+0x98's +0x44, vt+0x12C)
     if (!actor || !actor->inventory()) return false;               // (its +0xDB0)
-    zd_Hud* hud = zd_GameHud();                                     // 0x100241F0
+    Hud* hud = gameHud();                                     // 0x100241F0
     if (!hud) return false;
     hudDrc_ = hud->drcPart();  // (+0xD8)
 
@@ -120,10 +120,10 @@ void APPWeaponLevel::noticeSend(i32 shown, i32 category, i32 level, i32 kind) co
         // camera (0x100DF330(4), 0x1003A180), only when the actor has that camera, and with the HUD's
         // GamePad part, the loot log's line
         if (manager_ && player_->camera()) manager_->soundPlay(0x18);
-        zd_Hud* hud = zd_GameHud();
+        Hud* hud = gameHud();
         if (hud && hud->drcPart()) {
             const std::string text =
-                zd_FormatW(0x80, 0x7F, "%s %s %d", menuText(7, 0x23).c_str(), menuText(7, 0x24).c_str(), level);
+                formatW(0x80, 0x7F, "%s %s %d", menuText(7, 0x23).c_str(), menuText(7, 0x24).c_str(), level);
             hud->lootAdd(text, 8, -1, 1);  // 0x1012D4C0
         }
     }
@@ -131,7 +131,7 @@ void APPWeaponLevel::noticeSend(i32 shown, i32 category, i32 level, i32 kind) co
     event("displayHUDWeaponLevelEvent", {number(shown), number(category), number(level), number(kind)});
 }
 
-void APPWeaponLevel::zd_Update(f32 dt) {
+void APPWeaponLevel::update(f32 dt) {
     // 0x102102F0
     if (!ready_) {
         ready_ = ready();  // vt+0x80

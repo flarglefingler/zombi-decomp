@@ -10,18 +10,18 @@
 // an actor standing (0x10261D10). docs/gameplay/melee.md 5.3, 7.2.
 namespace rabbids {
 
-class zd_BehaviourHit : public zd_BehaviourAction {
+class BehaviourHit : public BehaviourAction {
 public:
     // 0x10262550: the values a receiver gives (the player's 0x100E26C0, which then sets +0x78 to
     // 0x100000): +0x24 the type, +0x34 the damage, +0x38 the impulse, +0x3C the position, +0x28 the
     // direction, +0x48 the weapon type, the sender (0x1025C820), +0x50, +0x70, +0x7D `animate`,
     // +0x7C `kill`, +0x7E cleared
     void init(f32 damage, f32 impulse, u32 type, bool kill, bool animate, core::Vec3 pos, core::Vec3 dir,
-              i32 weaponType, zd_EntityHandle sender);
+              i32 weaponType, EntityHandle sender);
 
     // 0x10262650: from a paf (copied, 0x1006D230): +0x7C its type's bit 0x800000, +0x7D set, +0x7E
     // cleared, +0x8B `b`, +0x90 and +0x89 / +0x8A cleared
-    void init(const zd_Paf& paf, bool b);
+    void init(const DamageInfo& paf, bool b);
 
     // 0x10260620: the action behaviour's enter (0x1000E600), the death's generic action (+0x78, the
     // actor's vt+0x144), then the damage (0x1025FDE0)
@@ -30,7 +30,7 @@ public:
     // 0x10261D10
     i32 update(f32 dt, bool abort) override;
 
-    const zd_Paf& paf() const { return paf_; }
+    const DamageInfo& paf() const { return paf_; }
     bool killed() const { return killed_; }  // +0x81
 
 protected:
@@ -43,12 +43,12 @@ protected:
     // and a damage power-up's boost (the game manager's +0x4C8 / +0x400) aren't mirrored
     void apply();
 
-    zd_Paf paf_;               // +0x20
+    DamageInfo paf_;               // +0x20
     i32 deathGeneric_ = -1;    // +0x78
     bool kill_ = false;        // +0x7C: the paf takes all the health
     bool animate_ = false;     // +0x7D: the reaction's generic action is played
     bool genericB1_ = false;   // +0x7E: its b1
-    bool head_ = false;        // +0x7F: a headshot (the head's health with m_UseHeadHealth)
+    bool m_UseHeadHealth = false;        // +0x7F: a headshot (the head's health with m_UseHeadHealth)
     bool leg_ = false;         // +0x80
     bool killed_ = false;      // +0x81
     bool b8B_ = false;         // +0x8B

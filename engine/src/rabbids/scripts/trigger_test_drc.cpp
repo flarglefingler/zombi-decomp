@@ -21,7 +21,7 @@ namespace {
 constexpr size_t kStockPlayer = 0, kStockApplicationType = 4;
 }  // namespace
 
-i32 drcApplicationActive(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 drcApplicationActive(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002E0D0 -> 0x10030770 {i_playerID, i_applicationType}: the DRC manager's current application
     // (+0x658, 0x102ABD10) is the type. No other field is read: the player's id has no effect. A trigger whose
     // struct is missing is false (the stock path returns 0 with no pointer)
@@ -38,7 +38,7 @@ i32 drcApplicationActive(ai::Model*, const reflx::zd_MethodParams* p) {
     return drc && drc->current() == type ? 1 : 0;
 }
 
-i32 drcIsPressedByPlayer(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 drcIsPressedByPlayer(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002E100 -> 0x100307D0 {m_PlayerId} (0xF3B9D73D): the game player of that slot (0x102DBCF0's test: the slot
     // below 4 and in use, then its record +0x34, the controller) and the io interface's vt+0xA8 (0xBB48C0, the
     // just-released test) asked of the Xbox pad's index (vt+0x20, 0xBA09D0: 0 when pad 0 exists, else -1) with the
@@ -56,12 +56,12 @@ i32 drcIsPressedByPlayer(ai::Model*, const reflx::zd_MethodParams* p) {
 
     PlayerManager* pm = PlayerManager::instance();
     if (player >= 4 || !pm || !pm->slotActive(player)) return 0;
-    const zd_Player* gp = pm->player(player);
+    const Player* gp = pm->player(player);
     if (!gp || !gp->controller) return 0;
     io::Interface* io = g_io_Interface;
     if (!io) return 0;
 
-    return io->zd_PadJustReleased(io->zd_XboxPadIndex(), 1) ? 1 : 0;
+    return io->padJustReleased(io->xboxPadIndex(), 1) ? 1 : 0;
 }
 
 }  // namespace test

@@ -12,7 +12,7 @@ constexpr i32 kLinePriority = 1;   // above a line of priority 0, below the scri
 
 void PlayerManager::itemDiscoveryPlay(i32 item) {
     // 0x102DC330: the first row with that item type
-    for (const ItemDiscoveryDialog& row : itemDiscoveryDialogs_) {
+    for (const ItemDiscoveryDialog& row : m_ItemDiscoveryDialogs) {
         if (row.itemType != item) continue;
 
         // 0x10298830(object, file, random, rank, sub-entry, priority)

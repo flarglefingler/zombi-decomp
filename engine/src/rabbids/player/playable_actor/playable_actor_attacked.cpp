@@ -12,15 +12,15 @@
 namespace rabbids {
 
 namespace {
-zd_OBJ* resolve(zd_OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
+OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
 }  // namespace
 
 void PlayableActor::attackedLoad(const reflx::View& actor) {
     // +0x944 m_TimeAfterGrab_Invicibility (0x100E88A0); the init (0x100E7351) starts the time since
     // the last grab (+0xE60) at it, so the player may be attacked at once
     Tuning t(actor, kClassName);
-    grabInvincibility_ = t.f("m_TimeAfterGrab_Invicibility");
-    sinceGrab_ = grabInvincibility_;
+    m_TimeAfterGrab_Invicibility = t.f("m_TimeAfterGrab_Invicibility");
+    sinceGrab_ = m_TimeAfterGrab_Invicibility;
 
     // m_grabBiteParams (+0x934)
     const size_t n = actor.arraySize("m_grabBiteParams");
@@ -55,27 +55,27 @@ void PlayableActor::grabLevelUpdate() {
         hitScreenTimer_ = 10.0f;
 }
 
-bool PlayableActor::attackable(zd_OBJ* zombie) const {
+bool PlayableActor::attackable(OBJ* zombie) const {
     // 0x100DCF70 (the immunity, 0x10273FC0, the actor's puppet's kind 0: vt+0x94(0), either person's)
     bool ok = !held_;
-    zd_OBJ* g = grabber();
-    zd_OBJ* p = puncher();
+    OBJ* g = grabber();
+    OBJ* p = puncher();
 
     if ((g || p) && zombie) ok = ok && (g == zombie || p == zombie);
-    ok = ok && grabInvincibility_ <= sinceGrab_;
-    if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr) ok = ok && !first->zd_PafImmune();
+    ok = ok && m_TimeAfterGrab_Invicibility <= sinceGrab_;
+    if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr) ok = ok && !first->pafImmune();
     return ok;
 }
 
-zd_OBJ* PlayableActor::grabber() const { return resolve(grabber_); }
-zd_OBJ* PlayableActor::puncher() const { return resolve(puncher_); }
+OBJ* PlayableActor::grabber() const { return resolve(grabber_); }
+OBJ* PlayableActor::puncher() const { return resolve(puncher_); }
 
-void PlayableActor::grabberSet(zd_OBJ* zombie) {
+void PlayableActor::grabberSet(OBJ* zombie) {
     // (0x1000B810 on +0xE50)
     grabber_ = zombie ? g_AIFunctionTable->OBJ_ObjRefGet(zombie) : nullptr;
 }
 
-void PlayableActor::puncherSet(zd_OBJ* zombie) {
+void PlayableActor::puncherSet(OBJ* zombie) {
     // (0x1000B810 on +0xE54)
     puncher_ = zombie ? g_AIFunctionTable->OBJ_ObjRefGet(zombie) : nullptr;
 }
@@ -86,7 +86,7 @@ void PlayableActor::avoidWindowOpen() {
     avoided_ = false;
     avoidWindow_ = true;
     const i32 icon = (player_ && player_->controller && player_->controller->inputType() == 1) ? 4 : 5;
-    if (zd_Hud* hud = zd_GameHud()) hud->activeTextSet(true, "Avoid", icon);
+    if (Hud* hud = gameHud()) hud->activeTextSet(true, "Avoid", icon);
 }
 
 void PlayableActor::avoidWindowClose() {
@@ -94,7 +94,7 @@ void PlayableActor::avoidWindowClose() {
     avoided_ = false;
     avoidWindow_ = false;
     const i32 icon = (player_ && player_->controller && player_->controller->inputType() == 1) ? 4 : 5;
-    if (zd_Hud* hud = zd_GameHud()) hud->activeTextSet(false, "Avoid", icon);
+    if (Hud* hud = gameHud()) hud->activeTextSet(false, "Avoid", icon);
 }
 
 bool PlayableActor::avoidTake() {

@@ -18,21 +18,21 @@
 // The .nav world modifiers register their meshes and links through navigation::EditorImplementation.
 namespace navigation {
 
-class Path;
+class PathImplementation;
 
 class Implementation final : public Interface {
 public:
     Implementation();
     ~Implementation();
 
-    zd_Path* zd_PathNew() override;
-    bool zd_LinkCreate(const zd_LinkDescriptor* desc) override;
-    bool zd_LinkRemove(u64 id) override;
-    bool zd_LinkInfoGet(u64 id, zd_LinkInfo* out) override;
-    bool zd_LinkEnable(u64 id, bool on) override;
-    bool zd_LinkStateSet(u64 id, u16 state) override;
-    bool zd_LinkStateGet(u64 id, u16* state) override;
-    u64 zd_LinkIdNext() override { return u64(nextLinkId_++); }
+    Path* pathNew() override;
+    bool linkCreate(const LinkDescriptor* desc) override;
+    bool linkRemove(u64 id) override;
+    bool linkInfoGet(u64 id, LinkInfo* out) override;
+    bool linkEnable(u64 id, bool on) override;
+    bool linkStateSet(u64 id, u16 state) override;
+    bool linkStateGet(u64 id, u16* state) override;
+    u64 linkIdNext() override { return u64(nextLinkId_++); }
 
     pilot::ActorManager& actors() { return actors_; }
     const pilot::ActorManager& actors() const { return actors_; }
@@ -43,10 +43,10 @@ public:
 
     // 0xB9A5F0: a link made from a descriptor (the gamecode's, through vt+0x10, and the .nav's LyN
     // links, through EditorInterface vt+0x60)
-    bool linkMake(const zd_LinkDescriptor& desc);
+    bool linkMake(const LinkDescriptor& desc);
 
     // the path object releases itself through this (0xBC5380: unregistered from the list)
-    void release(Path* path);
+    void release(PathImplementation* path);
 
 private:
     // A client's first link and its layer (the calls by client id), null without one
@@ -58,7 +58,7 @@ private:
     u32 nextLinkId_ = 1;                // +4
     std::set<u64> created_;             // +8: the links vt+0x10 made
     std::map<u64, u8> layerOf_;         // +0x30: the links' layers by client id
-    std::vector<std::unique_ptr<Path>> paths_;  // the path objects' list (0xB98DD0)
+    std::vector<std::unique_ptr<PathImplementation>> paths_;  // the path objects' list (0xB98DD0)
 };
 
 }  // namespace navigation

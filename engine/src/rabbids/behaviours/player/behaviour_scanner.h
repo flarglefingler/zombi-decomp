@@ -16,7 +16,7 @@ namespace rabbids {
 
 class PlayableActor;
 
-class zd_BehaviourScanner final : public zd_Behaviour {
+class BehaviourScanner final : public Behaviour {
 public:
     i32 id() const override { return 0x47; }  // vt+0x20 (0x1000E420)
 
@@ -41,12 +41,12 @@ private:
 
     i32 state_ = 0;               // +8: 0 waiting for the weapon down, 1 raised, 2 released, 3 lowered
     i32 link_ = -1;               // +0xC: the scanner model's link to the third-person puppet's bone
-    zd_OBJRef* linked_ = nullptr; // +0x10: that model's reference
+    OBJRef* linked_ = nullptr; // +0x10: that model's reference
     core::Vec3 aim_;              // +0x14: the scanner's sight (the application's +0x1FC, 0x101D7F00)
     f32 timer_ = 0;               // +0x20
 };
 
 // 0x100EB7D0: the actor's table's 0x47 when it has a factory, else this class
-std::unique_ptr<zd_Behaviour> zd_BehaviourScannerMake();
+std::unique_ptr<Behaviour> behaviourScannerMake();
 
 }  // namespace rabbids

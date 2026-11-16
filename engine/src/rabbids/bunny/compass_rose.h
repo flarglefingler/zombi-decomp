@@ -43,8 +43,8 @@ public:
 
 private:
     Puppet* puppet_ = nullptr;  // +0xC
-    zd_OBJ* object_ = nullptr;  // +4
-    zd_MDF* kit_ = nullptr;     // +8
+    OBJ* object_ = nullptr;  // +4
+    MDF* kit_ = nullptr;     // +8
     f32 speed_ = 0;             // +0x10
 };
 

@@ -105,8 +105,8 @@ public:
     // modifiers' vt+0x3C (0x63D8B0): not dead (+0x18 & 0x300000), its sectors active (sectorsActive) and its
     // applied bit 0x400 without 0x20000000. The pass's own test (applies) also updates the inactive bit, which
     // the preparation leaves as the pass did (0x632E70). [I] The flag 0x4000000 without 0x400000 (a new copy not yet
-    // in the world, which 0x602FE0 turns away) is the world's `destroyed` / `zd_initPending` here.
-    bool zd_ObjectActive(const obj::GameObject& o) const;
+    // in the world, which 0x602FE0 turns away) is the world's `destroyed` / `initPending` here.
+    bool objectActive(const obj::GameObject& o) const;
 
     // The listeners the object pass calls at its end (0x4632E0), null for none.
     void setUserManager(lyn::UserManager* users) { users_ = users; }
@@ -115,7 +115,7 @@ public:
     // leave (null for none).
     void setWorldCallbacks(WorldCallbacks* callbacks) { worldCallbacks_ = callbacks; }
 
-    // A modifier an object's list dropped (zd_OBJ::zd_MdfCopiesRemove, 0x631100): as an object's
+    // A modifier an object's list dropped (OBJ::mdfCopiesRemove, 0x631100): as an object's
     // deletion treats its modifiers (a table's links undone and its shape copies destroyed, its
     // world callbacks and listeners told, its handle forgotten), deleted at the next flush.
     void modifierRelease(std::unique_ptr<obj::Modifier> modifier);
@@ -228,7 +228,7 @@ public:
 
     // An object the tools took into the world by its key (load: the kit's managers and the
     // GamePad's applications), not a copy and not destroyed; null without one (ai::EngineInterface's
-    // zd_KitObjectGet, docs/deviations.md T71)
+    // kitObjectGet, docs/deviations.md T71)
     obj::GameObject* kitObject(u32 key) const;
 
     // The level objects the world runs, for the renderer (Renderer::setObjectPlacements): each one's
@@ -255,9 +255,9 @@ public:
     void setRenderParams(k3d::RenderParamsManager* manager) { renderParams_ = manager; }
 
     // An area change's unload of the worlds (0x610FD0) the new state doesn't name: the level objects
-    // taken in from them destroyed (obj::GameObject::zd_worldKey) and their own modifiers destroyed;
+    // taken in from them destroyed (obj::GameObject::worldKey) and their own modifiers destroyed;
     // how many objects. [I] With them the copies they made, and those copies' copies
-    // (obj::GameObject::zd_maker), for the copies the loading's end deletes (0x601BC0); the session's
+    // (obj::GameObject::maker), for the copies the loading's end deletes (0x601BC0); the session's
     // (the player's) stay (docs/deviations.md T80)
     size_t worldsDrop(const std::unordered_set<u32>& worlds);
 
@@ -382,19 +382,19 @@ public:
     const std::vector<const k3d::EffectModifier*>& effectItems() const;
     const std::vector<eve::EventVideoFrame>& eventVideoFrames() const;
 
-    // [I] The K3D render's update of the objects' registered items (obj::Modifier::zd_RenderUpdate:
+    // [I] The K3D render's update of the objects' registered items (obj::Modifier::renderUpdate:
     // the particle systems' steps, 0x538420; the material animations' layers, 0x529FF0 -> 0x52A470),
     // once a frame after the flush, with the frame's dt; first the render list's material-animation
     // messages the frame posted (0xB60CF0 at the render's start, k3d/material_anim/material_anim_commands.h).
     void renderUpdate(f32 dt, core::Vec3 viewBackward);
 
     // The render list the MATANIM natives post to (k3d/material_anim/material_anim_commands.h)
-    k3d::zd_MatAnimCommands& matAnimCommands() { return matAnimCommands_; }
+    k3d::MatAnimCommands& matAnimCommands() { return matAnimCommands_; }
 
     // The GPU sprite packs (the device's DAT_00D941D0, k3d/gpu_sprite/sprite_pack_manager.h), which
     // the shape sprite generators fill in renderUpdate and which advance by its dt after them
-    k3d::zd_SpritePackManager& spritePacks() { return spritePacks_; }
-    const k3d::zd_SpritePackManager& spritePacks() const { return spritePacks_; }
+    k3d::SpritePackManager& spritePacks() { return spritePacks_; }
+    const k3d::SpritePackManager& spritePacks() const { return spritePacks_; }
 
     // The run-time modifiers' resources, loaded once by key (the resource manager's): the assets
     // (curves, material lists) and the particles' emitter definitions.
@@ -403,18 +403,18 @@ public:
 
     // The .crv curves the scripts and the gamecode name by key, each loaded once and shared: the
     // SCR's MTH_FloatCurve natives (which set a curve's marker in it, 0x64F790) and the gamecode's
-    // reflection curves (ai::Engine::zd_CurveGet)
+    // reflection curves (ai::Engine::curveGet)
     ai::Curves& curves() { return curves_; }
 
     // [I] The seed of the next run-time particle system's emitters (a counter: the game's particles
     // draw the engine's shared LCG, which isn't mirrored; docs/formats/vfx.md)
-    u32 zd_ParticleSeed() { return ++particleSeed_; }
+    u32 particleSeed() { return ++particleSeed_; }
 
     // The objects in the world, in the order they came in (the physics queries' stand-in reads the
     // run-time objects' MOTION bodies, physics/queries.h)
     const std::vector<std::unique_ptr<obj::GameObject>>& all() const { return objects_; }
 
-    // An object's modifier list changed (obj::GameObject::modifierInsert, zd_MdfCopiesRemove): the per-kind
+    // An object's modifier list changed (obj::GameObject::modifierInsert, mdfCopiesRemove): the per-kind
     // lists (wor/object_lists.h) are built again at the next sweep
     void modifiersChanged() { lists_.invalidate(); }
 
@@ -434,7 +434,7 @@ public:
     // deleted (0x102FE8D0 / ai::EngineInterface vt+0x1C).
     void modifierTrack(const obj::Modifier* modifier);
     void modifierForget(const obj::Modifier* modifier);
-    bool modifierHandleLive(const zd_MDF* handle) const;
+    bool modifierHandleLive(const MDF* handle) const;
 
 private:
     std::unique_ptr<obj::GameObject> read(u32 key, bool inWorld);
@@ -481,8 +481,8 @@ private:
     ai::Curves curves_;
 
     // (before the objects: their render instances take their messages out of it when they go)
-    k3d::zd_MatAnimCommands matAnimCommands_;
-    k3d::zd_SpritePackManager spritePacks_;
+    k3d::MatAnimCommands matAnimCommands_;
+    k3d::SpritePackManager spritePacks_;
     cob::World* collision_ = nullptr;
     const k3d::SectorSystem* sectors_ = nullptr;
     std::array<i32, 256> activeSectors_{};
@@ -566,7 +566,7 @@ private:
     i32 pauseDeferred_ = 0;  // +0x7608: the level + 1
     i32 unpauseDeferred_ = 0;  // +0x760C
     bool reinit_ = false;  // +0x7600
-    u32 serial_ = 0;  // the last object's obj::GameObject::zd_serial
+    u32 serial_ = 0;  // the last object's obj::GameObject::serial
     std::unordered_map<u32, obj::GameObject*> serialObjects_;
     u32 nextScrToken_ = 0xF0000000u;  // scrObjectWord's tokens
     std::unordered_map<u32, u32> scrTokenSerials_;  // token -> live object serial

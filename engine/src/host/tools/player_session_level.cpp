@@ -40,8 +40,8 @@ void PlayerSession::setLevelState(u32 state, const std::vector<u32>& worlds) {
 }
 
 bool PlayerSession::levelRequest(u32 state) {
-    loading_.zd_Request(&state, 1);
-    loading_.zd_CommitAllow();
+    loading_.request(&state, 1);
+    loading_.commitAllow();
     return state_ == state;
 }
 
@@ -173,7 +173,7 @@ bool PlayerSession::levelSwap(u32 state) {
     if (!dropped.empty())
         if (obj::GameObject* viewport = objects_.kitObject(library.keyByName("Mng_Viewport.obj")))
             for (const auto& modifier : viewport->modifiers())
-                if (ai::Model* model = modifier->model()) model->zd_Reset();
+                if (ai::Model* model = modifier->model()) model->reset();
 
     // The unload (0x610FD0): the dropped worlds' objects and own modifiers, their navigation meshes and
     // MOTION's level statics
@@ -345,16 +345,16 @@ PlayerSession::levelTakes(const std::vector<k3d::SceneAiObject>& placed, const s
         for (const k3d::SceneAiObject& o : *list) kind.emplace(o.objectKey, k);
     };
 
-    mark(ai, LevelTake::Gamecode);
-    mark(zones, LevelTake::Zone);
-    mark(events, LevelTake::Components);
-    mark(&props, LevelTake::Prop);
+    mark(ai, LevelTake::kGamecode);
+    mark(zones, LevelTake::kZone);
+    mark(events, LevelTake::kComponents);
+    mark(&props, LevelTake::kProp);
 
     // 0x60D560 adds every world object. In the host's selective walk (T22),
     // GRP installs its members; ANI drives placed skeleton/table figures.
     // Both need initialization even with their apply/render bits initially off.
     for (const auto& o : placed)
-        if (o.hasGroup || o.hasAnimation || o.hasNavigationActor) kind.try_emplace(o.objectKey, LevelTake::Components);
+        if (o.hasGroup || o.hasAnimation || o.hasNavigationActor) kind.try_emplace(o.objectKey, LevelTake::kComponents);
     std::vector<LevelTake> out;
     out.reserve(kind.size());
     std::unordered_set<u32> listed;
@@ -374,16 +374,16 @@ PlayerSession::levelTakes(const std::vector<k3d::SceneAiObject>& placed, const s
 size_t PlayerSession::levelTake(const LevelTake& t, size_t counts[4]) {
     size_t n = 0;
     switch (t.kind) {
-        case LevelTake::Gamecode:
+        case LevelTake::kGamecode:
             n = objects_.loadLevel({t.object});
             break;
-        case LevelTake::Zone:
+        case LevelTake::kZone:
             n = objects_.loadLevelZones({t.object});
             break;
-        case LevelTake::Components:
+        case LevelTake::kComponents:
             n = objects_.loadLevelComponents({t.object});
             break;
-        case LevelTake::Prop:
+        case LevelTake::kProp:
             n = objects_.loadLevelBodies({t.object});
             break;
     }

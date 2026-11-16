@@ -30,14 +30,14 @@ constexpr i32 kChest = 6;
 bool body(i32 type) { return type == kBody || type == kPlayerBody; }
 
 // A player's actor's first puppet (+0x44's +0xBC, vt+0x94(0)); null without
-Puppet* playerPuppet(const zd_Player* p) {
+Puppet* playerPuppet(const Player* p) {
     if (!p || !p->actor || !p->actor->puppet()) return nullptr;
     return p->actor->puppet()->puppetOfKind(0);
 }
 
 // 0x1019A150: a player's actor's position. [I] Without an actor, zero (as door.cpp's)
-core::Vec3 playerPosition(const zd_Player* p) {
-    return p && p->actor && p->actor->object ? p->actor->object->zd_PosGet() : core::Vec3{};
+core::Vec3 playerPosition(const Player* p) {
+    return p && p->actor && p->actor->object ? p->actor->object->posGet() : core::Vec3{};
 }
 
 // The DRC manager's 0x102AC010: its backpack (+0x6D9) or the game flags' bit 6 (T18: 0)
@@ -47,16 +47,16 @@ bool backpack() {
 }
 
 // 0x1001B0F0 then 0x101E0720: the object's scanner tag retired (+0xC3) and a zombie's marker out
-void scannerMark(zd_OBJ* object) {
+void scannerMark(OBJ* object) {
     if (ScannerPickable* s = object ? instanceOf<ScannerPickable>(object) : nullptr) s->retireUnmark();
 }
 
 }  // namespace
 
-bool AI_InteractiveObjectCallback::enterTest(zd_Player* player) {
+bool AI_InteractiveObjectCallback::enterTest(Player* player) {
     // 0x101774D0: a body only, at the player's height (within 0.5 m) unless either is in water
     // deeper than 0.1
-    if (!body(lootType_)) return true;
+    if (!body(m_lootType)) return true;
     BunnyActor* bunny = instanceOf<BunnyActor>(object);  // 0x10049490
     if (!bunny) return true;
     Puppet* bp = bunny->puppet() ? bunny->puppet()->puppetOfKind(0) : nullptr;  // +0xBC vt+0x94(0)
@@ -66,51 +66,51 @@ bool AI_InteractiveObjectCallback::enterTest(zd_Player* player) {
     if (pp->waterDepthOver(0.1f)) return true;
     const f32 z = playerPosition(player).z;
 
-    return std::fabs(bunny->object->zd_PosGet().z - z) <= 0.5f;
+    return std::fabs(bunny->object->posGet().z - z) <= 0.5f;
 }
 
-bool AI_InteractiveObjectCallback::enterLastTest(zd_Player* player) {
+bool AI_InteractiveObjectCallback::enterLastTest(Player* player) {
     // 0x101779D0: a body only: nothing (query mask 0x800) on the segment from 0.5 m above the body
     // to the player
-    if (!body(lootType_)) return true;
+    if (!body(m_lootType)) return true;
     BunnyActor* bunny = instanceOf<BunnyActor>(object);
     if (!bunny || !player) return true;
     const core::Vec3 p = playerPosition(player);
-    const core::Vec3 b = bunny->object->zd_PosGet();
+    const core::Vec3 b = bunny->object->posGet();
     const core::Vec3 origin{b.x, b.y, b.z + 0.5f};
     const core::Vec3 delta{p.x - b.x, p.y - b.y, p.z - b.z};
     physics::Interface& phys = *g_physics_Interface;
-    physics::zd_QueryParams* params = phys.zd_QueryParamsNew();  // vt+0xF4
-    physics::zd_Ray* ray = phys.zd_RayNew();                     // vt+0xBC
+    physics::QueryParams* params = phys.queryParamsNew();  // vt+0xF4
+    physics::Ray* ray = phys.rayNew();                     // vt+0xBC
 
-    ray->zd_Set(&origin, &delta);
-    params->zd_QueryMaskSet(0x800, 0);  // (+0x10 / +0x14)
-    physics::zd_World* world = phys.zd_WorldGet(0);
-    ray->zd_Commit();
-    params->zd_Commit();
-    physics::zd_Result* result = phys.zd_CastRayWorld(0, world, ray, 1, params);
-    phys.zd_QueriesRun(0);
-    const bool hit = result && result->zd_HasHit();  // vt+0x10
-    if (result) phys.zd_ResultRelease(result);  // 0x1003C1F0
-    phys.zd_QueryParamsRelease(params);
-    phys.zd_RayRelease(ray);
+    ray->set(&origin, &delta);
+    params->queryMaskSet(0x800, 0);  // (+0x10 / +0x14)
+    physics::World* world = phys.worldGet(0);
+    ray->commit();
+    params->commit();
+    physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);
+    phys.queriesRun(0);
+    const bool hit = result && result->hasHit();  // vt+0x10
+    if (result) phys.resultRelease(result);  // 0x1003C1F0
+    phys.queryParamsRelease(params);
+    phys.rayRelease(ray);
 
     return !hit;
 }
 
-bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
+bool AI_InteractiveObjectCallback::enterBegin(Player* player) {
     // 0x10177B70
-    loot_trace::line("loot begin asked: object %08X (serial %u) type %d items %d backpack %d", object->zd_SaveKeyGet(),
-                     object->zd_DebugSerialGet(), lootType_, entryCount(), backpack() ? 1 : 0);
-    if (!body(lootType_)) return true;
+    loot_trace::line("loot begin asked: object %08X (serial %u) type %d items %d backpack %d", object->saveKeyGet(),
+                     object->debugSerialGet(), m_lootType, entryCount(), backpack() ? 1 : 0);
+    if (!body(m_lootType)) return true;
     BunnyActor* bunny = instanceOf<BunnyActor>(object);
 
     // The refusals' end (LAB_10177D35): the callback's m_Angle 0 (+0x168), its use ended (vt+0xCC)
     // with `aborted`, the object's scanner tag marked
     auto refuse = [&](bool aborted) {
         loot_trace::line("loot begin REFUSED (aborted %d)", aborted ? 1 : 0);
-        enter_->angleSet(0.0f);
-        enter_->endUse(aborted);
+        m_enterCallback->angleSet(0.0f);
+        m_enterCallback->endUse(aborted);
         scannerMark(object);
 
         return false;
@@ -123,10 +123,10 @@ bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
             Puppet* bp = bunny->puppet() ? bunny->puppet()->puppetOfKind(0) : nullptr;
             Puppet* pp = playerPuppet(player);
             if ((bp && bp->waterDepthOver(0.1f)) || (pp && pp->waterDepthOver(0.1f))) {
-                enter_->genericActionSet(0x1000027);     // vt+0xF8
-                exit_->savedActionSet(0x1000028);        // vt+0xFC
-                enter_->cameraActionDefaultSet(0x2C0);   // +0xB4 (the template's +0x4C)
-                enter_->reachPositionSet(false);         // +0x148
+                m_enterCallback->genericActionSet(0x1000027);     // vt+0xF8
+                m_exitCallback->savedActionSet(0x1000028);        // vt+0xFC
+                m_enterCallback->cameraActionDefaultSet(0x2C0);   // +0xB4 (the template's +0x4C)
+                m_enterCallback->reachPositionSet(false);         // +0x148
             }
         }
 
@@ -134,7 +134,7 @@ bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
             // John Doe: everything handed over at once (0x10097C80), the prompt off and its user
             // forgotten (0x1015E130). [I] His items are still the record's, not this container's (T88)
             bunny->playerZombieLootTake();
-            enter_->promptOff();
+            m_enterCallback->promptOff();
 
             return refuse(false);
         }
@@ -154,24 +154,24 @@ bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
     if (Puppet* pp = playerPuppet(player)) pp->playItem(0x37, 0);  // 0x10274F20(0x37, 0)
     if (emptyShown_) return false;
     emptyShown_ = true;
-    enter_->userSet(player);  // +0x110
-    enter_->timedTextShow(textEmpty_, 1.5f);  // 0x1015DF70
-    enter_->userSet(nullptr);
+    m_enterCallback->userSet(player);  // +0x110
+    m_enterCallback->timedTextShow(m_Text_Empty, 1.5f);  // 0x1015DF70
+    m_enterCallback->userSet(nullptr);
 
     return refuse(true);
 }
 
 void AI_InteractiveObjectCallback::enterActivate() {
     // 0x10177D70
-    loot_trace::line("loot activation: object %08X (serial %u) parts state %d open %d -> %s", object->zd_SaveKeyGet(),
-                     object->zd_DebugSerialGet(), partsState_, open_ ? 1 : 0,
+    loot_trace::line("loot activation: object %08X (serial %u) parts state %d open %d -> %s", object->saveKeyGet(),
+                     object->debugSerialGet(), partsState_, open_ ? 1 : 0,
                      partsState_ == 0 ? "the container opens and the screen is asked"
                                       : "NO open and NO screen: the parts aren't still");
     if (partsState_ == 0) {
         sounds_.play(partsSound_, 2, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);  // item 2 on +0x5F8
         BunnyActor* bunny = instanceOf<BunnyActor>(object);
         bool water = false;
-        if (zd_Player* user = enter_->user()) {
+        if (Player* user = m_enterCallback->user()) {
             Puppet* pp = playerPuppet(user);
             water = pp && pp->waterDepthOver(0.1f);
         }
@@ -194,10 +194,10 @@ void AI_InteractiveObjectCallback::enterActivate() {
         drc->lootOpen(this);  // 0x102AC8C0
     }
 
-    if (BunnyActor* bunny = instanceOf<BunnyActor>(object)) bunny->zd_PlayerCorpseSearched();  // 0x10177E6D
-    if (!noMoreDialog_) {
+    if (BunnyActor* bunny = instanceOf<BunnyActor>(object)) bunny->playerCorpseSearched();  // 0x10177E6D
+    if (!m_NoMoreDialogByMission) {
         dialogPlay();  // 0x10178420
-        noMoreDialog_ = true;
+        m_NoMoreDialogByMission = true;
     }
 }
 
@@ -206,8 +206,8 @@ i32 AI_InteractiveObjectCallback::dialogPick() const {
     MissionManager* missions = MissionManager::instance();  // DAT_1039602C
     if (!missions) return -1;
     i32 pick = -1;
-    for (size_t i = 0; i < dialogs_.size(); i++) {
-        const DialogByMission& d = dialogs_[i];
+    for (size_t i = 0; i < m_DialogByMission.size(); i++) {
+        const DialogByMission& d = m_DialogByMission[i];
         if (i == 0 && d.fromMission == 0) {
             pick = i32(i);
             continue;
@@ -228,16 +228,16 @@ i32 AI_InteractiveObjectCallback::dialogPick() const {
 
 void AI_InteractiveObjectCallback::dialogPlay() {
     // 0x10178420
-    if (dialogIndex_ >= i32(dialogs_.size())) return;
+    if (dialogIndex_ >= i32(m_DialogByMission.size())) return;
     const i32 pick = dialogPick();
     if (pick == -1 || pick < dialogIndex_) return;
 
     // The index's entry, not the pick's
     if (DialogManager* dm = DialogManager::instance())
-        dm->ownerPlay(object, 0, false, dialogs_[size_t(dialogIndex_)].txdRank, -1, 0);  // 0x10298830
+        dm->ownerPlay(object, 0, false, m_DialogByMission[size_t(dialogIndex_)].txdRank, -1, 0);  // 0x10298830
     dialogIndex_++;
     if (Universe* u = Universe::instance(); u && object)
-        u->saves().dialogWrite(object->zd_SaveKeyGet(), u32(dialogIndex_));  // 0x101BFAF0
+        u->saves().dialogWrite(object->saveKeyGet(), u32(dialogIndex_));  // 0x101BFAF0
 }
 
 void AI_InteractiveObjectCallback::enterEnd(bool aborted) {
@@ -249,10 +249,10 @@ void AI_InteractiveObjectCallback::enterEnd(bool aborted) {
 void AI_InteractiveObjectCallback::exitActivate() {
     // 0x10177610
     loot_trace::line("loot exit callback's activation (the close): parts state %d items %d", partsState_,
-                     int(items_.size()));
+                     int(m_itemsToLoot.size()));
     BunnyActor* bunny = instanceOf<BunnyActor>(object);
     if (partsState_ != 2) {
-        if (!items_.empty() || lootType_ == kChest) partsClose();
+        if (!m_itemsToLoot.empty() || m_lootType == kChest) partsClose();
         if (!bunny)
             soundListStop(searchSound_);  // 0x1003A440 (+0x60C)
         else if (BunnyPuppet* bp = dynamic_cast<BunnyPuppet*>(bunny->body()))
@@ -262,25 +262,25 @@ void AI_InteractiveObjectCallback::exitActivate() {
         drc->lootClose(this, true);  // 0x102ACC70
     }
 
-    if (save_) {
+    if (m_Save) {
         // 0x101BFBD0: the items into the save's lootInventories record (0x10178310)
         if (Universe* u = Universe::instance(); u && object) {
             std::vector<SaveManager::LootItem> saved;
-            for (const Item& i : items_) saved.push_back({i.type, i.count});
-            u->saves().lootWrite(object->zd_SaveKeyGet(), saved);
+            for (const Item& i : m_itemsToLoot) saved.push_back({i.type, i.count});
+            u->saves().lootWrite(object->saveKeyGet(), saved);
         }
     }
 
-    if (bunny) bunny->zd_PlayerCorpseSearched();  // 0x101776FD, after the optional loot snapshot
+    if (bunny) bunny->playerCorpseSearched();  // 0x101776FD, after the optional loot snapshot
 }
 
-void AI_InteractiveObjectCallback::closeByApp(zd_Player* player) {
+void AI_InteractiveObjectCallback::closeByApp(Player* player) {
     // 0x10177710
     loot_trace::line("loot closed by the app: parts state %d exit callback in use %d -> %s", partsState_,
-                     exit_->inUse() ? 1 : 0,
-                     !exit_->inUse() && player ? "the exit callback's use starts" : "NO exit use is started");
+                     m_exitCallback->inUse() ? 1 : 0,
+                     !m_exitCallback->inUse() && player ? "the exit callback's use starts" : "NO exit use is started");
     if (partsState_ != 2) {
-        if (items_.empty() && lootType_ != kChest)
+        if (m_itemsToLoot.empty() && m_lootType != kChest)
             scannerMark(object);
         else
             partsClose();
@@ -291,7 +291,7 @@ void AI_InteractiveObjectCallback::closeByApp(zd_Player* player) {
             bp->lootSoundStop();
     }
 
-    if (!exit_->inUse() && player) exit_->startUse(player);  // 0x10161CB0, 0x10161CC0 (vt+0xC4)
+    if (!m_exitCallback->inUse() && player) m_exitCallback->startUse(player);  // 0x10161CB0, 0x10161CC0 (vt+0xC4)
 }
 
 }  // namespace rabbids

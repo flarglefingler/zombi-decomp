@@ -17,8 +17,8 @@ Weapon_Entity_Disposable::Weapon_Entity_Disposable(const reflx::View& values)
     speedByAngle_ = curveGet(t.key("m_Throwing_SpeedCoefMul_FromOpeningAngle"));
 }
 
-void Weapon_Entity_Disposable::zd_Init() {
-    Weapon_Entity::zd_Init();  // 0x1006B640 -> 0x10059B80
+void Weapon_Entity_Disposable::init() {
+    Weapon_Entity::init();  // 0x1006B640 -> 0x10059B80
     if (auto* p = dynamic_cast<Weapon_Puppet*>(puppet_)) {
         p->idleEffectsCreate();  // 0x1005D080
         p->idleEffectsShow(false);  // 0x1005EF30
@@ -59,10 +59,10 @@ void Weapon_Entity_Disposable::shootingEnter(f32 dt) {
 #pragma clang fp contract(off)
     const f32 a0 = aim_.at(0, 1), a1 = aim_.at(1, 1), a2 = aim_.at(2, 1);
     const f32 c0 = aim_.at(0, 0), c1 = aim_.at(1, 0), c2 = aim_.at(2, 0);
-    zd_OBJ* source = owner_ && owner_->puppet() ? owner_->puppet()->object : owner_ ? owner_->object : nullptr;
+    OBJ* source = owner_ && owner_->puppet() ? owner_->puppet()->object : owner_ ? owner_->object : nullptr;
 
     if (source) {
-        const core::Vec3 b = source->zd_SightGet();  // vt+0x2C
+        const core::Vec3 b = source->sightGet();  // vt+0x2C
 
         // 0x10300540: the cosine (0 unless the lengths' product is positive), clamped, acosf, signed
         const f32 lengths = (b.x * b.x + b.y * b.y + b.z * b.z) * (a0 * a0 + a1 * a1 + a2 * a2);

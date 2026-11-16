@@ -12,7 +12,7 @@
 
 namespace rabbids {
 
-void AppInventory::setNaked(bool naked, zd_OBJ* lootObject) {
+void AppInventory::setNaked(bool naked, OBJ* lootObject) {
     // 0x101F6480: a missing loot callback cancels the request without touching the inventory.
     naked_ = naked;
     if (!naked_) return;
@@ -24,7 +24,7 @@ void AppInventory::setNaked(bool naked, zd_OBJ* lootObject) {
 
     hotkeysReset();  // 0x101F3E20
     PlayableActor* actor = player_ ? player_->actor : nullptr;
-    for (i32 index = 0; index < nbSlot_ + nbHolster_; ++index) {
+    for (i32 index = 0; index < m_NbSlot + m_NbHolster; ++index) {
         Slot& slot = entry(index);
         const i32 type = slot.type;
         if (type == -1) continue;
@@ -45,13 +45,13 @@ void AppInventory::setNaked(bool naked, zd_OBJ* lootObject) {
             saved.push_back({item.type, item.count});
         }
 
-        universe->saves().lootWrite(lootObject->zd_SaveKeyGet(), saved);
+        universe->saves().lootWrite(lootObject->saveKeyGet(), saved);
     }
 
     equipped_ = -1;
     if (actor) {
-        zd_BehaviourHandle handle;
-        actor->startResumable(handle, std::make_unique<zd_BehaviourWeaponClear>());
+        BehaviourHandle handle;
+        actor->startResumable(handle, std::make_unique<BehaviourWeaponClear>());
     }
 }
 

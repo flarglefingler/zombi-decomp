@@ -25,15 +25,15 @@ void play(PlayableActor& a, i32 action, bool b1, bool b2) {
 
 // The actor's 0x1025BE80 (its puppet's action not playing, 0x10273350; true without a puppet) and
 // 0x1025BEC0 (its PlayAction pending, 0x10273500; false without)
-bool notPlaying(PlayableActor& a, i32 action) { return !a.puppet() || a.puppet()->actions().zd_NotPlaying(action); }
+bool notPlaying(PlayableActor& a, i32 action) { return !a.puppet() || a.puppet()->actions().notPlaying(action); }
 bool pending(PlayableActor& a, i32 action) { return a.puppet() && a.puppet()->actions().pending(action); }
 
 // A reference that still holds its object (+8 > 0, +4)
-zd_OBJ* resolve(zd_OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
+OBJ* resolve(OBJRef* ref) { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
 
 }  // namespace
 
-void zd_BehaviourDeepWater::enter(bool) {
+void BehaviourDeepWater::enter(bool) {
     // 0x100F8AF0
     PlayableActor& a = *actor_;
     puppet_ = mainPuppet(a);  // vt+0xA8(0)
@@ -44,7 +44,7 @@ void zd_BehaviourDeepWater::enter(bool) {
     state_ = 0;
 }
 
-i32 zd_BehaviourDeepWater::update(f32, bool abort) {
+i32 BehaviourDeepWater::update(f32, bool abort) {
     // 0x10105900
     PlayableActor& a = *actor_;
     i32 result = kRunning;
@@ -58,7 +58,7 @@ i32 zd_BehaviourDeepWater::update(f32, bool abort) {
                 state_ = 1;
                 if (!resolve(bag_))
                     if (auto* human = dynamic_cast<HumanPuppet*>(puppet_))
-                        if (zd_OBJ* b = human->backpackObject()) {
+                        if (OBJ* b = human->backpackObject()) {
                             g_AIFunctionTable->OBJ_ControlRenderSet(b, 1);
                             bagLink_ = puppet_->boneLink(b, kRightProp1, nullptr);
                             bag_ = g_AIFunctionTable->OBJ_ObjRefGet(b);
@@ -69,7 +69,7 @@ i32 zd_BehaviourDeepWater::update(f32, bool abort) {
         case 1:
             // The take-out played (the puppet of kind 0's 0x10273500 / 0x10273350)
             if (Puppet* p = mainPuppet(a);
-                p && !p->actions().pending(kLiftTakeOut) && p->actions().zd_NotPlaying(kLiftTakeOut))
+                p && !p->actions().pending(kLiftTakeOut) && p->actions().notPlaying(kLiftTakeOut))
                 state_ = 2;
 
             break;
@@ -95,7 +95,7 @@ i32 zd_BehaviourDeepWater::update(f32, bool abort) {
         }
         case 3:
             if (Puppet* p = mainPuppet(a);
-                p && !p->actions().pending(kLiftTakeIn) && p->actions().zd_NotPlaying(kLiftTakeIn))
+                p && !p->actions().pending(kLiftTakeIn) && p->actions().notPlaying(kLiftTakeIn))
                 result = kDone;
             break;
         default:
@@ -106,11 +106,11 @@ i32 zd_BehaviourDeepWater::update(f32, bool abort) {
     return result;
 }
 
-void zd_BehaviourDeepWater::exit(bool) {
+void BehaviourDeepWater::exit(bool) {
     // 0x100FA660
     PlayableActor& a = *actor_;
     if (puppet_) {
-        if (zd_OBJ* b = resolve(bag_)) {
+        if (OBJ* b = resolve(bag_)) {
             g_AIFunctionTable->OBJ_ControlRenderSet(b, 0);
             if (bagLink_ != -1) puppet_->boneUnlink(bagLink_);  // 0x102722D0
             bag_ = nullptr;

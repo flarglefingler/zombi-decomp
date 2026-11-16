@@ -120,7 +120,7 @@ std::string APPWorkbench::carouselTitle(i32 i) const {
     if (i < 0 || i >= 13) return " - ";
     const Icon& c = icons_[size_t(i)];
 
-    return zd_FormatW(0x104, 0x103, "%d - %s", c.number, carouselName(c.index));
+    return formatW(0x104, 0x103, "%d - %s", c.number, carouselName(c.index));
 }
 
 void APPWorkbench::carouselIconsSend(const std::array<i32, 7>& weapons, const std::string& title) const {
@@ -146,7 +146,7 @@ void APPWorkbench::carouselIconsSend(const std::array<i32, 7>& weapons, const st
 
     const char* argv[8];
     for (size_t i = 0; i < 8; i++) argv[i] = texts[i].c_str();
-    fire->zd_EventCall(kPlayer, "CarouselSetIconEvent", 8, argv);
+    fire->eventCall(kPlayer, "CarouselSetIconEvent", 8, argv);
 }
 
 void APPWorkbench::carouselStart() {

@@ -24,8 +24,8 @@
 // docs/gameplay/notebook.md.
 namespace rabbids {
 
-class zd_HudDrc;
-class zd_HudElement;
+class HudDrc;
+class HudElement;
 
 class APPNotebook final : public DRCApplication {
 public:
@@ -51,10 +51,10 @@ public:
 
     // vt+0x10 (0x1021CD70): the seven touch zones' indices none (0x80, not freed), the base's reset,
     // not ready (+0x148)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x1C (0x1021B700, app_notebook_update.cpp)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x64 (0x1021B3D0): the key guide
     void iconsUpdate() override;
@@ -138,18 +138,18 @@ private:
     const Page* pageAt(i32 index) const;
 
     std::array<std::vector<Page>, kLists> lists_;  // +0xD8, +0xE8, +0xF8, +0x108, +0x118, +0x128
-    f32 distanceToSlide_ = 0;   // +0x138 m_distanceToSlide
-    f32 popupTimeToClick_ = 0;  // +0x13C m_popupTimeToClick
-    f32 flipSpeed_ = 0;         // +0x140 m_flipSpeed
-    f32 gotoPageSpeed_ = 0;     // +0x144 m_gotoPageSpeed
+    f32 m_distanceToSlide = 0;   // +0x138 m_distanceToSlide
+    f32 m_popupTimeToClick = 0;  // +0x13C m_popupTimeToClick
+    f32 m_flipSpeed = 0;         // +0x140 m_flipSpeed
+    f32 m_gotoPageSpeed = 0;     // +0x144 m_gotoPageSpeed
     bool ready_ = false;        // +0x148
-    zd_HudDrc* hudDrc_ = nullptr;  // +0x14C
+    HudDrc* hudDrc_ = nullptr;  // +0x14C
     u32 summaryZone_ = 0x80;    // +0x150
-    std::unique_ptr<zd_HudElement> summary_;  // +0x154 dps_notebook_summary
+    std::unique_ptr<HudElement> summary_;  // +0x154 dps_notebook_summary
     struct Entry {
         i32 firstPage = -1;  // +0: its section's first page of the book, −1 none
         u32 zone = 0x80;     // +4
-        std::unique_ptr<zd_HudElement> element;  // +8 dps_notebook_entry_<n>
+        std::unique_ptr<HudElement> element;  // +8 dps_notebook_entry_<n>
     };
 
     std::array<Entry, 6> entries_;            // +0x158
@@ -162,8 +162,8 @@ private:
     core::Vec3 lastStick_{};                  // +0x1C0
     i32 summarySelection_ = 0;                // +0x1CC
     u32 leftZone_ = 0x80, rightZone_ = 0x80;  // +0x1D0, +0x1D4
-    std::unique_ptr<zd_HudElement> scrollbar_;    // +0x1D8 dps_notebook_popup_scrollbar
-    std::unique_ptr<zd_HudElement> popupContent_; // +0x1DC dps_notebook_popup_content
+    std::unique_ptr<HudElement> scrollbar_;    // +0x1D8 dps_notebook_popup_scrollbar
+    std::unique_ptr<HudElement> popupContent_; // +0x1DC dps_notebook_popup_content
     u32 scrollbarZone_ = 0x80;                // +0x1E0
     bool scrollDrag_ = false;                 // +0x1E4
     f32 contentHeight_ = 0;                   // +0x1E8

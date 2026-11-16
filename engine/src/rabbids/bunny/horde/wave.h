@@ -20,14 +20,14 @@ public:
 
     // [I] The triggers bound when the horde initialises (ai::Trigger::bind; the original binds
     // them at the load)
-    void bind(zd_MDF* owner);
+    void bind(MDF* owner);
 
     // 0x10171410 (with the horde's spawn objects, its object, the wave's index and whether it may
     // run): nothing counted (+0x160), not finished, not letting the next run, the spawn objects and
     // the horde's object taken (+0x13C, +0x14C), m_Wave_CanBeRun; each enemy reset by the filter
     // (m_Wave_Filter_ValueEnum: 0 its own reset, 1 with the wave's spawn point indices, 2 with the
     // scripted search: section 3.2) and its count added to the total, its counters cleared
-    void reset(const std::vector<u32>& points, zd_OBJ* hordeObject, bool canBeRun);
+    void reset(const std::vector<u32>& points, OBJ* hordeObject, bool canBeRun);
 
     // 0x10171B60: while it may run, each enemy's update (0x10171A10)
     void spawnUpdate(f32 dt);
@@ -47,13 +47,14 @@ public:
     std::vector<EnemyInWave> enemies; // +0x128 m_Wave_ListEnemyInWave
 
     // Tools: the horde's log
-    bool zd_started = false, zd_finished = false;
+    bool startedLogged = false, finishedLogged = false;
 
 private:
-    i32 filter_ = 0;                  // +0x88 m_Wave_Filter_ValueEnum
-    std::vector<u32> indices_;        // +0x8C m_Wave_Filter_ListSpawnPointIndex
-    u32 threshold_ = 0;               // +0x9C m_Wave_ThresholdBeforeNextWave
-    f32 radiusMin_ = 0, radiusMax_ = 0;  // +0xA0 / +0xA4 m_Wave_Filter_SearchSpawnerInListScripted_RadiusMin / Max
+    i32 m_Wave_Filter_ValueEnum = 0;                  // +0x88 m_Wave_Filter_ValueEnum
+    std::vector<u32> m_Wave_Filter_ListSpawnPointIndex;        // +0x8C m_Wave_Filter_ListSpawnPointIndex
+    u32 m_Wave_ThresholdBeforeNextWave = 0;               // +0x9C m_Wave_ThresholdBeforeNextWave
+    f32 m_Wave_Filter_SearchSpawnerInListScripted_RadiusMin = 0,
+        radiusMax_ = 0;  // +0xA0 / +0xA4 m_Wave_Filter_SearchSpawnerInListScripted_RadiusMin / Max
 };
 
 }  // namespace rabbids

@@ -22,8 +22,8 @@ constexpr i64 kMotion = 0x44;  // the MOTION component's class
 
 void Puppet::ragdollFieldRead(const reflx::View& puppetBase) {
     // The registration 0x10276CF0's m_bAuthorizeRagdoll (+0x44)
-    authorizeRagdoll_ = puppetBase.boolField("m_bAuthorizeRagdoll").value_or(false);
-    authorizeForcefield_ = puppetBase.boolField("m_bAuthorizeForcefield").value_or(false);  // +0x45
+    m_bAuthorizeRagdoll = puppetBase.boolField("m_bAuthorizeRagdoll").value_or(false);
+    m_bAuthorizeForcefield = puppetBase.boolField("m_bAuthorizeForcefield").value_or(false);  // +0x45
 }
 
 bool Puppet::atRest() const {
@@ -34,21 +34,21 @@ bool Puppet::atRest() const {
 void Puppet::ragdollStateUpdate() {
     // 0x10275F30
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_MDF* motion = ai.OBJ_MDFGet(object, kMotion, 1);
+    MDF* motion = ai.OBJ_MDFGet(object, kMotion, 1);
     if (!motion) return;
-    physics::zd_Entity* e = g_physics_Interface->zd_EntityGet(motion);  // vt+0x2C
+    physics::Entity* e = g_physics_Interface->entityGet(motion);  // vt+0x2C
     if (!e) return;  // ([I] never null in the exe)
-    const u32 n = e->zd_BodyCountGet();                                  // vt+0x24
+    const u32 n = e->bodyCountGet();                                  // vt+0x24
     u32 count = 0;
     bool idle = true;
 
     if (ai.OBJ_IsApply(object) != 0) {
         for (u32 i = 0; i < n; i++) {
-            const physics::zd_Body* b = e->zd_BodyGet(i);  // vt+0x28
-            const u32 mode = b->zd_MoveModeGet();            // vt+0x14C
+            const physics::Body* b = e->bodyGet(i);  // vt+0x28
+            const u32 mode = b->moveModeGet();            // vt+0x14C
             if (mode != 0 && mode != 2) continue;
             count++;
-            idle = idle && (b->zd_IsAsleep() || !b->zd_IsEnabled());  // vt+0xD8, vt+0xE0
+            idle = idle && (b->isAsleep() || !b->isEnabled());  // vt+0xD8, vt+0xE0
         }
     }
 
@@ -61,25 +61,25 @@ void Puppet::ragdollStateUpdate() {
     if (EnemyManager* m = EnemyManager::instance()) m->ragdollAwake(!idle);
 }
 
-void Puppet::zd_RagdollBodies(zd_ZombieState& out) const {
+void Puppet::ragdollBodies(ZombieState& out) const {
     // (tools) the same walk as 0x10275F30, read only
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_MDF* motion = ai.OBJ_MDFGet(object, kMotion, 1);
+    MDF* motion = ai.OBJ_MDFGet(object, kMotion, 1);
     if (!motion) return;
-    physics::zd_Entity* e = g_physics_Interface->zd_EntityGet(motion);
+    physics::Entity* e = g_physics_Interface->entityGet(motion);
     if (!e) return;
-    const u32 n = e->zd_BodyCountGet();
+    const u32 n = e->bodyCountGet();
     out.ragdollBodies = n;
     for (u32 i = 0; i < n && i < 32; i++) {
-        const physics::zd_Body* b = e->zd_BodyGet(i);
-        const u32 mode = b->zd_MoveModeGet();
+        const physics::Body* b = e->bodyGet(i);
+        const u32 mode = b->moveModeGet();
         if (mode != 0 && mode != 2) continue;
         out.ragdollCountedMask |= 1u << i;
-        if (b->zd_IsAsleep()) out.ragdollAsleepMask |= 1u << i;
-        if (b->zd_IsEnabled()) out.ragdollEnabledMask |= 1u << i;
+        if (b->isAsleep()) out.ragdollAsleepMask |= 1u << i;
+        if (b->isEnabled()) out.ragdollEnabledMask |= 1u << i;
         core::Vec3 v, w;
-        b->zd_LinearVelocityGet(&v);
-        b->zd_AngularVelocityGet(&w);
+        b->linearVelocityGet(&v);
+        b->angularVelocityGet(&w);
         const f32 lv = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z), aw = std::sqrt(w.x * w.x + w.y * w.y + w.z * w.z);
         if (i < 12) out.ragdollBodyLinear[i] = lv, out.ragdollBodyAngular[i] = aw;
         out.ragdollMaxLinear = std::max(out.ragdollMaxLinear, lv);
@@ -89,27 +89,27 @@ void Puppet::zd_RagdollBodies(zd_ZombieState& out) const {
 
 void Puppet::repulsiveZonesUpdate() {
     // 0x10276F90
-    const bool on = !ragdollFull_ && authorizeForcefield_;
-    zd_MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotion, 0);
+    const bool on = !ragdollFull_ && m_bAuthorizeForcefield;
+    MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotion, 0);
     if (!motion) return;
-    physics::zd_Entity* e = g_physics_Interface->zd_EntityGet(motion);
+    physics::Entity* e = g_physics_Interface->entityGet(motion);
     if (!e) return;
-    const u32 n = e->zd_BodyCountGet();
+    const u32 n = e->bodyCountGet();
     for (u32 i = 0; i < n; i++)
-        if (e->zd_BodyGet(i)->zd_IsRepulsiveZone()) e->zd_BodyGet(i)->zd_EnableSet(on);  // vt+0x134, vt+0xDC
+        if (e->bodyGet(i)->isRepulsiveZone()) e->bodyGet(i)->enableSet(on);  // vt+0x134, vt+0xDC
 }
 
 core::Vec3 Puppet::ragdollSight(u32 body, f32 up, f32 down, f32 side) const {
     // 0x10276160 (its debug display, DAT_1038BC6E, isn't mirrored)
 #pragma clang fp contract(off)
     core::Vec3 out{1.0f, 0.0f, 0.0f};
-    zd_MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotion, 1);
+    MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotion, 1);
     if (!motion) return out;
-    physics::zd_Entity* e = g_physics_Interface->zd_EntityGet(motion);
-    if (!e || !(body < e->zd_BodyCountGet())) return out;
+    physics::Entity* e = g_physics_Interface->entityGet(motion);
+    if (!e || !(body < e->bodyCountGet())) return out;
     const i32 stance = stanceFromBody(body, up, down, side);  // 0x10276320
     core::Mat4 m;
-    e->zd_BodyGet(body)->zd_MatrixGet(&m);  // vt+0x7C
+    e->bodyGet(body)->matrixGet(&m);  // vt+0x7C
     switch (stance) {
         case 1:
         case 2:
@@ -134,7 +134,7 @@ core::Vec3 Puppet::ragdollSight(u32 body, f32 up, f32 down, f32 side) const {
 
 bool Puppet::ragdollAllowed() const {
     // 0x10276530: the AI manager's enemies (DAT_1038D7B4 +0x54) read without a check
-    if (!authorizeRagdoll_) return false;
+    if (!m_bAuthorizeRagdoll) return false;
     if (ragdollSome_ || ragdollUsed_) return true;
     const EnemyManager* m = EnemyManager::instance();
 
@@ -143,9 +143,9 @@ bool Puppet::ragdollAllowed() const {
 
 void Puppet::ragdollCommand(i32 command, f32 value) {
     // 0x10276080
-    zd_MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotion, 1);
+    MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotion, 1);
     if (!motion || !ragdollAllowed()) return;
-    physics::zd_Entity* e = g_physics_Interface->zd_EntityGet(motion);  // vt+0x2C
+    physics::Entity* e = g_physics_Interface->entityGet(motion);  // vt+0x2C
     switch (command) {
         case 0x32:
         case 0x34:
@@ -163,18 +163,18 @@ void Puppet::ragdollCommand(i32 command, f32 value) {
             break;
     }
 
-    if (e) e->zd_Command(command, value);  // vt+0x48
-    zd_ragdollCommands_.push_back({command, value});
+    if (e) e->command(command, value);  // vt+0x48
+    ragdollCommands_.push_back({command, value});
 }
 
 i32 Puppet::stanceFromBody(u32 body, f32 up, f32 down, f32 side) const {
     // 0x10276320 (the debug print of the stance's name, DAT_1038BC6D, isn't mirrored)
-    zd_MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotion, 1);
+    MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotion, 1);
     if (!motion) return 0;
-    physics::zd_Entity* e = g_physics_Interface->zd_EntityGet(motion);
-    if (!e || body >= e->zd_BodyCountGet()) return 0;
+    physics::Entity* e = g_physics_Interface->entityGet(motion);
+    if (!e || body >= e->bodyCountGet()) return 0;
     core::Mat4 m;
-    e->zd_BodyGet(body)->zd_MatrixGet(&m);  // vt+0x7C
+    e->bodyGet(body)->matrixGet(&m);  // vt+0x7C
 
     // Each row's z through (m0 + m1) × 0 + m2, as the DLL computes it
     const f32 x = (m.m[1] + m.m[0]) * 0.0f + m.m[2];

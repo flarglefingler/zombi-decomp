@@ -17,7 +17,7 @@ InteractiveObjects::Panel::Panel(const reflx::View& v) : text(v, "m_Text") {
     for (size_t i = 0, n = v.arraySize("m_Triggers"); i < n; ++i) triggers.emplace_back(v.element("m_Triggers", i));
 }
 
-void InteractiveObjects::Panel::bind(zd_MDF* owner) {
+void InteractiveObjects::Panel::bind(MDF* owner) {
     for (ai::Trigger& t : needed) t.bind(owner);
     for (ai::Trigger& t : triggers) t.bind(owner);
 }
@@ -75,9 +75,9 @@ void InteractiveObjects::panelSelect() {
     active_ = mode_ == 0 ? &oneShot_ : mode_ == 1 ? &timer_ : mode_ == 2 ? (toggle_ ? &on_ : &off_) : nullptr;
 }
 
-void InteractiveObjects::zd_Reset() {
+void InteractiveObjects::reset() {
     // 0x10160160 -> 0x10161D40
-    InteractiveTemplate::zd_Reset();
+    InteractiveTemplate::reset();
     selected_ = prompt_ = false;
     available_ = true;
     timerRemaining_ = delay_;
@@ -86,7 +86,7 @@ void InteractiveObjects::zd_Reset() {
     directionUpdate();
 }
 
-void InteractiveObjects::zd_Init() {
+void InteractiveObjects::init() {
     // ai::Trigger binds at the instance's load (0x102FEE20); the game's init is the first point
     // where the owning modifier and all referenced objects exist in this runtime.
     oneShot_.bind(modifier);
@@ -101,7 +101,7 @@ void InteractiveObjects::pointUpdate() const {
     // then the sum rotated back. OBJ_VecLocalToGlobal rotates a vector; it does not translate it.
     if (!object) return;
     core::Vec3 local;
-    const core::Vec3 world = object->zd_PosGet();
+    const core::Vec3 world = object->posGet();
     g_AIFunctionTable->OBJ_VecGlobalToLocal(object, &world, &local);
     local = local + position_;
     g_AIFunctionTable->OBJ_VecLocalToGlobal(object, &local, &point_);
@@ -110,7 +110,7 @@ void InteractiveObjects::pointUpdate() const {
 void InteractiveObjects::directionUpdate() const {
     // 0x1015FE80 -> MTH_VecRotate (0x10301500), clockwise about world Z.
     if (!object) return;
-    direction_ = rotateCW(object->zd_SightGet(), directionAngle_ * 0.01745329252f, {0, 0, 1});
+    direction_ = rotateCW(object->sightGet(), directionAngle_ * 0.01745329252f, {0, 0, 1});
 }
 
 const core::Vec3& InteractiveObjects::point() const {
@@ -123,9 +123,9 @@ const core::Vec3& InteractiveObjects::direction() const {
     return direction_;
 }
 
-void InteractiveObjects::zd_Update(f32 dt) {
+void InteractiveObjects::update(f32 dt) {
     // 0x1015F960: base input, then a selected/ready timer panel counts down and executes.
-    InteractiveTemplate::zd_Update(dt);
+    InteractiveTemplate::update(dt);
     if (angle_ < 20.0f) angle_ = 20.0f;
     if (angle_ > 360.0f) angle_ = 360.0f;
     if (!selected_ || !active_ || !active_->ready()) return;
@@ -146,7 +146,7 @@ void InteractiveObjects::zd_Update(f32 dt) {
         if (t.hasMethod()) t.run();
 }
 
-void InteractiveObjects::select(bool selected, zd_Player* player) {
+void InteractiveObjects::select(bool selected, Player* player) {
     // 0x1015FCF0: mode 1 cannot reselect after the timer has been spent.
     if (mode_ == 1 && !available_) return;
     InteractiveTemplate::select(selected, player);
@@ -161,7 +161,7 @@ void InteractiveObjects::promptShow(bool show) {
     if (text.empty() || !user()) return;
     if (prompt_ == show) return;
     prompt_ = show;
-    zd_PromptToHud(*this, show, text);
+    promptToHud(*this, show, text);
 }
 
 i32 InteractiveObjects::genericAction() const {
@@ -169,12 +169,12 @@ i32 InteractiveObjects::genericAction() const {
     return animation_ == 1 ? 0x1000001 : animation_ == 2 ? 0x1000000 : -1;
 }
 
-zd_OBJ* InteractiveObjects::reachWaypoint() const {
+OBJ* InteractiveObjects::reachWaypoint() const {
     // 0x1015FF10: first object of m_Reach_Waypoint's reference list.
-    return waypoint_ && g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(waypoint_) : nullptr;
+    return waypoint_ && g_ai_EngineInterface ? g_ai_EngineInterface->levelObjectGet(waypoint_) : nullptr;
 }
 
-void InteractiveObjects::use(zd_Player* player) {
+void InteractiveObjects::use(Player* player) {
     // 0x1015FF90: the current panel runs before one-shot retirement or toggle-panel swap.
     InteractiveTemplate::use(player);
     if (active_) active_->execute();
@@ -206,17 +206,17 @@ void InteractiveObjects::stopInteractions() {
 }
 
 namespace {
-i32 stop(ai::Model* model, const reflx::zd_MethodParams*) {
+i32 stop(ai::Model* model, const reflx::MethodParams*) {
     if (auto* o = dynamic_cast<InteractiveObjects*>(model)) o->stopInteractions();
     return 0;
 }
 
-i32 isOn(ai::Model* model, const reflx::zd_MethodParams*) {
+i32 isOn(ai::Model* model, const reflx::MethodParams*) {
     const auto* o = dynamic_cast<const InteractiveObjects*>(model);
     return o && o->isOn() ? 1 : 0;
 }
 
-reflx::zd_Method methods[] = {
+reflx::Method methods[] = {
     {"Exec_StopInteractions", 0, 0, &stop},  // 0x1015F120 -> 0x1015FD40
     {"Test_IsOn", 0, 0, &isOn},              // 0x1015F150 -> 0x10160130 -> +0xF8
 };

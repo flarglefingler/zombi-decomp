@@ -18,12 +18,12 @@ namespace txt {
 class DialogSdk final : public TeXTs::DialogSDK {
 public:
     explicit DialogSdk(const big::Library& library) : library_(library) {}
-    const char* zd_LineGet(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub) override;
-    u32 zd_EntryUser0Get(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub) override;
+    const char* lineGet(MDF* txt, i32 txtRank, i32 txdRank, i32 sub) override;
+    u32 entryUser0Get(MDF* txt, i32 txtRank, i32 txdRank, i32 sub) override;
 
-    i32 zd_AudioLanguageGet() override { return audioLanguage_; }  // vt+0x10 (0x6E22B0)
-    i32 zd_TextLanguageGet() override { return textLanguage_; }    // vt+0x18 (0x6E22C0)
-    void zd_LanguagesSet(i32 audio, i32 text) override {
+    i32 audioLanguageGet() override { return audioLanguage_; }  // vt+0x10 (0x6E22B0)
+    i32 textLanguageGet() override { return textLanguage_; }    // vt+0x18 (0x6E22C0)
+    void languagesSet(i32 audio, i32 text) override {
         // 0x6A1C60 / 0x6A1C90 (the DialogSDK's setters, vt at 0xC9D4EC / 0xC9D4F4): each language is
         // taken through 0x6A1A60 first
         audioLanguage_ = languageMap(audio, true);
@@ -33,13 +33,13 @@ public:
     // 0x6A1A60 (LyN's language table): 0, 2, 3, 4, 5 and 0x1A stay; 6, 7 and 0xB stay for the texts and
     // become 0 for the voices (`audio`); every other value, a negative one too, becomes 0
     static i32 languageMap(i32 language, bool audio);
-    bool zd_FileGet(zd_MDF* txt, i32 rank, TeXTs::zd_TextCursor* cursor) override;
-    u32 zd_FileCountGet(zd_MDF* txt) override;
-    bool zd_EntrySelect(TeXTs::zd_TextCursor* cursor, i32 txdRank, i32 sub) override;
-    u32 zd_EntryLinesGet(const TeXTs::zd_TextCursor* cursor, u32* lines) override;
-    const char* zd_LineTextGet(u32 line) override;
-    const char* zd_LineOutputGet(u32 line) override;
-    const zd_SLIB_Sound* zd_LineVoiceGet(u32 line) override;
+    bool fileGet(MDF* txt, i32 rank, TeXTs::TextCursor* cursor) override;
+    u32 fileCountGet(MDF* txt) override;
+    bool entrySelect(TeXTs::TextCursor* cursor, i32 txdRank, i32 sub) override;
+    u32 entryLinesGet(const TeXTs::TextCursor* cursor, u32* lines) override;
+    const char* lineTextGet(u32 line) override;
+    const char* lineOutputGet(u32 line) override;
+    const SLibSound* lineVoiceGet(u32 line) override;
 
 private:
     // LyN language IDs are the OLI language block indices (0x6E2430,
@@ -50,17 +50,17 @@ private:
 
     // 0x6E2680 then 0x6E2950: the entry of a TXT modifier's file of that rank with that rank field,
     // or its variant `sub` when it has that many (vt+0x2C; vt+0x30 passes −1, past any count)
-    const TextFile::Entry* entry(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub);
+    const TextFile::Entry* entry(MDF* txt, i32 txtRank, i32 txdRank, i32 sub);
 
     // 0x6E2950 on a cursor: its entry, null without one
-    static const TextFile::Entry* resolve(TeXTs::zd_TextCursor& cursor);
+    static const TextFile::Entry* resolve(TeXTs::TextCursor& cursor);
     const Line* line(u32 key);
 
     const big::Library& library_;
     std::unordered_map<u32, std::unique_ptr<TextFile>> files_;  // null: failed
     std::unordered_map<u32, std::unique_ptr<Line>> lines_;
 
-    // The voices handed out (zd_LineVoiceGet): the sound slib::ai plays stands for its resource as a
+    // The voices handed out (lineVoiceGet): the sound slib::ai plays stands for its resource as a
     // bank's item does (snd/slib/smp.h: its key and SLib type), [I] where the exe hands the loaded .set
     std::unordered_map<u32, snd::Bank::Item> voices_;
 };

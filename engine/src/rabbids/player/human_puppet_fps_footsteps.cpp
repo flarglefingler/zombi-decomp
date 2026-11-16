@@ -30,8 +30,9 @@ void HumanPuppetFPS::footsteps(f32 dt) {
 
     if (speed_ <= 1e-07f) {  // vt+0xAC: turning in place
         f32 d = -1.0f;
-        if (spinDelayCurve_) {
-            d = evalCurve(spinDelayCurve_, std::fabs(yawSpeed_), 0.0f);  // vt+0xD0, FUN_10011490
+        if (m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed) {
+            d = evalCurve(m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed, std::fabs(yawSpeed_),
+                          0.0f);  // vt+0xD0, FUN_10011490
             if (0.0f < d) {
                 f32 t = dt + spinTime_;
                 if (3600.0f - t < 0.0f) t = 3600.0f;
@@ -49,7 +50,7 @@ void HumanPuppetFPS::footsteps(f32 dt) {
             spinTime_ = 0;
             if (scuffCount_ != 0 && --scuffCount_ == 0) {
                 type = 4;
-                scuffCount_ = scuffFrequency_;
+                scuffCount_ = m_SpinningTopFootsteps_ScuffFrequency;
             }
 
             footstepPlay(type);
@@ -60,10 +61,10 @@ void HumanPuppetFPS::footsteps(f32 dt) {
     }
 
     f32 d = -1.0f;
-    if (!stepDelayCurve_) {
+    if (!m_Footsteps_DelayToPlayFSFromSpeed) {
         stepTime_ = 0;
     } else {
-        d = evalCurve(stepDelayCurve_, speed_, 0.0f);
+        d = evalCurve(m_Footsteps_DelayToPlayFSFromSpeed, speed_, 0.0f);
         if (d <= 0.0f)
             stepTime_ = 0;
         else
@@ -73,7 +74,7 @@ void HumanPuppetFPS::footsteps(f32 dt) {
     if (0.0f <= d) {
         // The foley FolleyDelay (−0.05 s) before the step, once per step; then the step, the
         // other foot next
-        if (foleyDelay_ + d <= stepTime_ && !foleyDone_) {
+        if (m_Footsteps_FolleyDelay + d <= stepTime_ && !foleyDone_) {
             footstepPlay(gait_ == 1 ? 10 + (stepRight_ ? 1 : 0) : 6 + (stepRight_ ? 1 : 0));  // vt+0x1A4
             foleyDone_ = true;
         }
@@ -105,7 +106,7 @@ void Puppet::footstepPlay(i32 type) {
     i32 item = -1;
 
     if (actorType == 0x15) {
-        pos = object->zd_PosGet();  // vt+0x18
+        pos = object->posGet();  // vt+0x18
         switch (type) {
             case 0:
                 item = 0;
@@ -189,7 +190,7 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
         // keeps the last one
         const core::Vec3 dir{kUp.x * -1.0f, kUp.y * -1.0f, kUp.z * -1.0f};
         const core::Vec3 start{pos.x + kUp.x * 0.3f, pos.y + kUp.y * 0.3f, pos.z + kUp.z * 0.3f};
-        zd_OBJ* hitObject = nullptr;
+        OBJ* hitObject = nullptr;
         const GMatManager* gmat = GMatManager::instance();
 
         m = gmat ? i32(gmat->groundRay(start, dir, object, &hitObject, &pos)) : 0;
@@ -220,7 +221,7 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
             sounds_.play(wetSounds_, 0xE, object, kitRank, false, i64(0xFFFFFFFFu), -1, -1, 0);
             if (followMode_ != 0)
                 for (i32 instance : wetSounds_.instances)
-                    g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
+                    g_slib_ai->instanceOwnerSet(instance, object, 1, 1, followMode_);
         }
     }
 
@@ -231,12 +232,12 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
     // (0x102DB110) against a draw of the generator, the effect made (0x102728D0) when the draw is
     // at most that: at `pos` (the ground ray's hit), the axes the identity's (DAT_1035C090), no
     // bone, can be destroyed
-    const u32 fx = (m < 0x12 || (0x13 < m && m != 0x16)) ? footstepNormal_ : footstepWater_;
-    bool spawn = fx != 0 && g_ai_EngineInterface->zd_ObjectGet(fx) != nullptr;
-    if (spawn && footstepCurve_) {
+    const u32 fx = (m < 0x12 || (0x13 < m && m != 0x16)) ? m_Footstep_Normal_SFXTemplate : m_Footstep_Water_SFXTemplate;
+    bool spawn = fx != 0 && g_ai_EngineInterface->objectGet(fx) != nullptr;
+    if (spawn && m_Footstep_ProbabilityCurve) {
         f32 distance = 0.0f;
-        if (PlayerManager* players = PlayerManager::instance()) players->nearestPlayer(object->zd_PosGet(), &distance);
-        const f32 p = g_AIFunctionTable->MTH_FloatCurve(footstepCurve_, distance);
+        if (PlayerManager* players = PlayerManager::instance()) players->nearestPlayer(object->posGet(), &distance);
+        const f32 p = g_AIFunctionTable->MTH_FloatCurve(m_Footstep_ProbabilityCurve, distance);
         spawn = f32(i32(g_zd_Random.step())) * 7.629453e-06f <= p;
     }
 
@@ -250,9 +251,9 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
 }
 
 void Puppet::footstepEffectLoad(const reflx::View& puppet) {
-    footstepNormal_ = puppet.keyField("m_Footstep_Normal_SFXTemplate").value_or(0);
-    footstepWater_ = puppet.keyField("m_Footstep_Water_SFXTemplate").value_or(0);
-    footstepCurve_ = curveGet(puppet.keyField("m_Footstep_ProbabilityCurve").value_or(0));
+    m_Footstep_Normal_SFXTemplate = puppet.keyField("m_Footstep_Normal_SFXTemplate").value_or(0);
+    m_Footstep_Water_SFXTemplate = puppet.keyField("m_Footstep_Water_SFXTemplate").value_or(0);
+    m_Footstep_ProbabilityCurve = curveGet(puppet.keyField("m_Footstep_ProbabilityCurve").value_or(0));
 }
 
 }  // namespace rabbids

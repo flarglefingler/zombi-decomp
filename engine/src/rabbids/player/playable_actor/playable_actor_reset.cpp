@@ -65,7 +65,7 @@ void PlayableActor::lookSet(f32 yaw, f32 pitch) {
     pitch_ = pitch;
 }
 
-void PlayableActor::zd_Reset() {
+void PlayableActor::reset() {
     // 0x100E7C70. (The byte before +0x864, +0x860, is the "unset" mark of the DLL's lazily made vector, 0xFF until
     // the first reset makes it from the mask 0x1009FB80 answers: not kept, nothing reads it but this function.
     // +0x880 and +0x894 are written behind their serializers, whose masks the write makes: lookSet)
@@ -111,13 +111,13 @@ void PlayableActor::zd_Reset() {
     // The torch
     flashLight_ = nullptr;  // +0xE68 (the reference let go; 0x100E72C0 makes the torch)
     flashLightRef_ = nullptr;
-    for (zd_MDF*& l : highLights_) l = nullptr;  // +0xE88..+0xE90
+    for (MDF*& l : highLights_) l = nullptr;  // +0xE88..+0xE90
     lowLights_[0] = nullptr;                    // +0xE94 (the other two stay: the DLL clears four words)
     highBeam_ = false;                          // +0xEA0
     togglePending_ = false;                     // +0xEA1
     curveTime_ = 0;                             // +0xEBC
     battery_ = 99.0f;                           // +0xEC0
-    timeSinceOff_ = batteryTimeout_;            // +0xEC8 = +0xA6C m_flashLight_BatterieTimeout
+    timeSinceOff_ = m_flashLight_BatterieTimeout;            // +0xEC8 = +0xA6C m_flashLight_BatterieTimeout
     blinkTime_ = 0;                             // +0xEC4
     for (f32& b : highBase_) b = 0;             // +0xE70..+0xE78
     fadeIn_ = false;                            // +0xEAD
@@ -157,7 +157,7 @@ void PlayableActor::zd_Reset() {
     forcedMove_.reset();        // +0x1010
 
     // 0x10256AC0: the Actor's reset (and the Entity's, 0x1025CE00, which it calls)
-    Entity::zd_Reset();
+    Entity::reset();
     actorReset();
 
     // The sound helper on the AI manager's +0x64 object (+0xCE8, 0x10039B30 / 0x10039B10): the
@@ -169,14 +169,14 @@ void PlayableActor::zd_Reset() {
 
     // +0xE2C..+0xE38: the versus scoreboard's four counters (0x100E1160), not kept
     currentTemplate_ = nullptr;  // +0xE40
-    zd_currentTemplateLife_.reset();
+    currentTemplateLife_.reset();
     interaction_.release();      // +0xE44: out of its record's holders, the null record's instead
     bloodOn_ = false;            // +0xF88
     weatherWeaponOn_ = false;    // +0xF89
     bloodChannel_ = 0;           // +0xF90
     weatherWeaponState_ = 0;     // +0xF8C
     bloodCount_ = 0;             // +0xF84
-    for (SpoolableAction& s : spoolableActions_) s.timer = 0;  // +0xB80, +0xB88, +0xB90
+    for (SpoolableAction& s : m_SpoolableActions) s.timer = 0;  // +0xB80, +0xB88, +0xB90
 }
 
 void PlayableActor::interactionFrameUpdate() {
@@ -191,7 +191,7 @@ void PlayableActor::interactionFrameUpdate() {
     Puppet* first = puppet_->puppetOfKind(1);  // vt+0x94(1)
     if (!first) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_MDF* dyn = ai.OBJ_MDFGet(first->object, 0x15, 0);
+    MDF* dyn = ai.OBJ_MDFGet(first->object, 0x15, 0);
     if (!dyn || !(ai.DYN_FlagsGet(dyn) & 0x10000000)) return;
     const f32* m = interactionFrame_.m;
     placeAt({m[12], m[13], m[14]}, {m[4], m[5], m[6]}, {m[8], m[9], m[10]}, false, false, false, true);

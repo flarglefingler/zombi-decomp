@@ -10,7 +10,7 @@
 
 // A physics entity (0x72CE40 -> 0x72C0C0, 0x174 bytes, vtable 0xCA22A8; docs/formats/motion.md
 // 4.1): one per .mtn modifier, with its library entity (+8) in world 0, its body wrappers, and what
-// the frame's lists need. It is the physics::zd_Entity the gamecode gets for an MTN modifier
+// the frame's lists need. It is the physics::Entity the gamecode gets for an MTN modifier
 // (physics::Interface vt+0x2C).
 namespace mot {
 class Body;
@@ -28,7 +28,7 @@ class Modifier;
 class PhysicsBody;
 class PhysicsWorld;
 
-class PhysicsEntity final : public physics::zd_Entity {
+class PhysicsEntity final : public physics::Entity {
 public:
     // 0x72CE40(name, world index): the library entity (0x877D10)
     PhysicsEntity(std::string name, u32 worldIndex);
@@ -105,18 +105,18 @@ public:
     void extract();
     void extractPeriodically(f32 dt);
 
-    // --- physics::zd_Entity ---
-    u32 zd_BodyCountGet() const override { return u32(bodies_.size()); }
-    physics::zd_Body* zd_BodyGet(u32 i) override;
+    // --- physics::Entity ---
+    u32 bodyCountGet() const override { return u32(bodies_.size()); }
+    physics::Body* bodyGet(u32 i) override;
 
     // vt+0x40 (0x72CD10): its MTN modifier's bodies each on their target (0x7508E0 -> 0x740350)
-    void zd_ResetBodiesToTargets() override;
+    void resetBodiesToTargets() override;
 
     // vt+0x48 (0x72CD40 -> the MTN modifier's 0x7A0DA0): an effector command
-    void zd_Command(i32 command, f32 value) override;
-    bool zd_ContactAnalyzeGet() const override { return analysis.on; }    // vt+0x50 (0x72DF80)
-    void zd_ContactNormalGet(core::Vec3* out) const override { *out = analysis.found.normal; }
-    u32 zd_ContactStateGet() const override { return analysis.state; }    // vt+0x7C (0x72DE20)
+    void command(i32 command, f32 value) override;
+    bool contactAnalyzeGet() const override { return analysis.on; }    // vt+0x50 (0x72DF80)
+    void contactNormalGet(core::Vec3* out) const override { *out = analysis.found.normal; }
+    u32 contactStateGet() const override { return analysis.state; }    // vt+0x7C (0x72DE20)
 
 private:
     void extractTree(f32 factor, bool twoWay);                                     // 0x72CFB0

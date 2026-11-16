@@ -8,7 +8,7 @@
 // running). docs/player.md, Behaviours.
 namespace rabbids {
 
-class zd_BehaviourStandStill final : public zd_Behaviour {
+class BehaviourStandStill final : public Behaviour {
 public:
     i32 id() const override { return 0x1B; }
     i32 update(f32 dt, bool abort) override;  // 0x10104110

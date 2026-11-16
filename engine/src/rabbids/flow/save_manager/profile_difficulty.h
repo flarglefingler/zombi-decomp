@@ -14,12 +14,12 @@
 // Without a universe (a tool that runs no session) neither is set: Normal.
 namespace rabbids {
 
-inline bool zd_ProfileEasy() {
+inline bool profileEasy() {
     const Universe* universe = Universe::instance();
     return universe && universe->saves().casual();  // 0x101BD080
 }
 
-inline bool zd_ProfileSurvivor() {
+inline bool profileSurvivor() {
     const Universe* universe = Universe::instance();
     return universe && universe->saves().survivorMode();  // 0x101BD280
 }

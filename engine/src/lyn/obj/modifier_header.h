@@ -4,7 +4,7 @@
 
 // The header a modifier file's data starts with (.dyn, .ai, .zde, .mtn, .aci...; read by
 // 0x6ECC80): which class it is and its ID, which an object's modifiers of one class are told
-// apart by (zd_OBJ::zd_MdfCopy finds them by it, 0x633930).
+// apart by (OBJ::mdfCopy finds them by it, 0x633930).
 namespace obj {
 
 struct ModifierHeader {

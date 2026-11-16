@@ -6,8 +6,8 @@
 
 namespace rabbids {
 
-void zd_BehaviourHitLanding::configure(bool quiet, f32 damage, f32 impulse, core::Vec3 normal,
-                                       core::Vec3 surfaceVelocity, f32 height) {
+void BehaviourHitLanding::configure(bool quiet, f32 damage, f32 impulse, core::Vec3 normal, core::Vec3 surfaceVelocity,
+                                    f32 height) {
     // 0x102627C0: a landing supplies no attacker, weapon or contact position.
     init(damage, impulse, 0, false, true, {}, {0, 1, 0}, -1, {});
     normal_ = normal;
@@ -16,12 +16,12 @@ void zd_BehaviourHitLanding::configure(bool quiet, f32 damage, f32 impulse, core
     quiet_ = quiet;
 }
 
-void zd_BehaviourHitLanding::enter(bool resumed) {
+void BehaviourHitLanding::enter(bool resumed) {
     // 0x10261630: common hit bookkeeping, then the front/back landing generic.
-    zd_BehaviourHit::enter(resumed);
+    BehaviourHit::enter(resumed);
     Puppet* p = puppet();
     if (!p) return;
-    sight_ = p->object->zd_SightGet();
+    sight_ = p->object->sightGet();
     const bool front = core::dot(surfaceVelocity_, sight_) >= 0;
     const f32 health = owner_->healthOf(false);
     if (!p->ragdollFull()) {

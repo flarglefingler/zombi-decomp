@@ -45,7 +45,7 @@ public:
     void release(const std::vector<u64>& ids);
 
     // vt+0x60 (0xB9EE40 → 0xB9A5F0): a .nav's LyN navlink added as the gamecode's are
-    bool navLinkAdd(const zd_LinkDescriptor& desc);
+    bool navLinkAdd(const LinkDescriptor& desc);
 
 private:
     Implementation& navigation_;

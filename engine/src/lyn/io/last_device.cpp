@@ -48,7 +48,7 @@ bool padActivity(const Input& before, const Input& now) {
 
 }  // namespace
 
-void zd_LastDeviceUpdate(const Input& before, const Input& now) {
+void lastDeviceUpdate(const Input& before, const Input& now) {
     if (!now.windowActive) return;
 
     // Both in one frame: the pad (a mouse's tiny moves are noise next to a stick or a button)
@@ -58,7 +58,7 @@ void zd_LastDeviceUpdate(const Input& before, const Input& now) {
         g_last = LastDevice::Keyboard;
 }
 
-LastDevice zd_LastDevice() { return g_last; }
-void zd_LastDeviceReset() { g_last = LastDevice::None; }
+LastDevice lastDevice() { return g_last; }
+void lastDeviceReset() { g_last = LastDevice::None; }
 
 }  // namespace io

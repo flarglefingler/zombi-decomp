@@ -7,7 +7,7 @@
 
 namespace rabbids {
 
-void zd_Player::drcLevelSet(i32 level) {
+void Player::drcLevelSet(i32 level) {
     // 0x1019A820
     drcLevel = level;
     if (DRCManager* drc = DRCManager::instance())

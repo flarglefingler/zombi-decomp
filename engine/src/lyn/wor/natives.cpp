@@ -51,13 +51,13 @@ void WOR_Reinit() {
     if (g_world) g_world->reinitRequest();
 }
 
-zd_OBJ* OBJ_IsLoaded(i64 key) {
+OBJ* OBJ_IsLoaded(i64 key) {
     if (!g_world || !key) return nullptr;
     obj::GameObject* o = g_world->levelObject(u32(key), false);
-    return o;  // (a GameObject is its zd_OBJ)
+    return o;  // (a GameObject is its OBJ)
 }
 
-zd_OBJ* LST_ObjectGet(i64 list, i64 world, i64 index, i64) {
+OBJ* LST_ObjectGet(i64 list, i64 world, i64 index, i64) {
     if (!g_world || world != 0 || list < 0 || index < 0) return nullptr;
     return g_world->listObject(u32(list), size_t(index));
 }
@@ -67,14 +67,14 @@ i64 LST_ObjectNbGet(i64 list, i64 world) {
     return i64(g_world->listCount(u32(list)));
 }
 
-zd_MDF* WOR_MDFGetByID(i64 type, i64 id) {
+MDF* WOR_MDFGetByID(i64 type, i64 id) {
     obj::Modifier* m = g_world ? g_world->worldModifierById(u32(u16(type)), i32(id)) : nullptr;
     return m ? m->handle() : nullptr;
 }
 
 i64 WOR_CountGet() { return g_world ? i64(g_world->worldCount()) : 0; }
 
-zd_MDF* WOR_MDFGetByIndex(i64 world, i64 type, i64 index) {
+MDF* WOR_MDFGetByIndex(i64 world, i64 type, i64 index) {
     obj::Modifier* m =
         g_world && world >= 0 ? g_world->worldModifierAt(size_t(world), u32(u16(type)), i32(index)) : nullptr;
     return m ? m->handle() : nullptr;
@@ -86,7 +86,7 @@ i64 WOR_PauseIsActive(i64 level, i64 second) {
     return g_world->paused(i32(level)) ? 1 : 0;
 }
 
-void zd_ScrRegister(scr::Registry& r) {
+void scrRegister(scr::Registry& r) {
     r.add(0x3AB7FFFF, [](scr::Evaluator& e) {  // 0x7555B0 -> 0x755780 -> 0x6A2980: WOR_GetMdfWorScript
         scr::Environment* env = e.environment();
         if (!env) return scr::NativeResult::stop("SCR world modifier has no host");

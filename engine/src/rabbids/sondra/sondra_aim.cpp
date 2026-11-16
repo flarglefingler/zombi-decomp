@@ -11,7 +11,7 @@ namespace rabbids {
 namespace {
 constexpr u32 kAimPivot = 0xA2F1B7B2;
 constexpr u32 kProps[] = {0x9820BF06, 0xFA3E2E67};  // RightProp1, LeftProp1
-enum Joint { Spine, RightShoulder = 3, RightArm = 5, LeftArm = 8, Neck = 11, Head };
+enum Joint { kSpine, kRightShoulder = 3, kRightArm = 5, kLeftArm = 8, kNeck = 11, kHead };
 constexpr std::array<u32, 13> kBones{
     0x530EC1CB, 0x8F39FA4E, 0x1630ABF4, 0xF60647E5, 0x2D4660A8, 0x6BB3F727, 0x7257A1AA,
     0x75F94D30, 0xEB830ADA, 0x89B93A80, 0xB675F36C, 0x8023796D, 0x07C159A2,
@@ -69,7 +69,7 @@ void Sondra::aimPoseUpdate(f32 dt) {
     for (size_t i = 0; i < kBones.size(); ++i) ai.SKL_LocalGet(skeleton_, kBones[i], &animated[i]);
 
     if (solve) {
-        core::Vec3 sight = object->zd_SightGet();
+        core::Vec3 sight = object->sightGet();
         const core::Vec3 worldAim = coneClamp(aimDirection_, sight, 1.2f);
         core::Vec3 localAim;
 
@@ -82,7 +82,7 @@ void Sondra::aimPoseUpdate(f32 dt) {
         for (size_t side = 0; side < 2; ++side) {
             const core::Mat4 prop = owner(kProps[side]);
             propInPivot[side] = mulRows(prop, pivotInverse);
-            handInProp[side] = mulRows(owner(kBones[RightArm + side * 3 + 2]), inverseRows(prop));
+            handInProp[side] = mulRows(owner(kBones[kRightArm + side * 3 + 2]), inverseRows(prop));
         }
 
         // The pitch is measured after turning the pivot in yaw.
@@ -98,18 +98,18 @@ void Sondra::aimPoseUpdate(f32 dt) {
             const f32 step = std::min(joint.speed * dt, 1.0f);
             joint.yaw.follow(yaw, step);
             joint.pitch.follow(pitch, step);
-            core::Mat4& pose = aimedLocals_[Spine + i];
-            pose = animated[Spine + i];
+            core::Mat4& pose = aimedLocals_[kSpine + i];
+            pose = animated[kSpine + i];
             rotateLocalX(pose, joint.yaw.angle);
             rotateLocalZ(pose, joint.pitch.angle);
-            ai.SKL_LocalSet(skeleton_, kBones[Spine + i], &pose);
+            ai.SKL_LocalSet(skeleton_, kBones[kSpine + i], &pose);
         }
 
         const f32 shoulderStep = std::min(shoulderAim_.speed * dt, 1.0f);
         shoulderAim_.yaw.follow(yaw, shoulderStep);
         shoulderAim_.pitch.follow(pitch, shoulderStep);
         for (size_t side = 0; side < 2; ++side) {
-            const size_t shoulder = RightShoulder + side;
+            const size_t shoulder = kRightShoulder + side;
             const f32 sign = side == 0 ? 1.0f : -1.0f;
             core::Mat4& pose = aimedLocals_[shoulder];
 
@@ -122,17 +122,17 @@ void Sondra::aimPoseUpdate(f32 dt) {
         // Carry the hand-to-prop offsets through the turned pivot. The two
         // chains keep the authored grip (0x10011F70, 20 passes and 0.01 m).
         for (size_t side = 0; side < 2; ++side) {
-            const size_t arm = RightArm + side * 3;
+            const size_t arm = kRightArm + side * 3;
             core::Mat4 chain[] = {owner(kBones[arm]), owner(kBones[arm + 1]), owner(kBones[arm + 2])};
             const core::Mat4 wrist = mulRows(handInProp[side], mulRows(propInPivot[side], pivot));
 
             chainSolve(chain, 3, wrist, 20, 0.01f);
-            aimedLocals_[arm] = mulRows(chain[0], inverseRows(owner(kBones[RightShoulder + side])));
+            aimedLocals_[arm] = mulRows(chain[0], inverseRows(owner(kBones[kRightShoulder + side])));
             aimedLocals_[arm + 1] = mulRows(chain[1], inverseRows(chain[0]));
             aimedLocals_[arm + 2] = mulRows(wrist, inverseRows(chain[1]));
         }
 
-        core::Mat4 neck = owner(kBones[Neck]), head = owner(kBones[Head]);
+        core::Mat4 neck = owner(kBones[kNeck]), head = owner(kBones[kHead]);
         const core::Mat4 neckInverse = inverseRows(neck);
         if (headAim_.curve) {
             const core::Vec3 direction = core::normalize(target - translation(head));
@@ -147,8 +147,8 @@ void Sondra::aimPoseUpdate(f32 dt) {
             turnAtJoint(head, matrixSlerp(identity, turn, 0.6f));
         }
 
-        aimedLocals_[Neck] = mulRows(neck, inverseRows(owner(kBones[Spine + 2])));
-        aimedLocals_[Head] = mulRows(head, neckInverse);
+        aimedLocals_[kNeck] = mulRows(neck, inverseRows(owner(kBones[kSpine + 2])));
+        aimedLocals_[kHead] = mulRows(head, neckInverse);
     }
 
     // Both paths blend the animation toward the cached IK locals.

@@ -23,29 +23,29 @@ bool AppMountedWeapon::cameraOriginBlocked() const {
     // 0x10209F30: a three-metre ray from camera 0; true for a hit other than the player's puppet.
     if (!player_ || !player_->cameras[0] || !g_physics_Interface) return false;
     auto& physics = *g_physics_Interface;
-    zd_OBJ* view = player_->cameras[0]->viewObject();
-    const core::Vec3 origin = view->zd_PosGet();
-    const core::Vec3 delta = view->zd_SightGet() * 3.0f;
-    auto* params = physics.zd_QueryParamsNew();
-    auto* ray = physics.zd_RayNew();
+    OBJ* view = player_->cameras[0]->viewObject();
+    const core::Vec3 origin = view->posGet();
+    const core::Vec3 delta = view->sightGet() * 3.0f;
+    auto* params = physics.queryParamsNew();
+    auto* ray = physics.rayNew();
 
-    ray->zd_Set(&origin, &delta);
-    ray->zd_Commit();
-    params->zd_Commit();
-    auto* result = physics.zd_CastRayWorld(0, physics.zd_WorldGet(0), ray, 1, params);
-    physics.zd_QueriesRun(0);
+    ray->set(&origin, &delta);
+    ray->commit();
+    params->commit();
+    auto* result = physics.castRayWorld(0, physics.worldGet(0), ray, 1, params);
+    physics.queriesRun(0);
     bool blocked = false;
-    if (result && result->zd_CountGet()) {
-        zd_OBJ* hit = result->zd_HitGet(0)->zd_ObjectGet();
+    if (result && result->countGet()) {
+        OBJ* hit = result->hitGet(0)->objectGet();
         Puppet* puppet =
             player_->actor && player_->actor->puppet() ? player_->actor->puppet()->puppetOfKind(0) : nullptr;
 
         blocked = hit && hit != (puppet ? puppet->object : nullptr);
     }
 
-    if (result) physics.zd_ResultRelease(result);
-    physics.zd_QueryParamsRelease(params);
-    physics.zd_RayRelease(ray);
+    if (result) physics.resultRelease(result);
+    physics.queryParamsRelease(params);
+    physics.rayRelease(ray);
     return blocked;
 }
 
@@ -86,9 +86,9 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
         const auto& ai = *g_AIFunctionTable;
         if (crosshairFrame_ - 50 < crosshairMin_) crosshairFrame_ = crosshairMin_;
         crosshairFrame_ += 50;
-        zd_OBJ* view = player_->cameras[1]->viewObject();
-        core::Vec3 endpoint = view->zd_SightGet();
-        const core::Vec3 cameraPosition = view->zd_PosGet();
+        OBJ* view = player_->cameras[1]->viewObject();
+        core::Vec3 endpoint = view->sightGet();
+        const core::Vec3 cameraPosition = view->posGet();
         core::Vec3 origin = cameraPosition;
 
         if (!cameraOriginBlocked()) {
@@ -97,44 +97,43 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
         }
 
         // Projectile_Base vt+0x78 (0x10045B30): only an original template can create a shot.
-        zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(weapon_->projectileKey_);
-        zd_OBJ* projectileObject =
-            model && !ai.OBJ_IsDuplicated(model) ? ai.OBJ_DuplicatePosSet(model, &origin) : nullptr;
+        OBJ* model = g_ai_EngineInterface->objectGet(weapon_->projectileKey_);
+        OBJ* projectileObject = model && !ai.OBJ_IsDuplicated(model) ? ai.OBJ_DuplicatePosSet(model, &origin) : nullptr;
 
         if (projectileObject) {
-            projectileObject->zd_ControlApplySet(true);
-            projectileObject->zd_ControlRenderSet(true);
+            projectileObject->controlApplySet(true);
+            projectileObject->controlRenderSet(true);
         }
 
         endpoint = endpoint * 100.0f;
         core::Vec3 rayDelta = endpoint;
         dispersionApply(rayDelta);
         auto& physics = *g_physics_Interface;
-        auto* params = physics.zd_QueryParamsNew();
-        auto* ray = physics.zd_RayNew();
+        auto* params = physics.queryParamsNew();
+        auto* ray = physics.rayNew();
 
-        ray->zd_Set(&cameraPosition, &rayDelta);
-        ray->zd_Commit();
-        params->zd_Commit();
-        auto* result = physics.zd_CastRayWorld(0, physics.zd_WorldGet(0), ray, 1, params);
-        physics.zd_QueriesRun(0);
-        if (result && result->zd_CountGet()) endpoint = result->zd_HitGet(0)->position;
+        ray->set(&cameraPosition, &rayDelta);
+        ray->commit();
+        params->commit();
+        auto* result = physics.castRayWorld(0, physics.worldGet(0), ray, 1, params);
+        physics.queriesRun(0);
+        if (result && result->countGet()) endpoint = result->hitGet(0)->position;
 
         // 0x1020CF09..0x1020CF4D subtracts the shot origin even on a ray miss.
         const core::Vec3 direction = endpoint - origin;
         if (auto* projectile = instanceOf<Projectile_Base>(projectileObject)) {
             core::Mat4 matrix;
-            projectileObject->zd_MatrixGetM44(&matrix);
-            zd_ProjectileAttack attack;
+            projectileObject->matrixGetM44(&matrix);
+            ProjectileAttack attack;
             attack.damageCurve = weapon_->damageRangeCurve_;
             attack.damage = weapon_->damage_;
             projectile->launchBy(direction, matrix, weapon_->range(), attack,
-                                 g_ai_EngineInterface->zd_ObjectGet(weapon_->projectileEffectKey_), {}, player_->actor);
+                                 g_ai_EngineInterface->objectGet(weapon_->projectileEffectKey_), {}, player_->actor);
         }
 
-        if (result) physics.zd_ResultRelease(result);
-        physics.zd_QueryParamsRelease(params);
-        physics.zd_RayRelease(ray);
+        if (result) physics.resultRelease(result);
+        physics.queryParamsRelease(params);
+        physics.rayRelease(ray);
 
         hudDirty_ = true;
         cameraShake();
@@ -142,7 +141,7 @@ void AppMountedWeapon::firingUpdate(f32 dt) {
         cartridgeUpdate();
         rumble();
         if (InterestManager* interests = InterestManager::instance())
-            interests->emit(weapon_->object->zd_PosGet(), 2.0f, 40.0f, 50.0f, 0, false, nullptr, 0x110, nullptr);
+            interests->emit(weapon_->object->posGet(), 2.0f, 40.0f, 50.0f, 0, false, nullptr, 0x110, nullptr);
         weapon_->sounds_.play(weapon_->shots_, 0, weapon_->object, 0, false, -1, -1, -1, 0);
         weapon_->sounds_.play(weapon_->firingSound_, 3, weapon_->object, 0, false, -1, -1, -1, 0);
         shotDelay_ = weapon_->shotDelay_;

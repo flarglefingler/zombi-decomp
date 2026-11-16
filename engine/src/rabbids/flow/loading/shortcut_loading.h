@@ -22,25 +22,25 @@ public:
     // vt+0x10 (0x101B3C50): the callback's reset (0x1015E440); +0x98 0, enabled (+0xA1); its base
     // position and direction its object's position and sight (+0x228, +0x21C); locked; the prompt the
     // unlock's (m_UnlockParams, 0x10098A10)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x101B3BB0): with the game manager, its shortcut item (by m_ShortcutId) discovered while it's
     // locked: unlocked (0x101B3AB0); its visuals (0x101B39E0)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C -> vt+0x48 (0x101B3280): the callback's update (0x1015D790), then the base position and
     // direction its object's again
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0xC4 (0x101B3570): the saved generic action (vt+0xFC) 0x100002C unlocked, 0x1000029 locked; the
     // callback's begin (0x1015E300); with the player, a reach waypoint and m_Reach_Teleport, the
     // waypoint put at its distance from the manhole on the player's side, facing the manhole (the
     // object's banking up, 0x102FF6F0; vt+0x40)
-    void startUse(zd_Player* player) override;
+    void startUse(Player* player) override;
 
     // vt+0xC8 (0x101B37D0): the base's lock (0x1015E380); unlocked, the DRC manager's travel from it
     // (0x102AC9A0), else its mashing in mode 1 on it (0x102ACA00(1, object))
-    void use(zd_Player* player) override;
+    void use(Player* player) override;
 
     // vt+0xCC (0x101B3840): aborted, the macro map travelling (0x102ABE50): its travel closed (0x102ACCF0),
     // else the mashing's close (0x102ACD50); then the callback's end (0x1015E3E0)
@@ -56,18 +56,18 @@ public:
     // mashing's 0x100002A / 0x100002B)
     void animToPlaySet(i32 action) { genericActionSet(action); }
     bool unlocked() const { return unlocked_; }  // +0x2B0
-    i32 shortcutId() const { return shortcutId_; }  // +0x270
+    i32 shortcutId() const { return m_ShortcutId; }  // +0x270
 
 private:
     // 0x101B39E0: m_ActivatedVisual's render on while unlocked, m_ClosedVisual's while locked (their
     // MDF 3, MDF_ControlRenderSet)
     void visualsUpdate();
 
-    i32 shortcutId_ = 0;           // +0x270 m_ShortcutId (a data::EnumRef's value)
-    StringStruct unlockText_;      // +0x278 m_UnlockParams (rabbids::ShortcutLoading::StateSpecific {m_Text})
-    StringStruct navigateText_;    // +0x28C m_NavigateParams
-    u32 closedVisual_ = 0;         // +0x2A0 m_ClosedVisual
-    u32 activatedVisual_ = 0;      // +0x2A8 m_ActivatedVisual
+    i32 m_ShortcutId = 0;           // +0x270 m_ShortcutId (a data::EnumRef's value)
+    StringStruct m_UnlockParams;      // +0x278 m_UnlockParams (rabbids::ShortcutLoading::StateSpecific {m_Text})
+    StringStruct m_NavigateParams;    // +0x28C m_NavigateParams
+    u32 m_ClosedVisual = 0;         // +0x2A0 m_ClosedVisual
+    u32 m_ActivatedVisual = 0;      // +0x2A8 m_ActivatedVisual
     bool unlocked_ = false;        // +0x2B0
 };
 

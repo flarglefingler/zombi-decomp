@@ -31,27 +31,27 @@ void GameManager::shortcutsRead(const reflx::View& values) {
     const reflx::View map = values.structField("m_ShortcutMap");
     for (size_t i = 0, n = map.arraySize("m_ShortcutList"); i < n; i++) {
         const reflx::View e = map.element("m_ShortcutList", i);
-        zd_ShortcutItem item;
+        ShortcutItem item;
         item.name = e.stringField("m_Name").value_or("");
-        item.shortcutId = zd_EnumValue(e, "m_ShortcutId");
-        item.targetMapId = zd_EnumValue(e, "m_TargetMapId");
+        item.shortcutId = enumValue(e, "m_ShortcutId");
+        item.targetMapId = enumValue(e, "m_TargetMapId");
         item.discovered = e.boolField("m_Discovered").value_or(false);
         item.targetMap = KeyByMission(e.structField("m_TargetMapByMission"));
-        shortcuts_.push_back(std::move(item));
+        m_ShortcutMap.push_back(std::move(item));
     }
 }
 
 bool GameManager::shortcutDiscovered(i32 mapId) const {
     // 0x101B3520: none for map 0
     if (mapId == 0) return false;
-    const zd_ShortcutItem* item = shortcutOfMap(mapId);
+    const ShortcutItem* item = shortcutOfMap(mapId);
     return item && item->discovered;
 }
 
-const GameManager::zd_ShortcutItem* GameManager::shortcutOfMap(i32 mapId) const {
+const GameManager::ShortcutItem* GameManager::shortcutOfMap(i32 mapId) const {
     // 0x101B32E0
     if (mapId == 0) return nullptr;
-    for (const zd_ShortcutItem& item : shortcuts_)
+    for (const ShortcutItem& item : m_ShortcutMap)
         if (item.targetMapId == mapId) return &item;
 
     return nullptr;
@@ -60,8 +60,8 @@ const GameManager::zd_ShortcutItem* GameManager::shortcutOfMap(i32 mapId) const 
 void GameManager::shortcutDiscover(i32 shortcutId) {
     // 0x101B38D0
     if (shortcutId == 0) return;
-    zd_ShortcutItem* item = nullptr;
-    for (zd_ShortcutItem& i : shortcuts_)
+    ShortcutItem* item = nullptr;
+    for (ShortcutItem& i : m_ShortcutMap)
         if (i.shortcutId == shortcutId) {
             item = &i;
             break;
@@ -83,8 +83,8 @@ void GameManager::shortcutDiscover(i32 shortcutId) {
 void GameManager::shortcutLock(i32 shortcutId) {
     // 0x101B3370
     if (shortcutId == 0) return;
-    zd_ShortcutItem* item = nullptr;
-    for (zd_ShortcutItem& i : shortcuts_)
+    ShortcutItem* item = nullptr;
+    for (ShortcutItem& i : m_ShortcutMap)
         if (i.shortcutId == shortcutId) {
             item = &i;
             break;
@@ -102,7 +102,7 @@ void GameManager::shortcutLock(i32 shortcutId) {
 void GameManager::shortcutsRestore(const std::vector<i32>& ids) {
     // 0x101B3430
     if (ids.empty()) return;
-    for (zd_ShortcutItem& item : shortcuts_) {
+    for (ShortcutItem& item : m_ShortcutMap) {
         bool in = false;
         for (i32 id : ids) in = in || id == item.shortcutId;
         item.discovered = in;
@@ -112,7 +112,7 @@ void GameManager::shortcutsRestore(const std::vector<i32>& ids) {
 std::vector<i32> GameManager::shortcutsRecord() const {
     // 0x101B34A0
     std::vector<i32> ids;
-    for (const zd_ShortcutItem& item : shortcuts_)
+    for (const ShortcutItem& item : m_ShortcutMap)
         if (item.discovered) ids.push_back(item.shortcutId);
 
     return ids;
@@ -121,7 +121,7 @@ std::vector<i32> GameManager::shortcutsRecord() const {
 void GameManager::shortcutsCount() {
     // The items counted until two discovered (+0x3F8; 0x101B3320 after its restore)
     i32 n = 0;
-    for (const zd_ShortcutItem& item : shortcuts_) {
+    for (const ShortcutItem& item : m_ShortcutMap) {
         if (2 <= n) break;
         n += item.discovered ? 1 : 0;
     }

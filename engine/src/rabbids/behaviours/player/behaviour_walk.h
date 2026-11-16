@@ -10,7 +10,7 @@
 // docs/player.md, Movement and Behaviours.
 namespace rabbids {
 
-class zd_BehaviourWalk final : public zd_Behaviour {
+class BehaviourWalk final : public Behaviour {
 public:
     i32 id() const override { return 0x18; }
     void enter(bool resumed) override;        // 0x100F7DF0
@@ -23,7 +23,7 @@ private:
     // +0xC: the crouched breath (voice 15). The constructor (0x1000CD80) makes it a tracked list
     // (one slot 0, item 0), so its instance is kept and stopped; an untracked one ({-1}, -1) would
     // play through SND_Play and never stop
-    zd_SoundInstanceList breath_{{0}, 0};
+    SoundInstanceList breath_{{0}, 0};
 };
 
 }  // namespace rabbids

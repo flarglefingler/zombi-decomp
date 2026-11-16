@@ -107,11 +107,11 @@ struct Instance {
     k3d::SectorList sectors;
 
     // Linked to a run-time object's collision modifier (cob/modifier.h): it follows that object
-    bool zd_followsObject = false;
+    bool followsObject = false;
 
     // [I] The collision modifier it's linked to (a DYN report's COB, DYN_ReportGetI field 206 is that
     // modifier in the exe: MDF_OwnerGet gives its object); null for a level's COB no object runs
-    void* zd_modifier = nullptr;
+    void* modifier = nullptr;
     core::Vec3 boxMin, boxMax;  // world box: the bounding volume through the matrix
 };
 

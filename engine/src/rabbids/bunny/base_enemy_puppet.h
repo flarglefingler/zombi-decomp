@@ -95,7 +95,7 @@ public:
     // --- The hit reactions (docs/gameplay/melee.md 5.3) ---
     // 0x100CEEF0: the hit map's (+0x94C, rabbids/bunny/hit_action_map.h) generic action for the key,
     // 0x80000 without one
-    i32 hitGeneric(const zd_HitKey& key) const;
+    i32 hitGeneric(const HitKey& key) const;
 
     // 0x100CEF30 (the not-upright wait's enter, rabbids/behaviours/bunny/behaviour_wait_upright.h): lying (category
     // 2), the lying category the body's pose gives (0x10276320 on the ragdoll's body 5, ±0.707:
@@ -105,7 +105,7 @@ public:
 
     // The effects (m_CharacterVFX, +0x5D4: rabbids/vfx/character_vfx.h): the hits' blood, the splash,
     // the head's stages, the cut limbs and their set, the blood mouth
-    void zd_EffectsReset(bool start) override; // 0x100D01A0
+    void effectsReset(bool start) override; // 0x100D01A0
     CharacterVFX& effects() { return effects_; }
     const CharacterVFX& effects() const { return effects_; }
 
@@ -115,8 +115,8 @@ public:
     // What the zombie's effects and hits call that isn't mirrored (the hole, the hat's ejection
     // 0x1008CA20), recorded
     // for the tools (ZOMBI --headless --melee's effects)
-    void zd_EffectHook(const char* what) { zd_effectHooks_.push_back(what); }
-    std::vector<const char*> zd_EffectHooksTake() { return std::exchange(zd_effectHooks_, {}); }
+    void effectHook(const char* what) { effectHooks_.push_back(what); }
+    std::vector<const char*> effectHooksTake() { return std::exchange(effectHooks_, {}); }
 
 protected:
     // 0x100D0490: the Puppet's init (0x10275DC0, through initActions with the class's map and
@@ -171,9 +171,9 @@ protected:
     core::Mat4 headMatrix_;     // +0x96C
     core::Mat4 spineMatrix_;    // +0x9AC
     u32 headBone_ = 0;          // +0x5FC (m_CharacterVFX's m_BoneId_Head, +0x5D4 + 0x28)
-    bool lookAtEnabled_ = false;                    // +0x930 m_bLookAt_Enabled
-    zd_MTH_tt_Curve* lookAtVertical_ = nullptr;     // +0x934 m_LookAt_VerticalAngleFactor
-    zd_MTH_tt_Curve* lookAtHorizontal_ = nullptr;   // +0x93C m_LookAt_HorizontalAngleFactor
+    bool m_bLookAt_Enabled = false;                    // +0x930 m_bLookAt_Enabled
+    MathCurve* m_LookAt_VerticalAngleFactor = nullptr;     // +0x934 m_LookAt_VerticalAngleFactor
+    MathCurve* m_LookAt_HorizontalAngleFactor = nullptr;   // +0x93C m_LookAt_HorizontalAngleFactor
     f32 lookAtWeight_ = 0;                          // +0x950
     core::Vec3 lookAtDir_;                          // +0x954: the target's look while it's on
     core::Vec3 headSight_{0, 1, 0};                 // +0x960: look()'s
@@ -185,7 +185,7 @@ protected:
     bool closeRange_ = false;   // +0x948
     bool sightSteering_ = true; // +0x271 (1 from the constructor's 0x100 at +0x270)
     CharacterVFX effects_;      // +0x5D4: m_CharacterVFX
-    std::vector<const char*> zd_effectHooks_;
+    std::vector<const char*> effectHooks_;
 };
 
 }  // namespace rabbids

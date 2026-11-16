@@ -29,31 +29,31 @@ namespace rabbids {
 
 namespace {
 
-i32 execGetPlayerObject(ai::Model* model, const reflx::zd_MethodParams* params) {
+i32 execGetPlayerObject(ai::Model* model, const reflx::MethodParams* params) {
     // 0x102D7470 -> 0x102DF010 -> 0x102DB1E0 -> 0x1019A080:
     // a valid active player slot's actor object, returned via OBJ_ObjRefGet.
     auto* manager = dynamic_cast<PlayerManager*>(model);
     if (!manager) return 0;
     const auto stock = methodStock(params);
     const u32 index = !stock.empty() ? stockWord(stock, 0) : 0;
-    const zd_Player* player = manager->player(index);
-    zd_OBJ* actor = player && player->actor ? player->actor->object : nullptr;
+    const Player* player = manager->player(index);
+    OBJ* actor = player && player->actor ? player->actor->object : nullptr;
 
     if (!actor) return 0;
 
-    // [I, T108] PC returns zd_OBJRef* into the 32-bit SCR stack. This 64-bit
+    // [I, T108] PC returns OBJRef* into the 32-bit SCR stack. This 64-bit
     // host returns the live object's serial; SCR_ObjRefResolve turns it into a
     // world-local object token after checking the object's lifetime.
-    return i32(actor->zd_DebugSerialGet());
+    return i32(actor->debugSerialGet());
 }
 
-i32 execUnlockUplayEndGame(ai::Model*, const reflx::zd_MethodParams*) {
+i32 execUnlockUplayEndGame(ai::Model*, const reflx::MethodParams*) {
     // 0x1002DF20 -> 0x101CB1F0, which on PC is `mov eax, 1; ret 4`: the ending's two cues change
     // nothing (no award, profile or flow write); only the trigger's run answers 1, not -2.
     return 1;
 }
 
-reflx::zd_Method g_scrMethods[] = {
+reflx::Method g_scrMethods[] = {
     {"Exec_GetPlayerObject", 0, 0, &execGetPlayerObject},
     {"Exec_UnlockUplayEndGame", 0, 0, &execUnlockUplayEndGame},  // registration 0x102DE340
 };
@@ -83,7 +83,7 @@ PlayerManager* g_instance = nullptr;
 
 void PlayerManager::methodsRegister() { rabbids::methodsRegister(kClassName, g_scrMethods); }
 
-void zd_Player::dnaSet(const reflx::View& source) {
+void Player::dnaSet(const reflx::View& source) {
     const reflx::Node* dna = source.rawNode();
     characterDna = dna ? *dna : reflx::Node{};
 }
@@ -93,35 +93,35 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
     g_instance = this;
     Tuning m(mng, kClassName);
     forceUseNetworkPlayer_ = mng.boolField("m_ForceUseNetworkPlayer").value_or(false);  // +0x44
-    actorModel_ = m.u("m_KeyPlayableModelObject");  // PC_Actor.obj
+    m_KeyPlayableModelObject = m.u("m_KeyPlayableModelObject");  // PC_Actor.obj
     cameraModel_ = m.u("m_KeyCameraModelObject");   // CineCAM_mesh.obj
-    rebirthCinePlayerModel_ = m.key("m_KeyRebirthCinePlayerModel");
-    youngAgeMin_ = m.i("m_YoungAgeMin");
+    m_KeyRebirthCinePlayerModel = m.key("m_KeyRebirthCinePlayerModel");
+    m_YoungAgeMin = m.i("m_YoungAgeMin");
     youngAgeMax_ = m.i("m_YoungAgeMax");
     oldAgeMin_ = m.i("m_OldAgeMin");
     oldAgeMax_ = m.i("m_OldAgeMax");
-    scoreToBite_ = m.u("m_Uplay_ScoreToBite");  // registration 0x102DEA2C
-    loadingSoundBank_ = m.key("m_LoadingSoundBank");  // +0x1018: SND_Menu_Music_Loading.obj
-    localizationMenuBank_ = m.key("m_LocalizationMenuBank");  // +0x1000: the menus' texts' owner
+    m_Uplay_ScoreToBite = m.u("m_Uplay_ScoreToBite");  // registration 0x102DEA2C
+    m_LoadingSoundBank = m.key("m_LoadingSoundBank");  // +0x1018: SND_Menu_Music_Loading.obj
+    m_LocalizationMenuBank = m.key("m_LocalizationMenuBank");  // +0x1000: the menus' texts' owner
     for (size_t i = 0, n = mng.arraySize("m_ItemDiscoveryDialogs"); i < n; i++) {
         const reflx::View row = mng.element("m_ItemDiscoveryDialogs", i);  // +0x1008, 8 bytes a row
         ItemDiscoveryDialog dialog;
         dialog.itemType = row.i32Field("m_ItemType").value_or(0);
         dialog.txdRank = row.i32Field("m_TxdRank").value_or(0);
-        itemDiscoveryDialogs_.push_back(dialog);
+        m_ItemDiscoveryDialogs.push_back(dialog);
     }
 
-    revealBlinkCurve_ = m.key("m_crvMiniMapRevealBlink");  // +0xFF8: MiniMapRevealBlink.crv
+    m_crvMiniMapRevealBlink = m.key("m_crvMiniMapRevealBlink");  // +0xFF8: MiniMapRevealBlink.crv
     for (size_t i = 0, n = mng.arraySize("m_WogList"); i < n; i++) {
         const reflx::View w = mng.element("m_WogList", i);
-        wogList_.push_back({zd_EnumValue(w, "m_Family"), w.keyField("m_WogKey").value_or(0)});
+        wogList_.push_back({enumValue(w, "m_Family"), w.keyField("m_WogKey").value_or(0)});
     }
 
     for (size_t i = 0, n = mng.arraySize("m_NameDatabase"); i < n; i++) {
         const reflx::View entry = mng.element("m_NameDatabase", i);
-        nameDatabase_.push_back({entry.structField("m_SpawnData"), entry.boolField("m_CanBeReUsed").value_or(false),
-                                 entry.boolField("m_HasBeenUsed").value_or(false), false,
-                                 entry.stringField("m_cJob").value_or("")});
+        m_NameDatabase.push_back({entry.structField("m_SpawnData"), entry.boolField("m_CanBeReUsed").value_or(false),
+                                  entry.boolField("m_HasBeenUsed").value_or(false), false,
+                                  entry.stringField("m_cJob").value_or("")});
         // The shipped first three alternate M/F/M; later entries' gender is selected by the
         // data's template table (1 or 3 male, 2 or 4 female) in survivorNext.
     }
@@ -170,14 +170,14 @@ PlayerManager::~PlayerManager() {
     // [I] Its actor no longer tells it of its destruction (the worlds' swap can leave two managers,
     // docs/deviations.md T220)
     if (actor_) actor_->setManager(nullptr);
-    for (zd_SonarActor* a : sonarActors_) a->listedIn = nullptr;
+    for (SonarActor* a : sonarActors_) a->listedIn = nullptr;
 }
 
-void PlayerManager::zd_Init() {
+void PlayerManager::init() {
     // vt+0x14 (0x102DD2B0). Run at the modifier's init and again at every WOR_Reinit (ai/modifier.cpp).
     // Of its work: the sound helper (+0x11A4) on m_LoadingSoundBank's object (+0x1018, 0x10039B30),
     // which the camera's death flag plays from (0x10191E10)
-    loadingSounds_.init(g_ai_EngineInterface->zd_ObjectGet(loadingSoundBank_));
+    loadingSounds_.init(g_ai_EngineInterface->objectGet(m_LoadingSoundBank));
 
     // The lists the world's objects register in are emptied (their counts set to 0; the objects
     // register again from their own starts, which a reinit re-arms). The elements are not told: a
@@ -187,7 +187,7 @@ void PlayerManager::zd_Init() {
     objectives_.clear();   // +0x112C (0x101E1310)
     dangers_.clear();      // +0x113C (0x10293B30)
     doors_.clear();        // +0x111C
-    for (zd_SonarActor* a : sonarActors_) a->listedIn = nullptr;
+    for (SonarActor* a : sonarActors_) a->listedIn = nullptr;
     sonarActors_.clear();  // +0x115C
 
     // (+0x1164, +0x1170's neighbour, set to 0: nothing here is that word)
@@ -210,7 +210,7 @@ void PlayerManager::zd_Init() {
     // and the unmirrored online part stand in for
 }
 
-void PlayerManager::zd_Start() {
+void PlayerManager::start() {
     // 0x102DD1E0
     Universe* universe = Universe::instance();
     if (!universe || universe->loading().loadedMode() != 3) return;
@@ -220,15 +220,15 @@ void PlayerManager::zd_Start() {
     // single-player, independently of the new-character flag. That flag only
     // controls the following name/DNA save. In particular the first survivor
     // needs the cinematic body even though the default profile has it clear.
-    const zd_GameFlow* flow = zd_GameFlow::instance();
-    zd_OBJ* cinePlayer = zd_CinePlayer();
+    const GameFlow* flow = GameFlow::instance();
+    OBJ* cinePlayer = cinePlayerObject();
 
     // The host's early createPlayer path can prepare this same placed object before
     // WOR_Reinit. Reinit resets its Shape_Manager, so the pointer alone cannot
     // say whether 0x102D9470's preview still exists [I, T120].
     Shape_Manager* cineShape = cinePlayer ? instanceOf<Shape_Manager>(cinePlayer) : nullptr;
     if (cinePlayer && (cinePlayer != preparedCinePlayer_ || !cineShape || !cineShape->puppetAssigned()) &&
-        (!flow || !(flow->flags() & zd_GameFlow::kFlagMultiplayer)))
+        (!flow || !(flow->flags() & GameFlow::kFlagMultiplayer)))
         cinePreview(cinePlayer, saves);
     if (saves.newCharacter()) {
         // 0x101BD1A0: the new survivor's identity (0x102DA4C0, after the preview's picks), then
@@ -238,8 +238,8 @@ void PlayerManager::zd_Start() {
         Identity identity;
 
         identity.woman = ids.boolField("m_IsWoman").value_or(false);
-        identity = survivorIdentityDraw(saves.survivorIndex(),
-                                        zd_EnumValue(dna.structField("m_SpawnData"), "m_Template"), identity);
+        identity = survivorIdentityDraw(saves.survivorIndex(), enumValue(dna.structField("m_SpawnData"), "m_Template"),
+                                        identity);
         saves.newCharacterIdentitySet(identity.firstName, identity.lastName, identity.job, identity.age,
                                       identity.woman);
         saves.newCharacterClear();
@@ -260,12 +260,12 @@ PlayerManager::Identity PlayerManager::survivorIdentityDraw(u32 index, i32 templ
     };
     identity.firstName = draw((identity.woman ? femaleNames_ : maleNames_).size());
     identity.lastName = draw(lastNames_.size());
-    const reflx::View tables = index < nameDatabase_.size() ? nameDatabase_[index].spawn : reflx::View{};
+    const reflx::View tables = index < m_NameDatabase.size() ? m_NameDatabase[index].spawn : reflx::View{};
     size_t jobs = tables.arraySize("m_cJobTabIdInTxd");
     if (!jobs) jobs = tables.arraySize("m_cJobTab");
     if (jobs) identity.job = draw(jobs);
     const bool old = tables.i32Field("m_Age").value_or(0) == 1;
-    const i32 lo = old ? oldAgeMin_ : youngAgeMin_, hi = old ? oldAgeMax_ : youngAgeMax_;
+    const i32 lo = old ? oldAgeMin_ : m_YoungAgeMin, hi = old ? oldAgeMax_ : youngAgeMax_;
     const u32 r = g_zd_Random.step();
     const i32 range = hi - lo < 0 ? lo - hi : hi - lo;
 
@@ -281,8 +281,8 @@ std::string PlayerManager::survivorAge(const reflx::View& dna) {
 std::string PlayerManager::survivorJob(const reflx::View& dna) const {
     // 0x102DA720
     const u32 index = dna.u32Field("name").value_or(0);
-    if (index >= nameDatabase_.size()) return "Unknown";
-    const NameEntry& entry = nameDatabase_[index];
+    if (index >= m_NameDatabase.size()) return "Unknown";
+    const NameEntry& entry = m_NameDatabase[index];
     const u32 job = dna.structField("idInfos").u32Field("m_Job").value_or(0);
     if (job < entry.spawn.arraySize("m_cJobTabIdInTxd")) {
         const i32 id = i32(entry.spawn.keyElement("m_cJobTabIdInTxd", job).value_or(0));
@@ -299,49 +299,49 @@ std::string PlayerManager::survivorSex(const reflx::View& dna) const {
     return StringStruct::textOf(object, 1, woman ? 6 : 5, 0);  // 0x10006150 / 0x10010D10 on +0x1C
 }
 
-zd_OBJ* PlayerManager::zd_CinePlayer() const {
+OBJ* PlayerManager::cinePlayerObject() const {
     // +0x1024 (m_KeyRebirthCinePlayerModel): the placed CinePj_Survivor.obj of _kit_PC_character
-    return rebirthCinePlayerModel_ ? g_ai_EngineInterface->zd_LevelObjectGet(rebirthCinePlayerModel_) : nullptr;
+    return m_KeyRebirthCinePlayerModel ? g_ai_EngineInterface->levelObjectGet(m_KeyRebirthCinePlayerModel) : nullptr;
 }
 
-void PlayerManager::cinePreview(zd_OBJ* cinePlayer, SaveManager& saves) {
+void PlayerManager::cinePreview(OBJ* cinePlayer, SaveManager& saves) {
     // 0x102D9470. The name database entry's +0xE4 key (a third-person object of its own) is 0 in
     // all 29 shipped entries, so the template is always the outfit manager's (0x102BD420(family + 2,
     // template, shape)).
-    zd_OBJ* model = puppetTemplate(2, saves.family(), saves.kind());
+    OBJ* model = puppetTemplate(2, saves.family(), saves.kind());
     if (!model) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
 
     // [I, T102] The modifiers are copied from a duplicate of the template, which is then
     // destroyed; the DLL copies them from the template itself.
-    zd_OBJ* preview = ai.OBJ_Duplicate(model);
+    OBJ* preview = ai.OBJ_Duplicate(model);
     if (!preview) return;
 
     // vt+0xAC: the copies a previous preview inserted go first, then the skeleton, the table and
     // the Shape_Manager at 0, 1 and 2 (vt+0xA0)
-    cinePlayer->zd_MdfCopiesRemove();
-    cinePlayer->zd_MdfCopy(preview, 6, 0, 0);
-    cinePlayer->zd_MdfCopy(preview, 7, 0, 1);
-    cinePlayer->zd_MdfCopy(preview, 0x45, 0, 2);
+    cinePlayer->mdfCopiesRemove();
+    cinePlayer->mdfCopy(preview, 6, 0, 0);
+    cinePlayer->mdfCopy(preview, 7, 0, 1);
+    cinePlayer->mdfCopy(preview, 0x45, 0, 2);
 
     // The survivor's voice: the characters manager's sound bank object's (0x102BCE30: its +0xF4's
     // object) sound kits of ID 0 and 1 at 3 and 4
     if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance())
         if (const ai::Model* bank = ccm->soundBankObject(); bank && bank->object) {
-            cinePlayer->zd_MdfCopy(bank->object, 0x16, 0, 3);
-            cinePlayer->zd_MdfCopy(bank->object, 0x16, 1, 4);
+            cinePlayer->mdfCopy(bank->object, 0x16, 0, 3);
+            cinePlayer->mdfCopy(bank->object, 0x16, 1, 4);
         }
     ai.OBJ_ControlOldPosSet(cinePlayer, 1);
-    cinePlayer->zd_Reinit();  // vt+0xB0
+    cinePlayer->reinit();  // vt+0xB0
     Shape_Manager* shapes = instanceOf<Shape_Manager>(cinePlayer);  // 0x100717C0
     if (shapes) {
         // RenderControlChange_CB (0x102788D0) hooked on its own AI modifier for 0x17FFFF and
         // 0x16FFFF (0x1000B280): the head and accessory follow the object's apply and render
         if (shapes->modifier) {
-            g_ai_EngineInterface->zd_CallbackAdd(shapes->modifier, ai::kCallbackRenderOff, shapes->modifier,
-                                                 &Shape_Manager::renderControlChanged);
-            g_ai_EngineInterface->zd_CallbackAdd(shapes->modifier, ai::kCallbackRenderOn, shapes->modifier,
-                                                 &Shape_Manager::renderControlChanged);
+            g_ai_EngineInterface->callbackAdd(shapes->modifier, ai::kCallbackRenderOff, shapes->modifier,
+                                              &Shape_Manager::renderControlChanged);
+            g_ai_EngineInterface->callbackAdd(shapes->modifier, ai::kCallbackRenderOn, shapes->modifier,
+                                              &Shape_Manager::renderControlChanged);
         }
 
         // 0x1026E7C0 / 0x1027B0D0(data, 1): the DNA's spawn data and its picks; 0x10278FD0(0,
@@ -349,17 +349,17 @@ void PlayerManager::cinePreview(zd_OBJ* cinePlayer, SaveManager& saves) {
         const Shape_Manager::SpawnData look = survivorSpawnData();
         shapes->spawnDataSet(look);
         shapes->picksMake(look.shape, -1, look.head, look.skinSet, look.skinColor, 0);
-        shapes->zd_PuppetSetup(nullptr, cinePlayer, 2, saves.newCharacter());
+        shapes->puppetSetup(nullptr, cinePlayer, 2, saves.newCharacter());
         saves.newCharacterLookSet(shapes->spawnDataGet());
 
         // Body part 1 hidden (0x1027B7F0(1, 0)); the saved backpack's size shown
         // (0x101BCCE0 -> 0x10210B00 -> 0x102DCDC0); the head and accessory neither applied nor
         // rendered (0x10278EB0(0, 0)): the copied Neck head and its table link stay (release()
         // would destroy them); +0xF1 set, so no channel call is queued or rain switched on
-        shapes->zd_PartsShow(1, false);
+        shapes->partsShow(1, false);
         cineBackpackShow(APPQuestItems::backpackSize(saves.backpackItem()));
-        shapes->zd_PartsControlSet(false, false);
-        shapes->zd_NoChannelsSet();
+        shapes->partsControlSet(false, false);
+        shapes->noChannelsSet();
         preparedCinePlayer_ = cinePlayer;
     }
 
@@ -371,11 +371,11 @@ void PlayerManager::cineBackpackShow(i32 level) {
     // part 8 shown for a size of 0 or more (0x1027B7F0(8, level >= 0)) and its material level
     // that size (0x1027B660(8, 0, level))
     cineBackpackLevel_ = level;
-    zd_OBJ* cine = zd_CinePlayer();
+    OBJ* cine = cinePlayerObject();
     Shape_Manager* shapes = cine ? instanceOf<Shape_Manager>(cine) : nullptr;
     if (!shapes) return;
-    shapes->zd_PartsShow(8, -1 < level);
-    if (-1 < level) shapes->zd_PartMaterialLevelSet(8, 0, level);
+    shapes->partsShow(8, -1 < level);
+    if (-1 < level) shapes->partMaterialLevelSet(8, 0, level);
 }
 
 PlayerManager* PlayerManager::instance() { return g_instance; }
@@ -389,13 +389,13 @@ u32 PlayerManager::wogOf(i32 family) const {
 
 std::vector<u8> PlayerManager::survivorUsed() const {
     std::vector<u8> result;
-    result.reserve(nameDatabase_.size());
-    for (const NameEntry& e : nameDatabase_) result.push_back(e.used);
+    result.reserve(m_NameDatabase.size());
+    for (const NameEntry& e : m_NameDatabase) result.push_back(e.used);
     return result;
 }
 
 void PlayerManager::survivorUsedSet(const std::vector<u8>& used) {
-    for (size_t i = 0; i < nameDatabase_.size() && i < used.size(); i++) nameDatabase_[i].used = used[i] != 0;
+    for (size_t i = 0; i < m_NameDatabase.size() && i < used.size(); i++) m_NameDatabase[i].used = used[i] != 0;
 }
 
 std::string PlayerManager::survivorName(const reflx::View& dna) const {
@@ -416,16 +416,16 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
     // 0x102D8FB0: starting after the old DNA's name index, skip only an entry that is
     // non-reusable and has already been used. The first three are non-reusable in the data.
     Survivor result;
-    if (nameDatabase_.empty()) return result;
-    if (used.size() == nameDatabase_.size()) survivorUsedSet(used);
-    size_t index = size_t(current < 0 ? 0 : current) % nameDatabase_.size();
-    for (size_t i = 0; i < nameDatabase_.size(); i++) {
-        index = (index + 1) % nameDatabase_.size();
-        const NameEntry& e = nameDatabase_[index];
+    if (m_NameDatabase.empty()) return result;
+    if (used.size() == m_NameDatabase.size()) survivorUsedSet(used);
+    size_t index = size_t(current < 0 ? 0 : current) % m_NameDatabase.size();
+    for (size_t i = 0; i < m_NameDatabase.size(); i++) {
+        index = (index + 1) % m_NameDatabase.size();
+        const NameEntry& e = m_NameDatabase[index];
         if (e.reusable || !e.used) break;
     }
 
-    NameEntry& entry = nameDatabase_[index];
+    NameEntry& entry = m_NameDatabase[index];
     result.index = u32(index);
     const reflx::View& data = entry.spawn;
 
@@ -477,9 +477,9 @@ bool PlayerManager::actionAllowed(i32 set, u32 action) {
     return false;  // (past 63 the DLL's masks are both 0)
 }
 
-bool zd_KeySlotJustPressed(i32 slot, bool force) {
+bool slotKeyJustPressed(i32 slot, bool force) {
     // 0x100015C0
-    if (!force && g_io_Interface && !g_io_Interface->zd_WindowActive()) return false;
+    if (!force && g_io_Interface && !g_io_Interface->windowActive()) return false;
     if (slot < 0 || slot >= 128) return false;
     const i32 key = kSlotKeys[slot];
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -521,16 +521,16 @@ bool PlayerManager::actionKeyChanged(u32 action) const {
     return false;
 }
 
-zd_Player* PlayerManager::nearestPlayer(core::Vec3 pos, f32* distance) {
+Player* PlayerManager::nearestPlayer(core::Vec3 pos, f32* distance) {
     // 0x102DB110: the four slots (+0x10C4 active, +0x10C8 the player), each player's actor's object
     // (0x1019A080: +0x44's +0x1C) at its position (vt+0x18)
 #pragma clang fp contract(off)
-    zd_Player* best = nullptr;
+    Player* best = nullptr;
     f32 bestD2 = 3.402822e+38f;
     for (int i = 0; i < 4; i++) {
-        zd_Player* p = slot(i);
+        Player* p = slot(i);
         if (!p || !p->actor || !p->actor->object) continue;
-        const core::Vec3 at = p->actor->object->zd_PosGet();
+        const core::Vec3 at = p->actor->object->posGet();
         const f32 d2 =
             (pos.x - at.x) * (pos.x - at.x) + (pos.y - at.y) * (pos.y - at.y) + (pos.z - at.z) * (pos.z - at.z);
 
@@ -576,16 +576,16 @@ void PlayerManager::playerSpawn(u32 index) {
         if (Inventory* inventory = actor_->inventory()) {
             for (i32 i = 0; i < inventory->itemCount(); i++) {
                 if (Weapon_Entity* weapon = inventory->weaponOf(i)) ai.OBJ_DestroyRequest(weapon->object);
-                if (zd_OBJ* item = inventory->itemObject(i)) ai.OBJ_DestroyRequest(item);
+                if (OBJ* item = inventory->itemObject(i)) ai.OBJ_DestroyRequest(item);
             }
 
             ai.OBJ_DestroyRequest(inventory->object);
         }
 
         if (Weapon_Entity* kick = actor_->frontKick()) ai.OBJ_DestroyRequest(kick->object);
-        if (zd_OBJ* torch = actor_->flashLightObject()) ai.OBJ_DestroyRequest(torch);
+        if (OBJ* torch = actor_->flashLightObject()) ai.OBJ_DestroyRequest(torch);
         for (int i = 0; i < 2; i++)
-            if (zd_OBJ* p = actor_->puppetContextObject(i)) {
+            if (OBJ* p = actor_->puppetContextObject(i)) {
                 // 0x1025C270 releases the active puppet's Shape_Manager before destroying its
                 // object. Our player replacement also retires the cached inactive puppet, whose
                 // copied head is a separate world object linked through TBL_LinkCreate
@@ -613,7 +613,7 @@ void PlayerManager::playerSpawn(u32 index) {
     if (player_.state == 1 || forceUseNetworkPlayer_ || hasStartOverride_) createPlayer();
 }
 
-void PlayerManager::zd_ActorDestroyed(PlayableActor* actor) {
+void PlayerManager::actorDestroyed(PlayableActor* actor) {
     if (actor_ != actor) return;
     actor_ = nullptr;
     camera_ = nullptr;
@@ -644,16 +644,17 @@ bool PlayerManager::createPlayer() {
     // actor copies that DNA at 0x1026DED0. The host can reach this request
     // before the manager's ordinary Start callback, so complete that same
     // preview here while the new-character flag is still set.
-    zd_Start();
+    start();
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     ai::EngineInterface& engine = *g_ai_EngineInterface;
 
     // The actor and the camera, copies of the model objects (0x102DC1D0: OBJ_Duplicate, then the
     // object's instance of the class, 0x1001AE70 / 0x102D7300)
-    zd_OBJ* actorModel = engine.zd_ObjectGet(actorModel_);
-    zd_OBJ* cameraModel = engine.zd_ObjectGet(cameraModel_);
+    OBJ* actorModel = engine.objectGet(m_KeyPlayableModelObject);
+    OBJ* cameraModel = engine.objectGet(cameraModel_);
     if (!actorModel || !cameraModel) {
-        LOG_ERROR("rabbids::PlayerManager: no actor or camera model object (%08X, %08X)", actorModel_, cameraModel_);
+        LOG_ERROR("rabbids::PlayerManager: no actor or camera model object (%08X, %08X)", m_KeyPlayableModelObject,
+                  cameraModel_);
         return false;
     }
 
@@ -696,7 +697,7 @@ bool PlayerManager::createPlayer() {
 
 HumanPuppet* PlayerManager::puppet() const { return actor_ ? actor_->puppet() : nullptr; }
 
-zd_OBJ* PlayerManager::puppetTemplate(i32 kind, i32 family, i32 outfit) const {
+OBJ* PlayerManager::puppetTemplate(i32 kind, i32 family, i32 outfit) const {
     // 0x102DB3C0 (with the game player's +0x3D0, the kind and the actor's spawn data): m_NameDatabase's
     // entry's template of the kind (m_FirstKey +0xE0, m_ThirdKey +0xE4) when it's loaded (0 in every
     // shipped entry), else the characters manager's outfit of the spawn data's family plus the kind
@@ -705,10 +706,10 @@ zd_OBJ* PlayerManager::puppetTemplate(i32 kind, i32 family, i32 outfit) const {
     // a save or a characters manager, the first survivor's templates by name
     if (family != 0)
         if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance())
-            if (zd_OBJ* o = ccm->outfitTemplate(family + kind, outfit)) return o;
+            if (OBJ* o = ccm->outfitTemplate(family + kind, outfit)) return o;
     const char* name = kind == 1 ? kCasualMan : kind == 2 ? kCasualManThird : nullptr;
 
-    return name ? g_ai_EngineInterface->zd_ObjectGetByName(name) : nullptr;
+    return name ? g_ai_EngineInterface->objectGetByName(name) : nullptr;
 }
 
 Shape_Manager::SpawnData PlayerManager::survivorSpawnData() const {
@@ -765,7 +766,7 @@ void PlayerManager::spawn(const core::Mat4& start) {
 
     // The actor's object there too, the puppet's position and the fall's reference kept
     // (0x10255A20; the actor follows its puppet after every frame, AfterPhysics_CB)
-    actor_->object->zd_MatrixSetM44(&m);
+    actor_->object->matrixSetM44(&m);
     actor_->placed();
 
     // The game flow's spawn applies and renders the player's objects, which their files leave out
@@ -781,7 +782,7 @@ void PlayerManager::spawn(const core::Mat4& start) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     actor_->controlSet(true, true);  // vt+0x54 (0x1025B820)
     ai.OBJ_ControlApplySet(camera_->object, 1);
-    camera_->update(0.0f);
+    camera_->cameraUpdate(0.0f);
 
     // 0x100E2BD0's end: behaviour 0x26 with the Browning when the inventory has one
     if (first) actor_->inventorySpawned();
@@ -809,7 +810,7 @@ void PlayerManager::readActions() {
     menuPadChanged_.fill(false);
     group2Held_.fill(false);
     group2Changed_.fill(false);
-    if (g_io_Interface && !g_io_Interface->zd_WindowActive()) {
+    if (g_io_Interface && !g_io_Interface->windowActive()) {
         readPadActions(ai.TIME_GetDT());  // also clears the pad bindings' transient state
         return;
     }
@@ -859,7 +860,7 @@ bool PlayerManager::menuStick(core::Vec3* out) const {
     // +0x10D1: [I] not mirrored, as for the move stick), z 0
     *out = {};
     if (actionSet_ != 1 || cinematicLocksInputs()) return false;
-    if (g_io_Interface) g_io_Interface->zd_PadStick(out, player_.pad, options.leftHanded ? 1 : 0);
+    if (g_io_Interface) g_io_Interface->padStick(out, player_.pad, options.leftHanded ? 1 : 0);
     auto held = [&](u32 a) { return menuKeyHeld_[a - 0x100]; };  // (the keys over the stick)
     if (held(0x111))
         out->y = 1;
@@ -878,24 +879,24 @@ bool PlayerManager::menuStickRight(core::Vec3* out) const {
     // 0x10004EA0 for action 0x107 in the menus' set: the other stick than the move's, z 0
     *out = {};
     if (actionSet_ != 1 || cinematicLocksInputs()) return false;
-    if (g_io_Interface) g_io_Interface->zd_PadStick(out, player_.pad, options.leftHanded ? 0 : 1);
+    if (g_io_Interface) g_io_Interface->padStick(out, player_.pad, options.leftHanded ? 0 : 1);
     out->z = 0;
 
     return true;
 }
 
-bool PlayerManager::zd_LookStick(core::Vec3* out) const {
+bool PlayerManager::lookStick(core::Vec3* out) const {
     // 0x100050A0, reached through action 0x11 and its group check (0x1000A7B0).
     *out = {};
     if (actionSet_ != 0 || cinematicLocksInputs()) return false;
-    if (g_io_Interface) g_io_Interface->zd_PadStick(out, player_.pad, options.leftHanded ? 0 : 1);
+    if (g_io_Interface) g_io_Interface->padStick(out, player_.pad, options.leftHanded ? 0 : 1);
     if (options.invertY) out->y = -out->y;
     out->z = 0;
 
     return true;
 }
 
-bool PlayerManager::zd_LookMouse(core::Vec3* out) const {
+bool PlayerManager::lookMouse(core::Vec3* out) const {
     // 0x10196E70(out, 1, 0x11). PC mouse availability is supplied by IO_MouseMove.
     *out = {};
     if (actionSet_ != 0 || cinematicLocksInputs()) return false;
@@ -919,8 +920,7 @@ ControlInput PlayerManager::controlInput() {
     // 0x10004860: the dead-zoned left stick, with W/S and D/A over its axes (W and D win), while
     // the controller's set is the move's group, 0 (0x1000A7B0; in the scope's set 1 the explore
     // reads no move)
-    if (g_io_Interface && actionSet_ == 0)
-        g_io_Interface->zd_PadStick(&c.stick, player_.pad, options.leftHanded ? 1 : 0);
+    if (g_io_Interface && actionSet_ == 0) g_io_Interface->padStick(&c.stick, player_.pad, options.leftHanded ? 1 : 0);
     if (held(action::Forward))
         c.stick.y = 1;
     else if (held(action::Back))
@@ -954,9 +954,9 @@ ControlInput PlayerManager::controlInput() {
     // The look reads the mouse the same way (0x100F17F9..0x100F1802: 0x10196E70(out, 1, action) with
     // action 0x11, or 0x107 under the same sniper condition): with the game's window the active one
     // (0x10001BB0) and the action allowed in the current set (0x1000A7B0)
-    if (!(g_io_Interface && g_io_Interface->zd_WindowActive() && padLookAllowed)) c.mouse = {};
+    if (!(g_io_Interface && g_io_Interface->windowActive() && padLookAllowed)) c.mouse = {};
     core::Vec3 look;
-    if (g_io_Interface && padLookAllowed) g_io_Interface->zd_PadStick(&look, player_.pad, options.leftHanded ? 0 : 1);
+    if (g_io_Interface && padLookAllowed) g_io_Interface->padStick(&look, player_.pad, options.leftHanded ? 0 : 1);
     if (options.invertY) look.y = -look.y;  // 0x100050A0, after 0x10004860
     c.padLook = {look.x, look.y};
 
@@ -975,14 +975,14 @@ ControlInput PlayerManager::controlInput() {
     return c;
 }
 
-u32 zd_Player::weaponLevel(u32 category) const {
+u32 Player::weaponLevel(u32 category) const {
     // 0x1019ABE0
     if (5 < category) return 0;
     const GameManager* g = GameManager::instance();
     return g ? g->weaponLevel(category, weaponXp[category]) : 0;
 }
 
-void zd_Player::weaponXpAdd(u32 category, i32 n) {
+void Player::weaponXpAdd(u32 category, i32 n) {
     // 0x1019AB40
     if (5 < category) return;
     const GameManager* g = GameManager::instance();
@@ -994,7 +994,7 @@ void zd_Player::weaponXpAdd(u32 category, i32 n) {
             s->award(index, ScoreManager::kSkillLevel);  // 0x102A80E0(+0x1C, 8)
 }
 
-i32 zd_Player::weaponProgress(u32 category) const {
+i32 Player::weaponProgress(u32 category) const {
     // 0x1019AC20
     if (5 < category) return -1;
     const GameManager* g = GameManager::instance();

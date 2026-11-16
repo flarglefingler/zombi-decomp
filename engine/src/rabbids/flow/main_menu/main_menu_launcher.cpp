@@ -59,10 +59,10 @@ void MainMenu::mapLauncherShow() {
     a[20] = "0";
     std::array<const char*, 21> argv{};
     for (size_t j = 0; j < a.size(); ++j) argv[j] = a[j].c_str();
-    if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->zd_EventCall(8, "displaySoloMultiEvent", 21, argv.data());
-    zd_MenuEvent(7, "displaySoloMultiDRCEvent", {"1", "0"});
-    zd_MenuEvent(8, "hideMultiplayerElementsEvent", {});
-    zd_MenuEvent(7, "hideMultiplayerElementsDRCEvent", {});
+    if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->eventCall(8, "displaySoloMultiEvent", 21, argv.data());
+    menuEvent(7, "displaySoloMultiDRCEvent", {"1", "0"});
+    menuEvent(8, "hideMultiplayerElementsEvent", {});
+    menuEvent(7, "hideMultiplayerElementsDRCEvent", {});
 }
 
 void MainMenu::mapLauncherEnter() {
@@ -76,11 +76,11 @@ void MainMenu::mapLauncherEnter() {
 void MainMenu::mapLauncherUpdate() {
     // 0x101AC930
     const i32 count = i32(entries().size());
-    const i32 code = zd_MenuInputRead(&selection_, u32(count), &timer_, false, 0xFFFF);
+    const i32 code = menuInputRead(&selection_, u32(count), &timer_, false, 0xFFFF);
     switch (code) {
         case kMenuConfirm:
         case kMenuStart: {
-            zd_MenuSound(2);
+            menuSound(2);
             if (selection_ < 0 || selection_ >= count) return;
             const Universe::MapLauncherEntry& entry = entries()[size_t(selection_)];
 
@@ -91,7 +91,7 @@ void MainMenu::mapLauncherUpdate() {
                 entry.name.find("M0") == std::string::npos && entry.name.find("M1") == std::string::npos;
             stateToLoad_ = entry.wogKey;
             mapToLoad_ = 0;
-            if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->flagsSet(zd_GameFlow::kFlagMultiplayer, versus);
+            if (GameFlow* flow = GameFlow::instance()) flow->flagsSet(GameFlow::kFlagMultiplayer, versus);
             developerList_ = !versus;
             machine_.post(6);  // -> 0x1D, a game chosen
 
@@ -99,14 +99,14 @@ void MainMenu::mapLauncherUpdate() {
         }
         case kMenuBack:
             // The top menu again after the transition (event 7, 0.7 s), its frame shown (0x101AFAD0(-1))
-            zd_MenuSound(3);
+            menuSound(3);
             transitionQueue(7, 0.7f, -1);
             break;
         case kMenuDown:
         case kMenuUp:
         case kMenuStickDown:
         case kMenuStickUp:
-            zd_MenuSound(0);
+            menuSound(0);
             mapLauncherShow();
             break;
         default:

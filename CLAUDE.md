@@ -21,12 +21,13 @@ A faithful native macOS/Metal reimplementation of the PC release of ZOMBI (Ubiso
 - **Engine / gamecode boundary.** Gamecode (`rabbids::`) reaches the engine only through the AI function table (`data/abi_map.csv`, the game's names and signatures) and the engine's C++ interfaces, as `Rabbids.win32.f.dll` does. It builds as its own library; don't add new direct dependencies from gamecode onto engine internals.
 - **Check before merging.** `tools/regress.sh` compares renders and headless checks against baselines. Identical-by-design changes must come out identical.
 - **Format what you change.** `tools/format.sh` (clang-format with the repository's `.clang-format`; `--check` lists what isn't); `tools/regress.sh` checks the changed files. Details: [docs/conventions.md](docs/conventions.md) section 7.
+- **Names** (normative, [docs/conventions.md](docs/conventions.md) section 4): PascalCase types, camelCase functions and methods, `kName` constants, PascalCase `enum class` values, `m_Name` for a member that mirrors a reflected game field (the game's exact spelling), `name_` for recovered state, descriptive words instead of abbreviations; the game's own names (registered classes such as `AI_Spawner_Template`, the AI table's natives, reflected fields) keep their exact spelling. A name that is ours has a row in `docs/names.csv` with its source and reason.
 - **Docs are the spec.** Update them in the same commit.
 
 ## Hard rules
 
 - No game files in the repo (`references/`, `out/`, `engine/build/` are git-ignored).
-- No leaked Ubisoft source. The Just Dance 4 ELF (`references/JD4/`) is for names and structure only; borrowed or invented names get the `zd_` prefix.
+- No leaked Ubisoft source. The Just Dance 4 ELF (`references/JD4/`) is for names and structure only, never byte layouts. Where a name comes from (the DLL, the exe, the AI table, the data, JD4, the PS4 or Wii U builds, or us) is recorded in `docs/names.csv` (the `source` column) and in the header comment of the class; there is no prefix that marks it (the old `zd_` prefix is gone).
 - Don't redistribute game audio. Write renders and WAVs outside the repo (`out/` or a scratch folder).
 - The repo is private. Don't put the user's e-mail address anywhere.
 - Claude-authored commit messages end with: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`; other agents use their own attribution (AGENTS.md).

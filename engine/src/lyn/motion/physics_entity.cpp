@@ -30,7 +30,7 @@ void PhysicsEntity::enabledBox(core::Vec3 minMax[2]) const {
     for (const auto& b : bodies_) {
         if (!b->library().enabled()) continue;
         core::Vec3 box[2];
-        b->zd_BoxGet(box);
+        b->boxGet(box);
         if (first) {
             minMax[0] = box[0];
             minMax[1] = box[1];
@@ -130,14 +130,14 @@ obj::GameObject* PhysicsEntity::ownerObject() const {
     return nullptr;
 }
 
-physics::zd_Body* PhysicsEntity::zd_BodyGet(u32 i) { return i < bodies_.size() ? bodies_[i].get() : nullptr; }
+physics::Body* PhysicsEntity::bodyGet(u32 i) { return i < bodies_.size() ? bodies_[i].get() : nullptr; }
 
-void PhysicsEntity::zd_ResetBodiesToTargets() {
+void PhysicsEntity::resetBodiesToTargets() {
     // 0x72CD10: its owner when it's an MTN (vt+4), then 0x7508E0
     if (owner) owner->resetBodiesToTargets();
 }
 
-void PhysicsEntity::zd_Command(i32 command, f32 value) {
+void PhysicsEntity::command(i32 command, f32 value) {
     // 0x72CD40: its MTN modifier's (vt+4) 0x7A0DA0
     if (owner) owner->command(command, value);
 }

@@ -31,8 +31,8 @@ void AppInventory::lootStart(AI_InteractiveObjectCallback* container) {
         return;
     }
 
-    loot_trace::line("inventory looting STARTS: container %08X (serial %u) app on %d",
-                     container->object->zd_SaveKeyGet(), container->object->zd_DebugSerialGet(), on_ ? 1 : 0);
+    loot_trace::line("inventory looting STARTS: container %08X (serial %u) app on %d", container->object->saveKeyGet(),
+                     container->object->debugSerialGet(), on_ ? 1 : 0);
     lootRight_ = true;       // +0x9C5
     lootSelection_ = 0;      // +0x868
     lootColumnLast_ = 6;     // +0x864
@@ -62,7 +62,7 @@ void AppInventory::lootEndAs(bool appOn) {
         // 0x101F4690: with +0x9C6, the zones of the loot entries' bag items (+0x4A4, 0x1C apart, m_NbSlot
         // of them) freed (0x10125D20) and +0x9C6 cleared
         if (lootZonesMade_) {
-            for (i32 i = 0; i < nbSlot_; i++) lootScreen_[size_t(i)].element->zoneRemove();
+            for (i32 i = 0; i < m_NbSlot; i++) lootScreen_[size_t(i)].element->zoneRemove();
             lootZonesMade_ = false;
         }
 
@@ -74,7 +74,7 @@ void AppInventory::lootEndAs(bool appOn) {
 }
 
 AI_InteractiveObjectCallback* AppInventory::lootContainer() const {
-    zd_OBJ* o = lootRef_ ? g_AIFunctionTable->SCR_ObjRefResolve(lootRef_) : nullptr;
+    OBJ* o = lootRef_ ? g_AIFunctionTable->SCR_ObjRefResolve(lootRef_) : nullptr;
     return o ? instanceOf<AI_InteractiveObjectCallback>(o) : nullptr;  // 0x10093150
 }
 
@@ -99,7 +99,7 @@ void AppInventory::lootList() {
             loot_trace::line("loot list: the player is %s: close (the screen goes, the kneel stays until the attack "
                              "lands: no exit is started)",
                              player_->actor->grabber() ? "GRABBED" : "PUNCHED");
-            if (drc) drc->zd_LootTrace("the zombie that holds the attack slot");
+            if (drc) drc->lootTrace("the zombie that holds the attack slot");
         }
 
         announced = true;

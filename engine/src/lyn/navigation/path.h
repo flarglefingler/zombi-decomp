@@ -12,26 +12,26 @@ namespace navigation {
 
 class Implementation;
 
-class Path final : public zd_Path {
+class PathImplementation final : public Path {
 public:
-    explicit Path(Implementation& owner) : owner_(owner) {}
+    explicit PathImplementation(Implementation& owner) : owner_(owner) {}
 
-    void zd_Release() override;
-    i32 zd_Compute(const zd_PathRequest* req) override;
-    f32 zd_LengthGet() const override { return length_; }
-    bool zd_HasPath() const override { return hasPath_; }
-    bool zd_PointFirst(zd_PathPoint* out) override;
-    bool zd_PointNext(zd_PathPoint* out) override;
-    u32 zd_PointCountGet() const override { return u32(points_.size()); }
-    bool zd_PointGet(u32 i, zd_PathPoint* out) const override;
-    bool zd_Project(const zd_ProjectionRequest* req, core::Vec3* out) override;
+    void release() override;
+    i32 compute(const PathRequest* req) override;
+    f32 lengthGet() const override { return length_; }
+    bool hasPath() const override { return hasPath_; }
+    bool pointFirst(PathPoint* out) override;
+    bool pointNext(PathPoint* out) override;
+    u32 pointCountGet() const override { return u32(points_.size()); }
+    bool pointGet(u32 i, PathPoint* out) const override;
+    bool project(const ProjectionRequest* req, core::Vec3* out) override;
 
     // Tools: the raw result (the corridor) and Pilot's points of the last compute.
     const pilot::PathResult& result() const { return result_; }
     const std::vector<pilot::PathPoint>& points() const { return points_; }
 
 private:
-    void pointGet(u32 i, zd_PathPoint* out) const;  // 0xBC40E0
+    void pointRead(u32 i, PathPoint* out) const;  // 0xBC40E0
 
     Implementation& owner_;            // +0x58
     pilot::PathResult result_;         // +0x14 (0xBC52E0)

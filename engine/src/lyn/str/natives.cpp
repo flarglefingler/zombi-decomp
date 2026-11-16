@@ -30,7 +30,7 @@ void STR_InsText_W(i64 index, i64 position, const char16_t* text) {
     system().insert(i32(index), i32(position), text);
 }
 
-void STR_MaterialSet(zd_MAT* material) {
+void STR_MaterialSet(MAT* material) {
     wor::Objects* world = wor::nativesWorld();
     if (!world || !material) return;
 
@@ -40,7 +40,7 @@ void STR_MaterialSet(zd_MAT* material) {
     system().selectMaterial(material, materialSources(world->library(), submaterials));
 }
 
-void zd_ScrRegister(scr::Registry& r) {
+void scrRegister(scr::Registry& r) {
     // STR_Display_W / STR_DisplayViewport_W (0x6759B0 / 0x675880 -> 0x517C30): text, vector and
     // option, the latter with a fourth viewport byte; both pass the option as 0x517C30's param_5
     // and only the latter supplies param_8
@@ -122,7 +122,7 @@ void zd_ScrRegister(scr::Registry& r) {
         const i32 index = i32(e.popWord());
         obj::GameObject* target = object ? env->object(object) : nullptr;
 
-        system().set3D(index, target ? target->zd_DebugSerialGet() : 0, option);
+        system().set3D(index, target ? target->debugSerialGet() : 0, option);
         return scr::NativeResult{};
     });
 
@@ -140,7 +140,7 @@ void zd_ScrRegister(scr::Registry& r) {
         // VIS_MaterialGet's token for the visual's .mat (0x7DB960 returns the pointer)
         const auto visual = env->materialVisual(e.popWord());
         obj::Modifier* selected = visual ? env->modifier(*visual) : nullptr;
-        zd_MAT* mat = selected ? k3d::VIS_MaterialGet(selected->handle()) : nullptr;
+        MAT* mat = selected ? k3d::VIS_MaterialGet(selected->handle()) : nullptr;
 
         if (!mat) return scr::NativeResult::stop("SCR STR material is unresolved");
         const auto& submaterials = *reinterpret_cast<const std::vector<u32>*>(mat);

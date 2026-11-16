@@ -478,7 +478,7 @@ second while in it, `molotov_burn_zombie`).
 ### 9.4 Water [V]
 
 `0x10044CC0` asks the MOTION entity's body 0 for its floating zone (vt+`0x130`, `0x7257B0`, the
-engine's `zd_FloatingZoneGet`, water.md 2.5); only an object without a MOTION entity casts the old
+engine's `floatingZoneGet`, water.md 2.5); only an object without a MOTION entity casts the old
 rays. In flight (`0x100498B0`), a flare's or molotov's body in a zone hides its idle effect and asks
 for the projectile's destruction, and the impact's effect (`0x10044F30`) is skipped for those two in
 water. Measured from the front swamp's bank (−115, −30, facing west): `flare_water_out` — the flare

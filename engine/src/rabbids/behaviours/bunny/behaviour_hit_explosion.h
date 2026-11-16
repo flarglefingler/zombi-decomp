@@ -11,13 +11,13 @@
 // pushes it, and cuts its limbs. docs/gameplay/zombie_types.md 6.4; docs/gameplay/gore.md 5.2.
 namespace rabbids {
 
-class zd_BehaviourHitExplosion final : public zd_BehaviourHitReaction {
+class BehaviourHitExplosion final : public BehaviourHitReaction {
 public:
     i32 id() const override { return 0xF; }
 
     // 0x10262500: +0x7C the paf's kill bit (0x800000), +0x7D set and +0x7E cleared, the paf copied
     // (0x1006D230), +0x8A cleared and +0x8B set, +0x90 and +0x89 cleared: 0x10262650 with b = 1
-    void initExplosion(const zd_Paf& paf) { initHit(paf, true); }
+    void initExplosion(const DamageInfo& paf) { initHit(paf, true); }
 
     // 0x10260470
     void enter(bool resumed) override;

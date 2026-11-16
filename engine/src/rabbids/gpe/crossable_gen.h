@@ -32,11 +32,11 @@ public:
 
     // vt+0x10 (0x1014C970): the link removed (vt+0x54), the object's run-time control bit 0x40000
     // cleared
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x18 (0x1014C8F0): the object's NET (+0x58), the apply events' callbacks, the link built
     // when it isn't yet
-    void zd_Start() override;
+    void start() override;
 
     // 0x1014BA00 / 0x1014B9F0 (ApplyOn_CB / ApplyOff_CB): the link built when its object applies
     // again and it isn't, removed when its object stops applying. A level switches links this way
@@ -60,7 +60,7 @@ public:
     void typeSet(i32 type);
 
     // m_NavLink_Type (+0x30) written directly, with no rebuild (the door's init, 0x101574C0)
-    void typeStore(i32 type) { type_ = type; }
+    void typeStore(i32 type) { m_NavLink_Type = type; }
 
     // 0x1014BA40: the state flags (+0x102), with bit 8 while an object crosses (+0x104), to the
     // navigation (vt+0x28) on a change
@@ -72,19 +72,19 @@ public:
 
     // 0x1014C670: whether `o` is the object crossing it (+0x104; null: nobody is). The crosser is a
     // reference (a weak handle): an object destroyed while it crosses lets the link go
-    bool crosser(zd_OBJ* o) const { return crosserObject() == o; }
+    bool crosser(OBJ* o) const { return crosserObject() == o; }
 
     // 0x1014C780: the object crossing it, its flags' bit 8 with it
-    void crosserSet(zd_OBJ* o);
+    void crosserSet(OBJ* o);
 
-    i32 type() const { return type_; }
+    i32 type() const { return m_NavLink_Type; }
     u64 clientId() const { return clientId_; }
 
     // The descriptor's ends (+0x7C, +0xA4) as the last build placed them
     core::Vec3 end(int i) const { return desc_.extremities[i & 1].position; }
 
     // 0x1014C3D0: the NET node objects between a start and destination on opposite ends.
-    std::vector<zd_OBJ*> nodePath(core::Vec3 start, core::Vec3 destination) const;
+    std::vector<OBJ*> nodePath(core::Vec3 start, core::Vec3 destination) const;
 
     // vt+0x60 (0x1014C6A0): the navigation's link enabled or not (Exec_NavLinkEnable); false without one
     bool linkEnableSet(bool on);
@@ -97,29 +97,29 @@ public:
     static Crossable_Gen* byClientId(u64 id);
 
 private:
-    zd_OBJ* crosserObject() const;  // the crosser's object, null once destroyed or when nobody crosses
+    OBJ* crosserObject() const;  // the crosser's object, null once destroyed or when nobody crosses
 
     // Reflected
-    i32 type_ = 1;             // +0x30 m_NavLink_Type
-    bool uniDirectional_ = false;  // +0x34 m_NavLink_IsUniDirectional
-    u8 layer_ = 0;             // +0x38 m_NavLink_LayerVal
-    u32 surface_[2] = {1, 1};  // +0x3C m_NavLink_Surface
-    bool canEditDistance_ = false;  // +0x44 m_NavLink_CanEditDistance
-    f32 distance_ = 1;         // +0x48 m_NavLink_Distance
-    bool crossOverHorizon_ = false;  // +0x4C m_NavLink_CrossOverHorizon
-    bool invertDirection_ = false;   // +0x4D m_NavLink_InvertDirection
-    bool enable_ = true;       // +0x4E m_NavLink_Enable
+    i32 m_NavLink_Type = 1;             // +0x30 m_NavLink_Type
+    bool m_NavLink_IsUniDirectional = false;  // +0x34 m_NavLink_IsUniDirectional
+    u8 m_NavLink_LayerVal = 0;             // +0x38 m_NavLink_LayerVal
+    u32 m_NavLink_Surface[2] = {1, 1};  // +0x3C m_NavLink_Surface
+    bool m_NavLink_CanEditDistance = false;  // +0x44 m_NavLink_CanEditDistance
+    f32 m_NavLink_Distance = 1;         // +0x48 m_NavLink_Distance
+    bool m_NavLink_CrossOverHorizon = false;  // +0x4C m_NavLink_CrossOverHorizon
+    bool m_NavLink_InvertDirection = false;   // +0x4D m_NavLink_InvertDirection
+    bool m_NavLink_Enable = true;       // +0x4E m_NavLink_Enable
 
     // Run time
     bool built_ = false;       // +0x4F
     u64 clientId_ = 0;         // +0x50
-    zd_MDF* net_ = nullptr;    // +0x58: the object's NET (class 5)
+    MDF* net_ = nullptr;    // +0x58: the object's NET (class 5)
     std::vector<i32> netEndRanks_[2];  // +0xCC / +0xDC
-    navigation::zd_LinkDescriptor desc_;  // +0x60
+    navigation::LinkDescriptor desc_;  // +0x60
     core::Vec3 placedPosition_, placedSight_;  // +0xE8, +0xF4
     bool placed_ = false;      // +0x100
     u16 flags_ = 0;            // +0x102
-    zd_OBJRef* crosser_ = nullptr;  // +0x104: the crossing object's reference (weak handle)
+    OBJRef* crosser_ = nullptr;  // +0x104: the crossing object's reference (weak handle)
 };
 
 }  // namespace rabbids

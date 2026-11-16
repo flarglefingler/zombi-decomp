@@ -19,7 +19,7 @@ constexpr i64 kRumble = 7000;     // the pad rumble's descriptor id
 void Puppet::signalsPlay() {
     // 0x10271420
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_MDF* kit = actions_.kit();  // +0xE4
+    MDF* kit = actions_.kit();  // +0xE4
     if (!kit) return;
     const i32 kitAction = actions_.kitAction();  // +0xEC
     const i64 n = ai.ACT_CurNumSignalsGet(kit, kSounds);
@@ -30,7 +30,7 @@ void Puppet::signalsPlay() {
         const f32 weight = ai.ACT_CurSignalWeightGet(kit, kSounds, i);
 
         // "its anim is part of the pose, and of the puppet's action (or the action isn't playing)"
-        const bool ours = 0.0f < weight && (actions_.zd_NotPlaying(kitAction) || i32(invoking) == kitAction);
+        const bool ours = 0.0f < weight && (actions_.notPlaying(kitAction) || i32(invoking) == kitAction);
         const u32 flags = u32(ai.ACT_CurSignalFlagsGet(kit, kSounds, i));
         if (ai.ACT_CurSignalSoundIsStopOnOut(kit, kSounds, i) == 0) {
             // A sound that plays to its end: on the frame the signal begins (1) or its anim let go
@@ -39,12 +39,12 @@ void Puppet::signalsPlay() {
             if (!(flags & 5)) continue;
             const i32 rank = i32(ai.ACT_CurSignalSoundModifierRankGet(kit, kSounds, i));
             const u32 bank = u32(ai.ACT_CurSignalSoundBankGet(kit, kSounds, i));
-            zd_SoundInstanceList list{{0}, 0};
+            SoundInstanceList list{{0}, 0};
 
             sounds_.play(list, soundId, object, rank, false, i64(0xFFFFFFFFu), -1, -1, bank);  // 0x10039F00
             soundListParamSet(list, 0x78, soundParam10_ ? 1.0f : 0.0f);                       // 0x10039E00
             if (followMode_ != 0)  // 0x10039CE0
-                for (i32 instance : list.instances) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
+                for (i32 instance : list.instances) g_slib_ai->instanceOwnerSet(instance, object, 1, 1, followMode_);
 
             continue;
         }
@@ -65,12 +65,12 @@ void Puppet::signalsPlay() {
             signalSounds_.push_back({{0}, 0});  // 0x1024DEA0
             const i32 rank = i32(ai.ACT_CurSignalSoundModifierRankGet(kit, kSounds, i));
             const u32 bank = u32(ai.ACT_CurSignalSoundBankGet(kit, kSounds, i));
-            zd_SoundInstanceList& list = signalSounds_.back();
+            SoundInstanceList& list = signalSounds_.back();
 
             sounds_.play(list, soundId, object, rank, false, i64(0xFFFFFFFFu), -1, -1, bank);
             soundListParamSet(list, 0x78, soundParam10_ ? 1.0f : 0.0f);
             if (followMode_ != 0)
-                for (i32 instance : list.instances) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
+                for (i32 instance : list.instances) g_slib_ai->instanceOwnerSet(instance, object, 1, 1, followMode_);
 
             continue;
         }
@@ -93,7 +93,7 @@ void Puppet::signalsPlay() {
         } else {
             const i32 soundId = i32(ai.ACT_CurSignalSoundIdGet(kit, kFootsteps, i));
             const i32 rank = i32(ai.ACT_CurSignalSoundModifierRankGet(kit, kFootsteps, i));
-            core::Vec3 pos = object->zd_PosGet();
+            core::Vec3 pos = object->posGet();
 
             surfaceSoundPlay(soundId, pos, rank);
         }

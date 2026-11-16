@@ -33,18 +33,18 @@ Shape readShape(const res::Resource& resource, res::Reader& r) {
     s.gameMaterialId = r.readU32();
     s.soundMaterialId = r.readU32();
     switch (s.type) {  // the type data (vt+0x10)
-        case Shape::Sphere:
+        case Shape::kSphere:
             s.radius = r.readF32();
             break;  // 0x7A7FC0
-        case Shape::Box:
+        case Shape::kBox:
             s.halfExtents = readVec3(r);
             break;  // 0x7A7E50
-        case Shape::Capsule:  // 0x7A7EB0: radius into +0x94, halfLength into +0x90
+        case Shape::kCapsule:  // 0x7A7EB0: radius into +0x94, halfLength into +0x90
             s.radius = r.readF32();
             s.halfLength = r.readF32();
             break;
-        case Shape::Mesh:
-        case Shape::Hull:
+        case Shape::kMesh:
+        case Shape::kHull:
             s.geoKey = readKey(resource, r);
             break;  // 0x7A7F20
         default:
@@ -69,7 +69,7 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
     // 0x73E250 (the factory by type) -> 0x73F990, then the type's tail (vt+0x14)
     Body b;
     b.type = r.readU32();
-    if (b.type > Body::Door) throw core::LoadError(core::format("body type %u", b.type));
+    if (b.type > Body::kDoor) throw core::LoadError(core::format("body type %u", b.type));
     b.sleepingLinearVelocity = r.readF32();
     b.sleepingAngularVelocity = r.readF32();
     b.sleepingStillDuration = r.readF32();
@@ -93,7 +93,7 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
     b.editorFlags = r.readU32();
     for (u32 i = 0; i < shapes; i++) b.shapes.push_back(readShape(resource, r));
     switch (b.type) {
-        case Body::Floating: {  // 0x73FE40
+        case Body::kFloating: {  // 0x73FE40
             FloatingZone z;
             const u32 visual = r.readU32();
             for (u32 i = 0; i < visual; i++) z.visualFx.push_back(readKey(resource, r));
@@ -120,7 +120,7 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
 
             break;
         }
-        case Body::Repulsive: {  // 0x740140
+        case Body::kRepulsive: {  // 0x740140
             RepulsiveZone z;
             z.strength = r.readF32();
             z.rotationFactor = r.readF32();
@@ -131,7 +131,7 @@ Body readBody(const res::Resource& resource, res::Reader& r) {
 
             break;
         }
-        case Body::Door: {  // 0x73FDF0
+        case Body::kDoor: {  // 0x73FDF0
             DoorZone z;
             z.rotationStrength = r.readF32();
             z.centrifugalStrength = r.readF32();
@@ -150,13 +150,13 @@ Constraint readConstraint(const res::Resource& resource, res::Reader& r) {
     // 0x7C3170 (the factory by type) -> 0x7C3F10
     Constraint c;
     c.type = r.readU32();
-    if (c.type > Constraint::Spherical) throw core::LoadError(core::format("constraint type %u", c.type));
+    if (c.type > Constraint::kSpherical) throw core::LoadError(core::format("constraint type %u", c.type));
     c.ownerKey = readKey(resource, r);  // 0x47AE70 (reference flags 0x10000001)
     c.attachedModifierRank = r.readU32();
     c.attachedBodyIndex = r.readU32();
     c.baseBodyIndex = r.readU32();
     switch (c.type) {
-        case Constraint::SixDof:  // version >= 0xE
+        case Constraint::kSixDof:  // version >= 0xE
             c.anchorOnBase = readVec3(r);
             for (core::Vec3& a : c.sixDofAxesBase) a = readVec3(r);
             c.anchorOnAttached = readVec3(r);
@@ -176,7 +176,7 @@ Constraint readConstraint(const res::Resource& resource, res::Reader& r) {
             }
 
             break;
-        case Constraint::Hinge:
+        case Constraint::kHinge:
             c.anchorOnAttached = readVec3(r);
             c.anchorOnBase = readVec3(r);
             c.axisOnAttached = readVec3(r);       // m_rotationAxisOnAttached
@@ -188,11 +188,11 @@ Constraint readConstraint(const res::Resource& resource, res::Reader& r) {
             c.useLimits = r.readU32();
 
             break;
-        case Constraint::PointToPoint:
+        case Constraint::kPointToPoint:
             c.anchorOnAttached = readVec3(r);
             c.anchorOnBase = readVec3(r);
             break;
-        case Constraint::Spherical:
+        case Constraint::kSpherical:
             c.anchorOnAttached = readVec3(r);
             c.anchorOnBase = readVec3(r);
             c.axisOnAttached = readVec3(r);  // m_mainAxisOnAttached

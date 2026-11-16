@@ -171,7 +171,7 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
             m = mth::mul(m, target->father->matrix);  // 0x62F7F0/0x62F650/0x62F6D0
         }
 
-        target->zd_MatrixSetM44(&m);
+        target->matrixSetM44(&m);
     }
 }
 

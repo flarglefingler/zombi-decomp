@@ -19,7 +19,7 @@
 // helper on its object's sound kits, the footsteps' and the animation signals'), and the objects
 // its DYN doesn't collide with. docs/player.md, Objects and frame order; docs/gameplay/zombies.md
 // 7.1.
-struct zd_ZombieState;  // abi/tools.h
+struct ZombieState;  // abi/tools.h
 
 namespace sharedLib {
 class SoftCol;
@@ -105,7 +105,7 @@ public:
     // 0x10273FC0: pafs don't touch it: +0x260 set (0x102713F0 ors flags in; [I] its callers aren't
     // traced, 0 here), the game flow's sequences running (0x10288D60, [I] none), or signal list 1014
     // live now
-    bool zd_PafImmune() const { return pafFlags_ != 0 || signalNow(0x3F6); }
+    bool pafImmune() const { return pafFlags_ != 0 || signalNow(0x3F6); }
 
     // vt+0x140 (0x10273790): plays the kit action its generic-action map gives `generic` for the
     // category (+0x130, its parents +0x134), through vt+0x128 without the variation pick
@@ -234,9 +234,9 @@ public:
     void actionTakeOver(const Puppet& old);
 
     // --- The object's modifiers (the init 0x10275DC0, +0x1F8..+0x200) ---
-    zd_MDF* dyn() const { return dyn_; }            // +0x1F8
-    zd_MDF* skeleton() const { return skeleton_; }  // +0x1FC
-    zd_MDF* table() const { return table_; }        // +0x200
+    MDF* dyn() const { return dyn_; }            // +0x1F8
+    MDF* skeleton() const { return skeleton_; }  // +0x1FC
+    MDF* table() const { return table_; }        // +0x200
 
     // 0x10273E30: a bone's world matrix (SKL_GlobalGet on the skeleton) when the skeleton has it, else
     // the object's matrix (its vt+0x3C)
@@ -244,12 +244,12 @@ public:
 
     // An object the DYN doesn't collide with (0x10272350: DYN_UnColAdd, kept in +0x254) / again
     // (0x102724B0)
-    void unColAdd(zd_OBJ* o);
-    void unColRemove(zd_OBJ* o);
+    void unColAdd(OBJ* o);
+    void unColRemove(OBJ* o);
 
     // 0x102725E0: every one taken out of the DYN (DYN_UnColRemove) and the list emptied
     void unColClear();
-    const std::vector<zd_OBJ*>& unColList() const { return unCol_; }  // +0x254, count +0x258
+    const std::vector<OBJ*>& unColList() const { return unCol_; }  // +0x254, count +0x258
 
     // A DYN sphere off (flag 2 set, 0x102723F0) / on (0x10272520); −1: every sphere (while
     // DYN_ZDMTypeGet gives one)
@@ -262,14 +262,14 @@ public:
 
     // 0x10272150: `o` linked to the bone of its table (TBL_LinkCreate), at `offset` from it when
     // given (TBL_LinkOffsetSet); the link's serial, -1 without a table (the backpack's bag, the hammer)
-    i32 boneLink(zd_OBJ* o, u32 bone, const core::Mat4* offset);
+    i32 boneLink(OBJ* o, u32 bone, const core::Mat4* offset);
 
     // 0x102722D0: the link undone when the table still has it (TBL_LinkExists, TBL_LinkDestroy), -1
     void boneUnlink(i32& link);
 
     // --- The object ---
     core::Mat4 matrix() const;
-    core::Vec3 position() const { return object->zd_PosGet(); }
+    core::Vec3 position() const { return object->posGet(); }
     core::Vec3 sight() const;
     core::Vec3 right() const;
     core::Vec3 up() const;
@@ -322,14 +322,14 @@ public:
     // `kitRank` (0 the effects, PC_Gen_Sfx; 1 the voice) into `list` with the sound helper
     // (+0x148), following this object, then sets instance parameter 10 (id 0x78) on the list from
     // +0x270. docs/player.md, How the player plays a sound.
-    i32 playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
+    i32 playSound(i32 item, SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
 
     // +0x1B4: the puppet's own list (what 0x10274E90 plays the brain's voices into, 0x10274FF0
     // stops)
-    zd_SoundInstanceList& ownSounds() { return ownSounds_; }
+    SoundInstanceList& ownSounds() { return ownSounds_; }
 
     // +0x18C: the untracked list (what the jammer's teleport voices play into)
-    zd_SoundInstanceList& wetSoundList() { return wetSounds_; }
+    SoundInstanceList& wetSoundList() { return wetSounds_; }
 
     // vt+0xE0: its soft collision (the first-person puppet's +0x548, an enemy's +0x508); none for the
     // others
@@ -349,27 +349,27 @@ public:
     // object) or, with a bone, linked to the puppet's table on the bone with the matrix's offset from
     // it; applied and rendered, its MOTION bodies activated. Its reference (OBJ_ObjRefGet), null
     // when the template doesn't resolve. docs/gameplay/gore.md 2.3.
-    zd_OBJRef* effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matrix, bool canBeDestroyed);
+    OBJRef* effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matrix, bool canBeDestroyed);
 
     // 0x10272820: an effect's reference let go: an SFX_ParticuleAutoDestroy object told it can be
     // destroyed and its particle systems stopped (0x1011FDF0(1, 1)), any other object destroyed
     // (OBJ_DestroyRequest); the reference cleared
-    static void effectDestroy(zd_OBJRef*& ref);
+    static void effectDestroy(OBJRef*& ref);
 
     // 0x10272890: an SFX_ParticuleAutoDestroy object's sub-effects on or off (0x1011FE80)
-    static void effectActiveSet(zd_OBJRef* ref, bool on);
+    static void effectActiveSet(OBJRef* ref, bool on);
 
     // The material animation channels of the object's Shape_Manager (0x100717C0; rabbids/
     // managers/shape_manager.h), nothing without one: 0x102742D0 (0x1027B550: a channel on or off by region),
     // 0x102742F0 (0x1027B490: a parameter set), 0x10274290 (0x1027AB70: a parameter read, 0 without)
-    virtual void zd_EffectsReset(bool start); // vt+0x18C, 0x10274510
+    virtual void effectsReset(bool start); // vt+0x18C, 0x10274510
     void channelSet(i32 channel, bool on, u32 regions);
     void channelFloatSet(i32 channel, i32 param, f32 value);
     f32 channelFloatGet(i32 channel, i32 param) const;
 
     // 0x10271400: a projection on a channel's entries of a region (0x10279FF0: the hit effect's wound);
     // how many entries it reached (tools), 0 without a Shape_Manager
-    i32 channelProjectionAdd(i32 region, i32 channel, const zd_TextureProjectorDesc* desc, i32 rank, bool attach);
+    i32 channelProjectionAdd(i32 region, i32 channel, const TextureProjectorDesc* desc, i32 rank, bool attach);
 
     // 0x10274760: the surface under `position` (GMatManager's ground ray from 0.3 m up, or the
     // water's), kept (+0x1F4) and set as the Material switch of the item's play; the rain's wet
@@ -378,12 +378,11 @@ public:
     i32 lastMaterial() const { return lastMaterial_; }  // +0x1F4: the footsteps' last surface
 
     // +0x1B4: its own list (the voices some behaviours play through the actor)
-    zd_SoundInstanceList& ownSoundList() { return ownSounds_; }
+    SoundInstanceList& ownSoundList() { return ownSounds_; }
 
     // 0x10274E90 (what the actor's vt+0x94 reaches): 0x10274DE0's play on another object, with the
     // follow (0x10039CE0) on the list, without the recorded item
-    void playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue,
-                     i32 kitRank);
+    void playSoundAt(i32 item, SoundInstanceList& list, OBJ* at, i32 switchVariable, i32 switchValue, i32 kitRank);
 
     // 0x10274F20 (what the actor's vt+0x90 reaches): with the own list on (+0x1C8), bank item `item`
     // of the kit of rank `kitRank` played into the sound helper's own untracked list (0x1003A180)
@@ -430,14 +429,14 @@ public:
     bool deepWaterFlag() const { return deepWater_; }
 
     // Its ripples (tools): the living one's (+0x2A0) and the dead body's (+0x2A4) references held
-    bool zd_RippleHeld() const { return ripple_ != nullptr; }
-    bool zd_DeadRippleHeld() const { return deadRipple_ != nullptr; }
+    bool rippleHeld() const { return ripple_ != nullptr; }
+    bool deadRippleHeld() const { return deadRipple_ != nullptr; }
 
     // 0x10273F90: in water (+0x28C) deeper than `depth`
     bool waterDepthOver(f32 depth) const { return inWater_ && depth < waterDepth(); }
 
     // 0x10273F60: in deep water (+0x28D), or in water deeper than 1.2 m
-    bool zd_InDeepWater() const { return deepWater_ || (inWater_ && !(waterDepth() <= 1.2f)); }
+    bool inDeepWater() const { return deepWater_ || (inWater_ && !(waterDepth() <= 1.2f)); }
 
     // --- The ragdoll (rabbids/puppet/puppet_ragdoll.cpp; docs/gameplay/melee.md 5.3, docs/formats/
     // motion.md 5.3) ---
@@ -446,7 +445,7 @@ public:
     bool ragdollAllowed() const;
 
     // +0x44 m_bAuthorizeRagdoll cleared by the jammer's and the stuck zombie's tuning (0x100994A0)
-    void ragdollAuthorizeSet(bool on) { authorizeRagdoll_ = on; }
+    void ragdollAuthorizeSet(bool on) { m_bAuthorizeRagdoll = on; }
 
     // 0x10275F30 (every movement step, the corpses' switch): with the object applied (OBJ_IsApply),
     // the ragdoll's (MOTION 1) bodies in mode 0 or 2 (vt+0x14C) counted: +0x280 some, +0x282 all;
@@ -487,11 +486,11 @@ public:
 
     // Tools: the commands sent to the ragdoll since the last take, and the flags +0x280..+0x285 as
     // bits 1, 2, 4, 8, 0x10, 0x20
-    std::vector<std::pair<i32, f32>> zd_RagdollCommandsTake() { return std::exchange(zd_ragdollCommands_, {}); }
+    std::vector<std::pair<i32, f32>> ragdollCommandsTake() { return std::exchange(ragdollCommands_, {}); }
 
-    // Tools: the ragdoll's bodies as 0x10275F30 sees them (zd_ZombieState's ragdollBodies ...)
-    void zd_RagdollBodies(zd_ZombieState& out) const;
-    u32 zd_RagdollFlagsGet() const {
+    // Tools: the ragdoll's bodies as 0x10275F30 sees them (ZombieState's ragdollBodies ...)
+    void ragdollBodies(ZombieState& out) const;
+    u32 ragdollFlagsGet() const {
         return u32(ragdollSome_) | u32(ragdollIdle_) << 1 | u32(ragdollFull_) << 2 | u32(ragdoll283_) << 3 |
                u32(ragdollUsed_) << 4 | u32(ragdollLimp_) << 5;
     }
@@ -568,16 +567,16 @@ protected:
     // The category (+0x130) and its parents (+0x134, 8-byte entries, the parent first)
     i32 category_ = 0;
     std::vector<i32> categoryParents_;
-    zd_MDF* dyn_ = nullptr;         // +0x1F8
-    zd_MDF* skeleton_ = nullptr;    // +0x1FC
-    zd_MDF* table_ = nullptr;       // +0x200: the object's table (OBJ_MDFGet class 7, the init 0x10275DC0)
-    std::vector<zd_OBJ*> unCol_;    // +0x254: the objects the DYN doesn't collide with
+    MDF* dyn_ = nullptr;         // +0x1F8
+    MDF* skeleton_ = nullptr;    // +0x1FC
+    MDF* table_ = nullptr;       // +0x200: the object's table (OBJ_MDFGet class 7, the init 0x10275DC0)
+    std::vector<OBJ*> unCol_;    // +0x254: the objects the DYN doesn't collide with
     void* delegateObject_ = nullptr;       // +0x220
     UpdateDelegate delegateFn_ = nullptr;  // +0x228
 
     // Sounds (the constructor 0x102708B0 and the init 0x10275DC0)
-    zd_SoundKitPlayer sounds_;          // +0x148
-    zd_SoundInstanceList ownSounds_{{0}, 0};  // +0x1B4 (one slot, 0)
+    SoundKitPlayer sounds_;          // +0x148
+    SoundInstanceList ownSounds_{{0}, 0};  // +0x1B4 (one slot, 0)
     bool soundsAlways_ = true;          // +0x1C8: plays into its own list too
     i32 followMode_ = 0;                // +0x1CC: nonzero, each play follows the object with it
     bool soundParam10_ = false;         // +0x270: instance parameter 10 after each play (1 or 0)
@@ -585,13 +584,13 @@ protected:
     i32 recordedItem_ = -1;             // +0x1E4: the item whose instance +0x1EC keeps
     i32 nextKitRank_ = -1;              // +0x1E8
     i32 recordedInstance_ = -1;         // +0x1EC
-    zd_SoundInstanceList wetSounds_{{-1}, -1};   // +0x18C: untracked (0x10039B10 in the init)
-    zd_SoundInstanceList stepSounds_{{-1}, -1};  // +0x1A0: untracked, the footsteps' and landing's
-    std::vector<zd_SoundInstanceList> signalSounds_;  // +0x1D0: the stop-on-out signals' sounds
+    SoundInstanceList wetSounds_{{-1}, -1};   // +0x18C: untracked (0x10039B10 in the init)
+    SoundInstanceList stepSounds_{{-1}, -1};  // +0x1A0: untracked, the footsteps' and landing's
+    std::vector<SoundInstanceList> signalSounds_;  // +0x1D0: the stop-on-out signals' sounds
     i32 lastMaterial_ = -1;             // +0x1F4: the surface the footsteps last read
-    u32 footstepNormal_ = 0;            // +0x48 m_Footstep_Normal_SFXTemplate
-    u32 footstepWater_ = 0;             // +0x50 m_Footstep_Water_SFXTemplate
-    zd_MTH_tt_Curve* footstepCurve_ = nullptr;  // +0x60 m_Footstep_ProbabilityCurve
+    u32 m_Footstep_Normal_SFXTemplate = 0;            // +0x48 m_Footstep_Normal_SFXTemplate
+    u32 m_Footstep_Water_SFXTemplate = 0;             // +0x50 m_Footstep_Water_SFXTemplate
+    MathCurve* m_Footstep_ProbabilityCurve = nullptr;  // +0x60 m_Footstep_ProbabilityCurve
 
     // State
     f32 groundTimer_ = 0;   // +0x234: 0.1 s while the DYN reports ground, then counts down (0x10272690)
@@ -613,15 +612,15 @@ protected:
     f32 waterDepth_ = 0;  // +0x294
     f32 waterLevel_ = 0;  // +0x298
     i32 waterMaterial_ = -1;  // +0x29C
-    zd_OBJRef* ripple_ = nullptr;  // +0x2A0: the living puppet's ripple
-    zd_OBJRef* deadRipple_ = nullptr;  // +0x2A4: the dead body's (the blood under water)
+    OBJRef* ripple_ = nullptr;  // +0x2A0: the living puppet's ripple
+    OBJRef* deadRipple_ = nullptr;  // +0x2A4: the dead body's (the blood under water)
     int kind_ = 0;  // +0x288: the puppet's kind (1 first person, 2 third person)
     u32 viewportMask_ = 0xFFFF;  // +0x230
 
     // The weapon (the registration 0x10276CF0's fields, read by the kinds that hold weapons)
     void weaponFieldsRead(const reflx::View& puppetBase);
-    u32 attachBones_[3] = {u32(-1), u32(-1), u32(-1)};  // +0x30 m_Weapon_AttachmentBoneIndexes
-    f32 debugScale_ = 1, debugWeaponScale_ = 1;  // +0x3C m_Debug_Scale, +0x40 m_Debug_WeaponScale
+    u32 m_Weapon_AttachmentBoneIndexes[3] = {u32(-1), u32(-1), u32(-1)};  // +0x30 m_Weapon_AttachmentBoneIndexes
+    f32 m_Debug_Scale = 1, debugWeaponScale_ = 1;  // +0x3C m_Debug_Scale, +0x40 m_Debug_WeaponScale
     Weapon_Entity* weapon_ = nullptr;  // +0x27C
     i64 weaponLink_ = -1;  // +0x278: the weapon's table link
     bool kitMergeRequested_ = false;  // +0x2A8
@@ -630,8 +629,8 @@ protected:
 
     // The ragdoll (puppet_ragdoll.cpp)
     void ragdollFieldRead(const reflx::View& puppetBase);
-    bool authorizeRagdoll_ = false;  // +0x44 m_bAuthorizeRagdoll
-    bool authorizeForcefield_ = false;  // +0x45 m_bAuthorizeForcefield
+    bool m_bAuthorizeRagdoll = false;  // +0x44 m_bAuthorizeRagdoll
+    bool m_bAuthorizeForcefield = false;  // +0x45 m_bAuthorizeForcefield
     bool ragdollSome_ = false;  // +0x280: some ragdoll body limp or powered (0x10275F30)
     bool ragdollIdle_ = true;  // +0x281: those bodies asleep or disabled (0x10275F30; the
 
@@ -640,7 +639,7 @@ protected:
     bool ragdoll283_ = false;  // +0x283
     bool ragdollUsed_ = false;  // +0x284
     bool ragdollLimp_ = false;  // +0x285: list 1007 ignored too
-    std::vector<std::pair<i32, f32>> zd_ragdollCommands_;  // (tools)
+    std::vector<std::pair<i32, f32>> ragdollCommands_;  // (tools)
 };
 
 }  // namespace rabbids

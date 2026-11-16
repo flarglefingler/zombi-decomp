@@ -48,19 +48,19 @@ public:
 
     // vt+0x10 (0x101E1880): the first update to come (+0xC0), no state, no application, the type to
     // classify (+0xCC), the save's restore to read (+0xD4), the timers and flags cleared
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x1C (0x101E1350)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
-    i32 type() const { return type_; }    // m_type (+0x30)
+    i32 type() const { return m_type; }    // m_type (+0x30)
 
     // The scanner's HUD writes it (0x101DA670: a container's type by its m_lootType, else its own)
-    void typeSet(i32 type) { type_ = type; }
-    i32 messageLdType() const { return messageLdType_; }  // +0x34 m_messageLdType
-    i32 textOasisId() const { return textOasisId_; }      // +0x38 m_Text_Oasis_ID
-    i32 code() const { return code_; }                    // +0x3C m_Code
-    bool mask(int i) const { return masks_[i]; }           // +0x48..+0x4B m_Mask_1000 .. m_Mask_0001
+    void typeSet(i32 type) { m_type = type; }
+    i32 messageLdType() const { return m_messageLdType; }  // +0x34 m_messageLdType
+    i32 textOasisId() const { return m_Text_Oasis_ID; }      // +0x38 m_Text_Oasis_ID
+    i32 code() const { return m_Code; }                    // +0x3C m_Code
+    bool mask(int i) const { return m_Mask_1000[i]; }           // +0x48..+0x4B m_Mask_1000 .. m_Mask_0001
     i32 state() const { return state_; }  // +0xC8
 
     // 0x101E0800: the state; with `record`, for a CCTV hub or a blocker (types 0xC, 0xD and
@@ -103,16 +103,16 @@ public:
     // 0x101E1F90 (Exec_MiniMap_Objective_Set_Floor_ID's, through rabbids::MiniMap_Objective): the
     // minimap's floor (+0x7C set, +0x80)
     void floorSet(i32 floor) {
-        useSpecificFloor_ = true;
-        floor_ = floor;
+        m_Use_Specific_MiniMap_Floor = true;
+        m_Specific_MiniMap_Floor_ID = floor;
     }
 
-    bool useSpecificFloor() const { return useSpecificFloor_; }  // m_Use_Specific_MiniMap_Floor (+0x7C)
-    i32 specificFloor() const { return floor_; }                  // m_Specific_MiniMap_Floor_ID (+0x80)
+    bool useSpecificFloor() const { return m_Use_Specific_MiniMap_Floor; }  // m_Use_Specific_MiniMap_Floor (+0x7C)
+    i32 specificFloor() const { return m_Specific_MiniMap_Floor_ID; }  // m_Specific_MiniMap_Floor_ID (+0x80)
 
     // 0x101E0380 (a rabbids::NavGeometryGhost's start whose m_CCTV_Hub this is): the ghost's object
     // added to m_CCTVHubRelatedMiniMaps (+0x6C)
-    void relatedMiniMapAdd(zd_OBJ* ghost);
+    void relatedMiniMapAdd(OBJ* ghost);
 
     // 0x101E04B0 (the hub's analysis): each of m_CCTVHubRelatedMiniMaps' ghosts visible (0x1010BFE0(1));
     // with the players list, its current floor shown again (0x102DC030) with the reveal's blink
@@ -133,10 +133,10 @@ public:
     // zombie 6 (a previous survivor's), 7 (nothing on it: `contents` below 1) or 5, a loot 0xE, a CCTV
     // camera 8, a hub 0xA, the messages 0x12 / 0x13 / 0x18, a container 4, an item 0xC, a destructible
     // 0x19, others 0xD
-    void mark(zd_OBJ* marked, i32 contents, zd_OBJ* target, i32 floor, i32 targetFloor);
+    void mark(OBJ* marked, i32 contents, OBJ* target, i32 floor, i32 targetFloor);
 
     // 0x101DF010: with the game manager, `marked`'s marker of `target` replaced (0x102893A0, 0x102889A0)
-    void markAdd(i32 kind, zd_OBJ* marked, zd_OBJ* target, i32 floor, i32 targetFloor);
+    void markAdd(i32 kind, OBJ* marked, OBJ* target, i32 floor, i32 targetFloor);
 
     // 0x101E0720 (a container closed emptied, a destructible's end): retired (+0xC3); with the game
     // manager, its object's zombie's (0x10049490) puppet's (vt+0xA4) marker out (0x102893A0)
@@ -147,11 +147,11 @@ public:
     // or of its point (0x102DAE30), found, its own (+0x7C set, +0x80)
     void minimapFloorFind();
 
-    bool persistant() const { return persistant_; }               // m_persistant (+0xB8)
-    f32 scanDuration() const { return scanDuration_; }              // m_ScanDuration (+0xB4)
-    bool overrideMinDistance() const { return overrideMinDistance_; }  // +0x9C
-    f32 minDistance() const { return minDistance_; }                 // m_minDistance (+0xA0)
-    const std::vector<u32>& excludedObjects() const { return excludedObjects_; }  // +0xA4
+    bool persistant() const { return m_persistant; }  // m_persistant (+0xB8)
+    f32 scanDuration() const { return m_ScanDuration; }  // m_ScanDuration (+0xB4)
+    bool overrideMinDistance() const { return m_overrideMinDistance; }  // +0x9C
+    f32 minDistance() const { return m_minDistance; }  // m_minDistance (+0xA0)
+    const std::vector<u32>& excludedObjects() const { return m_excludedObjects; }  // +0xA4
 
     // +0xD0: the object's door (0x100A6800), found by the classification
     Door* door() const { return door_; }
@@ -164,7 +164,7 @@ public:
 
     // 0x101DFB80: the analysis's result on `target` (the object the scanner analysed): false without
     // the scanner application or the game manager. docs/gameplay/scanner.md 4
-    bool result(zd_OBJ* target);
+    bool result(OBJ* target);
 
     // 0x101DF500 (a CCTV camera's result): its hub (m_CCTVCameraHub) a scanner pickable not known (0, 1
     // or 3) whose related cameras are all known (0x101E0440): the hub's MiniMap_Objective (0x1001AFB0) on
@@ -187,43 +187,43 @@ protected:
     // 0x101E08D0 (rabbids/gpe/scanner/scanner_pickable_type.cpp): the type, once (+0xCC)
     void classify();
 
-    i32 type_ = 0;              // +0x30 m_type
-    i32 messageLdType_ = 0;     // +0x34 m_messageLdType
-    i32 textOasisId_ = 0;       // +0x38 m_Text_Oasis_ID
-    i32 code_ = 0;              // +0x3C m_Code
-    u32 codeDoor_ = 0;          // +0x40 m_CodeDoor
-    bool masks_[4] = {};        // +0x48..+0x4B m_Mask_1000 .. m_Mask_0001
-    u32 cctvCameraHub_ = 0;     // +0x4C m_CCTVCameraHub
-    u32 fakeCctvCameraHub_ = 0; // +0x54 m_FakeCCTVCameraHub
-    std::vector<u32> cctvHubRelatedCameras_;   // +0x5C m_CCTVHubRelatedCameras
-    std::vector<u32> cctvHubRelatedMiniMaps_;  // +0x6C m_CCTVHubRelatedMiniMaps
-    bool useSpecificFloor_ = false;  // +0x7C m_Use_Specific_MiniMap_Floor
-    i32 floor_ = 0;                  // +0x80 m_Specific_MiniMap_Floor_ID
-    f32 verticalOffset_ = 0;         // +0x84 m_verticalOffset
-    f32 horizontalOffset_ = 0;       // +0x88 m_horizontalOffset
-    f32 yOffset_ = 0;                // +0x8C m_YOffset
-    core::Vec3 tvMarkerLocalOffset_; // +0x90 m_TvMarkerLocalOffset
-    bool overrideMinDistance_ = false;  // +0x9C m_overrideMinDistance
-    f32 minDistance_ = 0;               // +0xA0 m_minDistance
-    std::vector<u32> excludedObjects_;  // +0xA4 m_excludedObjects
-    f32 scanDuration_ = -1;             // +0xB4 m_ScanDuration
-    bool persistant_ = false;           // +0xB8 m_persistant
-    bool ldMarkedAndAnalyzed_ = false;  // +0xB9 m_LD_Marked_And_Analyzed
+    i32 m_type = 0;  // +0x30 m_type
+    i32 m_messageLdType = 0;  // +0x34 m_messageLdType
+    i32 m_Text_Oasis_ID = 0;  // +0x38 m_Text_Oasis_ID
+    i32 m_Code = 0;  // +0x3C m_Code
+    u32 m_CodeDoor = 0;  // +0x40 m_CodeDoor
+    bool m_Mask_1000[4] = {};  // +0x48..+0x4B m_Mask_1000 .. m_Mask_0001
+    u32 m_CCTVCameraHub = 0;  // +0x4C m_CCTVCameraHub
+    u32 m_FakeCCTVCameraHub = 0;  // +0x54 m_FakeCCTVCameraHub
+    std::vector<u32> m_CCTVHubRelatedCameras;  // +0x5C m_CCTVHubRelatedCameras
+    std::vector<u32> m_CCTVHubRelatedMiniMaps;  // +0x6C m_CCTVHubRelatedMiniMaps
+    bool m_Use_Specific_MiniMap_Floor = false;  // +0x7C m_Use_Specific_MiniMap_Floor
+    i32 m_Specific_MiniMap_Floor_ID = 0;  // +0x80 m_Specific_MiniMap_Floor_ID
+    f32 m_verticalOffset = 0;  // +0x84 m_verticalOffset
+    f32 m_horizontalOffset = 0;  // +0x88 m_horizontalOffset
+    f32 m_YOffset = 0;  // +0x8C m_YOffset
+    core::Vec3 m_TvMarkerLocalOffset;  // +0x90 m_TvMarkerLocalOffset
+    bool m_overrideMinDistance = false;  // +0x9C m_overrideMinDistance
+    f32 m_minDistance = 0;  // +0xA0 m_minDistance
+    std::vector<u32> m_excludedObjects;  // +0xA4 m_excludedObjects
+    f32 m_ScanDuration = -1;  // +0xB4 m_ScanDuration
+    bool m_persistant = false;  // +0xB8 m_persistant
+    bool m_LD_Marked_And_Analyzed = false;  // +0xB9 m_LD_Marked_And_Analyzed
 
     // Run time
-    bool firstUpdate_ = true;   // +0xC0
-    bool scanning_ = false;     // +0xC1
-    bool focused_ = false;      // +0xC2
-    bool retired_ = false;      // +0xC3
-    bool hasScanner_ = false;   // +0xC4: the DRC manager's application 18 found (0x102AABF0(0x12))
-    i32 state_ = kNone;         // +0xC8
-    bool classified_ = false;   // +0xCC
-    Door* door_ = nullptr;      // +0xD0
+    bool firstUpdate_ = true;  // +0xC0
+    bool scanning_ = false;  // +0xC1
+    bool focused_ = false;  // +0xC2
+    bool retired_ = false;  // +0xC3
+    bool hasScanner_ = false;  // +0xC4: the DRC manager's application 18 found (0x102AABF0(0x12))
+    i32 state_ = kNone;  // +0xC8
+    bool classified_ = false;  // +0xCC
+    Door* door_ = nullptr;  // +0xD0
     bool restoreRead_ = false;  // +0xD4
-    f32 time_ = 0;              // +0xD8
-    bool destructible_ = false; // +0xDC: a destructible's AI found (0x1004EA90)
+    f32 time_ = 0;  // +0xD8
+    bool destructible_ = false;  // +0xDC: a destructible's AI found (0x1004EA90)
     bool destructibleAlt_ = false;  // +0xE4
-    bool restored_ = false;     // +0xE5: analysed by the data or the save, its result to run
+    bool restored_ = false;  // +0xE5: analysed by the data or the save, its result to run
 
     // +0xE6, +0xE7: set with a restored analysis (+0xE6: its marker without the grow, 0x101DF010, which
     // clears it; +0xE7: no reveal's blink, 0x101E04B0)

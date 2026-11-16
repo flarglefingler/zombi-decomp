@@ -21,7 +21,7 @@
 
 namespace rabbids {
 
-void zd_BehaviourDeath::enter(bool) {
+void BehaviourDeath::enter(bool) {
     // 0x10262980
     owner_->healthSet(0.0f, false, true);  // vt+0xE0(0, 0, 1)
     state_ = 0;
@@ -53,7 +53,7 @@ void zd_BehaviourDeath::enter(bool) {
     }
 }
 
-i32 zd_BehaviourDeath::update(f32 dt, bool abort) {
+i32 BehaviourDeath::update(f32 dt, bool abort) {
     // 0x10262D80: invoke the actor's death delegates once, when vt+0x184 allows the death clock.
     if (!started_ && owner_->deathClockOn()) {
         started_ = true;
@@ -108,10 +108,10 @@ i32 zd_BehaviourDeath::update(f32 dt, bool abort) {
 }
 
 namespace {
-zd_Player* scarePlayer() {
+Player* scarePlayer() {
     // 0x102DB610(…, 4): the active state-0 game player whose actor exists.
     PlayerManager* manager = PlayerManager::instance();
-    zd_Player* player = manager ? manager->slot(0) : nullptr;
+    Player* player = manager ? manager->slot(0) : nullptr;
     return player && player->state == 0 && player->actor ? player : nullptr;
 }
 
@@ -121,15 +121,15 @@ APPAim* scanner() {
 }
 
 void playersVisible(bool shown) {
-    if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->firePlayersSet(shown ? 0x3F7 : 0x240);
+    if (GameFlow* flow = GameFlow::instance()) flow->firePlayersSet(shown ? 0x3F7 : 0x240);
 }
 }  // namespace
 
-void zd_BehaviourDeath::jammerStart(BunnyActor& jammer) {
+void BehaviourDeath::jammerStart(BunnyActor& jammer) {
     // 0x10262D80, phase 1. The scanner's own camera stays displayed while
     // scanning; a search instead temporarily uses that camera in slot 1.
     if (Puppet* puppet = owner_->puppet()) puppet->playGenericAction(0x10001F, false, true, 0);
-    if (zd_Player* player = scarePlayer()) {
+    if (Player* player = scarePlayer()) {
         APPAim* app = scanner();
         if (app && !app->shown()) {
             scannerCamera_ = player->cameras[1];
@@ -139,7 +139,7 @@ void zd_BehaviourDeath::jammerStart(BunnyActor& jammer) {
         }
 
         if (Puppet* puppet = player->actor->puppet()) puppet->playAction(0x161, false, false, 0);
-        if (CAM_PlayableActorCamera* camera = player->actor->camera()) camera->object->zd_MatrixGetM44(&jammerCamera_);
+        if (CAM_PlayableActorCamera* camera = player->actor->camera()) camera->object->matrixGetM44(&jammerCamera_);
     }
 
     jammer.jammerDeathHandledSet();
@@ -147,13 +147,13 @@ void zd_BehaviourDeath::jammerStart(BunnyActor& jammer) {
     state_ = 2;
 }
 
-bool zd_BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
+bool BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
     // 0x10262D80, phase 2. The first two updates let the new action's
     // skeleton settle before reading its CamProp1 (0x9FD413BF).
     ++f0C_;
     Puppet* puppet = owner_->puppet();
     const bool done = puppet && puppet->actions().genericDone(0x10001F);
-    zd_Player* player = scarePlayer();
+    Player* player = scarePlayer();
 
     if (!done) {
         if (f0C_ <= 1 || !player) return false;
@@ -167,19 +167,19 @@ bool zd_BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
         APPAim* app = scanner();
         if (app) {
             if (!app->shown()) playersVisible(false);
-            app->object->zd_MatrixSetM44(&frame);
+            app->object->matrixSetM44(&frame);
         }
 
         PlayableActor& actor = *player->actor;
         if (CAM_PlayableActorCamera* camera = actor.camera()) {
             if (f0C_ < 3) {
-                zd_CamModeParams params;
+                CamModeParams params;
                 params.camMode = 3;
-                params.angle = zd_MatrixAngles(frame);
-                params.offset = core::Vec3{frame.m[12], frame.m[13], frame.m[14]} - actor.puppet()->object->zd_PosGet();
+                params.angle = matrixAngles(frame);
+                params.offset = core::Vec3{frame.m[12], frame.m[13], frame.m[14]} - actor.puppet()->object->posGet();
                 camera->thirdPersonRequest(params);
             } else {
-                camera->zd_GlobalFrameSet(frame, true);
+                camera->globalFrameSet(frame, true);
             }
 
             core::Mat4 torch = frame;
@@ -193,7 +193,7 @@ bool zd_BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
             rotateLocalZ(torch, rotations.z);
             rotateLocalX(torch, rotations.x);
             rotateLocalY(torch, rotations.y);
-            actor.zd_FlashLightMatrixSet(torch);
+            actor.flashLightMatrixSet(torch);
         }
 
         return false;
@@ -208,7 +208,7 @@ bool zd_BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
                 player->cameraSet(1, scannerCamera_);
                 if (ViewportManager* views = ViewportManager::instance()) views->layout();
             } else {
-                camera->zd_GlobalFrameSet(jammerCamera_, true);
+                camera->globalFrameSet(jammerCamera_, true);
             }
         }
     }
@@ -216,7 +216,7 @@ bool zd_BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
     return true;
 }
 
-void zd_BehaviourDeath::exit(bool) {
+void BehaviourDeath::exit(bool) {
     // 0x10262D00
     if (Puppet* p = owner_->puppet()) soundListStop(p->ownSounds());  // 0x10274FF0 on +0x1B4
 }

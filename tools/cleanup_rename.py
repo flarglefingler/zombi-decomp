@@ -30,6 +30,14 @@ What clangd cannot see, and what this script does about it:
     when the old name is globally unique, otherwise they are listed and the build must say.
   - virtual overrides: clangd renames a whole override hierarchy, which can reach far outside a module. Rows whose
     evidence says `virtual-override` are skipped unless `--overrides` is given.
+  - `--token-only` (wave 2: removing the `zd_` prefix) does not start clangd at all: every code token of an old
+    spelling is renamed in every source file, and the comments with `--comments rewrite`; strings never. It is exact
+    for a spelling that means one thing everywhere (`zd_Update` is one virtual slot, renamed in the base class and in
+    every override on both sides of the engine/gamecode boundary at once) and it applies every approved row of a
+    spelling together, whatever `--path` says. A name that must be different in two scopes is not for this mode:
+    the validator names those (a collision in a scope) and clangd's per-symbol rows handle them. The compiler, the
+    object fingerprint and the census check are the judges of what the token rename cannot know (a new name that
+    meets another overload).
 Never touched: names of rows whose status is not approved, names in the reserved list (the validator refuses the map),
 `ZD_*` variables, regress case names.
 """
@@ -422,6 +430,11 @@ def main(argv=None):
     ap.add_argument("--comments", choices=["report", "rewrite"], default="report")
     ap.add_argument("--tools", choices=["report", "rewrite"], default="report", help="tools/, data/, CMake, shaders")
     ap.add_argument("--fallback", choices=["none", "token"], default="none")
+    ap.add_argument("--keep", action="append", default=[], metavar="PREFIX",
+                    help="a repo path prefix whose docs/tools/data are never rewritten (history that says what the old name was); "
+                         "the facelift tools' own files (tools/cleanup_*, tools/test_cleanup_tools.py) are always kept")
+    ap.add_argument("--token-only", action="store_true",
+                    help="no clangd: rename every code token of the rows' old spellings (see the header)")
     ap.add_argument("--max-files", type=int, default=400, help="refuse a row mentioned in more files than this")
     ap.add_argument("--log", help="write the per-row result as JSON")
     ap.add_argument("--no-validate", action="store_true")
@@ -442,6 +455,13 @@ def main(argv=None):
             and (not a.path or any(nm.under(r["old_file"], p) for p in a.path))]
     skipped_over = [r for r in todo if "virtual-override" in r["evidence"] and not a.overrides]
     todo = [r for r in todo if r not in skipped_over]
+    if a.token_only:  # a spelling is renamed everywhere: its other approved rows come along
+        spellings = {r["old_name"] for r in todo}
+        todo = [r for r in rows if r["status"] == "approved" and r["old_name"] in spellings and r["kind"] in KIND_ORDER
+                and r["new_name"] and r["new_name"] != r["old_name"]]
+        for sp in spellings:
+            if len({r["new_name"] for r in todo if r["old_name"] == sp}) > 1:
+                sys.exit("--token-only: %s has rows with different new names; give them one name or use clangd" % sp)
     todo.sort(key=lambda r: (KIND_ORDER.index(r["kind"]), r["scope"], r["old_name"]))
     print("%d approved rows to apply (%d skipped: virtual overrides, use --overrides)" % (len(todo), len(skipped_over)))
     if not todo:
@@ -449,13 +469,15 @@ def main(argv=None):
     old_names = {r["old_name"] for r in todo}
     mentions = mention_files(old_names)
     print("%d source files mention one of the old names" % len(mentions))
-    build = find_build_dir(a.build_dir)
+    build = None if a.token_only else find_build_dir(a.build_dir)
     results = []
     applied_scope = {}
     all_edits = collections.defaultdict(dict)  # rel -> {(start,end): newText}  (LSP positions, identical dedupe)
     texts = {}
     batches = [todo[i:i + a.batch_size] for i in range(0, len(todo), a.batch_size)] if a.batch_size else [todo]
-    clangd = Clangd(build, a.jobs, log=a.keep_clangd_log)
+    if a.token_only:
+        batches = []
+    clangd = None if a.token_only else Clangd(build, a.jobs, log=a.keep_clangd_log)
     try:
         for bi, batch in enumerate(batches):
             clangd.close_all()
@@ -542,7 +564,8 @@ def main(argv=None):
                     mentions.setdefault(frel, set())
                 mentions = mention_files(old_names) if bi + 1 < len(batches) else mentions
     finally:
-        clangd.stop()
+        if clangd:
+            clangd.stop()
 
     # report
     bad = 0
@@ -562,14 +585,25 @@ def main(argv=None):
     count_by_old = collections.Counter(s["old_name"] for s in all_syms)
     map_by_old = collections.defaultdict(set)
     for r in rows:
-        if r["new_name"] and r["status"] in ("approved", "applied") and r["kind"] in KIND_ORDER:
+        if r["new_name"] and r["status"] in (("approved",) if a.token_only else ("approved", "applied")) and r["kind"] in KIND_ORDER:
             map_by_old[r["old_name"]].add(r["new_name"])
     in_map_rows = collections.Counter(r["old_name"] for r in rows if r["new_name"] and r["kind"] in KIND_ORDER)
+    census_keys = collections.defaultdict(set)
+    for s in all_syms:
+        census_keys[s["old_name"]].add((s["kind"], s["scope"]))
+    row_keys = collections.defaultdict(set)
+    for r in rows:
+        if r["new_name"] and r["kind"] in KIND_ORDER:
+            row_keys[r["old_name"]].add((r["kind"], r["scope"]))
     safe = {}
     for r in todo:
         o = r["old_name"]
-        if len(map_by_old[o]) == 1 and count_by_old[o] <= in_map_rows[o] and distinctive(o):
+        if len(map_by_old[o]) == 1 and distinctive(o) and (
+                ({k for k, _ in census_keys[o]} <= {k for k, _ in row_keys[o]}) if a.token_only else (count_by_old[o] <= in_map_rows[o])):
             safe[o] = r["new_name"]
+    if a.token_only:
+        for o in sorted({r["old_name"] for r in todo} - set(safe)):
+            print("NOT SAFE for a token rename (a kind of symbol with this spelling has no row, or the name is not distinctive): " + o)
     print("\nmentions clangd cannot see (%s):" % ("after the edits" if a.apply else "in the tree as it is"))
     categories = [("docs", lambda f: f.endswith(".md"), a.docs), ("tools", lambda f: f.startswith(("tools/", "data/")) or f.endswith(("CMakeLists.txt", ".cmake", ".metal", ".sh", ".py")), a.tools)]
     rx_all = re.compile(r"(?<![A-Za-z0-9_])(%s)(?![A-Za-z0-9_])" % "|".join(re.escape(n) for n in sorted(old_names, key=len, reverse=True)))
@@ -581,9 +615,12 @@ def main(argv=None):
         for frel, d in all_edits.items():
             for (s0, e0) in d:
                 edited[frel].add(texts[frel].off(*s0))
+    keep = tuple(a.keep) + ("tools/cleanup_", "tools/test_cleanup_tools.py", "docs/names.csv")
     for rel in cc.git_files():
         is_code = rel.endswith(cc.SOURCE_EXTS)
         cat = None
+        if not is_code and rel.startswith(keep):
+            continue
         if is_code:
             cat = "source"
         else:
@@ -607,15 +644,17 @@ def main(argv=None):
                 if kind == "code" and is_code and s in edited.get(rel, ()):
                     continue  # a dry run: clangd will edit this one
                 where = ("source-" + kind) if is_code else cat
-                if where == "source-code":
+                if where == "source-code" and a.token_only and m.group(1) in safe:
+                    where = "source-code-token"
+                elif where == "source-code":
                     unique = count_by_old[m.group(1)] <= in_map_rows[m.group(1)]
                     where = "source-code-MISSED" if unique else "source-code-same-spelling"
                     missed += unique
                 summary[where][rel] += 1
                 if (cat == "docs" and a.docs == "rewrite") or (cat == "tools" and a.tools == "rewrite") or \
                         (is_code and kind == "comment" and a.comments == "rewrite") or \
-                        (is_code and kind == "code" and a.apply and a.fallback == "token"):
-                    if m.group(1) in safe or (is_code and kind == "code" and a.fallback == "token" and m.group(1) in safe):
+                        (is_code and kind == "code" and a.apply and (a.fallback == "token" or a.token_only)):
+                    if m.group(1) in safe:
                         rewrite_these[s] = m.group(1)
         if rewrite_these and a.apply:
             out, pos = [], 0
@@ -630,6 +669,7 @@ def main(argv=None):
     for where in sorted(summary):
         files = summary[where]
         tag = {"source-code-MISSED": "code clangd missed (the name is unique: a macro, a generated header, a file outside the database?)",
+               "source-code-token": "code tokens renamed by spelling (--token-only)",
                "source-code-same-spelling": "code of OTHER symbols with the same spelling (not in the map: left alone)",
                "source-comment": "comments", "source-string": "string literals (never rewritten)"}.get(where, where)
         print("  %-60s %5d mentions in %d files" % (tag, sum(files.values()), len(files)))

@@ -10,7 +10,7 @@ class Weapon_Entity_Disposable final : public Weapon_Entity {
 public:
     static constexpr const char* kClassName = "rabbids::Weapon_Entity_Disposable";
     explicit Weapon_Entity_Disposable(const reflx::View& values);
-    void zd_Init() override;  // 0x1006B640
+    void init() override;  // 0x1006B640
     void shoot(i32 index, core::Vec3 pos, core::Vec3 dir) override;  // 0x1006B300
     core::Vec3 projectileVelocity() const override;  // 0x1006B3F0
 
@@ -22,7 +22,7 @@ protected:
 private:
     core::Vec3 directionOffset_{};  // +0x6C0
     f32 linearSpeed_ = 0;           // +0x6CC
-    zd_MTH_tt_Curve* speedByAngle_ = nullptr;  // +0x6D0
+    MathCurve* speedByAngle_ = nullptr;  // +0x6D0
     f32 launchSpeed_ = 1;           // +0x6D8, 0x1006B690
 };
 

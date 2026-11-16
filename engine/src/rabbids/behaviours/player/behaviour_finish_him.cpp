@@ -24,14 +24,14 @@ const core::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
 core::Vec3 translation(const core::Mat4& m) { return {m.m[12], m.m[13], m.m[14]}; }
 }  // namespace
 
-void zd_BehaviourFinishHim::templateSet(InteractiveTemplate* t) {
+void BehaviourFinishHim::templateSet(InteractiveTemplate* t) {
     // 0x100E2770
     template_ = t;
     objectRef_ = t ? g_AIFunctionTable->OBJ_ObjRefGet(t->object) : nullptr;
     viewMode_ = false;
 }
 
-void zd_BehaviourFinishHim::enter(bool) {
+void BehaviourFinishHim::enter(bool) {
     // 0x100F7A40
     if (!template_ || !objectRef_ || !g_AIFunctionTable->SCR_ObjRefResolve(objectRef_)) return;
     PlayableActor& a = *actor_;
@@ -52,7 +52,7 @@ void zd_BehaviourFinishHim::enter(bool) {
     a.followModeSet(2);  // +0x1A4
 }
 
-i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
+i32 BehaviourFinishHim::update(f32 dt, bool abort) {
     // 0x100FF360
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const AIManager* am = AIManager::instance();
@@ -147,17 +147,17 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
         1e-07f < std::fabs(pos.z - P.m[14])) {
         physics::Interface& phys = *g_physics_Interface;
         struct Query {
-            physics::zd_Ray* ray = nullptr;
-            physics::zd_QueryParams* params = nullptr;
-            physics::zd_Result* result = nullptr;
+            physics::Ray* ray = nullptr;
+            physics::QueryParams* params = nullptr;
+            physics::Result* result = nullptr;
         } q[3];
         for (Query& e : q) {
-            e.params = phys.zd_QueryParamsNew();
-            e.ray = phys.zd_RayNew();
+            e.params = phys.queryParamsNew();
+            e.ray = phys.rayNew();
         }
 
-        zd_MDF* dyn = pp->dyn();  // +0x1F8
-        const std::vector<zd_OBJ*> ignored = pp->unColList();  // (0x10043FF0: a copy)
+        MDF* dyn = pp->dyn();  // +0x1F8
+        const std::vector<OBJ*> ignored = pp->unColList();  // (0x10043FF0: a copy)
         f32 sizes[3];
 
         for (i64 i = 0; i < 3; i++) {
@@ -187,24 +187,24 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
             const f32 s = size + len;
             d = {d.x * s, d.y * s, d.z * s};
             Query& e = q[i];
-            e.ray->zd_Set(&from, &d);
-            e.params->zd_QueryMaskSet(0x1002, 0);
-            for (zd_OBJ* o : ignored) e.params->zd_IgnoreObject(o);
-            physics::zd_World* world = phys.zd_WorldGet(0);
-            e.ray->zd_Commit();
-            e.params->zd_Commit();
-            if (e.result) phys.zd_ResultRelease(e.result);
-            e.result = phys.zd_CastRayWorld(2, world, e.ray, 1, e.params);
+            e.ray->set(&from, &d);
+            e.params->queryMaskSet(0x1002, 0);
+            for (OBJ* o : ignored) e.params->ignoreObject(o);
+            physics::World* world = phys.worldGet(0);
+            e.ray->commit();
+            e.params->commit();
+            if (e.result) phys.resultRelease(e.result);
+            e.result = phys.castRayWorld(2, world, e.ray, 1, e.params);
         }
 
-        phys.zd_QueriesRun(2);
+        phys.queriesRun(2);
         f32 share = 1.0f;
         for (int i = 0; i < 3; i++) {
             const Query& e = q[i];
-            if (!(0.0f < sizes[i]) || !e.result || e.result->zd_CountGet() == 0) continue;
+            if (!(0.0f < sizes[i]) || !e.result || e.result->countGet() == 0) continue;
             f32 r = 0.0f;
-            const physics::zd_CastHit* hit = e.result->zd_HitGet(0);
-            if (sizes[i] <= hit->distance && hit->distance != sizes[i]) r = hit->distance / e.ray->zd_LengthGet();
+            const physics::CastHit* hit = e.result->hitGet(0);
+            if (sizes[i] <= hit->distance && hit->distance != sizes[i]) r = hit->distance / e.ray->lengthGet();
             if (r < share) share = r;
         }
 
@@ -212,9 +212,9 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
         if (1.0f - share < 0.0f) c = 1.0f;
         pos = {(pos.x - P.m[12]) * c + P.m[12], (pos.y - P.m[13]) * c + P.m[13], (pos.z - P.m[14]) * c + P.m[14]};
         for (int i = 2; i >= 0; i--) {
-            if (q[i].result) phys.zd_ResultRelease(q[i].result);
-            if (q[i].params) phys.zd_QueryParamsRelease(q[i].params);
-            if (q[i].ray) phys.zd_RayRelease(q[i].ray);
+            if (q[i].result) phys.resultRelease(q[i].result);
+            if (q[i].params) phys.queryParamsRelease(q[i].params);
+            if (q[i].ray) phys.rayRelease(q[i].ray);
         }
     }
 
@@ -243,7 +243,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     return abort ? kAborted : kRunning;
 }
 
-void zd_BehaviourFinishHim::exit(bool aborted) {
+void BehaviourFinishHim::exit(bool aborted) {
     // 0x100F96D0
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();

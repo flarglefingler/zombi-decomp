@@ -3,7 +3,7 @@
 #include "rabbids/weapons/weapon_entity.h"
 
 namespace physics {
-class zd_CastHit;
+class CastHit;
 }
 
 // rabbids::Weapon_Entity_HandToHand (hash 0x8DC4D4DC, size 0x798, registration 0x10068670,
@@ -25,7 +25,7 @@ public:
     // applied); the capsule's last matrix (+0x744..+0x780) the identity, not valid (+0x784 = 0); one
     // miss and one wall allowed (+0x785, +0x786); the visual variant (+0x78C: m_WeaponType 6's
     // 0x102DC9D0(1), [I] an online unlock: 0) the only one of the weapon puppet's visuals rendered
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x14C (0x10065A90): +0x56C, event 7, and +0x790 the owner
     void armedBy(Entity* owner) override;
@@ -58,36 +58,36 @@ public:
 
     // vt+0x144 (0x10066100): the hits at the press. [I] Not mirrored: neither the bat nor the push
     // computes its pafs at the press (m_ComputePafOnShoot 0)
-    void pressHits(i32 index, zd_WeaponHits& hits) override { (void)index, (void)hits; }
+    void pressHits(i32 index, WeaponHits& hits) override { (void)index, (void)hits; }
 
     // vt+0x134 (0x10065A80): false (a swing never chains)
     bool chainReady() const override { return false; }
 
     // vt+0x148 (0x100676D0): the primary attack's capsule along the bat (0x10066970), the push's
     // capsule from the zone (0x100676F0)
-    bool shotHits(zd_WeaponHits& hits) override;
+    bool shotHits(WeaponHits& hits) override;
 
     // vt+0x10C (0x10065AF0)
-    bool pafSend(const zd_WeaponPafRecord& record) override;
+    bool pafSend(const WeaponPafRecord& record) override;
 
     // Tools: the capsule of the last sweep (its axis, radius, half-length, centre, direction and
     // length) and the swing's counters
-    struct zd_Sweep {
+    struct Sweep {
         bool valid = false;
         core::Vec3 axis, centre, direction;
         f32 radius = 0, halfLength = 0, length = 0;
         i32 hits = 0;
     };
 
-    const zd_Sweep& zd_lastSweep() const { return lastSweep_; }
+    const Sweep& lastSweep() const { return lastSweep_; }
     u32 entitiesThisShot() const { return entitiesThisShot_; }  // +0x788
 
 protected:
     // vt+0x48 (0x10065990): the Weapon_Entity's (0x100502C0), then the visual variant when the
     // unlock changed (0x102DCA30(1): [I] never)
-    void zd_Update1(f32 dt) override {
+    void update1(f32 dt) override {
         lastSweep_.valid = false;  // (the tools': the sweep of this frame's shooting update)
-        Weapon_Entity::zd_Update1(dt);
+        Weapon_Entity::update1(dt);
     }
 
     // vt+0xE4 (0x100660D0): the Weapon_Entity's (0x10055620), one miss and one wall allowed (+0x785,
@@ -96,12 +96,12 @@ protected:
 
 private:
     // 0x10066970, 0x100676F0
-    bool capsuleHits(zd_WeaponHits& hits);
-    bool pushHits(zd_WeaponHits& hits);
+    bool capsuleHits(WeaponHits& hits);
+    bool pushHits(WeaponHits& hits);
 
     // 0x100673F2..0x100674AC: the capsule's hit on a crow or rat (a GPE_Raven object, no entity): the
     // paf of type 0 and 100 damage sent to it at once
-    void animalHit(zd_OBJ* animal, const physics::zd_CastHit& hit);
+    void animalHit(OBJ* animal, const physics::CastHit& hit);
 
     // The line of sight from an entity to the holder (the capsule's, 0x10066970; the push's,
     // 0x100676F0): a ray of world 0 (one hit, the mask's low word `mask`) ignoring the weapon
@@ -109,16 +109,16 @@ private:
     bool lineOfSight(core::Vec3 from, core::Vec3 to, Entity& entity, u32 mask) const;
 
     // The reflected fields (0x10068670)
-    i32 pafMaxTargets_ = 0;          // +0x6C0 m_Paf_MaxTargets (the sphere sweep's)
-    f32 effectPafImpulse_ = 0;       // +0x6C4 m_Effect_PafImpulse
-    f32 capsuleRadius_ = 0;          // +0x6D8 m_CapsuleCast_Radius
-    f32 capsuleLength_ = 0;          // +0x6DC m_CapsuleCast_Length
-    zd_MTH_tt_Curve* strainSpeed_[2] = {};  // +0x6E0 m_Strain_AnimSpeedRatioCurve
-    zd_MTH_tt_Curve* strainStamina_ = nullptr;  // +0x6F0 m_Strain_AnimStaminaFactorCurve
-    AttackType attackPush_;          // +0x6F8 m_Attack_Push
+    i32 m_Paf_MaxTargets = 0;          // +0x6C0 m_Paf_MaxTargets (the sphere sweep's)
+    f32 m_Effect_PafImpulse = 0;       // +0x6C4 m_Effect_PafImpulse
+    f32 m_CapsuleCast_Radius = 0;          // +0x6D8 m_CapsuleCast_Radius
+    f32 m_CapsuleCast_Length = 0;          // +0x6DC m_CapsuleCast_Length
+    MathCurve* m_Strain_AnimSpeedRatioCurve[2] = {};  // +0x6E0 m_Strain_AnimSpeedRatioCurve
+    MathCurve* m_Strain_AnimStaminaFactorCurve = nullptr;  // +0x6F0 m_Strain_AnimStaminaFactorCurve
+    AttackType m_Attack_Push;          // +0x6F8 m_Attack_Push
 
     // State
-    zd_MDF* zone_ = nullptr;         // +0x740: the zone (class 0x13)
+    MDF* zone_ = nullptr;         // +0x740: the zone (class 0x13)
     core::Mat4 lastMatrix_ = core::Mat4::identity();  // +0x744: the weapon puppet's matrix at the last sweep
     bool lastValid_ = false;         // +0x784
     bool missAllowed_ = true;        // +0x785: one miss's effect a shot
@@ -126,7 +126,7 @@ private:
     u32 entitiesThisShot_ = 0;       // +0x788 (at most 2 a swing)
     i32 variant_ = 0;                // +0x78C
     Entity* holder_ = nullptr;       // +0x790
-    zd_Sweep lastSweep_;
+    Sweep lastSweep_;
 };
 
 }  // namespace rabbids

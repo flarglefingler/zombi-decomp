@@ -12,7 +12,7 @@
 // docs/formats/gpu_sprite.md.
 namespace k3d {
 
-class zd_SpritePackManager {
+class SpritePackManager {
 public:
     // A material's packs (16 bytes: the packs, their count and room, the material)
     struct Group {
@@ -37,8 +37,8 @@ public:
 
     // The tools' probes: the packs, and the sprites in them still within their lifetime at the
     // clock (without dropping any: only a pack's draw and its adds' tests do, 0x4EBE20)
-    u32 zd_PackCount() const;
-    u32 zd_LiveSpriteCount() const;
+    u32 packCount() const;
+    u32 liveSpriteCount() const;
 
 private:
     // 0x4991A0

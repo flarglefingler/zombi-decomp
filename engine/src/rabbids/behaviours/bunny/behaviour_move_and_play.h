@@ -3,7 +3,7 @@
 #include "rabbids/behaviours/bunny/behaviour_path_move.h"
 
 // Behaviour 0x17 of the zombies' table (constructor 0x100AA410, 0x320 bytes, vtable 0x103262C0;
-// prio 2, channels 0x13, blocked 0x12; base the path move, rabbids/behaviours/bunny/behaviour_path_move.h; zd_: the
+// prio 2, channels 0x13, blocked 0x12; base the path move, rabbids/behaviours/bunny/behaviour_path_move.h; ours: the
 // class's name isn't known): a path move to the command's target, then a generic action played
 // there (+0x304), facing a given sight (+0x310: the puppet's pending sight, +0xD4) or the command's
 // own orientations; a sound item (+0x30C) at the start. Its phase (+0x300): 1 moving, 2 arrived,
@@ -11,13 +11,13 @@
 // and the scripted phases' move is one (rabbids/behaviours/bunny/behaviour_scripted_move.h).
 namespace rabbids {
 
-class zd_BehaviourMoveAndPlay : public zd_BehaviourPathMove {
+class BehaviourMoveAndPlay : public BehaviourPathMove {
 public:
-    explicit zd_BehaviourMoveAndPlay(i32 id = 0x17) : zd_BehaviourPathMove(id) {}
+    explicit BehaviourMoveAndPlay(i32 id = 0x17) : BehaviourPathMove(id) {}
 
     // 0x100AA870(command, speed category, generic, sound item, sight): the path move's (run when
     // the category isn't 0), the generic action, the sound item, the sight
-    void configure(const zd_EntityCommand& command, i32 speedCategory, i32 generic, i32 soundItem, core::Vec3 sight);
+    void configure(const EntityCommand& command, i32 speedCategory, i32 generic, i32 soundItem, core::Vec3 sight);
 
     // 0x100AA610: the path move's enter (0x100A77E0), phase 1, the sound item (0x10274E90)
     void enter(bool resumed) override;

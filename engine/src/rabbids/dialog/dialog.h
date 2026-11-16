@@ -28,12 +28,12 @@ public:
     // modifier of the object (class 8, in their ranks' order: its rank the TXT modifiers' count before
     // it), each on its text file (TeXTs vt+0x20) of the survivor's gender: player 0's +0x3E8 (0 or 1)
     // modulo the modifier's file count (vt+0x24), the last modifier's taken for all
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x1C (0x10251910): vt+0x48 (0x1017A7C0: with m_RandomSpeech, a random line of the entry
     // m_RandomSpeech_TxtRank from m_RandomSpeech_TxdRank, priority 0, each time the timer is over); vt+0x4C
     // and vt+0x50 nothing (0x1019F8A0)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // 0x1017A940: the entry of that rank, when it's enabled (+0x2C), played by the dialogue manager
     // (0x10298AA0 on DAT_1038EAFC)
@@ -43,16 +43,16 @@ private:
     // An entry (0x30 bytes, +0x44 / count +0x48): its TXT modifier, the service's cursor on its file
     // (+4), its rank (+0x28), enabled (+0x2C)
     struct Entry {
-        zd_MDF* txt = nullptr;
-        TeXTs::zd_TextCursor cursor;
+        MDF* txt = nullptr;
+        TeXTs::TextCursor cursor;
         i32 rank = 0;
         bool enabled = true;
     };
 
-    bool randomSpeech_ = false;     // +0x30 m_RandomSpeech
-    f32 randomSpeechDelay_ = 0;     // +0x34 m_RandomSpeech_Delay
-    i32 randomSpeechTxtRank_ = 0;   // +0x38 m_RandomSpeech_TxtRank
-    i32 randomSpeechTxdRank_ = 0;   // +0x3C m_RandomSpeech_TxdRank
+    bool m_RandomSpeech = false;     // +0x30 m_RandomSpeech
+    f32 m_RandomSpeech_Delay = 0;     // +0x34 m_RandomSpeech_Delay
+    i32 m_RandomSpeech_TxtRank = 0;   // +0x38 m_RandomSpeech_TxtRank
+    i32 m_RandomSpeech_TxdRank = 0;   // +0x3C m_RandomSpeech_TxdRank
     std::vector<Entry> entries_;    // +0x44
     f32 timer_ = 0;                 // +0x50
 };

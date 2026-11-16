@@ -5,8 +5,7 @@ namespace snd {
 namespace {
 
 // 0x5EF840: the source's value into +4, then +8 moves toward it by the smoothing factor.
-void follow(ParamVolumeState& state, const SceneMix::zd_ParamVolume& config, const ParamVolumeSources& sources,
-            f32 dt) {
+void follow(ParamVolumeState& state, const SceneMix::ParamVolume& config, const ParamVolumeSources& sources, f32 dt) {
     const u32 source = config.source;
     if (source == 0) {
         state.source += dt;
@@ -20,7 +19,7 @@ void follow(ParamVolumeState& state, const SceneMix::zd_ParamVolume& config, con
 }
 
 // 0x5EF8B0: the curve at the smoothed x. Beyond the curve's range the object's mode decides.
-void evaluate(ParamVolumeState& state, const SceneMix::zd_ParamVolume& config, const k3d::Curve& curve) {
+void evaluate(ParamVolumeState& state, const SceneMix::ParamVolume& config, const k3d::Curve& curve) {
     f32 x = state.smoothed;
     const f32 lo = curve.minX, hi = curve.maxX;
     if (lo <= x && x <= hi) {
@@ -59,7 +58,7 @@ void evaluate(ParamVolumeState& state, const SceneMix::zd_ParamVolume& config, c
 }
 
 // 0x5EF7F0: unless the object is muted, round(y x 100) mB
-Millibel apply(const ParamVolumeState& state, const SceneMix::zd_ParamVolume& config) {
+Millibel apply(const ParamVolumeState& state, const SceneMix::ParamVolume& config) {
     if (config.mute != 0) return 0;
     return roundAway(state.y * 100.0f);
 }
@@ -76,7 +75,7 @@ ParamVolumeState startParamVolume(const k3d::Curve* curve) {
     return state;
 }
 
-Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::zd_ParamVolume& config, const k3d::Curve* curve,
+Millibel stepParamVolume(ParamVolumeState& state, const SceneMix::ParamVolume& config, const k3d::Curve* curve,
                          const ParamVolumeSources& sources, f32 dt) {
     switch (state.state) {
         case 0:

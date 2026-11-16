@@ -43,27 +43,28 @@ void PlayableActor::hitIndicatorsUpdate(f32 dt) {
     }
 
     // A copy for each mark that has none (with the template loaded: +0x388, a loaded reference)
-    zd_OBJ* model = hitIndicatorsTemplate_ ? g_ai_EngineInterface->zd_ObjectGet(hitIndicatorsTemplate_) : nullptr;
+    OBJ* model =
+        m_HitIndicators_TemplateObject ? g_ai_EngineInterface->objectGet(m_HitIndicators_TemplateObject) : nullptr;
     const CAM_PlayableActorCamera* cam = player_ ? player_->camera() : nullptr;
-    zd_OBJ* view = cam ? cam->object : nullptr;  // [I] 0x100DF330(4)'s vt+0x54, as the spit screen's
+    OBJ* view = cam ? cam->object : nullptr;  // [I] 0x100DF330(4)'s vt+0x54, as the spit screen's
     while (model && hitIndicatorCopies_.size() < hitIndicators_.size()) {
-        zd_OBJ* copy = ai.OBJ_Duplicate(model);
+        OBJ* copy = ai.OBJ_Duplicate(model);
         ai.OBJ_ControlRenderSet(copy, 1);
-        zd_MDF* visual = ai.OBJ_MDFGet(copy, 3, 0);
+        MDF* visual = ai.OBJ_MDFGet(copy, 3, 0);
         hitIndicatorCopies_.push_back({copy, ai.MATANIM_CreateInstanceAnim(visual, 0)});
 
         // Placed on the view at 0.1 m along its sight, offset in its right and up by where the hit
         // came from: the flat direction from the actor to the mark (the actor's sight when it is on
         // the actor), in the actor's axes, scaled by the view's zoom and focal
         const HitIndicator& mark = hitIndicators_[hitIndicatorCopies_.size() - 1];
-        const core::Vec3 at = object->zd_PosGet();
+        const core::Vec3 at = object->posGet();
         core::Vec3 flat{mark.where.x - at.x, mark.where.y - at.y, 0.0f};
 
         if (ai.MTH_VecNullEpsilon(&flat) == 0) {
             const f32 inverse = 1.0f / std::sqrt(flat.x * flat.x + flat.y * flat.y + flat.z * flat.z);
             flat = {inverse * flat.x, inverse * flat.y, inverse * flat.z};
         } else {
-            flat = object->zd_SightGet();  // vt+0x2C
+            flat = object->sightGet();  // vt+0x2C
         }
 
         core::Vec3 local;
@@ -72,28 +73,28 @@ void PlayableActor::hitIndicatorsUpdate(f32 dt) {
         local = {scale * local.x, scale * local.y, local.z * scale};
         if (!view) continue;
 
-        const core::Vec3 viewPos = view->zd_PosGet();
-        const core::Vec3 sight = view->zd_SightGet();  // vt+0x2C
-        const core::Vec3 up = view->zd_BankingGet();   // vt+0x34
-        const core::Vec3 right = view->zd_XAxisGet();  // vt+0x24
+        const core::Vec3 viewPos = view->posGet();
+        const core::Vec3 sight = view->sightGet();  // vt+0x2C
+        const core::Vec3 up = view->bankingGet();   // vt+0x34
+        const core::Vec3 right = view->xAxisGet();  // vt+0x24
         const core::Vec3 base{viewPos.x + sight.x * kDistanceFromView, viewPos.y + sight.y * kDistanceFromView,
                               viewPos.z + sight.z * kDistanceFromView};
         const core::Vec3 upOffset{up.x * local.y, up.y * local.y, up.z * local.y};
         const core::Vec3 placed{right.x * local.x + base.x + upOffset.x, right.y * local.x + base.y + upOffset.y,
                                 right.z * local.x + base.z + upOffset.z};
 
-        copy->zd_PosSet(&placed);  // vt+0x1C
+        copy->posSet(&placed);  // vt+0x1C
 
         // Its sight against the view's, its up along the offset on the view (vt+0x30)
         const core::Vec3 facing{sight.x * -1.0f, sight.y * -1.0f, sight.z * -1.0f};
         const core::Vec3 along{placed.x - base.x, placed.y - base.y, placed.z - base.z};
-        copy->zd_SightBankingSet(&facing, &along);
+        copy->sightBankingSet(&facing, &along);
         ai.OBJ_HieSetFather(copy, view);
     }
 
     // The copies of marks that are gone: the first one each time
     while (hitIndicators_.size() < hitIndicatorCopies_.size()) {
-        zd_OBJ* gone = hitIndicatorCopies_.front().object;
+        OBJ* gone = hitIndicatorCopies_.front().object;
         ai.OBJ_ControlRenderSet(gone, 0);
         ai.OBJ_DestroyRequest(gone);
         hitIndicatorCopies_.erase(hitIndicatorCopies_.begin());
@@ -112,7 +113,7 @@ void PlayableActor::vomitUpdate(f32 dt) {
     // 0x100DB7F7: the vomit screen's time counted down; with the game manager's HUD, the flag
     // (+0x32C) follows whether any is left
     if (0.0f < vomitTimer_) vomitTimer_ = vomitTimer_ - dt;
-    if (zd_GameHud()) vomiting_ = 0.0f < vomitTimer_;
+    if (gameHud()) vomiting_ = 0.0f < vomitTimer_;
 }
 
 }  // namespace rabbids

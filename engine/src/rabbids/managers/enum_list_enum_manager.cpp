@@ -24,7 +24,7 @@ EnumListEnumManager::EnumListEnumManager(const reflx::View& values) {
     }
 }
 
-void EnumListEnumManager::zd_Init() {
+void EnumListEnumManager::init() {
     // 0x102C69C0
     if (CharactersCyclingManager* c = CharactersCyclingManager::instance()) c->enumListAdd(this);
 }

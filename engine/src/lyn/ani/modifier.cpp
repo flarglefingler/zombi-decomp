@@ -13,8 +13,8 @@
 
 namespace ani {
 
-Modifier::Modifier(u32 fileKey, u32 objectKey, u32 flags, std::array<std::shared_ptr<const anim::TrackList>, 3> anims,
-                   u32 defaultSkeleton)
+Modifier::Modifier(u32 fileKey, u32 objectKey, u32 flags,
+                   std::array<std::shared_ptr<const anim::AnimationTrackList>, 3> anims, u32 defaultSkeleton)
     : obj::Modifier(kComponent, fileKey, objectKey), flags_(flags), defaultSkeleton_(defaultSkeleton) {
     for (size_t i = 0; i < 3; i++) slots_[i].trl = std::move(anims[i]);
 }
@@ -29,13 +29,14 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aniKey
     const obj::ModifierHeader header = obj::readModifierHeader(ani);
     res::Reader r(ani.data());
     r.skip(18);
-    std::array<std::shared_ptr<const anim::TrackList>, 3> anims;
+    std::array<std::shared_ptr<const anim::AnimationTrackList>, 3> anims;
     for (auto& a : anims) {
         const u32 key = r.readU32();
         if (!key) continue;
         auto trl = library.read(key);
         if (!trl) throw core::LoadError(core::format("%08X: its track list %08X isn't in the archives", aniKey, key));
-        a = std::make_shared<const anim::TrackList>(anim::TrackList::load(res::Resource(std::move(*trl))));
+        a = std::make_shared<const anim::AnimationTrackList>(
+            anim::AnimationTrackList::load(res::Resource(std::move(*trl))));
     }
 
     // The event track lists (0x75ADE0's players, 0x7706F0): [I] none in the data, not read
@@ -75,7 +76,7 @@ void Modifier::apply(f32) {
     bool done = false;
     while (!done) {
         Slot& s = slots_[current_];
-        const anim::TrackList& trl = *s.trl;
+        const anim::AnimationTrackList& trl = *s.trl;
 
         // The player (DAT_00DAC90C, 0x6E92F0 -> 0x6E3940 with flags 1: no signals): its time on by
         // what's left, clamped to the duration; what's past the end comes back
@@ -145,7 +146,7 @@ void Modifier::objectMove(const core::Mat4& move) const {
     obj::GameObject* o = owner();
     if (!o || (flags_ & 0x10000) == 0) return;
     core::Mat4 m;
-    o->zd_MatrixGetM44(&m);
+    o->matrixGetM44(&m);
 
     // 0x479230: the move's translation through the object's axes; 0x498AD0: added to its position
     const f32 tx = move.m[12], ty = move.m[13], tz = move.m[14];
@@ -156,7 +157,7 @@ void Modifier::objectMove(const core::Mat4& move) const {
     m.m[12] = dx + m.m[12];
     m.m[13] = m.m[13] + dy;
     m.m[14] = m.m[14] + dz;
-    o->zd_MatrixSetM44(&m);  // 0x62F880(block, 1, 1)
+    o->matrixSetM44(&m);  // 0x62F880(block, 1, 1)
 }
 
 }  // namespace ani

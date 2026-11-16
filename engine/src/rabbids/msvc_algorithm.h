@@ -14,16 +14,16 @@ namespace rabbids {
 // holdrand × 214013 + 2531011, bits 16..30, from the engine's one game-thread state, so the exe's
 // draws before the DLL's (the post chain's table, 0x520DF0: 0x24C2 words at the start) count
 // (gear/crt_rand.h, abi/msvcr110.h, docs/deviations.md T335)
-struct zd_CrtRand {
-    i32 next() { return g_msvcr110_Interface->zd_Rand(); }
+struct CrtRand {
+    i32 next() { return g_msvcr110_Interface->rand(); }
 };
 
-extern zd_CrtRand g_zd_CrtRand;
+extern CrtRand g_zd_CrtRand;
 
 // 0x102C2FE0: a number below `n` from rand()'s 15 bits (the random_shuffle's generator: 15 bits a
 // draw, RAND_MAX 0x7FFF; chunks gathered while their span is below n − 1, the draw done again
 // while it falls in the span's last incomplete bucket)
-inline u32 zd_RandBelow(u32 n) {
+inline u32 randBelow(u32 n) {
     for (;;) {
         u32 r = 0, m = 0;
         if (n != 1) {
@@ -44,11 +44,11 @@ inline u32 zd_RandBelow(u32 n) {
 // 0x102C2180 (std::random_shuffle): each element from the second on swapped with one at a draw
 // below its index + 1
 template <class It>
-void zd_RandomShuffle(It first, It last) {
+void randomShuffle(It first, It last) {
     if (first == last) return;
     u32 i = 2;
     for (It it = first + 1; it != last; ++it, ++i) {
-        const u32 j = zd_RandBelow(i);
+        const u32 j = randBelow(i);
         std::swap(*it, *(first + j));
     }
 }
@@ -205,7 +205,7 @@ void sort(It first, It last, std::ptrdiff_t ideal, Less less) {
 // an introsort, 32 elements or fewer by insertion, a median of three or of nine past 40, a heap
 // sort past 1.5 log2 n divisions)
 template <class It, class Less>
-void zd_MsvcSort(It first, It last, Less less) {
+void msvcSort(It first, It last, Less less) {
     msvc_sort::sort(first, last, last - first, less);
 }
 

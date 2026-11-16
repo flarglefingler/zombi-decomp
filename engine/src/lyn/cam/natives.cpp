@@ -18,7 +18,7 @@ bool viewExists(i32 index) { return index >= 0 && view(size_t(index)); }
 
 }  // namespace
 
-void zd_ScrRegister(scr::Registry& r) {
+void scrRegister(scr::Registry& r) {
     r.add(0x1C850000, [](Evaluator& e) {  // 0x64A190: CAM_ViewFocalSet, 0.05..2.8 rad
         if (!e.environment()) return NativeResult::stop("SCR camera has no world host");
         const f32 focal = e.popFloat();

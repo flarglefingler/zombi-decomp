@@ -9,13 +9,13 @@
 
 namespace rabbids {
 
-zd_OBJ* Weapon_Entity::puppetOfContext(int kind) {
+OBJ* Weapon_Entity::puppetOfContext(int kind) {
     // 0x10053960: the context's entry of the kind (1 the first, 2 the second); a template is copied
     // (OBJ_Duplicate) and the copy kept in its place (0x10057440)
     const size_t i = (kind & 1) ? 0 : (kind & 2) ? 1 : 2;
     if (i > 1) return nullptr;
-    zd_OBJ*& o = puppetsContext_[i];
-    if (!o && puppetsContextKeys_[i]) o = g_ai_EngineInterface->zd_ObjectGet(puppetsContextKeys_[i]);
+    OBJ*& o = puppetsContext_[i];
+    if (!o && puppetsContextKeys_[i]) o = g_ai_EngineInterface->objectGet(puppetsContextKeys_[i]);
     if (!o) return nullptr;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.OBJ_IsDuplicated(o) == 0) o = ai.OBJ_Duplicate(o);
@@ -34,7 +34,7 @@ void Weapon_Entity::puppetsSetup() {
 
     if (!puppet_ || kind != puppet_->kind()) {
         if (puppet_) puppet_->controlSet(false, false);  // vt+0x84(0, 0)
-        if (zd_OBJ* o = puppetOfContext(kind))
+        if (OBJ* o = puppetOfContext(kind))
             if (Weapon_Puppet* p = instanceOf<Weapon_Puppet>(o)) {  // 0x1004EB30
                 puppetSet(p);                                      // 0x1025C780
                 p->kindSet(kind);
@@ -62,7 +62,7 @@ void Weapon_Entity::puppetsSetup() {
         const int otherKind = holderOther->kind();
         if (!other || other->kind() != otherKind) {
             main->otherSet(nullptr);
-            if (zd_OBJ* o = puppetOfContext(otherKind))
+            if (OBJ* o = puppetOfContext(otherKind))
                 if (Weapon_Puppet* q = instanceOf<Weapon_Puppet>(o)) {
                     q->kindSet(otherKind);
                     main->otherSet(q);

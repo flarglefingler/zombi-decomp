@@ -19,7 +19,7 @@ public:
     // object's vt+0x14, 0x10006150) added to the manager's fields (0x102A45B0; the manager must
     // exist, the DLL doesn't check), then BeforeDestroy_CB hooked on its AI modifier (0x1000B280,
     // mask 0xDFFFF)
-    void zd_Init() override;
+    void init() override;
 
 private:
     // BeforeDestroy_CB (0x102A5F00): the object's sound field taken out of the manager's list (0x102A50B0) and the

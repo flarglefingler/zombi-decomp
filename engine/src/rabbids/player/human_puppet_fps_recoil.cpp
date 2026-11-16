@@ -25,7 +25,7 @@ u32 g_recoilLcg = 42;
 
 // 0x100114C0: the x in [a, b] (the curve's whole range when both are 0) where the curve reaches y,
 // by `n` refinements of a linear guess between the ends' values, each halving the interval toward it
-f32 curveInverse(zd_MTH_tt_Curve* curve, f32 y, i32 n, f32 a, f32 b) {
+f32 curveInverse(MathCurve* curve, f32 y, i32 n, f32 a, f32 b) {
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (a == 0.0f && b == 0.0f) {
@@ -54,13 +54,15 @@ f32 curveInverse(zd_MTH_tt_Curve* curve, f32 y, i32 n, f32 a, f32 b) {
 void HumanPuppetFPS::recoilDefaultsRead(const reflx::View& values) {
     // The puppet's own recoil curves, which a weapon without one falls back to (+0x608 .. +0x63C)
     Tuning t(values, kClassName);
-    recoilVerticalOffsetDefault_ = curveGet(t.key("m_IK_ShootRecoil_VerticalOffsetCurve_Default"));
-    recoilHorizontalOffset_ = curveGet(t.key("m_IK_ShootRecoil_HorizontalOffsetCurve_Default"));
-    recoilGaugeDefault_ = curveGet(t.key("m_IK_ShootRecoil_GaugeCurve_Default"));
-    recoilGaugeFactorDefault_ = curveGet(t.key("m_IK_ShootRecoil_GaugeFactor_Default"));
-    recoilVerticalAnimDefault_ = curveGet(t.key("m_IK_ShootRecoil_VerticalAnimCurve_Default"));
-    recoilVerticalAnimGaugeFactorDefault_ = curveGet(t.key("m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default"));
-    recoilVerticalRestoreSpeedDefault_ = curveGet(t.key("m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default"));
+    m_IK_ShootRecoil_VerticalOffsetCurve_Default = curveGet(t.key("m_IK_ShootRecoil_VerticalOffsetCurve_Default"));
+    m_IK_ShootRecoil_HorizontalOffsetCurve_Default = curveGet(t.key("m_IK_ShootRecoil_HorizontalOffsetCurve_Default"));
+    m_IK_ShootRecoil_GaugeCurve_Default = curveGet(t.key("m_IK_ShootRecoil_GaugeCurve_Default"));
+    m_IK_ShootRecoil_GaugeFactor_Default = curveGet(t.key("m_IK_ShootRecoil_GaugeFactor_Default"));
+    m_IK_ShootRecoil_VerticalAnimCurve_Default = curveGet(t.key("m_IK_ShootRecoil_VerticalAnimCurve_Default"));
+    m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default =
+        curveGet(t.key("m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default"));
+    m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default =
+        curveGet(t.key("m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default"));
 }
 
 void HumanPuppetFPS::weaponSet(Weapon_Entity* w) {
@@ -75,12 +77,13 @@ void HumanPuppetFPS::weaponSet(Weapon_Entity* w) {
     recoilVerticalAnim_ = weapon_->recoilVerticalAnim();
     recoilVerticalAnimGaugeFactor_ = weapon_->recoilVerticalAnimGaugeFactor();
     recoilVerticalRestoreSpeed_ = weapon_->recoilVerticalRestoreSpeed();
-    if (!recoilVerticalOffset_) recoilVerticalOffset_ = recoilVerticalOffsetDefault_;
-    if (!recoilGauge_) recoilGauge_ = recoilGaugeDefault_;
-    if (!recoilVerticalAnim_) recoilVerticalAnim_ = recoilVerticalAnimDefault_;
-    if (!recoilVerticalAnimGaugeFactor_) recoilVerticalAnimGaugeFactor_ = recoilVerticalAnimGaugeFactorDefault_;
-    if (!recoilVerticalRestoreSpeed_) recoilVerticalRestoreSpeed_ = recoilVerticalRestoreSpeedDefault_;
-    recoilGaugeFactor_ = recoilGaugeFactorDefault_;
+    if (!recoilVerticalOffset_) recoilVerticalOffset_ = m_IK_ShootRecoil_VerticalOffsetCurve_Default;
+    if (!recoilGauge_) recoilGauge_ = m_IK_ShootRecoil_GaugeCurve_Default;
+    if (!recoilVerticalAnim_) recoilVerticalAnim_ = m_IK_ShootRecoil_VerticalAnimCurve_Default;
+    if (!recoilVerticalAnimGaugeFactor_)
+        recoilVerticalAnimGaugeFactor_ = m_IK_ShootRecoil_VerticalAnimGaugeFactor_Default;
+    if (!recoilVerticalRestoreSpeed_) recoilVerticalRestoreSpeed_ = m_IK_ShootRecoil_VerticalRestoreSpeedCurve_Default;
+    recoilGaugeFactor_ = m_IK_ShootRecoil_GaugeFactor_Default;
 }
 
 void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
@@ -94,9 +97,9 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
         // The handling level (the actor's vt+0xAC, its game player +0x328, 0x1019ABE0 with the
         // weapon's category) picks the weapon's factors (+0x35C + level × 0x10)
         const PlayableActor* pa = dynamic_cast<const PlayableActor*>(actor_);
-        const zd_Player* gp = pa ? pa->player() : nullptr;
+        const Player* gp = pa ? pa->player() : nullptr;
         const u32 level = gp ? gp->weaponLevel(u32(weapon_->handlingCategory())) : 0;
-        const zd_WeaponHandlingUpgrade& h = weapon_->handlingUpgrade(level);
+        const WeaponHandlingUpgrade& h = weapon_->handlingUpgrade(level);
 
         if (shotFeedback_) {
             // A shot (vt+0x184's +0x75C): the kick's length (+0x76C) action 40's (0x102731E0), or
@@ -167,7 +170,8 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
             f32 k = dt * 20.0f;
             if (1.0f - k < 0.0f) k = 1.0f;
             recoilSideEased_ = (recoilSide_ - recoilSideEased_) * k + recoilSideEased_;  // +0x754
-            yaw = h.recoilHorizontalOffsetFactor * ai.MTH_FloatCurve(recoilHorizontalOffset_, g) * recoilSideEased_;
+            yaw = h.recoilHorizontalOffsetFactor *
+                  ai.MTH_FloatCurve(m_IK_ShootRecoil_HorizontalOffsetCurve_Default, g) * recoilSideEased_;
         }
 
         shotFeedback_ = false;

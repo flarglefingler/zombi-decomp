@@ -13,16 +13,16 @@ public:
     static constexpr const char* kClassName = "rabbids::GPE_Raven";
     explicit GPE_Raven(const reflx::View& values);
     ~GPE_Raven() override;
-    void zd_Reset() override;
-    void zd_Init() override;
-    void zd_Start() override;
-    void zd_Update(f32 dt) override;
+    void reset() override;
+    void init() override;
+    void start() override;
+    void update(f32 dt) override;
     static void methodsRegister();
     bool dead() const { return dead_; }  // +0x3A5, read by the mounted weapon's target test.
     core::Vec3 scanPoint() const { return scanPoint_; }  // 0x10181990, +0x3D0.
 
 private:
-    static void paf(ai::Model* model, const zd_Paf& hit);
+    static void paf(ai::Model* model, const DamageInfo& hit);
     static void applyOff(ai::Model* model);
     static void beforeDestroy(ai::Model* model);
     static void afterPhysics(ai::Model* model);
@@ -37,13 +37,13 @@ private:
     f32 terminalSpeed_ = 14, speed_ = 2, fallTime_ = 0;
     bool bounced_ = false;
     core::Vec3 velocity_{};
-    zd_OBJRef* corpse_ = nullptr;
-    zd_MDF* skeleton_ = nullptr;
-    zd_MDF* action_ = nullptr;
-    zd_MDF* pafTarget_ = nullptr;
+    OBJRef* corpse_ = nullptr;
+    MDF* skeleton_ = nullptr;
+    MDF* action_ = nullptr;
+    MDF* pafTarget_ = nullptr;
     bool dying_ = false, dead_ = false;
     i32 deathAction_ = 0;
-    zd_SonarActor sonar_;
+    SonarActor sonar_;
     core::Vec3 scanPoint_{};
     core::Vec3 groundPosition_{}, groundNormal_{};
     bool grounded_ = false, pickedUp_ = false;

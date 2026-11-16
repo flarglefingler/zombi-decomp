@@ -16,7 +16,7 @@
 // docs/gameplay/zombies.md 4.2.
 namespace rabbids {
 
-class zd_StateMachine {
+class StateMachine {
 public:
     using Delegate = std::function<void(f32 dt)>;
     using Guard = std::function<bool()>;

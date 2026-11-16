@@ -8,7 +8,7 @@
 // aim held at the end it would start 0x32 (the aim; no weapon here). docs/player.md, Interactions.
 namespace rabbids {
 
-class zd_BehaviourAfterRaise final : public zd_Behaviour {
+class BehaviourAfterRaise final : public Behaviour {
 public:
     i32 id() const override { return 0x48; }
     void enter(bool resumed) override { aimed_ = false; }  // 0x100F6D20

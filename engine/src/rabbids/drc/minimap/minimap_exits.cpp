@@ -23,14 +23,14 @@ void MiniMap::exitsUpdate() {
     if (pm) {
         const auto list = pm->minimapAreaTexts();
         for (size_t i = 0; i < list.size() && n != 4; i++) {
-            zd_OBJ* obj = list[i].object ? ai.SCR_ObjRefResolve(list[i].object) : nullptr;
+            OBJ* obj = list[i].object ? ai.SCR_ObjRefResolve(list[i].object) : nullptr;
             const MiniMap_AreaText* text = list[i].instance;
             if (!obj || !text) continue;
 
             // Its text: m_AreaTextNameToOasis's first entry of its m_AreaText, the menu bank's (the players
             // list's +0x1000) file 9 entry; "??? oasis(-1)" without one or with −1
             std::string name = "??? oasis(-1)";
-            for (const AreaTextOasis& e : areaTextNameToOasis_)
+            for (const AreaTextOasis& e : m_AreaTextNameToOasis)
                 if (e.name == text->areaText()) {
                     if (e.oasis != -1) {
                         StringStruct s;  // (0x1004EF70 with DAT_103817C4, 0x10010D10)
@@ -44,31 +44,31 @@ void MiniMap::exitsUpdate() {
                     break;
                 }
             const GameManager* gm = GameManager::instance();
-            if (!text->shown() || !gm || !gm->zd_HudGaugesShown() || !shownOnFloor(obj, 0xD)) continue;
+            if (!text->shown() || !gm || !gm->hudGaugesShown() || !shownOnFloor(obj, 0xD)) continue;
 
             // The pair (0x101EB6D0): dps_minimap_sortieN at its place in view 1, its text in its alignment
             // (m_TextAlign: 0 left, 1 right, else center; "<p align=\"%s\">%ls</p>", 0x80 characters at most)
             // turned by the camera's banking against X plus X against its object's sight (0x10300540)
-            zd_HudElement* sortie = exits_[size_t(n) * 2].get();
-            zd_HudElement* label = exits_[size_t(n) * 2 + 1].get();
+            HudElement* sortie = exits_[size_t(n) * 2].get();
+            HudElement* label = exits_[size_t(n) * 2 + 1].get();
             label->visibleSet(true);
             sortie->visibleSet(true);
             const char* align = text->textAlign() == 0 ? "left" : text->textAlign() == 1 ? "right" : "center";
             std::string html = std::string("<p align=\"") + align + "\">" + name + "</p>";
             if (html.size() > 0x7F) html.resize(0x7F);
             label->textSet(html);  // 0x10125720
-            const core::Vec3 pos = obj->zd_PosGet();
+            const core::Vec3 pos = obj->posGet();
             core::Vec3 at{};
             ai.CAM_View3Dto2D(1, &pos, &at);
             sortie->positionSetRatio(at.x, at.y, 1, true);
             const core::Vec3 x{1.0f, 0.0f, 0.0f}, z{0.0f, 0.0f, 1.0f};
-            const f32 a = signedAngle(x, object->zd_BankingGet(), z);  // the camera's banking (vt+0x34)
-            const f32 b = signedAngle(obj->zd_SightGet(), x, z);       // its object's sight (vt+0x2C)
+            const f32 a = signedAngle(x, object->bankingGet(), z);  // the camera's banking (vt+0x34)
+            const f32 b = signedAngle(obj->sightGet(), x, z);       // its object's sight (vt+0x2C)
             f32 r = b + a;
 
             if (r < 0.0f) r = r + 6.2831855f;
             label->rotationSet(r);  // vt+0xC
-            zd_MinimapLog(12, obj, i32(n));  // (tools)
+            minimapLog(12, obj, i32(n));  // (tools)
             n++;
         }
     }

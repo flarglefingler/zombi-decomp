@@ -11,7 +11,7 @@
 
 namespace rabbids {
 
-void zd_BehaviourPunch::configure(const Entity* target, i32 generic, f32 damage, bool connected) {
+void BehaviourPunch::configure(const Entity* target, i32 generic, f32 damage, bool connected) {
     // 0x100A11D0
     target_ = target ? g_AIFunctionTable->OBJ_ObjRefGet(target->object) : nullptr;
     generic_ = generic;
@@ -21,14 +21,14 @@ void zd_BehaviourPunch::configure(const Entity* target, i32 generic, f32 damage,
     touching_ = false;
 }
 
-void zd_BehaviourPunch::enter(bool) {
+void BehaviourPunch::enter(bool) {
     // 0x100A0B30
     auto* p = dynamic_cast<BaseEnemy_Puppet*>(owner_->puppet());
     if (p) p->speedCategorySet(2);                                         // 0x100D01D0
     if (generic_ != -1 && p) p->playGenericAction(generic_, false, false, 0);  // 0x1025BF90
 }
 
-i32 zd_BehaviourPunch::update(f32, bool abort) {
+i32 BehaviourPunch::update(f32, bool abort) {
     // 0x100A0F20 -> 0x100A0E40
     Puppet* p = owner_->puppet();  // (vt+0x94(0): its own)
     i32 r = 1;
@@ -43,8 +43,8 @@ i32 zd_BehaviourPunch::update(f32, bool abort) {
             inWindow = true;
         }
 
-        if (Entity* t = zd_EntityOfRef(target_)) {  // 0x100A09E0
-            zd_EntityCommand c;                     // 0x1000CBA0
+        if (Entity* t = entityOfRef(target_)) {  // 0x100A09E0
+            EntityCommand c;                     // 0x1000CBA0
             if (!inWindow) c.sight.entity(t);       // 0x1025A4E0
             c.look.entity(t);
             owner_->commandSubmit(c);               // 0x1025B880
@@ -64,11 +64,11 @@ i32 zd_BehaviourPunch::update(f32, bool abort) {
     return r;
 }
 
-void zd_BehaviourPunch::hitWindow() {
+void BehaviourPunch::hitWindow() {
     // 0x100A0500
 #pragma clang fp contract(off)
     if (hit_) return;
-    Entity* t = zd_EntityOfRef(target_);
+    Entity* t = entityOfRef(target_);
     if (!t) return;
     auto* pa = dynamic_cast<PlayableActor*>(t);
     auto* bunny = dynamic_cast<BunnyActor*>(owner_);
@@ -77,9 +77,9 @@ void zd_BehaviourPunch::hitWindow() {
     if (bunny && bunny->jammer() && pa) {
         // A jammer tests the dodge again at the hit with the punch's settings, its line of sight, and
         // turns a lethal punch into the grab's kill (+0xD2D) instead of sending it
-        const BunnyActor::zd_Avoid& av = bunny->avoidPunch();
-        const core::Vec3 zp = owner_->object->zd_PosGet();
-        const core::Vec3 tp = pa->object->zd_PosGet();
+        const BunnyActor::Avoid& av = bunny->avoidPunch();
+        const core::Vec3 zp = owner_->object->posGet();
+        const core::Vec3 tp = pa->object->posGet();
         const f32 dx = zp.x - tp.x, dy = zp.y - tp.y, dz = zp.z - tp.z;
         const bool near = dx * dx + dy * dy + dz * dz < av.distance * av.distance;
 
@@ -87,7 +87,7 @@ void zd_BehaviourPunch::hitWindow() {
         // m_AvoidAngleMin_Punch in degrees, as radians (docs/known-bugs.md #60)
         auto inAngle = [&] {
             if (!(std::fabs(tp.z - zp.z) < av.height)) return false;
-            const core::Vec3 s = owner_->object->zd_SightGet();
+            const core::Vec3 s = owner_->object->sightGet();
             f32 x = tp.x - zp.x, y = tp.y - zp.y, z = 0.0f;
             if (0.0001f < std::fabs(x) || 0.0001f < std::fabs(y)) {
                 const f32 k = 1.0f / std::sqrt(y * y + x * x);
@@ -141,15 +141,15 @@ void zd_BehaviourPunch::hitWindow() {
     // part (0x1001D380(0))
     Puppet* tp = t->puppet();
     const Puppet* first = tp ? tp->puppetOfKind(0) : nullptr;
-    zd_MDF* target = first ? g_AIFunctionTable->OBJ_MdfByRankGet(first->object, 0) : nullptr;
-    const core::Vec3 pos = owner_->object->zd_PosGet();
+    MDF* target = first ? g_AIFunctionTable->OBJ_MdfByRankGet(first->object, 0) : nullptr;
+    const core::Vec3 pos = owner_->object->posGet();
 
-    zd_PafSend(target, 0x1008001, owner_->object->zd_SightGet(), damage_, 0.0f, owner_, pos, -1, 0, 0, zd_PafBodyPart{},
-               nullptr);
+    pafMessageSend(target, 0x1008001, owner_->object->sightGet(), damage_, 0.0f, owner_, pos, -1, 0, 0,
+                   DamageInfoBodyPart{}, nullptr);
     hit_ = true;
 }
 
-void zd_BehaviourPunch::exit(bool) {
+void BehaviourPunch::exit(bool) {
     // 0x100A0B70
     if (generic_ != -1)
         if (Puppet* p = owner_->puppet()) p->stopGenericAction(generic_);  // 0x1025BFE0

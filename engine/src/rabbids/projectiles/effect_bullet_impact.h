@@ -19,11 +19,11 @@ public:
 
     // vt+0x1C (0x10251910): vt+0x48 (nothing), vt+0x4C (0x1003C290: past m_BulletImpact_LifeTimeMax,
     // OBJ_DestroyRequest; the life time + dt), vt+0x50 (nothing)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x58 (0x1003C820)
-    void apply(core::Vec3 offset, const zd_WeaponPafRecord& record, bool autoDelete, Entity* owner, i32 weaponType,
-               zd_OBJ* projectile, i32 a9, bool a10) override;
+    void apply(core::Vec3 offset, const WeaponPafRecord& record, bool autoDelete, Entity* owner, i32 weaponType,
+               OBJ* projectile, i32 a9, bool a10) override;
 
 private:
     // 0x1003C2E0: the target (the record's entity's object, its puppet's, or what a ray from the
@@ -31,8 +31,8 @@ private:
     void target(core::Vec3 offset, f32 impulse);
 
     // The reflected fields (0x1003CBA0)
-    f32 lifeTimeMax_ = 0;  // +0xE0 m_BulletImpact_LifeTimeMax
-    f32 shootImpulse_ = 0; // +0xE4 m_Effect_ShootImpulse (overwritten by the impulse applied)
+    f32 m_BulletImpact_LifeTimeMax = 0;  // +0xE0 m_BulletImpact_LifeTimeMax
+    f32 m_Effect_ShootImpulse = 0; // +0xE4 m_Effect_ShootImpulse (overwritten by the impulse applied)
 
     // State
     f32 life_ = 0;         // +0xE8

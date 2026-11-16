@@ -23,13 +23,13 @@ public:
     static void methodsRegister();
 
     // vt+0x10 (0x101B14F0): no state picked (+0xB8)
-    void zd_Reset() override { picked_ = 0; }
+    void reset() override { picked_ = 0; }
 
     // vt+0x14 (0x101B13D0): 0x1019F8A0 with the object's name (nothing). [I] The trigger bound now
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x101B13F0)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // 0x101B12B0: the pick of m_TargetMapByMission (0x101B1F40) asked of the loading manager
     // (0x101B2310(state, 3, 1)); none: the object switched off
@@ -45,8 +45,8 @@ public:
     void execLoad();
 
 private:
-    ai::Trigger trigger_;     // +0x28 m_TriggerTest
-    KeyByMission targetMap_;  // +0xA8 m_TargetMapByMission
+    ai::Trigger m_TriggerTest;     // +0x28 m_TriggerTest
+    KeyByMission m_TargetMapByMission;  // +0xA8 m_TargetMapByMission
     u32 picked_ = 0;          // +0xB8 (DAT_1037B2FC none)
 };
 

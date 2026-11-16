@@ -28,28 +28,28 @@ namespace motion {
 
 void MotionBody::create(PhysicsEntity& entity) {
     // A floating zone's effects first (its vt+0x18, 0x73CEB0, which 0x7C8150 runs before 0x750C90)
-    if (data_.type == Body::Floating) resolveFloatingEffects();
+    if (data_.type == Body::kFloating) resolveFloatingEffects();
 
     // vt+0xC by type: the library body (0x878D90 static, 0x8801F0 rigid), its wrapper (0x7237B0)
     std::unique_ptr<mot::Body> body;
-    const bool isStatic = data_.type == Body::Static || data_.type == Body::Floating;
+    const bool isStatic = data_.type == Body::kStatic || data_.type == Body::kFloating;
     if (isStatic)
-        body = std::make_unique<mot::Body>(mot::Body::Static);
+        body = std::make_unique<mot::Body>(mot::Body::kStatic);
     else
         body = std::make_unique<mot::RigidBody>();
     PhysicsBody& w = entity.addBody(std::move(body));
 
     switch (data_.type) {
-        case Body::Floating:  // 0x724F70: a phantom (0x878C80), overlaps (0x79BAC0), floating (0x7291A0)
+        case Body::kFloating:  // 0x724F70: a phantom (0x878C80), overlaps (0x79BAC0), floating (0x7291A0)
             w.library().proxy.flags |= mot::Proxy::Phantom;
             w.flags |= 0x40 | 0x400;
             break;
-        case Body::Repulsive:  // 0x725000: a keyframed phantom, overlaps, repulsive (0x79D760)
+        case Body::kRepulsive:  // 0x725000: a keyframed phantom, overlaps, repulsive (0x79D760)
             w.library().proxy.flags |= mot::Proxy::Phantom;
             w.flags |= 0x40 | 0x100;
             w.setKeyframed(true);
             break;
-        case Body::Door:  // 0x724E50: a keyframed phantom, overlaps, door (0x79EC40)
+        case Body::kDoor:  // 0x724E50: a keyframed phantom, overlaps, door (0x79EC40)
             w.library().proxy.flags |= mot::Proxy::Phantom;
             w.flags |= 0x40 | 0x8000;
             w.setKeyframed(true);
@@ -65,9 +65,9 @@ void MotionBody::create(PhysicsEntity& entity) {
     // 0x741160: binding the wrapper also sets its applied bit from the modifier and
     // its object's vt+0x68 (0x710B60). An initially disabled object need not produce
     // a later apply-change notification, so the creation path must set it here.
-    w.setApplied(owner_.applied() && (!owner_.owner() || owner_.owner()->zd_ControlAppliedGet()));
+    w.setApplied(owner_.applied() && (!owner_.owner() || owner_.owner()->controlAppliedGet()));
     applyProperties();
-    if (data_.type == Body::Repulsive && data_.repulsive) {
+    if (data_.type == Body::kRepulsive && data_.repulsive) {
         // 0x73E8C0's tail: the strength (vt+0x138) and rotation factor (vt+0x140), all round (the
         // .mtn flag 0x400 -> 0x200, 0x743020), the centrifugal and movement influences, the
         // skeleton-following capsule (0x2000 -> 0x4000, 0x742FB0) and its bones
@@ -82,7 +82,7 @@ void MotionBody::create(PhysicsEntity& entity) {
     }
 
     // 0x73E4E0: a door zone's strengths (its .mtn's +0xE0, +0xE4 into the wrapper's +0xE4, +0xE8)
-    if (data_.type == Body::Door && data_.door) {
+    if (data_.type == Body::kDoor && data_.door) {
         w.door.rotationStrength = data_.door->rotationStrength;
         w.door.centrifugalStrength = data_.door->centrifugalStrength;
     }
@@ -90,7 +90,7 @@ void MotionBody::create(PhysicsEntity& entity) {
     // 0x73E630's tail: a floating zone's parameters into its wrapper (the density, the dampings by
     // their setters vt+0x110 .. +0x128, the rest as they are); the shot factor (+0x118) stays the
     // constructor's
-    if (data_.type == Body::Floating && data_.floating) {
+    if (data_.type == Body::kFloating && data_.floating) {
         const FloatingZone& z = *data_.floating;
         PhysicsBody::Floating& f = w.floating;
         f.density = z.density;                                    // vt+0x110 (0x729230)
@@ -129,10 +129,10 @@ void MotionBody::resolveFloatingEffects() {
     }
 }
 
-const zd_SLIB_Sound* MotionBody::floatingSound(u32 i) const {
+const SLibSound* MotionBody::floatingSound(u32 i) const {
     // +0xF8 + 4i (the one sound every shipped zone has, or none)
     if (i != 0 || !floatingSound_.key) return nullptr;
-    return reinterpret_cast<const zd_SLIB_Sound*>(&floatingSound_);
+    return reinterpret_cast<const SLibSound*>(&floatingSound_);
 }
 
 void MotionBody::createShapes() {
@@ -145,20 +145,20 @@ void MotionBody::createShapes() {
         std::unique_ptr<mot::Shape> shape;
         f32 density = 0.0f;
         const bool volumetric =
-            s.type == Shape::Sphere || s.type == Shape::Box || s.type == Shape::Capsule || s.type == Shape::Hull;
+            s.type == Shape::kSphere || s.type == Shape::kBox || s.type == Shape::kCapsule || s.type == Shape::kHull;
 
         if (volumetric && !w.isStatic()) density = w.density();
         switch (s.type) {
-            case Shape::Sphere:
+            case Shape::kSphere:
                 shape = std::make_unique<mot::ShapeSphere>(s.radius);
                 break;      // 0x735850
-            case Shape::Box:
+            case Shape::kBox:
                 shape = std::make_unique<mot::ShapeBox>(s.halfExtents);
                 break;       // 0x736270
-            case Shape::Capsule:                                                                   // 0x735E90
+            case Shape::kCapsule:                                                                   // 0x735E90
                 shape = std::make_unique<mot::ShapeCapsule>(s.halfLength, s.radius);
                 break;
-            case Shape::Mesh: {  // 0x7A7430 -> 0x736A80 -> 0x881D10, the object's scale (0x881F10)
+            case Shape::kMesh: {  // 0x7A7430 -> 0x736A80 -> 0x881D10, the object's scale (0x881F10)
                 std::shared_ptr<const MeshGeometry> geometry = owner_.meshGeometry(s.geoKey);
                 if (!geometry || !geometry->data) continue;
                 auto m = std::make_unique<mot::ShapeMesh>(geometry->data);
@@ -168,7 +168,7 @@ void MotionBody::createShapes() {
 
                 break;
             }
-            case Shape::Hull: {  // 0x7A7360 -> 0x7366E0 -> 0x881980 (quickhull within 0.03, 0x3CF5C28F)
+            case Shape::kHull: {  // 0x7A7360 -> 0x7366E0 -> 0x881980 (quickhull within 0.03, 0x3CF5C28F)
                 std::shared_ptr<const mot::MeshData> mesh = owner_.meshData(s.geoKey);
                 if (!mesh) continue;
                 const core::Vec3 sc = owner_.objectScale();
@@ -210,7 +210,7 @@ void MotionBody::createShapes() {
             w.library().entries()[entry].shape->material = gml->find(s.gameMaterialId);
         else
             w.library().entries()[entry].shape->material = nullptr;
-        const bool meshOfMovable = s.type == Shape::Mesh && !w.isStatic();
+        const bool meshOfMovable = s.type == Shape::kMesh && !w.isStatic();
         if (!meshOfMovable) ps.setDetects(!(s.flags & 1));
         if (!meshOfMovable) ps.setReports(!(s.flags & 2));
         if (!w.isStatic() && volumetric) ps.setFlag10(s.flags & 4);  // 0x7433E0
@@ -290,7 +290,8 @@ void MotionBody::applyProperties() {
             w.setAutomaticCenterOfMass();
 
         // 0x742D10: type 1 or 2: keyframed for type 2
-        if (data_.type == Body::Dynamic || data_.type == Body::Keyframed) w.setKeyframed(data_.type == Body::Keyframed);
+        if (data_.type == Body::kDynamic || data_.type == Body::kKeyframed)
+            w.setKeyframed(data_.type == Body::kKeyframed);
         w.setGravityDisabled(f & 0x20);  // 0x742CA0
     }
 
@@ -439,9 +440,9 @@ void MotionBody::writeBack() {
         // 0x740540 calls the rotation setter, not the full matrix setter.
         // 0x62FA40 -> 0x4B5EF0 keeps the authored scale (the USB is 0.01).
         const core::Vec3 axes[3] = {{w.m[0], w.m[1], w.m[2]}, {w.m[4], w.m[5], w.m[6]}, {w.m[8], w.m[9], w.m[10]}};
-        o->zd_RotationSet(axes);
+        o->rotationSet(axes);
         const core::Vec3 t{w.m[12], w.m[13], w.m[14]};
-        o->zd_PosSet(&t);  // 0x62FBE0(W.T, 1, 1)
+        o->posSet(&t);  // 0x62FBE0(W.T, 1, 1)
     } else if (data_.linkedEntityType == 1) {
         skl::Modifier* skeleton = owner_.skeleton();
         if (!skeleton) return;
@@ -460,7 +461,7 @@ void MotionBody::writeBack() {
 
         // [I] A level object's skinned visual follows its skeleton once posed (wor::Objects::
         // renderUpdate, docs/deviations.md T22 (1)): its bodies pose it as the gamecode's natives do
-        skeleton->zd_PosedSet();
+        skeleton->posedSet();
     }
 }
 
@@ -529,7 +530,7 @@ void MotionBody::setMotorStrength(f32 s) {
     // 0x740460: a hinge's (file type 1) or a spherical joint's (3) strength, through its joint when
     // it's made (0x72B5E0 / 0x72B790)
     MtnConstraint* c = owner_.constraintOfAttached(*this);
-    if (!c || (c->info.type != Constraint::Hinge && c->info.type != Constraint::Spherical)) return;
+    if (!c || (c->info.type != Constraint::kHinge && c->info.type != Constraint::kSpherical)) return;
     c->strength = s;
     if (c->joint) c->joint->setStrength(s);
 }

@@ -6,7 +6,7 @@
 namespace nav {
 
 // NMOB's second matrix (+0x88) and its two check clocks (+0xC8/+0xCC).
-class zd_DelayedPlacement {
+class DelayedPlacement {
 public:
     void reset(const core::Mat4& frame);
     bool take(const core::Mat4& frame, f32 now, const Nmob& tuning);

@@ -13,12 +13,12 @@
 // docs/gameplay/zombie_types.md 8.2.
 namespace rabbids {
 
-class zd_BehaviourJammerTeleport final : public zd_Behaviour {
+class BehaviourJammerTeleport final : public Behaviour {
 public:
     i32 id() const override { return 0x50; }
 
     // vt+0x34 (0x100A6780): the target (its object's reference, +0x10)
-    void configure(zd_OBJRef* target) { target_ = target; }
+    void configure(OBJRef* target) { target_ = target; }
 
     // 0x100A5EA0: the clocks −1, the puppet's action stopped (0x1025BFC0) and the hit-teleport
     // played (0x1025BF90(0x8002F, 0, 0)), the actor following its puppet (+0x1A4 = 2)
@@ -44,7 +44,7 @@ private:
 
     f32 whisperClock_ = -1;     // +8: the whisper's second
     f32 goneClock_ = -1;        // +0xC: −1 before she's gone
-    zd_OBJRef* target_ = nullptr;  // +0x10
+    OBJRef* target_ = nullptr;  // +0x10
 };
 
 }  // namespace rabbids

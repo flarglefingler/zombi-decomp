@@ -36,27 +36,26 @@ void Actor::activated() {
     // vt+0xB8 (0x102553C0): with a puppet, Callback_Paf on its object's rank-0 modifier
     // (0x100106E0). [I] slib::ai vt+0x140 with the puppet's object isn't mirrored.
     if (!puppet_) return;
-    if (zd_MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerAdd(m, this, &callbackPaf);
+    if (MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0)) pafListenerAdd(m, this, &callbackPaf);
 }
 
 void Actor::deactivated() {
     // vt+0xBC (0x10255420): its record taken out (0x10010840)
     if (!puppet_) return;
-    if (zd_MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0))
-        zd_PafListenerRemove(m, this, &callbackPaf);
+    if (MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0)) pafListenerRemove(m, this, &callbackPaf);
 }
 
 void Actor::puppetChanged(Puppet* old) {
     // 0x10255460 (puppetSet, 0x1025C780, has set +0xBC before vt+0xC8)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (old && puppet_)
-        if (zd_MDF* m = ai.OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerRemove(m, this, &callbackPaf);
+        if (MDF* m = ai.OBJ_MdfByRankGet(puppet_->object, 0)) pafListenerRemove(m, this, &callbackPaf);
     if (puppet_ && active())
-        if (zd_MDF* m = ai.OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerAdd(m, this, &callbackPaf);
+        if (MDF* m = ai.OBJ_MdfByRankGet(puppet_->object, 0)) pafListenerAdd(m, this, &callbackPaf);
     Entity::puppetChanged(old);  // 0x1025C2D0
 }
 
-void Actor::callbackPaf(ai::Model* instance, const zd_Paf& paf) {
+void Actor::callbackPaf(ai::Model* instance, const DamageInfo& paf) {
     // 0x102529E0 -> 0x102542A0: +0x32D, the paf queued (vt+0x110). [I] With +0x2C8 (the frozen
     // flag) its vt+0x1A0(0) unfreezes it: not mirrored, nothing freezes an actor here.
     Actor& a = *static_cast<Actor*>(instance);
@@ -64,17 +63,17 @@ void Actor::callbackPaf(ai::Model* instance, const zd_Paf& paf) {
     a.pafQueue(paf);
 }
 
-void Actor::pafQueue(const zd_Paf& in) {
+void Actor::pafQueue(const DamageInfo& in) {
     // 0x10254000
-    zd_Paf p = in;
+    DamageInfo p = in;
     if (0.0001f < p.damage) {
         p.dir = {p.dir.x * p.damage, p.dir.y * p.damage, p.dir.z * p.damage};
         p.pos = {p.pos.x * p.damage, p.pos.y * p.damage, p.pos.z * p.damage};
     }
 
     // The last of the queue with the same type takes it in
-    zd_Paf* same = nullptr;
-    for (zd_Paf& q : pafs_)
+    DamageInfo* same = nullptr;
+    for (DamageInfo& q : pafs_)
         if (q.type == p.type) same = &q;
     if (same) {
         same->dir = {same->dir.x + p.dir.x, same->dir.y + p.dir.y, same->dir.z + p.dir.z};
@@ -95,25 +94,25 @@ void Actor::pafsDispatch() {
     // damages is the C++ library's.
     pafFrame_ = false;
     pafMax_ = 0.0f;
-    std::sort(pafs_.begin(), pafs_.end(), [](const zd_Paf& a, const zd_Paf& b) { return a.damage < b.damage; });
-    const std::vector<zd_Paf> queue = std::move(pafs_);
+    std::sort(pafs_.begin(), pafs_.end(), [](const DamageInfo& a, const DamageInfo& b) { return a.damage < b.damage; });
+    const std::vector<DamageInfo> queue = std::move(pafs_);
     pafs_.clear();
 
-    for (zd_Paf p : queue) {
+    for (DamageInfo p : queue) {
         pafFrame_ = true;
         if (pafMax_ - p.damage < 0.0f) pafMax_ = p.damage;
         const f32 len = std::sqrt(p.dir.y * p.dir.y + p.dir.x * p.dir.x + p.dir.z * p.dir.z);
         if (0.0001f <= len) {
             const f32 k = 1.0f / len;
             p.dir = {k * p.dir.x, k * p.dir.y, k * p.dir.z};
-            if (damageCoefFromDotDir_) {
+            if (m_DamageCoefFromDotDir) {
                 // × the curve at dot(−dir, the object's sight) (vt+0x2C)
-                const core::Vec3 s = object->zd_SightGet();
+                const core::Vec3 s = object->sightGet();
                 const f32 d = -p.dir.y * s.y + -p.dir.x * s.x + -p.dir.z * s.z;
-                p.damage = g_AIFunctionTable->MTH_FloatCurve(damageCoefFromDotDir_, d) * p.damage;
+                p.damage = g_AIFunctionTable->MTH_FloatCurve(m_DamageCoefFromDotDir, d) * p.damage;
             }
         } else {
-            const core::Vec3 s = object->zd_SightGet();
+            const core::Vec3 s = object->sightGet();
             p.dir = {-s.x, -s.y, -s.z};
         }
 
@@ -126,7 +125,7 @@ void Actor::pafsDispatch() {
     }
 
     // 0x10253210: +0x308 records a nonempty batch; vt+0x168 receives +0x30C's maximum.
-    if (pafFrame_) zd_PafBatchEnd(pafMax_);
+    if (pafFrame_) pafBatchEnd(pafMax_);
 }
 
 void Actor::actorUpdate(f32 dt) {
@@ -143,12 +142,12 @@ void Actor::actorUpdate(f32 dt) {
         // (0x1019AF50), then vt+0x1C4 (nothing for the player); once it runs, the time dead
         // counted while vt+0x188. ((The +0x18 gate, vt+8: none here.) The death over (vt+0x18C):
         // revival (vt+0x180, behaviour 1) remains [I]; decay follows vt+0x19C once released)
-        const zd_BehaviourSlot* s = table_->slot(2);
+        const BehaviourSlot* s = table_->slot(2);
         if (dead() && s && s->factory && (s->channels & behaviours_.mask()) == s->channels) {
             if (!isRunning(2) && behaviours_.canDo(s->priority, s->channels, s->blocked, true)) {
                 timeDead_ = 0.0f;
-                if (std::unique_ptr<zd_Behaviour> b = deathBehaviour()) {
-                    zd_BehaviourHandle h;
+                if (std::unique_ptr<Behaviour> b = deathBehaviour()) {
+                    BehaviourHandle h;
                     startDirect(h, std::move(b));
                 }
             } else {
@@ -159,7 +158,7 @@ void Actor::actorUpdate(f32 dt) {
                 // vt+0x178 is false for Actor and BunnyActor (0x1000B910).
                 const auto* decay = table_->slot(3);
                 if (deathOver() && !reviving() && decayAllowed() && decay && decay->factory && canDo(3, false)) {
-                    zd_BehaviourHandle h;
+                    BehaviourHandle h;
                     startResumable(h, 3);
                 }
             }
@@ -189,8 +188,8 @@ namespace {
 // The table's behaviour of `id` (0x1025D300, when the table has a factory for it), else the class
 // the DLL makes in its place (0x98 bytes: 0x1025FD60 under the id's vtable; 0xA0 for 9)
 template <typename T>
-std::unique_ptr<T> hitMake(const zd_BehaviourTable& table, i32 id) {
-    std::unique_ptr<zd_Behaviour> b = table.create(id);
+std::unique_ptr<T> hitMake(const BehaviourTable& table, i32 id) {
+    std::unique_ptr<Behaviour> b = table.create(id);
     if (auto* t = dynamic_cast<T*>(b.get())) {
         b.release();
         return std::unique_ptr<T>(t);
@@ -200,16 +199,16 @@ std::unique_ptr<T> hitMake(const zd_BehaviourTable& table, i32 id) {
 }
 }  // namespace
 
-void Actor::pafDispatch(const zd_Paf& paf) {
+void Actor::pafDispatch(const DamageInfo& paf) {
     // 0x10255510
     const u32 t = paf.type;
-    std::unique_ptr<zd_Behaviour> b;
+    std::unique_ptr<Behaviour> b;
 
     if (t & 0x1000) {
         // An explosion: behaviour 0xF, the table's (when its factory is set) or the same class
         // made in its place (0x98 bytes, 0x1025FD60 under vtable 0x103244AC), with the paf
         // (0x10262500)
-        auto e = hitMake<zd_BehaviourHitExplosion>(*table_, 0xF);
+        auto e = hitMake<BehaviourHitExplosion>(*table_, 0xF);
         e->initExplosion(paf);
         b = std::move(e);
     } else if (t & 0x400) {
@@ -223,10 +222,10 @@ void Actor::pafDispatch(const zd_Paf& paf) {
         // player's kills (+0x450) one more, the kills' awards 0x102B13D0 and weapon types 4 and 0x52's
         // 0x102B12E0 (0x10272340 does nothing); then the entity manager's destroy list (0x102A7010): its object goes at
         // the manager's next update, the health untouched, no death, no corpse
-        if (0.0f < health_) {
+        if (0.0f < m_Health) {
             Entity* sender = paf.sender.get();  // 0x1025C1C0
-            auto* playable = sender ? dynamic_cast<PlayableActor*>(sender->zd_PlayableGet()) : nullptr;
-            if (zd_Player* gp = playable ? playable->player() : nullptr) {
+            auto* playable = sender ? dynamic_cast<PlayableActor*>(sender->playableGet()) : nullptr;
+            if (Player* gp = playable ? playable->player() : nullptr) {
                 if (ScoreManager* s = ScoreManager::instance()) s->award(gp->index, ScoreManager::kInfected);
                 if (const GameManager* g = GameManager::instance()) {
                     const i32 category = g->weaponCategory(paf.weaponType);
@@ -251,7 +250,7 @@ void Actor::pafDispatch(const zd_Paf& paf) {
     } else if (t & 0x4000) {
         // A surface's damage (Actor::surfaceDamage): vt+0x124 (0x10254890) with the damage and the
         // sender (0x1025C1C0), behaviour 0xD, the table's or the class made in its place
-        auto h = hitMake<zd_BehaviourHitSurface>(*table_, 0xD);
+        auto h = hitMake<BehaviourHitSurface>(*table_, 0xD);
         h->initSurface(paf.damage, paf.sender.get());
         b = std::move(h);
     } else if ((t & 0xA000) || (t & 0x100000) || (t & 0x20000)) {
@@ -263,14 +262,14 @@ void Actor::pafDispatch(const zd_Paf& paf) {
     }
 
     if (b) {
-        zd_BehaviourHandle h;
+        BehaviourHandle h;
         startDirect(h, std::move(b));  // 0x10253F60
     }
 
     if (t & 0x200) burnStart(paf, false); // 0x10255510, vt+0x118
 }
 
-std::unique_ptr<zd_Behaviour> Actor::hitBehaviour(const zd_Paf& paf) {
+std::unique_ptr<Behaviour> Actor::hitBehaviour(const DamageInfo& paf) {
     // 0x10254630: with the puppet (vt+0x94(0)) standing (not in categories 7, 2 or 3) and its action
     // without custom flag 8 (vt+0x118): health at most 0 → behaviour 8 (0x10252660, init
     // 0x10262780), else 7 (0x10092E50, init 0x10262650 with 1); otherwise 9 when a ragdoll may run
@@ -278,46 +277,51 @@ std::unique_ptr<zd_Behaviour> Actor::hitBehaviour(const zd_Paf& paf) {
     Puppet* p = puppet_ ? puppet_->puppetOfKind(0) : nullptr;
     if (!p) return nullptr;
     if (!p->category(7) && !p->category(2) && !p->category(3) && !(p->customFlags() & 8)) {
-        if (health_ <= 0.0f) {
-            auto b = hitMake<zd_BehaviourHitReactionDown>(*table_, 8);
+        if (m_Health <= 0.0f) {
+            auto b = hitMake<BehaviourHitReactionDown>(*table_, 8);
             b->initDown(paf);
             return b;
         }
 
-        auto b = hitMake<zd_BehaviourHitReaction>(*table_, 7);
+        auto b = hitMake<BehaviourHitReaction>(*table_, 7);
         b->initHit(paf, true);
         return b;
     }
 
     if (!p->ragdollAllowed()) {
-        auto b = hitMake<zd_BehaviourHitReactionDown>(*table_, 8);
+        auto b = hitMake<BehaviourHitReactionDown>(*table_, 8);
         b->initDown(paf);
         return b;
     }
 
-    auto b = hitMake<zd_BehaviourHitReactionRagdoll>(*table_, 9);
+    auto b = hitMake<BehaviourHitReactionRagdoll>(*table_, 9);
     b->initRagdoll(paf, true);
     return b;
 }
 
-std::unique_ptr<zd_Behaviour> Actor::deathBehaviour() {
+std::unique_ptr<Behaviour> Actor::deathBehaviour() {
     // 0x1019AF50: the table's behaviour 2 (the actor's table, +0x324: the zombies' and the
     // player's both have one, 0x1000D9D0), else the default death (0x58 bytes, vtable 0x1031A388)
-    if (const zd_BehaviourSlot* s = table_->slot(2); s && s->factory) return table_->create(2);
-    return std::make_unique<zd_BehaviourDeath>();
+    if (const BehaviourSlot* s = table_->slot(2); s && s->factory) return table_->create(2);
+    return std::make_unique<BehaviourDeath>();
 }
 
 bool Actor::explosionEjects(f32 damage) const {
     // 0x10254B90
 #pragma clang fp contract(off)
-    const f32 t = (ejectionThreshold_[1] - ejectionThreshold_[0]) * g_zd_RandomTable.next() + ejectionThreshold_[0];
+    const f32 t = (m_DamageExplosion_EjectionThresholdMin[1] - m_DamageExplosion_EjectionThresholdMin[0]) *
+                      g_zd_RandomTable.next() +
+                  m_DamageExplosion_EjectionThresholdMin[0];
     return t < damage;
 }
 
 i32 Actor::explosionLimbs(f32 damage) const {
     // 0x10254A90
 #pragma clang fp contract(off)
-    const f32 t = (limbThreshold_[1] - limbThreshold_[0]) * g_zd_RandomTable.next() + limbThreshold_[0];
+    const f32 t =
+        (m_DamageExplosion_DismemberedLimbThresholdMin[1] - m_DamageExplosion_DismemberedLimbThresholdMin[0]) *
+            g_zd_RandomTable.next() +
+        m_DamageExplosion_DismemberedLimbThresholdMin[0];
     if (!(0.0001f < t)) return 0;
     f32 n = damage / t;
     n = 0.0f < n ? n + 0.5f : n - 0.5f;
@@ -328,7 +332,7 @@ i32 Actor::explosionLimbs(f32 damage) const {
 bool Actor::burnDraw() const {
     // 0x10254B40
 #pragma clang fp contract(off)
-    return f32(i32(g_zd_Random.step())) * 7.629453e-06f < burningProbability_;
+    return f32(i32(g_zd_Random.step())) * 7.629453e-06f < m_DamageExplosion_BurningProbability;
 }
 
 i32 Actor::comboGrade(f32 damage, bool fatal, bool& down, bool& animate) {

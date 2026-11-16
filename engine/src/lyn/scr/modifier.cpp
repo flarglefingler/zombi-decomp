@@ -43,10 +43,10 @@ void Modifier::apply(f32 dt) {
     }
 }
 
-void Modifier::zd_Reinit() {
+void Modifier::reinit() {
     if (runtime_) runtime_->reinitWorld();
 }
 
-void Modifier::zd_ReinitInit() {}  // 0xC902D0 +0xCC: generic no-op, not 0x6178A0.
+void Modifier::reinitInit() {}  // 0xC902D0 +0xCC: generic no-op, not 0x6178A0.
 
 }  // namespace scr

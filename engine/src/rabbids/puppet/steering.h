@@ -36,7 +36,7 @@ class Steering {
 public:
     // +0x160 SightSpeedMaxCurve (the spitter's take clears it, 0x100994A0: its turn rate isn't
     // slowed by its speed)
-    void sightSpeedCurveSet(zd_MTH_tt_Curve* curve) { sightSpeedCurve_ = curve; }
+    void sightSpeedCurveSet(MathCurve* curve) { sightSpeedCurve_ = curve; }
 
     // Reads m_Steering (the instance over rabbids_HumanPuppetFPS.rflxi's defaults).
     void load(const reflx::View& steering);
@@ -45,7 +45,7 @@ public:
     // and target the update reads; its +0xC0 the error correction writes) and its DYN (+0x1BC);
     // `bunny`: the puppet is a rabbids::BunnyPuppet (+0x23E, the class test of hash 0xC69212B6),
     // whose DYN's sphere 1 the push into the DYN switches too
-    void bind(Puppet* puppet, zd_MDF* dyn, bool bunny = false) {
+    void bind(Puppet* puppet, MDF* dyn, bool bunny = false) {
         puppet_ = puppet;
         dyn_ = dyn;
         bunny_ = bunny;
@@ -135,7 +135,7 @@ public:
     // FUN_1027FB50: the values pushed into the DYN every frame, for its next apply. `object`: the
     // puppet's object (the ground snap's ray starts at its feet); `groundTimer`: the puppet's +0x234;
     // `bits`: the puppet's custom flags (vt+0x118).
-    void applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, u32 bits);
+    void applyToDyn(MDF* dyn, f32 dt, OBJ* object, f32 groundTimer, u32 bits);
 
     // FUN_10280C20, after the apply: the per-frame states cleared (+0x23D, +0x240).
     void frameEnd() {
@@ -149,7 +149,7 @@ public:
     // FUN_10282410 (the puppet's placement, vt+0xD8): the speeds (+0x1F8, +0x1FC, +0x200) the
     // target's +0x3C, the directions (+0x1C8, +0x1D4) its sight, the correction (+0x1E0) zero,
     // then the DYN pushed (0x1027FB50) with +0x1B4 and +0x23D set for that push.
-    void reset(const SteeringTarget& target, zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, u32 bits);
+    void reset(const SteeringTarget& target, MDF* dyn, f32 dt, OBJ* object, f32 groundTimer, u32 bits);
 
     // 0x1027E610 (the survivors' puppets' takeover): another's directions, correction, speeds, turn
     // rates, running, acceleration scale, scale and sight scale (+0x1C8..+0x218)
@@ -173,13 +173,13 @@ public:
     // toward the target's at 0.5 rad/s. With the custom flag 0x1000 (`bits`) the magic box's turn
     // (ACT_CurMBRotGet on `kit`) gives the sight instead, and with 0x8000 too the body is rebuilt
     // from it alone. Keeps the turn rates (+0x204 yaw, +0x208 pitch).
-    void sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, zd_MDF* kit) {
+    void sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, MDF* kit) {
         sight(m, target, dt, bits, kit, rates_);
     }
 
     // The same with the turn rates kept elsewhere (the third-person puppet's body frame keeps its
     // own, +0xB24, 0x1007F490)
-    void sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, zd_MDF* kit, f32 rates[2]);
+    void sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, MDF* kit, f32 rates[2]);
 
     // +0x204: the yaw rate the sight steering turned at (rad/s; the puppet's +0x268 copies it)
     f32 yawRate() const { return rates_[0]; }
@@ -229,7 +229,7 @@ public:
     // (0x100EC380) and the slave puppet's (0x100725C0)
     void unboundSet(bool on) {
         if (unbound_ == on) return;
-        unbound_ = forceNoDyn_ = onZ_ = on;
+        unbound_ = m_bSteering_ForceNoDYN = onZ_ = on;
     }
 
     bool unbound() const { return unbound_; }
@@ -254,7 +254,7 @@ private:
         f32 max = 0;
         f32 timerMin = 0, timerMax = 0;    // +0x00 / +0x04 TimerMin / TimerMax
         f32 coeffMin = 1, coeffMax = 1;    // +0x08 / +0x0C CoeffMin / CoeffMax
-        zd_MTH_tt_Curve* angleCurve = nullptr;  // +0x10 RotationAngleMaxCurve: the wobble's (0x10282610)
+        MathCurve* angleCurve = nullptr;  // +0x10 RotationAngleMaxCurve: the wobble's (0x10282610)
         f32 periodMin = 0, periodMax = 0;  // +0x18 / +0x1C RotationPeriodMin / RotationPeriodMax
         f32 coeff = 1;   // the variation's current coefficient (+0x24); CoeffMin..CoeffMax
         f32 timer = 0;   // +0x20 CurrentTimer
@@ -267,7 +267,7 @@ private:
     f32 accel_ = 0, decel_ = 0;             // STEERING_ACCEL_MAX / DECEL_MAX
     bool onZ_ = false;                      // STEERING_ON_Z (+0x14C)
     f32 speedZero_ = 0;                     // STEERING_SPEED_ZERO
-    zd_MTH_tt_Curve* sightSpeedCurve_ = nullptr;  // SightSpeedMaxCurve (+0x160)
+    MathCurve* sightSpeedCurve_ = nullptr;  // SightSpeedMaxCurve (+0x160)
     f32 maxOverride_ = -1.0f;               // +0x240 (0x1027DFF9, 0x10280C20: −1)
     f32 sightAccel_ = 0;                    // SIGHT_ACCEL_MAX (+0x168)
     f32 sightDecel_ = 0;                    // SIGHT_DECEL_MAX (+0x16C)
@@ -275,23 +275,23 @@ private:
     core::Vec3 frictionGround_;             // Cv_DYNAMIC_FrictionGround
     f32 minSpeed_ = 0, minTraction_ = 0;    // Cf_DYNAMIC_MinSpeed / MinTraction
     f32 maxStep_ = 0, maxFloorAngleDeg_ = 0;
-    zd_MTH_tt_Curve* slopeGravity_ = nullptr;
+    MathCurve* slopeGravity_ = nullptr;
     core::Vec3 gravity_;                    // DYN_GRAVITY
-    bool forceNoDyn_ = false;               // m_bSteering_ForceNoDYN (+0x1A9)
+    bool m_bSteering_ForceNoDYN = false;               // m_bSteering_ForceNoDYN (+0x1A9)
     bool unbound_ = false;                  // +0x22C: unboundSet's
     bool noGravityHold_ = false;            // +0x1B4: gravity and the feet sphere off (the reset's push)
-    bool sightImmediate_ = false;           // m_bSight_ForceImmediate (+0x1AA)
-    bool useBezier_ = false;                // m_bSteering_UseBezier (+0x1AB)
-    zd_MTH_tt_Curve* bezierCurrent_ = nullptr;      // m_BezierTangentCurrentPointCurve (+0x12C)
-    zd_MTH_tt_Curve* bezierDestination_ = nullptr;  // m_BezierTangentDestinationPointCurve (+0x134)
-    zd_MTH_tt_Curve* forwardSpeedCurve_ = nullptr;  // m_ForwardSpeedCurve (+0x13C)
-    zd_MTH_tt_Curve* strafeSpeedCurve_ = nullptr;   // m_StrafeSpeedCurve (+0x144)
+    bool m_bSight_ForceImmediate = false;           // m_bSight_ForceImmediate (+0x1AA)
+    bool m_bSteering_UseBezier = false;                // m_bSteering_UseBezier (+0x1AB)
+    MathCurve* m_BezierTangentCurrentPointCurve = nullptr;      // m_BezierTangentCurrentPointCurve (+0x12C)
+    MathCurve* m_BezierTangentDestinationPointCurve = nullptr;  // m_BezierTangentDestinationPointCurve (+0x134)
+    MathCurve* m_ForwardSpeedCurve = nullptr;  // m_ForwardSpeedCurve (+0x13C)
+    MathCurve* m_StrafeSpeedCurve = nullptr;   // m_StrafeSpeedCurve (+0x144)
     f32 successDistance_ = 0;               // STEERING_SUCCESS_DISTANCE (+0x154)
     f32 correctionCoeff_ = 0;               // ERROR_CORRECTION_COEFF (+0x158)
     f32 correctionSpeedMin_ = 0;            // ERROR_CORRECTION_SPEED_MIN (+0x15C)
 
     // FUN_10282250: the ground snap
-    void snapToGroundApply(zd_OBJ* object);
+    void snapToGroundApply(OBJ* object);
     void rootMotionApply(f32 dt, u32 bits, f32 blend, core::Vec3 mb);
 
     // FUN_1027E180: the sight's maximum turn rate
@@ -319,7 +319,7 @@ private:
     void errorCorrection(f32 dt);
 
     Puppet* puppet_ = nullptr;          // +0x1B0
-    zd_MDF* dyn_ = nullptr;             // +0x1BC
+    MDF* dyn_ = nullptr;             // +0x1BC
     bool bunny_ = false;                // +0x23E: the puppet is a rabbids::BunnyPuppet
     f32 disturbance_ = 0;               // +0x230
     core::Vec3 push_;                   // +0x1EC

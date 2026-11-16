@@ -16,18 +16,18 @@ void PlayableActor::armsStart() {
     // the table's factory, 0x1025D300, else the class made in place, vtable 0x1031A730;
     // docs/gameplay/water.md 4); else, unless 0x58 runs, 0x13 (the arms' with channel 0x40, which
     // the mask leaves out) or else 0x12 when it may start; the handle released at once
-    zd_BehaviourHandle h;
+    BehaviourHandle h;
     const Puppet* main = puppet() ? puppet()->puppetOfKind(0) : nullptr;
     if (main && main->waterDepthOver(1.2f)) {
-        if (canDo(0x58, false)) startDirect(h, zd_BehaviourCreate(0x58));
+        if (canDo(0x58, false)) startDirect(h, behaviourCreate(0x58));
         return;
     }
 
     if (isRunning(0x58)) return;
     if (canDo(0x13, false)) {
-        startDirect(h, zd_BehaviourCreate(0x13));
+        startDirect(h, behaviourCreate(0x13));
     } else if (canDo(0x12, false)) {
-        startDirect(h, std::make_unique<zd_BehaviourArms>());  // 0x100D8510
+        startDirect(h, std::make_unique<BehaviourArms>());  // 0x100D8510
     }
 }
 

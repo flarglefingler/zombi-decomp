@@ -17,7 +17,7 @@ i32 currentAction(Actor* a) {
 }
 }  // namespace
 
-void zd_BehaviourFinishHimFreeze::enter(bool) {
+void BehaviourFinishHimFreeze::enter(bool) {
     // 0x100916B0
     time_ = 0.0f;
     duration_ = 0.1f;
@@ -26,7 +26,7 @@ void zd_BehaviourFinishHimFreeze::enter(bool) {
     speed_ = 0.0f <= speed - 0.01f ? speed : 0.01f;
 }
 
-i32 zd_BehaviourFinishHimFreeze::update(f32 dt, bool abort) {
+i32 BehaviourFinishHimFreeze::update(f32 dt, bool abort) {
     // 0x100919D0
     const i32 action = currentAction(owner_);
     f32 r = time_ / duration_;
@@ -38,7 +38,7 @@ i32 zd_BehaviourFinishHimFreeze::update(f32 dt, bool abort) {
     return result;
 }
 
-void zd_BehaviourFinishHimFreeze::exit(bool) {
+void BehaviourFinishHimFreeze::exit(bool) {
     // 0x10091760
     speedSet(owner_, currentAction(owner_), speed_);
 }

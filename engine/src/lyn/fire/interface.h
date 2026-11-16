@@ -20,19 +20,19 @@ public:
     explicit Interface(Manager& manager);
     ~Interface();
 
-    bool zd_EventCall(u32 player, const char* name, u16 count, const char* const* args) override;
-    void zd_PlayerFlag80Set(u32 player, bool on) override;
-    void zd_PlayerActiveSet(u32 player, bool on) override;
-    bool zd_PlayerActiveGet(u32 player) override;
-    void zd_PlayerDrawnSet(u32 player, bool on) override;
-    bool zd_PlayerDrawnGet(u32 player) override;
-    void zd_MovieRunSet(u32 player, bool on) override;
-    bool zd_MovieRunGet(u32 player) override;
-    bool zd_PlayerMovieLoaded(u32 player) override;
-    void zd_MovieFlag2Set(u32 player, bool on) override;
-    void zd_PlayerDisplaySet(u32 player, i16 display) override;
-    i32 zd_MovieElementCreate(u32 player, const char* name) override;
-    bool zd_MovieElementRemove(u32 player, i32 element) override;
+    bool eventCall(u32 player, const char* name, u16 count, const char* const* args) override;
+    void playerFlag80Set(u32 player, bool on) override;
+    void playerActiveSet(u32 player, bool on) override;
+    bool playerActiveGet(u32 player) override;
+    void playerDrawnSet(u32 player, bool on) override;
+    bool playerDrawnGet(u32 player) override;
+    void movieRunSet(u32 player, bool on) override;
+    bool movieRunGet(u32 player) override;
+    bool playerMovieLoaded(u32 player) override;
+    void movieFlag2Set(u32 player, bool on) override;
+    void playerDisplaySet(u32 player, i16 display) override;
+    i32 movieElementCreate(u32 player, const char* name) override;
+    bool movieElementRemove(u32 player, i32 element) override;
     bool movieElementSetPosXY(u32 player, i32 element, f32 x, f32 y) override;
     bool movieElementSetScale(u32 player, i32 element, f32 x, f32 y) override;
     bool movieElementSetSize(u32 player, i32 element, f32 width, f32 height) override;
@@ -44,11 +44,11 @@ public:
     bool movieElementGotoFrameLabel(u32 player, i32 element, const char* label, bool play) override;
     bool isMovieElementValid(u32 player, i32 element) override;
     bool isMovieElementVisible(u32 player, i32 element) override;
-    bool zd_MovieElementSizeGet(u32 player, i32 element, f32* width, f32* height) override;
-    bool zd_MovieElementScaleGet(u32 player, i32 element, f32* x, f32* y) override;
-    bool zd_MovieElementPosGet(u32 player, i32 element, f32* x, f32* y) override;
-    i32 zd_ListenerAdd(FIRe::zd_Listener* listener) override;
-    bool zd_ListenerRemove(FIRe::zd_Listener* listener) override;
+    bool movieElementSizeGet(u32 player, i32 element, f32* width, f32* height) override;
+    bool movieElementScaleGet(u32 player, i32 element, f32* x, f32* y) override;
+    bool movieElementPosGet(u32 player, i32 element, f32* x, f32* y) override;
+    i32 listenerAdd(FIRe::Listener* listener) override;
+    bool listenerRemove(FIRe::Listener* listener) override;
 
     // Tools: every event call as it's made (ZOMBI --headless --hud), with whether the movie took it
     using EventLog =
@@ -70,7 +70,7 @@ private:
     bool logged(u32 player, i32 element, const char* property, const std::string& value, bool taken);
 
     Manager& manager_;
-    std::array<FIRe::zd_Listener*, 8> listeners_{};  // +4...+0x20
+    std::array<FIRe::Listener*, 8> listeners_{};  // +4...+0x20
     EventLog eventLog_;
     ElementLog elementLog_;
 };

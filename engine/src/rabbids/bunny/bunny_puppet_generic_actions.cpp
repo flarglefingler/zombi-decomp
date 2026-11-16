@@ -274,7 +274,7 @@ constexpr struct {
 
 }  // namespace
 
-GenericActionMap* BunnyPuppet::genericActionsGet(zd_MDF* kit) {
+GenericActionMap* BunnyPuppet::genericActionsGet(MDF* kit) {
     // 0x100872F0: the global map 0 (0x10273CF0) and the hit map (0x10273EF0, the puppet's +0x94C),
     // filled once (0x100D1490: while the first is empty) from the kit (the variations of each
     // action, 0x100D12F0) and the hit map's 90 keys
@@ -287,7 +287,7 @@ GenericActionMap* BunnyPuppet::genericActionsGet(zd_MDF* kit) {
                 map.add(kit, e.generic, e.action, e.category, e.reuse);
         }
 
-        zd_HitActionMap& hits = zd_HitActionMap::get();
+        HitActionMap& hits = HitActionMap::get();
         for (const auto& h : kHitActions) hits.set({h.level, h.back, h.bone, h.dead, h.fall}, h.generic);
     }
 

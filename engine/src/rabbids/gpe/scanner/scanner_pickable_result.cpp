@@ -18,15 +18,15 @@
 
 namespace rabbids {
 
-void ScannerPickable::relatedMiniMapAdd(zd_OBJ* ghost) {
+void ScannerPickable::relatedMiniMapAdd(OBJ* ghost) {
     // 0x101E0380
-    if (ghost) cctvHubRelatedMiniMaps_.push_back(ghost->zd_SaveKeyGet());
+    if (ghost) m_CCTVHubRelatedMiniMaps.push_back(ghost->saveKeyGet());
 }
 
 void ScannerPickable::relatedMiniMapsReveal() {
     // 0x101E04B0
-    for (u32 key : cctvHubRelatedMiniMaps_)
-        if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(key))
+    for (u32 key : m_CCTVHubRelatedMiniMaps)
+        if (OBJ* o = g_ai_EngineInterface->levelObjectGet(key))
             if (NavGeometryGhost* g = instanceOf<NavGeometryGhost>(o)) g->visibleSet(true);  // 0x1001B050, 0x1010BFE0
     if (PlayerManager* pm = PlayerManager::instance()) {
         pm->minimapFloorReveal(!flagE7_);  // 0x102DC030
@@ -34,22 +34,22 @@ void ScannerPickable::relatedMiniMapsReveal() {
     }
 }
 
-bool ScannerPickable::result(zd_OBJ* target) {
+bool ScannerPickable::result(OBJ* target) {
     // 0x101DFB80
     DRCManager* drc = DRCManager::instance();
     auto* scanner = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr;
     if (!scanner) return false;
     scanner->levelsUpdate();  // 0x101DCFF0
     if (!GameManager::instance()) return false;
-    const i32 type = type_;
+    const i32 type = m_type;
 
     // Not persistent: the target's visuals' material animation group 0x33 off (0x10010E20(target,
     // −1, 0x33, 0, 0): the scan's highlight)
-    if (!persistant_) zd_MatAnimGroupEnable(target, -1, 0x33, false, false);
+    if (!m_persistant) matAnimGroupEnable(target, -1, 0x33, false, false);
     Door* door = target ? instanceOf<Door>(target) : nullptr;  // 0x100A6800
     if (scanner->doorHackingDevice(this)) {
         // The door hacking device (0x101DB2D0): a door (0x1A), its locks off (0x10155F40)
-        type_ = kDoor;
+        m_type = kDoor;
         if (door) door->locksOff();
         return true;
     }
@@ -66,7 +66,7 @@ bool ScannerPickable::result(zd_OBJ* target) {
                     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) {
                         shapes->channelSet(0x20, true, 0x7F);
                         shapes->channelSet(0x21, true, 0x7F);
-                        zd_ScannerLog(7, carrier->object, 1);  // (tools)
+                        scannerLog(7, carrier->object, 1);  // (tools)
                     }
 
                 break;
@@ -80,18 +80,18 @@ bool ScannerPickable::result(zd_OBJ* target) {
                 // pointing at m_FakeCCTVCameraHub when that resolves (0x1001E210), else at the hub, with
                 // their specific floors (+0x80 with +0x7C); then the hub's check (0x101DF500)
                 const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-                zd_OBJ* hub = cctvCameraHub_ ? g_ai_EngineInterface->zd_LevelObjectGet(cctvCameraHub_) : nullptr;
+                OBJ* hub = m_CCTVCameraHub ? g_ai_EngineInterface->levelObjectGet(m_CCTVCameraHub) : nullptr;
                 const ScannerPickable* hubPickable = hub ? instanceOf<ScannerPickable>(hub) : nullptr;  // 0x1001B0F0
 
                 if (scanner->displayCctvArrow() && hubPickable && !hubPickable->analysed()) {
-                    zd_OBJ* fake =
-                        fakeCctvCameraHub_ ? g_ai_EngineInterface->zd_LevelObjectGet(fakeCctvCameraHub_) : nullptr;
-                    GameManager::zd_Marker m;
+                    OBJ* fake =
+                        m_FakeCCTVCameraHub ? g_ai_EngineInterface->levelObjectGet(m_FakeCCTVCameraHub) : nullptr;
+                    GameManager::Marker m;
 
                     m.object = target ? ai.OBJ_ObjRefGet(target) : nullptr;
                     m.kind = 9;
                     m.target = ai.OBJ_ObjRefGet(fake ? fake : hub);
-                    if (useSpecificFloor_) m.floor = floor_;
+                    if (m_Use_Specific_MiniMap_Floor) m.floor = m_Specific_MiniMap_Floor_ID;
                     if (hubPickable->useSpecificFloor()) m.targetFloor = hubPickable->specificFloor();
                     GameManager::instance()->markerAdd(m);
                 }
@@ -117,7 +117,7 @@ bool ScannerPickable::result(zd_OBJ* target) {
                 // With the players list and the game player 0 (0x10024240(0)), its Prepper pad level
                 // raised to 4 when below (0x1019A070, 0x1019A820(4))
                 if (PlayerManager* pm = PlayerManager::instance())
-                    if (zd_Player* p = pm->player(0); p && p->drcLevel < 4) {
+                    if (Player* p = pm->player(0); p && p->drcLevel < 4) {
                         p->drcLevelSet(4);
                         return true;
                     }
@@ -134,7 +134,7 @@ bool ScannerPickable::result(zd_OBJ* target) {
         }
     } else if (door && type == kDoor && state_ == kAnalysed && door->openOrHidden()) {
         // An open door analysed: no longer persistent (0x100A7580)
-        persistant_ = false;
+        m_persistant = false;
         return true;
     }
 
@@ -143,16 +143,16 @@ bool ScannerPickable::result(zd_OBJ* target) {
 
 void ScannerPickable::hubCheck() {
     // 0x101DF500
-    zd_OBJ* hub = cctvCameraHub_ ? g_ai_EngineInterface->zd_LevelObjectGet(cctvCameraHub_) : nullptr;
+    OBJ* hub = m_CCTVCameraHub ? g_ai_EngineInterface->levelObjectGet(m_CCTVCameraHub) : nullptr;
     ScannerPickable* p = hub ? instanceOf<ScannerPickable>(hub) : nullptr;  // 0x1001B0F0
     if (!p || p->scanKnown()) return;
 
     // 0x101E0440: its related cameras known
     u32 known = 0;
-    for (u32 key : p->cctvHubRelatedCameras_)
-        if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(key))
+    for (u32 key : p->m_CCTVHubRelatedCameras)
+        if (OBJ* o = g_ai_EngineInterface->levelObjectGet(key))
             if (const ScannerPickable* c = instanceOf<ScannerPickable>(o); c && c->scanKnown()) known++;
-    if (known != p->cctvHubRelatedCameras_.size()) return;
+    if (known != p->m_CCTVHubRelatedCameras.size()) return;
     if (MiniMap_Objective* objective = instanceOf<MiniMap_Objective>(hub))  // 0x1001AFB0
         if (PlayerManager* pm = PlayerManager::instance()) pm->minimapObjectiveAdd(hub, objective);  // 0x101E0630
 }

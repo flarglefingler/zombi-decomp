@@ -41,7 +41,7 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
     if (!p || p->kind() != 2) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     core::Mat4 pm;
-    p->object->zd_MatrixGetM44(&pm);  // vt+0x3C
+    p->object->matrixGetM44(&pm);  // vt+0x3C
     if (camMode_ < 0) return;
     core::Vec3 start;
     if (camMode_ <= 3) {
@@ -67,11 +67,11 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
         // nearest the actor's eye), the start pulled to 0.95 of shape 0's size from it
         if (!customSkeleton_ || !custom_) return;
         core::Mat4 c, s;
-        custom_->zd_MatrixGetM44(&c);
+        custom_->matrixGetM44(&c);
         ai.SKL_OwnerGet(customSkeleton_, kCustomTarget, &s);
         s = mulRows(s, c);
         start = {s.m[12], s.m[13], s.m[14]};
-        if (zd_MDF* dyn = p->dyn()) {  // +0x1F8
+        if (MDF* dyn = p->dyn()) {  // +0x1F8
             core::Vec3 l0;
             ai.DYN_ZDMLocalPosGet(dyn, 0, &l0);
             const core::Vec3 a = objectPoint(pm, l0);
@@ -111,20 +111,20 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
     const core::Vec3 d{m.m[12] - start.x, m.m[13] - start.y, m.m[14] - start.z};
     if (std::fabs(d.x) <= 1e-07f && std::fabs(d.y) <= 1e-07f && std::fabs(d.z) <= 1e-07f) return;  // 0x10012A20
     physics::Interface& physics = *g_physics_Interface;
-    physics::zd_QueryParams* params = physics.zd_QueryParamsNew();
-    physics::zd_SphereSweep* sweep = physics.zd_SphereSweepNew();
+    physics::QueryParams* params = physics.queryParamsNew();
+    physics::SphereSweep* sweep = physics.sphereSweepNew();
 
-    sweep->zd_Set(0.1f, &start, &d);
-    params->zd_IgnoreObject(p->object);
-    params->zd_QueryMaskSet(0x1047, 0);     // +0x10 / +0x14
-    params->zd_QueryAllMaskSet(0x30000, 0);  // +0x18 / +0x1C
-    physics::zd_World* world = physics.zd_WorldGet(0);
-    sweep->zd_Commit();
-    params->zd_Commit();
-    physics::zd_Result* result = physics.zd_CastSphereSweepWorld(0, world, sweep, 1, params);
-    physics.zd_QueriesRun(0);
-    if (result && result->zd_CountGet() != 0) {
-        const physics::zd_CastHit* hit = result->zd_HitGet(0);  // 0x1003CB20(0)
+    sweep->set(0.1f, &start, &d);
+    params->ignoreObject(p->object);
+    params->queryMaskSet(0x1047, 0);     // +0x10 / +0x14
+    params->queryAllMaskSet(0x30000, 0);  // +0x18 / +0x1C
+    physics::World* world = physics.worldGet(0);
+    sweep->commit();
+    params->commit();
+    physics::Result* result = physics.castSphereSweepWorld(0, world, sweep, 1, params);
+    physics.queriesRun(0);
+    if (result && result->countGet() != 0) {
+        const physics::CastHit* hit = result->hitGet(0);  // 0x1003CB20(0)
         const f32 len = std::sqrt((d.y * d.y + d.x * d.x) + d.z * d.z);
         if (hit && 1e-07f < std::fabs(len)) {
             // The view at the hit's distance along the cast
@@ -153,9 +153,9 @@ void CAM_PlayableActorCamera::viewAfter(core::Mat4& m, f32) {
     }
 
     // 0x10062630
-    if (result) physics.zd_ResultRelease(result);
-    physics.zd_QueryParamsRelease(params);
-    physics.zd_SphereSweepRelease(sweep);
+    if (result) physics.resultRelease(result);
+    physics.queryParamsRelease(params);
+    physics.sphereSweepRelease(sweep);
 }
 
 }  // namespace rabbids

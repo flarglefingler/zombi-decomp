@@ -32,37 +32,37 @@ APPAim* scanner() {
 
 }  // namespace
 
-std::unique_ptr<zd_Behaviour> zd_BehaviourScannerMake() { return std::make_unique<zd_BehaviourScanner>(); }
+std::unique_ptr<Behaviour> behaviourScannerMake() { return std::make_unique<BehaviourScanner>(); }
 
-void zd_BehaviourScanner::modelUnlink() {
+void BehaviourScanner::modelUnlink() {
     // (+0xC, its puppet's object +0x10 resolved and that object's puppet, 0x10140E70)
     if (link_ == -1) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* o = linked_ ? ai.SCR_ObjRefResolve(linked_) : nullptr;
+    OBJ* o = linked_ ? ai.SCR_ObjRefResolve(linked_) : nullptr;
     Puppet* p = o ? instanceOf<Puppet>(o) : nullptr;
 
     if (!p) return;
 
     // 0x102722D0: the link undone when it exists (TBL_LinkExists, TBL_LinkDestroy), −1
-    if (zd_MDF* table = p->table(); table && ai.TBL_LinkExists(table, link_) != 0) ai.TBL_LinkDestroy(table, link_);
+    if (MDF* table = p->table(); table && ai.TBL_LinkExists(table, link_) != 0) ai.TBL_LinkDestroy(table, link_);
     link_ = -1;
     if (APPAim* s = scanner())
-        if (zd_OBJ* model = s->scannerObject()) model->zd_ControlRenderSet(false);
+        if (OBJ* model = s->scannerObject()) model->controlRenderSet(false);
 }
 
-bool zd_BehaviourScanner::keyHeld(const PlayableActor& a) {
+bool BehaviourScanner::keyHeld(const PlayableActor& a) {
     // 0x100E2350
     const PlayerManager* in = a.manager();
 
     // The Fly cheat's combination (LB and RB, action 1) answers "not held" first (0x100DD180, 0x101242A0)
-    if (zd_CheatFlyHeld(in)) return false;
+    if (cheatFlyHeld(in)) return false;
     const HumanPuppet* p = a.puppet();
     if (!p || !p->onGround()) return false;  // (vt+0xCC)
 
     return in && in->held(action::Scanner);
 }
 
-void zd_BehaviourScanner::enter(bool resumed) {
+void BehaviourScanner::enter(bool resumed) {
     // 0x100F8050
     if (resumed) {
         state_ = 3;
@@ -78,14 +78,14 @@ void zd_BehaviourScanner::enter(bool resumed) {
     if (HumanPuppet* p = a.puppet())
         if (Puppet* k = p->puppetOfKind(1)) k->categorySet(5);  // (+0xBC vt+0x94(1), vt+0x120(5))
     a.setGait(2);                // 0x100E0780(2)
-    aim_ = owner_->object->zd_SightGet();  // (the object's vt+0x2C)
+    aim_ = owner_->object->sightGet();  // (the object's vt+0x2C)
     a.interactionsAllow(false);  // +0xF60
     a.weaponFlagsSet(2);         // +0xDE8 |= 2, the prompt (0x100E6330)
     state_ = 0;
     timer_ = 0.0f;
 }
 
-i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
+i32 BehaviourScanner::update(f32 dt, bool abort) {
     // 0x10102830
 #pragma clang fp contract(off)
     PlayableActor& a = *actor_;
@@ -118,23 +118,22 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
             if (link_ == -1)
                 if (Puppet* third = puppet ? puppet->puppetOfKind(2) : nullptr)
                     if (APPAim* s = scanner()) {
-                        zd_OBJ* model = s->scannerObject();
+                        OBJ* model = s->scannerObject();
                         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-                        if (zd_MDF* table = third->table()) {
+                        if (MDF* table = third->table()) {
                             link_ = i32(ai.TBL_LinkCreate(table, i64(0x9820BF06u), model));
                             const core::Mat4 identity;
                             ai.TBL_LinkOffsetSet(table, link_, &identity);
                         }
 
                         linked_ = third->object ? ai.OBJ_ObjRefGet(third->object) : nullptr;
-                        if (model) model->zd_ControlRenderSet(true);
+                        if (model) model->controlRenderSet(true);
                     }
 
             // The scanner's sight (0x101D7F00: its view's +0x1FC) kept (+0x14)
-            if (APPAim* s = scanner(); s && s->object) aim_ = s->object->zd_SightGet();
+            if (APPAim* s = scanner(); s && s->object) aim_ = s->object->sightGet();
             Puppet* first = puppet ? puppet->puppetOfKind(0) : nullptr;  // (+0xBC vt+0x94(0))
-            const core::Vec3 sight =
-                first && first->object ? first->object->zd_SightGet() : owner_->object->zd_SightGet();
+            const core::Vec3 sight = first && first->object ? first->object->sightGet() : owner_->object->sightGet();
 
             if ((!a.scannerRaised() || !keyHeld(a)) && camSettled) {
                 // Released: state 2
@@ -184,7 +183,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
                     case kTurnRight:
                     case kTurnLeft2:
                     case kTurnRight2:
-                        if (puppet->actions().zd_NotPlaying(cur)) {  // 0x1025BE80
+                        if (puppet->actions().notPlaying(cur)) {  // 0x1025BE80
                             puppet->playAction(kLoop, false, false, 0);
                         } else if (Puppet* f = puppet->puppetOfKind(0); f && 0.95f < f->actions().nodeRatio(cur)) {
                             const f32 again = signedAngle({sight.x, sight.y, 0.0f}, {aim_.x, aim_.y, 0.0f}, kUp);
@@ -196,7 +195,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
 
                         break;
                     default:
-                        if (puppet && !puppet->actions().pending(kTakeOut) && puppet->actions().zd_NotPlaying(kTakeOut))
+                        if (puppet && !puppet->actions().pending(kTakeOut) && puppet->actions().notPlaying(kTakeOut))
                             puppet->playAction(kLoop, false, false, 0);  // 0x1025BEC0, 0x1025BE80
                         break;
                 }
@@ -204,7 +203,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
 
             // The command: the body's sight kept, the look along the scanner's (0x1000CBA0, 0x1025A4C0
             // twice, 0x1025B880)
-            zd_EntityCommand c;
+            EntityCommand c;
             c.sight.direction(sight);
             c.look.direction(aim_);
             a.commandSubmit(c);
@@ -241,8 +240,8 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
             if (1e-07f < std::fabs(h.x) || 1e-07f < std::fabs(h.y)) {
                 const f32 inv = 1.0f / std::sqrt(h.x * h.x + h.y * h.y);
                 h = {h.x * inv, h.y * inv, inv * 0.0f};
-                a.placeAt(owner_->object->zd_PosGet(), h, core::Vec3{0.0f, 0.0f, 1.0f}, false, false, true, true);
-                zd_EntityCommand c;
+                a.placeAt(owner_->object->posGet(), h, core::Vec3{0.0f, 0.0f, 1.0f}, false, false, true, true);
+                EntityCommand c;
                 c.sight.direction(h);
                 c.sight.exact = true;
                 c.look.direction(aim_);
@@ -261,7 +260,7 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
     return result;
 }
 
-void zd_BehaviourScanner::exit(bool) {
+void BehaviourScanner::exit(bool) {
     // 0x100F9FB0
     PlayableActor& a = *actor_;
     if (DRCManager* drc = DRCManager::instance()) drc->scannerClose();  // 0x102ACDC0

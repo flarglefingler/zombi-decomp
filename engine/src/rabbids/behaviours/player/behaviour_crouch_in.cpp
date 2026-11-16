@@ -19,7 +19,7 @@ f32 moveToward0(f32 to, f32 maxStep) {
 }
 }  // namespace
 
-void zd_BehaviourCrouchIn::enter(bool) {
+void BehaviourCrouchIn::enter(bool) {
     // 0x100F70D0
     PlayableActor& a = *actor_;
     area_ = a.crouchArea();  // +0xC90
@@ -28,7 +28,7 @@ void zd_BehaviourCrouchIn::enter(bool) {
     a.lowerWeapon(1.5f);        // 0x100E5A40: 52 Weapon_StandToCrouch
 
     // PC_Fol_Crouch (74, the effects) and ONO_EFF_CROUCH (14, the voice), into local lists
-    zd_SoundInstanceList foley{{0}, 0}, voice{{0}, 0};
+    SoundInstanceList foley{{0}, 0}, voice{{0}, 0};
     a.playSound(74, foley, -1, -1, 0);
     a.playSound(14, voice, -1, -1, 1);
     timer_ = 0.0f;
@@ -37,7 +37,7 @@ void zd_BehaviourCrouchIn::enter(bool) {
     if (p) p->softColGet()->excludedSet(6, 0);
 }
 
-i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
+i32 BehaviourCrouchIn::update(f32 dt, bool abort) {
     // 0x100FDB70
     if (!area_) return kFailed;
     PlayableActor& a = *actor_;
@@ -71,7 +71,7 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
     core::Vec3 v{look.x - eye.x, look.y - eye.y, look.z - eye.z};
     core::Mat4 am;
 
-    a.object->zd_MatrixGetM44(&am);
+    a.object->matrixGetM44(&am);
     core::Vec3 cur = p ? p->look() : core::Vec3{am.m[4], am.m[5], am.m[6]};
     if (1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z)) {
         const f32 n = 1.0f / std::sqrt((v.y * v.y + v.x * v.x) + v.z * v.z);
@@ -88,8 +88,8 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
     // at once) with the area's up; the look
     f32 ratio = area_->approachSpeedRatio();
     if (ratio < 0.0f) ratio = a.maxSpeed() <= 0.0001f ? 0.0f : a.speed() / a.maxSpeed();
-    zd_EntityCommand c;
-    zd_CommandSpeed arrive;
+    EntityCommand c;
+    CommandSpeed arrive;
     arrive.factor2(ratio);
     c.goTo(pt, 0.0001f, arrive);  // 0x1025A420
     c.speed.factor2(1.0f);
@@ -112,7 +112,7 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
         if (!a.facing(f, 0.0174533f)) {
             // More than 1° off: the actor object's sight and banking set (vt+0x30); the puppet's
             // +0xD4 too ([I] its reader isn't traced)
-            a.object->zd_SightBankingSet(&f, &u);
+            a.object->sightBankingSet(&f, &u);
         }
 
         // (the command's look set to v after the submit: never used)
@@ -125,12 +125,12 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
     return r;
 }
 
-i32 zd_BehaviourCrouchIn::stop(i32 reason) {
+i32 BehaviourCrouchIn::stop(i32 reason) {
     // 0x100F93D0
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
     if (reason == kDone) {
-        zd_BehaviourHandle h;
+        BehaviourHandle h;
         a.startResumable(h, kCrouched);  // 0x100F4550: Crouched
     } else {
         // Gave up (2) or aborted (3): stand up, out of the area; the weapon raised only for 2

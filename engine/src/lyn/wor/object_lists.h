@@ -44,7 +44,7 @@ constexpr u32 kLight = 1u << 5;         // k3d::LightModifier
 constexpr u32 kLensFlare = 1u << 6;     // k3d::LensFlareModifier
 constexpr u32 kRenderParams = 1u << 7;  // rdp::Modifier
 constexpr u32 kSkeleton = 1u << 8;      // skl::Modifier
-constexpr u32 kRenderUpdate = 1u << 9;  // overrides obj::Modifier::zd_RenderUpdate: visual, particles, trail, sprites
+constexpr u32 kRenderUpdate = 1u << 9;  // overrides obj::Modifier::renderUpdate: visual, particles, trail, sprites
 constexpr u32 kKnown = 1u << 31;  // the other bits are worked out
 }  // namespace ModifierKind
 
@@ -52,7 +52,7 @@ constexpr u32 kKnown = 1u << 31;  // the other bits are worked out
 // sweeps this replaces tested every modifier of every object by class, every frame). Each list holds all of the
 // kind's modifiers, destroyed objects' included, in the order the sweep over the world's objects gave: the objects in
 // the world's order (Objects::all), and each one's modifiers in its list's order. A sweep still tests the live state
-// its predicate asked for (registered(), zd_ItemShown(), the object's destroyed flag) as it reaches each entry, so
+// its predicate asked for (registered(), itemShown(), the object's destroyed flag) as it reaches each entry, so
 // what it visits, and in which order, is what the dynamic_cast sweep gave.
 //
 // The lists are rebuilt when something came or went (invalidate: an object entered or left the world, a modifier was
@@ -66,7 +66,7 @@ public:
         T* modifier;
     };
 
-    // A modifier with a render update (zd_RenderUpdate), with its trail view when it is one
+    // A modifier with a render update (renderUpdate), with its trail view when it is one
     struct RenderUpdateEntry {
         obj::GameObject* object;
         obj::Modifier* modifier;

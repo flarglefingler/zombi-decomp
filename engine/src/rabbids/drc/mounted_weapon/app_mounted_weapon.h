@@ -9,7 +9,7 @@ namespace rabbids {
 
 class MountedWeapon;
 class CAM_BaseCamera;
-class zd_BehaviourMountedWeapon;
+class BehaviourMountedWeapon;
 
 // 0x1020D930, class 0x335F9720. Application 19 owns the mounted gun's input,
 // projectile launch, HUD and camera; the world entity owns its heat and ammunition.
@@ -19,7 +19,7 @@ public:
     explicit AppMountedWeapon(const reflx::View& values);
 
     // The overrides in vtable 0x1033D9E8; reset/init retain the DRCApplication bodies.
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
     std::string name() const override;
     void activeSet(bool on) override;
     bool ready() override;
@@ -32,7 +32,7 @@ public:
     void bodyBlend();  // 0x1020D1F0, called by behaviour 0x5B
 
 private:
-    friend class zd_BehaviourMountedWeapon;
+    friend class BehaviourMountedWeapon;
     void inputUpdate();
     void firingUpdate(f32 dt);
     void firingStop();
@@ -54,11 +54,11 @@ private:
 
     f32 stopDelay_ = 0, horizontalThreshold_ = 0;
     f32 horizontalSpeed_ = 0, verticalSpeed_ = 0;
-    zd_MTH_tt_Curve* acceleration_ = nullptr;
-    zd_MTH_tt_Curve* horizontalAcceleration_ = nullptr;
-    zd_MTH_tt_Curve* horizontalCurve_ = nullptr;
-    zd_MTH_tt_Curve* verticalCurve_ = nullptr;
-    zd_MTH_tt_Curve* diagonalCurve_ = nullptr;
+    MathCurve* acceleration_ = nullptr;
+    MathCurve* horizontalAcceleration_ = nullptr;
+    MathCurve* horizontalCurve_ = nullptr;
+    MathCurve* verticalCurve_ = nullptr;
+    MathCurve* diagonalCurve_ = nullptr;
     f32 rotationAngleCoef_ = 0;
     i32 gyroSamples_ = 0;
     f32 padCoefficient_ = 0, padTolerance_ = 0, gyroPitch_ = 0, gyroRoll_ = 0;
@@ -73,7 +73,7 @@ private:
     bool firing_ = false, reload_ = false, idle_ = true, reloading_ = false;
     i32 savedAmmo_ = 0;
     f32 shotDelay_ = 0, dispersionTime_ = 0;
-    zd_OBJRef* cartridge_ = nullptr;
+    OBJRef* cartridge_ = nullptr;
     bool cartridgeEnding_ = false, puppetHidden_ = false, exit_ = false;
     bool hudDirty_ = false, lastCanFire_ = true, reloadPrompt_ = false, reloadCamera_ = false, flag193_ = false;
     core::Mat4 openingMatrix_ = core::Mat4::identity();

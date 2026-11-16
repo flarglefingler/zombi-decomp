@@ -23,7 +23,7 @@ namespace {
 constexpr u32 kPlayer = 1;  // FIRe's player 1
 
 // The element's frame, played or not (0x10096440, the DLL's inline form)
-void frameSet(zd_HudElement& e, i32 frame, bool play) {
+void frameSet(HudElement& e, i32 frame, bool play) {
     if (e.frame() != frame || (e.flags() & 4) != (play ? 4u : 0u)) {
         e.frameSet(frame);
         e.flagsSet((e.flags() & ~4u) | (play ? 4u : 0u) | 8u);
@@ -34,13 +34,13 @@ void frameSet(zd_HudElement& e, i32 frame, bool play) {
 
 APPMashing::APPMashing(const reflx::View& values) : DRCApplication(values) {
     // 0x1022F1D0: the bar's and the message's elements on FIRe's player 1 (0x101252B0)
-    bar_ = std::make_unique<zd_HudElement>("dps_mashing_bar", kPlayer);
-    message_ = std::make_unique<zd_HudElement>("dps_mashing_message", kPlayer);
+    bar_ = std::make_unique<HudElement>("dps_mashing_bar", kPlayer);
+    message_ = std::make_unique<HudElement>("dps_mashing_message", kPlayer);
 }
 
 APPMashing::~APPMashing() = default;
 
-void APPMashing::setup(i32 mode, i32 presses, zd_OBJ* target) {
+void APPMashing::setup(i32 mode, i32 presses, OBJ* target) {
     // 0x102304C0 retains an OBJ reference, not the object pointer.
     mode_ = mode;
     presses_ = presses;
@@ -52,7 +52,7 @@ bool APPMashing::ready() {
     if (!DRCApplication::ready()) return false;  // 0x101CF0B0
     const PlayableActor* actor = player_ ? player_->actor : nullptr;
     if (!actor || !actor->inventory()) return false;  // (vt+0x12C's +0xDB0)
-    zd_Hud* hud = zd_GameHud();                        // 0x100241F0 (the game manager's HUD, +0x508)
+    Hud* hud = gameHud();                        // 0x100241F0 (the game manager's HUD, +0x508)
     hudDrc_ = hud ? hud->drcPart() : nullptr;          // (its +0xD8)
     if (!hudDrc_) return false;
     bar_->elementCreate();      // vt+0x14
@@ -77,7 +77,7 @@ void APPMashing::displayMashEvent(bool on) {
     s.subRank = 0;
     const std::string mode = std::to_string(mode_), icon = s.text();
     const char* argv[5] = {on ? "1" : "0", mode.c_str(), "5", "4", icon.c_str()};
-    fire->zd_EventCall(kPlayer, "displayMashEvent", 5, argv);  // vt+0xC
+    fire->eventCall(kPlayer, "displayMashEvent", 5, argv);  // vt+0xC
 }
 
 void APPMashing::activeSet(bool on) {
@@ -105,7 +105,7 @@ void APPMashing::activeSet(bool on) {
     timer_ = -1.0f;
     result_ = 0;
     displayMashEvent(true);
-    area_ = std::make_unique<zd_HudElement>("dps_mashing_area", kPlayer);
+    area_ = std::make_unique<HudElement>("dps_mashing_area", kPlayer);
     area_->elementCreate();  // vt+0x14
     area_->placeRead();      // 0x101258C0: its size and place read (FIRe vt+0x94, vt+0x9C)
 
@@ -130,9 +130,9 @@ void APPMashing::iconsUpdate() {
     if (on_) iconsShow(false);
 }
 
-void APPMashing::zd_Update(f32 dt) {
+void APPMashing::update(f32 dt) {
     // 0x1022FB10
-    DRCApplication::zd_Update(dt);  // 0x101CF6E0
+    DRCApplication::update(dt);  // 0x101CF6E0
     iconsUpdate();                   // vt+0x64
     if (!on_) {
         if (wasOn_) wasOn_ = false;  // (0x101FFEF0: nothing)
@@ -153,7 +153,7 @@ void APPMashing::zd_Update(f32 dt) {
                 closingStart(dt);  // vt+0xA0
                 timer_ = -1.0f;
                 if (mode_ == 1) {
-                    zd_OBJ* target = target_ ? g_AIFunctionTable->SCR_ObjRefResolve(target_) : nullptr;
+                    OBJ* target = target_ ? g_AIFunctionTable->SCR_ObjRefResolve(target_) : nullptr;
                     if (ShortcutLoading* s = target ? instanceOf<ShortcutLoading>(target) : nullptr) s->unlock();
                 } else if (mode_ == 2 || mode_ == 3) {
                     if (AppInventory* inventory = manager_ ? manager_->inventory() : nullptr)
@@ -200,7 +200,7 @@ void APPMashing::zd_Update(f32 dt) {
                     // The top: the icons hidden, the gauge 50, the area at frame 0xD, the message at
                     // frame 1 and hidden, the wait started (mode 1: the manager's sound 0x28, 0x102ABF90)
                     if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface)
-                        fire->zd_EventCall(kPlayer, "hideMashIconsEvent", 0, nullptr);
+                        fire->eventCall(kPlayer, "hideMashIconsEvent", 0, nullptr);
                     gauge_ = 50.0f;
                     if (area_) frameSet(*area_, 0xD, true);
                     frameSet(*message_, 1, false);
@@ -256,7 +256,7 @@ void APPMashing::closingPhase(f32 dt) {
     if (manager_) manager_->mashingClose();  // 0x102ACD50
     if (mode_ == 1) {
         // The target's manhole (0x10212C40) told its generic action: 0x100002A succeeded, else 0x100002B
-        zd_OBJ* target = target_ ? g_AIFunctionTable->SCR_ObjRefResolve(target_) : nullptr;
+        OBJ* target = target_ ? g_AIFunctionTable->SCR_ObjRefResolve(target_) : nullptr;
         if (ShortcutLoading* s = target ? instanceOf<ShortcutLoading>(target) : nullptr)
             s->animToPlaySet(result_ == 1 ? 0x100002A : 0x100002B);  // (vt+0xF8)
 
@@ -264,7 +264,7 @@ void APPMashing::closingPhase(f32 dt) {
     }
 
     if (mode_ == 2 || mode_ == 3) {
-        zd_OBJ* target = target_ ? g_AIFunctionTable->SCR_ObjRefResolve(target_) : nullptr;
+        OBJ* target = target_ ? g_AIFunctionTable->SCR_ObjRefResolve(target_) : nullptr;
         if (BunnyActor* zombie = target ? instanceOf<BunnyActor>(target) : nullptr)
             zombie->virucideExtractionResult(result_ == 1);  // 0x10096050 / 0x10096090
         return;

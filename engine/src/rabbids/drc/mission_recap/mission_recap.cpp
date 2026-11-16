@@ -20,15 +20,15 @@ constexpr u32 kPlayer = 2;  // HUD_COMMANDER
 MissionRecap::MissionRecap(const reflx::View& values) : DRCApplication(values) {
     // 0x1020DE90
     soundList_.instances.push_back(0);  // (one slot, 0)
-    description_ = std::make_unique<zd_HudElement>("dps_missionRecap_description", kPlayer);
-    scrollbar_ = std::make_unique<zd_HudElement>("dps_missionRecap_scrollbar", kPlayer);
+    description_ = std::make_unique<HudElement>("dps_missionRecap_description", kPlayer);
+    scrollbar_ = std::make_unique<HudElement>("dps_missionRecap_scrollbar", kPlayer);
 }
 
 MissionRecap::~MissionRecap() = default;
 
-void MissionRecap::zd_Reset() {
+void MissionRecap::reset() {
     // 0x1020FAD0
-    DRCApplication::zd_Reset();  // 0x101CF890
+    DRCApplication::reset();  // 0x101CF890
     flags_ &= ~2u;
     field18C_ = 0;
     field130_ = 0;
@@ -50,7 +50,7 @@ void MissionRecap::zd_Reset() {
 bool MissionRecap::ready() {
     // 0x1020E330
     if (!DRCApplication::ready()) return false;  // 0x101CF0B0
-    zd_Hud* hud = zd_GameHud();                   // (the game manager's +0x44, its +0x508)
+    Hud* hud = gameHud();                   // (the game manager's +0x44, its +0x508)
     if (!hud) return false;
     flags_ &= ~1u;
     field18C_ = 0;
@@ -70,12 +70,12 @@ bool MissionRecap::ready() {
     scroll_ = 0;
     lastStickY_ = 0;
     sounds_.init(object);  // 0x10039B30
-    soundList_ = zd_SoundInstanceList{{-1}, -1};  // 0x10039B10 (+0x11C)
+    soundList_ = SoundInstanceList{{-1}, -1};  // 0x10039B10 (+0x11C)
     if (hud->drcPart()) {
         // 0x1012B220(1)
         const char* argv[3] = {"1", "PRIMARY MISSIONS", ""};
         if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface)
-            fire->zd_EventCall(kPlayer, "switchMissionTypeEvent", 3, argv);
+            fire->eventCall(kPlayer, "switchMissionTypeEvent", 3, argv);
     }
 
     return true;

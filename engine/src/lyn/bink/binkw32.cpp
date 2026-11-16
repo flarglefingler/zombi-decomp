@@ -113,7 +113,7 @@ void BinkClose(Bink& bink) {
     bink.current.reset();
 }
 
-void zd_BinkAdvance(Bink& bink, double dt) {
+void binkAdvance(Bink& bink, double dt) {
     bink.time += std::max(0.0, dt);
 
     // [I] This host queues a quarter-second ahead to keep the audio thread fed without

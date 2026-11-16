@@ -43,7 +43,7 @@ void migrateNativeRecord(reflx::Node& value) {
             characters->elements.clear();
             characters->children.clear();
             for (u8 seen : bytes) {
-                auto record = rabbids::g_reflx_IdentifiableServicesInterface->zd_Construct(
+                auto record = rabbids::g_reflx_IdentifiableServicesInterface->construct(
                     reflx::hashName("rabbids_save::CharacterSave"));
                 field(record, "seen")->value = {u8(seen != 0)};
                 characters->children.push_back(std::move(record));
@@ -69,22 +69,22 @@ void migrateNativeRecord(reflx::Node& value) {
 
 }  // namespace
 
-reflx::Node zd_RecordRead(const std::vector<u8>& stream, const char* className) {
+reflx::Node recordRead(const std::vector<u8>& stream, const char* className) {
     auto& service = *rabbids::g_reflx_IdentifiableServicesInterface;
     const u32 classHash = reflx::hashName(className);
     reflx::Node source = reflx::decodeNode(stream);
 
     if (source.hash != classHash) throw core::LoadError("save: unexpected record class");
 
-    reflx::Node result = service.zd_Construct(classHash);
+    reflx::Node result = service.construct(classHash);
     const bool legacyKeys = migrateLegacyKeyType(source);
     if ((source.flags == 8 && source.attributes == 0x20) || legacyKeys) {
         // Native saves before the registered writer used the resource root header, and the first registered
         // writer's keys have another type. Rewriting also fixes their old class names and fixed-array descriptors.
         migrateNativeRecord(source);
-        service.zd_Read(service.zd_Write(source, classHash, 1, 0xFF), result, 0xFF);
+        service.read(service.write(source, classHash, 1, 0xFF), result, 0xFF);
     } else {
-        service.zd_Read(stream, result, 0xFF);
+        service.read(stream, result, 0xFF);
     }
 
     return result;

@@ -16,7 +16,7 @@ constexpr u32 kClimbOverInZde = 0x100001D;
 bool nonNull(core::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
 }  // namespace
 
-void zd_BehaviourObstacle::enter(bool) {
+void BehaviourObstacle::enter(bool) {
     // 0x100F6EF0: the weapon lowered (0x100E5A40: 49), the landing reactions off (+0xC70), the
     // sight (vt+0xE8: the puppet object's Y) and the look (vt+0xFC) kept, the soft collision's
     // excluded bits 6 (no soft collision here), the walk-in
@@ -33,7 +33,7 @@ void zd_BehaviourObstacle::enter(bool) {
     state_ = 0;
 }
 
-i32 zd_BehaviourObstacle::update(f32 dt, bool abort) {
+i32 BehaviourObstacle::update(f32 dt, bool abort) {
     // 0x100FC960: 2 without an obstacle; returns 3 whenever aborted
     if (!obstacle_) return kFailed;
     i32 r = kRunning;
@@ -46,7 +46,7 @@ i32 zd_BehaviourObstacle::update(f32 dt, bool abort) {
     return r;
 }
 
-i32 zd_BehaviourObstacle::walkIn(f32 dt) {
+i32 BehaviourObstacle::walkIn(f32 dt) {
     (void)dt;
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
@@ -97,8 +97,8 @@ i32 zd_BehaviourObstacle::walkIn(f32 dt) {
     // cruising at the maximum; the sight exact, with the frame's up; the look
     f32 v = obstacle_->approachSpeedRatio();  // vt+0x64
     if (v < 0.0f) v = a.maxSpeed() <= 0.0001f ? 0.0f : a.speed() / a.maxSpeed();
-    zd_EntityCommand c;
-    zd_CommandSpeed arrive;
+    EntityCommand c;
+    CommandSpeed arrive;
     arrive.factor2(v);
     c.goTo(s, 0.0001f, arrive);
     c.speed.factor2(1.0f);
@@ -130,7 +130,7 @@ i32 zd_BehaviourObstacle::walkIn(f32 dt) {
     return kRunning;
 }
 
-i32 zd_BehaviourObstacle::vault(f32 dt) {
+i32 BehaviourObstacle::vault(f32 dt) {
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
     if (!p) return kRunning;
@@ -138,7 +138,7 @@ i32 zd_BehaviourObstacle::vault(f32 dt) {
     // The action the generic one maps to (0x100D14C0 without a kept pick: a random pick when it has
     // variations)
     const i32 act = p->genericLookup(obstacle_->genericAction());
-    zd_EntityCommand c;
+    EntityCommand c;
 
     // In the action's signal list 6005 (its last part) the move input moves the player; the blend
     // +0x28 follows it, read by nothing
@@ -160,7 +160,7 @@ i32 zd_BehaviourObstacle::vault(f32 dt) {
     // The yaw input comes back after 20 % of the action (0 until 0.2, 1 at its end); the head
     // sphere back on past 0.76; at once when the wanted action isn't the vault any more
     core::Mat4 m;
-    a.object->zd_MatrixGetM44(&m);  // vt+0x3C
+    a.object->matrixGetM44(&m);  // vt+0x3C
     const core::Vec3 look = p->look();
     const f32* r = m.m;
     const core::Vec3 ll{look.y * r[1] + look.x * r[0] + look.z * r[2], look.x * r[4] + look.y * r[5] + look.z * r[6],
@@ -193,12 +193,12 @@ i32 zd_BehaviourObstacle::vault(f32 dt) {
     c.look.direction({w.x * n, w.y * n, w.z * n});
     c.look.exact = true;
     a.commandSubmit(c);
-    if (!p->actions().pending(act) && p->actions().zd_NotPlaying(act)) return kDone;
+    if (!p->actions().pending(act) && p->actions().notPlaying(act)) return kDone;
 
     return kRunning;
 }
 
-void zd_BehaviourObstacle::exit(bool aborted) {
+void BehaviourObstacle::exit(bool aborted) {
     // 0x100F9100: the obstacle's use over (vt+0xCC), its collision back, the head sphere on, the
     // weapon raised (with 0x48), the landing reactions still off (the next landing turns them on),
     // the soft collision's bits back

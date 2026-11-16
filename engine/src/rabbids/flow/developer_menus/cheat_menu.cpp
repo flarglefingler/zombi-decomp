@@ -92,7 +92,7 @@ std::string CheatMenu::value(i32 item) const {
 
     switch (item) {
         case 0:
-            return onOff(zd_CheatProtected(firstPersonPuppet()));  // 0x101242B0
+            return onOff(cheatProtected(firstPersonPuppet()));  // 0x101242B0
         case 1:
             return onOff(c->buddha);
         case 2:
@@ -141,7 +141,7 @@ std::string CheatMenu::value(i32 item) const {
                 case -1: {
                     // "Cheat disabled (level %d)" with the game player's own level (0x1019A070)
                     const PlayerManager* players = PlayerManager::instance();
-                    const zd_Player* player = players ? players->player(0) : nullptr;
+                    const Player* player = players ? players->player(0) : nullptr;
                     char text[64];
 
                     std::snprintf(text, sizeof(text), "Cheat disabled (level %d)", player ? player->drcLevel : 0);
@@ -164,7 +164,7 @@ void CheatMenu::change(i32 item) {
 
     switch (item) {
         case 0:
-            c->god = !zd_CheatProtected(firstPersonPuppet());
+            c->god = !cheatProtected(firstPersonPuppet());
             break;  // +0x106B = (0x101242B0() == 0)
         case 1:
             c->buddha = !c->buddha;

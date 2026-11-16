@@ -10,7 +10,7 @@ namespace {
 // The methods' records (0x10036F60: {name, hash, 0, the method}; each forwards to its body,
 // Test_PivotInBV 0x1002E8E0 -> 0x10033600...), the mirrored ones in the registration's order. [I] The
 // others (69 in all) aren't registered yet: docs/gameplay/flow/plan.md 2, packages 6 and 11
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Test_AlwaysTrue", 0, 0, &test::alwaysTrue},                        // 0x1002DF20
     {"Test_AlwaysFalse", 0, 0, &test::alwaysFalse},                      // 0x10212D40
     {"Test_MultiGAOApply", 0, 0, &test::multiGaoApply},                  // 0x1002E670

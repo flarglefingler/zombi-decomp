@@ -16,17 +16,17 @@ void callbackApplyOff(ai::Model* m) {
     if (auto* s = dynamic_cast<SonarActorMdl*>(m)) s->applyOff();
 }
 
-i32 methodApplyOn(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 methodApplyOn(ai::Model* m, const reflx::MethodParams*) {
     callbackApplyOn(m);
     return 1;
 }
 
-i32 methodApplyOff(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 methodApplyOff(ai::Model* m, const reflx::MethodParams*) {
     callbackApplyOff(m);
     return 1;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"ApplyOn_CB", 0, 0, &methodApplyOn},    // 0x101F13A0
     {"ApplyOff_CB", 0, 0, &methodApplyOff},  // 0x101F1370
 };
@@ -44,19 +44,19 @@ SonarActorMdl::~SonarActorMdl() {
 
 void SonarActorMdl::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
 
-void SonarActorMdl::zd_Reset() {
+void SonarActorMdl::reset() {
     // 0x101F1500
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
     sonar_.reset();
 }
 
-void SonarActorMdl::zd_Init() {
+void SonarActorMdl::init() {
     // 0x101F1470
     sonar_.registerAs(object);
 }
 
-void SonarActorMdl::zd_Update(f32) {
+void SonarActorMdl::update(f32) {
     // 0x101F1490
     if (!sonar_.registered) return;
     core::Vec3 p{};

@@ -11,9 +11,9 @@ namespace {
 
 // DAT_1035C364's list: 12-byte records {the target modifier, the instance, its method}
 struct Listener {
-    zd_MDF* target = nullptr;
+    MDF* target = nullptr;
     ai::Model* instance = nullptr;
-    zd_PafCallback callback = nullptr;
+    PafCallback callback = nullptr;
 };
 
 std::vector<Listener>& listeners() {
@@ -22,15 +22,15 @@ std::vector<Listener>& listeners() {
 }
 
 // The list as one of the engine's users (its vtable 0x1031AF00)
-class Users final : public zd_LyNUser {
+class Users final : public LyNUser {
 public:
     // vt+0xC (0x10010BC0), event 4: the world's reinit empties the list (the instances' resets and inits,
     // which run after, put their records back: an AI_MineTrap's reset adds one at each reset)
-    void zd_WorldReinitBegin() override { listeners().clear(); }
+    void worldReinitBegin() override { listeners().clear(); }
 
     // vt+0x30 (0x10010BD0), event 0x8000000: every record of the destroyed modifier taken out, each
     // replaced by the last one (which is then checked in its place)
-    void zd_ModifierDestroyed(zd_MDF* modifier) override {
+    void modifierDestroyed(MDF* modifier) override {
         std::vector<Listener>& l = listeners();
         for (size_t i = 0; i < l.size();) {
             if (l[i].target != modifier) {
@@ -49,38 +49,38 @@ Users& users() {
     return u;
 }
 
-std::vector<zd_Paf>& sent() {
-    static std::vector<zd_Paf> s;
+std::vector<DamageInfo>& sent() {
+    static std::vector<DamageInfo> s;
     return s;
 }
 
 }  // namespace
 
-Entity* zd_EntityHandle::get() const {
+Entity* EntityHandle::get() const {
     // 0x102A6CC0: the null handle (DAT_1035B3F8 / FC) gives none; else the entity while its
     // object's reference resolves. (A network game asks gamenet's interface: not single player.)
     if (!ref && !entity) return nullptr;
     return ref && g_AIFunctionTable->SCR_ObjRefResolve(ref) ? entity : nullptr;
 }
 
-void zd_PafListenerAdd(zd_MDF* target, ai::Model* instance, zd_PafCallback callback) {
+void pafListenerAdd(MDF* target, ai::Model* instance, PafCallback callback) {
     // 0x100106E0: appended
     listeners().push_back({target, instance, callback});
 }
 
-void zd_PafListenersRegister() {
+void pafListenersRegister() {
     // 0x1000ED60: (g_LyNUserManagerInterface vt+0xC)(DAT_1035C364, 0x8000004)
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserAdd(&users(), 0x8000004);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userAdd(&users(), 0x8000004);
 }
 
-size_t zd_PafListenerCount(zd_MDF* target, ai::Model* instance, zd_PafCallback callback) {
+size_t pafListenerCount(MDF* target, ai::Model* instance, PafCallback callback) {
     size_t n = 0;
     for (const Listener& r : listeners())
         if (r.target == target && r.instance == instance && r.callback == callback) ++n;
     return n;
 }
 
-void zd_PafListenerRemove(zd_MDF* target, ai::Model* instance, zd_PafCallback callback) {
+void pafListenerRemove(MDF* target, ai::Model* instance, PafCallback callback) {
     // 0x10010840: the first record equal to {target, instance, method} (0x10010420) erased
     std::vector<Listener>& l = listeners();
     auto it = std::find_if(l.begin(), l.end(), [&](const Listener& r) {
@@ -90,11 +90,11 @@ void zd_PafListenerRemove(zd_MDF* target, ai::Model* instance, zd_PafCallback ca
     if (it != l.end()) l.erase(it);
 }
 
-void zd_PafSend(zd_MDF* target, u32 type, core::Vec3 dir, f32 damage, f32 impulse, Entity* sender, core::Vec3 pos,
-                i32 weaponType, i32 f2C, i32 f30, const zd_PafBodyPart& part, zd_OBJRef* f50) {
+void pafMessageSend(MDF* target, u32 type, core::Vec3 dir, f32 damage, f32 impulse, Entity* sender, core::Vec3 pos,
+                    i32 weaponType, i32 f2C, i32 f30, const DamageInfoBodyPart& part, OBJRef* f50) {
     // 0x10010780 -> 0x10010500: the message (its records the one part), the sender's handle
     // (0x1025C820: 0x10259B20 when there's one)
-    zd_Paf paf;
+    DamageInfo paf;
     paf.target = target;
     paf.type = type;
     paf.dir = dir;
@@ -116,8 +116,8 @@ void zd_PafSend(zd_MDF* target, u32 type, core::Vec3 dir, f32 damage, f32 impuls
     }
 }
 
-std::vector<zd_Paf> zd_PafsTake() {
-    std::vector<zd_Paf> s = std::move(sent());
+std::vector<DamageInfo> pafsTake() {
+    std::vector<DamageInfo> s = std::move(sent());
     sent().clear();
     return s;
 }

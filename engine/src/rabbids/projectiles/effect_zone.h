@@ -20,11 +20,11 @@ public:
     Effect_Zone(const reflx::View& values, const char* className);
 
     // vt+0x10 (0x1003D9D0): the machine started (0x100143D0, into state 6), then vt+0x5C
-    void zd_Reset() override;
-    zd_MTH_tt_Curve* playerDamageCurve() const { return damageByDistancePC_; }
+    void reset() override;
+    MathCurve* playerDamageCurve() const { return m_Zone_DamageByDistancePC; }
 
     // vt+0x1C (0x10251910): vt+0x48 (nothing), vt+0x4C, vt+0x50 (nothing)
-    void zd_Update(f32 dt) override { tick(dt); }
+    void update(f32 dt) override { tick(dt); }
 
 protected:
     // vt+0x4C (0x1003D630): the machine's tick (0x10014800) once it has started
@@ -48,13 +48,13 @@ protected:
     void destroy();
 
     // The reflected fields (0x1003DAF0)
-    zd_MTH_tt_Curve* damageByDistance_ = nullptr;        // +0xE0 m_Zone_DamageByDistance
-    zd_MTH_tt_Curve* damageByDistancePC_ = nullptr;      // +0xE8 m_Zone_DamageByDistancePC
-    zd_MTH_tt_Curve* damageByDistanceTurret_ = nullptr;  // +0xF0 m_Zone_DamageByDistanceTurret
+    MathCurve* m_Zone_DamageByDistance = nullptr;        // +0xE0 m_Zone_DamageByDistance
+    MathCurve* m_Zone_DamageByDistancePC = nullptr;      // +0xE8 m_Zone_DamageByDistancePC
+    MathCurve* m_Zone_DamageByDistanceTurret = nullptr;  // +0xF0 m_Zone_DamageByDistanceTurret
 
     // State
-    zd_MDF* zone_ = nullptr;   // +0xF8
-    zd_StateMachine machine_;  // +0xFC / +0x100
+    MDF* zone_ = nullptr;   // +0xF8
+    StateMachine machine_;  // +0xFC / +0x100
     f32 zoneSize_ = 0;         // +0x128
 };
 

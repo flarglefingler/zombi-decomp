@@ -16,17 +16,17 @@ namespace rabbids {
 APPMacroMap::APPMacroMap(const reflx::View& values) : DRCApplication(values) {
     // 0x10212E90 and the reflected fields (0x10218430); the scrolls' and the navigation's tables are
     // the constructor's constants (app_macro_map_tables.h)
-    quickViewModeDuration_ = values.i32Field("m_QuickViewModeDuration").value_or(0);
+    m_QuickViewModeDuration = values.i32Field("m_QuickViewModeDuration").value_or(0);
     for (size_t i = 0, n = values.arraySize("m_MapIdToLevel"); i < n; i++) {
         const reflx::View e = values.element("m_MapIdToLevel", i);
-        mapIdToLevel_.push_back({zd_EnumValue(e, "m_MapId"), e.i32Field("m_MacroMapLevel").value_or(0)});
+        m_MapIdToLevel.push_back({enumValue(e, "m_MapId"), e.i32Field("m_MacroMapLevel").value_or(0)});
     }
 
     for (size_t i = 0, n = values.arraySize("m_LevelToMapId"); i < n && i < size_t(kLevels); i++)
-        levelToMapId_[i] = values.element("m_LevelToMapId", i).i32Field("m_value").value_or(0);
+        m_LevelToMapId[i] = values.element("m_LevelToMapId", i).i32Field("m_value").value_or(0);
     for (size_t i = 0, n = values.arraySize("m_areaList"); i < n; i++) {
         const reflx::View e = values.element("m_areaList", i);
-        areas_.push_back({zd_EnumValue(e, "m_newSubArea"), i32(e.u32Field("_textID").value_or(0))});
+        m_areaList.push_back({enumValue(e, "m_newSubArea"), i32(e.u32Field("_textID").value_or(0))});
     }
 }
 
@@ -82,16 +82,16 @@ void APPMacroMap::shelterSet(i32 level) {
 void APPMacroMap::newAreaShow(i32 area, i32 subArea) {
     // 0x10213FB0: the first m_areaList entry of each value (its _textID, 0 without one)
     auto textId = [this](i32 value) {
-        for (const NewArea& a : areas_)
+        for (const NewArea& a : m_areaList)
             if (a.subArea == value) return a.textId;
         return 0;
     };
 
-    const std::string a = zd_FormatW(0x80, 0x7F, "%s", StringStruct::textOf(object, 0, textId(area), 0).c_str());
-    const std::string s = zd_FormatW(0x80, 0x7F, "%s", StringStruct::textOf(object, 0, textId(subArea), 0).c_str());
+    const std::string a = formatW(0x80, 0x7F, "%s", StringStruct::textOf(object, 0, textId(area), 0).c_str());
+    const std::string s = formatW(0x80, 0x7F, "%s", StringStruct::textOf(object, 0, textId(subArea), 0).c_str());
     if (g_FIRe_FIRe_Interface) {
         const char* argv[2] = {a.c_str(), s.c_str()};
-        g_FIRe_FIRe_Interface->zd_EventCall(4, "newAreaDisplayEvent", 2, argv);
+        g_FIRe_FIRe_Interface->eventCall(4, "newAreaDisplayEvent", 2, argv);
     }
 }
 
@@ -101,13 +101,13 @@ bool APPMacroMap::manholeOpened(i32 level) const {
     const GameManager* gm = GameManager::instance();
 
     // ([I] a negative level: the DLL reads before the table; none in the data)
-    return gm && 0 <= level && gm->shortcutDiscovered(levelToMapId_[size_t(level)]);  // 0x101B3520
+    return gm && 0 <= level && gm->shortcutDiscovered(m_LevelToMapId[size_t(level)]);  // 0x101B3520
 }
 
 void APPMacroMap::sewersSet(i32 mapId, bool on) {
     // 0x102159D0
     for (i32 i = 0; i < kLevels; i++)
-        if (levelToMapId_[size_t(i)] == mapId) levels_[size_t(i)].sewer = on;
+        if (m_LevelToMapId[size_t(i)] == mapId) levels_[size_t(i)].sewer = on;
 }
 
 bool APPMacroMap::currentPlaceSewer() const {
@@ -156,7 +156,7 @@ bool APPMacroMap::regionVisited(i32 region) const {
     }
 }
 
-void APPMacroMap::travelOpen(zd_OBJ* o) {
+void APPMacroMap::travelOpen(OBJ* o) {
     // 0x102AC9A0's part: travelling, the manhole kept (+0x8C4, 0x1000B810)
     travel_ = true;
     manhole_ = o ? g_AIFunctionTable->OBJ_ObjRefGet(o) : nullptr;
@@ -165,7 +165,7 @@ void APPMacroMap::travelOpen(zd_OBJ* o) {
 void APPMacroMap::travelClose() {
     // 0x10215A40: with the manhole and travelling, its rabbids::ShortcutLoading (0x10212C40) told
     // vt+0xF8(0x100002D)
-    zd_OBJ* o = manhole_ ? g_AIFunctionTable->SCR_ObjRefResolve(manhole_) : nullptr;
+    OBJ* o = manhole_ ? g_AIFunctionTable->SCR_ObjRefResolve(manhole_) : nullptr;
     if (o && travel_)
         if (ShortcutLoading* s = instanceOf<ShortcutLoading>(o)) s->animToPlaySet(0x100002D);
     travel_ = false;

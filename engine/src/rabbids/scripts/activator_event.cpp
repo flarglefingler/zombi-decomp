@@ -24,7 +24,7 @@ ActivatorEvent::ActivatorEvent(const reflx::View& values)
     : startTests_(triggersRead(values, "m_Start_TriggerTest")), startExec_(triggersRead(values, "m_Start_TriggerExec")),
       stopExec_(triggersRead(values, "m_Stop_TriggerExec")) {
     startFade_ = FadeParams::read(values.structField("m_Start_Fade"));
-    stopFade_ = FadeParams::read(values.structField("m_Stop_Fade"));
+    m_Start_Fade = FadeParams::read(values.structField("m_Stop_Fade"));
 
     // 0x1014EA50 registers the fields at their original offsets.
     kind_ = values.i32Field("m_Kind").value_or(0);
@@ -58,21 +58,21 @@ ActivatorEvent::~ActivatorEvent() {
     // [I] The player manager also forgets the event as its current one: the DLL keeps a dangling
     // +0x518 until the game manager's next world reset (0x10289080, PlayerManager::cinematicReset);
     // the host's objects are freed, so it can't.
-    if (PlayerManager* pm = PlayerManager::instance()) pm->zd_CinematicForget(this);
+    if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicForget(this);
 }
 
-bool ActivatorEvent::zd_PlayerManagerSlot() const {
+bool ActivatorEvent::playerManagerSlot() const {
     // The test 0x1014DBF0, the session's enter/exit 0x1014DA20 / 0x1014DAD0 and the event's
     // enter/exit 0x1014E230 / 0x1014E330 reach the player manager's current cinematic only for
     // an event of a nonzero kind that isn't the flow's loading cinematic (GF+0xC) while the
     // flow's outgame bit 2 is clear (GF+0x84 >> 1 & 1, e.g. 0x1014DC18).
     if (kind_ == 0) return false;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
 
-    return !flow || (!flow->loadingCineIs(this) && !(flow->flags() & zd_GameFlow::kFlagOutgame));
+    return !flow || (!flow->loadingCineIs(this) && !(flow->flags() & GameFlow::kFlagOutgame));
 }
 
-void ActivatorEvent::zd_HideHUDSet(bool value) {
+void ActivatorEvent::hideHUDSet(bool value) {
     // 0x1014E200 writes +0x2D, then 0x10288AD0 refreshes FIRe's
     // players when a current cinematic exists.
     hideHUD_ = value;
@@ -86,18 +86,18 @@ void ActivatorEvent::machineBuild() {
     machine_.stateAdd(6, 4, [this](f32) { sessionEnter(); }, [this](f32) { sessionExit(); });
     machine_.stateAdd(7, 6, [this](f32) { fadeEnter(startFade_); }, [this](f32) { fadeExit(); });
     machine_.stateAdd(8, 6, [this](f32) { eventEnter(); }, [this](f32) { eventExit(); });
-    machine_.stateAdd(9, 6, [this](f32) { fadeEnter(stopFade_); }, [this](f32) { fadeExit(); });
-    machine_.transitionAdd(5, 6, zd_StateMachine::kTick, [this] { return startTest(); });
+    machine_.stateAdd(9, 6, [this](f32) { fadeEnter(m_Start_Fade); }, [this](f32) { fadeExit(); });
+    machine_.transitionAdd(5, 6, StateMachine::kTick, [this] { return startTest(); });
     machine_.transitionAdd(6, 5, 6);
-    machine_.transitionAdd(7, 8, zd_StateMachine::kTick, [this] { return fadeGuard(); });
-    machine_.transitionAdd(8, 9, zd_StateMachine::kTick, [this] { return trackFinished(); });
-    machine_.transitionAdd(9, 5, zd_StateMachine::kTick, [this] { return fadeGuard(); });
+    machine_.transitionAdd(7, 8, StateMachine::kTick, [this] { return fadeGuard(); });
+    machine_.transitionAdd(8, 9, StateMachine::kTick, [this] { return trackFinished(); });
+    machine_.transitionAdd(9, 5, StateMachine::kTick, [this] { return fadeGuard(); });
 }
 
-void ActivatorEvent::zd_Reset() {
+void ActivatorEvent::reset() {
     // 0x1014E960: make a fresh machine and bind the object's class-13 event.
     machine_.reset();
-    machine_ = zd_StateMachine{};
+    machine_ = StateMachine{};
     machineBuild();
     event_ = object ? g_AIFunctionTable->OBJ_MDFGet(object, 0xD, 0) : nullptr;
     active_ = playing_ = over_ = false;
@@ -114,7 +114,7 @@ void ActivatorEvent::zd_Reset() {
     }
 }
 
-void ActivatorEvent::zd_Init() {
+void ActivatorEvent::init() {
     // 0x1014E500 first stops the old tracks, then can bypass a percentage of
     // cinematics. The bypass is also the manual-skip path at 0x1014E330.
     if (event_) g_AIFunctionTable->EVE_StopAll(event_);
@@ -130,19 +130,19 @@ void ActivatorEvent::zd_Init() {
 
     if (!skip && save_ && object) {
         if (Universe* universe = Universe::instance())
-            skip = universe->saves().activatorDone(object->zd_SaveKeyGet());  // 0x101BDEC0
+            skip = universe->saves().activatorDone(object->saveKeyGet());  // 0x101BDEC0
     }
 
     if (skip) {
         if (core::debugTraces().eve)
             LOG_INFO("EVE activator %08X bypassed at its init (skip probability %d, saved %d)",
-                     object ? object->zd_SaveKeyGet() : 0, skipProba_, int(save_));
+                     object ? object->saveKeyGet() : 0, skipProba_, int(save_));
         over_ = true;
         bypassRun();
     }
 }
 
-void ActivatorEvent::zd_Start() {
+void ActivatorEvent::start() {
     // 0x1014E4A0: the normal path starts the state machine; a finished or
     // eventless object has its apply control switched off.
     if (event_ && !over_)
@@ -151,7 +151,7 @@ void ActivatorEvent::zd_Start() {
         g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
 }
 
-void ActivatorEvent::zd_Update(f32 dt) {
+void ActivatorEvent::update(f32 dt) {
     // 0x1014E5A0: only with an event and a machine that's started (the context's +0x24): a finished
     // event's machine is reset here once, and the object applied off once, so an object something
     // applies again (the start screen's idle movie, 0x101A7690) stays applied and shows it's over
@@ -166,7 +166,7 @@ void ActivatorEvent::zd_Update(f32 dt) {
 bool ActivatorEvent::startTest() const {
     // 0x1014DBF0: an empty list never fires. Connector 0 is OR, 1 AND.
     if (over_ || startTests_.empty()) return false;
-    if (zd_PlayerManagerSlot())
+    if (playerManagerSlot())
         if (const PlayerManager* pm = PlayerManager::instance(); pm && !pm->cinematicCanStart(this))
             return false;  // 0x10288E40
     const bool andMode = testOperator_ != 0;
@@ -211,28 +211,28 @@ void ActivatorEvent::sessionEnter() {
     // 0x1014DA20: the player manager's active cinematic registration follows
     // separately from the EVE transport. The world MDF is the cinematic UI.
     active_ = true;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     if (PlayerManager* pm = PlayerManager::instance()) {
         if (kind_ == 0) {
             if (!flow || !flow->loadingCineIs(this)) pm->cinematicAdd(this);  // 0x102896C0
-        } else if (zd_PlayerManagerSlot()) {
+        } else if (playerManagerSlot()) {
             pm->cinematicSet(this);  // 0x10289660
         }
     }
 
     if (displayCinematicInterface_)
-        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5)) g_AIFunctionTable->MDF_ControlApplySet(m, 1);
+        if (MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5)) g_AIFunctionTable->MDF_ControlApplySet(m, 1);
 }
 
 void ActivatorEvent::sessionExit() {
     // 0x1014DAD0
     if (displayCinematicInterface_)
-        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+        if (MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
+    const GameFlow* flow = GameFlow::instance();
     if (PlayerManager* pm = PlayerManager::instance()) {
         if (kind_ == 0) {
             if (!flow || !flow->loadingCineIs(this)) pm->cinematicRemove(this);  // 0x102897D0
-        } else if (zd_PlayerManagerSlot()) {
+        } else if (playerManagerSlot()) {
             pm->cinematicRemove(this);  // 0x10289730
         }
     }
@@ -240,14 +240,14 @@ void ActivatorEvent::sessionExit() {
     if (!reinitAtEnd_) over_ = true;
     if (!reinitAtEnd_ && save_ && object)
         if (Universe* universe = Universe::instance())
-            universe->saves().activatorWrite(object->zd_SaveKeyGet(), true);  // 0x101BFA80
+            universe->saves().activatorWrite(object->saveKeyGet(), true);  // 0x101BFA80
     active_ = false;
 }
 
 void ActivatorEvent::eventEnter() {
     // 0x1014E230
     playing_ = true;
-    if (zd_PlayerManagerSlot())
+    if (playerManagerSlot())
         if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicRefresh(this);
     for (const ai::Trigger& t : startExec_)
         if (t.hasMethod()) t.run();
@@ -269,19 +269,19 @@ void ActivatorEvent::eventExit() {
     for (const ai::Trigger& t : stopExec_)
         if (t.hasMethod()) t.run();
     playing_ = false;
-    if (zd_PlayerManagerSlot())
+    if (playerManagerSlot())
         if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicRefresh(this);
 }
 
 void ActivatorEvent::bypassRun() {
     // 0x1024E330, the same bypass record as Sequencer_LD's: each element is an object reference the
     // loader's table resolved to the object it made (0x1000B920 -> vt+0x18 -> loa vt+0x28), the placed
-    // object itself. zd_ObjectGet is the template's lookup here (the model), so the animals of a
+    // object itself. objectGet is the template's lookup here (the model), so the animals of a
     // skipped event stayed applied and rendered; the level object is the one the reference names
     // (as Trigger::bind's, 0x6DBA50).
     for (const auto& [keys, on] : {std::pair{&skip_.activate, true}, std::pair{&skip_.deactivate, false}})
         for (u32 key : *keys)
-            if (zd_OBJ* target = g_ai_EngineInterface->zd_LevelObjectGet(key)) {
+            if (OBJ* target = g_ai_EngineInterface->levelObjectGet(key)) {
                 g_AIFunctionTable->OBJ_ControlApplySet(target, on);
                 g_AIFunctionTable->OBJ_ControlRenderSet(target, on);
             }

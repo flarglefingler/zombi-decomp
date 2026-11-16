@@ -14,7 +14,7 @@ Localizer::~Localizer() = default;
 void Localizer::create(const ai::ClassRegistrator& classes, const big::Library& library) {
     try {
         const std::string name = ai::configRead(library).library + "::FireLocalizer";  // 0x61E310
-        const reflx::zd_CreateFn create = classes.find(name);
+        const reflx::CreateFn create = classes.find(name);
         if (!create) throw core::LoadError(core::format("no class %s", name.c_str()));
         const ai::ReflectionFiles files(library, name);
         model_.reset(create(&files.instance(), files.defaults()));
@@ -25,9 +25,9 @@ void Localizer::create(const ai::ClassRegistrator& classes, const big::Library& 
 
 std::optional<std::string> Localizer::localize(const std::vector<std::string>& args) const {
     // 0x7101B0 -> 0x708280: the instance's vt+0x3C, then its vt+4
-    FIRe::Localizer* localizer = model_ ? model_->zd_FireLocalizerGet() : nullptr;
+    FIRe::Localizer* localizer = model_ ? model_->fireLocalizerGet() : nullptr;
     if (!localizer || args.empty()) return std::nullopt;
-    const char* text = localizer->zd_Localize(args.front().c_str());
+    const char* text = localizer->localize(args.front().c_str());
 
     return text ? std::optional<std::string>(text) : std::nullopt;
 }

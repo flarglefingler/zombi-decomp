@@ -6,7 +6,7 @@
 #include "abi/reflx.h"
 
 // ai::EngineInterface: the engine's AI services, the interface the DLL asks the registry for
-// under that name (kept in its global 0x1035C2E4). Slots are the original's; zd_ names because
+// under that name (kept in its global 0x1035C2E4). Slots are the original's; the names are ours because
 // the methods' own aren't known.
 namespace ai {
 
@@ -41,42 +41,42 @@ constexpr u32 kCallbackApplyOff = 0x15FFFF;
 class EngineInterface {
 public:
     // vt+0xC: the AI function table (the DLL keeps it in 0x1035C308).
-    virtual const AIFunctionTable* zd_FunctionTableGet() = 0;
+    virtual const AIFunctionTable* functionTableGet() = 0;
 
     // vt+0x2C: an AI modifier's gamecode instance (null if its class isn't in the gamecode).
-    virtual Model* zd_ModelGet(zd_MDF* aiModifier) = 0;
+    virtual Model* modelGet(MDF* aiModifier) = 0;
 
     // vt+0x48: calls `callback` on the instance of `aiModifier` whenever `modifier` runs its
     // callbacks of that id (0x1000B2E0 hooks the puppet's Callback_Action_AfterApply onto its
     // action kit this way). [I] The original finds the callback in the instance's class by the
     // name's hash (vt+0x20) and passes the class too; here the gamecode passes the function.
-    virtual void zd_CallbackAdd(zd_MDF* modifier, u32 id, zd_MDF* aiModifier, ModifierCallback callback) = 0;
+    virtual void callbackAdd(MDF* modifier, u32 id, MDF* aiModifier, ModifierCallback callback) = 0;
 
     // vt+0x54: remove a modifier callback. The host identifies it by owner and function instead
-    // of the PC registration token, as zd_CallbackAdd identifies the registered method (T86).
-    virtual void zd_CallbackRemove(zd_MDF* modifier, u32 id, zd_MDF* aiModifier, ModifierCallback callback) = 0;
+    // of the PC registration token, as callbackAdd identifies the registered method (T86).
+    virtual void callbackRemove(MDF* modifier, u32 id, MDF* aiModifier, ModifierCallback callback) = 0;
 
     // vt+0x4C (0x6DA230 -> 0x60C860): calls `callback` on the instance of `aiModifier` when the
     // world's frame runs its callbacks of `event` (1: after the physics step), from list `list`
     // (0x1000B220 hooks rabbids::Entity's AfterPhysics_CB with list 0, event 1). [I] As for vt+0x48,
     // the gamecode passes the function where the original passes the class and the name's hash.
-    virtual void zd_WorldCallbackAdd(zd_MDF* aiModifier, u32 list, u32 event, ModifierCallback callback) = 0;
+    virtual void worldCallbackAdd(MDF* aiModifier, u32 list, u32 event, ModifierCallback callback) = 0;
 
     // vt+0x58 (0x6DB900 -> 0x6059A0): every world callback of `aiModifier` taken out
-    virtual void zd_WorldCallbacksRemove(zd_MDF* aiModifier) = 0;
+    virtual void worldCallbacksRemove(MDF* aiModifier) = 0;
 
     // vt+0x70 (0x6DAB70 -> 0x6DAB80): the build's version text, PTR_DAT_00D32904 ("----" on PC), which
     // the game flow's start screen prints (0x1019F440)
-    virtual const char* zd_VersionGet() = 0;
+    virtual const char* versionGet() = 0;
 
     // vt+0x7C (0x6DB3B0 -> 0x462E70): the application is active: its window the active one
     // (GetActiveWindow), the platform overlay (DAT_00DA765C vt+0x64) not shown, +8 clear. The play
     // update pauses while it isn't (0x1019EFF0). [I] The host's window focus stands in for the three
     // (docs/deviations.md T124)
-    virtual bool zd_ApplicationActive() = 0;
+    virtual bool applicationActive() = 0;
 
     // vt+0x80: special-door readiness by index. The PC slot (0xB84780) always returns true.
-    virtual bool zd_SpecialDoorReady(i32 index) = 0;
+    virtual bool specialDoorReady(i32 index) = 0;
 
     // --- Stand-ins, not in the original's interface ([I], docs/deviations.md) ---
     // In the original the engine applies an object's .reflx to the instance itself and resolves
@@ -86,49 +86,48 @@ public:
     // (loaded once, not in the object pass; null if it can't be read, or when no world of the level
     // state loads it: the original's lookup, ai::EngineInterface vt+0x18 0x6DAB30, is the loader's,
     // which finds only what the state's loads made, docs/gameplay/flow/scripts.md 8).
-    virtual zd_MTH_tt_Curve* zd_CurveGet(u32 key) = 0;
-    virtual zd_OBJ* zd_ObjectGet(u32 key) = 0;
+    virtual MathCurve* curveGet(u32 key) = 0;
+    virtual OBJ* objectGet(u32 key) = 0;
 
     // A model object by file name: the survivor template, which the save picks in the game
     // (docs/deviations.md T3).
-    virtual zd_OBJ* zd_ObjectGetByName(const char* name) = 0;
+    virtual OBJ* objectGetByName(const char* name) = 0;
 
     // A level object a reference names, as the world runs it: the object the level placed with
     // that key (taken into the world when it's first named, wor::Objects::levelObject), else the
-    // model (zd_ObjectGet: none for an object no world of the state loads). The original's
+    // model (objectGet: none for an object no world of the state loads). The original's
     // references all name the world's objects; the model stand-in above stays for the rest
     // (docs/deviations.md T9, T22).
-    virtual zd_OBJ* zd_LevelObjectGet(u32 key) = 0;
+    virtual OBJ* levelObjectGet(u32 key) = 0;
 
     // The class an AI modifier's .ai names (null without one). A model object's AI modifier has no
     // instance here (its copies get theirs), where the original's models have theirs: the gamecode
     // reads a model's class off this to test it as the original tests the instance (a projectile's
     // impact effect, 0x10044F30; docs/deviations.md T11)
-    virtual const char* zd_ModelClassNameGet(zd_MDF* aiModifier) = 0;
+    virtual const char* modelClassNameGet(MDF* aiModifier) = 0;
 
     // A kit object the world runs, by its key: one the tools took into the world by its key (the
     // kit's managers and the GamePad's applications), not a copy; null without one. The original's
     // kit worlds hold their objects and a reference names them (the DRC manager's
     // m_AvailableApplications, docs/gameplay/inventory.md 2.3); here the tools load them by name
     // (docs/deviations.md T71).
-    virtual zd_OBJ* zd_KitObjectGet(u32 key) = 0;
+    virtual OBJ* kitObjectGet(u32 key) = 0;
 
     // A model object's AI values (its .reflx over its class's .rflxi), handed to `read` for the
     // call's length; false without an AI modifier or values. A model has no instance here (T11),
     // where the original reads the model's instance's fields: the inventory's item templates'
     // pickups (their m_Pickable_CapacityMax, their weapons' clip capacity; docs/gameplay/
     // inventory.md 6.1, docs/deviations.md T71)
-    using ModelValuesFn = void (*)(void* context, const reflx::zd_Resource* instance,
-                                   const reflx::zd_Resource* defaults);
-    virtual bool zd_ModelValuesRead(zd_MDF* aiModifier, ModelValuesFn read, void* context) = 0;
+    using ModelValuesFn = void (*)(void* context, const reflx::Resource* instance, const reflx::Resource* defaults);
+    virtual bool modelValuesRead(MDF* aiModifier, ModelValuesFn read, void* context) = 0;
 
     // An SCR raw stock's object field (0x6688B0's 0x8C-byte struct): on PC the 32-bit field is
     // the OBJ* itself, which a method reads (0x1000B810) or writes (Exec_ZombieInfoGet,
     // 0x1023CE50). Here the field is a 32-bit word the SCR interpreter shares: a resolved
     // object's token or a shipped key (docs/deviations.md T108). Null for a word that names no
     // live object; 0 for no object.
-    virtual zd_OBJ* zd_ScrObjectGet(u32 word) = 0;
-    virtual u32 zd_ScrObjectWordGet(zd_OBJ* object) = 0;
+    virtual OBJ* scrObjectGet(u32 word) = 0;
+    virtual u32 scrObjectWordGet(OBJ* object) = 0;
 
 protected:
     ~EngineInterface() = default;

@@ -24,14 +24,14 @@ void Actor::corpseSet(bool cheap) {
             if (!cheap) {
                 // The kept ranks applied again (MDF_ControlApplySet(1)), the list emptied
                 for (i64 rank : frozen_)
-                    if (zd_MDF* m = ai.OBJ_MdfByRankGet(p->object, rank)) ai.MDF_ControlApplySet(m, 1);
+                    if (MDF* m = ai.OBJ_MdfByRankGet(p->object, rank)) ai.MDF_ControlApplySet(m, 1);
                 frozen_.clear();
             } else {
                 // Each applied modifier that isn't a MOTION component switched off, its rank kept
                 // (0x10107270)
                 const i64 n = ai.OBJ_MdfCountGet(p->object);
                 for (i64 i = 0; i < n; i++) {
-                    zd_MDF* m = ai.OBJ_MdfByRankGet(p->object, i);
+                    MDF* m = ai.OBJ_MdfByRankGet(p->object, i);
                     if (!m || ai.MDF_IsApply(m) == 0 || ai.MDF_GetType(m) == kMotion) continue;
                     frozen_.push_back(i);
                     ai.MDF_ControlApplySet(m, 0);

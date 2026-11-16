@@ -23,7 +23,7 @@ public:
 
     // vt+0x10 (0x10244090): +0x4F0 = the session's set-up is on and m_priority is at least the
     // session's priority, which it raises to m_priority
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x10243D30): when +0x4F0 still holds (the priority checked again), the map's set-up:
     // GF+0xA8 the map id and the rebirth rule (0x102439D0), or with m_activateRTS the level manager's
@@ -35,37 +35,37 @@ public:
     // lists pick their pair of limits by it).
     // [I] Not mirrored: the async download manager's (0x102EDAB0), the RTS branch (m_activateRTS), the
     // sound propagation and the GMat debug (slib::ai vt+0x12C, +0x4C)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x18 (0x10243BC0): the first apply's: when +0x4F0 (the priority checked again), the enemy
     // manager's struct (m_EnemyManager_IsUsed), the achievements, GF+0x88 = m_GameModeType when it
     // was 4, the multiplayer bit (GF+0x84 & 0x40) brought to m_activateRTS with WOR_Reinit. [I] Of
     // those only the flow's two are mirrored
-    void zd_Start() override;
+    void start() override;
 
-    i32 mapId() const { return mapId_; }
+    i32 mapId() const { return m_MapId; }
 
 private:
     // 0x10244090's and 0x10243D30's priority test (+0x4F0): the set-up on, m_priority >= GF+0xD4
     // (then raised to it)
     bool priorityTake();
 
-    i32 priority_ = 0;          // +0x30 m_priority
-    i32 mapId_ = 0;             // +0x34 m_MapId
-    i32 rebirthRule_ = 0;       // +0x3C m_RebirthRule
-    i32 rebirthMapId_ = 0;      // +0x40 m_RebirthMapId
+    i32 m_priority = 0;          // +0x30 m_priority
+    i32 m_MapId = 0;             // +0x34 m_MapId
+    i32 m_RebirthRule = 0;       // +0x3C m_RebirthRule
+    i32 m_RebirthMapId = 0;      // +0x40 m_RebirthMapId
     KeyByMission rebirthWogByMission_;  // +0x48
-    i32 mapType_ = 0;           // +0x58 m_MapType
-    i32 weatherState_ = 0;      // m_WeatherManager_State
-    reflx::View achievements_;             // +0x144 m_AchievementManager_Struct
+    i32 m_MapType = 0;           // +0x58 m_MapType
+    i32 m_WeatherManager_State = 0;      // m_WeatherManager_State
+    reflx::View m_AchievementManager_Struct;             // +0x144 m_AchievementManager_Struct
     LevelManager_Struct levelManager_;  // +0x94
-    bool aiDirectorIsUsed_ = true;  // +0x140 m_AIDirector_IsUsed
+    bool m_AIDirector_IsUsed = true;  // +0x140 m_AIDirector_IsUsed
     bool activateRTS_ = false;  // +0x154
     i32 gameModeType_ = 0;      // +0x158
-    i32 lifePool_ = -2;         // +0x15C m_LifePool (-2: unchanged)
+    i32 m_LifePool = -2;         // +0x15C m_LifePool (-2: unchanged)
     bool displayDPadInterface_ = false;  // +0x160
-    bool cheatBuddha_ = false;           // +0x161 m_Cheat_Buddha
-    i32 missionForced2_ = -1;  // +0x164 m_Mission_Forced2 (an int, -1 by default: the AI director's dataset id)
+    bool m_Cheat_Buddha = false;           // +0x161 m_Cheat_Buddha
+    i32 m_Mission_Forced2 = -1;  // +0x164 m_Mission_Forced2 (an int, -1 by default: the AI director's dataset id)
     bool applies_ = false;      // +0x4F0
 };
 
@@ -80,7 +80,7 @@ public:
 
     // vt+0x14 (0x10243FB0): with the session's set-up on (GF+0x84 bit 2) and the level manager, its
     // player spawn (0x10286AB0(0, m_PlayerStart))
-    void zd_Init() override;
+    void init() override;
 
 private:
     u32 playerStart_ = 0;  // +0x24

@@ -20,7 +20,7 @@ void MiniMap::floorsUpdate() {
     // The player's floor (0x102DAE30) and its ID; its hub's floors' index of the player with a live hub
     pm->minimapFloorOf(player, &floorIndex_);
     const auto& floors = pm->minimapFloors();
-    zd_OBJ* hub = nullptr;
+    OBJ* hub = nullptr;
     if (floorIndex_ < floors.size()) {
         floorId_ = floors[floorIndex_].floor;
         hub = floors[floorIndex_].hub ? ai.SCR_ObjRefResolve(floors[floorIndex_].hub) : nullptr;
@@ -33,10 +33,10 @@ void MiniMap::floorsUpdate() {
     else
         hubFloorIndex_ = 0;
     const GameManager* gm = GameManager::instance();
-    zd_HudDrc* hud = hudDrc();
-    if (gm && !gm->zd_HudGaugesShown()) {
+    HudDrc* hud = hudDrc();
+    if (gm && !gm->hudGaugesShown()) {
         // The HUD hidden by a cinematic (0x10288C10): the indicator reset, to send again after
-        if (hud) zd_HudDrc::floorsReset();  // 0x1012A920
+        if (hud) HudDrc::floorsReset();  // 0x1012A920
         floorsDirty_ = true;
         return;
     }
@@ -50,13 +50,13 @@ void MiniMap::floorsUpdate() {
     std::array<i32, 6> counts{};
     for (const auto& entry : pm->minimapObjectives()) {
         const MiniMap_Objective* objective = entry.instance;
-        zd_OBJ* obj = entry.object ? ai.SCR_ObjRefResolve(entry.object) : nullptr;
+        OBJ* obj = entry.object ? ai.SCR_ObjRefResolve(entry.object) : nullptr;
         if (!objective || !obj) continue;  // [I] the DLL reads a gone object's position: none listed here
         if (objective->hiddenByLostItems()) continue;  // 0x101E9990: not counted
         i32 rank = 0;
         if (!objective->useObjectiveFloor()) {
             u32 index = 0;
-            pm->minimapFloorOf(obj->zd_PosGet(), &index);
+            pm->minimapFloorOf(obj->posGet(), &index);
             if (index < floors.size()) rank = pm->minimapFloorRank(floors[index].floor);
         } else {
             rank = pm->minimapFloorRank(objective->objectiveFloor());
@@ -78,8 +78,8 @@ void MiniMap::floorsUpdate() {
     if (!hud) return;
     pm->minimapFloorsChangedSet(false);
     if (idCount < 2) {
-        zd_HudDrc::floorsReset();  // 0x1012A920
-        zd_MinimapLog(11, object, idCount, -1);  // (tools)
+        HudDrc::floorsReset();  // 0x1012A920
+        minimapLog(11, object, idCount, -1);  // (tools)
         return;
     }
 
@@ -87,14 +87,14 @@ void MiniMap::floorsUpdate() {
     // then each floor's mark (0x1012A3A0): 0 without objectives, 1 on the player's floor, 2 another
     const std::vector<i32> ids = pm->minimapFloorList();
     const i32 rank = pm->minimapFloorRank(floorId_);
-    zd_HudDrc::floorsSet(idCount < 6 ? idCount : 6, rank, rank, ids);
+    HudDrc::floorsSet(idCount < 6 ? idCount : 6, rank, rank, ids);
     for (i32 i = 0; i < 6; i++) {
         floorObjectives_[size_t(i)] = counts[size_t(i)];
         const i32 mark = counts[size_t(i)] == 0 ? 0 : (rank != i ? 2 : 1);
-        zd_HudDrc::floorObjectiveSet(i, mark);
+        HudDrc::floorObjectiveSet(i, mark);
     }
 
-    zd_MinimapLog(11, object, idCount, rank);  // (tools)
+    minimapLog(11, object, idCount, rank);  // (tools)
 }
 
 }  // namespace rabbids

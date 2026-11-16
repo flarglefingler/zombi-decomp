@@ -1,4 +1,4 @@
-// zd_PlayerController's weapon part (0x100F1A90, at the end of the explore state's update and in
+// PlayerController's weapon part (0x100F1A90, at the end of the explore state's update and in
 // the stopped state's enter): the swing or the shot (aim held and the attack pressed: behaviour
 // 0x3F for a hand-to-hand weapon, 0x20 for a fire-arm, whose hits are found here, at the press),
 // the release of a continuous attack (behaviour 0x21), the push (the attack's push action without
@@ -43,7 +43,7 @@ constexpr f32 kPushLockOut = -1.35f; // 0xBFACCCCD: after an attack, the push wa
 constexpr i32 kInteractionButton = 0x16;
 }  // namespace
 
-void zd_PlayerController::weaponControl(f32 dt) {
+void PlayerController::weaponControl(f32 dt) {
     // 0x100F1A90
     PlayableActor& a = actor_;
     const PlayerManager* in = a.manager();
@@ -139,13 +139,13 @@ void zd_PlayerController::weaponControl(f32 dt) {
     if (!swing_.null()) {
         if (swing_.ended()) {
             swing_.release();
-        } else if (const zd_BehaviourRecord* r = swing_.record(); r && r->behaviour) {
-            const auto* shot = dynamic_cast<const zd_BehaviourShoot*>(r->behaviour.get());
+        } else if (const BehaviourRecord* r = swing_.record(); r && r->behaviour) {
+            const auto* shot = dynamic_cast<const BehaviourShoot*>(r->behaviour.get());
             if (shot && shot->id() == (h2h ? 0x3F : 0x20) && shot->chainable()) chain = true;
         }
     }
 
-    if (fire && !(p && p->zd_InDeepWater())) {
+    if (fire && !(p && p->inDeepWater())) {
         fire = false;
         if (h2h) {
             if (swing_.null() && a.canDo(0x3F, false)) fire = true;
@@ -155,9 +155,8 @@ void zd_PlayerController::weaponControl(f32 dt) {
             // (0x100F2496..0x100F2510) a continuous weapon in use (0x100F3890) whose release,
             // behaviour 0x21, runs (0x1025D940, 0x100A3790 → 0x1025D6F0: its record's state 2): it's
             // killed, not to be resumed (0x10097990(1) → 0x1025DC70), and the press shoots
-            if (zd_BehaviourRecord* r = a.behaviours().first(0x21);
-                r && (r->flags & 7u) == zd_BehaviourRecord::kRunning) {
-                zd_BehaviourHandle h;  // (0x10093A10's copy)
+            if (BehaviourRecord* r = a.behaviours().first(0x21); r && (r->flags & 7u) == BehaviourRecord::kRunning) {
+                BehaviourHandle h;  // (0x10093A10's copy)
                 h.assign(r);
                 h.kill(true);
                 fire = true;
@@ -169,7 +168,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
             const bool shooting = a.isRunning(0x20);
             const bool blocked = p && p->signalNow(0x1777);  // list 6007
             if (!shooting && !blocked && w) {
-                zd_WeaponHits hits;  // (room for 10)
+                WeaponHits hits;  // (room for 10)
                 if (w->computePafOnShoot()) {
                     // The holder moving (+0x5C8: vt+0x6C > 1e-7), the automatic precision's x
                     // (+0x5E0: with its first-person puppet, vt+0x94(1), its recoil gauge at the
@@ -195,7 +194,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
 
                 const bool b2 = p && p->puppetOfKind(2) != nullptr;
                 if (h2h) {
-                    auto b = std::make_unique<zd_BehaviourMeleeAttack>();  // 0x100EB890
+                    auto b = std::make_unique<BehaviourMeleeAttack>();  // 0x100EB890
                     b->init(0, hits, action, b2);                           // 0x1025EBF0
                     a.startResumable(swing_, std::move(b));                 // 0x10253DA0
                 } else {
@@ -208,14 +207,14 @@ void zd_PlayerController::weaponControl(f32 dt) {
                     // (+0xBC0 / +0xBC2, PlayableActor::shotReleaseLatch) cleared
                     ammunitionAtShot_ = w->ammunition();
                     if (!(w->autoRefireReady() && !w->clipEmpty())) {
-                        auto b = std::make_unique<zd_BehaviourShoot>();
+                        auto b = std::make_unique<BehaviourShoot>();
                         b->init(0, hits, action, b2);            // 0x1025EBF0
                         a.startResumable(swing_, std::move(b));  // 0x10253DA0
                     } else {
                         // The chambering first: behaviour 0x5F (0x100EB560) started directly
                         // (0x10253F60); the press's hits go
-                        zd_BehaviourHandle h;
-                        a.startDirect(h, std::make_unique<zd_BehaviourRefire>());
+                        BehaviourHandle h;
+                        a.startDirect(h, std::make_unique<BehaviourRefire>());
                     }
                 }
 
@@ -242,11 +241,11 @@ void zd_PlayerController::weaponControl(f32 dt) {
     if (!swing_.null() && (set == 0 || set == 1)) {
         const bool held = set == 1 ? in->menuHeld(0x10B) : in->held(action::Fire);
         Weapon_Entity* inHand = a.weaponInHand();
-        if (!(held && !(p && p->zd_InDeepWater())) && inHand && inHand->attack(0).shootIsContinue) {
+        if (!(held && !(p && p->inDeepWater())) && inHand && inHand->attack(0).shootIsContinue) {
             const i32 type = w ? w->weaponType() : 0;
             const bool automatic = type == 0x13 || type == 0xC || type == 0x14 || type == 0xB;
             if (!(automatic && !w->clipEndless() && ammunitionAtShot_ - w->ammunition() <= 1)) {
-                zd_BehaviourHandle h;
+                BehaviourHandle h;
                 a.startResumable(h, 0x21);
                 if (inHand->attack(0).shootIsContinue) inHand->continuousSound(false);
             }
@@ -293,25 +292,25 @@ void zd_PlayerController::weaponControl(f32 dt) {
     }
 
     // --- The push ---
-    fire = fire && !a.isRunning(0x46) && !(p && p->zd_InDeepWater());
+    fire = fire && !a.isRunning(0x46) && !(p && p->inDeepWater());
     if (fire && !(p && p->puppetOfKind(2))) {
         const bool force = a.isRunning(0x25);
         if (a.canDo(0x2B, force)) {
-            zd_WeaponHits hits;
+            WeaponHits hits;
             Weapon_Entity* boots = a.frontKick();  // +0xE18
             if (boots) {
                 boots->armedBy(&a);  // vt+0x14C
 
                 // Its aim matrix the view's (PA vt+0x200, 0x100E4EC0); its object joins the actor's
                 core::Mat4 view = core::Mat4::identity();
-                if (a.camera()) a.camera()->object->zd_MatrixGetM44(&view);
+                if (a.camera()) a.camera()->object->matrixGetM44(&view);
                 boots->aimMatrixSet(view);
                 ai.OBJ_RejoinAndOrient(boots->object, a.object);
                 ai.OBJ_HieSetFather(boots->object, a.object);
                 // (vt+0x114: the hand-to-hand weapons' 0x1000E5E0, nothing)
             }
 
-            auto b = std::make_unique<zd_BehaviourPush>();  // 0x100EB6F0
+            auto b = std::make_unique<BehaviourPush>();  // 0x100EB6F0
             b->init(hits);                                  // 0x10105F80
             a.startResumable(push_, std::move(b));          // 0x10253DA0
             pushPress_ = -1.0f;
@@ -333,15 +332,15 @@ void zd_PlayerController::weaponControl(f32 dt) {
         // and only once the camera's blend is over (its +0x38, 0x100F3307; no camera: [I] none to wait for)
         const CAM_PlayableActorCamera* camera = a.camera();
         if (a.canDo(0x32, b) && !a.isRunning(0x32) && (!camera || camera->blend() == 0.0f)) {
-            auto aim = std::make_unique<zd_BehaviourAim>();  // 0x100EB600
+            auto aim = std::make_unique<BehaviourAim>();  // 0x100EB600
             aim->modeSet(b ? 1 : 2);
-            zd_BehaviourHandle h;
+            BehaviourHandle h;
             a.startResumable(h, std::move(aim));
         }
     } else if (a.isRunning(0x32) && a.canDo(0x33, true) && !a.isRunning(0x33) && !(p && p->signalNow(0x1778))) {
         // The aim's end, unless list 6008 is live (the swing's recovery)
-        zd_BehaviourHandle h;
-        a.startResumable(h, std::make_unique<zd_BehaviourAimEnd>());  // 0x100EB660
+        BehaviourHandle h;
+        a.startResumable(h, std::make_unique<BehaviourAimEnd>());  // 0x100EB660
     }
 
     // 0x100F33D9..0x100F3507: the scanner (docs/gameplay/scanner.md 3), unless the backpack (0x43) or
@@ -356,24 +355,24 @@ void zd_PlayerController::weaponControl(f32 dt) {
         DRCManager* drc = DRCManager::instance();
         const AppInventory* inv = drc ? drc->inventory() : nullptr;
 
-        if (!(pp && pp->zd_InDeepWater()) && !(inv && inv->naked()) && zd_BehaviourScanner::keyHeld(a) && drc &&
+        if (!(pp && pp->inDeepWater()) && !(inv && inv->naked()) && BehaviourScanner::keyHeld(a) && drc &&
             drc->jammed()) {
             // 0x100F344C..0x100F3470: the key held with the pad jammed, a running 0x47 is killed
             // (0x100EB8F0 finds its record, 0x10097990 with 1 clears its resumable flag)
-            if (zd_BehaviourRecord* running = a.behaviours().first(0x47)) {
-                zd_BehaviourHandle h;
+            if (BehaviourRecord* running = a.behaviours().first(0x47)) {
+                BehaviourHandle h;
                 h.assign(running);
                 h.kill(true);
             }
         }
 
-        if (!(pp && pp->zd_InDeepWater()) && !(inv && inv->naked()) && zd_BehaviourScanner::keyHeld(a) &&
+        if (!(pp && pp->inDeepWater()) && !(inv && inv->naked()) && BehaviourScanner::keyHeld(a) &&
             !(drc && drc->jammed())) {
             if (APPAim* s = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr) {
                 s->levelsUpdate();
                 if (s->scannerEnabled() && a.canDo(0x47, true) && !a.isRunning(0x47)) {
-                    zd_BehaviourHandle h;
-                    a.startResumable(h, zd_BehaviourScannerMake());
+                    BehaviourHandle h;
+                    a.startResumable(h, behaviourScannerMake());
                 }
             }
         }
@@ -382,7 +381,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
     reloadControl(drcReload);
 }
 
-void zd_PlayerController::cycleControl(bool drcPress) {
+void PlayerController::cycleControl(bool drcPress) {
     // 0x100F2F1E..0x100F3222 (docs/gameplay/inventory.md 4.2, firearms.md 2.4)
     PlayableActor& a = actor_;
     const PlayerManager* in = a.manager();
@@ -411,23 +410,23 @@ void zd_PlayerController::cycleControl(bool drcPress) {
     // timer cleared)
     if (a.inCrouchArea()) return;
     HumanPuppet* p = a.puppet();
-    if (p && p->zd_InDeepWater()) return;
+    if (p && p->inDeepWater()) return;
     if (!(drcPress || 0.0f < next.timer || 0.0f < previous.timer)) return;
     if (!a.canDo(0x25, false)) return;
     if (p && p->signalNow(0x177C)) return;
     if (drcPress)
         if (DRCManager* drc = DRCManager::instance()) drc->currentClear(DRCManager::kSniper);
-    zd_BehaviourHandle h;
+    BehaviourHandle h;
     if (0.0f < next.timer) {
-        a.startResumable(h, std::make_unique<zd_BehaviourWeaponSwitch>(0, -1));
+        a.startResumable(h, std::make_unique<BehaviourWeaponSwitch>(0, -1));
         next.timer = 0.0f;
     } else if (0.0f < previous.timer) {
-        a.startResumable(h, std::make_unique<zd_BehaviourWeaponSwitch>(1, -1));
+        a.startResumable(h, std::make_unique<BehaviourWeaponSwitch>(1, -1));
         previous.timer = 0.0f;
     }
 }
 
-void zd_PlayerController::reloadControl(bool drcReload) {
+void PlayerController::reloadControl(bool drcReload) {
     // 0x100F1A90's end (0x100F3507..0x100F388A): the blocking flags 8 (the puppet in deep water) and
     // 0x100 (no weapon in hand) set or cleared (the prompt refreshed through 0x100594B0 /
     // 0x100594F0's tests, inline); then a request: the GamePad inventory's reload pick (Inv+0x584,
@@ -445,7 +444,7 @@ void zd_PlayerController::reloadControl(bool drcReload) {
 
     HumanPuppet* p = a.puppet();
     u32 set = 0, clear = 0;
-    if (p && p->zd_InDeepWater())
+    if (p && p->inDeepWater())
         set |= 8;
     else
         clear |= 8;
@@ -466,7 +465,7 @@ void zd_PlayerController::reloadControl(bool drcReload) {
     if (!a.canDo(0x22, force)) return;
     a.reloadRequestClear();  // 0x100E6AB0
     if (a.weaponUsable()) {
-        zd_BehaviourHandle h;
+        BehaviourHandle h;
         a.startResumable(h, 0x22);
         if (inventory) inventory->reloadPickSet(false);  // 0x100F3803
     } else if (a.weaponFlags() == 1) {

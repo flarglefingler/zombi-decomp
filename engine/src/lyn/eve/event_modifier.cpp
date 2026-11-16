@@ -21,7 +21,7 @@ EventModifier::EventModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const E
 
 EventModifier::~EventModifier() { stopAll(); }
 
-void EventModifier::zd_Reinit() {
+void EventModifier::reinit() {
     // 0x6DFF10 -> 0x6FF5E0 -> 0x6FFA40 / 0x6FF6B0: each retained
     // event rewinds its cue indices and clocks at WOR_Reinit. In particular,
     // the next loading cinematic must start at frame zero after a skip.
@@ -104,10 +104,10 @@ void EventModifier::videoFramesAppend(std::vector<EventVideoFrame>& out) const {
 }
 
 void EventModifier::advance(f32 dt) {
-    zd_eventCueScale().applying = true;   // 0x770770: DAT_00DAD3B8 = 1
+    eventCueScale().applying = true;   // 0x770770: DAT_00DAD3B8 = 1
     frameDt_ = dt;
     transport_.update(dt, applyCue_, stopTrack_);
-    zd_eventCueScale().applying = false;  // and 0 at its end
+    eventCueScale().applying = false;  // and 0 at its end
 }
 
 void EventModifier::apply(f32 dt) {

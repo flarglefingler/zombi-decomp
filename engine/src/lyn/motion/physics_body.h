@@ -14,7 +14,7 @@
 // A body wrapper (the engine's body, 0x7237B0, 0x13C bytes, vtable 0xCA2038; docs/formats/motion.md
 // 4.2): the library body it owns, its .mtn body, its entity, its shapes, its flags and what the
 // engine keeps beside the library (the damping as set, the zones' sensibilities). It is the
-// physics::zd_Body the gamecode gets from an entity (vt+0x28).
+// physics::Body the gamecode gets from an entity (vt+0x28).
 namespace mot {
 class Body;
 class RigidBody;
@@ -26,7 +26,7 @@ class Joint;
 class MotionBody;
 class PhysicsEntity;
 
-class PhysicsBody final : public physics::zd_Body {
+class PhysicsBody final : public physics::Body {
 public:
     // 0x7237B0 (flags 0x803; the sensibilities 0.4, 0.4, 1, 1), bound to its library body
     PhysicsBody(std::unique_ptr<mot::Body> library, PhysicsEntity& entity);
@@ -375,49 +375,49 @@ public:
     // +0x88 .. +0x94: the shoot, floating, repulsive and door zones' sensibilities
     f32 shootSensibility = 0.4f, floatingSensibility = 0.4f, repulsiveSensibility = 1, doorSensibility = 1;
 
-    // --- physics::zd_Body ---
-    bool zd_StaticIs() const override { return isStatic(); }  // vt+0xC
-    void zd_BoxGet(core::Vec3 minMax[2]) const override;  // vt+0x1C (0x725480 -> 0x8789A0)
-    void zd_LinearVelocitySet(const core::Vec3* v, bool wake) override { setLinearVelocity(*v, wake); }   // vt+0x20
-    void zd_LinearVelocityGet(core::Vec3* out) const override { *out = linearVelocity(); }               // vt+0x24
-    void zd_AngularVelocitySet(const core::Vec3* w, bool wake) override { setAngularVelocity(*w, wake); }  // vt+0x28
-    void zd_AngularVelocityGet(core::Vec3* out) const override { *out = angularVelocity(); }              // vt+0x2C
-    void zd_LinearDampingSet(f32 d) override { setLinearDamping(d); }    // vt+0x68
-    void zd_AngularDampingSet(f32 d) override { setAngularDamping(d); }  // vt+0x70
-    u32 zd_ContactCountGet() const override { return u32(contactCount()); }  // vt+0xF4
-    const physics::zd_Contact* zd_ContactGet(u32 i) const override {
+    // --- physics::Body ---
+    bool staticIs() const override { return isStatic(); }  // vt+0xC
+    void boxGet(core::Vec3 minMax[2]) const override;  // vt+0x1C (0x725480 -> 0x8789A0)
+    void linearVelocitySet(const core::Vec3* v, bool wake) override { setLinearVelocity(*v, wake); }   // vt+0x20
+    void linearVelocityGet(core::Vec3* out) const override { *out = linearVelocity(); }               // vt+0x24
+    void angularVelocitySet(const core::Vec3* w, bool wake) override { setAngularVelocity(*w, wake); }  // vt+0x28
+    void angularVelocityGet(core::Vec3* out) const override { *out = angularVelocity(); }              // vt+0x2C
+    void linearDampingSet(f32 d) override { setLinearDamping(d); }    // vt+0x68
+    void angularDampingSet(f32 d) override { setAngularDamping(d); }  // vt+0x70
+    u32 contactCountGet() const override { return u32(contactCount()); }  // vt+0xF4
+    const physics::Contact* contactGet(u32 i) const override {
         return i < reports_.size() ? &reports_[i] : nullptr;
     }  // vt+0xF8
 
-    void zd_QueryFlagsSet(u64 flags) override;
-    void zd_CollisionSet(bool on) override;          // vt+0xAC (0x728D40): each shape's vt+0x68
-    void zd_PositionGet(core::Vec3* out) const override { *out = position(); }  // vt+0x84
-    void zd_WorldCenterOfMassGet(core::Vec3* out) const override;
-    void zd_LocalCenterOfMassGet(core::Vec3* out) const override { *out = localCenterOfMass(); }
-    void zd_MatrixGet(core::Mat4* out) const override { *out = matrix(); }      // vt+0x7C
+    void queryFlagsSet(u64 flags) override;
+    void collisionSet(bool on) override;          // vt+0xAC (0x728D40): each shape's vt+0x68
+    void positionGet(core::Vec3* out) const override { *out = position(); }  // vt+0x84
+    void worldCenterOfMassGet(core::Vec3* out) const override;
+    void localCenterOfMassGet(core::Vec3* out) const override { *out = localCenterOfMass(); }
+    void matrixGet(core::Mat4* out) const override { *out = matrix(); }      // vt+0x7C
 
     // vt+0x30
-    void zd_ImpulseApply(const core::Vec3* j, bool shot, bool wake) override { applyImpulse(*j, shot, wake); }
-    void zd_ImpulseApplyAt(const core::Vec3* j, const core::Vec3* p, bool shot, bool pointShot, bool wake) override {
+    void impulseApply(const core::Vec3* j, bool shot, bool wake) override { applyImpulse(*j, shot, wake); }
+    void impulseApplyAt(const core::Vec3* j, const core::Vec3* p, bool shot, bool pointShot, bool wake) override {
         applyImpulseAt(*j, pointShot ? shotPoint(*p) : *p, shot, wake);  // vt+0x34
     }
 
-    void zd_MatrixSet(const core::Mat4* m) override { setMatrix(*m); }  // vt+0x78
-    void zd_SleepingLinearVelocitySet(f32 v) override { setSleepingLinearVelocity(v); }    // vt+0xC0
-    void zd_SleepingAngularVelocitySet(f32 v) override { setSleepingAngularVelocity(v); }  // vt+0xC8
-    void zd_SleepingStillDurationSet(f32 t) override { setSleepingStillDuration(t); }     // vt+0xD0
-    bool zd_IsAsleep() const override { return asleep(); }                       // vt+0xD8
-    void zd_EnableSet(bool on) override { setEnabled(on); }                     // vt+0xDC
-    bool zd_IsEnabled() const override { return enabled(); }                    // vt+0xE0
-    bool zd_IsRepulsiveZone() const override { return repulsiveZone(); }        // vt+0x134
-    u32 zd_MoveModeGet() const override { return moveMode(); }                  // vt+0x14C
-    physics::zd_Body* zd_FloatingZoneGet() const override { return floatingZone; }  // vt+0x130
+    void matrixSet(const core::Mat4* m) override { setMatrix(*m); }  // vt+0x78
+    void sleepingLinearVelocitySet(f32 v) override { setSleepingLinearVelocity(v); }    // vt+0xC0
+    void sleepingAngularVelocitySet(f32 v) override { setSleepingAngularVelocity(v); }  // vt+0xC8
+    void sleepingStillDurationSet(f32 t) override { setSleepingStillDuration(t); }     // vt+0xD0
+    bool isAsleep() const override { return asleep(); }                       // vt+0xD8
+    void enableSet(bool on) override { setEnabled(on); }                     // vt+0xDC
+    bool isEnabled() const override { return enabled(); }                    // vt+0xE0
+    bool isRepulsiveZone() const override { return repulsiveZone(); }        // vt+0x134
+    u32 moveModeGet() const override { return moveMode(); }                  // vt+0x14C
+    physics::Body* floatingZoneGet() const override { return floatingZone; }  // vt+0x130
 
 private:
     // A ripple a zone keeps on a body in it (8 bytes, 0x723C00: the body, the effect's reference)
     struct Ripple {
         PhysicsBody* body = nullptr;
-        zd_OBJRef* effect = nullptr;
+        OBJRef* effect = nullptr;
     };
 
     void spawnFloatingEffect(u32 i, PhysicsBody& body, core::Vec3 position, f32 scale);  // 0x79BC20

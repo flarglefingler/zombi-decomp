@@ -34,7 +34,7 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
 
                 const auto& shape = *entry.shape;
                 switch (shape.type()) {
-                    case mot::Shape::Box: {
+                    case mot::Shape::kBox: {
                         const auto h = static_cast<const mot::ShapeBox&>(shape).halfExtents;
                         core::Vec3 corners[8];
                         for (u32 i = 0; i < 8; ++i)
@@ -48,13 +48,13 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
 
                         break;
                     }
-                    case mot::Shape::Convex: {
+                    case mot::Shape::kConvex: {
                         const auto& hull = static_cast<const mot::ShapeConvex&>(shape);
                         for (const auto& t : hull.triangles)
                             tri(hull.points[t.v[0]], hull.points[t.v[1]], hull.points[t.v[2]]);
                         break;
                     }
-                    case mot::Shape::TriMesh: {
+                    case mot::Shape::kTriMesh: {
                         const auto& mesh = static_cast<const mot::ShapeMesh&>(shape);
                         if (mesh.data)
                             for (const auto& t : mesh.data->triangles()) {
@@ -65,9 +65,9 @@ std::vector<CollisionVertex> dynamicCollisionVertices(const mot::World& world) {
 
                         break;
                     }
-                    case mot::Shape::Sphere:
-                    case mot::Shape::Capsule: {
-                        const bool capsule = shape.type() == mot::Shape::Capsule;
+                    case mot::Shape::kSphere:
+                    case mot::Shape::kCapsule: {
+                        const bool capsule = shape.type() == mot::Shape::kCapsule;
                         const f32 radius = capsule ? static_cast<const mot::ShapeCapsule&>(shape).radius
                                                    : static_cast<const mot::ShapeSphere&>(shape).radius;
                         const f32 halfLength = capsule ? static_cast<const mot::ShapeCapsule&>(shape).halfLength : 0;

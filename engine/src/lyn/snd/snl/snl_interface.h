@@ -9,10 +9,10 @@ namespace snd {
 
 class SnlInterface final : public snl::Interface {
 public:
-    bool zd_Start(zd_MDF* snl, u32 name) override;                    // 0x6E5920
-    void zd_Stop(zd_MDF* snl) override;                               // 0x6E5960
-    i32 zd_StatusGet(zd_MDF* snl) override;                           // 0x6E58F0
-    void zd_PosSet(zd_MDF* snl, const core::Vec3* position) override; // 0x6E5980
+    bool start(MDF* snl, u32 name) override;                    // 0x6E5920
+    void stop(MDF* snl) override;                               // 0x6E5960
+    i32 statusGet(MDF* snl) override;                           // 0x6E58F0
+    void posSet(MDF* snl, const core::Vec3* position) override; // 0x6E5980
 };
 
 }  // namespace snd

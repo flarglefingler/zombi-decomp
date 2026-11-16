@@ -14,9 +14,9 @@ namespace rabbids {
 
 class ObstacleLow;
 
-class zd_BehaviourObstacle final : public zd_Behaviour {
+class BehaviourObstacle final : public Behaviour {
 public:
-    explicit zd_BehaviourObstacle(ObstacleLow* obstacle = nullptr) : obstacle_(obstacle) {}
+    explicit BehaviourObstacle(ObstacleLow* obstacle = nullptr) : obstacle_(obstacle) {}
     i32 id() const override { return 0x4B; }
     void enter(bool resumed) override;        // 0x100F6EF0
     i32 update(f32 dt, bool abort) override;  // 0x100FC960

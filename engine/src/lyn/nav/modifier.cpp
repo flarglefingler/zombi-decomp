@@ -75,7 +75,7 @@ void Modifier::attach() {
 
     // 0x7691C0: from version 16 the navlinks (0x76A570)
     if (file_.version > 15)
-        for (navigation::zd_LinkDescriptor d : file_.navlinks) {
+        for (navigation::LinkDescriptor d : file_.navlinks) {
             if (file_.owner) {
                 const core::Vec3 origin = ownerTransform_.transformPoint({});
                 for (auto& e : d.extremities) {

@@ -9,7 +9,7 @@
 // behaviour's channels until it ends. docs/gameplay/zombies.md 4.3.
 namespace rabbids {
 
-class zd_BehaviourDelayedAction final : public zd_BehaviourPlayAction {
+class BehaviourDelayedAction final : public BehaviourPlayAction {
 public:
     i32 id() const override { return 0x24; }
 

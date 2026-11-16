@@ -29,8 +29,8 @@ public:
     // vt+0x48 with the class's hash and m_operationId, +0x28) on that modifier (+0x2C). [I] Here once,
     // when the owner initialises (the original binds at the owner's load): an object the level hasn't
     // loaded leaves the trigger unbound. The class test compares the .ai's class name's hash (the
-    // engine's zd_ModelClassNameGet) where the original asks the instance (vt+0x20).
-    void bind(zd_MDF* owner);
+    // engine's modelClassNameGet) where the original asks the instance (vt+0x20).
+    void bind(MDF* owner);
 
     // 0x102FE8D0: -2 without a method; the parameters' reader rewound over m_fileBuffer (+0x60, vt+0x24,
     // vt+0x30): -1 when they're empty or the instance is missing; else the method on the instance
@@ -49,13 +49,13 @@ public:
     u32 operation() const { return operation_; }           // m_operationId
     u32 objectKey() const { return objectKey_; }           // m_obj
     u32 classId() const { return classId_; }               // m_classId
-    zd_MDF* modifier() const { return modifier_; }         // +0x2C
+    MDF* modifier() const { return modifier_; }         // +0x2C
 
     // The parameters: m_fileBuffer's node tree (the parameters' struct node), invalid when empty
     const reflx::View& params() const { return params_; }
 
     // A method's trigger from its view (0x102FE670's: the trigger's struct); null for another view
-    static const Trigger* from(const reflx::zd_MethodParams* p);
+    static const Trigger* from(const reflx::MethodParams* p);
 
     // The parameters' struct a method decodes once and keeps in the trigger (its +0x78: the methods'
     // decode allocates it on the first call, 0x100201C0), with what the method writes back into it
@@ -77,15 +77,15 @@ private:
     u32 paramId_ = 0;    // +0x14
     reflx::View params_;     // +0x18 (+0x1C data, +0x20 size)
     size_t paramsSize_ = 0;
-    const reflx::zd_Method* method_ = nullptr;  // +0x28
-    zd_MDF* modifier_ = nullptr;                // +0x2C
+    const reflx::Method* method_ = nullptr;  // +0x28
+    MDF* modifier_ = nullptr;                // +0x2C
 };
 
 // The EXE's EVE stock path (0x83B340 -> 0x700CD0): the engine owns the
 // serialized stock, while the DLL owns ai::Trigger and its reflected methods.
 // Registered with the engine's class registrator at DLL start.
-std::unique_ptr<reflx::zd_TriggerStock> zd_TriggerStockCreate(const reflx::zd_Resource& resource);
-i32 zd_EventTriggerRun(const u8* stock, u64 size, zd_OBJ* eventOwner);
-i32 zd_EventDialogueRun(const u8* stock, u64 size, zd_OBJ* eventOwner, u32 lineKey, f32 cueDuration);
+std::unique_ptr<reflx::TriggerStock> triggerStockCreate(const reflx::Resource& resource);
+i32 eventTriggerRun(const u8* stock, u64 size, OBJ* eventOwner);
+i32 eventDialogueRun(const u8* stock, u64 size, OBJ* eventOwner, u32 lineKey, f32 cueDuration);
 
 }  // namespace ai

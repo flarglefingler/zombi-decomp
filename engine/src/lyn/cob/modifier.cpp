@@ -14,8 +14,8 @@ std::unique_ptr<obj::Modifier> Modifier::copy() const {
 void Modifier::link(Instance* instance) {
     instance_ = instance;
     if (instance_) {
-        instance_->zd_followsObject = true;
-        instance_->zd_modifier = handle();
+        instance_->followsObject = true;
+        instance_->modifier = handle();
         obj::Modifier::appliedSet((instance_->cob.mdfFlags & 2) != 0);
         activeUpdate();
     }
@@ -33,7 +33,7 @@ void Modifier::init() {
     if (instance_) appliedSet((instance_->cob.mdfFlags & 1) != 0);
 }
 
-void Modifier::zd_ApplyChanged(bool applies, bool flag) {
+void Modifier::applyChanged(bool applies, bool flag) {
     // vt+0x9C, 0x6B9830 (this = the modifier, `applies`, `flag`): it acts only when the change is
     // the apply bit's (flag clear) of an object whose sector isn't asleep (its +0x18 & 0x10000), or
     // the sector's (flag set) of an object that applies (its +0x14 & 0x400); then the sweep-and-prune
@@ -46,7 +46,7 @@ void Modifier::zd_ApplyChanged(bool applies, bool flag) {
     activeUpdate();
 }
 
-void Modifier::zd_Release() {
+void Modifier::release() {
     // The modifier's destructor, vt+0x10 (0x6B9A50): the reference freed (0xBB66D0, then the pointer
     // cleared) and the buffers (0x6B9BC0); the object's deletion (0x6311A0) runs it, so the linked
     // instance leaves the DYN's pairs from then on

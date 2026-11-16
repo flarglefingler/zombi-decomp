@@ -11,7 +11,7 @@
 // The binkw32.dll calls the exe makes (Bink 1: BinkOpen, BinkDoFrame, BinkNextFrame, BinkWait,
 // BinkShouldSkip, BinkSetWillLoop, BinkPause, BinkClose; the sound tracks 0x6AED50 routes), over
 // the host's decoder (bink/stream.h, FFmpeg). [I, T111] The host streams the clip: it decodes up to
-// a quarter-second ahead of the clip's clock, which the caller advances (zd_BinkAdvance) where
+// a quarter-second ahead of the clip's clock, which the caller advances (binkAdvance) where
 // Bink keeps its own timer, and it knows the frame count once it has decoded the last frame.
 namespace bink {
 
@@ -45,7 +45,7 @@ std::unique_ptr<Bink> BinkOpen(const big::Library& library, u32 key, snd::Mixer*
 void BinkClose(Bink& bink);
 
 // [I, T111] The clip's clock advanced by `dt` and the frames and sound decoded ahead of it
-void zd_BinkAdvance(Bink& bink, double dt);
+void binkAdvance(Bink& bink, double dt);
 
 // Lets Bink read on past the last frame (the worker still ends there)
 void BinkSetWillLoop(Bink& bink, bool loop);

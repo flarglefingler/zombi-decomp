@@ -14,12 +14,12 @@ namespace eve {
 // 0x791060, before the cue's vt+0x38). OBJ_RotateLocal (0x6D1A00), OBJ_RotateGlobal (0x6D1500),
 // OBJ_RotateAroundLocalAxis (0x6D1040) and 0x710CF0 scale their angles by it while it's set, so a
 // track's script turns an object by its step spread over its cue.
-struct zd_EventCueScale {
+struct EventCueScale {
     bool applying = false;
     f32 fraction = 0;
 };
 
-zd_EventCueScale& zd_eventCueScale();
+EventCueScale& eventCueScale();
 
 // The per-instance transport behind the .eve modifier's +0x38 state array.
 // 0x6FF6B0 starts tracks whose serialized flags include 0x100; EVE_PlayAll

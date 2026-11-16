@@ -20,7 +20,7 @@ namespace {
 
 constexpr u32 kPlayer = 1;  // HUD_DRC_APPLICATION
 
-i32 addNewGameManualPage(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 addNewGameManualPage(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_AddNewGameManualPage (0x10233AB0 -> 0x10234180): a SCR call's stock (class 0xA423B612)
     // gives the page's value in its first word, with the default key (0x102FE250's DAT_10397C98:
     // [I] 0, as the notebook's); a trigger its NewGameManualPageParam's _PageId (0x10233A30); 0
@@ -35,7 +35,7 @@ i32 addNewGameManualPage(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return app->pageAcquire(id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0)) ? 1 : 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_AddNewGameManualPage", 0, 0, &addNewGameManualPage},
 };
 
@@ -62,14 +62,14 @@ APPGameManual::APPGameManual(const reflx::View& values) : DRCApplication(values)
             page.acquired = e.boolField("m_Pageacquired").value_or(false);
             lists_[l].push_back(std::move(page));
         }
-    distanceToSlide_ = values.f32Field("m_distanceToSlide").value_or(0);
-    flipSpeed_ = values.f32Field("m_flipSpeed").value_or(0);
-    gotoPageSpeed_ = values.f32Field("m_gotoPageSpeed").value_or(0);
-    summary_ = std::make_unique<zd_HudElement>("dps_notebook_summary", kPlayer);
+    m_distanceToSlide = values.f32Field("m_distanceToSlide").value_or(0);
+    m_flipSpeed = values.f32Field("m_flipSpeed").value_or(0);
+    m_gotoPageSpeed = values.f32Field("m_gotoPageSpeed").value_or(0);
+    summary_ = std::make_unique<HudElement>("dps_notebook_summary", kPlayer);
     for (size_t i = 0; i < entries_.size(); i++) {
         char name[64];
         std::snprintf(name, sizeof name, "dps_notebook_entry_%zu", i + 1);
-        entries_[i].element = std::make_unique<zd_HudElement>(name, kPlayer);
+        entries_[i].element = std::make_unique<HudElement>(name, kPlayer);
     }
 }
 
@@ -77,11 +77,11 @@ APPGameManual::~APPGameManual() = default;
 
 void APPGameManual::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
 
-void APPGameManual::zd_Reset() {
+void APPGameManual::reset() {
     // 0x10235E00
     summaryZone_ = 0x80;
     for (Entry& e : entries_) e.zone = 0x80;
-    DRCApplication::zd_Reset();  // 0x101CF890
+    DRCApplication::reset();  // 0x101CF890
     ready_ = false;
 }
 
@@ -91,7 +91,7 @@ bool APPGameManual::ready() {
     if (!DRCApplication::ready()) return false;
     PlayableActor* actor = player_ ? player_->actor : nullptr;  // (+0x98's +0x44, vt+0x12C)
     if (!actor || !actor->inventory()) return false;               // (its +0xDB0)
-    zd_Hud* hud = zd_GameHud();                                     // 0x100241F0
+    Hud* hud = gameHud();                                     // 0x100241F0
     if (!hud) return false;
     hudDrc_ = hud->drcPart();
     if (!hudDrc_) return false;
@@ -116,7 +116,7 @@ bool APPGameManual::pageAcquire(i32 pageId, u32 pageKey) {
         }
 
     // Not found: the notice (the game HUD's GamePad part, +0xD8)
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (hud && hud->drcPart()) hud->lootAdd("New Entry in you Game Manual", 7, -1, 1);  // 0x1012D4C0
     return false;
 }

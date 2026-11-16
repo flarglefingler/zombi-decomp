@@ -41,7 +41,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 fileKe
     return std::make_unique<Modifier>(fileKey, objectKey, std::move(nodes));
 }
 
-zd_OBJ* Modifier::nodeObject(size_t rank) const {
+OBJ* Modifier::nodeObject(size_t rank) const {
     const Node* n = node(rank);
     if (!n || !owner()) return nullptr;
     if (n->objectKey == owner()->key()) return owner();

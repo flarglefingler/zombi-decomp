@@ -23,22 +23,22 @@ namespace {
 // The actor's game player's controller (+0x328 -> +0x34), whose action set the sleep switches
 // (0x10196A90)
 PlayerManager* controllerOf(PlayableActor* actor) {
-    zd_Player* player = actor ? actor->player() : nullptr;
+    Player* player = actor ? actor->player() : nullptr;
     return player ? player->controller : nullptr;
 }
 
 }  // namespace
 
-InteractiveBed* zd_BehaviourSleep::bed() const {
+InteractiveBed* BehaviourSleep::bed() const {
     // SCR_ObjRefResolve(+0xC) -> 0x100F45A0: the object's class-0x45 instances in rank order, the
     // first that is a rabbids::InteractiveBed (0x31DDF48F)
-    zd_OBJ* o = bed_ ? g_AIFunctionTable->SCR_ObjRefResolve(bed_) : nullptr;
+    OBJ* o = bed_ ? g_AIFunctionTable->SCR_ObjRefResolve(bed_) : nullptr;
     return o ? instanceOf<InteractiveBed>(o) : nullptr;
 }
 
-void zd_BehaviourSleep::enter(bool) {
+void BehaviourSleep::enter(bool) {
     // 0x100F81A0 (the DLL calls the game manager's HUD without testing it; in play there's one)
-    if (zd_Hud* hud = zd_GameHud()) hud->fadeDisplay(1);  // 0x1012EC70(1)
+    if (Hud* hud = gameHud()) hud->fadeDisplay(1);  // 0x1012EC70(1)
     if (PlayerManager* c = controllerOf(actor_)) c->actionSetSet(3);  // 0x10196A90(3)
     time_ = 0;
     done_ = false;
@@ -48,7 +48,7 @@ void zd_BehaviourSleep::enter(bool) {
     }
 }
 
-void zd_BehaviourSleep::oneShot() {
+void BehaviourSleep::oneShot() {
     // 0x100F5150
     if (done_) return;
     done_ = true;
@@ -69,12 +69,12 @@ void zd_BehaviourSleep::oneShot() {
     // map (+0x10CC -> +0xA8) kept (0x101BFC20), then the profile's save asked (0x101BE7D0)
     saves.resumeSet(b->resumeWog(), u->gameFlow().mapId());
     saves.requestProfileSave();
-    zd_FlowEvent e{zd_FlowEvent::kNote};  // (tools: the flow's log, rabbids/flow/flow_log.h)
+    FlowEvent e{FlowEvent::kNote};  // (tools: the flow's log, rabbids/flow/flow_log.h)
     std::snprintf(e.text, sizeof(e.text), "%s", "save: slept at a bed");
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 
-i32 zd_BehaviourSleep::update(f32 dt, bool abort) {
+i32 BehaviourSleep::update(f32 dt, bool abort) {
     // 0x101030C0
     time_ = dt + time_;
     const Universe* u = Universe::instance();
@@ -91,7 +91,7 @@ i32 zd_BehaviourSleep::update(f32 dt, bool abort) {
     return b && !b->cineReady() ? kRunning : kDone;
 }
 
-i32 zd_BehaviourSleep::stop(i32) {
+i32 BehaviourSleep::stop(i32) {
     // 0x100FA230
     if (InteractiveBed* b = bed()) {
         b->cineApplySet(false);  // 0x1017CA60
@@ -99,7 +99,7 @@ i32 zd_BehaviourSleep::stop(i32) {
     }
 
     if (PlayerManager* c = controllerOf(actor_)) c->actionSetSet(0);  // 0x10196A90(0)
-    if (zd_Hud* hud = zd_GameHud()) hud->fadeDisplay(0);              // 0x1012EC70(0)
+    if (Hud* hud = gameHud()) hud->fadeDisplay(0);              // 0x1012EC70(0)
     return done_ ? kDone : kFailed;
 }
 

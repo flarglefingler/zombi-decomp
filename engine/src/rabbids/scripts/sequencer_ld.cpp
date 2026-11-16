@@ -23,9 +23,9 @@ void bypassRead(Sequencer_LD::Sequence::Bypass& b, const reflx::View& v) {
 }
 
 void sequenceLog(const Sequencer_LD& s, i32 index, bool reinit) {
-    zd_FlowEvent e{zd_FlowEvent::kSequence, index, reinit ? 1 : 0};
+    FlowEvent e{FlowEvent::kSequence, index, reinit ? 1 : 0};
     e.object = s.object;
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 }  // namespace
 
@@ -52,28 +52,28 @@ Sequencer_LD::Sequencer_LD(const reflx::View& values) {
         s.validated = v.boolField("m_ConditionsValidated").value_or(false);
         s.save = v.boolField("m_Save").value_or(false);
         bypassRead(s.skip, v.structField("m_Skip"));
-        sequences_.push_back(std::move(s));
+        m_Sequences.push_back(std::move(s));
     }
 
-    reinit_ = values.boolField("m_Reinit").value_or(false);
-    deactivateObject_ = values.boolField("m_DeactivateObjectWhenComplete").value_or(false);
-    save_ = values.boolField("m_Save").value_or(false);
-    bypassRead(skip_, values);
+    m_Reinit = values.boolField("m_Reinit").value_or(false);
+    m_DeactivateObjectWhenComplete = values.boolField("m_DeactivateObjectWhenComplete").value_or(false);
+    m_Save = values.boolField("m_Save").value_or(false);
+    bypassRead(m_SkipActivate, values);
 
     // The whole-sequencer bypass has three direct fields, not m_Skip's wrapper.
     for (size_t i = 0, n = values.arraySize("m_SkipActivate"); i < n; i++)
-        if (auto key = values.keyElement("m_SkipActivate", i)) skip_.activate.push_back(*key);
+        if (auto key = values.keyElement("m_SkipActivate", i)) m_SkipActivate.activate.push_back(*key);
     for (size_t i = 0, n = values.arraySize("m_SkipDeactivate"); i < n; i++)
-        if (auto key = values.keyElement("m_SkipDeactivate", i)) skip_.deactivate.push_back(*key);
+        if (auto key = values.keyElement("m_SkipDeactivate", i)) m_SkipActivate.deactivate.push_back(*key);
     for (size_t i = 0, n = values.arraySize("m_SkipTriggers"); i < n; i++)
-        skip_.exec.emplace_back(values.element("m_SkipTriggers", i));
+        m_SkipActivate.exec.emplace_back(values.element("m_SkipTriggers", i));
 }
 
-void Sequencer_LD::zd_Reset() {
+void Sequencer_LD::reset() {
     // 0x10248F80
-    save_ = save_ && !reinit_;
-    saveOnChange_ = save_;
-    for (Sequence& s : sequences_) {
+    m_Save = m_Save && !m_Reinit;
+    saveOnChange_ = m_Save;
+    for (Sequence& s : m_Sequences) {
         s.activationCurrent = s.activationDelay;
         s.executionCurrent = s.executionDelay;
         s.complete = s.validated = false;
@@ -87,28 +87,28 @@ void Sequencer_LD::zd_Reset() {
     allComplete_ = false;
 }
 
-void Sequencer_LD::zd_Init() {
+void Sequencer_LD::init() {
     // 0x10248F40: with +0x78, the save's record: 0x101BE640 -> 0x10248CA0. [I] The
     // triggers bound now (the original binds them as the sequencer's values load)
-    for (Sequence& s : sequences_) {
+    for (Sequence& s : m_Sequences) {
         for (ai::Trigger& t : s.activation) t.bind(modifier);
         for (ai::Trigger& t : s.execution) t.bind(modifier);
         for (ai::Trigger& t : s.skip.exec) t.bind(modifier);
     }
 
-    for (ai::Trigger& t : skip_.exec) t.bind(modifier);
+    for (ai::Trigger& t : m_SkipActivate.exec) t.bind(modifier);
     if (saveOnChange_ && object) {
         if (Universe* u = Universe::instance()) {
-            const auto record = u->saves().sequencerRead(object->zd_SaveKeyGet());
+            const auto record = u->saves().sequencerRead(object->saveKeyGet());
             if (record) {
                 if (record->complete) {
                     completeAll(false);  // 0x10248CA0: no save while restoring
-                    bypassRun(skip_);
+                    bypassRun(m_SkipActivate);
                 } else {
-                    for (size_t i = 0; i < sequences_.size() && i < record->details.size(); i++)
+                    for (size_t i = 0; i < m_Sequences.size() && i < record->details.size(); i++)
                         if (record->details[i] & 1) {
-                            sequences_[i].complete = true;
-                            bypassRun(sequences_[i].skip);
+                            m_Sequences[i].complete = true;
+                            bypassRun(m_Sequences[i].skip);
                         }
                 }
             }
@@ -123,13 +123,13 @@ void Sequencer_LD::bypassRun(const Sequence::Bypass& b) {
     // then the second list (+0x14, +0x18) with 0, then each exec trigger with a method (+0x24, +0x28,
     // 0x80 each: 0x102FE8D0). An element is a reference the loader's table resolved to the object
     // it made (a null one, or one that resolved to none, is skipped): the placed object, the level
-    // object, not the model (zd_ObjectGet: the template), as Trigger::bind's lookup.
+    // object, not the model (objectGet: the template), as Trigger::bind's lookup.
     if (core::debugTraces().eve)
-        LOG_INFO("EVE sequencer %08X bypass: %zu on, %zu off, %zu execs", object ? object->zd_SaveKeyGet() : 0,
+        LOG_INFO("EVE sequencer %08X bypass: %zu on, %zu off, %zu execs", object ? object->saveKeyGet() : 0,
                  b.activate.size(), b.deactivate.size(), b.exec.size());
     for (const auto& [keys, on] : {std::pair{&b.activate, true}, std::pair{&b.deactivate, false}})
         for (u32 key : *keys)
-            if (zd_OBJ* o = key ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr) {
+            if (OBJ* o = key ? g_ai_EngineInterface->levelObjectGet(key) : nullptr) {
                 g_AIFunctionTable->OBJ_ControlApplySet(o, on ? 1 : 0);
                 g_AIFunctionTable->OBJ_ControlRenderSet(o, on ? 1 : 0);
             }
@@ -146,19 +146,19 @@ void Sequencer_LD::saveRecord() {
         SaveManager::SequencerRecord r;
         r.complete = allComplete_;
         if (!r.complete) {
-            r.details.resize(sequences_.size());
-            for (size_t i = 0; i < sequences_.size(); i++)
-                if (sequences_[i].save && sequences_[i].complete) r.details[i] |= 1;
+            r.details.resize(m_Sequences.size());
+            for (size_t i = 0; i < m_Sequences.size(); i++)
+                if (m_Sequences[i].save && m_Sequences[i].complete) r.details[i] |= 1;
         }
 
-        u->saves().sequencerWrite(object->zd_SaveKeyGet(), r);
+        u->saves().sequencerWrite(object->saveKeyGet(), r);
     }
 }
 
 void Sequencer_LD::rearm(bool random, bool apply) {
     // 0x10248BA0
     allComplete_ = false;
-    for (Sequence& s : sequences_) {
+    for (Sequence& s : m_Sequences) {
         s.activationCurrent = s.activationDelay;
         s.complete = s.validated = false;
         s.executionCurrent = s.executionDelay;
@@ -170,7 +170,7 @@ void Sequencer_LD::rearm(bool random, bool apply) {
     }
 
     if (apply) {
-        if (deactivateObject_)
+        if (m_DeactivateObjectWhenComplete)
             g_AIFunctionTable->OBJ_ControlApplySet(object, 1);
         else
             g_AIFunctionTable->MDF_ControlApplySet(modifier, 1);
@@ -180,7 +180,7 @@ void Sequencer_LD::rearm(bool random, bool apply) {
 
 void Sequencer_LD::completeAll(bool save) {
     // 0x10248A70
-    for (Sequence& s : sequences_) s.complete = true;
+    for (Sequence& s : m_Sequences) s.complete = true;
     allComplete_ = true;
 
     // 0x10248A70 writes the record (0x101C0190) only when the sequencer is saved as a whole (+0x43: m_Save without
@@ -189,9 +189,9 @@ void Sequencer_LD::completeAll(bool save) {
     // (0x10248CA0) marks complete each with its own m_Skip; a whole-sequencer `complete` runs only the sequencer's
     // bypass lists. 173 of the data's 789 sequencers are saved by sequence only (docs/gameplay/flow/saves.md,
     // Sequencer records); until 2026-11-14 the record was written `complete` for them too.
-    if (save && saveOnChange_ && save_) saveRecord();
+    if (save && saveOnChange_ && m_Save) saveRecord();
     sequenceLog(*this, -1, false);
-    if (deactivateObject_)
+    if (m_DeactivateObjectWhenComplete)
         g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
     else
         g_AIFunctionTable->MDF_ControlApplySet(modifier, 0);
@@ -214,19 +214,19 @@ void Sequencer_LD::execute(Sequence& s, bool run) {
             if (t.hasMethod()) t.run();
     s.complete = true;
     if (run && s.save) saveRecord();
-    sequenceLog(*this, i32(&s - sequences_.data()), false);
+    sequenceLog(*this, i32(&s - m_Sequences.data()), false);
 }
 
-void Sequencer_LD::zd_Update(f32 dt) {
+void Sequencer_LD::update(f32 dt) {
     // 0x10251910 -> vt+0x48 (0x102488C0)
     bool all = true;
-    for (const Sequence& s : sequences_)
+    for (const Sequence& s : m_Sequences)
         if (!s.complete) {
             all = false;
             break;
         }
     if (all) {
-        if (!reinit_) {
+        if (!m_Reinit) {
             completeAll(true);
         } else {
             rearm(false, true);
@@ -236,14 +236,14 @@ void Sequencer_LD::zd_Update(f32 dt) {
         return;
     }
 
-    const i32 count = i32(sequences_.size());
-    for (Sequence& s : sequences_) {
+    const i32 count = i32(m_Sequences.size());
+    for (Sequence& s : m_Sequences) {
         if (s.complete) continue;
 
         // The sequences that must be complete first (an index out of the list doesn't count)
         bool waiting = false;
         for (i32 f : s.finishedSequences)
-            if (-1 < f && f < count && !sequences_[size_t(f)].complete) {
+            if (-1 < f && f < count && !m_Sequences[size_t(f)].complete) {
                 waiting = true;
                 break;
             }
@@ -263,19 +263,19 @@ void Sequencer_LD::zd_Update(f32 dt) {
 namespace {
 // The three methods (0x10249500: Test_SeqOver 0x10248540, Exec_SeqStart 0x10248510, Test_SubSeqOver
 // 0x10248570) on the sequencer the trigger names
-i32 seqOver(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 seqOver(ai::Model* instance, const reflx::MethodParams*) {
     // 0x10248DA0: m_AllSequencesComplete
     auto* s = dynamic_cast<Sequencer_LD*>(instance);
     return s && s->allComplete() ? 1 : 0;
 }
 
-i32 seqStart(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 seqStart(ai::Model* instance, const reflx::MethodParams*) {
     // 0x10248B80: re-armed with the random delays, applied again; 1
     if (auto* s = dynamic_cast<Sequencer_LD*>(instance)) s->rearm(true, true);
     return 1;
 }
 
-i32 subSeqOver(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 subSeqOver(ai::Model* instance, const reflx::MethodParams* p) {
     // 0x10248DB0 {m_Sequence, m_ReverseTest}: the sequence complete, !m_ReverseTest; else m_ReverseTest.
     // An index of 0 or less never counts (`test edx, edx; jle`): known-bugs #105
     auto* s = dynamic_cast<Sequencer_LD*>(instance);
@@ -289,7 +289,7 @@ i32 subSeqOver(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return reverse ? 1 : 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Test_SeqOver", 0, 0, &seqOver},
     {"Exec_SeqStart", 0, 0, &seqStart},
     {"Test_SubSeqOver", 0, 0, &subSeqOver},

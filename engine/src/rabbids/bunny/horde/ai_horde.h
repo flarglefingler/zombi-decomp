@@ -31,10 +31,10 @@ public:
     // the save's record of the finished waves (0x10171940: SM 0x101BE0D0) restored (the save
     // manager's hordeRead / hordeWrite). [I] The
     // waves' triggers bound here (ai::Trigger::bind; the original binds them at the load)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x10251910): vt+0x48 (0x101709D0) with dt; vt+0x4C and vt+0x50 nothing (0x1019F8A0)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     std::vector<Wave>& waves() { return waves_; }  // +0x48 m_Horde_ListWave (+0x4C data, +0x50 count)
 
@@ -44,14 +44,14 @@ private:
     void wavesReset();
 
     // (tools) a line of the horde's log
-    void zd_Log(i32 wave, i32 what, i32 enemy, const char* text) const;
+    void log(i32 wave, i32 what, i32 enemy, const char* text) const;
 
-    bool automaticStartFirstWave_ = false;  // +0x30 m_Horde_AutomaticStartFirstWave
-    bool loopAtEnd_ = false;                // +0x31 m_Horde_LoopAtEnd
-    bool save_ = false;                     // +0x32 m_Horde_Save
+    bool m_Horde_AutomaticStartFirstWave = false;  // +0x30 m_Horde_AutomaticStartFirstWave
+    bool m_Horde_LoopAtEnd = false;                // +0x31 m_Horde_LoopAtEnd
+    bool m_Horde_Save = false;                     // +0x32 m_Horde_Save
 
     // (+0x33 m_DEBUG_TraceLog, +0x34 m_DEBUG_DisplaySpawnPoint: the debug output, unread)
-    std::vector<u32> objectSpawn_;          // +0x38 m_Horde_ListObjectSpawn (keys)
+    std::vector<u32> m_Horde_ListObjectSpawn;          // +0x38 m_Horde_ListObjectSpawn (keys)
     std::vector<Wave> waves_;               // +0x48
     u32 saveMask_ = 0;                      // +0x58: the finished waves the save holds
 };

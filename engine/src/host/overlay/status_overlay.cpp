@@ -30,7 +30,7 @@ std::string format(const char* fmt, ...) {
 }
 
 // An object's name: its .obj's (a copy's model's), without the extension
-std::string objectName(const big::Library& library, zd_OBJ* object) {
+std::string objectName(const big::Library& library, OBJ* object) {
     if (!object) return "none";
     std::string name = library.nameOf(obj::GameObject::from(object)->key());
     if (name.size() > 4 && name.compare(name.size() - 4, 4, ".obj") == 0) name.resize(name.size() - 4);
@@ -68,7 +68,7 @@ std::vector<std::string> StatusOverlay::lines() {
 
     if (playing) {
         const core::Mat4& m = player->puppetMatrix();
-        const zd_PlayerState s = player->state();
+        const PlayerState s = player->state();
         out.push_back(format("feet: %.3f %.3f %.3f", m.at(0, 3), m.at(1, 3), m.at(2, 3)));
         out.push_back(
             format("yaw: %.1f  pitch: %.1f", std::atan2(m.at(1, 1), m.at(0, 1)) * kRadToDeg, s.pitch * kRadToDeg));
@@ -144,7 +144,7 @@ void StatusOverlay::refreshZombies() {
     zombiesAge_ = 0;
     u32 alive = 0, dead = 0, awake = 0, cap = 0;
     const auto zombies = source_.player->zombies();
-    for (const zd_ZombieState& z : zombies) {
+    for (const ZombieState& z : zombies) {
         if (z.status == 0 && z.actor) alive++;
         if (z.status == 1) dead++;
         if (z.actor) awake = z.ragdollsAwake, cap = z.ragdollMax;

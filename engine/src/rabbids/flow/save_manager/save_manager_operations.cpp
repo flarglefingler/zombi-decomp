@@ -71,7 +71,7 @@ bool SaveManager::busy() const {
     const u32 pending =
         requests_[0] + requests_[1] + requests_[2] + requests_[4] + requests_[5] * 2 + requests_[6] + requests_[7];
     return (active() && (pending != 0 || !machine_.currentIs(9))) ||
-           (g_savegame_SaveInterface && g_savegame_SaveInterface->zd_Busy());
+           (g_savegame_SaveInterface && g_savegame_SaveInterface->busy());
 }
 
 void SaveManager::queue(Job::Kind kind, i32 id, const char* name, std::vector<u8>* buffer) {
@@ -79,7 +79,7 @@ void SaveManager::queue(Job::Kind kind, i32 id, const char* name, std::vector<u8
     job.id = id;
     job.name = name;
     job.destination = buffer;
-    if (kind == Job::Write && buffer) job.payload = *buffer;
+    if (kind == Job::kWrite && buffer) job.payload = *buffer;
     jobs_.push_back(std::move(job));
 }
 
@@ -90,78 +90,78 @@ void SaveManager::jobsClear() {
 }
 
 void SaveManager::queueGlobalWrite(i32 firstId) {
-    profileBuffer_ = g_reflx_IdentifiableServicesInterface->zd_Write(global_, global_.hash, 1, 0xFF);
-    queue(Job::Delay, firstId);
-    queue(Job::Begin, firstId + 1);
-    queue(Job::Write, firstId + 2, "ZombiU_global", &profileBuffer_);
-    queue(Job::Commit, firstId + 3);
+    profileBuffer_ = g_reflx_IdentifiableServicesInterface->write(global_, global_.hash, 1, 0xFF);
+    queue(Job::kDelay, firstId);
+    queue(Job::kBegin, firstId + 1);
+    queue(Job::kWrite, firstId + 2, "ZombiU_global", &profileBuffer_);
+    queue(Job::kCommit, firstId + 3);
     saving(true);
 }
 
 void SaveManager::operationEnter(i32 state) {
     switch (state) {
         case 7:  // 0x101BEF80
-            queue(Job::Select, 0);
+            queue(Job::kSelect, 0);
             listed_ = false;
             break;
         case 0xA:  // 0x101BED50
-            profileBuffer_ = g_reflx_IdentifiableServicesInterface->zd_Write(global_, global_.hash, 1, 0xFF);
-            queue(Job::Delay, -1);
-            queue(Job::Configure, -1);  // 0x101BB890: this PC job's three virtual bodies are no-ops/success
-            queue(Job::Begin, 0);
-            queue(Job::Write, 1, "ZombiU_global", &profileBuffer_);
-            queue(Job::Commit, 2);
+            profileBuffer_ = g_reflx_IdentifiableServicesInterface->write(global_, global_.hash, 1, 0xFF);
+            queue(Job::kDelay, -1);
+            queue(Job::kConfigure, -1);  // 0x101BB890: this PC job's three virtual bodies are no-ops/success
+            queue(Job::kBegin, 0);
+            queue(Job::kWrite, 1, "ZombiU_global", &profileBuffer_);
+            queue(Job::kCommit, 2);
             requests_[1] = 0;
             saving(true);
 
             break;
         case 0xB:  // 0x101BEA60
-            queue(Job::Enumerate, -1);
+            queue(Job::kEnumerate, -1);
             break;
         case 0xC:  // 0x101BEAE0
-            queue(Job::Delay, -1);
-            queue(Job::Configure, -1);
-            queue(Job::Begin, 0);
-            queue(Job::Delete, 1, slotFile("info", slot_).c_str());
-            queue(Job::Delete, 2, slotFile("data", slot_).c_str());
-            queue(Job::Commit, 3);
+            queue(Job::kDelay, -1);
+            queue(Job::kConfigure, -1);
+            queue(Job::kBegin, 0);
+            queue(Job::kDelete, 1, slotFile("info", slot_).c_str());
+            queue(Job::kDelete, 2, slotFile("data", slot_).c_str());
+            queue(Job::kCommit, 3);
             saving(true);
 
             break;
         case 0xD:  // 0x101BF100: serialize at entry, before the delay or any file job.
             profileFilesPrepare();
-            queue(Job::Delay, -1);
-            queue(Job::Configure, -1);
-            queue(Job::Begin, 0);
-            queue(Job::Write, 1, slotFile("data", slot_).c_str(), &profileBuffer_);
-            queue(Job::Write, 2, slotFile("info", slot_).c_str(), &infoBuffer_);
-            queue(Job::Commit, 3);
+            queue(Job::kDelay, -1);
+            queue(Job::kConfigure, -1);
+            queue(Job::kBegin, 0);
+            queue(Job::kWrite, 1, slotFile("data", slot_).c_str(), &profileBuffer_);
+            queue(Job::kWrite, 2, slotFile("info", slot_).c_str(), &infoBuffer_);
+            queue(Job::kCommit, 3);
             requests_[4] = 0;
             saving(true);
 
             break;
         case 0xE:  // 0x101BF010
-            queue(Job::Configure, -1);
-            queue(Job::Read, 0, slotFile("data", slot_).c_str(), &profileBuffer_);
+            queue(Job::kConfigure, -1);
+            queue(Job::kRead, 0, slotFile("data", slot_).c_str(), &profileBuffer_);
             break;
         case 0xF:  // 0x101BF5B0
-            profileBuffer_ = g_reflx_IdentifiableServicesInterface->zd_Write(versus_, versus_.hash, 1, 0xFF);
-            queue(Job::Delay, -1);
-            queue(Job::Begin, 0);
-            queue(Job::Write, 1, "ZombiU_versus", &profileBuffer_);
-            queue(Job::Commit, 2);
+            profileBuffer_ = g_reflx_IdentifiableServicesInterface->write(versus_, versus_.hash, 1, 0xFF);
+            queue(Job::kDelay, -1);
+            queue(Job::kBegin, 0);
+            queue(Job::kWrite, 1, "ZombiU_versus", &profileBuffer_);
+            queue(Job::kCommit, 2);
             versusPresent_ = true;
             requests_[6] = 0;
             saving(true);
 
             break;
         case 0x10:  // 0x101BF500
-            queue(Job::Read, 0, "ZombiU_versus", &profileBuffer_);
+            queue(Job::kRead, 0, "ZombiU_versus", &profileBuffer_);
             versusLoaded_ = true;
             requests_[7] = 0;
             break;
         case 0x11:  // 0x101BF480
-            queue(Job::Reset, 0);
+            queue(Job::kReset, 0);
             listed_ = false;
             requests_[0] = 0;
             break;
@@ -221,7 +221,7 @@ void SaveManager::jobSuccess() {
     switch (machine_.leaf()) {
         case 7:  // 0x101BD830
             if (id == 0) {
-                queue(Job::Enumerate, 1);
+                queue(Job::kEnumerate, 1);
             } else if (id == 1) {
                 auto present = [this](const char* name) {
                     return std::find(listedFiles_.begin(), listedFiles_.end(), name) != listedFiles_.end();
@@ -230,13 +230,13 @@ void SaveManager::jobSuccess() {
                 versusPresent_ = present("ZombiU_versus");
                 globalLoaded_ = present("ZombiU_global");
                 if (globalLoaded_)
-                    queue(Job::Read, 2, "ZombiU_global", &profileBuffer_);
+                    queue(Job::kRead, 2, "ZombiU_global", &profileBuffer_);
                 else {
                     globalDefaults();
                     queueGlobalWrite(3);
                 }
             } else if (id == 2) {
-                global_ = rabbids_save::zd_RecordRead(profileBuffer_, "rabbids_save::Global");
+                global_ = rabbids_save::recordRead(profileBuffer_, "rabbids_save::Global");
                 globalLoaded_ = true;
             } else if (id == 6) {
                 saving(false);
@@ -257,7 +257,7 @@ void SaveManager::jobSuccess() {
                         std::find(listedFiles_.begin(), listedFiles_.end(), data) != listedFiles_.end();
 
                     slotInfos_[slot].present = present;
-                    if (present) queue(Job::Read, i32(slot), info.c_str(), &infoBuffer_);
+                    if (present) queue(Job::kRead, i32(slot), info.c_str(), &infoBuffer_);
                 }
             } else if (id != -2) {
                 slotRead(u32(id), infoBuffer_);
@@ -274,7 +274,7 @@ void SaveManager::jobSuccess() {
             if (id != -1) profileRead(profileBuffer_);
             break;
         case 0x10:  // 0x101BDD80
-            versus_ = rabbids_save::zd_RecordRead(profileBuffer_, "rabbids_save::Versus");
+            versus_ = rabbids_save::recordRead(profileBuffer_, "rabbids_save::Versus");
             break;
     }
 }
@@ -333,26 +333,26 @@ void SaveManager::jobsUpdate() {
         jobs_.pop_front();
         const Job& job = *currentJob_;
         switch (job.kind) {
-            case Job::Begin:
-                files.zd_BeginWork();
+            case Job::kBegin:
+                files.beginWork();
                 break;
-            case Job::Commit:
-                files.zd_CommitWork();
+            case Job::kCommit:
+                files.commitWork();
                 break;
-            case Job::Write:
-                files.zd_SaveStart(job.name.c_str(), job.payload);
+            case Job::kWrite:
+                files.saveStart(job.name.c_str(), job.payload);
                 break;
-            case Job::Read:
-                files.zd_LoadStart(job.name.c_str());
+            case Job::kRead:
+                files.loadStart(job.name.c_str());
                 break;
-            case Job::Enumerate:
-                files.zd_Enumerate();
+            case Job::kEnumerate:
+                files.enumerate();
                 break;
-            case Job::Delete:
-                files.zd_Delete({job.name});
+            case Job::kDelete:
+                files.deleteFiles({job.name});
                 break;
-            case Job::Reset:
-                files.zd_Reset();
+            case Job::kReset:
+                files.reset();
                 break;
             default:
                 break;  // delay, select and configure have no start body in this PC DLL
@@ -362,22 +362,22 @@ void SaveManager::jobsUpdate() {
     if (currentJob_) {
         Job& job = *currentJob_;
         bool finished = false;
-        if (job.kind == Job::Delay)
+        if (job.kind == Job::kDelay)
             finished = job.remaining-- <= 0;  // 0x101C02C0
-        else if (job.kind == Job::Configure)
+        else if (job.kind == Job::kConfigure)
             finished = true;       // 0x1000E5E0
-        else if (!files.zd_Busy()) {
+        else if (!files.busy()) {
             finished = true;
-            job.result = files.zd_Result();                        // 0x101C0240
+            job.result = files.result();                        // 0x101C0240
         }
 
         if (finished) {
             if (job.result == 0) {
-                if (job.kind == Job::Read) {
-                    if (job.destination) *job.destination = files.zd_ReadBuffer();  // 0x101BF830
-                    files.zd_ReadBufferRelease();
-                } else if (job.kind == Job::Enumerate) {
-                    listedFiles_ = files.zd_FileList();             // 0x101BF7A0
+                if (job.kind == Job::kRead) {
+                    if (job.destination) *job.destination = files.readBuffer();  // 0x101BF830
+                    files.readBufferRelease();
+                } else if (job.kind == Job::kEnumerate) {
+                    listedFiles_ = files.fileList();             // 0x101BF7A0
                 }
             }
 

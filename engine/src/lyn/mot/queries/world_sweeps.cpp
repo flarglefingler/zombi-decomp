@@ -85,7 +85,7 @@ void sweepEntries(QueryRecord& q, f32& length, Body& b, QueryHits& hits, bool& h
 
 // 0x8D47F0
 void testSphereBody(QueryRecord& q, Body& b, const QueryFilter& filter, QueryHits& hits, bool& hit, bool& go) {
-    if (b.proxy.kind != Body::Static && b.proxy.kind != Body::Rigid) return;
+    if (b.proxy.kind != Body::kStatic && b.proxy.kind != Body::kRigid) return;
     if (!filter.ignored.empty() && ignoredBy(filter, b)) return;
     SphereDescriptor& d = q.sphere;
     if (sweepBeyondFarthest(q, d.centre, d.boxMin, d.boxMax, d.length, b, hits, hit)) return;
@@ -108,7 +108,7 @@ void testSphereBody(QueryRecord& q, Body& b, const QueryFilter& filter, QueryHit
 
 // 0x8D3950
 void testCapsuleBody(QueryRecord& q, Body& b, const QueryFilter& filter, QueryHits& hits, bool& hit, bool& go) {
-    if (b.proxy.kind != Body::Static && b.proxy.kind != Body::Rigid) return;
+    if (b.proxy.kind != Body::kStatic && b.proxy.kind != Body::kRigid) return;
     if (!filter.ignored.empty() && ignoredBy(filter, b)) return;
     CapsuleDescriptor& d = q.capsule;
     if (sweepBeyondFarthest(q, d.centre, d.boxMin, d.boxMax, d.length, b, hits, hit)) return;

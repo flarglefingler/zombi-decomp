@@ -655,7 +655,7 @@ public:
         // The run-time objects' lights (the player's torch) as the last frame left them; while
         // flying they stay where the player is
         if (play_.player && !logos) {
-            core::perf::Scope scope(core::perf::ViewerSets);
+            core::perf::Scope scope(core::perf::kViewerSets);
             renderer_.setLightItems(play_.player->lightItems());
             renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
             {
@@ -688,18 +688,18 @@ public:
         dt_ = dt;
         clock_ += std::min(dt, 1.0f / 6.0f);  // the renderer's clamp
         {
-            core::perf::Scope scope(core::perf::SceneUpdate);
+            core::perf::Scope scope(core::perf::kSceneUpdate);
             renderer_.advance(dt);
         }
 
         // TIME's clamp
         {
-            core::perf::Scope scope(core::perf::Particles);
+            core::perf::Scope scope(core::perf::kParticles);
             particles_.update(std::min(dt, 1.0f / 6.0f));
         }
 
         {
-            core::perf::Scope scope(core::perf::Sound);
+            core::perf::Scope scope(core::perf::kSound);
             if (snd::SoundWorld* const sound = sound_.get()) {
                 // SLib's clocks (0x5C1EC0): the frame time is the game's (0x469930's cap), the wall-clock time between its updates the
                 // real one (1/60 s on the first update): the music's fades and the start delays follow the real time of a long frame
@@ -747,7 +747,7 @@ public:
             const core::Vec3 v = p.puppetDyn().speed();
             const core::Mat4& pm = p.puppetMatrix();
             const core::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
-            const zd_PlayerState st = p.state();
+            const PlayerState st = p.state();
 
             // (the interactions' prompts are the HUD's, which FIRe draws)
             std::snprintf(
@@ -1038,7 +1038,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     std::vector<PlayLoad> playLoads;
 
     // --front-end-play-area-change FRAME,STATE,MAP: the headless mode's --area-change in the window's frames: the
-    // snapshot and the game flow's level change an airlock or the macro map makes (zd_TestAreaChange), at that frame
+    // snapshot and the game flow's level change an airlock or the macro map makes (testAreaChange), at that frame
     // of the script; --front-end-play-bed FRAME,OBJECT: a bed's use (--bed-use), the save it makes included
     struct PlayAreaChange {
         u32 frame;
@@ -1506,18 +1506,18 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             for (auto& m : nav::Modifier::loadWorld(library, w, navEditor)) navModifiers.push_back(std::move(m));
         std::vector<core::Vec3> pathPoints;
         if (const char* spec = std::getenv("ZD_NAV_PATH")) {
-            navigation::zd_PathRequest req;
+            navigation::PathRequest req;
             if (std::sscanf(spec, "%f,%f,%f:%f,%f,%f", &req.start.x, &req.start.y, &req.start.z, &req.dest.x,
                             &req.dest.y, &req.dest.z) == 6) {
                 req.radius = 0.5f;
                 req.layer = u8(std::max(0, std::atoi(layerText)));
-                navigation::zd_Path* path = navigation.zd_PathNew();
-                const i32 code = path->zd_Compute(&req);
-                navigation::zd_PathPoint pt;
+                navigation::Path* path = navigation.pathNew();
+                const i32 code = path->compute(&req);
+                navigation::PathPoint pt;
 
-                for (bool ok = path->zd_PointFirst(&pt); ok; ok = path->zd_PointNext(&pt)) pathPoints.push_back(pt.pos);
-                LOG_INFO("ZD_NAV_PATH: code %d, %zu points, %.3f m", code, pathPoints.size(), path->zd_LengthGet());
-                path->zd_Release();
+                for (bool ok = path->pointFirst(&pt); ok; ok = path->pointNext(&pt)) pathPoints.push_back(pt.pos);
+                LOG_INFO("ZD_NAV_PATH: code %d, %zu points, %.3f m", code, pathPoints.size(), path->lengthGet());
+                path->release();
             } else {
                 LOG_WARN("ZD_NAV_PATH: x,y,z:x,y,z");
             }
@@ -1774,7 +1774,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 for (u32 i = 0; i < step.frames; i++) inputs.push_back(&step.input);
             size_t played = 0;
             std::vector<k3d::ObjectPlacement> placementsNow = player.placements();
-            std::set<zd_OBJ*> omniscientDone;
+            std::set<OBJ*> omniscientDone;
 
             // --play-paf: a paf every period (the first a period in), before the frame
             const size_t pafEvery = pafPeriod > 0.0f ? std::max<size_t>(1, size_t(std::lround(pafPeriod / dt))) : 0;
@@ -1869,7 +1869,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
                 // --play-omniscient: each matching spawner's zombie made omniscient once it lives
                 if (!playOmniscient.empty())
-                    for (const zd_ZombieState& z : player.zombies()) {
+                    for (const ZombieState& z : player.zombies()) {
                         if (!z.actor || omniscientDone.count(z.spawner)) continue;
                         if (library.nameOf(obj::GameObject::from(z.spawner)->key()).find(playOmniscient) ==
                             std::string::npos)
@@ -2268,7 +2268,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                             LOG_ERROR("--play-load %s: not loaded", l.state.c_str());
                     }
                 {
-                    core::perf::Scope scope(core::perf::Update);
+                    core::perf::Scope scope(core::perf::kUpdate);
                     viewer.update(dt, in);
                 }
             });
@@ -2320,7 +2320,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - mixStart).count();
                 if (bench) {
                     bench->audioRendered(mixMs);
-                    if (core::perf::enabled()) core::perf::current[core::perf::AudioMixer] += mixMs;
+                    if (core::perf::enabled()) core::perf::current[core::perf::kAudioMixer] += mixMs;
                 }
             }
 
@@ -2350,7 +2350,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             // The player's puppet: its kind (1 first person, 2 third person) and its views (a bit per
             // view, 1 the TV's) as they change (docs/player.md, The survivor's puppets)
             if (frontEndPlayPuppet) {
-                const zd_PlayerState ps = playState.player->state();
+                const PlayerState ps = playState.player->state();
                 const u32 puppet = u32(ps.puppetKind) << 8 | ps.puppetViews;
                 if (puppet != previousPuppet) {
                     say(core::format("front-end-play frame %u puppet %d views %X", frame, ps.puppetKind,
@@ -2367,15 +2367,15 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
             // The sequences as they complete and the missions' changes (the headless mode's --seq and --missions)
             if (frontEndPlayFlow)
-                for (const zd_FlowEvent& e : playState.player->flowEvents()) {
-                    if (e.kind == zd_FlowEvent::kSequence) {
+                for (const FlowEvent& e : playState.player->flowEvents()) {
+                    if (e.kind == FlowEvent::kSequence) {
                         const std::string name =
                             e.object ? library.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
                         if (e.a < 0)
                             say(core::format("front-end-play frame %u seq %s all complete", frame, name.c_str()));
                         else
                             say(core::format("front-end-play frame %u seq %s %d complete", frame, name.c_str(), e.a));
-                    } else if (e.kind == zd_FlowEvent::kMission) {
+                    } else if (e.kind == FlowEvent::kMission) {
                         static const char* const kWhat[] = {"?",     "activated", "validated", "validated in silence",
                                                             "reset", "completed"};
                         const char* what = kWhat[e.c >= 1 && e.c <= 5 ? e.c : 0];
@@ -2385,7 +2385,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                         else
                             say(core::format("front-end-play frame %u mission %d objective %d %s", frame, e.a, e.b,
                                              what));
-                    } else if (e.kind == zd_FlowEvent::kNote) {
+                    } else if (e.kind == FlowEvent::kNote) {
                         // (the gamecode's notes: the menu's idle movie begins and ends, the loading's skip button...)
                         say(core::format("front-end-play frame %u flow %s", frame, e.text));
                     }

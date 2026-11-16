@@ -18,7 +18,7 @@ public:
     explicit ObjOwner(const reflx::View& values) : owner_(Tuning(values, kClassName).key("m_Owner")) {}
 
     // m_Owner's object (the reference's first resolved one), null for none
-    zd_OBJ* owner() const { return owner_ ? g_ai_EngineInterface->zd_ObjectGet(owner_) : nullptr; }
+    OBJ* owner() const { return owner_ ? g_ai_EngineInterface->objectGet(owner_) : nullptr; }
 
 private:
     u32 owner_ = 0;  // +0x30

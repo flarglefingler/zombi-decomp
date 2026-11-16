@@ -8,38 +8,40 @@ Wave::Wave(const reflx::View& v) : test(v.structField("m_Wave_TrigTest")), exec(
     spawnedCount = v.u32Field("m_Wave_Spawn_CurrentCountSpawned").value_or(0);
     canActivateNext = v.boolField("m_Wave_CanActivateNextWave").value_or(false);
     maxCount = v.u32Field("m_Wave_Spawn_MaxCountAtInit").value_or(0);
-    filter_ = v.i32Field("m_Wave_Filter_ValueEnum").value_or(0);
+    m_Wave_Filter_ValueEnum = v.i32Field("m_Wave_Filter_ValueEnum").value_or(0);
     for (size_t i = 0, n = v.arraySize("m_Wave_Filter_ListSpawnPointIndex"); i < n; i++)
-        indices_.push_back(v.keyElement("m_Wave_Filter_ListSpawnPointIndex", i).value_or(0));
-    threshold_ = v.u32Field("m_Wave_ThresholdBeforeNextWave").value_or(0);
-    radiusMin_ = v.f32Field("m_Wave_Filter_SearchSpawnerInListScripted_RadiusMin").value_or(0.0f);
+        m_Wave_Filter_ListSpawnPointIndex.push_back(v.keyElement("m_Wave_Filter_ListSpawnPointIndex", i).value_or(0));
+    m_Wave_ThresholdBeforeNextWave = v.u32Field("m_Wave_ThresholdBeforeNextWave").value_or(0);
+    m_Wave_Filter_SearchSpawnerInListScripted_RadiusMin =
+        v.f32Field("m_Wave_Filter_SearchSpawnerInListScripted_RadiusMin").value_or(0.0f);
     radiusMax_ = v.f32Field("m_Wave_Filter_SearchSpawnerInListScripted_RadiusMax").value_or(0.0f);
     for (size_t i = 0, n = v.arraySize("m_Wave_ListEnemyInWave"); i < n; i++)
         enemies.emplace_back(v.element("m_Wave_ListEnemyInWave", i));
 }
 
-void Wave::bind(zd_MDF* owner) {
+void Wave::bind(MDF* owner) {
     test.bind(owner);
     exec.bind(owner);
 }
 
-void Wave::reset(const std::vector<u32>& points, zd_OBJ* hordeObject, bool run) {
+void Wave::reset(const std::vector<u32>& points, OBJ* hordeObject, bool run) {
     // 0x10171410 (m_Name, when empty, "Wave Index %i"; the debug flag +0x138: unread)
     maxCount = 0;
     finished = false;
     canActivateNext = false;
     canBeRun = run;
-    zd_started = zd_finished = false;
+    startedLogged = finishedLogged = false;
     for (EnemyInWave& e : enemies) {
-        switch (filter_) {
+        switch (m_Wave_Filter_ValueEnum) {
             case 0:
                 maxCount += e.reset(points, hordeObject);
                 break;                     // 0x101710C0
             case 1:
-                maxCount += e.resetFiltered(points, hordeObject, indices_);
+                maxCount += e.resetFiltered(points, hordeObject, m_Wave_Filter_ListSpawnPointIndex);
                 break;
             case 2:
-                maxCount += e.resetScripted(points, hordeObject, radiusMin_, radiusMax_);
+                maxCount += e.resetScripted(points, hordeObject, m_Wave_Filter_SearchSpawnerInListScripted_RadiusMin,
+                                            radiusMax_);
                 break;  // 0x10171280
             default:
                 break;
@@ -67,7 +69,7 @@ void Wave::count() {
         listed += u32(e.standingListed());
     }
 
-    if (!canActivateNext && maxCount <= spawnedCount) canActivateNext = listed <= threshold_;
+    if (!canActivateNext && maxCount <= spawnedCount) canActivateNext = listed <= m_Wave_ThresholdBeforeNextWave;
 }
 
 }  // namespace rabbids

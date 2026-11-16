@@ -29,21 +29,21 @@ constexpr u32 kControlApplyAtLoad = 0x4;  // mu32_ControlFlags: Apply (0x8) set 
 
 const char* modeName(u8 mode) {
     switch (mode) {
-        case SoundKit::None:
+        case SoundKit::kNone:
             return "script";
-        case SoundKit::Zone:
+        case SoundKit::kZone:
             return "zone";
-        case SoundKit::Condition:
+        case SoundKit::kCondition:
             return "condition";
-        case SoundKit::OnceAtStart:
+        case SoundKit::kOnceAtStart:
             return "once";
-        case SoundKit::Always:
+        case SoundKit::kAlways:
             return "always";
-        case SoundKit::ActivatedWithControl:
+        case SoundKit::kActivatedWithControl:
             return "activation(ctl)";
-        case SoundKit::Activated:
+        case SoundKit::kActivated:
             return "activation";
-        case SoundKit::MixState:
+        case SoundKit::kMixState:
             return "mix-state";
         default:
             return "?";
@@ -183,7 +183,7 @@ void SoundWorld::kitApplyChanged(Emitter& e, bool applies, bool flag) {
         // through the stop signal before the component stops updating.
         if (flag) e.signals = 2;
         e.signals = 8;
-        if (e.kit.stopModeByte() == SoundKit::ActivatedWithControl || e.kit.stopModeByte() == SoundKit::Activated) {
+        if (e.kit.stopModeByte() == SoundKit::kActivatedWithControl || e.kit.stopModeByte() == SoundKit::kActivated) {
             for (int i = 0; i < 10; ++i) {
                 updateEmitter(e, 0);
                 if (e.state == 7 || e.state == 4 || e.state == 0 || e.state == 1) break;
@@ -221,7 +221,7 @@ std::unique_ptr<KitPlayer> SoundWorld::kitPlayerMake(const KitModifier& modifier
 
 void SoundWorld::kitPlayerPlace(KitPlayer& e) const {
     e.transform = e.owner->matrix;
-    e.position = e.owner->zd_PosGet();
+    e.position = e.owner->posGet();
     for (int i = 0; i < 3; i++) e.axes[i] = axisOf(e.transform, i);
 }
 
@@ -277,7 +277,7 @@ void SoundWorld::reinitPlayer(Emitter& e) {
     // custom kind 2's, 0x6E1690: the shipped data has no such kit)
     playerReset(e);
     const SoundKit& k = e.kit;
-    if (e.state == 0 && k.mode() == SoundKit::OnceAtStart && k.playDelay <= 0.0f && k.playDelay != 0.0f) {
+    if (e.state == 0 && k.mode() == SoundKit::kOnceAtStart && k.playDelay <= 0.0f && k.playDelay != 0.0f) {
         e.state = 1;
         if (k.limitKind() == 2) {
             if (!system_.customLimitHolds(e.componentKey, e.playCount, k.playLimit)) e.state = 7;
@@ -404,7 +404,7 @@ u32 SoundWorld::occlusionFrequency(core::Vec3 source) const {
 size_t SoundWorld::autoEmitters() const {
     return size_t(std::count_if(emitters_.begin(), emitters_.end(), [](const auto& e) {
         const u8 m = e->kit.mode();
-        return e->applied && e->kit.complete && m >= SoundKit::OnceAtStart && m <= SoundKit::Activated;
+        return e->applied && e->kit.complete && m >= SoundKit::kOnceAtStart && m <= SoundKit::kActivated;
     }));
 }
 
@@ -414,7 +414,7 @@ i32 SoundWorld::runTrigger(Emitter& e, SoundKit::TriggerSlot slot) const {
     if (!trigger) {
         const SoundKit::TriggerStock& stock = e.kit.triggers[slot];
         if (stock.bytes.empty()) return -2;
-        const reflx::zd_Resource resource{stock.bytes.data(), stock.bytes.size(), stock.refs.data(), stock.refs.size()};
+        const reflx::Resource resource{stock.bytes.data(), stock.bytes.size(), stock.refs.data(), stock.refs.size()};
         trigger = objects_->classes().triggerStock(resource);
         if (!trigger) return -2;
     }
@@ -440,7 +440,7 @@ std::optional<core::Vec3> SoundWorld::activatorPosition(bool isMicro, u32 value)
     if (!value || !objects_) return std::nullopt;
     const obj::GameObject* object = objects_->loadedObject(value);
     if (!object) return std::nullopt;
-    return object->zd_PosGet();
+    return object->posGet();
 }
 
 // 0x775D90 (the kit's zone test, 0x6E1770 / 0x6E19C0 case 1): the zone applied (0x775DE0: its body in the zone world)
@@ -466,19 +466,19 @@ bool SoundWorld::playCondition(Emitter& e) const {
     const SoundKit& k = e.kit;
     bool c = false;
     switch (k.mode()) {
-        case SoundKit::Always:
+        case SoundKit::kAlways:
             return true;
-        case SoundKit::ActivatedWithControl:
+        case SoundKit::kActivatedWithControl:
             return (e.signals & 1) != 0;
-        case SoundKit::Activated:
+        case SoundKit::kActivated:
             return (e.signals & 4) != 0;
-        case SoundKit::OnceAtStart:
+        case SoundKit::kOnceAtStart:
             return e.playCount == 0;
-        case SoundKit::Condition: {
-            const i32 result = runTrigger(e, SoundKit::PlayTest);
+        case SoundKit::kCondition: {
+            const i32 result = runTrigger(e, SoundKit::kPlayTest);
             return result >= 0 && ((result != 0) != k.inverted());
         }
-        case SoundKit::Zone: {
+        case SoundKit::kZone: {
             // 0x6E1770 case 1: the object's zone of that index (0x6E1C60) and the activator's position
             // (0x771630); with either missing the result stays 0, whether or not the condition is inverted
             if (k.playZone >= e.zones.size()) return false;
@@ -488,7 +488,7 @@ bool SoundWorld::playCondition(Emitter& e) const {
 
             return k.inverted() ? !c : c;
         }
-        case SoundKit::MixState: {  // 0x6E1770: the group's count of updated set instances, last update's
+        case SoundKit::kMixState: {  // 0x6E1770: the group's count of updated set instances, last update's
             const bool active = system_.groupActive(k.playArg);
             return k.inverted() ? !active : active;
         }
@@ -502,15 +502,15 @@ bool SoundWorld::stopCondition(Emitter& e) const {
     const SoundKit& k = e.kit;
     const bool inverted = (k.stopMode & 0xFF00) == 0x100;
     switch (k.stopModeByte()) {
-        case SoundKit::Always:
+        case SoundKit::kAlways:
             return true;
-        case SoundKit::ActivatedWithControl:
+        case SoundKit::kActivatedWithControl:
             return (e.signals & 2) != 0;
-        case SoundKit::Activated:
+        case SoundKit::kActivated:
             return (e.signals & 8) != 0;
-        case SoundKit::OnceAtStart:
+        case SoundKit::kOnceAtStart:
             return e.stopCount == 0;
-        case SoundKit::Zone: {
+        case SoundKit::kZone: {
             // 0x6E19C0 case 1, as the play condition's
             if (k.stopZone >= e.zones.size()) return false;
             const std::optional<core::Vec3> at = activatorPosition(k.stopActivatorIsMicro, k.stopActivator);
@@ -519,11 +519,11 @@ bool SoundWorld::stopCondition(Emitter& e) const {
 
             return inverted ? !c : c;
         }
-        case SoundKit::Condition: {
-            const i32 result = runTrigger(e, SoundKit::StopTest);
+        case SoundKit::kCondition: {
+            const i32 result = runTrigger(e, SoundKit::kStopTest);
             return result >= 0 && ((result != 0) != inverted);
         }
-        case SoundKit::MixState: {  // 0x6E19C0
+        case SoundKit::kMixState: {  // 0x6E19C0
             const bool active = system_.groupActive(k.stopArg);
             return inverted ? !active : active;
         }
@@ -543,7 +543,7 @@ std::optional<core::Vec3> SoundWorld::localizerObject(u32 objectKey, bool needsA
     if (objects_) {
         if (const obj::GameObject* object = objects_->loadedObject(objectKey)) {
             if (needsApplied && !(object->control & obj::GameObject::kControlApply)) return std::nullopt;
-            return object->zd_PosGet();
+            return object->posGet();
         }
     }
 
@@ -603,7 +603,7 @@ void SoundWorld::playKit(Emitter& e) {
                                      }),
                       e.instances.end());
     if (e.instances.size() >= e.kit.maxInstance) return;
-    runTrigger(e, SoundKit::PlayExec);  // 0x6E0C20: before starting the sound, result ignored
+    runTrigger(e, SoundKit::kPlayExec);  // 0x6E0C20: before starting the sound, result ignored
     PlayParams p;
     p.positioned = true;
     p.deferred = true;  // 0x6E0D70: SLib's vt+4 with the flag 0x20, the start waits for the next update (SA-035)
@@ -691,7 +691,7 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
         if (stopCondition(e)) {
             e.stopTimer += dt;
             if (k.stopDelay <= e.stopTimer) {
-                runTrigger(e, SoundKit::StopExec);  // 0x6E15C0, result ignored
+                runTrigger(e, SoundKit::kStopExec);  // 0x6E15C0, result ignored
                 stopKit(e);
                 e.stopCount++;
                 e.state = 5;
@@ -703,7 +703,7 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
 
     switch (e.state) {
         case 0:
-            if (k.mode() == SoundKit::None) {
+            if (k.mode() == SoundKit::kNone) {
                 e.state = 4;
             } else {
                 e.state = 1;
@@ -747,12 +747,12 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
             break;
         case 5:
             switch (k.mode()) {
-                case SoundKit::Zone:
-                case SoundKit::Condition:
-                case SoundKit::Always:
-                case SoundKit::ActivatedWithControl:
-                case SoundKit::Activated:
-                case SoundKit::MixState:
+                case SoundKit::kZone:
+                case SoundKit::kCondition:
+                case SoundKit::kAlways:
+                case SoundKit::kActivatedWithControl:
+                case SoundKit::kActivated:
+                case SoundKit::kMixState:
                     e.state = limitReached() ? 7 : 6;
                     break;
                 default:
@@ -762,7 +762,7 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
 
             break;
         case 6:  // re-arm on the falling edge; "always" re-arms at once
-            if (k.mode() == SoundKit::Always || !playCondition(e)) e.state = 1;
+            if (k.mode() == SoundKit::kAlways || !playCondition(e)) e.state = 1;
             break;
         case 4:
         case 7:
@@ -810,7 +810,7 @@ void SoundWorld::updateFields() {
 
 // The object pass applies only the active objects (0x601010, 0x602FE0): the object's control 0x40000, or no sector
 // (or the sector 0), or one of its sectors raised by the player's landing (ViD_SectoUpdateApply). The engine's world
-// runs the objects with an AI instance (their kit modifiers hear of a change through KitModifier::zd_ApplyChanged);
+// runs the objects with an AI instance (their kit modifiers hear of a change through KitModifier::applyChanged);
 // the scene's other sound objects (a kit alone on its object) are tested here, and change as 0x630A10 changes an
 // object: SLib is told first (0x11 / 0x12: the instances that follow the object are stopped or held by their sets'
 // flags 0x800 / 0x1000), then the kit's callback (0x75EFC0 with the sector flag). An inactive object's kit is not
@@ -825,7 +825,7 @@ void SoundWorld::sectorsPass() {
         if (objects_->loadedObject(e.objectKey)) {
             // The world runs the object (a script named it and levelObject took it in, or its load had not reached
             // it yet at the first frames): its object pass tells the kit modifier from here (KitModifier::
-            // zd_ApplyChanged), starting from an active object (0x632250), so a hold made before is undone
+            // applyChanged), starting from an active object (0x632250), so a hold made before is undone
             if (e.sectorOff) {
                 e.sectorOff = false;
                 if (e.sectorHeld) {
@@ -1163,12 +1163,12 @@ void SoundWorld::list() const {
     for (const auto& e : emitters_) {
         const SoundKit& k = e->kit;
         const bool autoStart =
-            e->applied && k.complete && k.mode() >= SoundKit::OnceAtStart && k.mode() <= SoundKit::Activated;
+            e->applied && k.complete && k.mode() >= SoundKit::kOnceAtStart && k.mode() <= SoundKit::kActivated;
         std::string sound = k.useBank ? core::format("%zu bank(s)", k.banks.size()) : lib.nameOf(k.soundKey);
 
         // A zone-mode kit's activator (0x846F50): "micro 100" (the camera's) or "object 8B0114C0" (0: none)
         std::string activator;
-        if (k.mode() == SoundKit::Zone)
+        if (k.mode() == SoundKit::kZone)
             activator = k.playActivatorIsMicro
                             ? core::format(" zone %u activator micro %u", k.playZone, k.playActivator)
                             : core::format(" zone %u activator object %08X", k.playZone, k.playActivator);

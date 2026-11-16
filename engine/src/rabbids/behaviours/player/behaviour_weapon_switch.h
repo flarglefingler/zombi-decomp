@@ -10,13 +10,13 @@
 // inventory.md 4.2.
 namespace rabbids {
 
-class zd_BehaviourWeaponSwitch final : public zd_Behaviour {
+class BehaviourWeaponSwitch final : public Behaviour {
 public:
     // 0x1000E120 (the table's factory): mode 0, no type
-    zd_BehaviourWeaponSwitch() = default;
+    BehaviourWeaponSwitch() = default;
 
     // 0x100D8920 with the mode (+0xC) and the type (+0x10) set as its makers set them
-    zd_BehaviourWeaponSwitch(i32 mode, i32 type) : mode_(mode), type_(type) {}
+    BehaviourWeaponSwitch(i32 mode, i32 type) : mode_(mode), type_(type) {}
 
     i32 id() const override { return 0x25; }
     void enter(bool resumed) override;         // 0x100F83A0

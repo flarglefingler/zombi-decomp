@@ -17,16 +17,16 @@ namespace rabbids {
 
 namespace {
 // The HUD's GamePad part's health bar (its +0x14), which the travel hides
-zd_HudElement* healthBar() {
-    zd_Hud* hud = zd_GameHud();
-    zd_HudDrc* part = hud ? hud->drcPart() : nullptr;
+HudElement* healthBar() {
+    Hud* hud = gameHud();
+    HudDrc* part = hud ? hud->drcPart() : nullptr;
     return part ? part->healthBar() : nullptr;
 }
 }  // namespace
 
-void APPMacroMap::zd_Reset() {
+void APPMacroMap::reset() {
     // 0x10218230
-    DRCApplication::zd_Reset();  // 0x101CF890
+    DRCApplication::reset();  // 0x101CF890
     readyKept_ = false;
     scrollX_ = scrollY_ = 0;
     contentWidth_ = contentHeight_ = 0;
@@ -69,7 +69,7 @@ void APPMacroMap::activeSet(bool on) {
     if (!on) {
         if (manager_) manager_->macroMapAsksClear();  // (+0x6C1, +0x6C2)
         if (travel_) {
-            if (zd_HudElement* bar = healthBar()) bar->visibleSet(true);  // 0x10098A80(1)
+            if (HudElement* bar = healthBar()) bar->visibleSet(true);  // 0x10098A80(1)
             if (zone_ != 0x80) {
                 if (controller_) controller_->zoneRemove(zone_);  // 0x10196BE0
                 zone_ = 0x80;
@@ -91,9 +91,9 @@ void APPMacroMap::activeSet(bool on) {
     if (!travel_) {
         if (quickView_) quickViewTime_ = ai.TIME_Get();  // +0x144C
     } else {
-        if (zd_HudElement* bar = healthBar()) bar->visibleSet(false);
+        if (HudElement* bar = healthBar()) bar->visibleSet(false);
         lastTap_ = ai.TIME_Get();  // +0x79C
-        auto frame1 = [](zd_HudElement* e, i32 f) {
+        auto frame1 = [](HudElement* e, i32 f) {
             if (e && (e->frame() != f || (e->flags() & 4))) {
                 e->frameSet(f);
                 e->flagsSet((e->flags() & ~4u) | 8u);
@@ -142,7 +142,7 @@ void APPMacroMap::activeSet(bool on) {
     }
 }
 
-void APPMacroMap::zd_Update(f32 dt) {
+void APPMacroMap::update(f32 dt) {
     // 0x10217C30
     iconsUpdate();  // (vt+0x64)
     popupClosed_ = false;
@@ -164,9 +164,9 @@ void APPMacroMap::zd_Update(f32 dt) {
             input(dt);  // 0x10216770
         } else if (1.0f < ai.TIME_Get() - travelTime_) {
             // The destination's map's shortcut item (0x101B32E0 on the game manager's list)
-            const i32 map = 0 <= destination_ && destination_ < kLevels ? levelToMapId_[size_t(destination_)] : 0;
+            const i32 map = 0 <= destination_ && destination_ < kLevels ? m_LevelToMapId[size_t(destination_)] : 0;
             const GameManager* gm = GameManager::instance();
-            const GameManager::zd_ShortcutItem* item = gm ? gm->shortcutOfMap(map) : nullptr;
+            const GameManager::ShortcutItem* item = gm ? gm->shortcutOfMap(map) : nullptr;
 
             if (item) {
                 // (The telemetry counters' notices, TrackingGlobalManager 0x102E10C0(0x18) and 0x102E1280(0x24, …): [I] not mirrored)
@@ -195,7 +195,7 @@ void APPMacroMap::zd_Update(f32 dt) {
 
     if (shown_) {
         screenUpdate(dt);  // 0x10215B00
-        if (quickView_ && quickViewModeDuration_ < ai.TIME_Get() - quickViewTime_) {
+        if (quickView_ && m_QuickViewModeDuration < ai.TIME_Get() - quickViewTime_) {
             flags_ |= 1;
             quickView_ = false;
             if (drc) drc->macroMapQuickViewClose();  // 0x102ACCA0
@@ -213,7 +213,7 @@ void APPMacroMap::iconsUpdate() {
 
     const GameManager* gm = GameManager::instance();
     const bool other = gm && 0 <= selection_ && selection_ < kLevels &&
-                       gm->shortcutDiscovered(levelToMapId_[size_t(selection_)]) && currentPlace_ != selection_;
+                       gm->shortcutDiscovered(m_LevelToMapId[size_t(selection_)]) && currentPlace_ != selection_;
 
     iconSet(0, travel_ && other ? 2 : 0);  // 0x101CF4D0
     iconSet(3, 1);

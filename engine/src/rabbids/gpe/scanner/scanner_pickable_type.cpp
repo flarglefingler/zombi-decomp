@@ -210,7 +210,7 @@ void ScannerPickable::classify() {
 
     // A minimap objective (0x1001AFB0): 0x56, analysed, every update (the type isn't kept as classified)
     if (instanceOf<MiniMap_Objective>(object)) {
-        type_ = kMiniMapObjective;
+        m_type = kMiniMapObjective;
         state_ = kAnalysed;
         return;
     }
@@ -218,57 +218,57 @@ void ScannerPickable::classify() {
     // 0x1004EA90 asks for GPE_Raven, not GPE_Destructible_Gen.
     if (instanceOf<GPE_Raven>(object)) destructible_ = true;
     if (destructible_ || destructibleAlt_) {
-        if (type_ != kDestructible && type_ != kDestructibleAlt) type_ = kDestructible;
+        if (m_type != kDestructible && m_type != kDestructibleAlt) m_type = kDestructible;
     } else if ((door_ = instanceOf<Door>(object))) {
         // A door (0x100A6800, +0xD0): its offsets and 0x1A; the last of its active locks that's on
         // decides
-        horizontalOffset_ = bits(0x3F19999A);  // 0.6
-        verticalOffset_ = bits(0x3F99999A);    // 1.2
-        tvMarkerLocalOffset_ = {bits(0x3F19999A), 0.0f, bits(0x3F99999A)};
-        type_ = kDoor;
+        m_horizontalOffset = bits(0x3F19999A);  // 0.6
+        m_verticalOffset = bits(0x3F99999A);    // 1.2
+        m_TvMarkerLocalOffset = {bits(0x3F19999A), 0.0f, bits(0x3F99999A)};
+        m_type = kDoor;
         for (const DoorBlocker& l : door_->locks()) {
             if (!l.active() || !l.on()) continue;  // 0x1016CFE0, +0x34
             switch (l.type()) {
                 case 3:
-                    type_ = 0x18;
+                    m_type = 0x18;
                     break;
                 case 4:
-                    type_ = 0x37;
+                    m_type = 0x37;
                     break;
                 case 5:
-                    type_ = 0x35;
+                    m_type = 0x35;
                     break;
                 case 6:
-                    type_ = 0x36;
+                    m_type = 0x36;
                     break;
                 case 7:
                     if (l.inventoryItem() == 0x203) {
-                        type_ = 0x14;
+                        m_type = 0x14;
                     } else if (ScannerPickable::cardCode(l.inventoryItem())) {
-                        type_ = 0x16;
-                        horizontalOffset_ = bits(0x3F933333);  // 1.15
-                        verticalOffset_ = bits(0x3FA66666);    // 1.3
+                        m_type = 0x16;
+                        m_horizontalOffset = bits(0x3F933333);  // 1.15
+                        m_verticalOffset = bits(0x3FA66666);    // 1.3
                     } else if (l.inventoryItem() == 0x217) {
-                        type_ = 0x53;
+                        m_type = 0x53;
                     }
 
                     break;
                 case 8:
-                    type_ = 0x12;
-                    horizontalOffset_ = bits(0x3F933333);
-                    verticalOffset_ = bits(0x3FA66666);
+                    m_type = 0x12;
+                    m_horizontalOffset = bits(0x3F933333);
+                    m_verticalOffset = bits(0x3FA66666);
                     break;
                 case 9:
-                    type_ = 0x10;
-                    horizontalOffset_ = bits(0x3F947AE1);  // 1.16
-                    verticalOffset_ = bits(0x3F8CCCCD);    // 1.1
-                    yOffset_ = bits(0xBDCCCCCD);           // −0.1
+                    m_type = 0x10;
+                    m_horizontalOffset = bits(0x3F947AE1);  // 1.16
+                    m_verticalOffset = bits(0x3F8CCCCD);    // 1.1
+                    m_YOffset = bits(0xBDCCCCCD);           // −0.1
 
                     break;
                 case 10:
-                    type_ = kDoorHack;
-                    horizontalOffset_ = bits(0x3F8F5C29);  // 1.12
-                    verticalOffset_ = bits(0x3FF33333);    // 1.9
+                    m_type = kDoorHack;
+                    m_horizontalOffset = bits(0x3F8F5C29);  // 1.12
+                    m_verticalOffset = bits(0x3FF33333);    // 1.9
                     break;
                 default:
                     break;
@@ -278,29 +278,29 @@ void ScannerPickable::classify() {
         // A loot callback (0x10093150, class 0x3788BB4A): its container type (+0x58, m_lootType) by
         // 0x101D5B10's table, 0 for one it doesn't name (then 2). A zombie's body (2) and the previous
         // survivor's (9) make a zombie (1): Zombie_Actor's own m_type is 9
-        type_ = lootScannerType(l->lootType());
+        m_type = lootScannerType(l->lootType());
     } else if (const PickableObject* p = instanceOf<PickableObject>(object)) {
         // A pickup (0x100D9000): its item's type, 0 for one the table doesn't name
-        type_ = itemType(p->inventoryType());
+        m_type = itemType(p->inventoryType());
     }
 
-    if (type_ == 0) type_ = kDefault;
-    if (type_ == 0x4B) {
+    if (m_type == 0) m_type = kDefault;
+    if (m_type == 0x4B) {
         // A message: persistent; an m_messageLdType 2 one takes m_Code from m_CodeDoor's door's
         // digicode (its type-9 locks' m_Digicode_UnlockNumber, +0x68)
-        persistant_ = true;
-        if (messageLdType_ == 2 && codeDoor_)
-            if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(codeDoor_))
+        m_persistant = true;
+        if (m_messageLdType == 2 && m_CodeDoor)
+            if (OBJ* o = g_ai_EngineInterface->levelObjectGet(m_CodeDoor))
                 if (const Door* d = instanceOf<Door>(o))
                     for (const DoorBlocker& l : d->locks())
-                        if (l.type() == 9) code_ = l.digicodeUnlockNumber();
+                        if (l.type() == 9) m_Code = l.digicodeUnlockNumber();
     }
 
-    if (type_ == kCctvHub && cctvCameraHub_) {
+    if (m_type == kCctvHub && m_CCTVCameraHub) {
         // A CCTV camera adds itself to its hub's m_CCTVHubRelatedCameras (0x101E02C0)
-        if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(cctvCameraHub_))
+        if (OBJ* o = g_ai_EngineInterface->levelObjectGet(m_CCTVCameraHub))
             if (ScannerPickable* hub = instanceOf<ScannerPickable>(o))
-                hub->cctvHubRelatedCameras_.push_back(object->zd_SaveKeyGet());
+                hub->m_CCTVHubRelatedCameras.push_back(object->saveKeyGet());
     }
 
     classified_ = true;

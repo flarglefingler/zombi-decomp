@@ -19,8 +19,8 @@ struct PuppetAnimationInputs {
     f32 speed = 0;       // puppet +0x264: the speed the steering measured (+0x500, copied in the after-apply)
     f32 maxSpeed = 0;    // vt+0xA4 (0x1027E370): the steering's maximum for the gait
     f32 stamina = 1;     // the actor's +0xC34 (actor vt+0xAC -> vt+0x12C -> +0xC34)
-    zd_MTH_tt_Curve* restCurve = nullptr;  // +0x688, m_Animation_StaminaBlendFilter_Resting
-    zd_MTH_tt_Curve* runCurve = nullptr;   // +0x680, m_Animation_StaminaBlendFilter_Running
+    MathCurve* restCurve = nullptr;  // +0x688, m_Animation_StaminaBlendFilter_Resting
+    MathCurve* runCurve = nullptr;   // +0x680, m_Animation_StaminaBlendFilter_Running
     f32 crouchSpeedFactor = 0.5f;  // the actor's +0x8E4, m_Crouch_SpeedFactor (211's weights)
 };
 
@@ -32,7 +32,7 @@ public:
     using EndCallback = void (*)(void* context, i32 action, i32 reason);
 
     // The puppet kind's generic-action map (vt+0x144), given the kit to fill it with.
-    using GenericMapGet = GenericActionMap* (*)(zd_MDF* kit);
+    using GenericMapGet = GenericActionMap* (*)(MDF* kit);
 
     // Puppet init's part (0x10275DC0): the object's action kit (+0xE4, OBJ_MDFGet class 15), the
     // generic-action map (vt+0x144, +0x218), the tree (vt+0x114 = 0x10271DE0: ACT_TreeClear, and
@@ -41,7 +41,7 @@ public:
     // `firstAction`: the action the tree's node plays from the start (rabbids::BunnyPuppet's
     // vt+0x114, 0x100864C0: ACT_NodeActionSet(0) after the node; −1 none, the first-person puppet's
     // 0x10271DE0)
-    void init(zd_OBJ* object, GenericMapGet genericMap, i32 firstAction = -1);
+    void init(OBJ* object, GenericMapGet genericMap, i32 firstAction = -1);
 
     // Puppet::PlayAction (0x10273710): the action (+0xE8), the kit action it resolves to (+0xEC,
     // vt+0x148: a random pick among its variations), a new request (+0xF4), speed 1, the set flags
@@ -109,8 +109,8 @@ public:
     }
 
     // 0x102734D0: `generic` isn't the generic action asked for any more (+0x21C), or the wanted
-    // action isn't playing (zd_NotPlaying).
-    bool genericDone(i32 generic) const { return generic_ != generic || zd_NotPlaying(action_); }
+    // action isn't playing (notPlaying).
+    bool genericDone(i32 generic) const { return generic_ != generic || notPlaying(action_); }
 
     // 0x10273500: a PlayAction of `action` waits for the next request (+0xF4) and resolves to the
     // kit action asked for (+0xEC; vt+0x148, which steps the gamecode's random numbers when the
@@ -124,7 +124,7 @@ public:
     // vt+0x11C (0x10271FE0): the node's magic-box move this frame (ACT_CurMBMoveGet into +0x118)
     // while it plays an action it hasn't finished; else +0x118 kept with +0xF6, zeroed without;
     // returned through the object's axes (OBJ_VecLocalToGlobal).
-    core::Vec3 mbMove(zd_OBJ* object);
+    core::Vec3 mbMove(OBJ* object);
 
     // +0x124: the magic box's end in the world's axes, as the last action set left it (the zombie's
     // anti-penetration reads it as the direction the body is going)
@@ -134,7 +134,7 @@ public:
     // (ACT_NodeActionSet, and the magic box's end ACT_MBFinalPosGet), its speed
     // (ACT_NodeActionSpeedSet), a pending ratio (ACT_NodeRatioSet); the end callback when the
     // node's action finished or the wanted one isn't in the kit.
-    void request(f32 dt, zd_OBJ* object);
+    void request(f32 dt, OBJ* object);
 
     // 0x1007A8A0's end (HumanPuppetFPS vt+0x78): the current action's weights as variables 0, 1,
     // 2... of its item 0's tree, each at least 0.01 (docs/formats/animation.md 5.3).
@@ -157,10 +157,10 @@ public:
     i32 variationBase() const { return variationBase_; }    // +0x830
     i32 variationArmed() const { return variationArmed_; }  // +0x82C
 
-    // 0x10273350 (zd_: its name isn't known): false while `action` is the wanted one (+0xE8) and
+    // 0x10273350 (ours: its name isn't known): false while `action` is the wanted one (+0xE8) and
     // its kit action (+0xEC) is valid, unless the node plays the kit action and finished it with no
     // new request; true otherwise (another action, none, no kit, an invalid kit action).
-    bool zd_NotPlaying(i32 action) const;
+    bool notPlaying(i32 action) const;
 
     i32 action() const { return action_; }        // +0xE8
     i32 kitAction() const { return kitAction_; }  // +0xEC
@@ -176,14 +176,14 @@ public:
     void timerSet(f32 seconds) { timer_ = seconds; }
     GenericActionMap* genericMap() const { return genericMap_; }  // +0x218
     void genericMapSet(GenericActionMap* m) { genericMap_ = m; }
-    zd_MDF* kit() const { return kit_; }          // +0xE4
+    MDF* kit() const { return kit_; }          // +0xE4
     i64 node() const { return node_; }            // +0x110
 
 private:
     i32 pick(i32 action) const;       // vt+0x148 (0x10076290 -> 0x10272CB0)
     void end(i32 action, i32 reason);  // 0x10272DA0
 
-    zd_MDF* kit_ = nullptr;        // +0xE4
+    MDF* kit_ = nullptr;        // +0xE4
     i32 action_ = -1;              // +0xE8
     i32 kitAction_ = -1;           // +0xEC
     bool requested_ = false;       // +0xF4: a PlayAction to set on the node

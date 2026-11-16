@@ -14,9 +14,9 @@
 // (rabbids/behaviours/bunny/behaviour_hit_reaction_down.h, _ragdoll.h). docs/gameplay/melee.md 5.3.
 namespace rabbids {
 
-class zd_BehaviourHitReaction : public zd_BehaviourHit {
+class BehaviourHitReaction : public BehaviourHit {
 public:
-    zd_BehaviourHitReaction() = default;
+    BehaviourHitReaction() = default;
     i32 id() const override { return 7; }
 
     // 0x10260650
@@ -26,16 +26,16 @@ public:
     // the enemy puppet's pending turn (+0xE0) at up to π rad/s
     i32 update(f32 dt, bool abort) override;
 
-    // 0x10262650 (the zombie's 0x10254630 passes b = 1): zd_BehaviourHit::init, +0x90 = 0, +0x89 /
+    // 0x10262650 (the zombie's 0x10254630 passes b = 1): BehaviourHit::init, +0x90 = 0, +0x89 /
     // +0x8A cleared
-    void initHit(const zd_Paf& paf, bool b);
+    void initHit(const DamageInfo& paf, bool b);
 
     // 0x102626A0, Sondra: the forced head reaction without a dispatched PAF.
     void initSniperHit(core::Vec3 position, core::Vec3 direction);
 
     // What the enter found, for the tools
     u32 bone() const { return bone_; }        // +0x84: the hit bone's hash
-    bool headshot() const { return head_; }   // +0x7F
+    bool headshot() const { return m_UseHeadHealth; }   // +0x7F
     f32 damageApplied() const { return damageApplied_; }  // +0x34 after the multiplier
     i32 level() const { return level_; }      // the combo meter's grade
     bool down() const { return down_; }       // dead or knocked down (the meter's overflow)
@@ -63,6 +63,6 @@ protected:
 // 0x102668E0: the bone a paf's records hit most (those of kind 1, by their body part through the
 // table 0 Spine, 1 RightLeg, 2 / 3 LeftLeg, 4 RightLeg, 5 Spine, 6 Head, 7 / 8 LeftForeArm, 9 / 10
 // RightForeArm); Spine (0x530EC1CB) without one
-u32 zd_PafBone(const std::vector<zd_PafBodyPart>& parts);
+u32 pafBone(const std::vector<DamageInfoBodyPart>& parts);
 
 }  // namespace rabbids

@@ -33,7 +33,7 @@ void BunnyActor::virucideRoll() {
     i32 found = 0;
 
     for (u32 i = 0; pm && i < 4; i++) {
-        const zd_Player* p = pm->player(i);
+        const Player* p = pm->player(i);
         if (!p || p->state != 0 || !p->actor) continue;
         if (found == 0) first = p->actor;
         found++;
@@ -56,29 +56,29 @@ void BunnyActor::virucideRoll() {
     // The chance: m_StartProbaIfAutoInjectorFull (+0xC8C) while the auto-injector holds a dose (its
     // count, 0x101F6E30), else m_StartProbaIfAutoInjectorEmpty (+0xC90) + m_StartProbaByZombie
     // (+0xC94) × the enemy manager's registrations since the last carrier (+0x278)
-    f32 chance = startProbaFull_;
+    f32 chance = m_StartProbaIfAutoInjectorFull;
     EnemyManager* em = EnemyManager::instance();  // 0x1002FC90: the AI manager's +0x54
     if (!inventory || inventory->countOf(kAutoInjector) == 0)
-        chance = f32(i32(em ? em->registrations() : 0)) * startProbaByZombie_ + startProbaEmpty_;
+        chance = f32(i32(em ? em->registrations() : 0)) * m_StartProbaByZombie + m_StartProbaIfAutoInjectorEmpty;
 
     // A carrier when the chance is above the random table's next value; the count starts again
     virucide_ = g_zd_RandomTable.next() < chance;
     if (virucide_ && em) em->registrationsReset();
-    if (virucide_) zd_ScannerLog(8, object, 0);  // (tools)
+    if (virucide_) scannerLog(8, object, 0);  // (tools)
 }
 
 void BunnyActor::virucideCallbackReset() {
     // 0x1009B940: the callback shares the zombie's object and the finishing blow's final sight test.
-    serum_->objectSet(object, modifier);
-    serum_->zd_Reset();
-    if (serum_->type() == 7) {
-        serum_->textSet(serumText_);
-        serum_->buttonSet(1);
-        serum_->genericActionSet(0x100002F);
+    m_takeSerumCallback->objectSet(object, modifier);
+    m_takeSerumCallback->reset();
+    if (m_takeSerumCallback->type() == 7) {
+        m_takeSerumCallback->textSet(serumText_);
+        m_takeSerumCallback->buttonSet(1);
+        m_takeSerumCallback->genericActionSet(0x100002F);
     }
 
-    serum_->lastTestSet([this](zd_Player* p) { return finishHimLastTest(p); });
-    serum_->beginCheckSet([this](zd_Player*) {
+    m_takeSerumCallback->lastTestSet([this](Player* p) { return finishHimLastTest(p); });
+    m_takeSerumCallback->beginCheckSet([this](Player*) {
         // 0x10098B50: a full injector refuses a serum extraction, with the scanner's message.
         const DRCManager* drc = DRCManager::instance();
         const AppInventory* inventory = drc ? drc->inventory() : nullptr;
@@ -89,44 +89,45 @@ void BunnyActor::virucideCallbackReset() {
         ai::Model* scanner = drc->application(0x12);
         if (!scanner || !scanner->object) return true;
         StringStruct message;
-        message.owner = scanner->object->zd_SaveKeyGet();
+        message.owner = scanner->object->saveKeyGet();
         message.txtRank = 1;
         message.txdRank = 0x1B;
-        serum_->timedTextShow(message, 1.5f);
+        m_takeSerumCallback->timedTextShow(message, 1.5f);
 
         return false;
     });
 
-    serum_->enable(false);
+    m_takeSerumCallback->enable(false);
 }
 
 void BunnyActor::virucideDoctorSetup() {
     // 0x100994A0: use the doctor's eye text, button 0 and the eye-extraction action.
-    serum_->textSet(eyeText_);
-    serum_->buttonSet(0);
-    serum_->savedActionSet(0x1000032);
-    serum_->genericActionSet(0x1000032);
+    m_takeSerumCallback->textSet(m_Text_ExtractDoctorEye);
+    m_takeSerumCallback->buttonSet(0);
+    m_takeSerumCallback->savedActionSet(0x1000032);
+    m_takeSerumCallback->genericActionSet(0x1000032);
 }
 
 void BunnyActor::virucideCallbackRefresh(bool lootable) {
     // 0x1009ACD0–0x1009AF76: use the corpse pivot and the callback's reflected offset.
-    serum_->baseSet(object->zd_PosGet(), object->zd_SightGet());
-    serum_->pointHeightSet(0.0f);
+    m_takeSerumCallback->baseSet(object->posGet(), object->sightGet());
+    m_takeSerumCallback->pointHeightSet(0.0f);
     const BaseEnemy_Puppet* puppet = body();
     const auto* carrier = puppet ? dynamic_cast<const BunnyActor*>(puppet->entity()) : nullptr;
 
     // 0x1008DE20 -> 0x100974D0: the body's linked actor carries Virucide. A timed
     // message or a doctor with an eligible loot pose also reaches the enable store.
-    serum_->enable(virucide_ && !alive() &&
-                   (serum_->busyValue() >= 0.0f || (carrier && carrier->virucide()) || (doctor_ && lootable)));
+    m_takeSerumCallback->enable(
+        virucide_ && !alive() &&
+        (m_takeSerumCallback->busyValue() >= 0.0f || (carrier && carrier->virucide()) || (doctor_ && lootable)));
 }
 
 void BunnyActor::virucideExtractionResult(bool success) {
     // 0x10096050 / 0x10096090: only a successful extraction consumes this carrier's gland.
     if (doctor_)
-        serum_->genericActionSet(success ? 0x1000033 : 0x1000034);
+        m_takeSerumCallback->genericActionSet(success ? 0x1000033 : 0x1000034);
     else
-        serum_->genericActionSet(success ? 0x1000030 : 0x1000031);
+        m_takeSerumCallback->genericActionSet(success ? 0x1000030 : 0x1000031);
     if (success) virucide_ = false;
 }
 

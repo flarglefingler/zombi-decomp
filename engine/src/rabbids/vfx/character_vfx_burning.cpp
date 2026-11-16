@@ -9,7 +9,7 @@ bool CharacterVFX::quiet() const {
     // 0x10265D00: not burning (+0x1B6), electrified (+0x1B7: T65, never), decaying (+0x1BE) or
     // fading (+0x356), and the burning body's (+0x214) and arms' (+0x21C, +0x220) copies gone
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    auto gone = [&](zd_OBJRef* ref) { return !ref || !ai.SCR_ObjRefResolve(ref); };
+    auto gone = [&](OBJRef* ref) { return !ref || !ai.SCR_ObjRefResolve(ref); };
 
     return !burning_ && !decaying_ && !burnFade_ && gone(burnBodyFx_) && gone(burnArmFx_[0]) && gone(burnArmFx_[1]);
 }
@@ -22,8 +22,8 @@ void CharacterVFX::burnStart() {
     puppet_->channelSet(0xB, false, 0x7F);
     puppet_->channelSet(0xD, false, 0x7F);
     puppet_->channelSet(0xC, true, 0x7F);
-    burnBodyFx_ = puppet_->effectSpawn(burnBody_, boneDefault_, nullptr, false);
-    burnLightFx_ = puppet_->effectSpawn(burnLight_, boneDefault_, nullptr, false);
+    burnBodyFx_ = puppet_->effectSpawn(burnBody_, m_BoneId_Default, nullptr, false);
+    burnLightFx_ = puppet_->effectSpawn(burnLight_, m_BoneId_Default, nullptr, false);
     puppet_->playSound(100, burnSound_, -1, -1, 0);
 }
 

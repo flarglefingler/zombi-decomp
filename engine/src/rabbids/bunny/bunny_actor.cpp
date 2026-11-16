@@ -31,18 +31,19 @@ namespace rabbids {
 
 BunnyActor::BunnyActor(const reflx::View& values) : ActorDetector(values.base("rabbids::ActorDetector"), kClassName) {
     Tuning t(values, kClassName);
-    speedCategoryInit_ = t.i("m_SpeedCategory");
-    startProbaFull_ = t.f("m_StartProbaIfAutoInjectorFull");
-    startProbaEmpty_ = t.f("m_StartProbaIfAutoInjectorEmpty");
-    startProbaByZombie_ = t.f("m_StartProbaByZombie");
-    healthEasyCoef_ = t.f("m_Health_EasyCoef");
-    healthSurvivorCoef_ = t.f("m_Health_SurvivorCoef");
-    punchEasyCoef_ = t.f("m_DamageFirstAttack_Punch_EasyCoef");
-    punchSurvivorCoef_ = t.f("m_DamageFirstAttack_Punch_SurvivorCoef");
-    forceFirstPunchSurvivor_ = t.b("m_ForceFirstPunch_Survivor");
-    helmetMaxEasy_ = t.f("m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Easy");
-    helmetMaxSurvivor_ = t.f("m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Survivor");
-    smellDistanceOffset_ = t.f("m_SmellDistanceOffset");
+    m_SpeedCategory = t.i("m_SpeedCategory");
+    m_StartProbaIfAutoInjectorFull = t.f("m_StartProbaIfAutoInjectorFull");
+    m_StartProbaIfAutoInjectorEmpty = t.f("m_StartProbaIfAutoInjectorEmpty");
+    m_StartProbaByZombie = t.f("m_StartProbaByZombie");
+    m_Health_EasyCoef = t.f("m_Health_EasyCoef");
+    m_Health_SurvivorCoef = t.f("m_Health_SurvivorCoef");
+    m_DamageFirstAttack_Punch_EasyCoef = t.f("m_DamageFirstAttack_Punch_EasyCoef");
+    m_DamageFirstAttack_Punch_SurvivorCoef = t.f("m_DamageFirstAttack_Punch_SurvivorCoef");
+    m_ForceFirstPunch_Survivor = t.b("m_ForceFirstPunch_Survivor");
+    m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Easy = t.f("m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Easy");
+    m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Survivor =
+        t.f("m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Survivor");
+    m_SmellDistanceOffset = t.f("m_SmellDistanceOffset");
     roamingRadius_ = t.f("m_RoamingRadius");
     roamingRadiusAfterAttack_ = t.f("m_RoamingRadiusAfterAttack");
     roamingCenter_ = t.v("m_RoamingCenter");
@@ -64,18 +65,18 @@ BunnyActor::BunnyActor(const reflx::View& values) : ActorDetector(values.base("r
     prepareGrabDistance_ = t.f("m_DistanceThresholdForPrepareGrab");
     forbiddenGrabAngle_ = t.f("m_ForbiddenGrabAngle");
     avoidHeightMinPunch_ = t.f("m_AvoidHeightMin_Punch");
-    punchDamage_ = t.f("m_DamageFirstattack_Punch");
-    punchCurve_ = curveGet(t.key("m_CurveToPunchFromPlayerHealth"));
-    punchCurveEasy_ = curveGet(t.key("m_CurveToPunchFromPlayerHealth_Easy"));
-    punchCurveSurvivor_ = curveGet(t.key("m_CurveToPunchFromPlayerHealth_Survivor"));
+    m_DamageFirstattack_Punch = t.f("m_DamageFirstattack_Punch");
+    m_CurveToPunchFromPlayerHealth = curveGet(t.key("m_CurveToPunchFromPlayerHealth"));
+    m_CurveToPunchFromPlayerHealth_Easy = curveGet(t.key("m_CurveToPunchFromPlayerHealth_Easy"));
+    m_CurveToPunchFromPlayerHealth_Survivor = curveGet(t.key("m_CurveToPunchFromPlayerHealth_Survivor"));
 
     distanceFarSee_ = t.f("m_DistanceFarSee");
     habituationTime_ = t.f("m_TimeBeforeDecrementProba");
     habituationRate_ = t.f("m_ProbaDecrementation");
-    sleeperDistance_ = t.f("m_sleeperDetectionDistance");
-    sleeperImmediate_ = t.f("m_sleeperImmediateDetectionDistance");
-    sleeperAngleMax_ = t.f("m_sleeperPlayerAngleMax");
-    sleeperLifeTime_ = t.f("m_SleeeperDetection_TargetLifeTime");
+    m_sleeperDetectionDistance = t.f("m_sleeperDetectionDistance");
+    m_sleeperImmediateDetectionDistance = t.f("m_sleeperImmediateDetectionDistance");
+    m_sleeperPlayerAngleMax = t.f("m_sleeperPlayerAngleMax");
+    m_SleeeperDetection_TargetLifeTime = t.f("m_SleeeperDetection_TargetLifeTime");
     sleeperDuration_[0] = t.f("m_SleeperDetection_MinDuration");
     sleeperDuration_[1] = t.f("m_SleeeperDetection_MaxDuration");
     for (size_t i = 0; i < 3; i++) {
@@ -95,16 +96,18 @@ BunnyActor::BunnyActor(const reflx::View& values) : ActorDetector(values.base("r
     prepareGrabCoolDown_ = t.f("m_PrepareGrabCoolDownTime");
     repelCoolDown_ = t.f("m_PrepareGrab_RepelCooldown");
     biteDamage_ = t.f("m_DamageFirstattack");
-    evolveDoorBreakCoeff_ = t.f("m_Evolve_DoorBreakCoeff");  // +0x550
+    m_Evolve_DoorBreakCoeff = t.f("m_Evolve_DoorBreakCoeff");  // +0x550
     prepareTurnCurve_ = curveGet(t.key("m_PrepareGrab_RotationSpeedCoeffCurve"));
     jammerPunchDamage_ = t.f("m_JammerDamageFirstattack_Punch");
     for (size_t i = 0; i < 2; i++)
-        percentLife_[i] = std::bit_cast<f32>(values.keyElement("m_Melee_HitCombo_PercentLife", i).value_or(0));
-    armour_ = values.u32Field("m_Armored").value_or(0);
-    armorFactor_ = values.f32Field("m_Armored_ArmorFactor").value_or(0.0f);
-    helmetDamage_ = values.f32Field("m_Armored_HeadShotDamage").value_or(0.0f);
-    helmetMax_ = values.f32Field("m_Armored_HeadShotDamageMaxBeforeRemoveHelmet").value_or(0.0f);
-    jammer_ = t.b("m_RadarJammer_Enabled");
+        m_Melee_HitCombo_PercentLife[i] =
+            std::bit_cast<f32>(values.keyElement("m_Melee_HitCombo_PercentLife", i).value_or(0));
+    m_Armored = values.u32Field("m_Armored").value_or(0);
+    m_Armored_ArmorFactor = values.f32Field("m_Armored_ArmorFactor").value_or(0.0f);
+    m_Armored_HeadShotDamage = values.f32Field("m_Armored_HeadShotDamage").value_or(0.0f);
+    m_Armored_HeadShotDamageMaxBeforeRemoveHelmet =
+        values.f32Field("m_Armored_HeadShotDamageMaxBeforeRemoveHelmet").value_or(0.0f);
+    m_RadarJammer_Enabled = t.b("m_RadarJammer_Enabled");
     specialsRead(values);  // the special types' fields (bunny_actor_specials.cpp)
 
     // m_ScriptPhases (+0x5C4, 0xB0-byte entries, registration 0x1009E1B0): the data's own list, which
@@ -114,9 +117,9 @@ BunnyActor::BunnyActor(const reflx::View& values) : ActorDetector(values.base("r
     // tuning keeps it: the infected former survivor's (PlayerZombieSpawner mode 3)
     for (size_t i = 0, n = values.arraySize("m_ScriptPhases"); i < n; i++) {
         const reflx::View entry = values.element("m_ScriptPhases", i);
-        zd_ScriptPhase ph;
+        ScriptPhase ph;
         if (const u32 key = entry.keyField("m_Move_DestObj").value_or(0))
-            if (zd_OBJ* dest = g_ai_EngineInterface->zd_LevelObjectGet(key))
+            if (OBJ* dest = g_ai_EngineInterface->levelObjectGet(key))
                 ph.destination = g_AIFunctionTable->OBJ_ObjRefGet(dest);
         ph.stance = entry.i32Field("m_stance").value_or(-1);
         ph.speed = entry.f32Field("m_Move_Speed").value_or(0.0f);
@@ -126,17 +129,17 @@ BunnyActor::BunnyActor(const reflx::View& values) : ActorDetector(values.base("r
         ph.trigger = ai::Trigger(entry.structField("m_Trigger_ToCheck"));
         ph.cutAnimOnHit = entry.boolField("m_Phase_CutAnimOnHit").value_or(false);
         ph.ragdoll = entry.boolField("m_Ragdoll").value_or(false);
-        phases_.push_back(std::move(ph));
+        m_ScriptPhases.push_back(std::move(ph));
     }
 
-    speedCategory_ = speedCategoryInit_;
+    speedCategory_ = m_SpeedCategory;
 
     // (m_WhichController is 0 in Zombie_Actor.reflx and the class: the default controller)
     damageable_ = true;  // +0x2F8 (0x10093625): its update dispatches its pafs
-    serum_ = std::make_unique<InteractiveCallback>(values.structField("m_takeSerumCallback"));
-    serumText_ = serum_->text();
-    eyeText_ = StringStruct(values, "m_Text_ExtractDoctorEye");
-    finishHim_ = std::make_unique<InteractiveCallback>(values.structField("m_finishHimCallback"));  // +0x660
+    m_takeSerumCallback = std::make_unique<InteractiveCallback>(values.structField("m_takeSerumCallback"));
+    serumText_ = m_takeSerumCallback->text();
+    m_Text_ExtractDoctorEye = StringStruct(values, "m_Text_ExtractDoctorEye");
+    m_finishHimCallback = std::make_unique<InteractiveCallback>(values.structField("m_finishHimCallback"));  // +0x660
 }
 
 BunnyActor::~BunnyActor() {
@@ -148,7 +151,7 @@ BaseEnemy_Puppet* BunnyActor::body() const { return dynamic_cast<BaseEnemy_Puppe
 
 bool BunnyActor::deathClockOn() const {
     // 0x10095CC0
-    if (jammer_) return cc1_;
+    if (m_RadarJammer_Enabled) return cc1_;
     if (!deadStance_) return true;
     const BaseEnemy_Puppet* p = body();  // vt+0xA4
 
@@ -162,9 +165,9 @@ void BunnyActor::corpseSet(bool cheap) {
         puppet->smellSoundStop();
 }
 
-void BunnyActor::zd_Reset() {
+void BunnyActor::reset() {
     // 0x1009B940 -> 0x10259420 (the ActorDetector's) -> 0x10256AC0 (the Actor's) -> 0x1025CE00
-    Entity::zd_Reset();
+    Entity::reset();
     actorReset();
     detectorReset();
 
@@ -178,9 +181,9 @@ void BunnyActor::zd_Reset() {
     jammerSearched_ = false;
     jammerDeathHandled_ = false;
     jammerNeedBooh_ = false;
-    jammerReappearIn_ = 0.0f;
-    jammerReattackIn_ = 0.0f;
-    jammerFlickIn_ = 0.0f;
+    m_JammerTimeBeforeReappearingMaxRand = 0.0f;
+    m_JammerTimeBeforeReAttaquingMaxRand = 0.0f;
+    m_JammerTimeBetween2FlickMaxRand = 0.0f;
     jammerFlickClock_ = 0.0f;
     lethalPunch_ = false;  // +0xD2D
 
@@ -200,7 +203,7 @@ void BunnyActor::zd_Reset() {
     spitClock_ = 0.0f;
     spitIn_ = 0.0f;
     spitE4_ = false;
-    helmetDamage_ = 0.0f;
+    m_Armored_HeadShotDamage = 0.0f;
 
     // The explosive's zone copy let go (+0xD28, 0x1009BA3E: its object stays); the spitter's dying
     // zone's (+0xCE8) is never made here (bunny_actor_specials.cpp)
@@ -211,7 +214,7 @@ void BunnyActor::zd_Reset() {
     // forced scream (+0xCEC, +0xCED), the doctor (+0xD2E), the first attack (+0xD2C, set), the
     // former survivor's killed flag (+0xE7B), the screamer's maximum (+0xD20) and the climb's
     // variant (+0xE60)
-    armour_ = 0;
+    m_Armored = 0;
     superZombie_ = false;
     evolved_ = false;
     explosive_ = false;
@@ -229,10 +232,10 @@ void BunnyActor::zd_Reset() {
     screamClock_ = 0.0f;
     screamIn_ = 0.0f;
     hitReceived_ = false;
-    boltLootCount_ = 0;   // +0xE90
-    rage_ = 0.0f;         // +0xE40
+    boltLootCount_ = 0;  // +0xE90
+    rage_ = 0.0f;  // +0xE40
     inRageRadius_ = false;
-    sleeper_ = false;     // +0xE89 (the detector's reset restored its perception)
+    sleeper_ = false;  // +0xE89 (the detector's reset restored its perception)
 
     // The phases' loop mode (+0xD7C, the tuning copy's m_ScriptedPhaseMode), cleared with the rest
     tuning_.scriptedPhaseMode = 0;
@@ -251,12 +254,12 @@ void BunnyActor::zd_Reset() {
     // The virucide's state (0x1009BC8E..0x1009BCA1: +0xEB0, +0xEE0, +0xEE4 cleared)
     virucide_ = false;
     virucideRolled_ = false;
-    virucidePolicy_ = 0;
+    m_VirucidePolicy = 0;
 
     // The hanged zombie's rope: its skeleton and object let go (+0xEEC, +0xEF0; the joint, +0xEF4,
     // stays: the DLL never clears it here)
     ropeSkeleton_ = nullptr;
-    ropeObject_ = nullptr;
+    m_Constraint = nullptr;
 
     // The finishing blow's callback (+0x660), then its eye-point part (0x1009A930)
     virucideCallbackReset();
@@ -269,27 +272,27 @@ void BunnyActor::zd_Reset() {
 
 void BunnyActor::teardown() {
     // 0x10097E10
-    serum_->beforeDestroy();
+    m_takeSerumCallback->beforeDestroy();
     if (EnemyManager* m = EnemyManager::instance()) m->unregisterEnemy(object);  // the AI manager's +0x54
     sonar_.unregister();  // 0x101F12C0
-    gamerTagRemove();     // a former survivor's name tag, 0x1012FBC0
-    puppetRelease();      // 0x1025C270
+    gamerTagRemove();  // a former survivor's name tag, 0x1012FBC0
+    puppetRelease();  // 0x1025C270
 }
 
-void BunnyActor::zd_Init() {
+void BunnyActor::init() {
     // 0x102562C0: the Entity's init (0x1025CAA0), vt+0x104 (0x10097960: the table DAT_10366930,
     // 0x1025DE10(0xBF)), +0x2B0..+0x2B8 = −1
-    Entity::zd_Init();
-    behavioursInit(zd_BunnyBehaviourTable(), 0xBF);
+    Entity::init();
+    behavioursInit(bunnyBehaviourTable(), 0xBF);
 }
 
-void BunnyActor::zd_Start() {
+void BunnyActor::start() {
     // 0x1009B4D0 -> 0x10256290 (the Actor's start): the Entity's (0x1025CA20), then without a
     // controller (and +0x18's gate: [I] none here) vt+0x100 (0x10095AE0: m_WhichController 0 ->
     // 0x100AFAD0), set by 0x10255990 (+0x2F0, its +4 the actor) and its vt+8 (0x100B0D40)
-    Entity::zd_Start();
+    Entity::start();
     if (!controller_) {
-        controller_ = std::make_unique<zd_BunnyController>(*this);
+        controller_ = std::make_unique<BunnyController>(*this);
         controller_->init();
     }
 
@@ -307,9 +310,9 @@ void BunnyActor::zd_Start() {
     // +0x2EC (vt+0xD8's setter 0x10255A10) stays 0, the constructor's: its only caller is the
     // RTS mode's AI_Spawner_Multiple (0x10239E30), which no campaign level copies.
     {
-        auto b = std::make_unique<zd_BehaviourDelayedAction>();
+        auto b = std::make_unique<BehaviourDelayedAction>();
         b->configure(-1, 0.0f);
-        zd_BehaviourHandle h;
+        BehaviourHandle h;
         startDirect(h, std::move(b));
     }
 
@@ -337,7 +340,7 @@ void BunnyActor::zd_Start() {
         if (ItemsDropManager* m = ItemsDropManager::instance()) m->zombieRegister(object);
 
     // The virucide: rolled with no policy (+0xEE4 0, 0x10097840), else not to be rolled (+0xEE0)
-    if (virucidePolicy_ == 0) {
+    if (m_VirucidePolicy == 0) {
         virucideRoll();
     } else {
         virucideRolled_ = true;
@@ -347,7 +350,7 @@ void BunnyActor::zd_Start() {
     linkTypesSet();
 }
 
-void BunnyActor::zd_Update1(f32 dt) {
+void BunnyActor::update1(f32 dt) {
     // 0x10094AC0 (frozen, +0x2C8: nothing; the skeleton's cache +0xE9C); the virucide rolled while
     // it hasn't been (+0xEE0, 0x10097840: the player had no inventory at the start)
     if (!virucideRolled_) virucideRoll();
@@ -360,7 +363,7 @@ void BunnyActor::zd_Update1(f32 dt) {
 
         // The sleeper: the puppet in category 6 or 2 (0x102720B0)
         sleeperSet(puppet_->category(6) || puppet_->category(2));  // 0x10098940
-        rageUpdate(dt);                                              // 0x10098430
+        rageUpdate(dt);  // 0x10098430
     }
 
     // 0x1009A930: the eye point, the finishing blow's callback (its point, its enable) and the
@@ -372,12 +375,12 @@ void BunnyActor::zd_Update1(f32 dt) {
     // 0x10257C30: the Entity's update, then the detector when the brain asked (+0x3CC)
     actorUpdate(dt);  // 0x10253210: 0x1025B790, the pafs, the death's start
     if (run_) {
-        ignoreDecay(dt);       // 0x102592E0
+        ignoreDecay(dt);  // 0x102592E0
         perceptionUpdate(dt);  // vt+0x204 (0x10258C60)
     }
 
-    finishHim_->update(dt);  // +0x660 vt+0x48 (0x1015D790)
-    serum_->update(dt);  // +0x8D0 vt+0x48
+    m_finishHimCallback->callbackUpdate(dt);  // +0x660 vt+0x48 (0x1015D790)
+    m_takeSerumCallback->callbackUpdate(dt);  // +0x8D0 vt+0x48
     smellSoundUpdate();  // 0x100957C0
 
     // Out of a push window the pushed list is forgotten; in one, push neighbours (0x100953D0).
@@ -423,23 +426,23 @@ void BunnyActor::deathStart() {
     if (puppet_) ai.OBJ_ControlSet(puppet_->object, 0, 0x40000);
 }
 
-void BunnyActor::zd_Update2(f32 dt) {
+void BunnyActor::update2(f32 dt) {
     // 0x10253CB0 calls vt+0x130 before ticking the controller or behaviours.
-    if (!zd_MayThink()) return;
+    if (!mayThink()) return;
     if (controller_) controller_->tick(dt);  // vt+4 (0x100B2E20)
-    behaviours_.update(dt);                  // 0x1025DE30
+    behaviours_.update(dt);  // 0x1025DE30
 }
 
-bool BunnyActor::zd_MayThink() const {
+bool BunnyActor::mayThink() const {
     // 0x10095790: the game-active bit (0x10254310 -> 0x10288E70) [I] taken as set, then
     // 0x10288DA0's NPC-allowed result, false while a playing cinematic has m_LockNPCs set
-    if (!Entity::zd_MayThink()) return false;
+    if (!Entity::mayThink()) return false;
     const PlayerManager* pm = PlayerManager::instance();
 
     return !(pm && pm->cinematicLocksNPCs());
 }
 
-void BunnyActor::zd_Update3(f32 dt) {
+void BunnyActor::update3(f32 dt) {
     // 0x10094640 -> 0x102531D0 -> 0x1025B300
 #pragma clang fp contract(off)
     commandResolve();
@@ -447,7 +450,7 @@ void BunnyActor::zd_Update3(f32 dt) {
     // 0x1009AFF0: its sonar entry, registered (+0xED0), at its object's place (+0xEC0) and detectable
     // (+0xEBC) while alive with a puppet (+0xBC's vt+0x94(0)) not in category 6 (0x102720B0)
     if (sonar_.registered) {
-        sonar_.position = object->zd_PosGet();
+        sonar_.position = object->posGet();
         sonar_.detectable = 0.0f < health() && puppet_ && !puppet_->category(6);
     }
 
@@ -458,9 +461,9 @@ void BunnyActor::zd_Update3(f32 dt) {
     PlayableActor* pa = nullptr;
     if (PlayerManager* pm = PlayerManager::instance())
         for (int i = 0; i < 4 && !pa; i++)
-            if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) pa = p->actor;
+            if (Player* p = pm->slot(i); p && p->state == 0 && p->actor) pa = p->actor;
     if (!pa || !pa->player()) return;
-    const core::Vec3 a = object->zd_PosGet(), b = pa->object->zd_PosGet();
+    const core::Vec3 a = object->posGet(), b = pa->object->posGet();
     const f32 dy = a.y - b.y;
     const f32 d = std::sqrt((a.x - b.x) * (a.x - b.x) + dy * dy + (a.z - b.z) * (a.z - b.z));
 
@@ -481,21 +484,21 @@ void BunnyActor::sleeperSet(bool on) {
     if (sleeper_ == on) return;
     f32 life;
     if (!on) {
-        if (detectorType_ != 2) {
-            detectorType_ = savedType_;           // 0x10258A40
-            capacitySet(savedCapacity_, true);    // 0x10258BC0
+        if (m_DetectorType != 2) {
+            m_DetectorType = savedType_;  // 0x10258A40
+            capacitySet(savedCapacity_, true);  // 0x10258BC0
         }
 
         life = savedLifeTime_;
-        detectionDistance_ = savedDistance_;
+        m_detectionDistance = savedDistance_;
     } else {
-        detectorType_ = 0;
-        detectionDistance_ = sleeperDistance_;
+        m_DetectorType = 0;
+        m_detectionDistance = m_sleeperDetectionDistance;
         if (capacity_ != 0) capacitySet(0x110, true);
-        life = sleeperLifeTime_;
+        life = m_SleeeperDetection_TargetLifeTime;
     }
 
-    targetLifeTime_ = life;
+    m_targetLifeTime = life;
     hasMemory_ = 0.0f <= life;
     const f32 half = life * 0.5f;
     recheck_ = half - 1.0f < 0.0f ? half : 1.0f;
@@ -556,9 +559,9 @@ i32 BunnyActor::turnGeneric(core::Vec3 direction, bool alerted, f32* turn, f32* 
     const i32 base = alerted ? 0x5000002 : 0x6000001;
     *turn = 0.0f;
     *angle = 0.0f;
-    const core::Vec3 up = object->zd_BankingGet();  // vt+0x34
-    const core::Vec3 sight = object->zd_SightGet();  // vt+0x2C
-    const f32 a = vecAngle(direction, sight, up);    // 0x10300540
+    const core::Vec3 up = object->bankingGet();  // vt+0x34
+    const core::Vec3 sight = object->sightGet();  // vt+0x2C
+    const f32 a = vecAngle(direction, sight, up);  // 0x10300540
 
     *angle = a;
     i32 g = base;
@@ -590,16 +593,16 @@ bool BunnyActor::forcePunch(bool lethal) const {
     // m_ForceFirstPunch_Survivor), a jammer's punch lethal, an
     // explosive's m_Explosif_CanGrab and a helmeted armored zombie's m_Armored_CanGrab
     // (docs/gameplay/zombie_types.md 4.5, 6.1)
-    const bool survivorNoForce = zd_ProfileSurvivor() && !forceFirstPunchSurvivor_;  // 0x101BD280, +0xBFC
-    const bool grabAllowed = (survivorNoForce || !firstAttackPunch_) && (!jammer_ || lethal) &&
-                             (!explosive_ || explosifCanGrab_) && (!(armour_ & 1) || armoredCanGrab_);
+    const bool survivorNoForce = profileSurvivor() && !m_ForceFirstPunch_Survivor;  // 0x101BD280, +0xBFC
+    const bool grabAllowed = (survivorNoForce || !firstAttackPunch_) && (!m_RadarJammer_Enabled || lethal) &&
+                             (!explosive_ || m_Explosif_CanGrab) && (!(m_Armored & 1) || m_Armored_CanGrab);
 
     return !grabAllowed;
 }
 
 void BunnyActor::roamingCenterReset() {
     // 0x10097810
-    roamingCenter_ = object->zd_PosGet();
+    roamingCenter_ = object->posGet();
 }
 
 void BunnyActor::roam() {
@@ -610,20 +613,20 @@ void BunnyActor::roam() {
     const f32 r = g_zd_RandomTable.next() * roamingRadius_;
     const f32 a = g_zd_RandomTable.next() * 6.2831855f - 3.1415927f;
     const core::Vec3 p{std::cos(a) * r + roamingCenter_.x, std::sin(a) * r + roamingCenter_.y, roamingCenter_.z};
-    navigation::zd_Path* path = g_navigation_Interface ? g_navigation_Interface->zd_PathNew() : nullptr;
+    navigation::Path* path = g_navigation_Interface ? g_navigation_Interface->pathNew() : nullptr;
 
     if (!path) {
         roamValid_ = false;
         return;
     }
 
-    navigation::zd_PathRequest req;  // 0x10093AF0 (radius 5, partial)
-    req.start = object->zd_PosGet();
+    navigation::PathRequest req;  // 0x10093AF0 (radius 5, partial)
+    req.start = object->posGet();
     req.dest = p;
-    req.layer = pathFindLayer();       // +0x220
-    req.areaMask = pathAreaMask();     // vt+0xF4
+    req.layer = pathFindLayer();  // +0x220
+    req.areaMask = pathAreaMask();  // vt+0xF4
     req.linkTypeLow = pathLinkTypes() | 1u;  // vt+0xF0 | 1
-    if (path->zd_Compute(&req) == 0) {
+    if (path->compute(&req) == 0) {
         // An interest point near it (InterestManager 0x10295C80, the one the last roam took given
         // back first, 0x10295B60, and not picked again)
         core::Vec3 listed;
@@ -631,7 +634,7 @@ void BunnyActor::roam() {
         InterestPoint* point = interest ? interest->pointNearest(p, &listed, interestPoint_) : nullptr;
 
         if (interestPoint_) {
-            if (zd_OBJ* previous = g_AIFunctionTable->SCR_ObjRefResolve(interestPoint_))
+            if (OBJ* previous = g_AIFunctionTable->SCR_ObjRefResolve(interestPoint_))
                 if (InterestPoint* given = instanceOf<InterestPoint>(previous)) given->ticketGive();
             interestPoint_ = nullptr;
         }
@@ -639,7 +642,7 @@ void BunnyActor::roam() {
         if (point) {
             // Go there, and wait its m_WaitingTime facing its sight (0x10258BE0)
             point->ticketTake();  // 0x10295B70
-            roamPointSet(point->object->zd_PosGet());
+            roamPointSet(point->object->posGet());
             core::Vec3 sight;
             g_AIFunctionTable->OBJ_SightGet(point->object, &sight);
             waitSet(true, point->waitingTime(), sight);
@@ -651,13 +654,13 @@ void BunnyActor::roam() {
         roamValid_ = false;
     }
 
-    path->zd_Release();
+    path->release();
 }
 
 core::Vec3 BunnyActor::eye() const {
     // vt+0x5C (0x100534E0): the puppet's vt+0xF0 (0x1008D630, the head's cached position)
     if (const BaseEnemy_Puppet* p = body()) return p->headPosition();
-    return object->zd_PosGet();
+    return object->posGet();
 }
 
 f32 BunnyActor::maxSpeed() const {
@@ -679,23 +682,25 @@ bool BunnyActor::blocked(bool walls, bool actors, bool strict) const {
     return p && p->blocked(walls, actors, strict);
 }
 
-void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
+void BunnyActor::tuningTake(const ZombiTunning& t) {
     // 0x100994A0 (0x10094350 copies the tuning to +0xD30)
     tuning_ = t;
     speedCategory_ = t.speedCategory;  // +0x46C
     if (0.0f < t.sleeperWakeDistance)
-        sleeperDistance_ = t.sleeperWakeDistance - sleeperImmediate_ < 0.0f ? sleeperImmediate_ : t.sleeperWakeDistance;
+        m_sleeperDetectionDistance = t.sleeperWakeDistance - m_sleeperImmediateDetectionDistance < 0.0f
+                                         ? m_sleeperImmediateDetectionDistance
+                                         : t.sleeperWakeDistance;
     roamingRadius_ = t.roamingRadius;  // +0xC10
     armouredTake(t);  // the tank's and the armored zombie's blocks (bunny_actor_specials.cpp)
-    savedCapacity_ = t.perceptionCapacity;    // +0x3D8
+    savedCapacity_ = t.perceptionCapacity;  // +0x3D8
     capacitySet(t.perceptionCapacity, true);  // 0x10258BC0
-    omniscientSet(t.omniscient, -1.0f);       // vt+0x150
+    omniscientSet(t.omniscient, -1.0f);  // vt+0x150
     if (t.ignoreSecto) {
         g_AIFunctionTable->OBJ_ControlSet(object, 0x40000, 0);
         if (puppet_) g_AIFunctionTable->OBJ_ControlSet(puppet_->object, 0x40000, 0);
     }
 
-    keepCadaver_ = t.keepCadaver;  // +0x234
+    m_KeepCadaver = t.keepCadaver;  // +0x234
 
     // The radar jammer, explosive, spitter, evolved, super, (stuck), screamer zombies' and the
     // doctor's blocks (bunny_actor_specials.cpp; docs/gameplay/zombie_types.md)
@@ -709,19 +714,19 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
     // no spawner of the data has: its stances are 0 and up)
     if (t.scriptedPhase == 0) {
         if (t.stance != -1) {
-            phases_.clear();
-            zd_ScriptPhase ph;
+            m_ScriptPhases.clear();
+            ScriptPhase ph;
             ph.stance = t.stance;
             if (t.animation != -1) ph.waitAnims.push_back(t.animation);
             ph.ragdoll = t.ragdoll;
-            phases_.push_back(ph);
+            m_ScriptPhases.push_back(ph);
         }
     } else {
-        phases_.clear();
+        m_ScriptPhases.clear();
         for (const auto& source : t.scriptedPhases) {
-            zd_ScriptPhase ph;
+            ScriptPhase ph;
             if (source.destination)
-                if (zd_OBJ* dest = g_ai_EngineInterface->zd_LevelObjectGet(source.destination))
+                if (OBJ* dest = g_ai_EngineInterface->levelObjectGet(source.destination))
                     ph.destination = g_AIFunctionTable->OBJ_ObjRefGet(dest);
             ph.stance = source.stance;
             ph.speed = 2.0f;  // 0x100994A0: local_b8 = 0x40000000
@@ -730,7 +735,7 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
             ph.trigger = source.trigger;
             ph.cutAnimOnHit = source.cutAnimOnHit;
             ph.ragdoll = source.ragdoll;
-            phases_.push_back(std::move(ph));
+            m_ScriptPhases.push_back(std::move(ph));
         }
     }
 
@@ -744,35 +749,35 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
     // loot callback's enter (+0x68) and exit (+0x2D8) given the water search's generics 0x1000027
     // and 0x1000028 (vt+0xFC, the saved action), so a hung body is searched with the arms reaching up
     // (the head's cut gives the ordinary 0x1000008 / 0x1000009 back, bunny_actor_damage.cpp)
-    if (zd_OBJ* rope = t.constraint ? g_ai_EngineInterface->zd_LevelObjectGet(t.constraint) : nullptr) {
+    if (OBJ* rope = t.constraint ? g_ai_EngineInterface->levelObjectGet(t.constraint) : nullptr) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-        if (zd_MDF* rm = ai.OBJ_MDFGet(rope, 0x44, 0); rm && puppet_) {
+        if (MDF* rm = ai.OBJ_MDFGet(rope, 0x44, 0); rm && puppet_) {
             physics::Interface& phys = *g_physics_Interface;
-            physics::zd_Body* top = phys.zd_EntityGet(rm)->zd_BodyGet(0);
-            physics::zd_Entity* ragdoll = phys.zd_EntityGet(ai.OBJ_MDFGet(puppet_->object, 0x44, 1));
-            physics::zd_Body* head = ragdoll->zd_BodyGet(6);
-            const u32 n = ragdoll->zd_BodyCountGet();
+            physics::Body* top = phys.entityGet(rm)->bodyGet(0);
+            physics::Entity* ragdoll = phys.entityGet(ai.OBJ_MDFGet(puppet_->object, 0x44, 1));
+            physics::Body* head = ragdoll->bodyGet(6);
+            const u32 n = ragdoll->bodyCountGet();
 
             for (u32 i = 0; i < n; i++) {
-                physics::zd_Body* b = ragdoll->zd_BodyGet(i);
-                b->zd_SleepingAngularVelocitySet(0.3f);  // vt+0xC8
-                b->zd_SleepingLinearVelocitySet(0.3f);   // vt+0xC0
-                b->zd_SleepingStillDurationSet(0.4f);    // vt+0xD0
+                physics::Body* b = ragdoll->bodyGet(i);
+                b->sleepingAngularVelocitySet(0.3f);  // vt+0xC8
+                b->sleepingLinearVelocitySet(0.3f);  // vt+0xC0
+                b->sleepingStillDurationSet(0.4f);  // vt+0xD0
             }
 
             const core::Vec3 onTop{0.0f, 0.0f, 0.0f}, onHead{t.constraintLength, 0.0f, 0.0f};
             if (rope_) {
-                phys.zd_JointRelease(rope_);
+                phys.jointRelease(rope_);
                 rope_ = nullptr;
             }
 
-            rope_ = phys.zd_PointToPointCreate("Hung zombie rope constraint", top, head, &onTop, &onHead);
+            rope_ = phys.pointToPointCreate("Hung zombie rope constraint", top, head, &onTop, &onHead);
             if (loot_) loot_->hangedBodySet();  // +0xE5C's +0x68 / +0x2D8, vt+0xFC (0x1000027 / 0x1000028)
-            ropeObject_ = rope;
+            m_Constraint = rope;
             if (auto* bp = dynamic_cast<BunnyPuppet*>(body())) bp->ropeSet(rope);  // vt+0xA4
             ropeSkeleton_ = ai.OBJ_MDFGet(rope, 6, 0);
             if (ropeSkeleton_) {
-                const core::Vec3 at = rope->zd_PosGet();  // vt+0x18
+                const core::Vec3 at = rope->posGet();  // vt+0x18
                 ai.SKL_GlobalTranslationSet(ropeSkeleton_, i64(0xF00211B5u), &at);
             }
         }
@@ -785,16 +790,16 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
     // loot callback's enter (+0x17C) and exit (+0x3EC) m_PositionGlobal, when any of its three is
     // above 1e-7 (the ordinary spawner has 0; SPW_ZombieDeadScreen has 1.25 up). Those are the
     // callbacks' points, not the puppet's (0x100986E0 writes the same two)
-    virucidePolicy_ = t.virucidePolicy;
-    if (virucidePolicy_ == 1) {
+    m_VirucidePolicy = t.virucidePolicy;
+    if (m_VirucidePolicy == 1) {
         virucide_ = true;
-        zd_ScannerLog(8, object, 1);  // (tools)
-    } else if (virucidePolicy_ == 2)
+        scannerLog(8, object, 1);  // (tools)
+    } else if (m_VirucidePolicy == 2)
         virucide_ = false;
     if (screamerSpawned_)
         if (BaseEnemy_Puppet* p = body()) {
             p->effects().screamerAuraStart();
-            screamerVfxIn_ = spawnedFromScreamerVfx_;
+            screamerVfxIn_ = m_SpawnedFromScreamer_TimeWithVFX;
         }
     if (loot_ && (1e-07f < std::fabs(t.offset.x) || 1e-07f < std::fabs(t.offset.y) || 1e-07f < std::fabs(t.offset.z)))
         loot_->pointOffsetSet(t.offset);  // 0x100986E0

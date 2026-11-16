@@ -24,7 +24,7 @@ f32 ratio(f32 x, f32 a, f32 b) {
 
 }  // namespace
 
-void PuppetActions::init(zd_OBJ* object, GenericMapGet genericMap, i32 firstAction) {
+void PuppetActions::init(OBJ* object, GenericMapGet genericMap, i32 firstAction) {
     // 0x10275DC0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     kit_ = ai.OBJ_MDFGet(object, kActionKit, 0);
@@ -115,7 +115,7 @@ void PuppetActions::stop(i32 action) {
     timer_ = -1.0f;
 }
 
-void PuppetActions::request(f32 dt, zd_OBJ* object) {
+void PuppetActions::request(f32 dt, OBJ* object) {
     // 0x10273880
     if (!kit_) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -137,7 +137,7 @@ void PuppetActions::request(f32 dt, zd_OBJ* object) {
     auto set = [&] {
         ai.ACT_NodeActionSet(kit_, 0, node_, want, flags_);
         core::Mat4 m;
-        object->zd_MatrixGetM44(&m);
+        object->matrixGetM44(&m);
 
         // [I] Left as the DLL's stack had it for an item with a tree, for which the native writes
         // nothing: zero here
@@ -207,7 +207,7 @@ f32 PuppetActions::nodeRatio(i32 action) const {
     return ai.ACT_NodeRatioGet(kit_, 0, node_);
 }
 
-core::Vec3 PuppetActions::mbMove(zd_OBJ* object) {
+core::Vec3 PuppetActions::mbMove(OBJ* object) {
     // 0x10271FE0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.ACT_NodeActionGet(kit_, 0, node_) != -1 && ai.ACT_NodeActionIsFinished(kit_, 0, node_) == 0)
@@ -233,7 +233,7 @@ u32 PuppetActions::customFlags() const {
     return u32(ai.ACT_ActionCustomBitGet(kit_, kitAction_, item));
 }
 
-bool PuppetActions::zd_NotPlaying(i32 action) const {
+bool PuppetActions::notPlaying(i32 action) const {
     // 0x10273350
     if (action_ != action || action == -1 || !kit_) return true;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;

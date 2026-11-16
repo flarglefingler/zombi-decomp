@@ -47,7 +47,7 @@ std::string firstCharacters(const std::string& text, size_t n) {
     return text.substr(0, at);
 }
 
-i32 addNewNotebookPage(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 addNewNotebookPage(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_AddNewNotebookPage (0x10219030 -> 0x1021A070): a SCR call's stock (class 0xA423B612) gives
     // the page's value in its first word, with the default key (0x102FE250's DAT_10397C98: [I] 0);
     // a trigger its NewNotebookPageParam's _PageId (0x10218FB0); 0 without either
@@ -61,7 +61,7 @@ i32 addNewNotebookPage(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return app->pageAcquire(id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0)) ? 1 : 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_AddNewNotebookPage", 0, 0, &addNewNotebookPage},
 };
 
@@ -81,30 +81,30 @@ APPNotebook::APPNotebook(const reflx::View& values) : DRCApplication(values) {
             lists_[l].push_back({id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0),
                                  e.boolField("m_Pageacquired").value_or(false), e.i32Field("m_contentID").value_or(0)});
         }
-    distanceToSlide_ = values.f32Field("m_distanceToSlide").value_or(0);
-    popupTimeToClick_ = values.f32Field("m_popupTimeToClick").value_or(0);
-    flipSpeed_ = values.f32Field("m_flipSpeed").value_or(0);
-    gotoPageSpeed_ = values.f32Field("m_gotoPageSpeed").value_or(0);
-    summary_ = std::make_unique<zd_HudElement>("dps_notebook_summary", kPlayer);
+    m_distanceToSlide = values.f32Field("m_distanceToSlide").value_or(0);
+    m_popupTimeToClick = values.f32Field("m_popupTimeToClick").value_or(0);
+    m_flipSpeed = values.f32Field("m_flipSpeed").value_or(0);
+    m_gotoPageSpeed = values.f32Field("m_gotoPageSpeed").value_or(0);
+    summary_ = std::make_unique<HudElement>("dps_notebook_summary", kPlayer);
     for (size_t i = 0; i < entries_.size(); i++) {
         char name[64];
         std::snprintf(name, sizeof name, "dps_notebook_entry_%zu", i + 1);
-        entries_[i].element = std::make_unique<zd_HudElement>(name, kPlayer);
+        entries_[i].element = std::make_unique<HudElement>(name, kPlayer);
     }
 
-    scrollbar_ = std::make_unique<zd_HudElement>("dps_notebook_popup_scrollbar", kPlayer);
-    popupContent_ = std::make_unique<zd_HudElement>("dps_notebook_popup_content", kPlayer);
+    scrollbar_ = std::make_unique<HudElement>("dps_notebook_popup_scrollbar", kPlayer);
+    popupContent_ = std::make_unique<HudElement>("dps_notebook_popup_content", kPlayer);
 }
 
 APPNotebook::~APPNotebook() = default;
 
 void APPNotebook::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
 
-void APPNotebook::zd_Reset() {
+void APPNotebook::reset() {
     // 0x1021CD70
     summaryZone_ = 0x80;
     for (Entry& e : entries_) e.zone = 0x80;
-    DRCApplication::zd_Reset();
+    DRCApplication::reset();
     ready_ = false;
 }
 
@@ -113,7 +113,7 @@ bool APPNotebook::ready() {
     if (!DRCApplication::ready()) return false;
     PlayableActor* actor = player_ ? player_->actor : nullptr;  // (+0x98's +0x44, vt+0x12C)
     if (!actor || !actor->inventory()) return false;
-    zd_Hud* hud = zd_GameHud();  // 0x100241F0
+    Hud* hud = gameHud();  // 0x100241F0
     if (!hud) return false;
     hudDrc_ = hud->drcPart();
     if (!hudDrc_) return false;
@@ -140,7 +140,7 @@ bool APPNotebook::pageAcquire(i32 pageId, u32 pageKey) {
             if (p.pageId != pageId || p.pageKey != pageKey) continue;  // 0x102FE290
             p.acquired = true;
             if (Universe* u = Universe::instance()) u->saves().notebookCapture(this);  // 0x101BFC80
-            zd_Hud* hud = zd_GameHud();
+            Hud* hud = gameHud();
             if (!hud || !hud->drcPart()) return true;
             std::string text = menuText7(kTexts[l]);
             if (l == kDee) {

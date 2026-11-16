@@ -45,13 +45,13 @@ MountedWeapon::MountedWeapon(const reflx::View& values)
     cartridgeKey_ = t.key("m_SFX_Cartridge");
 }
 
-void MountedWeapon::zd_StateGet(zd_MountedWeaponState* out) const {
+void MountedWeapon::stateGet(MountedWeaponState* out) const {
     *out = {ammunition_,           heat_,          occupied(),         canFire_,       enter_.enabled(),
             exit_.enabled(),       enter_.point(), enter_.direction(), enter_.range(), enter_.angle(),
             enter_.allowedAngle(), enter_.type()};
 }
 
-void MountedWeapon::zd_Reset() {
+void MountedWeapon::reset() {
     // 0x1015B720 does not call Entity's reset.
     skeleton_ = animation_ = visual_ = action_ = nullptr;
     user_ = nullptr;
@@ -61,7 +61,7 @@ void MountedWeapon::zd_Reset() {
     smoke_ = burning_ = nullptr;
     burningMaterials_.fill(0);
     bodyMaterials_.fill(0);
-    if (zd_MDF* visual = g_AIFunctionTable->OBJ_MDFGet(object, 3, 0)) {
+    if (MDF* visual = g_AIFunctionTable->OBJ_MDFGet(object, 3, 0)) {
         bodyMaterials_[0] = g_AIFunctionTable->MATANIM_CreateInstanceAnim(visual, 0);
         bodyMaterials_[1] = g_AIFunctionTable->MATANIM_CreateInstanceAnim(visual, 1);
     }
@@ -76,24 +76,24 @@ void MountedWeapon::axesRead() {
     ai.SKL_LocalBankingGet(skeleton_, 0x4CA613DD, &barrelBank_);
 }
 
-void MountedWeapon::zd_Init() {
+void MountedWeapon::init() {
     // 0x1015B4F0: the callbacks are embedded, not separate world objects.
     ammunition_ = ammunitionAtStart_;
     reloadRequested_ = reloading_ = false;
     enter_.objectSet(object, modifier);
-    enter_.zd_Reset();
+    enter_.reset();
     enter_.activationSet([this] { activate(); });
     enter_.endSet([this](bool abort) { interactionEnd(abort); });
     enter_.enable(true);
     exit_.objectSet(object, modifier);
-    exit_.zd_Reset();
+    exit_.reset();
     exit_.activationSet([this] { exitRequest(); });
     exit_.enable(false);
 
     // Both embedded callbacks register the owner's named method through 0x10161D40.
     // 0x10159CB0 dispatches to both templates; one registration performs that cleanup.
-    g_ai_EngineInterface->zd_CallbackRemove(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
+    g_ai_EngineInterface->callbackRemove(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
 
     const auto& ai = *g_AIFunctionTable;
     skeleton_ = ai.OBJ_MDFGet(object, 6, 0);
@@ -150,15 +150,15 @@ void MountedWeapon::reloadReset(bool resetGun) {
     if (AppMountedWeapon* app = application()) app->axesReset();
 }
 
-void MountedWeapon::zd_Update1(f32 dt) {
+void MountedWeapon::update1(f32 dt) {
     // 0x1015A340 / 0x1015B420. Only the enter callback gets an update here.
     heatUpdate(dt);
-    enter_.baseSet(object->zd_PosGet(), object->zd_SightGet());
+    enter_.baseSet(object->posGet(), object->sightGet());
     enter_.enable(user_ == nullptr);
-    exit_.baseSet(object->zd_PosGet(), object->zd_SightGet());
+    exit_.baseSet(object->posGet(), object->sightGet());
     exit_.enable(user_ != nullptr);
     if (smokeEnding_) smokeEndUpdate();
-    enter_.update(dt);
+    enter_.callbackUpdate(dt);
 }
 
 f32 MountedWeapon::range() const {
@@ -174,9 +174,9 @@ void MountedWeapon::beforeDestroy(ai::Model* model) {
 }
 
 void MountedWeapon::methodsRegister() {
-    static reflx::zd_Method methods[] = {
+    static reflx::Method methods[] = {
         {"BeforeDestroy_InteractiveTemplate_CB", 0, 0,
-         [](ai::Model* model, const reflx::zd_MethodParams*) -> i32 {
+         [](ai::Model* model, const reflx::MethodParams*) -> i32 {
              beforeDestroy(model);
              return 0;
          }},
@@ -191,13 +191,13 @@ MountedWeapon_Gun::MountedWeapon_Gun(const reflx::View& values) : Entity(values,
     cameraHeight_ = t.f("m_Camera_Height");
 }
 
-void MountedWeapon_Gun::zd_Reset() {
+void MountedWeapon_Gun::reset() {
     // 0x1015C580: own fields only.
     skeleton_ = visual_ = nullptr;
     material_ = 0;
 }
 
-void MountedWeapon_Gun::zd_Start() {
+void MountedWeapon_Gun::start() {
     // 0x1015C4D0: own start, not Entity's AfterPhysics callback.
     const auto& ai = *g_AIFunctionTable;
     skeleton_ = ai.OBJ_MDFGet(object, 6, 0);

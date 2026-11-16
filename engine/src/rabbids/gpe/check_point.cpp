@@ -9,7 +9,7 @@
 
 namespace rabbids {
 
-void CheckPoint::zd_Update(f32) {
+void CheckPoint::update(f32) {
     // 0x10286F70
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     LevelManager* level = LevelManager::instance();
@@ -22,13 +22,13 @@ void CheckPoint::zd_Update(f32) {
     const i64 zones = ai.OBJ_MdfCountGetByType(object, 0x13);
     for (int i = 0; i < 4; i++) {
         // 0x102DB660: a game player of state 0 with an actor
-        zd_Player* player = players->slot(i);
+        Player* player = players->slot(i);
         if (!player || player->state != 0 || !player->actor) continue;
 
         // 0x1019A150: the actor's object position
-        core::Vec3 position = player->actor->object->zd_PosGet();
+        core::Vec3 position = player->actor->object->posGet();
         for (i64 k = 0; k < zones; k++) {
-            zd_MDF* zone = ai.OBJ_MDFGet(object, 0x13, k);
+            MDF* zone = ai.OBJ_MDFGet(object, 0x13, k);
             if (!zone || ai.MDF_IsApply(zone) == 0) continue;
             if (ai.ZDE_OverlapBvPos(zone, &position) == 0) continue;
 
@@ -38,7 +38,7 @@ void CheckPoint::zd_Update(f32) {
             // Tools: ZD_CHECKPOINT_TRACE prints each checkpoint taken ("checkpoint t=<clock> at x,y,z")
             static const bool trace = std::getenv("ZD_CHECKPOINT_TRACE") != nullptr;
             if (trace) {
-                const core::Vec3 at = object->zd_PosGet();
+                const core::Vec3 at = object->posGet();
                 std::fprintf(stderr, "checkpoint t=%.3f at %.3f,%.3f,%.3f\n", f64(ai.TIME_Get()), at.x, at.y, at.z);
             }
 

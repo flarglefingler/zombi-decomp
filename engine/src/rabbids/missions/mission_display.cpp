@@ -33,11 +33,11 @@ std::string missionText(i32 rank) {
     return s.text();
 }
 
-void bannerLog(const MissionManager::zd_DisplayEntry& e, const char* event, i32 state, const std::string& text) {
+void bannerLog(const MissionManager::DisplayEntry& e, const char* event, i32 state, const std::string& text) {
     static const char* const kStates[] = {"", "on", "off", "validate", "offToutNu"};
-    zd_FlowEvent f{zd_FlowEvent::kBanner, e.missionIndex, e.objectiveIndex, state};
+    FlowEvent f{FlowEvent::kBanner, e.missionIndex, e.objectiveIndex, state};
     std::snprintf(f.text, sizeof f.text, "%s %s \"%s\"", event, kStates[state], text.c_str());
-    zd_FlowLogAdd(f);
+    flowLogAdd(f);
 }
 }  // namespace
 
@@ -46,7 +46,7 @@ std::string MissionManager::text(i32 rank) { return missionText(rank); }
 void MissionManager::entryAdd(i32 kind, i32 phase, i32 missionIndex, i32 objectiveIndex, f32 delay) {
     // 0x102E7A60 (0x102E7B90: the kind, the phase and the duration: an objective's activation +0x74,
     // validation +0x78; a mission's +0x68, +0x6C)
-    zd_DisplayEntry e;
+    DisplayEntry e;
     e.kind = kind;
     e.phase = phase;
     e.time = 0;
@@ -56,10 +56,10 @@ void MissionManager::entryAdd(i32 kind, i32 phase, i32 missionIndex, i32 objecti
     e.objectiveIndex = objectiveIndex;
     e.delay = delay;
     if (kind == 1) {
-        const s_mission& m = missions_[size_t(missionIndex)];
+        const s_mission& m = m_missions[size_t(missionIndex)];
         if (m.hasGenericObjective && m.objectives[size_t(objectiveIndex)].genericObjectiveType != 1) return;
         if (phase == 0)
-            for (zd_DisplayEntry& k : objectiveEntries_)
+            for (DisplayEntry& k : objectiveEntries_)
                 if (k.phase == 1 && k.missionIndex == missionIndex && k.objectiveIndex == objectiveIndex) k.skip = true;
         objectiveEntries_.push_back(e);
 
@@ -74,7 +74,7 @@ void MissionManager::entryAdd(i32 kind, i32 phase, i32 missionIndex, i32 objecti
 }
 
 void MissionManager::missionEntryAdd(i32 phase, i32 missionIndex) {
-    zd_DisplayEntry e;
+    DisplayEntry e;
     e.kind = 0;
     e.phase = phase;
     e.missionIndex = missionIndex;
@@ -96,7 +96,7 @@ void MissionManager::missionEntryAdd(i32 phase, i32 missionIndex) {
     missionEntries_.push_back(e);
 }
 
-bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool merged) {
+bool MissionManager::entryStep(DisplayEntry& e, f32 dt, Hud* hud, bool merged) {
     // 0x102E7E50
     if (0.0f < e.delay) {
         const f32 d = e.delay - dt;
@@ -106,7 +106,7 @@ bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool mer
 
     // (the time runs while the game manager's HUD gauges show, 0x10288C10)
     const GameManager* gm = GameManager::instance();
-    if (gm && gm->zd_HudGaugesShown()) e.time = e.time + dt;
+    if (gm && gm->hudGaugesShown()) e.time = e.time + dt;
     if (e.skip) e.time = 999.0f;
     const bool over = e.duration < e.time;
     const bool validation = e.phase == 0;
@@ -197,8 +197,8 @@ void MissionManager::treeDisplay() {
     }
 
     y += 0.06f;
-    for (size_t i = 0; i < missions_.size(); ++i) {
-        const s_mission& m = missions_[i];
+    for (size_t i = 0; i < m_missions.size(); ++i) {
+        const s_mission& m = m_missions[i];
         y += 0.06f;
         const std::string text = missionText(m.oasisRankName);
         if (m.validated) {
@@ -228,7 +228,7 @@ void MissionManager::treeDisplay() {
 
 void MissionManager::displayUpdate(f32 dt) {
     // 0x102E8B50's end
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     if (!flow || !(flow->flags() & 1u)) {
         bannerClock_ = 0;
         return;
@@ -236,7 +236,7 @@ void MissionManager::displayUpdate(f32 dt) {
 
     bannerClock_ = bannerClock_ + dt;
     if (bannerClock_ <= 1.0f) return;
-    zd_Hud* hud = zd_GameHud();  // 0x100241F0
+    Hud* hud = gameHud();  // 0x100241F0
     if (!hud) return;
     const bool missions = !missionEntries_.empty();
     const bool objectives = !objectiveEntries_.empty();

@@ -106,10 +106,10 @@ int edgeWeightsCheck(const big::Library& lib) {
         if (!bytes) {
             std::printf("FAIL  %08X: not in the archives\n", key);
             failures++;
-            return anim::TrackList();
+            return anim::AnimationTrackList();
         }
 
-        return anim::TrackList::load(res::Resource(std::move(*bytes)));
+        return anim::AnimationTrackList::load(res::Resource(std::move(*bytes)));
     };
 
     auto bytes = lib.read(0x05D190B2);  // H_M_reg_Skelet.skn
@@ -120,8 +120,9 @@ int edgeWeightsCheck(const big::Library& lib) {
 
     const skl::Skeleton skeleton = skl::Skeleton::load(res::Resource(std::move(*bytes)));
     const edge::Skeleton& edgeSkeleton = *skeleton.edge();
-    const anim::TrackList weighted = load(0xAF000D40);   // MC1_FGH_W01_STD_Select_In: weights 0, 51, 153, 204, 255
-    const anim::TrackList plain = load(0x0A1043C9);      // MC1_FGH_W02_STD_Select_In_Remigton770: none
+    const anim::AnimationTrackList weighted =
+        load(0xAF000D40);   // MC1_FGH_W01_STD_Select_In: weights 0, 51, 153, 204, 255
+    const anim::AnimationTrackList plain = load(0x0A1043C9);      // MC1_FGH_W02_STD_Select_In_Remigton770: none
     const std::span<const u8> weights = weighted.animation().jointWeights();
 
     expect(weighted.animation().hasJointWeights() && !plain.animation().hasJointWeights(),

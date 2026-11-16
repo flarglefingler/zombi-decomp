@@ -33,7 +33,7 @@ Weapon_Puppet* Weapon_Entity::cartridgePuppet() const {
 
 bool Weapon_Entity::puppetActionPlayed(i32 action) const {
     // 0x1025BE80: true without a puppet, else 0x10273350
-    return !puppet_ || puppet_->actions().zd_NotPlaying(action);
+    return !puppet_ || puppet_->actions().notPlaying(action);
 }
 
 void Weapon_Entity::specialReloadEnter() {
@@ -47,7 +47,7 @@ void Weapon_Entity::specialReloadEnter() {
     if (owner_ && owner_->puppet() && owner_->puppet()->actions().action() == kArmsBeginFromAim) reloadFromAim_ = true;
     puppetAction_ = reloadExpert() ? kBeginExpert : kBegin;
     reloadCount_ = clipCapacity_ - ammunition();
-    const auto* pa = owner_ ? dynamic_cast<const PlayableActor*>(owner_->zd_PlayableGet()) : nullptr;
+    const auto* pa = owner_ ? dynamic_cast<const PlayableActor*>(owner_->playableGet()) : nullptr;
     if (pa && pa->player() && pa->weaponInUse() == this && pa->inventory() &&
         pa->inventory()->ammunitionCount(0x66) == 1)
         reloadCount_ = 1;
@@ -133,7 +133,7 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
         reloadRoundInsert();
         PadRumble::queue(rumbleReload_);  // 0x10056570 -> 0x102BE6B0, once per shell
         reloadBarrelRoundIn_ = true;
-        zd_SoundInstanceList l{{0}, 0};  // 0x1000D3F0(0, 0)
+        SoundInstanceList l{{0}, 0};  // 0x1000D3F0(0, 0)
         soundPlay(2, l, 0);
         hudStateUpdate();
 

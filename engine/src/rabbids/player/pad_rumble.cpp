@@ -49,12 +49,12 @@ void PadRumble::send(const Event& e) {
     if (!g_io_Interface) return;
     if (const Universe* u = Universe::instance())
         if (u->saves().optionBool("noVibration", false)) return;
-    const i32 pad = g_io_Interface->zd_XboxPadIndex();
+    const i32 pad = g_io_Interface->xboxPadIndex();
     f32 force = e.descriptor.force * 0.3f;
     if (force < 0.0f) force = 0.0f;
     if (1.0f - force < 0.0f) force = 1.0f;
     const f32 duration = e.descriptor.mode == 1 ? e.descriptor.duration - e.elapsed : 0.1f;  // 0x3DCCCCCD
-    g_io_Interface->zd_PadVibrate(pad, 0, force, duration);
+    g_io_Interface->padVibrate(pad, 0, force, duration);
 }
 
 void PadRumble::update(f32 dt) {

@@ -13,7 +13,7 @@
 
 namespace rabbids {
 namespace {
-i32 activateZone(ai::Model* model, const reflx::zd_MethodParams* params) {
+i32 activateZone(ai::Model* model, const reflx::MethodParams* params) {
     // 0x10184EB0 -> 0x10185190: raw SCR stock or ParamActivateZone.
     auto* zone = static_cast<GPE_ZonePaf*>(model);
     if (const auto stock = methodStock(params); !stock.empty())
@@ -26,13 +26,12 @@ i32 activateZone(ai::Model* model, const reflx::zd_MethodParams* params) {
                           values->f32Field("m_LifeTimeActif").value_or(0));
 }
 
-i32 zoneActive(ai::Model* model, const reflx::zd_MethodParams*) {
+i32 zoneActive(ai::Model* model, const reflx::MethodParams*) {
     // 0x10184EE0 -> 0x10185210: parameters are not read.
     return static_cast<GPE_ZonePaf*>(model)->active();
 }
 
-reflx::zd_Method methods[] = {{"Exec_ActivateZonePaf", 0, 0, activateZone},
-                              {"Test_ZonePafIsActivate", 0, 0, zoneActive}};
+reflx::Method methods[] = {{"Exec_ActivateZonePaf", 0, 0, activateZone}, {"Test_ZonePafIsActivate", 0, 0, zoneActive}};
 }  // namespace
 
 GPE_ZonePaf::GPE_ZonePaf(const reflx::View& values) {
@@ -49,7 +48,7 @@ GPE_ZonePaf::GPE_ZonePaf(const reflx::View& values) {
 
 void GPE_ZonePaf::methodsRegister() { rabbids::methodsRegister(kClassName, methods); }
 
-void GPE_ZonePaf::zd_Init() {
+void GPE_ZonePaf::init() {
     // 0x101856A0: period falls back to one second for a nonpositive frequency.
     period_ = frequency_ > 0 ? 1.0f / frequency_ : 1.0f;
     elapsed_ = 0;
@@ -68,7 +67,7 @@ bool GPE_ZonePaf::activate(bool on, bool setLifetime, f32 lifetime) {
     return active_;
 }
 
-void GPE_ZonePaf::zd_Update(f32 dt) {
+void GPE_ZonePaf::update(f32 dt) {
     // 0x10185090: overlap first, expire the active lifetime, then age/remove cooldowns.
     if (active_) {
         pafPass();
@@ -89,13 +88,13 @@ void GPE_ZonePaf::pafPass() {
     // 0x10185220: at most twenty filtered sweep-and-prune overlaps per authored zone.
 #pragma clang fp contract(off)
     const auto& ai = *g_AIFunctionTable;
-    for (zd_MDF* zone : zones_) {
+    for (MDF* zone : zones_) {
         ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
         ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
-        zd_OBJ* overlaps[20]{};
+        OBJ* overlaps[20]{};
         const i64 count = ai.ZDE_OverlapSnPBvBvGetAllObj(zone, overlaps, 20);
         for (i64 i = 0; i < count; ++i) {
-            zd_OBJ* target = overlaps[i];
+            OBJ* target = overlaps[i];
             bool cooling = false;
             for (const Cooling& entry : cooling_)
                 if (ai.SCR_ObjRefResolve(entry.object) == target) cooling = true;
@@ -103,10 +102,10 @@ void GPE_ZonePaf::pafPass() {
 
             const Puppet* puppet = instanceOf<Puppet>(target);  // 0x10140E70
             const bool player = puppet && puppet->entity() && puppet->entity()->type() == 0x15;
-            const core::Vec3 origin = object->zd_PosGet(), position = target->zd_PosGet();
+            const core::Vec3 origin = object->posGet(), position = target->posGet();
             const f32 dx = origin.x - position.x, dy = origin.y - position.y;
             const f32 distance = std::sqrt(dy * dy + dx * dx);  // horizontal, even for stacked floors
-            zd_MTH_tt_Curve* curve = player ? playerDamageRadius_ : damageRadius_;
+            MathCurve* curve = player ? playerDamageRadius_ : damageRadius_;
             f32 damage = player ? playerDamage_ : damage_;
 
             if (curve) {
@@ -117,8 +116,8 @@ void GPE_ZonePaf::pafPass() {
             if (!(damage > 0)) continue;
 
             // The zone's banking is the PAF direction; no weapon, sender, impulse or hit part.
-            zd_PafSend(ai.OBJ_MdfByRankGet(target, 0), 0x200, object->zd_BankingGet(), damage, 0, nullptr, origin, -1,
-                       0, 0, zd_PafBodyPart{}, nullptr);
+            pafMessageSend(ai.OBJ_MdfByRankGet(target, 0), 0x200, object->bankingGet(), damage, 0, nullptr, origin, -1,
+                           0, 0, DamageInfoBodyPart{}, nullptr);
             cooling_.push_back({ai.OBJ_ObjRefGet(target), 0});
         }
     }

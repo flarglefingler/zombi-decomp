@@ -17,13 +17,13 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
     struct Row {
         u32 stocks = 0;
         std::set<u32> kits;
-        u32 slots[snd::SoundKit::TriggerCount] = {};
+        u32 slots[snd::SoundKit::kTriggerCount] = {};
         std::vector<std::string> examples;
     };
 
     std::map<std::pair<u32, u32>, Row> rows;
     u32 kitCount = 0, withTriggers = 0, stocks = 0, unreadable = 0;
-    const char* slotName[snd::SoundKit::TriggerCount] = {"play test", "play exec", "stop test", "stop exec"};
+    const char* slotName[snd::SoundKit::kTriggerCount] = {"play test", "play exec", "stop test", "stop exec"};
 
     for (const auto& archive : library.archives()) {
         for (const big::Entry& entry : archive->entries()) {
@@ -40,12 +40,12 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
             }
 
             bool any = false;
-            for (int slot = 0; slot < snd::SoundKit::TriggerCount; slot++) {
+            for (int slot = 0; slot < snd::SoundKit::kTriggerCount; slot++) {
                 const snd::SoundKit::TriggerStock& stock = kit.triggers[slot];
                 if (stock.bytes.empty()) continue;
                 any = true;
-                const reflx::zd_Resource resource{stock.bytes.data(), stock.bytes.size(), stock.refs.data(),
-                                                  stock.refs.size()};
+                const reflx::Resource resource{stock.bytes.data(), stock.bytes.size(), stock.refs.data(),
+                                               stock.refs.size()};
                 const auto trigger = classes.triggerStock(resource);
 
                 if (!trigger) {
@@ -55,7 +55,7 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
 
                 stocks++;
                 u32 classHash = 0, methodHash = 0;
-                trigger->zd_Describe(classHash, methodHash);
+                trigger->describe(classHash, methodHash);
                 Row& row = rows[{classHash, methodHash}];
                 row.stocks++;
                 row.slots[slot]++;
@@ -71,7 +71,7 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
                 stocks, unreadable);
     int missing = 0;
     for (const auto& [key, row] : rows) {
-        const reflx::zd_Method* method = classes.method(key.first, key.second);
+        const reflx::Method* method = classes.method(key.first, key.second);
         const std::string* className = classes.className(key.first);
         std::printf("%s class %08X %s method %08X %s: %u triggers in %zu kits ",
                     method ? "registered  " : "UNREGISTERED", key.first, className ? className->c_str() : "?",

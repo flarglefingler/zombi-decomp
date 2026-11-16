@@ -16,12 +16,12 @@
 // 2.1.
 namespace rabbids {
 
-struct zd_WeaponStats;
+struct WeaponStats;
 
 class AppInventory;
 class Weapon_Entity;
-struct zd_InventoryLayout;
-struct zd_Player;
+struct InventoryLayout;
+struct Player;
 
 class Inventory final : public ai::Model {
 public:
@@ -35,7 +35,7 @@ public:
     // 0x1024A5F0: the game player (+0x58C) and, with one, the DRC manager's inventory application
     // (+0x580, 0x102AAB80(0xC)), which keeps this inventory (its +0x90C) [I: where the application
     // takes it, 0x101F7F80 / 0x101F9610, set here]
-    void playerSet(zd_Player* player);
+    void playerSet(Player* player);
     AppInventory* application() const { return app_; }
 
     // 0x1024A110 / 0x1024A1C0: an item added (the template's stack size or clip for countMax −1 or
@@ -63,14 +63,14 @@ public:
     // 0x1024A3A0: the instances whose type is within [lo, hi]
     i32 countInRange(i32 lo, i32 hi) const {
         i32 n = 0;
-        for (const auto& e : items_)
+        for (const auto& e : m_InventoryItems)
             if (lo <= e.type && e.type <= hi) n++;
         return n;
     }
 
-    i32 itemType(i32 index) const { return items_[size_t(index)].type; }
-    i32 itemCount() const { return i32(items_.size()); }
-    zd_OBJ* itemObject(i32 index) const;
+    i32 itemType(i32 index) const { return m_InventoryItems[size_t(index)].type; }
+    i32 itemCount() const { return i32(m_InventoryItems.size()); }
+    OBJ* itemObject(i32 index) const;
 
     // The weapon of an instance: its pickup's (0x100D9000) item instance (0x10169600)'s
     // Weapon_Entity (0x100D9140); null without
@@ -88,7 +88,7 @@ public:
     // The type's template's PickableObject (0x1024A530, 0x100D9000): false without one; its
     // m_Pickable_CapacityCount / _CapacityMax, and whether its item instance has a weapon (0x10169600,
     // 0x100D9140) and that weapon's clip capacity (WE+0x4B0). [I] Read off the models' values: a model
-    // has no instance here (ai::EngineInterface::zd_ModelValuesRead), and the template's item instance
+    // has no instance here (ai::EngineInterface::modelValuesRead), and the template's item instance
     // the original makes and keeps isn't made (docs/deviations.md T71)
     bool templatePickable(i32 type, i32* count, i32* countMax, bool* weapon, i32* capacity) const;
 
@@ -96,26 +96,26 @@ public:
     // 0x100D9140: the inventory's information reads that weapon instance's 0x10054750, 0x10054950,
     // 0x10054E40 and 0x10054630); false without a template, its pickup or a Weapon_Entity. [I] Read
     // off the weapon model's values, as above, with the perks the instance would hold (templatePerks)
-    bool templateWeaponStats(i32 type, zd_WeaponStats* out) const;
+    bool templateWeaponStats(i32 type, WeaponStats* out) const;
 
     // The perks a weapon template's instance holds (0x10169600's item instance; the kit's weapons'
     // own the workbench lists): its init (0x10059B80) with a game player sets each one it can have of
     // a weapon type 1..0x16 as the player's bit says (0x1019A240 → 0x100543C0), and the bit's set
     // (0x10199E40) and the workbench (0x1021FA00, 0x1021E310) keep it so. [I] The instances aren't
     // made here (docs/deviations.md T71 (3)): `s`, read off the model's values, takes the bits
-    static void templatePerks(zd_WeaponStats& s, const zd_Player* gp);
+    static void templatePerks(WeaponStats& s, const Player* gp);
 
     // The inventory's game player (+0x58C), else player 0 (the original's instances take
     // 0x102DB660's first live player)
-    const zd_Player* gamePlayer() const;
+    const Player* gamePlayer() const;
 
     // The type's template's PickableObject's m_Pickable_HealRatio (+0x444) and m_Pickable_HealProba
     // (+0x448, a curve, null without) (0x1024A530, 0x100D9000); false without one. [I] Read off the
     // model's values, as above
-    bool templateHeal(i32 type, f32* ratio, zd_MTH_tt_Curve** proba) const;
+    bool templateHeal(i32 type, f32* ratio, MathCurve** proba) const;
 
     // 0x1024A530: the type's pickup prefab (m_InventoryItemsTemplate), null without
-    zd_OBJ* itemTemplate(i32 type) const;
+    OBJ* itemTemplate(i32 type) const;
 
     // 0x1024A570: the current type's slot's count (−1 without an application)
     i32 currentCount() const;
@@ -145,7 +145,7 @@ public:
     void remove(i32 type, i32 index);
 
     // 0x1024A7A0: the save's layout loaded (the application's 0x101F9610)
-    void load(const zd_InventoryLayout& layout);
+    void load(const InventoryLayout& layout);
 
     // 0x1024A7E0: the weapon type armed made the equipped slot (0x101FA450)
     void equip(i32 type);
@@ -167,14 +167,14 @@ private:
 
     struct Item {
         i32 type = -1;              // m_ItemType (+0)
-        zd_OBJRef* item = nullptr;  // m_Item (+4): the pickup's copy
+        OBJRef* item = nullptr;  // m_Item (+4): the pickup's copy
     };
 
-    std::array<Template, 112> templates_{};  // m_InventoryItemsTemplate (+0x30)
-    std::vector<Item> items_;                // m_InventoryItems (+0x570)
+    std::array<Template, 112> m_InventoryItemsTemplate{};  // m_InventoryItemsTemplate (+0x30)
+    std::vector<Item> m_InventoryItems;                // m_InventoryItems (+0x570)
     AppInventory* app_ = nullptr;            // +0x580
     bool reloadPick_ = false;                // +0x584
-    zd_Player* player_ = nullptr;            // +0x58C
+    Player* player_ = nullptr;            // +0x58C
 };
 
 }  // namespace rabbids

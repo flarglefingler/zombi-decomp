@@ -85,7 +85,7 @@ void MtnConstraint::createJoint() {
     mot::Body& a = attached->library();
 
     switch (info.type) {
-        case Constraint::Hinge: {
+        case Constraint::kHinge: {
             // 0x7C3610 -> 0x72B030: the base's parts as A; ±10000 without limits; the info's motor
             // (+0x5C mode 0, +0x60 target 0, +0x64 1000, +0x68 strength 1: the constructor's)
             mot::HingeDesc d;
@@ -110,7 +110,7 @@ void MtnConstraint::createJoint() {
 
             break;
         }
-        case Constraint::Spherical: {
+        case Constraint::kSpherical: {
             // 0x7C3840 -> 0x72B2C0 (+0x60 motor 0, +0x64 the identity, +0x88 1000, +0x8C 1)
             mot::SphericalDesc d;
             d.anchorA = v4(info.anchorOnBase);
@@ -135,7 +135,7 @@ void MtnConstraint::createJoint() {
 
             break;
         }
-        case Constraint::PointToPoint: {
+        case Constraint::kPointToPoint: {
             joint = Joint::pointToPoint(*base, *attached, info.anchorOnBase, info.anchorOnAttached);  // 0x72B1E0
             break;
         }

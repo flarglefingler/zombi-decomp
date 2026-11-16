@@ -41,15 +41,15 @@ struct Seen {
     bool detects = true;
 };
 
-bool moves(const Seen& s) { return s.bodyType == motion::Body::Dynamic || s.bodyType == motion::Body::Keyframed; }
+bool moves(const Seen& s) { return s.bodyType == motion::Body::kDynamic || s.bodyType == motion::Body::kKeyframed; }
 
 // 0x914970: neither of two static or keyframed bodies pairs, and a zone pairs with anything; here only
 // the solid bodies (types 0..2) are compared. 0x88B750: the groups' rules.
 bool mayPair(const Seen& a, const Seen& b) {
-    if (a.bodyType > motion::Body::Keyframed || b.bodyType > motion::Body::Keyframed) return false;
+    if (a.bodyType > motion::Body::kKeyframed || b.bodyType > motion::Body::kKeyframed) return false;
     if (!a.detects || !b.detects) return false;
-    const bool aStaticLike = a.bodyType != motion::Body::Dynamic;
-    const bool bStaticLike = b.bodyType != motion::Body::Dynamic;
+    const bool aStaticLike = a.bodyType != motion::Body::kDynamic;
+    const bool bStaticLike = b.bodyType != motion::Body::kDynamic;
     if (aStaticLike && bStaticLike) return false;
 
     return (a.rules & (1ull << b.group)) || (b.rules & (1ull << a.group));
@@ -95,20 +95,20 @@ int motionCensus(const big::Library& lib) {
                     x.ccd = (s.flags & 4) != 0;
                     x.detects = !(s.flags & 1);
                     all.push_back(x);
-                    if (x.ccd && b.type != motion::Body::Static && s.type <= motion::Shape::Capsule) {
+                    if (x.ccd && b.type != motion::Body::kStatic && s.type <= motion::Shape::kCapsule) {
                         counts[std::string("CCD shape (flag 0x4 -> entry 0x10): ") + bodyName(b.type) + " " +
                                shapeName(s.type)]++;
                         ccdFiles[std::string(bodyName(b.type)) + " " + shapeName(s.type)].insert(e.name);
                     }
 
-                    if (b.type == motion::Body::Dynamic || b.type == motion::Body::Keyframed)
+                    if (b.type == motion::Body::kDynamic || b.type == motion::Body::kKeyframed)
                         counts[std::string("moving ") + shapeName(s.type) + " (" + bodyName(b.type) + ")"]++;
 
                     // the group swap 4 <-> 5 (0x7A0320) of a body that is keyframed at creation and
                     // dynamic later; the files' own group is the first
-                    if (b.type == motion::Body::Keyframed && s.collisionGroup == 5) {
+                    if (b.type == motion::Body::kKeyframed && s.collisionGroup == 5) {
                         Seen y = x;
-                        y.bodyType = motion::Body::Dynamic;
+                        y.bodyType = motion::Body::kDynamic;
                         y.group = 4;
                         y.rules = motion::groupRules(4);
                         all.push_back(y);
@@ -150,7 +150,7 @@ int motionCensus(const big::Library& lib) {
 
     std::map<Class, std::pair<size_t, std::string>> classes;
     for (const Seen& s : all) {
-        if (s.shapeType != motion::Shape::Sphere && s.shapeType != motion::Shape::Capsule) continue;
+        if (s.shapeType != motion::Shape::kSphere && s.shapeType != motion::Shape::kCapsule) continue;
         auto& c = classes[{s.bodyType, s.shapeType, s.group, s.rules}];
         c.first++;
         if (c.second.empty()) c.second = s.file;
@@ -193,9 +193,9 @@ int motionCensus(const big::Library& lib) {
     // zone's kind and shape type, the mesh's body kind and group, when the groups' rules let them meet
     std::map<std::string, std::pair<size_t, std::string>> zoneMeshes;
     for (const Seen& z : all) {
-        if (z.bodyType < motion::Body::Floating || !z.detects) continue;
+        if (z.bodyType < motion::Body::kFloating || !z.detects) continue;
         for (const Seen& m : all) {
-            if (m.shapeType != motion::Shape::Mesh || !m.detects || m.bodyType >= motion::Body::Floating) continue;
+            if (m.shapeType != motion::Shape::kMesh || !m.detects || m.bodyType >= motion::Body::kFloating) continue;
             if (!((z.rules & (1ull << m.group)) || (m.rules & (1ull << z.group)))) continue;
             char key[160];
             std::snprintf(key, sizeof key, "%s zone %s vs %s mesh g%u", bodyName(z.bodyType), shapeName(z.shapeType),

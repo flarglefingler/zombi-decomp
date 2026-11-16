@@ -29,8 +29,8 @@ struct Entry {
 
 // table[A.type & 0x7FFF][B.type & 0x7FFF]
 Entry lookup(u32 a, u32 b) {
-    constexpr u32 sphere = Shape::Sphere & 0x7FFF, box = Shape::Box & 0x7FFF, capsule = Shape::Capsule & 0x7FFF;
-    constexpr u32 hull = Shape::Convex & 0x7FFF, mesh = Shape::TriMesh;
+    constexpr u32 sphere = Shape::kSphere & 0x7FFF, box = Shape::kBox & 0x7FFF, capsule = Shape::kCapsule & 0x7FFF;
+    constexpr u32 hull = Shape::kConvex & 0x7FFF, mesh = Shape::kTriMesh;
     if (a == mesh && b == sphere) return {collideMeshSphere, false};   // 0x91B920
     if (a == sphere && b == mesh) return {collideMeshSphere, true};    // vtable 0xCB3240 -> 0x904B00
 

@@ -9,7 +9,7 @@ ProhibitedPlayerZombie::~ProhibitedPlayerZombie() {
     if (GameManager* game = GameManager::instance()) game->prohibitedZoneRemove(object);
 }
 
-void ProhibitedPlayerZombie::zd_Init() {
+void ProhibitedPlayerZombie::init() {
     // 0x1018D870
     if (GameManager* game = GameManager::instance()) game->prohibitedZoneAdd(object);
 }

@@ -11,13 +11,13 @@
 // docs/formats/motion.md 5.3.
 namespace rabbids {
 
-class zd_BehaviourHitReactionRagdoll final : public zd_BehaviourHitReaction {
+class BehaviourHitReactionRagdoll final : public BehaviourHitReaction {
 public:
     i32 id() const override { return 9; }
 
     // 0x10262730(paf, b): +0x7C the paf's kill bit, +0x7D / +0x7E = 0, the paf copied, +0x88 = b,
     // +0x8B, +0x7D, +0x89 cleared
-    void initRagdoll(const zd_Paf& paf, bool b) {
+    void initRagdoll(const DamageInfo& paf, bool b) {
         kill_ = (paf.type >> 23) & 1;
         animate_ = false;
         genericB1_ = false;

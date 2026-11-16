@@ -16,25 +16,25 @@ using namespace rabbids;
 
 namespace test {
 
-i32 missionIsActive(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 missionIsActive(ai::Model*, const reflx::MethodParams* p) {
     // 0x10031690: 0x102E6E90 (m_active)
     const reflx::View* v = methodParams(p);
     MissionManager* mm = MissionManager::instance();
     if (!v || !mm) return 0;
 
-    return mm->missionActive(zd_EnumValue(*v, "m_mission")) ? 1 : 0;
+    return mm->missionActive(enumValue(*v, "m_mission")) ? 1 : 0;
 }
 
-i32 missionIsValidated(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 missionIsValidated(ai::Model*, const reflx::MethodParams* p) {
     // 0x100316F0: 0x102E6FB0 (m_validated)
     const reflx::View* v = methodParams(p);
     MissionManager* mm = MissionManager::instance();
     if (!v || !mm) return 0;
 
-    return mm->missionValidated(zd_EnumValue(*v, "m_mission")) ? 1 : 0;
+    return mm->missionValidated(enumValue(*v, "m_mission")) ? 1 : 0;
 }
 
-i32 missionObjectiveIsActive(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 missionObjectiveIsActive(ai::Model*, const reflx::MethodParams* p) {
     // 0x10031750: 0x102E6ED0. The SCR stock holds the mission at +0 and the objective at +4
     // (0x10031772..0x1003177C)
     MissionManager* mm = MissionManager::instance();
@@ -43,25 +43,25 @@ i32 missionObjectiveIsActive(ai::Model*, const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     if (!v || !mm) return 0;
 
-    return mm->objectiveActive(zd_EnumValue(*v, "m_mission"), zd_EnumValue(*v, "m_objective")) ? 1 : 0;
+    return mm->objectiveActive(enumValue(*v, "m_mission"), enumValue(*v, "m_objective")) ? 1 : 0;
 }
 
-i32 missionObjectiveIsValidated(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 missionObjectiveIsValidated(ai::Model*, const reflx::MethodParams* p) {
     // 0x100317C0: 0x102E6F40
     const reflx::View* v = methodParams(p);
     MissionManager* mm = MissionManager::instance();
     if (!v || !mm) return 0;
 
-    return mm->objectiveValidated(zd_EnumValue(*v, "m_mission"), zd_EnumValue(*v, "m_objective")) ? 1 : 0;
+    return mm->objectiveValidated(enumValue(*v, "m_mission"), enumValue(*v, "m_objective")) ? 1 : 0;
 }
 
-i32 gameflowOutro(ai::Model*, const reflx::zd_MethodParams*) {
+i32 gameflowOutro(ai::Model*, const reflx::MethodParams*) {
     // 0x10030C20: only GameFlow +0x84 bit 3; the trigger's m_Invert is not read.
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     return flow && (flow->flags() & 8u) ? 1 : 0;
 }
 
-i32 isSurvivorMode(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 isSurvivorMode(ai::Model*, const reflx::MethodParams* p) {
     // 0x10031200 -> 0x101BD280: missing parameters give true; m_invertTest negates the mode.
     const reflx::View* v = methodParams(p);
     if (!v) return 1;
@@ -71,14 +71,14 @@ i32 isSurvivorMode(ai::Model*, const reflx::zd_MethodParams* p) {
     return survival != v->boolField("m_invertTest").value_or(false);
 }
 
-i32 isJapanVersion(ai::Model*, const reflx::zd_MethodParams*) {
+i32 isJapanVersion(ai::Model*, const reflx::MethodParams*) {
     // 0x1002E400 -> 0x10030DA0 (no parameters read): the game object's Japan flag (+0x1139), false on PC
     // (docs/gameplay/gore.md 10). Without the object the DLL reads a null pointer: [I] false.
     const Universe* universe = Universe::instance();
     return universe && universe->japanVersion() ? 1 : 0;
 }
 
-i32 playerRebirth(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 playerRebirth(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002E9A0 -> 0x10033A30: flow +0xDC is 2. EmptyParam's
     // m_Invert (0x01E8F312) reverses the result. The shipped
     // CineEvt_RebirthVIDEO trigger has m_Invert = 0.
@@ -89,12 +89,12 @@ i32 playerRebirth(ai::Model*, const reflx::zd_MethodParams* p) {
         invert = v->boolField("m_Invert").value_or(false);
     else
         return 0;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
 
     return ((flow && flow->mode() == 2) != invert) ? 1 : 0;
 }
 
-i32 playerComeFromShortcut(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 playerComeFromShortcut(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002E910 -> 0x10033880: flow +0xDC is 3 (the macro map's travel, 0x10217C30); EmptyParam's
     // m_Invert reverses the result
     bool invert = false;
@@ -104,14 +104,14 @@ i32 playerComeFromShortcut(ai::Model*, const reflx::zd_MethodParams* p) {
         invert = v->boolField("m_Invert").value_or(false);
     else
         return 0;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
 
     return ((flow && flow->mode() == 3) != invert) ? 1 : 0;
 }
 
-i32 playerResumeSavedGame(ai::Model*, const reflx::zd_MethodParams*) {
+i32 playerResumeSavedGame(ai::Model*, const reflx::MethodParams*) {
     // 0x1002E9D0 -> 0x10033AA0 reads only flow +0xDC.
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     return flow && flow->mode() == 1 ? 1 : 0;
 }
 

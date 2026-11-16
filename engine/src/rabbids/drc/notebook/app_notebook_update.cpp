@@ -26,7 +26,7 @@ i32 command(const char* name) {
 // The popup's close and the summary's confirm: action 0x103 (the keyboard's E) through the menus' set
 // (0x10007220(0x103, 0)) or the keyboard's slots 0x65 and 0x63 just pressed (0x100015C0)
 bool confirmPressed(const PlayerManager* c) {
-    return (c && c->menuPressed(0x103)) || zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
+    return (c && c->menuPressed(0x103)) || slotKeyJustPressed(0x65, false) || slotKeyJustPressed(0x63, false);
 }
 
 // The scroll's place, 0..161
@@ -34,7 +34,7 @@ f32 clampScroll(f32 v) { return v < 0.0f ? 0.0f : 161.0f < v ? 161.0f : v; }
 
 }  // namespace
 
-void APPNotebook::zd_Update(f32 dt) {
+void APPNotebook::update(f32 dt) {
     // 0x1021B700
     iconsUpdate();  // vt+0x64
     if (!ready_) {
@@ -88,7 +88,7 @@ void APPNotebook::zd_Update(f32 dt) {
         i32 target = page_;
 
         if (gotoPage_ == -1) {
-            f32 speed = flipSpeed_;
+            f32 speed = m_flipSpeed;
             bool apply = true;
             if (!(touch & 0x20)) {
                 if (!(touch & 0x10)) {
@@ -134,7 +134,7 @@ void APPNotebook::zd_Update(f32 dt) {
                             // Confirmed on the summary: the selected section's first page
                             target = entries_[size_t(summarySelection_)].firstPage;
                             side_ = 0;
-                            speed = gotoPageSpeed_;
+                            speed = m_gotoPageSpeed;
                         } else if (confirmPressed(c)) {
                             // (asked again) Confirmed on a spread: the selected page's popup
                             const i32 index = page_ - 1;
@@ -149,7 +149,7 @@ void APPNotebook::zd_Update(f32 dt) {
                         // The popup's close: action 0x103's binding held and changed, or the slots
                         // 0x65 / 0x63
                         const bool close = (c && c->bindingHeld(0x103) && c->bindingChanged(0x103)) ||
-                                           zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
+                                           slotKeyJustPressed(0x65, false) || slotKeyJustPressed(0x63, false);
                         if (close) {
                             popupShow(false);
                             popup_ = false;
@@ -162,14 +162,14 @@ void APPNotebook::zd_Update(f32 dt) {
 
                 if (!popup_) {
                     if (!scrollDrag_) {
-                        const f32 d = c->zd_TouchLast().x - c->zd_TouchStart().x;  // +0x3380 − +0x3374
-                        if (std::fabs(d) <= distanceToSlide_) {
+                        const f32 d = c->touchLast().x - c->touchStart().x;  // +0x3380 − +0x3374
+                        if (std::fabs(d) <= m_distanceToSlide) {
                             // A tap: a summary entry's, or a page's popup
                             bool done = false;
                             if (page_ == 0 || page_ == 1) {
                                 for (Entry& e : entries_)
                                     if (e.zone < 0x80 && c->zoneReleased(e.zone)) {  // 0x101D3560
-                                        speed = gotoPageSpeed_;
+                                        speed = m_gotoPageSpeed;
                                         target = e.firstPage;
                                         side_ = 0;
                                     }
@@ -219,7 +219,7 @@ void APPNotebook::zd_Update(f32 dt) {
                     }
 
                     // A short touch closes the popup
-                    if (popupTime_ < popupTimeToClick_) {
+                    if (popupTime_ < m_popupTimeToClick) {
                         popupShow(false);
                         popup_ = false;
                     }
@@ -243,7 +243,7 @@ void APPNotebook::zd_Update(f32 dt) {
             if (!(touch & 8)) {
                 // Action 0x101's binding held and changed (the keyboard's R): back to the summary
                 if (c && c->bindingHeld(0x101) && c->bindingChanged(0x101) && !popup_)
-                    if (page_ != 0 && page_ != 1) gotoPage(0, gotoPageSpeed_);
+                    if (page_ != 0 && page_ != 1) gotoPage(0, m_gotoPageSpeed);
             } else if (!popup_) {
                 // A press: on the left page (past the first spread), the right one (before the last
                 // page), or the summary's tab
@@ -258,7 +258,7 @@ void APPNotebook::zd_Update(f32 dt) {
                 }
 
                 if (summaryZone_ < 0x80 && c->zonePressed(summaryZone_))
-                    if (page_ != 0 && page_ != 1) gotoPage(0, gotoPageSpeed_);
+                    if (page_ != 0 && page_ != 1) gotoPage(0, m_gotoPageSpeed);
             } else if (scrollbarZone_ < 0x80 && c->zonePressed(scrollbarZone_)) {
                 scrollDrag_ = true;
             }
@@ -293,7 +293,7 @@ void APPNotebook::zd_Update(f32 dt) {
             // The scroll with the drag's move (on 720 lines, 0x101CF200(…, 2)), the scrollbar's frame
             // (1..100) and zone, and the text's place
             f32 dy = 0;
-            if (scrollDrag_) dy = c->zd_TouchPosition().y - c->zd_TouchStart().y;
+            if (scrollDrag_) dy = c->touchPosition().y - c->touchStart().y;
             const f32 v = clampScroll(dy * 720.0f + scroll_);
             const f32 f = v * 0.61490685f;
             f32 whole = f32(i32(f));
@@ -330,7 +330,7 @@ void APPNotebook::zd_Update(f32 dt) {
         char text[16];
         std::snprintf(text, sizeof text, "%d", side_);
         const char* argv[1] = {text};
-        if (fire) fire->zd_EventCall(kPlayer, "selectScrapbookEvent", 1, argv);
+        if (fire) fire->eventCall(kPlayer, "selectScrapbookEvent", 1, argv);
         sideSent_ = side_;
     }
 

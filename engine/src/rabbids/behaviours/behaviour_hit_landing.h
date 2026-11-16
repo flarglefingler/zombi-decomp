@@ -5,7 +5,7 @@
 namespace rabbids {
 
 // Vtable 0x10324478; factory 0x10090CE0 (zombie behaviour 0xE).
-class zd_BehaviourHitLanding : public zd_BehaviourHit {
+class BehaviourHitLanding : public BehaviourHit {
 public:
     i32 id() const override { return 0xE; }
     void configure(bool quiet, f32 damage, f32 impulse, core::Vec3 normal, core::Vec3 surfaceVelocity, f32 height);

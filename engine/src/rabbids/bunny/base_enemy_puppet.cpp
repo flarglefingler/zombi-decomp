@@ -6,9 +6,9 @@
 
 namespace rabbids {
 
-void BaseEnemy_Puppet::zd_EffectsReset(bool start) {
+void BaseEnemy_Puppet::effectsReset(bool start) {
     // 0x100D01A0
-    Puppet::zd_EffectsReset(start);
+    Puppet::effectsReset(start);
     effects_.clear(start);
 }
 
@@ -27,17 +27,19 @@ BaseEnemy_Puppet::BaseEnemy_Puppet(const reflx::View& values) : effects_(values.
     headBone_ = effects_.headBone();
 
     // The look-at's (0x100D07F0: +0x930, +0x934, +0x93C; the class defaults on, both curves)
-    lookAtEnabled_ = values.boolField("m_bLookAt_Enabled").value_or(false);
-    if (const u32 k = values.keyField("m_LookAt_VerticalAngleFactor").value_or(0)) lookAtVertical_ = curveGet(k);
-    if (const u32 k = values.keyField("m_LookAt_HorizontalAngleFactor").value_or(0)) lookAtHorizontal_ = curveGet(k);
+    m_bLookAt_Enabled = values.boolField("m_bLookAt_Enabled").value_or(false);
+    if (const u32 k = values.keyField("m_LookAt_VerticalAngleFactor").value_or(0))
+        m_LookAt_VerticalAngleFactor = curveGet(k);
+    if (const u32 k = values.keyField("m_LookAt_HorizontalAngleFactor").value_or(0))
+        m_LookAt_HorizontalAngleFactor = curveGet(k);
     footstepEffectLoad(values.base("rabbids::Puppet"));
     ragdollFieldRead(values.base("rabbids::Puppet"));
 }
 
-i32 BaseEnemy_Puppet::hitGeneric(const zd_HitKey& key) const {
+i32 BaseEnemy_Puppet::hitGeneric(const HitKey& key) const {
     // 0x100CEEF0: the map (+0x94C) found (0x100D0760), the entry's +0x24; 0x80000 at its end
     i32 generic = 0;
-    return zd_HitActionMap::get().find(key, &generic) ? generic : 0x80000;
+    return HitActionMap::get().find(key, &generic) ? generic : 0x80000;
 }
 
 bool BaseEnemy_Puppet::lyingPoseSet() {
@@ -80,7 +82,7 @@ bool BaseEnemy_Puppet::blocked(bool walls, bool actors, bool strict) const {
             core::Vec3 n, field4;
             ai.DYN_ReportGetV(dyn_, 0, 1, 0, &n);
             ai.DYN_ReportGetV(dyn_, 0, 1, 4, &field4);
-            const core::Vec3 s = object->zd_SightGet();
+            const core::Vec3 s = object->sightGet();
             w = s.y * n.y + s.x * n.x + s.z * n.z < -0.70710677f;
         }
     }
@@ -93,8 +95,8 @@ bool BaseEnemy_Puppet::blocked(bool walls, bool actors, bool strict) const {
 void BaseEnemy_Puppet::headMatricesCache() {
     // 0x100867A0's part (after the physics): +0x96C and +0x9AC
     if (headBone_ == 0) {
-        object->zd_MatrixGetM44(&headMatrix_);  // vt+0x3C
-        object->zd_MatrixGetM44(&spineMatrix_);
+        object->matrixGetM44(&headMatrix_);  // vt+0x3C
+        object->matrixGetM44(&spineMatrix_);
         return;
     }
 
@@ -164,9 +166,9 @@ void BaseEnemy_Puppet::afterDyna(f32 dt) {
 
     // 0x1027F1E0 -> 0x1027E6E0: the object's matrix turned toward the target's sight
     core::Mat4 m;
-    object->zd_MatrixGetM44(&m);
+    object->matrixGetM44(&m);
     steering_.sight(m, target_, dt, actions_.customFlags(), actions_.kit());
-    object->zd_MatrixSetM44(&m);
+    object->matrixSetM44(&m);
     yawSpeed_ = steering_.yawRate();
     steering_.frameEnd();  // 0x10280C20
 
@@ -174,17 +176,17 @@ void BaseEnemy_Puppet::afterDyna(f32 dt) {
     // turn (+0xE0, the path following's turn on the spot: the sight turned about the up,
     // 0x10301500, then vt+0x30)
     if (pendingSight_.x != 0.0f || pendingSight_.y != 0.0f || pendingSight_.z != 0.0f) {
-        const core::Vec3 up = object->zd_BankingGet();
-        object->zd_SightBankingSet(&pendingSight_, &up);
+        const core::Vec3 up = object->bankingGet();
+        object->sightBankingSet(&pendingSight_, &up);
         pendingSight_ = {};
     }
 
     if (pendingTurn_ != 0.0f) {
-        const core::Vec3 s = object->zd_SightGet();  // vt+0x2C
-        const core::Vec3 up = object->zd_BankingGet();  // vt+0x34
+        const core::Vec3 s = object->sightGet();  // vt+0x2C
+        const core::Vec3 up = object->bankingGet();  // vt+0x34
         const core::Vec3 turned = rotateCW(s, pendingTurn_, up);
 
-        object->zd_SightBankingSet(&turned, &up);
+        object->sightBankingSet(&turned, &up);
         pendingTurn_ = 0.0f;
     }
 }

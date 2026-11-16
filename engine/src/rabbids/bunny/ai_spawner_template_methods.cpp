@@ -21,16 +21,16 @@ namespace rabbids {
 
 namespace {
 // OBJ_MDFGet(object, 0x45, 0) and ai::EngineInterface vt+0x2C: the object's first AI instance
-ai::Model* firstInstance(zd_OBJ* o) {
+ai::Model* firstInstance(OBJ* o) {
     if (!o) return nullptr;
-    zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0);
-    return m ? g_ai_EngineInterface->zd_ModelGet(m) : nullptr;
+    MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0);
+    return m ? g_ai_EngineInterface->modelGet(m) : nullptr;
 }
 
 // DAT_10389DA0: a command as its constructor makes it (0x1000CBA0, the DLL's static initializer
 // 0x103066C0)
-const zd_EntityCommand& noCommand() {
-    static const zd_EntityCommand c{};
+const EntityCommand& noCommand() {
+    static const EntityCommand c{};
     return c;
 }
 }  // namespace
@@ -43,8 +43,8 @@ void AI_Spawner_Template::perceptionChange(i32 mode, f32 duration) {
     }
 
     perceptionPending_ = true;
-    perceptionMode_ = mode;
-    perceptionDuration_ = duration;
+    m_VisionCapacity = mode;
+    m_DurationOnlyForOmniscient = duration;
 }
 
 bool AI_Spawner_Template::statusIs(i32 value) {
@@ -61,7 +61,7 @@ bool AI_Spawner_Template::jammerDeathFinished() const {
 
 bool AI_Spawner_Template::zombieRemove() {
     // 0x1023CCF0
-    zd_OBJ* o = zombieObject();
+    OBJ* o = zombieObject();
     if (!o) return false;
     g_AIFunctionTable->OBJ_DestroyRequest(o);
 
@@ -79,8 +79,8 @@ bool AI_Spawner_Template::zombieHasTarget() const {
     // 0x1023D960: status not −1, the reference resolving, +0x14C, then 0x10096700 (the brain's +0x5C,
     // a new reference released after the test) resolving
     if (status_ == -1 || !zombieObject() || !zombie_) return false;
-    const zd_BunnyController* c = zombie_->controller();
-    zd_OBJRef* t = c ? c->targetRef() : nullptr;
+    const BunnyController* c = zombie_->controller();
+    OBJRef* t = c ? c->targetRef() : nullptr;
 
     return t && g_AIFunctionTable->SCR_ObjRefResolve(t);
 }
@@ -91,9 +91,9 @@ bool AI_Spawner_Template::screamForce() {
     BunnyActor* z = liveZombie();
     if (!z || !z->screamer()) return false;  // +0xCEC
     PlayerManager* pm = PlayerManager::instance();
-    zd_Player* first = nullptr;
+    Player* first = nullptr;
     for (int i = 0; pm && i < 4 && !first; i++)
-        if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) first = p;  // 0x1019A080
+        if (Player* p = pm->slot(i); p && p->state == 0 && p->actor) first = p;  // 0x1019A080
     if (!first) return false;
     z->screamForcedSet(first->actor->object ? g_AIFunctionTable->OBJ_ObjRefGet(first->actor->object) : nullptr);
 
@@ -106,17 +106,17 @@ void AI_Spawner_Template::animationPlay(i32 generic) {
     // 0, 1, 0)), started directly (0x10253F60), the handle let go (0x10024360)
     auto* a = dynamic_cast<Actor*>(firstInstance(zombieObject()));
     if (!a) return;
-    std::unique_ptr<zd_BehaviourGenericAction> b;
-    std::unique_ptr<zd_Behaviour> made = a->behaviourTable().create(0x51);
-    if (auto* g = dynamic_cast<zd_BehaviourGenericAction*>(made.get())) {
+    std::unique_ptr<BehaviourGenericAction> b;
+    std::unique_ptr<Behaviour> made = a->behaviourTable().create(0x51);
+    if (auto* g = dynamic_cast<BehaviourGenericAction*>(made.get())) {
         made.release();
         b.reset(g);
     } else {
-        b = std::make_unique<zd_BehaviourGenericAction>(0x51);
+        b = std::make_unique<BehaviourGenericAction>(0x51);
     }
 
     b->configure(generic, -1, noCommand(), false, true, 0.0f);
-    zd_BehaviourHandle h;
+    BehaviourHandle h;
     a->startDirect(h, std::move(b));
     h.release();
 }
@@ -136,17 +136,17 @@ void AI_Spawner_Template::headShot() {
     // initialised by 0x102626A0 as the sniper's forced head hit (2000 damage, impulse 10, no kill flag,
     // animate) at the actor's eye (vt+0x5C), along the opposite of its object's sight (vt+0x2C
     // negated), started directly (0x10253F60), the handle let go (0x10024360)
-    zd_OBJ* o = zombieObject();
+    OBJ* o = zombieObject();
     if (!o) return;
     auto* a = dynamic_cast<Actor*>(firstInstance(o));
     if (!a) return;
-    const core::Vec3 sight = a->object->zd_SightGet();
+    const core::Vec3 sight = a->object->sightGet();
     const core::Vec3 direction{-sight.x, -sight.y, -sight.z};
     auto hit = a->behaviourTable().create(7);
 
-    if (!dynamic_cast<zd_BehaviourHitReaction*>(hit.get())) hit = std::make_unique<zd_BehaviourHitReaction>();
-    static_cast<zd_BehaviourHitReaction&>(*hit).initSniperHit(a->eye(), direction);
-    zd_BehaviourHandle handle;
+    if (!dynamic_cast<BehaviourHitReaction*>(hit.get())) hit = std::make_unique<BehaviourHitReaction>();
+    static_cast<BehaviourHitReaction&>(*hit).initSniperHit(a->eye(), direction);
+    BehaviourHandle handle;
     a->startDirect(handle, std::move(hit));
     handle.release();
 }
@@ -154,7 +154,7 @@ void AI_Spawner_Template::headShot() {
 namespace {
 AI_Spawner_Template* spawner(ai::Model* instance) { return dynamic_cast<AI_Spawner_Template*>(instance); }
 
-i32 changePerception(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 changePerception(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_ChangeZombiPerception (0x1023C390 -> 0x1023CA30) {m_VisionCapacity, m_DurationOnlyForOmniscient}: 0
     AI_Spawner_Template* s = spawner(instance);
     const reflx::View* v = methodParams(p);
@@ -165,7 +165,7 @@ i32 changePerception(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-i32 statusGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 statusGet(ai::Model* instance, const reflx::MethodParams* p) {
     // Test_SpawnerTemplateStatusGet (0x1023C540 -> 0x1023D8F0) {m_Value}; the SCR stock's word 0
     AI_Spawner_Template* s = spawner(instance);
     if (const auto stock = methodStock(p); !stock.empty()) return s && s->statusIs(i32(stockWord(stock, 0))) ? 1 : 0;
@@ -174,7 +174,7 @@ i32 statusGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return s && v && s->statusIs(v->i32Field("m_Value").value_or(0)) ? 1 : 0;
 }
 
-i32 hasTarget(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 hasTarget(ai::Model* instance, const reflx::MethodParams* p) {
     // Test_ZombieHasTarget (0x1023C570 -> 0x1023D960) {m_Invert}
     AI_Spawner_Template* s = spawner(instance);
     const reflx::View* v = methodParams(p);
@@ -184,13 +184,13 @@ i32 hasTarget(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return (v->boolField("m_Invert").value_or(false) ? !has : has) ? 1 : 0;
 }
 
-i32 jammerDeathIsFinished(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 jammerDeathIsFinished(ai::Model* instance, const reflx::MethodParams*) {
     // Test_JammerDeathIsFinsihed (0x1023C4E0 -> 0x1023D870)
     AI_Spawner_Template* s = spawner(instance);
     return s && s->jammerDeathFinished() ? 1 : 0;
 }
 
-i32 jammerHasBeenScanned(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 jammerHasBeenScanned(ai::Model* instance, const reflx::MethodParams*) {
     // Test_JammerHasBeenScanned (0x1023C510 -> 0x1023D8B0): spawned (status not −1), its zombie's
     // object resolving and its zombie (+0x14C) with her scare by the scanner done (+0xCC1, the BOUH's
     // 0x10262D80)
@@ -200,7 +200,7 @@ i32 jammerHasBeenScanned(ai::Model* instance, const reflx::zd_MethodParams*) {
     return s->zombie()->jammerFinished() ? 1 : 0;
 }
 
-i32 zombieScanState(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 zombieScanState(ai::Model* instance, const reflx::MethodParams* p) {
     // Test_ZombieScanState (0x1023C5D0 -> 0x1023DAE0) {m_ScanType}: spawned, its zombie's object
     // resolving, its zombie and the scanner pickable of its zombie's object (0x1001B0F0) in the state
     // m_ScanType (+0xC8)
@@ -212,7 +212,7 @@ i32 zombieScanState(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return pickable && pickable->state() == v->i32Field("m_ScanType").value_or(0) ? 1 : 0;
 }
 
-i32 zombieInfoGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 zombieInfoGet(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_ZombieInfoGet (0x1023C4B0 -> 0x1023CE50): the SCR stock only (the trigger's view leaves
     // it alone); always 0. Its +0x14 and +0x28 cleared; with the zombie's object (+0x148 resolving),
     // the object at +0x28, then its rabbids::Actor (0x10090330): its puppet of kind 0's object
@@ -223,7 +223,7 @@ i32 zombieInfoGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
     if (stock.empty()) return 0;
     stockWordSet(stock, 0x14, 0);
     stockWordSet(stock, 0x28, 0);
-    zd_OBJ* o = s ? s->zombieObject() : nullptr;
+    OBJ* o = s ? s->zombieObject() : nullptr;
     if (!o) return 0;
     stockObjectSet(stock, 0x28, o);
     if (Actor* a = instanceOf<Actor>(o)) {
@@ -238,7 +238,7 @@ i32 zombieInfoGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-i32 zombieHealthRatio(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 zombieHealthRatio(ai::Model* instance, const reflx::MethodParams* p) {
     // Test_ZombieHealthRatio (0x1023C5A0 -> 0x1023DA30) {m_HealthRatio}: the SCR stock's word 1, else the
     // trigger's struct (0x1023C020); 0 without parameters
     AI_Spawner_Template* s = spawner(instance);
@@ -250,25 +250,25 @@ i32 zombieHealthRatio(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return v && s->zombieHealthAtMost(v->i32Field("m_HealthRatio").value_or(0)) ? 1 : 0;
 }
 
-i32 doHeadShot(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 doHeadShot(ai::Model* instance, const reflx::MethodParams*) {
     // Exec_DoHeadShot (0x1023C3C0 -> 0x1023CAE0): 1 whether or not there was a zombie to hit
     if (AI_Spawner_Template* s = spawner(instance)) s->headShot();
     return 1;
 }
 
-i32 removeZombie(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 removeZombie(ai::Model* instance, const reflx::MethodParams*) {
     // Exec_RemoveSpawnedZombie (0x1023C420 -> 0x1023CCF0)
     AI_Spawner_Template* s = spawner(instance);
     return s && s->zombieRemove() ? 1 : 0;
 }
 
-i32 wakeUpSleeper(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 wakeUpSleeper(ai::Model* instance, const reflx::MethodParams*) {
     // Exec_WakeUpSleeper (0x1023C480 -> 0x1023CDF0)
     AI_Spawner_Template* s = spawner(instance);
     return s && s->sleeperWake() ? 1 : 0;
 }
 
-i32 playAnimation(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 playAnimation(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_PlayAnimation (0x1023C3F0 -> 0x1023CC20) {m_Anim}: 1
     AI_Spawner_Template* s = spawner(instance);
     const reflx::View* v = methodParams(p);
@@ -278,14 +278,14 @@ i32 playAnimation(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 forceScream(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 forceScream(ai::Model* instance, const reflx::MethodParams*) {
     // Exec_Screamer_ForceScream (0x1023C450 -> 0x1023CD30)
     AI_Spawner_Template* s = spawner(instance);
     return s && s->screamForce() ? 1 : 0;
 }
 
 // The registration's order (0x1023DEF0), of the mirrored ones
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Test_JammerDeathIsFinsihed", 0, 0, &jammerDeathIsFinished},
     {"Test_JammerHasBeenScanned", 0, 0, &jammerHasBeenScanned},  // 0x1023C510
     {"Test_ZombieScanState", 0, 0, &zombieScanState},            // 0x1023C5D0

@@ -51,12 +51,12 @@ public:
     void setRequested(std::function<void(u32 state)> requested) { requested_ = std::move(requested); }
 
     // vt+0xC (0x6E4200): the loaded state committed (+0x407C = 1; here at once)
-    void zd_CommitAllow() override;
-    void zd_Request(const u32* keys, u32 count) override;
-    void zd_Cancel(bool force) override;
-    loading::zd_Status zd_StatusGet() override { return status_; }
-    u32 zd_StateCountGet() override { return u32(states_.size()); }
-    u32 zd_StateGet(u32 index) override { return index < states_.size() ? states_[index] : 0; }
+    void commitAllow() override;
+    void request(const u32* keys, u32 count) override;
+    void cancel(bool force) override;
+    loading::Status statusGet() override { return status_; }
+    u32 stateCountGet() override { return u32(states_.size()); }
+    u32 stateGet(u32 index) override { return index < states_.size() ? states_[index] : 0; }
 
     // [I] The end of the world's frame (0x603290): a committed load done, the loader idle
     void frameEnd();
@@ -71,7 +71,7 @@ private:
     std::function<bool()> commitPending_;
     std::function<void(u32)> begin_;
     std::function<bool(u32)> ready_;
-    loading::zd_Status status_ = loading::kIdle;
+    loading::Status status_ = loading::kIdle;
     u32 committedFrames_ = 0;  // the world frames' ends seen since the commit
     void finishCommit();
 };

@@ -340,6 +340,51 @@ class Renamer(unittest.TestCase):
             r.close()
 
 
+class TokenRenamer(unittest.TestCase):
+    """--token-only: a spelling is renamed everywhere without clangd (the wave-2 removal of the zd_ prefix)."""
+
+    def test_token_only(self):
+        r = Repo({
+            "engine/src/w/base.h": """
+                #pragma once
+                struct Base { virtual void zd_Step(int v) = 0; };
+                """,
+            "engine/src/w/derived.h": """
+                #pragma once
+                #include "w/base.h"
+                struct Derived : Base { void zd_Step(int v) override { count_ += v; }  // zd_Step is the slot
+                    int count_ = 0; };
+                """,
+            "engine/src/w/user.cpp": """
+                #include "w/derived.h"
+                int use(Base& b) { b.zd_Step(1); const char* s = "zd_Step"; return int(*s); }
+                """,
+            "docs/w.md": "The slot `zd_Step`.\n",
+        })
+        try:
+            rows = []
+            for scope, f in (("Base", "engine/src/w/base.h"), ("Derived", "engine/src/w/derived.h")):
+                x = {k: "" for k in nm.FIELDS}
+                x.update(kind="method", scope=scope, old_name="zd_Step", new_name="step", old_file=f, source="invented",
+                         reason="test", status="approved")
+                rows.append(x)
+            mp = os.path.join(r.dir, "names.csv")
+            nm.save_map(rows, mp)
+            rc, out = quiet(cleanup_rename.main, ["--apply", "--token-only", "--map", mp, "--no-validate", "--docs", "rewrite",
+                                                  "--comments", "rewrite", "--mark-applied"])
+            self.assertIn("void step(int v) = 0", r.read("engine/src/w/base.h"))
+            d = r.read("engine/src/w/derived.h")
+            self.assertIn("void step(int v) override", d)
+            self.assertIn("// step is the slot", d)
+            u = r.read("engine/src/w/user.cpp")
+            self.assertIn("b.step(1)", u)
+            self.assertIn('"zd_Step"', u)  # strings are never rewritten
+            self.assertIn("`step`", r.read("docs/w.md"))
+            self.assertEqual({x["status"] for x in nm.load_map(mp)}, {"applied"})
+        finally:
+            r.close()
+
+
 @unittest.skipUnless(shutil.which("clang++") and shutil.which("xcrun"), "needs clang++ and Xcode's llvm-objdump")
 class Fingerprint(unittest.TestCase):
     def build(self, src, name, d):

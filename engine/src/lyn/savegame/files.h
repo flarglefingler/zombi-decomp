@@ -11,31 +11,31 @@ namespace savegame {
 // ZOMBI.exe 0xBC3470 / 0xBC3420: the 16-byte STMF envelope around the reflection stream.
 // The default macOS folder is outside the repository; ZD_SAVE_DIR gives headless checks an
 // isolated folder. Payload encoding is supplied by the gamecode's reflected save classes.
-class Files final : public SaveInterface {
+class SaveImplementation final : public SaveInterface {
 public:
-    Files();
-    explicit Files(std::filesystem::path directory) : directory_(std::move(directory)) {}
+    SaveImplementation();
+    explicit SaveImplementation(std::filesystem::path directory) : directory_(std::move(directory)) {}
 
-    bool zd_Write(const char* name, const u8* payload, u32 size, u32 version) override;
-    bool zd_Read(const char* name, std::vector<u8>& payload, u32 version) override;
-    bool zd_Exists(const char* name) const override;
-    bool zd_Erase(const char* name) override;
-    bool zd_BeginWork() override;
-    bool zd_CommitWork() override;
-    bool zd_SaveStart(const char* name, const std::vector<u8>& payload) override;
-    bool zd_LoadStart(const char* name) override;
-    bool zd_Enumerate() override;
-    bool zd_Delete(const std::vector<std::string>& names) override;
-    bool zd_Reset() override { return true; }  // 0x6278E0, no state changed
-    const std::vector<u8>& zd_ReadBuffer() const override { return readBuffer_; }
-    void zd_ReadBufferRelease() override { readBuffer_.clear(); }
-    const std::vector<std::string>& zd_FileList() const override { return fileList_; }
-    bool zd_Busy() const override { return task_.valid(); }
-    u32 zd_Result() const override { return result_; }
-    void zd_Update() override;
+    bool write(const char* name, const u8* payload, u32 size, u32 version) override;
+    bool read(const char* name, std::vector<u8>& payload, u32 version) override;
+    bool exists(const char* name) const override;
+    bool erase(const char* name) override;
+    bool beginWork() override;
+    bool commitWork() override;
+    bool saveStart(const char* name, const std::vector<u8>& payload) override;
+    bool loadStart(const char* name) override;
+    bool enumerate() override;
+    bool deleteFiles(const std::vector<std::string>& names) override;
+    bool reset() override { return true; }  // 0x6278E0, no state changed
+    const std::vector<u8>& readBuffer() const override { return readBuffer_; }
+    void readBufferRelease() override { readBuffer_.clear(); }
+    const std::vector<std::string>& fileList() const override { return fileList_; }
+    bool busy() const override { return task_.valid(); }
+    u32 result() const override { return result_; }
+    void update() override;
 
     // Headless probes can wait between simulated frames without advancing game time.
-    void zd_WaitForWorker() {
+    void waitForWorker() {
         if (task_.valid()) task_.wait();
     }
 

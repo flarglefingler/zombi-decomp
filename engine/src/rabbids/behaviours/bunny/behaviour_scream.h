@@ -15,12 +15,12 @@ namespace rabbids {
 
 class Entity;
 
-class zd_BehaviourScream final : public zd_Behaviour {
+class BehaviourScream final : public Behaviour {
 public:
     i32 id() const override { return 0x5A; }  // 0x100AD000
 
     // vt+0x34 (0x100AD970): the target (its object's reference, +8)
-    void configure(zd_OBJRef* target) { target_ = target; }
+    void configure(OBJRef* target) { target_ = target; }
 
     // 0x100AD010: no sub-behaviour; resumed, the target dropped; else the menace played (the
     // table's 0x3E, 0x10092E90; 0x10091DB0(0x20003A, 0, 0, −1), started at once 0x10253F60), phase
@@ -41,8 +41,8 @@ private:
     // 0x100AD230's scream (+0x14 once)
     void scream();
 
-    zd_OBJRef* target_ = nullptr;  // +8
-    zd_BehaviourHandle sub_;       // +0xC
+    OBJRef* target_ = nullptr;  // +8
+    BehaviourHandle sub_;       // +0xC
     i32 phase_ = 0;                // +0x10
     bool screamed_ = false;        // +0x14
 };

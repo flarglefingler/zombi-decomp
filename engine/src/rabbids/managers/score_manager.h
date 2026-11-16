@@ -61,10 +61,10 @@ private:
         i32 subCount = 0;      // +8 m_TxdSubRankCount
     };
 
-    std::array<u32, 9> scoreIncrease_{};  // +0x30 m_ScoreIncreasePerEvents
+    std::array<u32, 9> m_ScoreIncreasePerEvents{};  // +0x30 m_ScoreIncreasePerEvents
     u32 minScoreEvolved_ = 0;           // +0x54
     u32 minScoreSuper_ = 0;             // +0x58
-    f32 deathDialogProba_ = 0;          // +0x5C m_DeathDialogProba (rabbids_ScoreManager.rflxi: 1)
+    f32 m_DeathDialogProba = 0;          // +0x5C m_DeathDialogProba (rabbids_ScoreManager.rflxi: 1)
     std::vector<DeathDialog> deathDialogs_;
 };
 

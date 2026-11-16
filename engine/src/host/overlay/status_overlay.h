@@ -24,7 +24,7 @@ class PlayerSession;
 // 0 or an empty text). It shows the build, the frame rate, the level, and in play the player's
 // feet, yaw and pitch, behaviour, health, stamina, weapon and clip, the zombies and the game time;
 // flying, the free camera and the viewer's status. The values come through what the play session
-// already exposes (`zd_PlayerState`, `zd_ZombieState` from the tools' interface, the puppet's
+// already exposes (`PlayerState`, `ZombieState` from the tools' interface, the puppet's
 // matrix, the engine's objects' names and TIME), never the gamecode's internals.
 namespace overlay {
 

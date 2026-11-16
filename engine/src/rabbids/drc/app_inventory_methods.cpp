@@ -12,7 +12,7 @@ namespace {
 // [I] none: 0, the DLL's body would read through a null instance). Its parameters are the trigger's
 // struct, decoded once (+0x78); the view stands in (rabbids/scripts/methods.h)
 
-i32 isItemInInventory(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 isItemInInventory(ai::Model* instance, const reflx::MethodParams* p) {
     // 0x101F2B70 → 0x101FA800 {ItemToCheck +0, QuantityAbove +4, inverse +8}
     // (rabbids::AppInventory::OneParamItemID, 0xD8912FA8, 0x10200670): the count (0x101F6E30) above
     // 0 when QuantityAbove is −1, else above QuantityAbove; inverse flips it. (The data's 48BDD0FE
@@ -30,13 +30,13 @@ i32 isItemInInventory(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return r ? 1 : 0;
 }
 
-i32 letterOfDeeJustPicked(ai::Model* instance, const reflx::zd_MethodParams*) {
+i32 letterOfDeeJustPicked(ai::Model* instance, const reflx::MethodParams*) {
     // 0x101F2BA0 → 0x101FA910: +0x9FC > 0
     auto* a = dynamic_cast<AppInventory*>(instance);
     return a && 0.0f < a->letterTimer() ? 1 : 0;
 }
 
-i32 hasWeaponInHand(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 hasWeaponInHand(ai::Model* instance, const reflx::MethodParams* p) {
     // 0x101F2B40 → 0x101FA7A0 {m_Weapon} (0x647302A8, decoded by 0x101F2A60): the equipped slot's
     // type is m_Weapon. (The DLL reads the slots' array at the equipped index whatever it is; [I] an
     // index past the 30 slots, a holster's, is false here.)
@@ -49,7 +49,7 @@ i32 hasWeaponInHand(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return e != -1 && e < AppInventory::kSlots && a->slot(e).type == weapon ? 1 : 0;
 }
 
-i32 hasObjectInHolsters(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 hasObjectInHolsters(ai::Model* instance, const reflx::MethodParams* p) {
     // 0x101F2B10 → 0x101FA730 {m_Object} (0x07B5EABD, decoded by 0x101F29E0): a holster holds
     // m_Object (none without holsters)
     auto* a = dynamic_cast<AppInventory*>(instance);
@@ -62,7 +62,7 @@ i32 hasObjectInHolsters(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-i32 inventorySetNaked(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 inventorySetNaked(ai::Model* instance, const reflx::MethodParams* p) {
     // 0x101F2AE0 -> 0x101F6480; NakedParam (0x22239986), or SCR's raw stock.
     auto* app = dynamic_cast<AppInventory*>(instance);
     if (!app) return 0;
@@ -77,7 +77,7 @@ i32 inventorySetNaked(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_InventorySetNaked", 0, 0, &inventorySetNaked},          {"Test_IsItemInInventory", 0, 0, &isItemInInventory},
     {"Test_LetterOfDee_JustPicked", 0, 0, &letterOfDeeJustPicked}, {"Test_HasWeaponInHand", 0, 0, &hasWeaponInHand},
     {"Test_HasObjectInHolsters", 0, 0, &hasObjectInHolsters},

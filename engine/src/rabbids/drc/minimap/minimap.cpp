@@ -22,82 +22,82 @@ namespace rabbids {
 
 namespace {
 
-i32 hasUsedSonar(ai::Model* m, const reflx::zd_MethodParams*) {
+i32 hasUsedSonar(ai::Model* m, const reflx::MethodParams*) {
     // 0x101E7100 -> 0x101EC230
     const auto* map = dynamic_cast<const MiniMap*>(m);
     return map && map->sonarUsedRecently() ? 1 : 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Test_HasUsedSonarSinceLessThanOneSecond", 0, 0, &hasUsedSonar},  // 0x101E7100
 };
 
 }  // namespace
 
-zd_HudDrc* MiniMap::hudDrc() {
-    zd_Hud* hud = zd_GameHud();  // 0x100241F0
+HudDrc* MiniMap::hudDrc() {
+    Hud* hud = gameHud();  // 0x100241F0
     return hud ? hud->drcPart() : nullptr;
 }
 
 core::Vec3 MiniMap::playerPos() const {
     // 0x1019A150
-    return player_ && player_->actor ? player_->actor->object->zd_PosGet() : core::Vec3{};
+    return player_ && player_->actor ? player_->actor->object->posGet() : core::Vec3{};
 }
 
 core::Vec3 MiniMap::playerSight() const {
     // 0x1019A180 (vt+0x2C)
-    return player_ && player_->actor ? player_->actor->object->zd_SightGet() : core::Vec3{};
+    return player_ && player_->actor ? player_->actor->object->sightGet() : core::Vec3{};
 }
 
 MiniMap::MiniMap(const reflx::View& values) : DRCApplication(values) {
     // 0x101E7130 with the reflected fields (0x101EE9D0)
     Tuning t(values, kClassName);
-    cameraKey_ = t.key("m_camera");
-    distanceClose_ = t.f("m_cameraDistanceClose");
-    distanceFar_ = t.f("m_cameraDistanceFar");
-    moveSpeedX_ = t.f("m_cameraMoveSpeedX");
-    moveSpeedY_ = t.f("m_cameraMoveSpeedY");
-    closeSpeedFactor_ = t.f("m_cameraCloseSpeedFactor");
-    zoomDuration_ = t.f("m_cameraZoomDuration");
-    autoRecalCurve_ = curveGet(t.key("m_cameraAutoRecalCurve"));
-    autoRecalDuration_ = t.f("m_cameraAutoRecalDuration");
-    zombiesZMax_ = t.f("m_Floor_Delta_Z_max_Zombies");
+    m_camera = t.key("m_camera");
+    m_cameraDistanceClose = t.f("m_cameraDistanceClose");
+    m_cameraDistanceFar = t.f("m_cameraDistanceFar");
+    m_cameraMoveSpeedX = t.f("m_cameraMoveSpeedX");
+    m_cameraMoveSpeedY = t.f("m_cameraMoveSpeedY");
+    m_cameraCloseSpeedFactor = t.f("m_cameraCloseSpeedFactor");
+    m_cameraZoomDuration = t.f("m_cameraZoomDuration");
+    m_cameraAutoRecalCurve = curveGet(t.key("m_cameraAutoRecalCurve"));
+    m_cameraAutoRecalDuration = t.f("m_cameraAutoRecalDuration");
+    m_Floor_Delta_Z_max = t.f("m_Floor_Delta_Z_max_Zombies");
     zombiesZMin_ = t.f("m_Floor_Delta_Z_min_Zombies");
     fakeZMax_ = t.f("m_Floor_Delta_Z_max_Fake_Zombies");
     fakeZMin_ = t.f("m_Floor_Delta_Z_min_Fake_Zombies");
     objectiveZMax_ = t.f("m_Floor_Delta_Z_max_Objective");
     objectiveZMin_ = t.f("m_Floor_Delta_Z_min_Objective");
-    objectiveTvArrowOn_ = t.b("m_Objective_TV_Arrow_Display_ON");
-    objectiveTvArrowDist_ = t.f("m_Objective_TV_Arrow_Display_Dist");
-    objectiveTvArrowZOffset_ = t.f("m_Objective_TV_Arrow_Display_Z_offset");
+    m_Objective_TV_Arrow_Display_ON = t.b("m_Objective_TV_Arrow_Display_ON");
+    m_Objective_TV_Arrow_Display_Dist = t.f("m_Objective_TV_Arrow_Display_Dist");
+    m_Objective_TV_Arrow_Display_Z_offset = t.f("m_Objective_TV_Arrow_Display_Z_offset");
     otherZMax_ = t.f("m_Floor_Delta_Z_max_Other");
     otherZMin_ = t.f("m_Floor_Delta_Z_min_Other");
-    objectiveCircleScale_ = t.f("m_UI_ObjectiveCircleScale");
-    objectiveOtherFloorAlpha_ = t.f("m_UI_ObjectiveOtherFloorAlpha");
+    m_UI_ObjectiveCircleScale = t.f("m_UI_ObjectiveCircleScale");
+    m_UI_ObjectiveOtherFloorAlpha = t.f("m_UI_ObjectiveOtherFloorAlpha");
 
-    dangerCircleScale_ = t.f("m_UI_DangerCircleScale");
-    iconDisplayMode_ = t.i("m_IconDisplayMode");
-    newIconScaleCurve_ = curveGet(t.key("m_crvNewIconScale"));
-    dotDisplayDuration_ = t.f("m_sonarDotDisplayDuration");
-    dotMatchCycle_ = t.b("m_sonarDotDisplayDuration_MatchCycle");
-    defaultRadius_ = t.f("m_defaultRadius");
-    greenCircleFadingRatio_ = t.f("m_sonarGreenCircleDurationFadingRatio");
-    aggressiveRadius_ = t.f("m_sonarSoundZombieAggressiveRadius");
-    sonarAuto_ = t.b("m_sonarAutoReload");
-    sonarRadius_ = t.f("m_sonarRadius");
-    sonarDuration_ = t.f("m_sonarDuration");
-    sonarReload_ = t.f("m_sonarReloadDuration");
-    level_ = t.i("m_DRCUpgradeLevel");
-    manualRadius_ = t.f("m_ManualSonarRadius");
+    m_UI_DangerCircleScale = t.f("m_UI_DangerCircleScale");
+    m_IconDisplayMode = t.i("m_IconDisplayMode");
+    m_crvNewIconScale = curveGet(t.key("m_crvNewIconScale"));
+    m_sonarDotDisplayDuration = t.f("m_sonarDotDisplayDuration");
+    m_sonarDotDisplayDuration_MatchCycle = t.b("m_sonarDotDisplayDuration_MatchCycle");
+    m_defaultRadius = t.f("m_defaultRadius");
+    m_sonarGreenCircleDurationFadingRatio = t.f("m_sonarGreenCircleDurationFadingRatio");
+    m_sonarSoundZombieAggressiveRadius = t.f("m_sonarSoundZombieAggressiveRadius");
+    m_sonarAutoReload = t.b("m_sonarAutoReload");
+    m_sonarRadius = t.f("m_sonarRadius");
+    m_sonarDuration = t.f("m_sonarDuration");
+    m_sonarReloadDuration = t.f("m_sonarReloadDuration");
+    m_DRCUpgradeLevel = t.i("m_DRCUpgradeLevel");
+    m_ManualSonar = t.f("m_ManualSonarRadius");
     manualDuration_ = t.f("m_ManualSonarDuration");
     manualReload_ = t.f("m_ManualSonarReloadDuration");
-    autoRadius_ = t.f("m_AutomaticSonarRadius");
+    m_AutomaticSonar = t.f("m_AutomaticSonarRadius");
     autoDuration_ = t.f("m_AutomaticSonarDuration");
     autoReload_ = t.f("m_AutomaticSonarReloadDuration");
-    dbgSonarForceGreenCircleScale_ = t.f("m_DBG_SonarForceGreenCircleScale");
+    m_DBG_SonarForceGreenCircleScale = t.f("m_DBG_SonarForceGreenCircleScale");
     for (size_t i = 0, n = values.arraySize("m_AreaTextNameToOasis"); i < n; i++) {
         const reflx::View e = values.element("m_AreaTextNameToOasis", i);
-        areaTextNameToOasis_.push_back(
+        m_AreaTextNameToOasis.push_back(
             {e.i32Field("m_nameEnumValue").value_or(0), e.i32Field("m_OasisId").value_or(0)});
     }
 
@@ -105,7 +105,7 @@ MiniMap::MiniMap(const reflx::View& values) : DRCApplication(values) {
                                     "dps_minimap_text_sortie2", "dps_minimap_sortie3",      "dps_minimap_text_sortie3",
                                     "dps_minimap_sortie4",      "dps_minimap_text_sortie4"};
 
-    for (size_t i = 0; i < 8; i++) exits_[i] = std::make_unique<zd_HudElement>(kExits[i], 7);  // 0x101252B0
+    for (size_t i = 0; i < 8; i++) exits_[i] = std::make_unique<HudElement>(kExits[i], 7);  // 0x101252B0
     touchRectsReset();  // 0x101EB830 (+0x444 cleared before it)
 }
 
@@ -121,14 +121,14 @@ CAM_BaseCamera* MiniMap::camera() const {
     return object ? instanceOf<CAM_BaseCamera>(object) : nullptr;
 }
 
-void MiniMap::zd_Reset() {
+void MiniMap::reset() {
     // 0x101EE830
-    DRCApplication::zd_Reset();  // 0x101CF890
+    DRCApplication::reset();  // 0x101CF890
     shown_ = false;              // (the base's +0xC4)
     visibleSet(true);            // 0x101E85B0(1)
 }
 
-void MiniMap::zd_Init() {
+void MiniMap::init() {
     // 0x101EDDC0
     state_ &= ~0x20000u;
     flags_ &= ~2u;
@@ -155,7 +155,7 @@ void MiniMap::zd_Init() {
     touched_ = false;
 }
 
-void MiniMap::zd_Start() {
+void MiniMap::start() {
     // 0x101EDC20
     if (!(flags_ & 2)) flags_ = (flags_ & ~2u) | (ready() ? 2u : 0u);  // vt+0x80
 
@@ -167,11 +167,11 @@ void MiniMap::zd_Start() {
 
     // Above it by m_cameraDistanceClose (DAT_1035C0E8: (0, 0, 1)), its sight −DAT_1035C0DC (0, −1, 0)
     // and its banking DAT_1035C0E8
-    const core::Vec3 pos{lastPlayer_.x + 0.0f * distanceClose_, lastPlayer_.y + 0.0f * distanceClose_,
-                         lastPlayer_.z + 1.0f * distanceClose_};
-    object->zd_PosSet(&pos);  // vt+0x1C
+    const core::Vec3 pos{lastPlayer_.x + 0.0f * m_cameraDistanceClose, lastPlayer_.y + 0.0f * m_cameraDistanceClose,
+                         lastPlayer_.z + 1.0f * m_cameraDistanceClose};
+    object->posSet(&pos);  // vt+0x1C
     const core::Vec3 sight{-0.0f, -1.0f, -0.0f}, banking{0.0f, 0.0f, 1.0f};
-    object->zd_SightBankingSet(&sight, &banking);  // vt+0x30
+    object->sightBankingSet(&sight, &banking);  // vt+0x30
     state_ &= ~4u;
     dotsInRadius_ = 0;
 }
@@ -242,7 +242,7 @@ bool MiniMap::ready() {
     iconsForget();           // 0x101E8260
     soundTimer_ = 0;
     if (!black_) {
-        black_ = std::make_unique<zd_HudElement>("dps_blackMiniMap", 7);  // PTR_u_dps_blackMiniMap_10359EB0
+        black_ = std::make_unique<HudElement>("dps_blackMiniMap", 7);  // PTR_u_dps_blackMiniMap_10359EB0
         black_->elementCreate();                                          // vt+0x14
     }
 
@@ -251,7 +251,7 @@ bool MiniMap::ready() {
 
     // Visible unless the AI manager's game manager's HUD gauges are hidden (0x10288C10)
     const GameManager* gm = GameManager::instance();
-    visibleSet(!gm || gm->zd_HudGaugesShown());  // 0x101E85B0
+    visibleSet(!gm || gm->hudGaugesShown());  // 0x101E85B0
     selected_ = nullptr;  // (+0x418's reference released)
 
     return true;
@@ -268,13 +268,13 @@ void MiniMap::visibleSet(bool visible) {
     if (renderParams_) g_AIFunctionTable->MDF_ControlApplySet(renderParams_, visible ? 0 : 1);
     levelRead();  // 0x101EDA10
     if (!black_) {
-        black_ = std::make_unique<zd_HudElement>("dps_blackMiniMap", 7);
+        black_ = std::make_unique<HudElement>("dps_blackMiniMap", 7);
         black_->elementCreate();
     }
 
-    zd_MinimapLog(13, object, visible ? 1 : 0);  // (tools)
+    minimapLog(13, object, visible ? 1 : 0);  // (tools)
     const AppInventory* inv = manager_ ? manager_->inventory() : nullptr;
-    if (0 < level_ && !(inv && inv->naked())) {  // 0x102ABDB0
+    if (0 < m_DRCUpgradeLevel && !(inv && inv->naked())) {  // 0x102ABDB0
         blackShown_ = !visible;
         return;
     }
@@ -287,36 +287,36 @@ void MiniMap::visibleSet(bool visible) {
 void MiniMap::levelRead() {
     // 0x101EDA10: the players list's game player 0 (0x102DBCF0, +0x10C8) and the manager
     PlayerManager* pm = PlayerManager::instance();
-    zd_Player* p = pm && pm->slotActive(0) ? pm->player(0) : nullptr;
+    Player* p = pm && pm->slotActive(0) ? pm->player(0) : nullptr;
     if (!p || !manager_) return;
-    level_ = p->drcLevel;  // 0x1019A070
-    if (level_ < 3) {
-        sonarRadius_ = manualRadius_;
-        sonarDuration_ = manualDuration_;
-        sonarReload_ = manualReload_;
-        sonarAuto_ = false;
+    m_DRCUpgradeLevel = p->drcLevel;  // 0x1019A070
+    if (m_DRCUpgradeLevel < 3) {
+        m_sonarRadius = m_ManualSonar;
+        m_sonarDuration = manualDuration_;
+        m_sonarReloadDuration = manualReload_;
+        m_sonarAutoReload = false;
     } else {
-        sonarRadius_ = autoRadius_;
-        sonarDuration_ = autoDuration_;
-        sonarReload_ = autoReload_;
-        sonarAuto_ = true;
+        m_sonarRadius = m_AutomaticSonar;
+        m_sonarDuration = autoDuration_;
+        m_sonarReloadDuration = autoReload_;
+        m_sonarAutoReload = true;
     }
 
     const AppInventory* inv = manager_->inventory();
-    blackShown_ = !(level_ != 0 && !(inv && inv->naked()));
+    blackShown_ = !(m_DRCUpgradeLevel != 0 && !(inv && inv->naked()));
 }
 
 void MiniMap::iconsForget() {
     // 0x101E8260
     dots_.clear();
     if (player_)
-        if (zd_HudDrc* hud = hudDrc()) {
-            for (u32 i = u32(markerIcons_.size()); i != 0; i--) zd_HudDrc::itemRemove(i - 1);         // 0x1012AE60
+        if (HudDrc* hud = hudDrc()) {
+            for (u32 i = u32(markerIcons_.size()); i != 0; i--) HudDrc::itemRemove(i - 1);         // 0x1012AE60
 
             // 0x1012AEB0
-            for (u32 i = u32(objectiveIcons_.size()); i != 0; i--) zd_HudDrc::objectiveRemove(i - 1, false);
-            for (u32 i = u32(arrowIcons_.size()); i != 0; i--) zd_HudDrc::objectiveRemove(i - 1, true);
-            for (zd_HudElement* e : {hud->buttonSonar(), hud->buttonSonarGauge()}) {
+            for (u32 i = u32(objectiveIcons_.size()); i != 0; i--) HudDrc::objectiveRemove(i - 1, false);
+            for (u32 i = u32(arrowIcons_.size()); i != 0; i--) HudDrc::objectiveRemove(i - 1, true);
+            for (HudElement* e : {hud->buttonSonar(), hud->buttonSonarGauge()}) {
                 if (!e) continue;
                 e->visibleSet(false);  // 0x10098A80(0)
                 if (e->frame() != 1 || (e->flags() & 4)) {
@@ -325,8 +325,8 @@ void MiniMap::iconsForget() {
                 }
             }
 
-            if (zd_HudElement* popup = hud->minimapPopup()) popup->visibleSet(false);
-            zd_HudDrc::floorsReset();  // 0x1012A920
+            if (HudElement* popup = hud->minimapPopup()) popup->visibleSet(false);
+            HudDrc::floorsReset();  // 0x1012A920
         }
     markerIcons_.clear();
     objectiveIcons_.clear();
@@ -349,20 +349,20 @@ void MiniMap::touchRectsReset() {
 void MiniMap::popupClose() {
     // 0x101EB770
     if (!popupShown_) return;
-    if (zd_HudDrc* hud = hudDrc()) {
-        zd_HudDrc::popupDisplay(false, "", 0, "", 2, "", 2, "", 2, "", 2);  // 0x1012A140 (DAT_103191A0: L"")
-        if (zd_HudElement* popup = hud->minimapPopup()) popup->visibleSet(false);
+    if (HudDrc* hud = hudDrc()) {
+        HudDrc::popupDisplay(false, "", 0, "", 2, "", 2, "", 2, "", 2);  // 0x1012A140 (DAT_103191A0: L"")
+        if (HudElement* popup = hud->minimapPopup()) popup->visibleSet(false);
     }
 
     popupShown_ = false;
     popupObject_ = nullptr;
 }
 
-void MiniMap::zd_Update(f32 dt) {
+void MiniMap::update(f32 dt) {
     // 0x101EDF30
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     DRCManager* drc = manager_;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     const u32 gf = flow ? flow->flags() : 0;  // (the universe's +0x10CC's +0x84)
 
     // The picture in picture (the game player's +0x27, 0x1019A900): on, the inventory not naked
@@ -381,7 +381,7 @@ void MiniMap::zd_Update(f32 dt) {
 
     if (player_) player_->minimapShownSet(pip);
     if (!player_ || !player_->minimapShown) return;  // 0x1019A380
-    cameraBanking_ = object->zd_BankingGet();  // (vt+0x34)
+    cameraBanking_ = object->bankingGet();  // (vt+0x34)
     levelRead();                               // 0x101EDA10
     if (blackShown_) {
         player_->minimapShownSet(false);
@@ -433,7 +433,7 @@ void MiniMap::zd_Update(f32 dt) {
                 // removed (0x1012AE60) and freed, the last first
                 if (hudDrc())
                     while (markerIconsUsed_ < markerIcons_.size()) {
-                        zd_HudDrc::itemRemove(u32(markerIcons_.size()) - 1);
+                        HudDrc::itemRemove(u32(markerIcons_.size()) - 1);
                         markerIcons_.pop_back();
                     }
             }

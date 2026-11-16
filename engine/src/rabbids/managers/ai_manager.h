@@ -39,7 +39,7 @@ public:
 
     // vt+0x10 (0x10285070): the universe's 0x1018F7E0 (the game flow's direct start when a world
     // loads without the flow asking: rabbids/flow/universe.h)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x10284DB0): +0x34 0, then the managers' vt+0x48 in the order +0x3C level, +0x44 game,
     // +0x38 difficulty, +0x4C SFX, +0x54 enemy, +0x50 interest, +0x60 AI director, +0x40 sound, +0x48
@@ -49,14 +49,14 @@ public:
     // manager's, the AI director's (the seeded generator's reseed), the DRC manager's (its
     // applications' table, DRCManager::appsInit) and the achievements'. The others' slots are the
     // default (nothing) or an equivalent run at the instance's own init or reset: the enemy manager's
-    // (EnemyManager::zd_Start), the sound manager's (0x102A4C00), the weather manager's (0x102B85C0),
+    // (EnemyManager::start), the sound manager's (0x102A4C00), the weather manager's (0x102B85C0),
     // the music manager's (0x102BBA40), the interactive objects' (0x102B5310); the difficulty
     // (0x10285830), tracking (0x1028CB80), chill (0x102B6DF0) and rumble (0x102BE470) managers' only reset state of
     // managers the port doesn't hold (no reader in the campaign: docs/formats/census.md; the chill manager SA-018);
     // the aiming help manager's (0x102B4660: its list emptied) runs after the achievements'. +0x34
     // isn't reset (the reinit of the worlds' modifiers would reset it mid-session,
     // docs/deviations.md T74 (2))
-    void zd_Init() override;
+    void init() override;
 
     // DAT_1038D7B4 (the constructor's)
     static AIManager* instance();
@@ -68,7 +68,7 @@ public:
     // music, +0x90 rumble, +0x94 message, +0x98 zombi friend (no null checks). [I] Only the entity,
     // game, SFX (whose update is empty), enemy, interest, sound, DRC, interactive objects', weather
     // and music managers exist here; the slots of the others are empty and skipped.
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // +0x34: the updates counted so far (the paired actions start on a frame of it: 0x1025EC20,
     // 0x10091A60)

@@ -276,8 +276,8 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
     // (the whole target here, the viewport's size) is stretched over (flush)
     // (ZD_FIRE_DISPLAY_RATIO=0, diagnostic: the display at the target's size, the engine's old layout)
     static const char* overrideRatio = std::getenv("ZD_FIRE_DISPLAY_RATIO");
-    fire::zd_FireDisplaySize(overrideRatio ? u32(std::atoi(overrideRatio)) : ratio, w, h, w, h, displayWidth_,
-                             displayHeight_);
+    fire::fireDisplaySize(overrideRatio ? u32(std::atoi(overrideRatio)) : ratio, w, h, w, h, displayWidth_,
+                          displayHeight_);
     if (std::getenv("ZD_LOG_FIRE_DISPLAY"))
         LOG_INFO("fire display ratio %u: %ux%u over target %ux%u", ratio, displayWidth_, displayHeight_, w, h);
 

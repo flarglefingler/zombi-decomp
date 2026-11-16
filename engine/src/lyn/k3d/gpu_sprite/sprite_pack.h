@@ -62,10 +62,10 @@ public:
     // 0x548A90, the visual's draw, starts with retire(age(clock)): the renderer calls this for each
     // pack it draws (render/metal/gpu_sprites.mm), so a pack out of view keeps its expired sprites
     // (and takes fewer new ones) until it's drawn or full() tests it
-    void zd_DrawRetire(f64 clock) { retire(age(clock)); }
+    void drawRetire(f64 clock) { retire(age(clock)); }
 
     // How many are within their lifetime at the clock, without dropping any (the tools' probes)
-    u32 zd_LiveCount(f64 clock) const;
+    u32 liveCount(f64 clock) const;
 
     // 0x4EB7E0: `n` sprites (no more than the room left), their box grown, each written at its
     // ring slot with its life inverted and the pack's time as its birth (0x4EBA80)

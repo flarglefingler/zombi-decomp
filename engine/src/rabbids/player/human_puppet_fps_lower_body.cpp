@@ -20,7 +20,7 @@ constexpr u32 kBodyPartLowerBody = 2;
 void HumanPuppetFPS::lowerBodyUpdate() {
     // 0x10074860, after FUN_10071D10
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_MDF* kit = actions_.kit();  // +0xE4
+    MDF* kit = actions_.kit();  // +0xE4
     bool show = false, hide = false;
 
     if (!kit || ai.ACT_CurNumSignalsGet(kit, kLowerBodySignals) <= 0) {
@@ -44,7 +44,7 @@ void HumanPuppetFPS::lowerBodyUpdate() {
     // vt+0x94(0) is this puppet; its object's Shape_Manager (0x100717C0)
     Shape_Manager* shapes = instanceOf<Shape_Manager>(object);
     if (!shapes) return;
-    shapes->zd_PartsShow(kBodyPartLowerBody, show);  // 0x1027B7F0(2, 1 / 0)
+    shapes->partsShow(kBodyPartLowerBody, show);  // 0x1027B7F0(2, 1 / 0)
     lowerBodyShown_ = show;                           // +0x824
 }
 

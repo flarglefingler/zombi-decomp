@@ -62,7 +62,7 @@ public:
     void init() override;
 
     // vt+0x9C (0x7503F0): apply changes gate each library body and wake sleepers on activation.
-    void zd_ApplyChanged(bool applies, bool flag) override;
+    void applyChanged(bool applies, bool flag) override;
 
     PhysicsEntity* entity() const { return entity_.get(); }  // +0x40
     size_t bodyCount() const { return bodies_.size(); }
@@ -100,7 +100,7 @@ public:
 
     // +0x64 / +0x68: the contact sounds (the impact's, the slide's: the file's keys and types as
     // SLib's sounds), null without one
-    const zd_SLIB_Sound* contactSound(int slot) const;
+    const SLibSound* contactSound(int slot) const;
 
     // Its object's matrix (0x638CD0 of obj +0x74: the transform with its scale) and the same
     // without the scale (0xB652B0: the rotation rows), and the scale (0x4B5C50). [I] The engine's

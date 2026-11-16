@@ -16,7 +16,7 @@ void rushEnded(void* context, i32, i32 reason) {
 }
 }  // namespace
 
-void zd_BehaviourRun::enter(bool) {
+void BehaviourRun::enter(bool) {
     // 0x100F7FD0: the running gait (0x100E0780), the rush's begin (0x1025BF90: the generic action
     // 0x2002E, b1), its end callback (0x1025BC10; the action from the map, 0x1025BCF0) on the actor
     PlayableActor& a = *actor_;
@@ -28,7 +28,7 @@ void zd_BehaviourRun::enter(bool) {
     p->actions().endCallbackSet(&a, &rushEnded);
 }
 
-i32 zd_BehaviourRun::update(f32 dt, bool abort) {
+i32 BehaviourRun::update(f32 dt, bool abort) {
     // 0x101027A0
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
@@ -40,7 +40,7 @@ i32 zd_BehaviourRun::update(f32 dt, bool abort) {
     return abort ? kAborted : kRunning;
 }
 
-void zd_BehaviourRun::exit(bool) {
+void BehaviourRun::exit(bool) {
     // 0x100F9F30: the walking gait back when it was running; the rush's end callback forgotten
     // while its begin is the generic action asked for (0x1025BCA0)
     PlayableActor& a = *actor_;

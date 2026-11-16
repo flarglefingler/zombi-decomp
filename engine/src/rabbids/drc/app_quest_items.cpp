@@ -39,15 +39,15 @@ APPQuestItems::APPQuestItems(const reflx::View& values) : DRCApplication(values)
     for (i32 i = 0; i < kEntries; i++) {
         char name[64];
         std::snprintf(name, sizeof name, "dps_quest_slot_%i", i);  // (0x102FDCD0 into 0x40)
-        slots_.push_back(Slot{i, 0x80, std::make_unique<zd_HudElement>(name, 2)});
+        slots_.push_back(Slot{i, 0x80, std::make_unique<HudElement>(name, 2)});
     }
 }
 
 APPQuestItems::~APPQuestItems() = default;
 
-void APPQuestItems::zd_Reset() {
+void APPQuestItems::reset() {
     // 0x102122A0
-    DRCApplication::zd_Reset();  // 0x101CF890
+    DRCApplication::reset();  // 0x101CF890
     ready_ = false;
     closeZone_ = 0x80;
     touchedZone_ = 0x80;
@@ -59,7 +59,7 @@ bool APPQuestItems::ready() {
     if (!DRCApplication::ready()) return false;
     PlayableActor* actor = player_ ? player_->actor : nullptr;
     if (!actor || !actor->inventory()) return false;
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (!hud) return false;
 
     // (0x102DB5C0: the first game player of state 1 with an actor, unused)
@@ -219,8 +219,8 @@ void APPQuestItems::missionItemsLost(core::Vec3 position, bool keep) {
 
 void APPQuestItems::lostBagsSpawn() {
     // 0x102119D0
-    const zd_GameFlow* flow = zd_GameFlow::instance();
-    if (flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer)) return;
+    const GameFlow* flow = GameFlow::instance();
+    if (flow && (flow->flags() & GameFlow::kFlagMultiplayer)) return;
     Universe* universe = Universe::instance();
     if (!universe) return;
     const i32 map = universe->gameFlow().mapId();  // (GF+0xA8's EnumRef, 0x102FE250 / 0x102FE270)
@@ -230,7 +230,7 @@ void APPQuestItems::lostBagsSpawn() {
         const core::Vec3 up{0.0f, 0.0f, 1.0f};
         const core::Vec3 from{up.x + r.position.x, up.y + r.position.y, up.z + r.position.z};
         const core::Vec3 along{up.x * -0.75f, up.y * -0.75f, up.z * -0.75f};
-        zd_OBJ* bag = actor ? actor->itemThrow(from, along, 0x204, 1, i32(r.id)) : nullptr;  // 0x100DECD0
+        OBJ* bag = actor ? actor->itemThrow(from, along, 0x204, 1, i32(r.id)) : nullptr;  // 0x100DECD0
 
         if (!bag) continue;
         AI_InteractiveObjectCallback* loot = instanceOf<AI_InteractiveObjectCallback>(bag);  // 0x10093150
@@ -321,10 +321,10 @@ void APPQuestItems::remove(i32 type) {
 
             // The last one emptied: setQuestItemEvent("0", it, the empty icon (0x10125D40(−1)), "")
             const std::string slot = std::to_string(base + i32(n) - 1);
-            const std::string empty = std::to_string(zd_HudBagItem::iconRank(-1));
+            const std::string empty = std::to_string(HudBagItem::iconRank(-1));
             const char* argv[4] = {"0", slot.c_str(), empty.c_str(), ""};
 
-            if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(2, "setQuestItemEvent", 4, argv);
+            if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->eventCall(2, "setQuestItemEvent", 4, argv);
             (*counter)--;
         } else {
             e.count--;
@@ -344,10 +344,10 @@ void APPQuestItems::entriesClear(bool all) {
         if (all || e.type != -1) {
             // setQuestItemEvent("0", i, the empty icon (0x10125D40(−1)), "")
             const std::string slot = std::to_string(i);
-            const std::string empty = std::to_string(zd_HudBagItem::iconRank(-1));
+            const std::string empty = std::to_string(HudBagItem::iconRank(-1));
             const char* argv[4] = {"0", slot.c_str(), empty.c_str(), ""};
 
-            if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(2, "setQuestItemEvent", 4, argv);
+            if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->eventCall(2, "setQuestItemEvent", 4, argv);
         }
 
         e = Entry{};
@@ -387,8 +387,8 @@ void APPQuestItems::slotsApply() {
     // Outside multiplayer (the flow's bit 0x40), the cinematic survivor's backpack at the held one's
     // size (the backpack's entry with a count: 0x10210AD0's test, inline; 0x102DCDC0)
     PlayerManager* pm = PlayerManager::instance();
-    const zd_GameFlow* flow = zd_GameFlow::instance();
-    if (pm && (!flow || !(flow->flags() & zd_GameFlow::kFlagMultiplayer))) pm->cineBackpackShow(backpack());
+    const GameFlow* flow = GameFlow::instance();
+    if (pm && (!flow || !(flow->flags() & GameFlow::kFlagMultiplayer))) pm->cineBackpackShow(backpack());
 
     // Player 0's actor's (0x102DB320(0) -> vt+0x12C, 0x100E35F0)
     if (PlayableActor* actor = pm ? pm->actor() : nullptr) actor->backpackShow();

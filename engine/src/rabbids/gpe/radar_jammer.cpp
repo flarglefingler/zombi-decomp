@@ -17,25 +17,25 @@ RadarJammer::RadarJammer(const reflx::View& values) : AI_Paffable(values, kClass
     radius_ = t.f("m_JamRadius");  // [I, T284] the m_DebugRadius field is omitted
 }
 
-void RadarJammer::zd_Reset() {
+void RadarJammer::reset() {
     // 0x1017D290: the paffable reset and tracked sound item 0.
-    AI_Paffable::zd_Reset();
+    AI_Paffable::reset();
     jammerSounds_.init(object);
     jammerSounds_.playItem(0, true, nullptr, 0, false, i64(0xFFFFFFFFu));
 }
 
-void RadarJammer::zd_Update1(f32 dt) {
+void RadarJammer::update1(f32 dt) {
     // 0x1017D0F0
-    AI_Paffable::zd_Update1(dt);
+    AI_Paffable::update1(dt);
     PlayerManager* players = PlayerManager::instance();
     DRCManager* drc = DRCManager::instance();
     if (!players || !drc) return;
 
-    const core::Vec3 source = object->zd_PosGet();
+    const core::Vec3 source = object->posGet();
     for (u32 i = 0; i < 4; ++i) {
-        const zd_Player* player = players->player(i);
+        const Player* player = players->player(i);
         if (!player || player->state != 0 || !player->actor || player->actor->health() <= 0.0f) continue;
-        const core::Vec3 at = player->actor->object->zd_PosGet();
+        const core::Vec3 at = player->actor->object->posGet();
         const f32 dx = source.x - at.x, dy = source.y - at.y;
 
         // 0x1017D184: the PC uses the jammer's Z itself (known bug #91).
@@ -43,7 +43,7 @@ void RadarJammer::zd_Update1(f32 dt) {
     }
 }
 
-void RadarJammer::onHit(const zd_Paf& paf) {
+void RadarJammer::onHit(const DamageInfo& paf) {
     // 0x1017D1F0
     health_ = std::max(0.0f, health_ - paf.damage);
     if (health_ != 0.0f) return;

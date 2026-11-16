@@ -20,7 +20,7 @@ public:
     // active game player's actor position (0x102DB660, up to 4) is tested against the object's
     // applied zones (ZDE_OverlapBvPos, the ZDE modifiers OBJ_MDFGet 0x13); the first hit makes the
     // object the level manager's player spawn (0x1000B810 on its +0x94)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 };
 
 }  // namespace rabbids

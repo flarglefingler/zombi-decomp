@@ -45,7 +45,7 @@ public:
 // executing object destroyed (0x6CDDC0), on which 0x6F46C0 returns from every procedure and
 // 0x638EC0 ends the frame's tick. Unsupported and Invalid are the host's explicit stops.
 struct EvalResult {
-    enum Status { Returned, Waiting, Unsupported, Invalid, Aborted } status = Returned;
+    enum Status { kReturned, kWaiting, kUnsupported, kInvalid, kAborted } status = kReturned;
     size_t nextWord = 0;
     f32 waitSeconds = 0;
     u32 opcode = 0;

@@ -8,7 +8,7 @@
 #include "rabbids/state_machine.h"
 
 // The zombie's brain: rabbids::BunnyActor's default controller (m_WhichController 0; constructor
-// 0x100AFAD0, 0x170 bytes, vtable 0x103264C0; zd_: the class's name isn't known), the actor's
+// 0x100AFAD0, 0x170 bytes, vtable 0x103264C0; ours: the class's name isn't known), the actor's
 // +0x2F0. A hierarchical machine of 27 states (built by its init 0x100B0D40; no tick transitions):
 // its tick (0x100B2E20) and the states' updates dispatch events. A hub ("decide", 0x19) reads the
 // detector (the best target, the perceived type, the point) and branches to idle (7), roaming or
@@ -28,12 +28,12 @@ namespace rabbids {
 
 class BunnyActor;
 class Entity;
-class zd_Behaviour;
+class Behaviour;
 
-class zd_BunnyController {
+class BunnyController {
 public:
-    explicit zd_BunnyController(BunnyActor& actor);  // 0x100AFAD0
-    ~zd_BunnyController();
+    explicit BunnyController(BunnyActor& actor);  // 0x100AFAD0
+    ~BunnyController();
 
     // vt+8 (0x100B0D40): the actor and its home, the handle and the target cleared, a stay command,
     // the machine built and started (on 0x12), the detector reset (0x102584A0), the actor's idle
@@ -60,14 +60,14 @@ public:
     bool sleeperWake();
 
     // Tools
-    const zd_StateMachine& machine() const { return machine_; }
-    const zd_BehaviourHandle& handle() const { return handle_; }
+    const StateMachine& machine() const { return machine_; }
+    const BehaviourHandle& handle() const { return handle_; }
 
     // 0x100B0480: the target's entity (+0x5C); with `alive`, none for a dead playable one
     Entity* target(bool alive) const;
 
     // +0x5C: the target's object reference (the actor's 0x10096700 hands out a new reference to it)
-    zd_OBJRef* targetRef() const { return target_; }
+    OBJRef* targetRef() const { return target_; }
     bool pointValid() const { return pointValid_; }
     core::Vec3 point() const { return point_; }
     u32 pointStimulus() const { return pointStimulus_; }
@@ -88,7 +88,7 @@ private:
     void targetTake(Entity* e, bool living);
 
     // The behaviour started resumable into the handle (0x10253DA0, 0x100942F0)
-    void start(std::unique_ptr<zd_Behaviour> b);
+    void start(std::unique_ptr<Behaviour> b);
 
     // 0x10097990 on the handle (the record kept), then the handle released (0x100942F0)
     void handleKill(bool clearResumable);
@@ -114,7 +114,7 @@ private:
     void phaseUpdate();         // 0x100B58A0
     void phaseExit();           // 0x100B6940
     void goToEnter();           // 6: 0x100B8990
-    std::unique_ptr<zd_Behaviour> goToBehaviour();  // vt+0x14 (0x100B00A0)
+    std::unique_ptr<Behaviour> goToBehaviour();  // vt+0x14 (0x100B00A0)
     void goToUpdate();          // 0x100B5C00
     void goToExit();            // 0x100B6960
     void engageEnter();         // 5: 0x100B6FF0 -> vt+0x18 (0x100AFE40)
@@ -177,10 +177,10 @@ private:
     void finishHimEnter();      // 8: 0x100B7BA0 (rabbids/bunny/bunny_controller_finish_him.cpp)
 
     BunnyActor& actor_;              // +4, +0x48
-    zd_StateMachine machine_;        // +8
+    StateMachine machine_;        // +8
     core::Vec3 home_;                // +0x4C
-    zd_BehaviourHandle handle_;      // +0x58
-    zd_OBJRef* target_ = nullptr;    // +0x5C
+    BehaviourHandle handle_;      // +0x58
+    OBJRef* target_ = nullptr;    // +0x5C
     core::Vec3 point_;               // +0x60
     bool pointValid_ = false;        // +0x6C
     u32 pointStimulus_ = 0;          // +0x70
@@ -191,14 +191,14 @@ private:
     bool stuckEntered_ = false;      // +0x159: state 9 entered (the stuck zombie's)
     bool noReact_ = false;           // +0x79
     bool phaseReact_ = false;        // +0x7A
-    zd_EntityCommand command_;       // +0x7C
+    EntityCommand command_;       // +0x7C
     u32 phase_ = 0;                  // +0x144
     f32 idle_[3] = {0, 0, 0};        // +0x148, +0x14C, +0x150
     bool trapLatch_ = false;         // +0x154
     bool roamCentreReset_ = false;   // +0x155
     bool roamVoice_ = false;         // +0x156
     f32 reappear_ = -1;              // +0x15C: the re-attack's clock, −1 off
-    zd_OBJRef* reappearTarget_ = nullptr;  // +0x160: the target she left
+    OBJRef* reappearTarget_ = nullptr;  // +0x160: the target she left
     f32 phaseTime_ = 0;              // +0x164
     u32 stuckStep_ = 0;              // +0x168: state 9's step
     f32 lookAround_ = -1;            // +0x16C

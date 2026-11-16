@@ -24,7 +24,7 @@ namespace rabbids {
 
 class DRCManager;
 class PlayerManager;
-struct zd_Player;
+struct Player;
 
 class DRCApplication : public ai::Model {
 public:
@@ -32,14 +32,14 @@ public:
     explicit DRCApplication(const reflx::View& values);
 
     // vt+0x10 (0x101CF890): not ready, +0xC4 cleared, no game player or controller
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x101CF6D0): off
-    void zd_Init() override { on_ = false; }
+    void init() override { on_ = false; }
 
     // vt+0x1C (0x101CF6E0): ready once vt+0x80 says so (+0xD0's 2); while ready and on, the
     // phase's vt+0x8C, +0x90 or +0x94 (+0xD0's 8, 0x10, 0x20) and the time on (+0x8C) counted
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x64 (0x101CF600, drc_application_icons.cpp), the key guide, from the applications'
     // updates that ask for it (the inventory's, the quest items', the mashing's; the macro map's,
@@ -71,7 +71,7 @@ public:
     virtual std::string name() const;
 
     // vt+0x6C (0x1000E5E0): 1. The DRC manager never calls it (checked over the whole DLL, 2026-11-12)
-    virtual bool zd_Vt6C() const { return true; }
+    virtual bool vt6C() const { return true; }
 
     // vt+0x70 (0x101CF350): on or off. The base: rabbids::TrackingGlobalManager's time on of the
     // type's tracked slot (0x102E10C0(type) and 0x102E1280(0x24, …): the rendezvous tracking's, [I]
@@ -91,7 +91,7 @@ public:
     virtual bool mayOpen() const { return true; }
 
     // vt+0x7C (0x101CF330): +0xAC
-    virtual void zd_FlagACSet(bool on) { flagAC_ = on; }
+    virtual void flagACSet(bool on) { flagAC_ = on; }
 
     // vt+0x80 (0x101CF0B0): the game player 0 (0x102DBCF0, the players list's +0x10C8) and its
     // controller (+0x34) found (+0x98, +0xA0): the views manager's +0x8C 2 (its 4 cleared) and its
@@ -101,7 +101,7 @@ public:
     virtual bool ready();
 
     // vt+0x84 (0x1000B910 in the base: false). The DRC manager never calls it either
-    virtual bool zd_Vt84() const { return false; }
+    virtual bool vt84() const { return false; }
 
     // vt+0x88 (0x101CF4C0 in the base: the base's vt+0x70 body, 0x101CF350)
     virtual void activeSetBase(bool on) { DRCApplication::activeSet(on); }
@@ -129,7 +129,7 @@ public:
     virtual void openingStart(f32 dt) {
         (void)dt;
         flags_ = (flags_ & ~0x30u) | 8;
-        status_ = 3;
+        m_status = 3;
     }
 
     // vt+0xA0 (0x101CF070): once, the closing phase (+0xD0: 0x20, 8 and 0x10 cleared), m_status 2,
@@ -138,10 +138,10 @@ public:
 
     // vt+0xA4 (0x1000B910 in the base: false): asked by the manager's update on the current
     // application before its touch's own handling (0x102AEA00, its only caller; taken as "handles the touch itself")
-    virtual bool zd_Vt_A4() const { return false; }
+    virtual bool vtA4() const { return false; }
 
     // vt+0xA8 (0x101CF500): +0xC0
-    virtual void zd_FieldC0Set(i32 v) { fieldC0_ = v; }
+    virtual void fieldC0Set(i32 v) { fieldC0_ = v; }
 
     // 0x101CF340 / 0x101CF320: where the application writes its result (+0xB8: a door lock's
     // succeeded, +0x3D5; the mashing's closing writes it) and a second flag (+0xBC: a lock's +0x3E0;
@@ -175,17 +175,17 @@ public:
     bool shown() const { return (flags_ & 0x10) != 0; }  // +0xD0's shown phase
     bool isReady() const { return (flags_ & 2) != 0; }
     bool done() const { return (flags_ & 1) != 0; }   // +0xD0's 1
-    i32 status() const { return status_; }            // m_status (+0x60)
-    zd_Player* player() const { return player_; }     // +0x98
+    i32 status() const { return m_status; }            // m_status (+0x60)
+    Player* player() const { return player_; }     // +0x98
     f32 onTime() const { return onTime_; }            // +0xA8
 
 protected:
-    i32 status_ = 0;                 // m_status (+0x60)
-    i32 nameId_ = -1;                // m_nameID (+0x64)
+    i32 m_status = 0;                 // m_status (+0x60)
+    i32 m_nameID = -1;                // m_nameID (+0x64)
     f32 time_ = 0;                   // +0x8C: the time on (the phases')
     f32 duration_ = 10;              // +0x90 (the constructor's 10)
     DRCManager* manager_ = nullptr;  // +0x94
-    zd_Player* player_ = nullptr;    // +0x98
+    Player* player_ = nullptr;    // +0x98
     PlayerManager* controller_ = nullptr;  // +0xA0: the game player's controller (+0x34; [I] the
                                            // player manager stands in, T10)
     bool on_ = false;                // +0xA4

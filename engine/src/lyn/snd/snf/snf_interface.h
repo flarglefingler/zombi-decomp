@@ -18,13 +18,13 @@ public:
     // field: no bind is found, none is current.
     void setWorld(SoundWorld* world) { world_ = world; }
 
-    i32 zd_AreaCurrentGet(zd_MDF* field, u32 layer) override;
-    i32 zd_BindAreasGet(zd_MDF* field, u32 layer, i32 (&areas)[4]) override;
-    i32 zd_BindCurrentGet(zd_MDF* field, u32 layer) override;
-    f32 zd_ProgressionGet(zd_MDF* field, u32 layer) override;
-    void zd_BindOpenSet(zd_MDF* field, u32 layer, i32 bind, f32 level) override;
-    i32 zd_BindFind(zd_MDF* field, u32 layer, const core::Vec3* point, f32 height) override;
-    i32 zd_AreaFind(zd_MDF* field, u32 layer, const core::Vec3* point) override;
+    i32 areaCurrentGet(MDF* field, u32 layer) override;
+    i32 bindAreasGet(MDF* field, u32 layer, i32 (&areas)[4]) override;
+    i32 bindCurrentGet(MDF* field, u32 layer) override;
+    f32 progressionGet(MDF* field, u32 layer) override;
+    void bindOpenSet(MDF* field, u32 layer, i32 bind, f32 level) override;
+    i32 bindFind(MDF* field, u32 layer, const core::Vec3* point, f32 height) override;
+    i32 areaFind(MDF* field, u32 layer, const core::Vec3* point) override;
 
 private:
     SoundWorld* world_ = nullptr;

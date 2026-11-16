@@ -5,7 +5,7 @@
 
 namespace sharedLib {
 
-i32 test::isDialogFinished(ai::Model*, const reflx::zd_MethodParams*) {
+i32 test::isDialogFinished(ai::Model*, const reflx::MethodParams*) {
     // 0x1002E3A0 -> 0x10030CC0 (its parameters, m_Invert, aren't read): false while a held mission is
     // active and the flow holds the dialogues; else whether the dialogue manager's voice is over
     // (0x10298800). [I] Without the manager true (the DLL calls through its null global)

@@ -71,24 +71,24 @@ Propagation::Config Propagation::parse(std::span<const u8> d) {
 
 bool Propagation::rayBlocked(core::Vec3 from, core::Vec3 to) const {
     if (!physics_) return false;
-    auto* ray = physics_->zd_RayNew();
-    auto* params = physics_->zd_QueryParamsNew();
+    auto* ray = physics_->rayNew();
+    auto* params = physics_->queryParamsNew();
     const core::Vec3 delta = to - from;
 
-    ray->zd_Set(&from, &delta);
+    ray->set(&from, &delta);
 
     // 0x5CF860: reset, any-mask 0x10/0, both faces, world 0, context 2, maxHits 1.
-    params->zd_Reset();
-    params->zd_QueryMaskSet(0x10, 0);
-    params->zd_QueryFlagsAdd(0x80);
-    ray->zd_Commit();
-    params->zd_Commit();
-    auto* result = physics_->zd_CastRayWorld(2, physics_->zd_WorldGet(0), ray, 1, params);
-    physics_->zd_QueriesRun(2);  // 0x5CD421, after queued propagation rays
-    const bool blocked = result && result->zd_CountGet() != 0;  // 0x5CE674: hit count only
+    params->reset();
+    params->queryMaskSet(0x10, 0);
+    params->queryFlagsAdd(0x80);
+    ray->commit();
+    params->commit();
+    auto* result = physics_->castRayWorld(2, physics_->worldGet(0), ray, 1, params);
+    physics_->queriesRun(2);  // 0x5CD421, after queued propagation rays
+    const bool blocked = result && result->countGet() != 0;  // 0x5CE674: hit count only
     if (std::getenv("ZD_PROP_TRACE")) {
         if (blocked) {
-            const physics::zd_CastHit* hit = result->zd_HitGet(0);
+            const physics::CastHit* hit = result->hitGet(0);
             LOG_INFO("prop ray %.3f %.3f %.3f -> %.3f %.3f %.3f hit %.3f %.3f %.3f", from.x, from.y, from.z, to.x, to.y,
                      to.z, hit->position.x, hit->position.y, hit->position.z);
         } else {
@@ -96,9 +96,9 @@ bool Propagation::rayBlocked(core::Vec3 from, core::Vec3 to) const {
         }
     }
 
-    if (result) physics_->zd_ResultRelease(result);
-    physics_->zd_QueryParamsRelease(params);
-    physics_->zd_RayRelease(ray);
+    if (result) physics_->resultRelease(result);
+    physics_->queryParamsRelease(params);
+    physics_->rayRelease(ray);
     return blocked;
 }
 
@@ -109,33 +109,33 @@ bool Propagation::rayBlocked(core::Vec3 from, core::Vec3 to) const {
 Propagation::Probe::Path Propagation::findPath(core::Vec3 from, core::Vec3 to, f32 spacing) const {
     Probe::Path out;
     if (!navigation_) return out;
-    navigation::zd_Path* path = navigation_->zd_PathNew();
+    navigation::Path* path = navigation_->pathNew();
     if (!path) return out;
 
     // 0x5CF760: both points projected on layer 7 within the config's +0x2C radius, surface
     // 1; path request surface -1, same layer, no partial result (0x5CCB30's defaults).
-    navigation::zd_ProjectionRequest projection;
+    navigation::ProjectionRequest projection;
     projection.layer = u8(config_.layer);
     projection.radius = config_.offset;
     core::Vec3 start, dest;
     projection.pos = from;
-    const bool startOk = path->zd_Project(&projection, &start);
+    const bool startOk = path->project(&projection, &start);
     projection.pos = to;
-    const bool destOk = startOk && path->zd_Project(&projection, &dest);
+    const bool destOk = startOk && path->project(&projection, &dest);
 
     if (destOk) {
-        navigation::zd_PathRequest request;
+        navigation::PathRequest request;
         request.start = start;
         request.dest = dest;
         request.surface = u32(-1);
         request.layer = u8(config_.layer);
         request.partial = 0;
-        if (path->zd_Compute(&request) == 0 && path->zd_HasPath()) {
+        if (path->compute(&request) == 0 && path->hasPath()) {
             out.valid = true;
-            out.length = path->zd_LengthGet();
-            auto linkCutoff = [&](const navigation::zd_PathPoint& p) -> u32 {
-                navigation::zd_LinkInfo info;
-                if (!navigation_->zd_LinkInfoGet(p.linkClientId, &info)) return 20000;
+            out.length = path->lengthGet();
+            auto linkCutoff = [&](const navigation::PathPoint& p) -> u32 {
+                navigation::LinkInfo info;
+                if (!navigation_->linkInfoGet(p.linkClientId, &info)) return 20000;
                 if (info.type && (info.type & (info.type - 1)) == 0 && info.type <= 512) {
                     u32 i = 0;
                     for (u32 x = info.type; x > 1; x >>= 1) i++;
@@ -143,14 +143,14 @@ Propagation::Probe::Path Propagation::findPath(core::Vec3 from, core::Vec3 to, f
                 }
                 return 20000;
             };
-            navigation::zd_PathPoint point;
+            navigation::PathPoint point;
             u32 running = 20000;
-            if (path->zd_PointFirst(&point)) {
+            if (path->pointFirst(&point)) {
                 if (point.isLink) running = std::min(linkCutoff(point), 20000u);
                 core::Vec3 kept = point.pos, last{};
-                navigation::zd_PathPoint next;
+                navigation::PathPoint next;
                 const f32 near2 = spacing * spacing, far2 = near2 * 4.0f;
-                while (path->zd_PointNext(&next)) {
+                while (path->pointNext(&next)) {
                     if (out.count > 15) break;  // before this point's link counts
                     if (next.isLink) running = std::min(linkCutoff(next), running);
                     last = next.pos;
@@ -176,7 +176,7 @@ Propagation::Probe::Path Propagation::findPath(core::Vec3 from, core::Vec3 to, f
         }
     }
 
-    path->zd_Release();
+    path->release();
     return out;
 }
 

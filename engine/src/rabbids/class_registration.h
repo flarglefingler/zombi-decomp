@@ -11,7 +11,7 @@
 namespace rabbids {
 
 template <class T>
-ai::Model* createInstance(const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
+ai::Model* createInstance(const reflx::Resource* instance, const reflx::Resource* defaults) {
     try {
         const reflx::Reflected values(*instance, defaults);
         return new T(values.view());
@@ -24,8 +24,8 @@ ai::Model* createInstance(const reflx::zd_Resource* instance, const reflx::zd_Re
 template <class T>
 void registerClass() {
     const u32 hash = reflx::hashName(T::kClassName);
-    if (!g_reflx_ClassRegistratorInterface->zd_ClassIsRegistered(hash))
-        g_reflx_ClassRegistratorInterface->zd_ClassRegister(hash, T::kClassName, &createInstance<T>);
+    if (!g_reflx_ClassRegistratorInterface->classIsRegistered(hash))
+        g_reflx_ClassRegistratorInterface->classRegister(hash, T::kClassName, &createInstance<T>);
 }
 
 // The first of an object's AI instances that is a T (0x1001AE70 for the actor, 0x102D7300 for
@@ -33,11 +33,11 @@ void registerClass() {
 // class registrator says the instance's class is the one asked for). [I] The class test is C++'s
 // here, not the registrator's.
 template <class T>
-T* instanceOf(zd_OBJ* object) {
+T* instanceOf(OBJ* object) {
     for (i64 i = 0;; i++) {
-        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(object, 0x45, i);
+        MDF* m = g_AIFunctionTable->OBJ_MDFGet(object, 0x45, i);
         if (!m) return nullptr;
-        if (T* t = dynamic_cast<T*>(g_ai_EngineInterface->zd_ModelGet(m))) return t;
+        if (T* t = dynamic_cast<T*>(g_ai_EngineInterface->modelGet(m))) return t;
     }
 }
 

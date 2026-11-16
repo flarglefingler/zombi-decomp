@@ -26,22 +26,22 @@ const Registry& natives() {
         Registry r;
 
         // 0x657520's natives
-        scr::zd_ScrRegister(r);
-        time_::zd_ScrRegister(r);
-        str::zd_ScrRegister(r);
-        mth::zd_ScrRegister(r);
-        cam::zd_ScrRegister(r);
+        scr::scrRegister(r);
+        time_::scrRegister(r);
+        str::scrRegister(r);
+        mth::scrRegister(r);
+        cam::scrRegister(r);
 
         // 0xB7E6E0's AI native wrappers
-        obj::zd_ScrRegister(r);
-        wor::zd_ScrRegister(r);
+        obj::scrRegister(r);
+        wor::scrRegister(r);
 
         // the components' interfaces: visual 3 (0x7D7630), particles 10 (0x7EEA90), sound kits
         // 22 (0x80CDC0)
-        k3d::zd_VisScrRegister(r);
-        k3d::zd_MatAnimScrRegister(r);
-        vfx::zd_ScrRegister(r);
-        snd::zd_ScrRegister(r);
+        k3d::visScrRegister(r);
+        k3d::matAnimScrRegister(r);
+        vfx::scrRegister(r);
+        snd::scrRegister(r);
 
         return r;
     }();

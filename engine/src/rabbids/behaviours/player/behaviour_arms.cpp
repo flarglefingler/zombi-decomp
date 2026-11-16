@@ -9,7 +9,7 @@ namespace {
 constexpr i32 kMove = 38, kWait = 39, kCrouchWait = 210, kCrouchMove = 211, kAction48 = 48;
 }
 
-i32 zd_BehaviourArms::update(f32, bool abort) {
+i32 BehaviourArms::update(f32, bool abort) {
     // 0x1000E8A0
     if (abort) return kDone;
     HumanPuppet* p = actor_->puppet();
@@ -22,11 +22,11 @@ i32 zd_BehaviourArms::update(f32, bool abort) {
 
     // (48, AimToNeutre, isn't interrupted while it plays or is pending)
     if (cur == kAction48) {
-        if (!acts.zd_NotPlaying(kAction48)) return kRunning;
+        if (!acts.notPlaying(kAction48)) return kRunning;
         if (acts.pending(kAction48)) return kRunning;
     }
 
-    if (cur == a && !acts.zd_NotPlaying(a)) return kRunning;
+    if (cur == a && !acts.notPlaying(a)) return kRunning;
     play(a, true, false);  // 0x1000EBC0
     return kRunning;
 }

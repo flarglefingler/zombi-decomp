@@ -23,7 +23,7 @@ namespace {
 
 constexpr u32 kPlayer = 1;  // HUD_DRC_APPLICATION
 
-std::string number(i32 v) { return zd_FormatW(0x40, 0x3F, "%d", v); }  // (DAT_10319260 into 0x40)
+std::string number(i32 v) { return formatW(0x40, 0x3F, "%d", v); }  // (DAT_10319260 into 0x40)
 
 // The players list's menu bank (DAT_103952F4 +0x1000's first), a file's entry, sub-entry 0
 // (0x10010D10)
@@ -218,7 +218,7 @@ void APPWorkbench::kitSend(const Kit& k) const {
     const std::string a[5] = {number(k.index), number(k.icon), number(state), number(k.count), kitName(k.type)};
     const char* argv[5] = {a[0].c_str(), a[1].c_str(), a[2].c_str(), a[3].c_str(), a[4].c_str()};
 
-    fire->zd_EventCall(kPlayer, "setAvailablePerkInInventoryEvent", 5, argv);  // vt+0xC
+    fire->eventCall(kPlayer, "setAvailablePerkInInventoryEvent", 5, argv);  // vt+0xC
 }
 
 void APPWorkbench::statsSend() const {
@@ -229,7 +229,7 @@ void APPWorkbench::statsSend() const {
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (!fire || size_t(current_) >= weapons_.size()) return;
     const Weapon& w = weapons_[size_t(current_)];
-    const zd_WeaponStats& s = w.weapon;
+    const WeaponStats& s = w.weapon;
     auto cut = [](std::string t) {
         if (t.size() > 0x3F) t.resize(0x3F);
         return t;
@@ -243,7 +243,7 @@ void APPWorkbench::statsSend() const {
     const char* argv[16];
 
     for (size_t i = 0; i < 16; i++) argv[i] = a[i].c_str();
-    fire->zd_EventCall(kPlayer, "setWeaponStatsEvent", 16, argv);
+    fire->eventCall(kPlayer, "setWeaponStatsEvent", 16, argv);
 }
 
 void APPWorkbench::fittingRefresh() {

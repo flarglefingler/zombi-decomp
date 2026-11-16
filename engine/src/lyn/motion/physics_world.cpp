@@ -191,19 +191,19 @@ void PhysicsWorld::forgetPairsOf(const PhysicsEntity& entity) {
 
 void PhysicsWorld::disablePairs(PhysicsBody& a, PhysicsEntity& b, bool flag) {
     // 0x7308E0: b's bodies (vt+0x24, vt+0x28)
-    const u32 n = b.zd_BodyCountGet();
+    const u32 n = b.bodyCountGet();
     for (u32 i = 0; i < n; i++)
-        if (auto* bb = static_cast<PhysicsBody*>(b.zd_BodyGet(i))) disablePair(a, *bb, flag);
+        if (auto* bb = static_cast<PhysicsBody*>(b.bodyGet(i))) disablePair(a, *bb, flag);
 }
 
 void PhysicsWorld::disablePairs(PhysicsEntity& a, PhysicsEntity& b, bool flag) {
     // 0x730950: a's bodies, each against b's
-    const u32 na = a.zd_BodyCountGet();
-    const u32 nb = b.zd_BodyCountGet();
+    const u32 na = a.bodyCountGet();
+    const u32 nb = b.bodyCountGet();
     for (u32 j = 0; j < na; j++) {
-        auto* ab = static_cast<PhysicsBody*>(a.zd_BodyGet(j));
+        auto* ab = static_cast<PhysicsBody*>(a.bodyGet(j));
         for (u32 i = 0; i < nb; i++)
-            if (auto* bb = static_cast<PhysicsBody*>(b.zd_BodyGet(i)); ab && bb) disablePair(*ab, *bb, flag);
+            if (auto* bb = static_cast<PhysicsBody*>(b.bodyGet(i)); ab && bb) disablePair(*ab, *bb, flag);
     }
 }
 

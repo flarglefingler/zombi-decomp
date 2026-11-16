@@ -11,9 +11,9 @@
 // it ends with the action. docs/gameplay/zombies.md 4.4; docs/gameplay/melee.md 5.3.
 namespace rabbids {
 
-class zd_BehaviourWaitUpright final : public zd_BehaviourGenericAction {
+class BehaviourWaitUpright final : public BehaviourGenericAction {
 public:
-    zd_BehaviourWaitUpright() : zd_BehaviourGenericAction(0x31) {}
+    BehaviourWaitUpright() : BehaviourGenericAction(0x31) {}
 
     // 0x10263520
     void enter(bool resumed) override;

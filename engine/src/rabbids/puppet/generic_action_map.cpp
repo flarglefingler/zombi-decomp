@@ -13,7 +13,7 @@ GenericActionMap& GenericActionMap::get(int index) {
     return maps[size_t(index)];
 }
 
-void GenericActionMap::add(zd_MDF* kit, u32 generic, i32 action, i32 category, bool reuse) {
+void GenericActionMap::add(MDF* kit, u32 generic, i32 action, i32 category, bool reuse) {
     // 0x100D13F0: the entry, made when new (its +0x10 byte the reuse flag)
     auto it = entries_.find({generic, category});
     if (it == entries_.end()) {
@@ -39,7 +39,7 @@ void GenericActionMap::add(zd_MDF* kit, u32 generic, i32 action, i32 category, b
     }
 }
 
-void GenericActionMap::replace(zd_MDF* kit, u32 generic, i32 action, i32 category, bool reuse) {
+void GenericActionMap::replace(MDF* kit, u32 generic, i32 action, i32 category, bool reuse) {
     // 0x100D1650
     Entry& e = entries_[{generic, category}];
     e.reuse = reuse;

@@ -12,7 +12,7 @@ constexpr i32 kPush = 0x2E, kPushCrouched = 0xD4;
 constexpr i32 kVoicePushBack = 0x2E;  // 46 ONO_EFF_PUSHBACK (the voice kit)
 }  // namespace
 
-void zd_BehaviourPush::enter(bool resumed) {
+void BehaviourPush::enter(bool resumed) {
     // 0x100F7B50
     PlayableActor* pa = actor_;
     if (!resumed) {
@@ -36,7 +36,7 @@ void zd_BehaviourPush::enter(bool resumed) {
     voiceAllowed_ = true;
 }
 
-i32 zd_BehaviourPush::update(f32 dt, bool abort) {
+i32 BehaviourPush::update(f32 dt, bool abort) {
     // 0x101001D0
     PlayableActor* pa = actor_;
     if (!pa) return kDone;
@@ -78,7 +78,7 @@ i32 zd_BehaviourPush::update(f32 dt, bool abort) {
             break;
         case 2:
             time_ = time_ + dt;
-            if (p->actions().zd_NotPlaying(action_)) return shot_ ? kDone : kFailed;  // 0x1025BE80
+            if (p->actions().notPlaying(action_)) return shot_ ? kDone : kFailed;  // 0x1025BE80
             break;
         case 3:
             return kDone;
@@ -105,7 +105,7 @@ i32 zd_BehaviourPush::update(f32 dt, bool abort) {
     return kRunning;
 }
 
-void zd_BehaviourPush::exit(bool aborted) {
+void BehaviourPush::exit(bool aborted) {
     // 0x100F97A0: the boots disarmed (vt+0x150); aborted, the action stopped (0x1025BFC0)
     PlayableActor* pa = actor_;
     if (!pa) return;

@@ -9,7 +9,7 @@
 // the finishing blow's use for the zombie's own reaction (0x10099080, docs/gameplay/melee.md 6).
 namespace rabbids {
 
-class zd_BehaviourPlayGeneric final : public zd_BehaviourPlayAction {
+class BehaviourPlayGeneric final : public BehaviourPlayAction {
 public:
     i32 id() const override { return 0x3E; }  // 0x10091420
 

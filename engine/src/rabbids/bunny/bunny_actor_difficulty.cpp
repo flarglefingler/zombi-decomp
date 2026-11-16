@@ -10,34 +10,34 @@ namespace rabbids {
 
 f32 BunnyActor::healthCoefficient() const {
     // 0x100967E0
-    if (zd_ProfileEasy()) return healthEasyCoef_;          // +0xBE0
-    if (zd_ProfileSurvivor()) return healthSurvivorCoef_;  // +0xBF4
+    if (profileEasy()) return m_Health_EasyCoef;          // +0xBE0
+    if (profileSurvivor()) return m_Health_SurvivorCoef;  // +0xBF4
     return 1.0f;
 }
 
 f32 BunnyActor::punchDamage() const {
     // 0x10096730
     f32 coefficient = 1.0f;
-    if (zd_ProfileEasy())
-        coefficient = punchEasyCoef_;  // +0xBE4
-    else if (zd_ProfileSurvivor())
-        coefficient = punchSurvivorCoef_;  // +0xBF8
+    if (profileEasy())
+        coefficient = m_DamageFirstAttack_Punch_EasyCoef;  // +0xBE4
+    else if (profileSurvivor())
+        coefficient = m_DamageFirstAttack_Punch_SurvivorCoef;  // +0xBF8
 
-    return punchDamage_ * coefficient;  // +0xBC8
+    return m_DamageFirstattack_Punch * coefficient;  // +0xBC8
 }
 
-zd_MTH_tt_Curve* BunnyActor::punchCurve() const {
+MathCurve* BunnyActor::punchCurve() const {
     // 0x100B3160, at the engage decision's roll
-    if (zd_ProfileEasy()) return punchCurveEasy_;  // +0xBD8
-    if (zd_ProfileSurvivor()) return punchCurveSurvivor_;  // +0xBEC
-    return punchCurve_;  // +0xBD0
+    if (profileEasy()) return m_CurveToPunchFromPlayerHealth_Easy;  // +0xBD8
+    if (profileSurvivor()) return m_CurveToPunchFromPlayerHealth_Survivor;  // +0xBEC
+    return m_CurveToPunchFromPlayerHealth;  // +0xBD0
 }
 
 f32 BunnyActor::helmetMax() const {
     // 0x10260200
-    if (zd_ProfileEasy()) return helmetMaxEasy_;          // +0xBE8
-    if (zd_ProfileSurvivor()) return helmetMaxSurvivor_;  // +0xC00
-    return helmetMax_;                                    // +0x4F0
+    if (profileEasy()) return m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Easy;          // +0xBE8
+    if (profileSurvivor()) return m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Survivor;  // +0xC00
+    return m_Armored_HeadShotDamageMaxBeforeRemoveHelmet;                                    // +0x4F0
 }
 
 }  // namespace rabbids

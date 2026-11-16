@@ -26,7 +26,7 @@ struct HingeDesc {
 struct Hinge final : Constraint {
     Hinge(Body& first, Body* second, const HingeDesc& desc);  // 0x87C2D0 -> 0x8F08C0
 
-    Type type() const override { return Constraint::Hinge; }
+    Type type() const override { return Constraint::kHinge; }
     void setupRows(JointRowContext& c) override;  // 0x9358C0
 
     // 0x8F0A40: the motor's target within the limits

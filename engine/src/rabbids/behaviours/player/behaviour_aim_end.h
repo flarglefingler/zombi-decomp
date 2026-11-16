@@ -8,7 +8,7 @@
 // docs/gameplay/melee.md 3.2.
 namespace rabbids {
 
-class zd_BehaviourAimEnd final : public zd_Behaviour {
+class BehaviourAimEnd final : public Behaviour {
 public:
     i32 id() const override { return 0x33; }
 

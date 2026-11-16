@@ -11,15 +11,15 @@ namespace cam {
 
 class DisplayInterface final : public lynutils::DisplayInterface {
 public:
-    void zd_ViewDisplaySet(u32 view, u32 value, u32 mask) override;   // 0x6D8FE0
-    void zd_ViewDisplay2Set(u32 view, u32 value, u32 mask) override;  // 0x6D9030
-    void zd_ViewDisplayOnSet(u32 view, bool on) override;             // 0x6D8F80
-    void zd_Quit() override { quitRequested_ = true; }                 // 0x6D8DD0
-    f32 zd_GammaMinGet() const override { return 0.5f; }
-    f32 zd_GammaMaxGet() const override { return 2.0f; }
-    void zd_GammaSet(f32 gamma) override { gamma_ = gamma; }
-    std::vector<std::pair<u32, u32>> zd_DisplayModesGet() const override { return modes_; }
-    void zd_PresentationSet(u32 width, u32 height, bool fullscreen, bool vsync) override {
+    void viewDisplaySet(u32 view, u32 value, u32 mask) override;   // 0x6D8FE0
+    void viewDisplay2Set(u32 view, u32 value, u32 mask) override;  // 0x6D9030
+    void viewDisplayOnSet(u32 view, bool on) override;             // 0x6D8F80
+    void quit() override { quitRequested_ = true; }                 // 0x6D8DD0
+    f32 gammaMinGet() const override { return 0.5f; }
+    f32 gammaMaxGet() const override { return 2.0f; }
+    void gammaSet(f32 gamma) override { gamma_ = gamma; }
+    std::vector<std::pair<u32, u32>> displayModesGet() const override { return modes_; }
+    void presentationSet(u32 width, u32 height, bool fullscreen, bool vsync) override {
         width_ = width;
         height_ = height;
         fullscreen_ = fullscreen;
@@ -27,7 +27,7 @@ public:
         presentationDirty_ = true;
     }
 
-    void zd_ModesSet(std::vector<std::pair<u32, u32>> modes) { modes_ = std::move(modes); }
+    void modesSet(std::vector<std::pair<u32, u32>> modes) { modes_ = std::move(modes); }
     f32 gamma() const { return gamma_; }
     bool presentationTake(u32& width, u32& height, bool& fullscreen, bool& vsync) {
         if (!presentationDirty_) return false;

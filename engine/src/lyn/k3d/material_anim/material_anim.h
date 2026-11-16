@@ -18,7 +18,7 @@
 namespace k3d {
 
 class Assets;
-class zd_MatAnimCommands;
+class MatAnimCommands;
 
 // An instance as the renderer draws it (a k3d::VisualItem's): its .mat entry and each layer's source
 // (the .mta and layer the renderer's material is), whether it's active, and its SplashRabbids values.
@@ -49,12 +49,12 @@ public:
     // 0x4EB000(mat, sub), with the .mat's entries: null when the entry is past the last, empty, or its
     // .mta has no layer (0x4EA700). `commands`: the render list its sets go through.
     static std::shared_ptr<MatAnimInstance> create(const std::vector<u32>& mat, u32 sub, Assets& assets,
-                                                   zd_MatAnimCommands* commands, u32 specifiedMaterial = 0);
+                                                   MatAnimCommands* commands, u32 specifiedMaterial = 0);
 
     u16 count() const { return u16(layers_.size()); }  // +0x2
     MatAnimLayer& layer(u16 level) { return layers_[level]; }
     const MatAnimLayer& layer(u16 level) const { return layers_[level]; }
-    zd_MatAnimCommands* commands() const { return commands_; }
+    MatAnimCommands* commands() const { return commands_; }
 
     // The render list's commands 7 (0x4EAF40 -> 0x499850, SetInt) and 4 (0x4EAF10 -> 0x4997B0,
     // SetFloat): `level` -1 every layer, else its low 16 bits, clamped to the last layer; 0x10000001
@@ -75,7 +75,7 @@ public:
     // The render list's command 12 (MATANIM_AddProjDesc, 0x4EAF80 -> 0x499A30): a level from 0 to the
     // last (else nothing), its low 16 bits; the layer's vt+0x8C with the render instance (then its
     // pass mask again, 0x499AA0, and the render instance's vt+0x10: nothing here needs them)
-    void addProjDesc(i32 level, const zd_TextureProjectorDesc& desc, i32 rank, bool attach);
+    void addProjDesc(i32 level, const TextureProjectorDesc& desc, i32 rank, bool attach);
 
     // 0x499E80: every layer's update (vt+0x1C)
     void update(f32 dt);
@@ -93,7 +93,7 @@ private:
     std::vector<MatAnimLayer> layers_;
     u32 mtaKey_ = 0;  // +0xC: the .mta it copies
     const VisualModifier* renderInstance_ = nullptr;  // +0x10
-    zd_MatAnimCommands* commands_ = nullptr;
+    MatAnimCommands* commands_ = nullptr;
 };
 
 // MATANIM_CustomBitsGet's walk (0x4D2610): the group (+0x14) of level `level` of the instance that

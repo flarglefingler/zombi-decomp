@@ -10,21 +10,21 @@
 
 namespace rabbids {
 
-zd_GameFlow* zd_GameFlow::instance() {
+GameFlow* GameFlow::instance() {
     Universe* u = Universe::instance();
     return u ? &u->gameFlow() : nullptr;
 }
 
-zd_GameFlow::zd_GameFlow() {
+GameFlow::GameFlow() {
     // 0x1019B040: the states (0x10013D80: id, parent, enter, exit, update) and transitions
     // (0x10013F00: from, to, event, action, guard), in the constructor's order; a parent's first child
     // is its default. [I] marks a handler that isn't mirrored (its state does nothing here).
-    zd_StateMachine& m = machine_;
-    auto logEnter = [this](i32 s) { zd_FlowLogAdd({zd_FlowEvent::kEnter, s, machine_.event()}); };
-    auto logExit = [this](i32 s) { zd_FlowLogAdd({zd_FlowEvent::kExit, s, machine_.event()}); };
+    StateMachine& m = machine_;
+    auto logEnter = [this](i32 s) { flowLogAdd({FlowEvent::kEnter, s, machine_.event()}); };
+    auto logExit = [this](i32 s) { flowLogAdd({FlowEvent::kExit, s, machine_.event()}); };
 
-    auto state = [&](i32 id, i32 parent, zd_StateMachine::Delegate enter, zd_StateMachine::Delegate exit,
-                     zd_StateMachine::Delegate update) {
+    auto state = [&](i32 id, i32 parent, StateMachine::Delegate enter, StateMachine::Delegate exit,
+                     StateMachine::Delegate update) {
         m.stateAdd(
             id, parent,
             [this, id, enter, logEnter](f32 dt) {
@@ -85,7 +85,7 @@ zd_GameFlow::zd_GameFlow() {
         [this](f32) {
             // 0x1019D2B0: event 0x19 once the EXE's boot sequence is done (bootEnvironment vt+0x38,
             // 0xB95950) and the save manager isn't busy (0x101BD0E0)
-            const bool ready = !g_bootEnvironment_Interface || g_bootEnvironment_Interface->zd_SequenceReady();
+            const bool ready = !g_bootEnvironment_Interface || g_bootEnvironment_Interface->sequenceReady();
             Universe* u = Universe::instance();
             const bool busy = u && u->saves().busy();
 
@@ -209,7 +209,7 @@ zd_GameFlow::zd_GameFlow() {
     // (vt+0x90 of ai::EngineInterface at the end: [I] not mirrored)
 }
 
-void zd_GameFlow::init() {
+void GameFlow::init() {
     // 0x101A0870
     flags_ = 0;
     displayDirty_ = displayDirty_ || display1C_;
@@ -224,7 +224,7 @@ void zd_GameFlow::init() {
     // (0x101FFEF0: nothing; +0xF4, +0xFC..+0x10C, +0x120: [I] not read here)
 }
 
-void zd_GameFlow::update(f32 dt) {
+void GameFlow::update(f32 dt) {
     // 0x101A0D00: (the universe's +0x1122 debug text, not mirrored) the clock, the machine's tick
     clock_ += dt;
     machine_.tick(dt);
@@ -242,12 +242,12 @@ namespace {
 std::string menuBankText(i32 rank) {
     const PlayerManager* pm = PlayerManager::instance();
     const u32 bank = pm ? pm->localizationMenuBank() : 0;
-    return StringStruct::textOf(bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr, 7,
-                                rank, 0);
+    return StringStruct::textOf(bank && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(bank) : nullptr, 7, rank,
+                                0);
 }
 }  // namespace
 
-void zd_GameFlow::displayUpdate(f32 dt) {
+void GameFlow::displayUpdate(f32 dt) {
     // 0x101A0D00 from +0x1F (the main menu, +0xCC, is always made here)
     if (!displayDirty_) return;
     bool shown = false;
@@ -283,7 +283,7 @@ void zd_GameFlow::displayUpdate(f32 dt) {
     displayDirty_ = displayTimer_ != -1.0f || shown;
 }
 
-void zd_GameFlow::directStartCheck() {
+void GameFlow::directStartCheck() {
     // 0x1019CAC0
     if (flags_ & kFlagLoading) return;
     if (Universe* u = Universe::instance()) u->loading().loadedTake();  // 0x101B1E50
@@ -294,13 +294,13 @@ void zd_GameFlow::directStartCheck() {
     dispatch(0x16);
 }
 
-void zd_GameFlow::dispatch(i32 event) {
-    zd_FlowLogAdd({zd_FlowEvent::kEvent, event, 1});
+void GameFlow::dispatch(i32 event) {
+    flowLogAdd({FlowEvent::kEvent, event, 1});
     machine_.dispatch(event);
 }
 
-void zd_GameFlow::post(i32 event) {
-    zd_FlowLogAdd({zd_FlowEvent::kEvent, event, 0});
+void GameFlow::post(i32 event) {
+    flowLogAdd({FlowEvent::kEvent, event, 0});
     machine_.post(event);
 }
 

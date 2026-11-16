@@ -16,8 +16,8 @@ void AppMountedWeapon::puppetVisibility(bool visible) {
     PlayableActor* actor = player_ ? player_->actor : nullptr;
     HumanPuppet* puppet = actor ? actor->puppet() : nullptr;
     if (!puppet || !puppet->puppetOfKind(2)) return;
-    if (zd_OBJ* halo = actor->torchHalo()) halo->zd_ControlRenderSet(visible);
-    if (zd_OBJ* flare = actor->torchFlare()) flare->zd_ControlRenderSet(visible);
+    if (OBJ* halo = actor->torchHalo()) halo->controlRenderSet(visible);
+    if (OBJ* flare = actor->torchFlare()) flare->controlRenderSet(visible);
     if (Puppet* current = puppet->puppetOfKind(0)) {
         const u32 mask = current->viewportMask();
         actor->viewportSet(visible ? mask | 1 : mask & ~1u, 0xF);

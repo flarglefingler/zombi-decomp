@@ -50,7 +50,7 @@ void APPAim::scanUpdate(f32 dt) {
     if (manager_ && g_FIRe_FIRe_Interface)
         g_FIRe_FIRe_Interface->movieElementSetVisible(4, manager_->scannerElement(), true);
     levelsUpdate();  // 0x101DCFF0
-    if (!scannerEnabled_) {
+    if (!m_ScannerEnabled) {
         closingStart(dt);  // vt+0xA0
         return;
     }
@@ -79,18 +79,18 @@ void APPAim::scanUpdate(f32 dt) {
     if (readyToScan) {
         // (+0x3C0 cleared.) The DRC manager's +0x6E0 0x1000000 as the look's (+0x3B9); with it, the blue
         // light placed (0x101D8520)
-        if (manager_) manager_->zd_EventBitSet(0x1000000u, scannerShown_);
+        if (manager_) manager_->eventBitSet(0x1000000u, scannerShown_);
         if (scannerShown_) blueLightPlace();
 
         // The player's position (the game player's 0x1019A150: its actor's)
-        const core::Vec3 player = player_->actor ? player_->actor->object->zd_PosGet() : core::Vec3{};
-        const f32 range2 = distanceDetection_ * distanceDetection_;
+        const core::Vec3 player = player_->actor ? player_->actor->object->posGet() : core::Vec3{};
+        const f32 range2 = m_scannerDistanceDetection * m_scannerDistanceDetection;
 
         // The game manager's list (0x100446C0's copy)
         if (const GameManager* gm = GameManager::instance())
-            for (zd_OBJRef* r : gm->scannables()) list.push_back({r, nullptr});
+            for (OBJRef* r : gm->scannables()) list.push_back({r, nullptr});
         for (const Target& e : list) {
-            zd_OBJ* o = e.object();
+            OBJ* o = e.object();
             if (!o) continue;
             if (ai.OBJ_IsApply(o) == 0) continue;  // (the object's vt+0x68)
             ScannerPickable* p = instanceOf<ScannerPickable>(o);  // 0x1001B0F0
@@ -110,12 +110,12 @@ void APPAim::scanUpdate(f32 dt) {
             f32 reach2 = range2;
             if (p->overrideMinDistance()) reach2 = p->minDistance() * p->minDistance();
             core::Vec3 pos{};  // (0x50's starts at zero)
-            zd_OBJRef* ref = nullptr;
+            OBJRef* ref = nullptr;
             const i32 type = p->type();
 
             if (type == ScannerPickable::kZombie) {
                 // A zombie's: m_detectZombies; its eye (the entity's vt+0x5C) and its first puppet's object
-                if (!detectZombies_) continue;
+                if (!m_detectZombies) continue;
                 Entity* en = instanceOf<Entity>(o);  // 0x10049490
                 if (!en) continue;
                 pos = en->eye();
@@ -130,18 +130,18 @@ void APPAim::scanUpdate(f32 dt) {
                         case 0x4B:
                         case 0x4D:
                         case 0x4E:
-                            detect = detectMessages_;
+                            detect = m_detectMessages;
                             break;
                         case ScannerPickable::kCctvHub:
                         case ScannerPickable::kCctvHubAnalysed:
-                            detect = detectCctv_;
+                            detect = m_detectCCTV;
                             break;
                         default:
-                            detect = detectPickUps_;
+                            detect = m_detectPickUpAndContainers;
                             break;
                     }
                 } else {
-                    detect = detectBlockers_;
+                    detect = m_detectBlockers;
                 }
 
                 if (!detect) continue;
@@ -149,7 +149,7 @@ void APPAim::scanUpdate(f32 dt) {
                 // A destructible's (0x50, 0x51) its own point (0x1004EA90, 0x10181990: [I] not mirrored, the
                 // zero vector); the others' their object's position
                 if (type != ScannerPickable::kDestructible && type != ScannerPickable::kDestructibleAlt)
-                    pos = o->zd_PosGet();
+                    pos = o->posGet();
                 ref = ai.OBJ_ObjRefGet(o);
             }
 
@@ -179,10 +179,10 @@ void APPAim::scanUpdate(f32 dt) {
         // (The virucide glands' markers past the count used, +0x3A8 / +0x3B4: render and apply off; [I]
         // none here)
 
-        zd_OBJ* scanningObj = scanning_.object();
-        zd_OBJ* focusObj = focus_.object();
+        OBJ* scanningObj = scanning_.object();
+        OBJ* focusObj = focus_.object();
         ScannerPickable* focusP = focus_.pickable;
-        zd_OBJ* decreasingObj = decreasing_.object();
+        OBJ* decreasingObj = decreasing_.object();
 
         if (focusTested_ == 0) {
             // No focus this frame: the scan in progress drops (its progress decreasing), the focus cleared
@@ -250,7 +250,7 @@ void APPAim::scanUpdate(f32 dt) {
         } else if (shown) {
             const Target target = *shown;
             ScannerPickable* p = target.pickable;
-            zd_OBJ* object = target.object();
+            OBJ* object = target.object();
             const i32 type = p->type();
 
             if (!scanningObj) {
@@ -282,7 +282,7 @@ void APPAim::scanUpdate(f32 dt) {
                 } else {
                     // The decreasing one: its progress down by dt / m_targetScanDecreaseDuration; at 0 back
                     // to none (0x101E0800(0, 1)), no longer scanned
-                    progress_ = progress_ - dt / scanDecreaseDuration_;
+                    progress_ = progress_ - dt / m_targetScanDecreaseDuration;
                     if (0.0f < progress_) {
                         decreasingShown_ = true;
                         i32 pct = i32((progress_ / progressDuration_) * 100.0f);
@@ -341,7 +341,7 @@ void APPAim::scanUpdate(f32 dt) {
                     sounds_.play(oneShots_, item, object, 0, false, kNoFlags, -1, -1, 0);
                     if (p->type() == ScannerPickable::kCctvHubAnalysed && p->analysed()) {
                         // A CCTV hub analysed: item 1 of its object's sound kit (OBJ_MDFGet class 0x16, SND_Play);
-                        if (zd_MDF* kit = ai.OBJ_MDFGet(p->object, 0x16, 0)) ai.SND_Play(kit, 1, p->object, 0);
+                        if (MDF* kit = ai.OBJ_MDFGet(p->object, 0x16, 0)) ai.SND_Play(kit, 1, p->object, 0);
                         if (PlayerManager* pm = PlayerManager::instance()) {
                             u8 last = 0, scanned = 0;
                             if (const RessourcesManager* resources = RessourcesManager::instance())
@@ -366,7 +366,7 @@ void APPAim::scanUpdate(f32 dt) {
             const std::string name = "scanTag_" + std::to_string(tags_.size() - 1);
             if (g_FIRe_FIRe_Interface) {
                 const char* arg = name.c_str();
-                g_FIRe_FIRe_Interface->zd_EventCall(4, "RemoveScanTagEvent", 1, &arg);
+                g_FIRe_FIRe_Interface->eventCall(4, "RemoveScanTagEvent", 1, &arg);
             }
 
             tags_.pop_back();
@@ -399,9 +399,9 @@ void APPAim::scanUpdate(f32 dt) {
     // GamePad, io vt+0x18 −1) the motion is the Xbox pad's right stick's x (only rightward counts)
     if (io::Interface* io = g_io_Interface) {
         f32 m = 0.0f;
-        if (io->zd_DrcPadIndex() == -1) {
+        if (io->drcPadIndex() == -1) {
             core::Vec3 stick;
-            io->zd_PadStick(&stick, io->zd_XboxPadIndex(), 1);  // vt+0x30(pad, 1)
+            io->padStick(&stick, io->xboxPadIndex(), 1);  // vt+0x30(pad, 1)
             m = stick.x;
             if (m - 0.0f < 0.0f) m = 0.0f;
         }

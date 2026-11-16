@@ -19,7 +19,7 @@ namespace k3d {
 
 class MatAnimInstance;
 
-class zd_MatAnimCommands {
+class MatAnimCommands {
 public:
     // A message for the next render's start; `target` is the render instance it names, so a render
     // instance that goes before then takes its messages with it (forget)

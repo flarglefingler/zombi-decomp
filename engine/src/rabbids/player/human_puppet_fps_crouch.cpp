@@ -15,8 +15,8 @@ constexpr i64 kSignalNoCrouch = 6009;  // 0x1779: an action with this signal lis
 constexpr i32 kGrabCrouchEscape = 0x10B;
 constexpr core::Vec3 kX{1, 0, 0}, kY{0, 1, 0}, kZ{0, 0, 1};  // DAT_1035C0D0 / C0DC / C0E8
 
-f32 curveAt(zd_MTH_tt_Curve* c, f32 t) { return g_AIFunctionTable->MTH_FloatCurve(c, t); }
-f32 curveMaxX(zd_MTH_tt_Curve* c) { return g_AIFunctionTable->MTH_FloatCurveMaxXGet(c); }
+f32 curveAt(MathCurve* c, f32 t) { return g_AIFunctionTable->MTH_FloatCurve(c, t); }
+f32 curveMaxX(MathCurve* c) { return g_AIFunctionTable->MTH_FloatCurveMaxXGet(c); }
 }  // namespace
 
 bool HumanPuppetFPS::crouchAllowed() const {
@@ -44,21 +44,21 @@ bool HumanPuppetFPS::headroomBlocked() {
     if (std::fabs(b.x - a.x) <= 1e-07f && std::fabs(b.y - a.y) <= 1e-07f && std::fabs(b.z - a.z) <= 1e-07f)
         return false;
     physics::Interface& physics = *g_physics_Interface;
-    physics::zd_QueryParams* params = physics.zd_QueryParamsNew();
-    physics::zd_SphereSweep* sweep = physics.zd_SphereSweepNew();
+    physics::QueryParams* params = physics.queryParamsNew();
+    physics::SphereSweep* sweep = physics.sphereSweepNew();
     const core::Vec3 delta{b.x - a.x, b.y - a.y, b.z - a.z};
 
-    sweep->zd_Set(head_.radius, &a, &delta);
-    params->zd_IgnoreObject(object);
-    params->zd_QueryMaskSet(2, 0);  // +0x10 = 2, +0x14 = 0
-    physics::zd_World* world = physics.zd_WorldGet(0);
-    sweep->zd_Commit();
-    params->zd_Commit();
-    physics::zd_Result* result = physics.zd_CastSphereSweepWorld(0, world, sweep, 1, params);
-    physics.zd_QueriesRun(0);
+    sweep->set(head_.radius, &a, &delta);
+    params->ignoreObject(object);
+    params->queryMaskSet(2, 0);  // +0x10 = 2, +0x14 = 0
+    physics::World* world = physics.worldGet(0);
+    sweep->commit();
+    params->commit();
+    physics::Result* result = physics.castSphereSweepWorld(0, world, sweep, 1, params);
+    physics.queriesRun(0);
     bool blocked = false;
-    if (result && result->zd_CountGet() != 0) {
-        const physics::zd_CastHit* hit = result->zd_HitGet(0);
+    if (result && result->countGet() != 0) {
+        const physics::CastHit* hit = result->hitGet(0);
 
         // 0.9 of the local length: sqrt((−C.x)² + (−C.y)² + (c − C.z)²), 1.0 for the player
         const core::Vec3 cc = head_.centre;
@@ -67,9 +67,9 @@ bool HumanPuppetFPS::headroomBlocked() {
     }
 
     // 0x10062630
-    if (result) physics.zd_ResultRelease(result);
-    physics.zd_QueryParamsRelease(params);
-    physics.zd_SphereSweepRelease(sweep);
+    if (result) physics.resultRelease(result);
+    physics.queryParamsRelease(params);
+    physics.sphereSweepRelease(sweep);
 
     return blocked;
 }
@@ -92,10 +92,11 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
     } else if (!crouchApplied_) {
         // Stand -> crouch: from the mirrored point of a stand-up that hadn't finished (Up_Z's end)
         bool remapped = false;
-        if (upHips_[2] && downHips_[2]) {
-            const f32 upMax = curveMaxX(upHips_[2]);
+        if (m_IK_CrouchingUp_HipsCurve[2] && m_IK_CrouchingDown_HipsCurve[2]) {
+            const f32 upMax = curveMaxX(m_IK_CrouchingUp_HipsCurve[2]);
             if (crouchT_ < upMax) {
-                crouchT_ = (1.0f - crouchT_ / curveMaxX(upHips_[2])) * curveMaxX(downHips_[2]);
+                crouchT_ = (1.0f - crouchT_ / curveMaxX(m_IK_CrouchingUp_HipsCurve[2])) *
+                           curveMaxX(m_IK_CrouchingDown_HipsCurve[2]);
                 remapped = true;
             }
         }
@@ -111,11 +112,12 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
             ai.DYN_ZDMFlagsSet(dyn_, head_.index, 0, 2);
             ai.DYN_ZDMFlagsSet(dyn_, torso_.index, 0, 2);
             bool remapped = false;
-            if (downHips_[2] && upHips_[2]) {
-                const f32 downMax = curveMaxX(downHips_[2]);
+            if (m_IK_CrouchingDown_HipsCurve[2] && m_IK_CrouchingUp_HipsCurve[2]) {
+                const f32 downMax = curveMaxX(m_IK_CrouchingDown_HipsCurve[2]);
                 if (crouchT_ < downMax) {
                     // (Down_Z's end, 0.7 s, though the curve settles at 0.5 s: docs/known-bugs.md)
-                    crouchT_ = (1.0f - crouchT_ / curveMaxX(downHips_[2])) * curveMaxX(upHips_[2]);
+                    crouchT_ = (1.0f - crouchT_ / curveMaxX(m_IK_CrouchingDown_HipsCurve[2])) *
+                               curveMaxX(m_IK_CrouchingUp_HipsCurve[2]);
                     remapped = true;
                 }
             }
@@ -127,7 +129,7 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
     }
 
     const f32 t = crouchT_;
-    auto add = [&](zd_MTH_tt_Curve* curve, core::Vec3 axis) {
+    auto add = [&](MathCurve* curve, core::Vec3 axis) {
         if (!curve) return;
         const f32 v = curveAt(curve, t);
         hips = {v * axis.x + hips.x, v * axis.y + hips.y, v * axis.z + hips.z};
@@ -138,9 +140,9 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
         // a stand-up's test is on and passed
         if (standTest_ && canStand_) {
             if (crouchAllowed()) {
-                add(upHips_[0], kX);
-                add(upHips_[1], kY);
-                add(upHips_[2], kZ);
+                add(m_IK_CrouchingUp_HipsCurve[0], kX);
+                add(m_IK_CrouchingUp_HipsCurve[1], kY);
+                add(m_IK_CrouchingUp_HipsCurve[2], kZ);
             }
 
             f32 k = t * 2.0f;
@@ -157,9 +159,9 @@ void HumanPuppetFPS::crouchUpdate(core::Vec3& hips) {
         // Crouched, or going down: the Down hips curves; the spheres slide to (0, 0, 0.4) over
         // 0.5 s and are off after it
         if (crouchAllowed()) {  // (inline here, the same tests)
-            add(downHips_[0], kX);
-            add(downHips_[1], kY);
-            add(downHips_[2], kZ);
+            add(m_IK_CrouchingDown_HipsCurve[0], kX);
+            add(m_IK_CrouchingDown_HipsCurve[1], kY);
+            add(m_IK_CrouchingDown_HipsCurve[2], kZ);
         }
 
         if (1.0f < t * 2.0f) {
@@ -188,7 +190,7 @@ void HumanPuppetFPS::crouchClock(f32 dt, core::Vec3& armsOffset) {
     // place it does
     if (crouchT_ < 0.0f) return;
     if (!crouchApplied_ && !canStand_) return;  // frozen
-    zd_MTH_tt_Curve* const* curves = crouchApplied_ ? downCamera_ : upCamera_;
+    MathCurve* const* curves = crouchApplied_ ? m_IK_CrouchingDown_CameraCurve : m_IK_CrouchingUp_CameraCurve;
     if (crouchAllowed()) {
         const core::Vec3 x = right(), y = sight(), z = up();  // the object's vt+0x24 / +0x2C / +0x34
         for (int i = 0; i < 3; i++) {

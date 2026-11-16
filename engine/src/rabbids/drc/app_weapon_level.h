@@ -13,7 +13,7 @@
 // is over, a level gained with its sound and loot log line. docs/gameplay/weapon_level.md.
 namespace rabbids {
 
-class zd_HudDrc;
+class HudDrc;
 
 class APPWeaponLevel final : public DRCApplication {
 public:
@@ -23,12 +23,12 @@ public:
     explicit APPWeaponLevel(const reflx::View& values);
 
     // vt+0x10 (0x10210400): the base's reset, not ready (+0xE0), no notice waiting (+0xF4 0)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x1C (0x102102F0): ready once vt+0x80 says so; the key guide (the base's); while on or asked
     // for by the carousel, the screen at the carousel's slide; the notice's delay counted, the notice
     // sent once it's over
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x70 (0x10210040): the base's; on, the DRC manager's elements shown and the six categories'
     // lines sent
@@ -60,7 +60,7 @@ private:
     void noticeSend(i32 shown, i32 category, i32 level, i32 kind) const;
 
     u32 stepAlmost_ = 0;           // +0xD8 step_Almost (1 in the data)
-    zd_HudDrc* hudDrc_ = nullptr;  // +0xDC
+    HudDrc* hudDrc_ = nullptr;  // +0xDC
     bool ready_ = false;           // +0xE0
     i32 noticeShown_ = 0;          // +0xE4
     i32 noticeCategory_ = 0;       // +0xE8

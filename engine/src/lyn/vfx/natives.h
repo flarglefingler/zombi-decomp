@@ -33,8 +33,8 @@ void subFxSeti(Emitter& e, u32 param, i64 index, i64 value);
 i64 subFxGeti(const Emitter& e, u32 param, i64 index);
 
 // 2645, 0x7ED360: every sub-system of the PAR modifier is dead (state 5); true without any
-i64 PAR_AreAllSubFXDead(zd_MDF* par);
-i64 PAR_NumActiveGet(zd_MDF* par);
+i64 PAR_AreAllSubFXDead(MDF* par);
+i64 PAR_NumActiveGet(MDF* par);
 
 // 1213, 0x7EE810: the sub-FX setter on a handle (nothing for 0)
 // 0x7EE6B0 -> 0x4E9A30: parameter 0x1E changes the generator's live frequency factor.
@@ -46,6 +46,6 @@ i64 PAR_SubFX_Geti(i64 subFx, i64 param, i64 index);
 
 // PAR_SubFX_Seti and PAR_ResetOldMatrix's stack wrappers, which the PAR component's interface 10
 // registers for the scripts (0x7EEA90: 0x0064000A, 0x0010000A); a sub-FX is MDF_Geti's token
-void zd_ScrRegister(scr::Registry& registry);
+void scrRegister(scr::Registry& registry);
 
 }  // namespace vfx

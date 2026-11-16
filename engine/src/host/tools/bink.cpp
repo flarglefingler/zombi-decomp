@@ -353,7 +353,7 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
     // Where each sound track's sounds play: at the track's object (0x839CD0 -> slib::ai vt+0x90),
     // the event's own for an unbound track
     if (positions) {
-        const core::Vec3 at = object->zd_PosGet();
+        const core::Vec3 at = object->posGet();
         std::cout << std::fixed << std::setprecision(2) << name << " object at " << at.x << " " << at.y << " " << at.z
                   << '\n';
         for (const eve::EventSoundTrack& track : event->component().sounds)
@@ -452,7 +452,7 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
                 if (!skl || skl->skeleton().bones().empty()) continue;
                 const size_t sample = std::min<size_t>(10, skl->owners().size() - 1);
                 const auto& owner = skl->owners()[sample];
-                std::cout << "  skeleton " << lib.nameOf(binding.key) << " posed " << skl->zd_Posed() << " bone "
+                std::cout << "  skeleton " << lib.nameOf(binding.key) << " posed " << skl->posed() << " bone "
                           << std::hex << skl->skeleton().bones()[sample].hash << std::dec << " root " << owner.at(0, 3)
                           << ' ' << owner.at(1, 3) << ' ' << owner.at(2, 3) << " axes " << owner.at(0, 0) << ' '
                           << owner.at(1, 0) << ' ' << owner.at(2, 0) << '\n';
@@ -494,7 +494,7 @@ void eventWalkCheck(const big::Library& lib, std::string_view name, int from, in
     auto where = [&](u16 id) {
         for (const auto& binding : file.bindings)
             if (binding.id == id)
-                if (obj::GameObject* target = world.loadedObject(binding.key)) return target->zd_PosGet();
+                if (obj::GameObject* target = world.loadedObject(binding.key)) return target->posGet();
         throw std::runtime_error("walker not loaded");
     };
 
@@ -571,7 +571,7 @@ void eventBindings(const big::Library& lib, std::string_view name) {
                 if (animation) {
                     auto bytes = lib.read(animation);
                     if (!bytes) throw std::runtime_error("type-17 animation resource absent");
-                    const auto list = anim::TrackList::load(res::Resource(std::move(*bytes)));
+                    const auto list = anim::AnimationTrackList::load(res::Resource(std::move(*bytes)));
                     std::cout << " trlFlags " << std::hex << list.flags() << std::dec << " trlFrameDelay "
                               << list.frameDelay() << " trlDuration " << list.duration();
                     size_t signals = 0;
@@ -590,7 +590,7 @@ void animationSignals(const big::Library& lib, std::string_view name) {
     if (!key) throw std::runtime_error("track list not found: " + std::string(name));
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("track list unreadable: " + std::string(name));
-    const auto list = anim::TrackList::load(res::Resource(std::move(*bytes)));
+    const auto list = anim::AnimationTrackList::load(res::Resource(std::move(*bytes)));
     for (const auto& group : list.signalLists())
         for (const auto& signal : group.signals)
             std::cout << name << " list " << group.id << " time " << signal.time << " length " << signal.length

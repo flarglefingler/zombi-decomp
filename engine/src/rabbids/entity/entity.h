@@ -31,23 +31,23 @@ public:
     ~Entity() override;
 
     // vt+0x10 (0x1025CE00)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x1025CAA0)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x18 (0x1025CA20)
-    void zd_Start() override;
+    void start() override;
 
     // vt+0x1C (0x10251910): vt+0x48, vt+0x4C, vt+0x50 with dt
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
-    zd_SoundKitPlayer& sounds() { return sounds_; }
-    i32 type() const { return type_; }  // +0x54 m_type (9 the zombies, 0x15 the player)
+    SoundKitPlayer& sounds() { return sounds_; }
+    i32 type() const { return m_type; }  // +0x54 m_type (9 the zombies, 0x15 the player)
 
     // 0x10259B20: the entity's handle (+0x198 / +0x19C: its object's reference and itself, made the
     // first time, 0x102A7070)
-    zd_EntityHandle handle();
+    EntityHandle handle();
 
     // +0x1A0: the object and the AI modifier apply (0x1025B980, kept by the update)
     bool active() const { return active_; }
@@ -71,22 +71,22 @@ public:
 
     // vt+0xAC -> vt+0x12C: the playable actor (itself for rabbids::PlayableActor, 0x100DF6B0), none
     // for the others (0x1005E910)
-    virtual Entity* zd_PlayableGet() { return nullptr; }
+    virtual Entity* playableGet() { return nullptr; }
 
     // vt+0xAC: the actor (itself for the rabbids::Actor classes, 0x100DF6B0), none for the others
     // (0x1005E910)
-    virtual Entity* zd_ActorGet() { return nullptr; }
+    virtual Entity* actorGet() { return nullptr; }
 
     // vt+0x130: whether its AI may think this frame. The Entity's (0x10254310, the player's too) is
     // the game-active bit (0x10288E70: [DAT_10379E8C+0x10CC]+0x84 bit 0 without bit 4) [I] taken as
     // set, as everywhere else; a zombie's adds the cinematics' NPC lock (BunnyActor, 0x10095790).
     // Its brain and behaviours wait while it's false (0x10253CB0), and its puppet's steering keeps
     // it still with its DYN off (0x1027FB50)
-    virtual bool zd_MayThink() const { return true; }
+    virtual bool mayThink() const { return true; }
 
     // --- The move command (+0xC0; rabbids/entity/entity_command.h) ---
     // 0x1025B880: a behaviour's command merged into the entity's
-    void commandSubmit(const zd_EntityCommand& c) { command_.merge(c); }
+    void commandSubmit(const EntityCommand& c) { command_.merge(c); }
 
     // --- Placement ---
     // vt+0x54 (0x1025B820): the object's apply and render (OBJ_ControlApplySet / RenderSet), then
@@ -115,7 +115,7 @@ public:
     virtual Puppet* enemyPuppet() const { return nullptr; }
 
     // vt+0xD0 (0x10201320 for every class here): a weapon of that type can hit it
-    virtual bool zd_HittableBy(i32 weaponType) const {
+    virtual bool hittableBy(i32 weaponType) const {
         (void)weaponType;
         return true;
     }
@@ -135,7 +135,7 @@ public:
 
     // vt+0x98 (0x1025C000): a sound of the entity, played by its puppet (Puppet::playSound); none
     // without one.
-    i32 playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
+    i32 playSound(i32 item, SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
 
     // vt+0x90 (0x1025C040): an item played by its puppet into its sound helper's own list (the
     // puppet's 0x10274F20); nothing without one
@@ -146,12 +146,11 @@ public:
     void playAfter(i32 next, i32 nextKitRank, i32 item);
 
     // vt+0x94 (0x1025C020): the same on another object (the puppet's 0x10274E90)
-    void playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue,
-                     i32 kitRank);
+    void playSoundAt(i32 item, SoundInstanceList& list, OBJ* at, i32 switchVariable, i32 switchValue, i32 kitRank);
 
     // vt+0x5C (0x100534E0): the eye, the puppet's vt+0xF0 (rabbids::PlayableActor's: its cached
     // CamProp1 position). [I] The others' aren't mirrored: the entity's position.
-    virtual core::Vec3 eye() const { return object->zd_PosGet(); }
+    virtual core::Vec3 eye() const { return object->posGet(); }
 
     // vt+0x64: the puppet's maximum speed (rabbids::PlayableActor's 0x10053A20: its vt+0xA4). [I]
     // The others' aren't mirrored: 0.
@@ -162,12 +161,12 @@ public:
 
 protected:
     // The frame's three parts (vt+0x48, +0x4C, +0x50; the names aren't known)
-    virtual void zd_Update1(f32 dt) { (void)dt; }
-    virtual void zd_Update2(f32 dt) { (void)dt; }
-    virtual void zd_Update3(f32 dt) { (void)dt; }
+    virtual void update1(f32 dt) { (void)dt; }
+    virtual void update2(f32 dt) { (void)dt; }
+    virtual void update3(f32 dt) { (void)dt; }
 
     // The init of a class that makes itself an entity of another kind (rabbids::InterestPoint's, 0x102965E0)
-    void typeSet(i32 type) { type_ = type; }
+    void typeSet(i32 type) { m_type = type; }
 
     // 0x1025B790: the Entity's own update (its active state, 0x1025B980; the command's reset,
     // 0x10259F00; the puppet's follow check), which a class's vt+0x48 calls first
@@ -204,9 +203,9 @@ protected:
     // vt+0x50's 0x102531D0 -> 0x1025B300: the command resolved into the puppet's target
     void commandResolve();
 
-    zd_SoundKitPlayer sounds_;  // +0x78
+    SoundKitPlayer sounds_;  // +0x78
     Puppet* puppet_ = nullptr;  // +0xBC
-    zd_EntityCommand command_;  // +0xC0
+    EntityCommand command_;  // +0xC0
     core::Vec3 lastPuppetPos_;  // +0x188: the puppet's position at the last follow
     i32 followMode_ = 0;        // +0x1A4 (the door's vt+0xD4, 0x1006D420: 0)
 
@@ -235,9 +234,9 @@ private:
     // (0x10274B00), then vt+0xC8 with the old one
     void puppetFromTemplate();
 
-    u32 puppetKey_ = 0;      // +0x4C m_aiPuppetObject (an object reference)
-    zd_EntityHandle handle_; // +0x198 / +0x19C
-    i32 type_ = -1;          // +0x54 m_type
+    u32 m_aiPuppetObject = 0;      // +0x4C m_aiPuppetObject (an object reference)
+    EntityHandle handle_; // +0x198 / +0x19C
+    i32 m_type = -1;          // +0x54 m_type
     bool active_ = false;    // +0x1A0: the object and the AI modifier apply (0x1025B980)
     core::Vec3 position_;    // +0x68: the position the after-physics keeps (for the AI's perception)
 };

@@ -98,7 +98,7 @@ size_t checkRow(const Tokens& t, size_t line) {
     if (bMoves)
         b = std::make_unique<mot::RigidBody>();
     else
-        b = std::make_unique<mot::Body>(mot::Body::Static);
+        b = std::make_unique<mot::Body>(mot::Body::kStatic);
     b->islandSlot = slotB;
     setBody(*b, readTransform(t, i));
     i += 16;
@@ -176,7 +176,7 @@ size_t checkCtor(const Tokens& t, size_t line) {
     std::unique_ptr<mot::Body> hit, body;
     auto makeHit = [&] {
         hit = hitMoves ? std::unique_ptr<mot::Body>(new mot::RigidBody())
-                       : std::make_unique<mot::Body>(mot::Body::Static);
+                       : std::make_unique<mot::Body>(mot::Body::kStatic);
     };
 
     if (firstIsA) {
@@ -578,7 +578,7 @@ namespace {
 // wall.
 struct Shot {
     const char* name;
-    enum Kind { Sphere, Capsule, Box } kind;
+    enum Kind { kSphere, kCapsule, kBox } kind;
     bool meshWall;     // else a box
     f32 speed;
     bool leaning;      // the capsule's axis along the wall's normal, else across it; a box turned 30 degrees
@@ -593,7 +593,7 @@ ShotResult fire(const Shot& s, bool flagged) {
     mot::World world("ccd shot");
     world.setGravity({0, 0, 0});
     mot::Entity wallEntity("wall"), shotEntity("shot");
-    mot::Body wall(mot::Body::Static);
+    mot::Body wall(mot::Body::kStatic);
     std::shared_ptr<const mot::MeshData> mesh;
 
     if (s.meshWall) {
@@ -609,18 +609,18 @@ ShotResult fire(const Shot& s, bool flagged) {
 
     mot::RigidBody shot;
     std::unique_ptr<mot::Shape> shape;
-    if (s.kind == Shot::Capsule)
+    if (s.kind == Shot::kCapsule)
         shape = std::make_unique<mot::ShapeCapsule>(0.1f, 0.08f);
-    else if (s.kind == Shot::Box)
+    else if (s.kind == Shot::kBox)
         shape = std::make_unique<mot::ShapeBox>(mot::Vec3{0.11f, 0.11f, 0.11f});  // a hat's box (ChGen_*_Hat00)
     else
         shape = std::make_unique<mot::ShapeSphere>(0.08f);
     shot.addShape(std::move(shape), mot::Transform{});
     mot::Transform start;
-    if (s.kind == Shot::Capsule && s.leaning) {  // the axis (local Y) along +X
+    if (s.kind == Shot::kCapsule && s.leaning) {  // the axis (local Y) along +X
         start.x = {0, -1, 0};
         start.y = {1, 0, 0};
-    } else if (s.kind == Shot::Box && s.leaning) {  // turned 30 degrees about Z
+    } else if (s.kind == Shot::kBox && s.leaning) {  // turned 30 degrees about Z
         start.x = {0.8660254f, 0.5f, 0};
         start.y = {-0.5f, 0.8660254f, 0};
     }
@@ -655,17 +655,17 @@ ShotResult fire(const Shot& s, bool flagged) {
 
 int motionCcdWorld() {
     const Shot shots[] = {
-        {"capsule across a box wall", Shot::Capsule, false, 40.0f, false},
-        {"capsule along its axis into a box wall", Shot::Capsule, false, 40.0f, true},
-        {"capsule across a mesh wall", Shot::Capsule, true, 40.0f, false},
-        {"capsule along its axis into a mesh wall", Shot::Capsule, true, 40.0f, true},
-        {"sphere into a box wall", Shot::Sphere, false, 40.0f, false},
-        {"sphere into a mesh wall", Shot::Sphere, true, 40.0f, false},
-        {"a fast capsule (80 m/s) into a box wall", Shot::Capsule, false, 80.0f, false},
-        {"a hat's box into a box wall", Shot::Box, false, 40.0f, false},
-        {"a hat's box turned 30 degrees into a box wall", Shot::Box, false, 40.0f, true},
-        {"a hat's box into a mesh wall", Shot::Box, true, 40.0f, false},
-        {"a hat's box turned 30 degrees into a mesh wall", Shot::Box, true, 40.0f, true},
+        {"capsule across a box wall", Shot::kCapsule, false, 40.0f, false},
+        {"capsule along its axis into a box wall", Shot::kCapsule, false, 40.0f, true},
+        {"capsule across a mesh wall", Shot::kCapsule, true, 40.0f, false},
+        {"capsule along its axis into a mesh wall", Shot::kCapsule, true, 40.0f, true},
+        {"sphere into a box wall", Shot::kSphere, false, 40.0f, false},
+        {"sphere into a mesh wall", Shot::kSphere, true, 40.0f, false},
+        {"a fast capsule (80 m/s) into a box wall", Shot::kCapsule, false, 80.0f, false},
+        {"a hat's box into a box wall", Shot::kBox, false, 40.0f, false},
+        {"a hat's box turned 30 degrees into a box wall", Shot::kBox, false, 40.0f, true},
+        {"a hat's box into a mesh wall", Shot::kBox, true, 40.0f, false},
+        {"a hat's box turned 30 degrees into a mesh wall", Shot::kBox, true, 40.0f, true},
     };
     int failures = 0;
     for (const Shot& s : shots) {
@@ -678,7 +678,7 @@ int motionCcdWorld() {
         // reaches the wall, further than the flagged one's hold)
         const bool held = with.furthest < 1.0f && with.last < 1.0f;
         const bool through =
-            without.furthest > 1.2f || (s.kind == Shot::Box && without.furthest > with.furthest + 0.05f);
+            without.furthest > 1.2f || (s.kind == Shot::kBox && without.furthest > with.furthest + 0.05f);
 
         std::printf("ccd %s: flagged furthest x %.3f (end %.3f) %s; not flagged furthest x %.3f %s\n", s.name,
                     with.furthest, with.last, held ? "held" : "FAIL", without.furthest, through ? "through" : "FAIL");

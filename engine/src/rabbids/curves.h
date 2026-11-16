@@ -5,18 +5,18 @@
 #include "abi/handles.h"
 #include "rabbids/interfaces.h"
 
-// The gamecode's curves: a curve field's curve (ai::EngineInterface::zd_CurveGet, a stand-in for
+// The gamecode's curves: a curve field's curve (ai::EngineInterface::curveGet, a stand-in for
 // the engine resolving it when it applies the .reflx), evaluated with MTH_FloatCurve (ABI 746,
 // exe 0xB61450: k3d::Curve::evaluate) and measured with MTH_FloatCurveMaxXGet / MaxYGet (748 /
 // 749).
 namespace rabbids {
 
 // Null for key 0 or a curve that can't be read.
-inline zd_MTH_tt_Curve* curveGet(u32 key) { return g_ai_EngineInterface->zd_CurveGet(key); }
+inline MathCurve* curveGet(u32 key) { return g_ai_EngineInterface->curveGet(key); }
 
 // MTH_FloatCurve on a curve the data may leave null: the gamecode tests the handle first and
 // uses a fixed value instead (`ifNull`).
-inline f32 evalCurve(zd_MTH_tt_Curve* curve, f32 x, f32 ifNull) {
+inline f32 evalCurve(MathCurve* curve, f32 x, f32 ifNull) {
     return curve ? g_AIFunctionTable->MTH_FloatCurve(curve, x) : ifNull;
 }
 

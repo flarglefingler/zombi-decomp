@@ -10,7 +10,7 @@
 #include "rabbids/flow/main_menu/main_menu.h"
 
 // The game flow (the universe's +0x10CC, rabbids::Universe; 0x128 bytes made by 0x1019B040, no RTTI
-// or reflection: zd_): the gamecode's hierarchical state machine of the game's states, from the
+// or reflection: the name is ours): the gamecode's hierarchical state machine of the game's states, from the
 // boot screens to the credits (docs/gameplay/flow/campaign.md 2). The universe runs its update
 // first every frame (0x1018F770 -> 0x101A0D00).
 //
@@ -26,7 +26,7 @@ namespace rabbids {
 
 class ActivatorEvent;
 
-class zd_GameFlow {
+class GameFlow {
 public:
     // The states (campaign.md 2)
     enum State : i32 {
@@ -69,7 +69,7 @@ public:
 
     // 0x1019B040: the fields, the machine (its states and transitions), the main menu ([I] not
     // mirrored: GF+0xCC stays null)
-    zd_GameFlow();
+    GameFlow();
 
     // 0x101A0870 (the universe's init): the flags cleared, the state to load (+0xB0) and the map
     // (+0xA8) cleared, the machine reset and started (0x100143D0: the root and its first children,
@@ -158,7 +158,7 @@ public:
     void rebirthLoad();  // 0x101A0C70, also called by Exec_StartRebirthLoading (0x10022E70)
 
     // [I] The one flow (the universe's +0x10CC): the gamecode reaches it through the universe
-    static zd_GameFlow* instance();
+    static GameFlow* instance();
 
     // +0xCC: the menus (0x101A16C0)
     MainMenu& mainMenu() { return mainMenu_; }
@@ -238,10 +238,10 @@ private:
     // actor's kind (vt+0x158: 2 killed by 0x210000, else 1) and infection (vt+0x154: killed by
     // 0x1210000), the playable actor's own (0x100ED727) (2, 0); once in a life. [I] The ordinary grab still
     // records through the death state (its 0x1008001 kill type gives the same infection)
-    friend class zd_PlayerController;
-    friend class zd_BehaviourGrab;
-    friend class zd_BehaviourCrouchGrab;
-    friend class zd_BehaviourLadderGrab;
+    friend class PlayerController;
+    friend class BehaviourGrab;
+    friend class BehaviourCrouchGrab;
+    friend class BehaviourLadderGrab;
     void deathBookkeeping(i32 kind, bool infected);
 
     // 0x1019CA30 (0xC's enter): the session's death bookkeeping and rebirth state cleared, the rule
@@ -257,16 +257,16 @@ private:
     // for the universe's m_MinimumSavingDisplayDuration (+0x24)
     void displayUpdate(f32 dt);
 
-    zd_StateMachine machine_;  // +0x40 (the machine) and +0x58 (its context)
+    StateMachine machine_;  // +0x40 (the machine) and +0x58 (its context)
 
     // +0x0C: the loading cinematic's ActivatorEvent instance, selected by
     // 0x1019D830 from the game manager's ellipse list.
-    struct zd_LoadingCine {
-        zd_OBJ* object = nullptr;
+    struct LoadingCine {
+        OBJ* object = nullptr;
         ActivatorEvent* instance = nullptr;
     };
 
-    zd_LoadingCine cine_;
+    LoadingCine cine_;
     bool skipShown_ = false;  // +0x34: the "press to continue" shown
     MainMenu mainMenu_;  // GF+0xCC, 0x101A16C0's menu state machine
     bool pauseQuit_ = false;  // +0x11E: the pause quits to the menu (0x101A0760)
@@ -311,9 +311,9 @@ private:
 
 // 0x101A13A0(mask): a button of the mask just pressed on a pad that exists and is in use (the pads'
 // count, io::Interface vt+0xC: [I] the four XInput pads)
-bool zd_PadsJustPressed(u32 mask);
+bool padsJustPressed(u32 mask);
 
 // 0x101A4950: the skip button ("press to continue") of FIRe's player 9 shown or hidden
-void zd_SkipButtonShow(bool on);
+void skipButtonShow(bool on);
 
 }  // namespace rabbids

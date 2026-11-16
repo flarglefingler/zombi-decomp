@@ -27,8 +27,8 @@ namespace {
 constexpr bool kFlag12 = false;
 
 // The owner's game player (its +0x328: rabbids::Actor's; the player's)
-zd_Player* gamePlayer(Entity* owner) {
-    Entity* p = owner ? owner->zd_PlayableGet() : nullptr;
+Player* gamePlayer(Entity* owner) {
+    Entity* p = owner ? owner->playableGet() : nullptr;
     return p ? static_cast<PlayableActor*>(p)->player() : nullptr;
 }
 
@@ -39,8 +39,8 @@ zd_Player* gamePlayer(Entity* owner) {
 // player's controller read it this frame
 bool stickRead(Entity* owner, core::Vec3& stick) {
     const GameManager* gm = GameManager::instance();
-    if (gm && !gm->zd_StickRead()) return false;
-    Entity* p = owner ? owner->zd_PlayableGet() : nullptr;
+    if (gm && !gm->stickRead()) return false;
+    Entity* p = owner ? owner->playableGet() : nullptr;
     if (!p) return false;
     stick = static_cast<PlayableActor*>(p)->input().stick;
 
@@ -54,10 +54,10 @@ void Weapon_Entity::crosshairCheck(f32 dt) {
     // (0x10288BC0), the current crosshair hidden for an owner with a game player; else the update
     // (the DLL reads the owner's +0x328 without checking the owner: [I] here nothing without one)
     const GameManager* gm = GameManager::instance();
-    if (!gm || !gm->zd_CrosshairShown()) {
-        zd_Hud* hud = zd_GameHud();
+    if (!gm || !gm->crosshairShown()) {
+        Hud* hud = gameHud();
         if (hud && gamePlayer(owner_))
-            if (zd_Crosshair* c = hud->crosshair()) c->visibleSet(false);
+            if (Crosshair* c = hud->crosshair()) c->visibleSet(false);
         return;
     }
 
@@ -68,7 +68,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
     // 0x10052220
     (void)dt;
     if (!owner_) return;
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (!hud) return;  // (the DLL reads through a null HUD)
 
     // The alpha (+0x60C). With crosshair 0 and not aiming: by the playable actor's (vt+0x12C)
@@ -78,12 +78,12 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
     // (f − 0.4) × 1.6666666; kept to 0..1. Otherwise 1, sent while aiming a melee weapon (types 6,
     // 0x15, 0x16)
     if (hud->crosshairIndex() == 0 && !aiming_) {
-        Entity* pa = owner_->zd_PlayableGet();
+        Entity* pa = owner_->playableGet();
         if (!pa) return;  // (the DLL calls through a null playable actor)
         const f32 ratio = pa->speed() / pa->maxSpeed();
         core::Vec3 stick{};
         stickRead(owner_, stick);
-        zd_Crosshair* c = hud->crosshair();
+        Crosshair* c = hud->crosshair();
         if (static_cast<PlayableActor*>(pa)->behaviours().isRunning(0x2D)) {  // 0x1025DA10
             crosshairAlpha_ = 0.0f;
             if (c) c->alphaSet(0.0f);
@@ -108,8 +108,8 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
         }
     } else {
         crosshairAlpha_ = 1.0f;
-        if (aiming_ && (weaponType_ == 6 || weaponType_ == 0x16 || weaponType_ == 0x15))
-            if (zd_Crosshair* c = hud->crosshair()) c->alphaSet(1.0f);
+        if (aiming_ && (m_WeaponType == 6 || m_WeaponType == 0x16 || m_WeaponType == 0x15))
+            if (Crosshair* c = hud->crosshair()) c->alphaSet(1.0f);
     }
 
     // The aim's end (+0x5FA): the frame eased toward its minimum (× 0.6); once under the minimum
@@ -120,21 +120,21 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
         crosshairFrame_ = f;
         if (f32(crosshairFrameMin_ + 0x32) > f) {
             crosshairLowering_ = false;
-            if (zd_Crosshair* c = hud->crosshair()) c->visibleSet(false);
+            if (Crosshair* c = hud->crosshair()) c->visibleSet(false);
             hud->crosshairIndexSet(0);
             crosshairFrame_ = f32(crosshairFrameMin_);
-            if (zd_Crosshair* c = hud->crosshair()) c->visibleSet(false);
+            if (Crosshair* c = hud->crosshair()) c->visibleSet(false);
         }
     }
 
     // With a game player and a current crosshair: shown at m_Crosshair_RatioScreenPosition (vt+0x14,
     // vt+4); (the game flags' bit 12: the owner's vt+0x12C instead)
     if (!gamePlayer(owner_)) return;
-    zd_Crosshair* c = hud->crosshair();
+    Crosshair* c = hud->crosshair();
     if (!c) return;
     if (!kFlag12) {
         c->visibleSet(true);
-        c->positionSet(crosshairX_, crosshairY_);
+        c->positionSet(m_Crosshair_RatioScreenPosition_X, crosshairY_);
     }
 
     // 0x10052220 -> 0x102AABF0(7): while the sniper application is in its shown phase
@@ -180,7 +180,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
         // Toward the maximum by m_Crosshair_Dispersion_SpeedBlendUp(ratio) a frame; toward the
         // minimum by m_Crosshair_Dispersion_SpeedBlendDown when that's 0, the ratio is 0, or the
         // ratio fell by more than 0.01 with the stick under 0.1
-        const f32 k = g_AIFunctionTable->MTH_FloatCurve(crosshairBlendUp_, ratio);  // 0x10011490
+        const f32 k = g_AIFunctionTable->MTH_FloatCurve(m_Crosshair_Dispersion_SpeedBlendUp, ratio);  // 0x10011490
         const f32 d = ratio - crosshairRatio_;
         core::Vec3 stick{};
         const bool read = stickRead(owner_, stick);
@@ -188,7 +188,8 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
             -0.01f > d && read && 0.1f > std::sqrt(stick.x * stick.x + stick.y * stick.y + stick.z * stick.z);
 
         if (!(1e-07f < std::fabs(k)) || !(1e-07f < std::fabs(ratio)) || still)
-            crosshairFrame_ = (f32(crosshairFrameMin_) - crosshairFrame_) * crosshairBlendDown_ + crosshairFrame_;
+            crosshairFrame_ =
+                (f32(crosshairFrameMin_) - crosshairFrame_) * m_Crosshair_Dispersion_SpeedBlendDown + crosshairFrame_;
         else
             crosshairFrame_ = (f32(crosshairFrameMax_) - crosshairFrame_) * k + crosshairFrame_;
     }
@@ -196,7 +197,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
     crosshairRatio_ = ratio;
 
     // vt+0x10 with the frame truncated (fistp, the rounding control's chop)
-    if (zd_Crosshair* cur = hud->crosshair()) cur->frameSet(i32(crosshairFrame_));
+    if (Crosshair* cur = hud->crosshair()) cur->frameSet(i32(crosshairFrame_));
 }
 
 void Weapon_Entity::aimingSet(bool on) {
@@ -205,45 +206,45 @@ void Weapon_Entity::aimingSet(bool on) {
     // aiming: the lowering (+0x5FA), which the next update finishes
     if (!owner_) return;
     aiming_ = on;
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (!hud) return;  // (the DLL reads through a null HUD)
-    if (zd_Crosshair* c = hud->crosshair()) c->visibleSet(false);
+    if (Crosshair* c = hud->crosshair()) c->visibleSet(false);
     if (!on) {
         crosshairLowering_ = true;
         return;
     }
 
-    hud->crosshairIndexSet(u32(crosshairId_));
+    hud->crosshairIndexSet(u32(m_Crosshair_Id));
     crosshairFrame_ = f32(crosshairFrameMin_);
-    if (zd_Crosshair* c = hud->crosshair()) c->visibleSet(false);
+    if (Crosshair* c = hud->crosshair()) c->visibleSet(false);
 }
 
 void Weapon_Entity::holsteredUpdate(f32 dt) {
     // 0x10053B80 (state 6's update, the context's dt): an owner whose game player is a later local
     // player (+0x48 ≠ 0) and the crosshairs allowed (0x10288BC0): the update; otherwise, for an
     // owner with a game player, the current crosshair hidden
-    const zd_Player* gp = gamePlayer(owner_);
+    const Player* gp = gamePlayer(owner_);
     const GameManager* gm = GameManager::instance();
-    if (gp && gp->localIndex != 0 && gm && gm->zd_CrosshairShown()) {
+    if (gp && gp->localIndex != 0 && gm && gm->crosshairShown()) {
         crosshairUpdate(dt);
         return;
     }
 
     if (!gp) return;
-    if (zd_Hud* hud = zd_GameHud())
-        if (zd_Crosshair* c = hud->crosshair()) c->visibleSet(false);
+    if (Hud* hud = gameHud())
+        if (Crosshair* c = hud->crosshair()) c->visibleSet(false);
 }
 
 void Weapon_Entity::crosshairHolstered() {
     // 0x10053C70's part: an owner whose game player is a later local player (+0x48 ≠ 0): the frame
     // at its minimum, crosshair 0 current and shown
-    const zd_Player* gp = gamePlayer(owner_);
+    const Player* gp = gamePlayer(owner_);
     if (!gp || gp->localIndex == 0) return;
     crosshairFrame_ = f32(crosshairFrameMin_);
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (!hud) return;
     hud->crosshairIndexSet(0);
-    if (zd_Crosshair* c = hud->crosshair()) c->visibleSet(true);
+    if (Crosshair* c = hud->crosshair()) c->visibleSet(true);
 }
 
 void Weapon_Entity::crosshairArmed() {
@@ -253,19 +254,19 @@ void Weapon_Entity::crosshairArmed() {
     crosshairFrame_ = f32(crosshairFrameMin_);
     crosshairUpdate(0.0f);
     if (!gamePlayer(owner_)) return;
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = gameHud();
     if (!hud) return;
     hud->crosshairIndexSet(0);
-    if (zd_Crosshair* c = hud->crosshair()) c->visibleSet(false);
+    if (Crosshair* c = hud->crosshair()) c->visibleSet(false);
 }
 
 void Weapon_Entity::crosshairDisarmed() {
     // 0x10059120's part: when it's the weapon its owner's playable actor uses (vt+0x12C's +0xDE0),
     // the current crosshair hidden
-    Entity* p = owner_ ? owner_->zd_PlayableGet() : nullptr;
+    Entity* p = owner_ ? owner_->playableGet() : nullptr;
     if (!gamePlayer(owner_) || !p || static_cast<PlayableActor*>(p)->weaponInUse() != this) return;
-    if (zd_Hud* hud = zd_GameHud())
-        if (zd_Crosshair* c = hud->crosshair()) c->visibleSet(false);
+    if (Hud* hud = gameHud())
+        if (Crosshair* c = hud->crosshair()) c->visibleSet(false);
 }
 
 }  // namespace rabbids

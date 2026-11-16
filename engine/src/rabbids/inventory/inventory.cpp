@@ -60,8 +60,8 @@ i32 Inventory::ammunitionTypeOf(i32 weaponType) {
 namespace {
 
 // A model object's PickableObject's values (the original reads the model's instance, 0x100D9000; a
-// model has no instance here: ai::EngineInterface::zd_ModelValuesRead, docs/deviations.md T71)
-struct zd_PickableValues {
+// model has no instance here: ai::EngineInterface::modelValuesRead, docs/deviations.md T71)
+struct PickableValues {
     bool read = false;
     i32 count = 0, max = 0;
     u32 templateItem = 0;
@@ -69,22 +69,22 @@ struct zd_PickableValues {
     u32 healProba = 0;   // m_Pickable_HealProba (+0x448), a curve
 };
 
-zd_PickableValues pickableValues(zd_OBJ* model) {
-    zd_PickableValues v;
+PickableValues pickableValues(OBJ* model) {
+    PickableValues v;
     if (!model) return v;
     for (i64 i = 0;; i++) {
-        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
+        MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
         if (!m) break;
-        const char* c = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+        const char* c = g_ai_EngineInterface->modelClassNameGet(m);
 
         // 0x100D9000 accepts PickableObject subclasses (the mine is AI_Trap's subclass).
         if (!c || (std::string_view(c) != PickableObject::kClassName && std::string_view(c) != "rabbids::AI_Trap" &&
                    std::string_view(c) != "rabbids::AI_MineTrap"))
             continue;
-        g_ai_EngineInterface->zd_ModelValuesRead(
+        g_ai_EngineInterface->modelValuesRead(
             m,
-            [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
-                auto& out = *static_cast<zd_PickableValues*>(context);
+            [](void* context, const reflx::Resource* instance, const reflx::Resource* defaults) {
+                auto& out = *static_cast<PickableValues*>(context);
                 const reflx::Reflected r(*instance, defaults);
                 const auto v = r.view().base(PickableObject::kClassName);
 
@@ -108,25 +108,25 @@ zd_PickableValues pickableValues(zd_OBJ* model) {
 // m_Projectile_ClipCapacity_Perk with the clip capacity perk (it can be had, and on or forced),
 // else m_Projectile_ClipCapacity (firearms.md 2.2). [I] Read off the weapon's values with the
 // perks the instance would hold (Inventory::templatePerks); false without a Weapon_Entity
-bool weaponCapacity(u32 weaponKey, const zd_Player* gp, i32* out) {
-    zd_OBJ* model = weaponKey ? g_ai_EngineInterface->zd_ObjectGet(weaponKey) : nullptr;
+bool weaponCapacity(u32 weaponKey, const Player* gp, i32* out) {
+    OBJ* model = weaponKey ? g_ai_EngineInterface->objectGet(weaponKey) : nullptr;
     if (!model) return false;
 
     for (i64 i = 0;; i++) {
-        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
+        MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
         if (!m) break;
-        const char* c = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+        const char* c = g_ai_EngineInterface->modelClassNameGet(m);
         if (!c) continue;
         const std::string_view name(c);
         if (name != "rabbids::Weapon_Entity" && name != "rabbids::Weapon_Entity_HandToHand" &&
             name != "rabbids::Weapon_Entity_Disposable")
             continue;
-        zd_WeaponStats s;
-        if (!g_ai_EngineInterface->zd_ModelValuesRead(
+        WeaponStats s;
+        if (!g_ai_EngineInterface->modelValuesRead(
                 m,
-                [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
+                [](void* context, const reflx::Resource* instance, const reflx::Resource* defaults) {
                     const reflx::Reflected r(*instance, defaults);
-                    *static_cast<zd_WeaponStats*>(context) = zd_WeaponStats::read(r.view());
+                    *static_cast<WeaponStats*>(context) = WeaponStats::read(r.view());
                 },
                 &s))
             return false;
@@ -139,23 +139,23 @@ bool weaponCapacity(u32 weaponKey, const zd_Player* gp, i32* out) {
     return false;
 }
 
-// A weapon model's statistics (zd_WeaponStats over its Weapon_Entity's values); false without one
-bool weaponStats(u32 weaponKey, zd_WeaponStats* out) {
-    zd_OBJ* model = weaponKey ? g_ai_EngineInterface->zd_ObjectGet(weaponKey) : nullptr;
+// A weapon model's statistics (WeaponStats over its Weapon_Entity's values); false without one
+bool weaponStats(u32 weaponKey, WeaponStats* out) {
+    OBJ* model = weaponKey ? g_ai_EngineInterface->objectGet(weaponKey) : nullptr;
     if (!model) return false;
     for (i64 i = 0;; i++) {
-        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
+        MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
         if (!m) break;
-        const char* c = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+        const char* c = g_ai_EngineInterface->modelClassNameGet(m);
         if (!c) continue;
         const std::string_view name(c);
         if (name != "rabbids::Weapon_Entity" && name != "rabbids::Weapon_Entity_HandToHand") continue;
 
-        return g_ai_EngineInterface->zd_ModelValuesRead(
+        return g_ai_EngineInterface->modelValuesRead(
             m,
-            [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
+            [](void* context, const reflx::Resource* instance, const reflx::Resource* defaults) {
                 const reflx::Reflected r(*instance, defaults);
-                *static_cast<zd_WeaponStats*>(context) = zd_WeaponStats::read(r.view());
+                *static_cast<WeaponStats*>(context) = WeaponStats::read(r.view());
             },
             out);
     }
@@ -165,7 +165,7 @@ bool weaponStats(u32 weaponKey, zd_WeaponStats* out) {
 
 }  // namespace
 
-void Inventory::templatePerks(zd_WeaponStats& s, const zd_Player* gp) {
+void Inventory::templatePerks(WeaponStats& s, const Player* gp) {
     // The instance's init (0x10059B80) with a game player (0x102DB660): each perk it can have
     // (0x100545C0) of a weapon type 1..0x16 on as the player's bit says (0x1019A240 → 0x100543C0);
     // the player's bit set later sets it too (0x10199E40 → 0x10054460(perk, 1))
@@ -174,7 +174,7 @@ void Inventory::templatePerks(zd_WeaponStats& s, const zd_Player* gp) {
         if (s.canHave(i)) s.perks.perks[i].onWeapon = gp->perkIs(s.weaponType, i);
 }
 
-const zd_Player* Inventory::gamePlayer() const {
+const Player* Inventory::gamePlayer() const {
     // The inventory's game player, else player 0 (0x102DB660's first)
     if (player_) return player_;
     const PlayerManager* pm = PlayerManager::instance();
@@ -185,14 +185,14 @@ Inventory::Inventory(const reflx::View& values) {
     // 0x1024A8A0: m_InventoryItemsTemplate (+0x30, 112 × {m_ItemType, m_ItemTemplate}); the
     // constructor 0x10249D80 empties m_InventoryItems, +0x580..+0x58C
     const size_t n = values.arraySize("m_InventoryItemsTemplate");
-    for (size_t i = 0; i < n && i < templates_.size(); i++) {
+    for (size_t i = 0; i < n && i < m_InventoryItemsTemplate.size(); i++) {
         const reflx::View e = values.element("m_InventoryItemsTemplate", i);
-        templates_[i].type = e.i32Field("m_ItemType").value_or(-1);
-        templates_[i].prefab = e.keyField("m_ItemTemplate").value_or(0);
+        m_InventoryItemsTemplate[i].type = e.i32Field("m_ItemType").value_or(-1);
+        m_InventoryItemsTemplate[i].prefab = e.keyField("m_ItemTemplate").value_or(0);
     }
 }
 
-void Inventory::playerSet(zd_Player* player) {
+void Inventory::playerSet(Player* player) {
     // 0x1024A5F0
     player_ = player;
     if (DRCManager* d = DRCManager::instance(); d && player)
@@ -202,18 +202,18 @@ void Inventory::playerSet(zd_Player* player) {
         }
 }
 
-zd_OBJ* Inventory::itemTemplate(i32 type) const {
+OBJ* Inventory::itemTemplate(i32 type) const {
     // 0x1024A530: the first template of the type, its prefab (null without)
-    for (const Template& t : templates_)
-        if (t.type == type) return t.prefab ? g_ai_EngineInterface->zd_ObjectGet(t.prefab) : nullptr;
+    for (const Template& t : m_InventoryItemsTemplate)
+        if (t.type == type) return t.prefab ? g_ai_EngineInterface->objectGet(t.prefab) : nullptr;
     return nullptr;
 }
 
 void Inventory::pickableCapacity(i32 type, i32* count, i32* countMax) const {
     // 0x1024A450: the first template of the type; its pickup's m_Pickable_CapacityCount / _Max
-    for (const Template& t : templates_) {
+    for (const Template& t : m_InventoryItemsTemplate) {
         if (t.type != type) continue;
-        const zd_PickableValues v = pickableValues(t.prefab ? g_ai_EngineInterface->zd_ObjectGet(t.prefab) : nullptr);
+        const PickableValues v = pickableValues(t.prefab ? g_ai_EngineInterface->objectGet(t.prefab) : nullptr);
         if (v.read) {
             if (count) *count = v.count;
             if (countMax) *countMax = v.max;
@@ -224,8 +224,8 @@ void Inventory::pickableCapacity(i32 type, i32* count, i32* countMax) const {
 }
 
 bool Inventory::templatePickable(i32 type, i32* count, i32* countMax, bool* weapon, i32* capacity) const {
-    zd_OBJ* prefab = itemTemplate(type);
-    const zd_PickableValues v = pickableValues(prefab);
+    OBJ* prefab = itemTemplate(type);
+    const PickableValues v = pickableValues(prefab);
     if (!v.read) return false;
     if (count) *count = v.count;
     if (countMax) *countMax = v.max;
@@ -237,15 +237,15 @@ bool Inventory::templatePickable(i32 type, i32* count, i32* countMax, bool* weap
     return true;
 }
 
-bool Inventory::templateWeaponStats(i32 type, zd_WeaponStats* out) const {
-    const zd_PickableValues v = pickableValues(itemTemplate(type));
+bool Inventory::templateWeaponStats(i32 type, WeaponStats* out) const {
+    const PickableValues v = pickableValues(itemTemplate(type));
     if (!v.read || !v.templateItem || !weaponStats(v.templateItem, out)) return false;
     templatePerks(*out, gamePlayer());
     return true;
 }
 
-bool Inventory::templateHeal(i32 type, f32* ratio, zd_MTH_tt_Curve** proba) const {
-    const zd_PickableValues v = pickableValues(itemTemplate(type));
+bool Inventory::templateHeal(i32 type, f32* ratio, MathCurve** proba) const {
+    const PickableValues v = pickableValues(itemTemplate(type));
     if (!v.read) return false;
     *ratio = v.healRatio;
     *proba = v.healProba ? curveGet(v.healProba) : nullptr;
@@ -291,57 +291,57 @@ i32 Inventory::itemInstance(i32 type, bool flag) {
     if (player_ && type >= 0) player_->itemSeen(type, flag);
     if (type == 0x208 || type == 0x209)
         if (PlayerManager* manager = PlayerManager::instance())
-            if (zd_Player* player = manager->player(0))
+            if (Player* player = manager->player(0))
                 player->drcLevelSet(type == 0x209 ? 2 : std::clamp(player->drcLevel + 1, 0, 5));
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     i32 free = -1;
-    for (size_t i = 0; i < items_.size(); i++) {
-        if (items_[i].type == type) return i32(i);
-        if (free == -1 && items_[i].type == -1) free = i32(i);
+    for (size_t i = 0; i < m_InventoryItems.size(); i++) {
+        if (m_InventoryItems[i].type == type) return i32(i);
+        if (free == -1 && m_InventoryItems[i].type == -1) free = i32(i);
     }
 
-    zd_OBJ* prefab = itemTemplate(type);
+    OBJ* prefab = itemTemplate(type);
     if (!prefab) return -1;
-    zd_OBJ* copy = ai.OBJ_Duplicate(prefab);
-    zd_OBJRef* ref = copy ? ai.OBJ_ObjRefGet(copy) : nullptr;
+    OBJ* copy = ai.OBJ_Duplicate(prefab);
+    OBJRef* ref = copy ? ai.OBJ_ObjRefGet(copy) : nullptr;
     if (free != -1) {
-        items_[size_t(free)] = {type, ref};
+        m_InventoryItems[size_t(free)] = {type, ref};
         return free;
     }
 
-    items_.push_back({type, ref});
+    m_InventoryItems.push_back({type, ref});
 
     // (the DLL returns the old count, as it was before the new entry: the index it took)
-    return i32(items_.size()) - 1;
+    return i32(m_InventoryItems.size()) - 1;
 }
 
 i32 Inventory::indexOf(i32 type) const {
     // 0x1024A360
     if (type == -1) return -1;
-    for (size_t i = 0; i < items_.size(); i++)
-        if (items_[i].type == type) return i32(i);
+    for (size_t i = 0; i < m_InventoryItems.size(); i++)
+        if (m_InventoryItems[i].type == type) return i32(i);
 
     return -1;
 }
 
 i32 Inventory::firstWeapon() const {
     // 0x1024A320
-    for (size_t i = 0; i < items_.size(); i++)
-        if (-1 < items_[i].type && items_[i].type < 0x57) return i32(i);
+    for (size_t i = 0; i < m_InventoryItems.size(); i++)
+        if (-1 < m_InventoryItems[i].type && m_InventoryItems[i].type < 0x57) return i32(i);
     return -1;
 }
 
-zd_OBJ* Inventory::itemObject(i32 index) const {
-    if (index < 0 || size_t(index) >= items_.size() || !items_[size_t(index)].item) return nullptr;
-    return g_AIFunctionTable->SCR_ObjRefResolve(items_[size_t(index)].item);
+OBJ* Inventory::itemObject(i32 index) const {
+    if (index < 0 || size_t(index) >= m_InventoryItems.size() || !m_InventoryItems[size_t(index)].item) return nullptr;
+    return g_AIFunctionTable->SCR_ObjRefResolve(m_InventoryItems[size_t(index)].item);
 }
 
 Weapon_Entity* Inventory::weaponOf(i32 index) const {
     // The selection's chain (0x100E6BE0): the pickup's PickableObject (0x100D9000), its item
     // instance (0x10169600), its Weapon_Entity (0x100D9140)
-    zd_OBJ* o = itemObject(index);
+    OBJ* o = itemObject(index);
     PickableObject* p = o ? instanceOf<PickableObject>(o) : nullptr;
-    zd_OBJ* item = p ? p->itemInstance() : nullptr;
+    OBJ* item = p ? p->itemInstance() : nullptr;
 
     return item ? instanceOf<Weapon_Entity>(item) : nullptr;
 }
@@ -406,7 +406,7 @@ bool Inventory::transfer(i32 n) {
 void Inventory::forget(i32 type) {
     // 0x1024A6C0
     if (type == -1) return;
-    for (Item& i : items_)
+    for (Item& i : m_InventoryItems)
         if (i.type == type) {
             i.type = -1;
             return;
@@ -416,11 +416,11 @@ void Inventory::forget(i32 type) {
 void Inventory::remove(i32 type, i32 index) {
     // 0x1024A710. indexOf is 0x1024A360; a quest item usually has no
     // inventory instance, but its application removal still runs.
-    if (index >= 0 && size_t(index) < items_.size()) items_[size_t(index)].type = -1;
+    if (index >= 0 && size_t(index) < m_InventoryItems.size()) m_InventoryItems[size_t(index)].type = -1;
     if (app_) app_->itemRemove(type);
 }
 
-void Inventory::load(const zd_InventoryLayout& layout) {
+void Inventory::load(const InventoryLayout& layout) {
     // 0x1024A7A0
     if (app_) app_->load(layout);
 }

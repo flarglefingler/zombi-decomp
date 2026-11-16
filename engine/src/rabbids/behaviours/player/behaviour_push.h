@@ -12,12 +12,12 @@
 // (hthCoefFromTime_Move / _Rotate) and the push-back stamina drain. docs/gameplay/melee.md 3.4.
 namespace rabbids {
 
-class zd_BehaviourPush final : public zd_Behaviour {
+class BehaviourPush final : public Behaviour {
 public:
     i32 id() const override { return 0x2B; }
 
     // 0x10105F80: the hits found at the press (+0x1C list)
-    void init(const zd_WeaponHits& hits) { hits_ = hits; }
+    void init(const WeaponHits& hits) { hits_ = hits; }
 
     // 0x100F7B50
     void enter(bool resumed) override;
@@ -34,7 +34,7 @@ private:
     i32 action_ = 0x2E;        // +0x10
     f32 strain_ = 0;           // +0x14
     bool voiceAllowed_ = true; // +0x18
-    zd_WeaponHits hits_;       // +0x1C
+    WeaponHits hits_;       // +0x1C
     bool shot_ = false;        // +0x2C: the push's shot made
 };
 

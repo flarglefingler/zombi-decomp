@@ -18,8 +18,8 @@ struct ReflectionFiles::File {
     }
 
     res::Resource resource;
-    std::vector<reflx::zd_Reference> refs;
-    reflx::zd_Resource view;
+    std::vector<reflx::Reference> refs;
+    reflx::Resource view;
 };
 
 ReflectionFiles::ReflectionFiles(const big::Library& library, u32 reflxKey, std::string_view className) {
@@ -54,7 +54,7 @@ ReflectionFiles::ReflectionFiles(const big::Library& library, std::string_view c
 
 ReflectionFiles::~ReflectionFiles() = default;
 
-const reflx::zd_Resource& ReflectionFiles::instance() const { return instance_->view; }
-const reflx::zd_Resource* ReflectionFiles::defaults() const { return defaults_ ? &defaults_->view : nullptr; }
+const reflx::Resource& ReflectionFiles::instance() const { return instance_->view; }
+const reflx::Resource* ReflectionFiles::defaults() const { return defaults_ ? &defaults_->view : nullptr; }
 
 }  // namespace ai

@@ -246,7 +246,7 @@ const MaterialLayer* ShapeSpriteGen::material(u32 index, u32* mtaKey) const {
 }
 
 void ShapeSpriteGen::update(const core::Mat4& world, u32 viewportMask, const std::vector<View>& views, f32 dt,
-                            zd_SpritePackManager& packs) {
+                            SpritePackManager& packs) {
     // 0xC16A30
     if (file_->version == 0) return;  // no shape (+0x2C)
     if (0.0f <= dt - kMaxDt) dt = kMaxDt;

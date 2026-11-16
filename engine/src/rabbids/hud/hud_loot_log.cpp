@@ -27,13 +27,13 @@ void event(u32 player, const char* name, std::initializer_list<std::string> args
     const char* argv[5] = {};
     u16 n = 0;
     for (const std::string& a : args) argv[n++] = a.c_str();
-    g_FIRe_FIRe_Interface->zd_EventCall(player, name, n, argv);
+    g_FIRe_FIRe_Interface->eventCall(player, name, n, argv);
 }
 
-std::string lineName(i32 id) { return zd_FormatW(0x20, 0x1F, "logLootLine_%d", id); }
+std::string lineName(i32 id) { return formatW(0x20, 0x1F, "logLootLine_%d", id); }
 }  // namespace
 
-void zd_Hud::lootAdd(const std::string& text, i32 kind, i32 type, i32 count) {
+void Hud::lootAdd(const std::string& text, i32 kind, i32 type, i32 count) {
     // 0x1012D4C0
     const i32 levelUp = kind == kLevelUp ? 1 : kind == kReplacing ? count : 0;
     std::string name = text;
@@ -46,7 +46,7 @@ void zd_Hud::lootAdd(const std::string& text, i32 kind, i32 type, i32 count) {
     }
 
     if (!lootShown_) {
-        event(firePlayer_, "DisplayLogLootEvent", {zd_FormatW(8, 7, "%d", 1)});
+        event(firePlayer_, "DisplayLogLootEvent", {formatW(8, 7, "%d", 1)});
         lootShown_ = true;
     }
 
@@ -73,10 +73,10 @@ void zd_Hud::lootAdd(const std::string& text, i32 kind, i32 type, i32 count) {
     const i32 id = lootNextId_;
     const i32 shownCount = levelUp != 0 ? 1 : count;
     event(firePlayer_, "AddLogLootEvent",
-          {lineName(id), zd_FormatW(0x20, 0x1F, "%d", kind), name, zd_FormatW(0x20, 0x1F, "%d", shownCount),
-           zd_FormatW(0x20, 0x1F, "%d", levelUp)});
+          {lineName(id), formatW(0x20, 0x1F, "%d", kind), name, formatW(0x20, 0x1F, "%d", shownCount),
+           formatW(0x20, 0x1F, "%d", levelUp)});
     LootLine line;
-    line.element = std::make_unique<zd_HudElement>(lineName(id), firePlayer_);
+    line.element = std::make_unique<HudElement>(lineName(id), firePlayer_);
     line.element->elementCreate();  // vt+0x14
     line.element->visibleSet(true);
     line.id = id;
@@ -86,11 +86,11 @@ void zd_Hud::lootAdd(const std::string& text, i32 kind, i32 type, i32 count) {
     lootTimer_ = 0.0f;
     lootFirst_ = true;
     lootAlpha_ = 1.0f;
-    if (zd_HudElement* c = elements_[2].get()) c->alphaSetIfChanged(1.0f);  // dps_logloot_container
+    if (HudElement* c = elements_[2].get()) c->alphaSetIfChanged(1.0f);  // dps_logloot_container
     if (100 < lootNextId_) lootNextId_ = 0;
 }
 
-void zd_Hud::lootUpdate(f32 dt) {
+void Hud::lootUpdate(f32 dt) {
     // 0x10130020's loot part
     if (lootTimer_ < 0.0f) return;
     for (size_t i = 0; i < lootLines_.size();) {
@@ -102,7 +102,7 @@ void zd_Hud::lootUpdate(f32 dt) {
             l.element->positionSet(0.0f, y);  // vt+4
             f32 f = (f32(l.row) + l.ratio) * 0.25f * kFrames;
             f = f <= 0.0f ? f - 0.5f : f + 0.5f;
-            zd_HudElement& e = *l.element;
+            HudElement& e = *l.element;
             if (e.frame() != i32(f) || (e.flags() & 4)) {
                 e.frameSet(i32(f));
                 e.flagsSet((e.flags() & ~4u) | 8u);
@@ -111,7 +111,7 @@ void zd_Hud::lootUpdate(f32 dt) {
             // (y steps by 5 from a whole row, so it's never 34: the "2" is never sent,
             // docs/known-bugs.md)
             if (y == kSecondY && lootFirst_) {
-                event(firePlayer_, "DisplayLogLootEvent", {zd_FormatW(8, 7, "%d", 2)});
+                event(firePlayer_, "DisplayLogLootEvent", {formatW(8, 7, "%d", 2)});
                 lootFirst_ = false;
             }
 
@@ -128,17 +128,17 @@ void zd_Hud::lootUpdate(f32 dt) {
             f32 a = lootAlpha_ - kFadeStep;
             lootAlpha_ = a;
             if (a <= 0.0f) a = 0.0f;
-            if (zd_HudElement* c = elements_[2].get()) c->alphaSetIfChanged(a);
+            if (HudElement* c = elements_[2].get()) c->alphaSetIfChanged(a);
         }
 
         if (lootAlpha_ <= 0.0f) lootLogClear();
     }
 }
 
-void zd_Hud::lootLogClear() {
+void Hud::lootLogClear() {
     // 0x1012E070: DisplayLogLootEvent("0"), the lines removed from the last (RemoveLogLootEvent and
     // the element deleted each), the id, the timer and the two flags reset
-    event(firePlayer_, "DisplayLogLootEvent", {zd_FormatW(8, 7, "%d", 0)});
+    event(firePlayer_, "DisplayLogLootEvent", {formatW(8, 7, "%d", 0)});
     while (!lootLines_.empty()) {
         event(firePlayer_, "RemoveLogLootEvent", {lineName(lootLines_.back().id)});
         lootLines_.pop_back();
@@ -150,8 +150,8 @@ void zd_Hud::lootLogClear() {
     lootFirst_ = false;
 }
 
-std::vector<zd_Hud::zd_LootLineInfo> zd_Hud::lootLines() const {
-    std::vector<zd_LootLineInfo> out;
+std::vector<Hud::LootLineInfo> Hud::lootLines() const {
+    std::vector<LootLineInfo> out;
     for (const LootLine& l : lootLines_) out.push_back({l.id, l.row, l.kind, l.ratio});
     return out;
 }

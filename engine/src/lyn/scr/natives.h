@@ -15,7 +15,7 @@ class GameObject;
 
 // The SCR_* natives: the script module's services the gamecode calls through the AI function
 // table (abi/ai_function_table.h), and those 0x657520 registers for the scripts, with DBG_Error
-// (their stack wrappers: zd_ScrRegister, scr/registry.h).
+// (their stack wrappers: scrRegister, scr/registry.h).
 namespace scr {
 
 class Registry;
@@ -27,7 +27,7 @@ void SCR_AddFilter(i64 filter, i64 a, i64 b, i64 c, i64 d);
 
 // 1381 (0x66E120 -> 0x606D50): the object a reference names (OBJ_ObjRefGet), null once it's
 // destroyed
-zd_OBJ* SCR_ObjRefResolve(zd_OBJRef* ref);
+OBJ* SCR_ObjRefResolve(OBJRef* ref);
 
 // 0x6688B0: the object's first class-69 AI modifier whose class registered the method (by the
 // name's hash, 0x680C20) runs it with the script's raw 0x8C-byte stock (class 0xA423B612); -1 for
@@ -39,6 +39,6 @@ i32 SCR_CallAINativeOperation(obj::GameObject& object, const ai::ClassRegistrato
 // (0x618D10) does
 void mainActorsClear();
 
-void zd_ScrRegister(Registry& registry);
+void scrRegister(Registry& registry);
 
 }  // namespace scr

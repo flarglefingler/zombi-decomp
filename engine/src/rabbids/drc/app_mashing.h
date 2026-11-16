@@ -17,7 +17,7 @@
 // displayMashEvent / hideMashIconsEvent.
 namespace rabbids {
 
-class zd_HudElement;
+class HudElement;
 
 class APPMashing final : public DRCApplication {
 public:
@@ -55,7 +55,7 @@ public:
     // wait started (and mode 1's manager 0x102ABF90(0x28)); each rise plays its kit's item by the
     // mode (1: 1, 2: 4, 3: 5, 4: 3, 5: 2) at the game player's actor; the bar's frame the gauge
     // rounded; the elements' updates; the give-up's input (0x1022F950)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x94 (0x1022F3A0), each update of the closing phase: not done, the manager's current
     // application none if it's this (0x102ACD50); a barricade or bar (4, 5): its result flag (+0xB8)
@@ -65,7 +65,7 @@ public:
 
     // 0x102304C0 (the manager's 0x102ACA00): the mode (+0xE4), the presses (+0xF4) and the target
     // object (+0xEC)
-    void setup(i32 mode, i32 presses, zd_OBJ* target);
+    void setup(i32 mode, i32 presses, OBJ* target);
     f32 gauge() const { return gauge_; }   // +0xFC (tools)
     i32 result() const { return result_; } // +0xE8: 1 succeeded, 2 given up (tools)
 
@@ -81,7 +81,7 @@ private:
     void* hudDrc_ = nullptr;      // +0xDC: the HUD's GamePad part (the game manager's HUD +0xD8)
     i32 mode_ = 0;                // +0xE4
     i32 result_ = 0;              // +0xE8
-    zd_OBJRef* target_ = nullptr;    // +0xEC (0x1000B810)
+    OBJRef* target_ = nullptr;    // +0xEC (0x1000B810)
     bool started_ = false;        // +0xF0
     i32 presses_ = 0;             // +0xF4
     f32 timer_ = -1.0f;           // +0xF8: the wait after the gauge's top, −1 none
@@ -90,11 +90,11 @@ private:
     f32 touchLast_ = 0;           // +0x104: the touch's
     f32 padLast_ = 0;             // +0x108: the pad's
     u32 zone_ = 0x80;             // +0x110: the area's touch zone
-    std::unique_ptr<zd_HudElement> area_;     // +0x114: dps_mashing_area (on)
-    std::unique_ptr<zd_HudElement> bar_;      // +0x118: dps_mashing_bar
-    std::unique_ptr<zd_HudElement> message_;  // +0x11C: dps_mashing_message
+    std::unique_ptr<HudElement> area_;     // +0x114: dps_mashing_area (on)
+    std::unique_ptr<HudElement> bar_;      // +0x118: dps_mashing_bar
+    std::unique_ptr<HudElement> message_;  // +0x11C: dps_mashing_message
     bool wasOn_ = false;          // +0x120
-    zd_MDF* kit_ = nullptr;       // +0x124: DRC_AppMashing.skm
+    MDF* kit_ = nullptr;       // +0x124: DRC_AppMashing.skm
 };
 
 }  // namespace rabbids

@@ -24,15 +24,15 @@ constexpr u32 kHudPlayer = 4;  // the TV's HUD (docs/formats/fire.md 2.3)
 // 0x102F1830: DisplayTutoWindowEvent(`visible`'s "%d", the text) to the HUD
 void windowEvent(bool visible, const std::string& text) {
     if (g_FIRe_FIRe_Interface) {
-        const std::string v = zd_FormatW(8, 7, "%d", visible ? 1 : 0);
+        const std::string v = formatW(8, 7, "%d", visible ? 1 : 0);
         const char* argv[2] = {v.c_str(), text.c_str()};
-        g_FIRe_FIRe_Interface->zd_EventCall(kHudPlayer, "DisplayTutoWindowEvent", 2, argv);
+        g_FIRe_FIRe_Interface->eventCall(kHudPlayer, "DisplayTutoWindowEvent", 2, argv);
     }
 
-    zd_FlowEvent e;  // (tools)
-    e.kind = zd_FlowEvent::kNote;
+    FlowEvent e;  // (tools)
+    e.kind = FlowEvent::kNote;
     std::snprintf(e.text, sizeof(e.text), "tutorial %s: %s", visible ? "shown" : "hidden", text.c_str());
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 }  // namespace
 
@@ -44,14 +44,14 @@ TutorialManager::TutorialManager(const reflx::View& values) {
     for (size_t i = 0, n = values.arraySize("m_tutorialList"); i < n; i++) {
         const reflx::View t = values.element("m_tutorialList", i);
         Tutorial tut;
-        tut.id = zd_EnumValue(t, "m_TutorialId");
+        tut.id = enumValue(t, "m_TutorialId");
         tut.enumKey = t.structField("m_TutorialId").u32Field("m_enumKey").value_or(0);
-        tut.template_ = t.i32Field("m_template").value_or(0);
+        tut.m_template = t.i32Field("m_template").value_or(0);
         tut.canTrigger = t.u32Field("m_nbCanTrigger").value_or(0);
         tut.oasisId = t.u32Field("m_oasisId").value_or(0);
         tut.triggered = t.u32Field("m_nbTriggered").value_or(0);
         tut.canBeTriggered = t.boolField("m_canBeTriggered").value_or(true);
-        tutorials_.push_back(tut);
+        m_tutorialList.push_back(tut);
     }
 }
 
@@ -59,7 +59,7 @@ TutorialManager::~TutorialManager() {
     if (g_instance == this) g_instance = nullptr;
 }
 
-void TutorialManager::zd_Init() {
+void TutorialManager::init() {
     // 0x102F1770
     restored_ = false;
     duration_ = -1.0f;
@@ -74,7 +74,7 @@ void TutorialManager::zd_Init() {
         restore({});
 }
 
-void TutorialManager::zd_Update(f32 dt) {
+void TutorialManager::update(f32 dt) {
     // 0x102F17E0
     if (!restored_ || duration_ == -1.0f) return;
     time_ = dt + time_;
@@ -87,12 +87,12 @@ void TutorialManager::zd_Update(f32 dt) {
 void TutorialManager::restore(const std::vector<Record>& records) {
     // 0x102F18E0. ([I] A record without its tutorial: the DLL reads through a null pointer; skipped)
     for (const Record& r : records) {
-        for (Tutorial& t : tutorials_) {
+        for (Tutorial& t : m_tutorialList) {
             if (t.id != r.id) continue;
-            if (t.template_ == 1) {
+            if (t.m_template == 1) {
                 t.triggered = r.triggered;
                 t.canBeTriggered = r.triggered == 0;
-            } else if (t.template_ == 2) {
+            } else if (t.m_template == 2) {
                 t.triggered = r.triggered;
                 t.canBeTriggered = r.triggered < t.canTrigger;
             }
@@ -107,8 +107,8 @@ void TutorialManager::restore(const std::vector<Record>& records) {
 std::vector<TutorialManager::Record> TutorialManager::capture() const {
     // 0x102F1E40: capture the whole list, preserving its order; template 4 is not persisted.
     std::vector<Record> records;
-    for (const Tutorial& tutorial : tutorials_) {
-        if (tutorial.template_ == 1 || tutorial.template_ == 2)
+    for (const Tutorial& tutorial : m_tutorialList) {
+        if (tutorial.m_template == 1 || tutorial.m_template == 2)
             records.push_back({tutorial.id, u8(tutorial.triggered), tutorial.enumKey});
     }
 
@@ -117,7 +117,7 @@ std::vector<TutorialManager::Record> TutorialManager::capture() const {
 
 bool TutorialManager::canBeTriggered(i32 id) const {
     // 0x102F1890
-    for (const Tutorial& t : tutorials_)
+    for (const Tutorial& t : m_tutorialList)
         if (t.id == id) return t.canBeTriggered;
     return false;
 }
@@ -125,7 +125,7 @@ bool TutorialManager::canBeTriggered(i32 id) const {
 bool TutorialManager::display(bool visible, i32 id, f32 time) {
     // 0x102F1410
     Tutorial* t = nullptr;
-    for (Tutorial& c : tutorials_)
+    for (Tutorial& c : m_tutorialList)
         if (c.id == id) {
             t = &c;
             break;
@@ -161,7 +161,7 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
         if (Universe* universe = Universe::instance()) universe->saves().tutorialsCapture();
     };
 
-    switch (t->template_) {
+    switch (t->m_template) {
         case 1:
             if (t->oasisId != 0xFFFFFFFFu) show();
             t->triggered++;
@@ -182,7 +182,7 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
                 return true;
             }
 
-            if (t->template_ == 4) t->canBeTriggered = false;
+            if (t->m_template == 4) t->canBeTriggered = false;
             break;
         case 3:
             show();
@@ -208,20 +208,20 @@ void TutorialManager::windowRefresh(bool visible) {
 }
 
 namespace {
-i32 displayTutorial(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 displayTutorial(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_DisplayTutorial (0x102F1200 -> 0x102F16F0) {m_visible, m_tutorialId, m_time}: the display's
     // result
     auto* m = dynamic_cast<TutorialManager*>(instance);
     const reflx::View* v = methodParams(p);
     if (!m || !v) return 0;
 
-    return m->display(v->boolField("m_visible").value_or(false), zd_EnumValue(*v, "m_tutorialId"),
+    return m->display(v->boolField("m_visible").value_or(false), enumValue(*v, "m_tutorialId"),
                       v->f32Field("m_time").value_or(-1.0f))
                ? 1
                : 0;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_DisplayTutorial", 0, 0, &displayTutorial},
 };
 }  // namespace

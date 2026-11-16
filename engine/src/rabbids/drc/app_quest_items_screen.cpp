@@ -25,10 +25,10 @@ void event(const char* name, std::initializer_list<std::string> args) {
     if (!fire) return;
     std::vector<const char*> argv;
     for (const std::string& a : args) argv.push_back(a.c_str());
-    fire->zd_EventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
+    fire->eventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
 }
 
-std::string number(i32 v) { return zd_FormatW(8, 7, "%d", v); }
+std::string number(i32 v) { return formatW(8, 7, "%d", v); }
 
 AppInventory* inventoryApp() {
     DRCManager* drc = DRCManager::instance();
@@ -39,7 +39,7 @@ AppInventory* inventoryApp() {
 
 i32 APPQuestItems::icon(i32 type) const {
     // 0x10210B60
-    if (type != 0x1FB) return zd_HudBagItem::iconRank(type);  // 0x10125D40
+    if (type != 0x1FB) return HudBagItem::iconRank(type);  // 0x10125D40
     for (const Entry& e : entries_)
         if (e.type == 0x1FB) return e.count < 1 ? 0x49 : 0x48;
 
@@ -52,7 +52,7 @@ void APPQuestItems::itemEventSend(i32 first, i32 slot, i32 type, i32 count) cons
         // The Prepper pad: the game player 0's pad level (0x102DBCF0(0), 0x1019A070) less one from
         // 2, at most 4
         const PlayerManager* pm = PlayerManager::instance();
-        const zd_Player* gp = pm ? pm->player(0) : nullptr;
+        const Player* gp = pm ? pm->player(0) : nullptr;
         u32 level = gp ? u32(gp->drcLevel) : 0;
 
         if (level < 5) {
@@ -77,11 +77,11 @@ void APPQuestItems::initEventSend() const {
     const AppInventory* inv = inventoryApp();
     std::string line;
     if (inv)
-        line = zd_FormatW(0x20, 0x1F, "%s %i", StringStruct::textOf(inv->object, 0, 0x16, 0).c_str(), inv->slotCount());
+        line = formatW(0x20, 0x1F, "%s %i", StringStruct::textOf(inv->object, 0, 0x16, 0).c_str(), inv->slotCount());
     const i32 type = entries_[kBackpack].type;  // (+0x178)
     i32 picture = type == 0x215 ? 2 : type == 0x216 ? 3 : 1;
     if (player_ && player_->characterWoman()) picture += 3;  // (the game player's +0x3E8)
-    event("initQuestItemEvent", {line, "", zd_FormatW(0x20, 0x1F, "%d", picture)});
+    event("initQuestItemEvent", {line, "", formatW(0x20, 0x1F, "%d", picture)});
 }
 
 void APPQuestItems::activeSet(bool on) {
@@ -106,7 +106,7 @@ void APPQuestItems::activeSet(bool on) {
 
     if (manager_) manager_->elementsShow(this);  // 0x102AF880
     for (i32 i = 0; i < 18; i++) {
-        zd_HudElement& el = *slots_[size_t(i)].element;
+        HudElement& el = *slots_[size_t(i)].element;
         el.placeRead();       // 0x101258C0
         el.visibleSet(true);  // (inline)
         if (!c || 15 <= i) continue;
@@ -146,7 +146,7 @@ void APPQuestItems::infoSend(i32 type) const {
            StringStruct::textOf(inv->object, 1, description, 0)});
 }
 
-void APPQuestItems::zd_Update(f32 dt) {
+void APPQuestItems::update(f32 dt) {
     // 0x10211C50
     iconsUpdate();  // vt+0x64 (the base's, 0x101CF600)
     if (!ready_) {
@@ -206,7 +206,7 @@ void APPQuestItems::zd_Update(f32 dt) {
 
     // The 15 quest items' slots: the selected one at frame 2, the others 1 (0x10096440), updated
     for (i32 i = 0; i < 15; i++) {
-        zd_HudElement& el = *slots_[size_t(i)].element;
+        HudElement& el = *slots_[size_t(i)].element;
         el.framePlaySet(i == selection_ ? 2 : 1, false);
         el.update(dt);  // vt+0x10
     }

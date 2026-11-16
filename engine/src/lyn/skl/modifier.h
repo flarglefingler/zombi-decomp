@@ -78,8 +78,8 @@ public:
     // [I] Whether a native set a bone (SKL_OwnerSet, SKL_OwnerTranslationSet, SKL_GlobalRotationSet,
     // SKL_GlobalTranslationSet, SKL_LocalSet): a level object's skinned visuals then draw with this
     // skeleton's pose instead of the scene's static draw (wor::Objects::renderUpdate)
-    bool zd_Posed() const { return posed_; }
-    void zd_PosedSet() { posed_ = true; }
+    bool posed() const { return posed_; }
+    void posedSet() { posed_ = true; }
 
     // SKL_GlobalRotationGet (0x715C70): the bone's world matrix (0x6379F0: its owner matrix
     // through the object's world matrix, 0x4B0EE0) with its translation the global vector
@@ -128,13 +128,13 @@ public:
 
     // vt+0x40 (0x6382C0): when its object moved (flag 2), its object's modifiers get the object's
     // world matrix, the Hips bone's world position (the object's own without a Hips) and this
-    // skeleton (0x63DAC0 -> their vt+0x48, obj::Modifier::zd_SkinPlace); then, with an update run
+    // skeleton (0x63DAC0 -> their vt+0x48, obj::Modifier::skinPlace); then, with an update run
     // (+0x66), the buffer index flips (0x6382A0) and +0x66 clears, +0x64 kept.
     void stateChange(u32 flags) override;
 
     // 0x638050: binds an object's skinned visuals to this skeleton (0x63DA50: each of the object's
     // modifiers' vt+0x44 with the bone count, the matrix buffer, the inverse bind poses (skn+0x38)
-    // and the bones' hashes; obj::Modifier::zd_SkinBind).
+    // and the bones' hashes; obj::Modifier::skinBind).
     void bind(obj::GameObject& object);
 
 private:

@@ -22,7 +22,7 @@ constexpr i32 kBloodGroup = 0xE;  // the arms' and the weapons' libraries' Blood
 constexpr u32 kArmsRegion = 4;    // the first-person puppet's Shape_Manager region of the arms
 
 // The object of an entity's puppet of kind 0 (its +0xBC's vt+0x94(0), then +0x1C), null without
-zd_OBJ* puppetObject(const Entity* e) {
+OBJ* puppetObject(const Entity* e) {
     Puppet* p = e ? e->puppet() : nullptr;
     p = p ? p->puppetOfKind(0) : nullptr;
     return p ? p->object : nullptr;
@@ -33,19 +33,19 @@ zd_OBJ* puppetObject(const Entity* e) {
 void PlayableActor::headshotBlood() {
     // 0x100DC660
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_GoreEvent e;
-    e.kind = zd_GoreEvent::kBlood;
+    GoreEvent e;
+    e.kind = GoreEvent::kBlood;
     e.owner = object;
     e.count = -1;
 
     // m_Headshot_BloodScreen (+0xB60, a loaded reference) copied, in the viewports 0x200020 / 0x300070,
     // its reference (the copy's vt+0x14, 0x10006150) listed (+0xF68, 0x10042350)
-    if (zd_OBJ* model = headshotBloodScreen_ ? g_ai_EngineInterface->zd_ObjectGet(headshotBloodScreen_) : nullptr) {
-        if (zd_OBJ* copy = ai.OBJ_Duplicate(model)) {
+    if (OBJ* model = m_Headshot_BloodScreen ? g_ai_EngineInterface->objectGet(m_Headshot_BloodScreen) : nullptr) {
+        if (OBJ* copy = ai.OBJ_Duplicate(model)) {
             ai.OBJ_SetViewportVisibility(copy, 0x200020, 0x300070);
             bloodOnCam_.push_back(ai.OBJ_ObjRefGet(copy));
             e.object = copy;
-            e.templateKey = headshotBloodScreen_;
+            e.templateKey = m_Headshot_BloodScreen;
         }
     }
 
@@ -56,30 +56,30 @@ void PlayableActor::headshotBlood() {
         if (bloodOn_) m->channelSet(kBloodGroup, false, kArmsRegion);
         m->channelSet(kBloodGroup, true, kArmsRegion);
         m->channelFloatSet(kBloodGroup, 0x1C, 0.0f);
-        e.count = m->zd_ChannelEntries(kBloodGroup, kArmsRegion);
+        e.count = m->channelEntries(kBloodGroup, kArmsRegion);
     }
 
     // The weapon in hand (vt+0x1D4): its weapon puppet's first visual's levels of group 0xE off first
     // when the blood is on (0x10010E20), then on with their clock at 0 (0x1005C470 with the functors
     // SetInt 0x10000001 = 1 and SetFloat 0x1C = 0); the channel (+0xF90) set here only
-    if (zd_OBJ* w = puppetObject(weaponInHand())) {
-        if (bloodOn_) zd_MatAnimGroupEnable(w, 0, kBloodGroup, false, false);
+    if (OBJ* w = puppetObject(weaponInHand())) {
+        if (bloodOn_) matAnimGroupEnable(w, 0, kBloodGroup, false, false);
         bloodChannel_ = kBloodGroup;
-        e.material = zd_MatAnimGroupApply(
-            w, 0, kBloodGroup, {zd_MatAnimSetIntCall(0x10000001, 1), zd_MatAnimSetFloatCall(0x1C, 0.0f)}, false);
+        e.material = matAnimGroupApply(w, 0, kBloodGroup,
+                                       {matAnimSetIntCall(0x10000001, 1), matAnimSetFloatCall(0x1C, 0.0f)}, false);
     }
 
     bloodOn_ = true;  // +0xF88
     bloodCount_ = 4;  // +0xF84
     e.to = bloodCount_;
-    zd_GoreLogAdd(e);  // (tools: ZOMBI --headless --gore)
+    goreLogAdd(e);  // (tools: ZOMBI --headless --gore)
 }
 
 void PlayableActor::headshotBloodUpdate() {
     // 0x100DC8B0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (size_t i = 0; i < bloodOnCam_.size();) {
-        zd_OBJ* fx = ai.SCR_ObjRefResolve(bloodOnCam_[i]);
+        OBJ* fx = ai.SCR_ObjRefResolve(bloodOnCam_[i]);
         if (!fx) {
             // Gone: out of the list, the later ones moved down (0x100D8C80)
             bloodOnCam_.erase(bloodOnCam_.begin() + std::ptrdiff_t(i));
@@ -92,20 +92,20 @@ void PlayableActor::headshotBloodUpdate() {
         // null pointer: unreachable once spawned
         const CAM_BaseCamera* cam = nullptr;
         if (player_) cam = player_->cameras[0] ? player_->cameras[0] : player_->cameras[1];
-        zd_OBJ* view = cam ? cam->viewObject() : nullptr;
+        OBJ* view = cam ? cam->viewObject() : nullptr;
         if (view && ai.OBJ_HieGetFather(fx) != view) {
             // Placed 0.15 m along the view's sight, turned as the view, then its child
-            const core::Vec3 sight = view->zd_SightGet(), banking = view->zd_BankingGet();
-            const core::Vec3 p = view->zd_PosGet() + sight * 0.15f;
-            fx->zd_PosSet(&p);
-            fx->zd_SightBankingSet(&sight, &banking);
+            const core::Vec3 sight = view->sightGet(), banking = view->bankingGet();
+            const core::Vec3 p = view->posGet() + sight * 0.15f;
+            fx->posSet(&p);
+            fx->sightBankingSet(&sight, &banking);
             ai.OBJ_HieSetFather(fx, view);
-            zd_GoreEvent e;  // (tools)
-            e.kind = zd_GoreEvent::kBloodCamera;
+            GoreEvent e;  // (tools)
+            e.kind = GoreEvent::kBloodCamera;
             e.object = fx;
             e.owner = view;
             e.position = p;
-            zd_GoreLogAdd(e);
+            goreLogAdd(e);
         }
 
         if (ai.OBJ_IsApply(fx) == 0) {
@@ -126,8 +126,8 @@ void PlayableActor::headshotBloodUpdate() {
     // On: each frame the arms' opacity reads 0 counts one of the four (+0xF84); the fourth switches
     // the arms' channel off in regions 4 and 2
     f32 opacity = 1.0f;
-    zd_GoreEvent e;  // (tools)
-    e.kind = zd_GoreEvent::kBloodState;
+    GoreEvent e;  // (tools)
+    e.kind = GoreEvent::kBloodState;
     e.from = bloodCount_;
     e.count = -1;
     if (arms) {
@@ -137,7 +137,7 @@ void PlayableActor::headshotBloodUpdate() {
             if (0 < bloodCount_) bloodCount_ = bloodCount_ - 1;
             if (bloodCount_ == 0) {
                 // (the second call finds the channel off already: 0x1027B550 switches on a change only)
-                e.count = m->zd_ChannelEntries(bloodChannel_, kArmsRegion);
+                e.count = m->channelEntries(bloodChannel_, kArmsRegion);
                 m->channelSet(bloodChannel_, false, 4);
                 m->channelSet(bloodChannel_, false, 2);
             }
@@ -149,10 +149,10 @@ void PlayableActor::headshotBloodUpdate() {
 
     // The weapon in hand's group off too (0x100D8A40: 0x1005C470's walk with one functor, SetInt
     // 0x10000001 = 0), unless the arms still read an opacity
-    if (zd_OBJ* w = puppetObject(weaponInHand())) {
+    if (OBJ* w = puppetObject(weaponInHand())) {
         if (opacity != 0.0f) return;
         if (bloodChannel_ != 0 && bloodCount_ == 0)
-            e.material = zd_MatAnimGroupApply(w, 0, bloodChannel_, {zd_MatAnimSetIntCall(0x10000001, 0)}, false);
+            e.material = matAnimGroupApply(w, 0, bloodChannel_, {matAnimSetIntCall(0x10000001, 0)}, false);
     }
 
     if (opacity == 0.0f && bloodCount_ == 0) {
@@ -160,7 +160,7 @@ void PlayableActor::headshotBloodUpdate() {
         bloodChannel_ = 0;
     }
 
-    if (e.from != e.to) zd_GoreLogAdd(e);
+    if (e.from != e.to) goreLogAdd(e);
 }
 
 }  // namespace rabbids

@@ -21,8 +21,8 @@ struct TickResult {
     std::string context;
 
     // Aborted (status 3) ends the tick early (0x638EC0 returns), not the modifier.
-    bool ok() const { return evaluation.status == EvalResult::Returned || evaluation.status == EvalResult::Aborted; }
-    bool aborted() const { return evaluation.status == EvalResult::Aborted; }
+    bool ok() const { return evaluation.status == EvalResult::kReturned || evaluation.status == EvalResult::kAborted; }
+    bool aborted() const { return evaluation.status == EvalResult::kAborted; }
 };
 
 class Runtime final : public TrackControl {

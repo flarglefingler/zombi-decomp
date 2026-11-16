@@ -37,7 +37,7 @@ void PhysicsBody::updateDoorZone(f32 dt) {
         if (other.isStatic() || other.keyframed()) continue;  // vt+0xC, vt+0x100
         const obj::GameObject* object = objectOf(other);
         if (object == self) continue;
-        const obj::GameObject* linkOwner = object && object->zd_tableLink ? object->zd_tableLink->owner : nullptr;
+        const obj::GameObject* linkOwner = object && object->tableLink ? object->tableLink->owner : nullptr;
         if (linkOwner == self) continue;
 
         // The zone's matrix (vt+0x7C: rows X, Y, Z, T), the body's box centre (vt+0x1C, 0x7255A0)

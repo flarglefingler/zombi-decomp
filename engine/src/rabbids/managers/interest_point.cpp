@@ -8,7 +8,7 @@ namespace rabbids {
 InterestPoint::InterestPoint(const reflx::View& values) : Entity(values.base("rabbids::Entity"), kClassName) {
     // 0x10297050's fields
     const Tuning t(values, kClassName);
-    mType_ = t.i("m_Type");
+    m_Type = t.i("m_Type");
     attractiveRadius_ = t.f("m_AttractiveRadius");
     nbTickets_ = t.i("m_NbTickets");
     waitingTime_ = t.f("m_WaitingTime");
@@ -16,12 +16,12 @@ InterestPoint::InterestPoint(const reflx::View& values) : Entity(values.base("ra
     animation_ = t.i("Animation");
 }
 
-void InterestPoint::zd_Init() {
+void InterestPoint::init() {
     // 0x102965E0
     typeSet(0x22);
     tickets_ = nbTickets_;
     if (InterestManager* manager = InterestManager::instance())
-        manager->pointAdd(object, object->zd_PosGet(), nbTickets_, attractiveRadius_);
+        manager->pointAdd(object, object->posGet(), nbTickets_, attractiveRadius_);
 }
 
 void InterestPoint::teardown() {

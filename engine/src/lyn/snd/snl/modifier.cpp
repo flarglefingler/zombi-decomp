@@ -370,7 +370,7 @@ void SnlModifier::stopRq() {
     state_ = 4;
 }
 
-void SnlModifier::zd_Reinit() {
+void SnlModifier::reinit() {
     // 0x7629D0 (after the modifier's own, 0x63EBC0): the sounds still in SLib's lists destroyed
     // (SLib vt+8: the current's, the next's, the held one's, the stinger, the old and its stinger,
     // and the held one's mix), the other mixes stopped to end by themselves (0x777840); every slot
@@ -406,12 +406,12 @@ void SnlModifier::apply(f32) {
         case 4:
         case 5:
             instanceClean();
-            if (!curr_.sound && !next_.sound && state_ != 1) zd_Reinit();  // (vt+0x1C)
+            if (!curr_.sound && !next_.sound && state_ != 1) reinit();  // (vt+0x1C)
             if (state_ == 5 && curr_.sound) {
                 // A change back: the current back in from its volume over f_BackInDelay
                 const Transition* t = link_->transition(u32(currIdx_), u32(oldIdx_));
                 if (!t) {
-                    zd_Reinit();
+                    reinit();
                 } else {
                     backTime_ += s->wallTime();
                     if (backTime_ <= t->backInDelay) {
@@ -429,7 +429,7 @@ void SnlModifier::apply(f32) {
             f32 dt = s->wallTime();
             const Transition* t = link_->transition(u32(currIdx_), u32(nextIdx_));
             if (!t) {
-                zd_Reinit();
+                reinit();
                 break;
             }
 

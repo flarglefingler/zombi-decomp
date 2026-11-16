@@ -32,21 +32,21 @@ public:
 
     explicit PickableObject(const reflx::View& values);
     ~PickableObject() override;
-    static const std::vector<PickableObject*>& zd_All();  // tools only
+    static const std::vector<PickableObject*>& allInstances();  // tools only
 
-    void zd_Reset() override;             // vt+0x10 (0x1016A0B0)
-    void zd_Init() override;              // vt+0x14 (0x10169EA0)
-    void zd_Start() override;             // vt+0x18 (0x10169E70)
-    void zd_Update1(f32 dt) override;     // vt+0x48 (0x10169490)
-    void zd_Update3(f32 dt) override;     // vt+0x50 (0x101693B0)
+    void reset() override;             // vt+0x10 (0x1016A0B0)
+    void init() override;              // vt+0x14 (0x10169EA0)
+    void start() override;             // vt+0x18 (0x10169E70)
+    void update1(f32 dt) override;     // vt+0x48 (0x10169490)
+    void update3(f32 dt) override;     // vt+0x50 (0x101693B0)
 
-    i32 inventoryType() const { return inventoryType_; }  // m_Pickable_InventoryType (+0x430)
-    i32 capacityCount() const { return capacityCount_; }  // m_Pickable_CapacityCount (+0x434)
-    i32 capacityMax() const { return capacityMax_; }      // m_Pickable_CapacityMax (+0x438)
+    i32 inventoryType() const { return m_Pickable_InventoryType; }  // m_Pickable_InventoryType (+0x430)
+    i32 capacityCount() const { return m_Pickable_CapacityCount; }  // m_Pickable_CapacityCount (+0x434)
+    i32 capacityMax() const { return m_Pickable_CapacityMax; }      // m_Pickable_CapacityMax (+0x438)
 
     // A dropped item's count and maximum (0x100DECD0 writes +0x434, and +0x438 when not negative)
-    void capacitySet(i32 count) { capacityCount_ = count; }
-    void capacityMaxSet(i32 max) { capacityMax_ = max; }
+    void capacitySet(i32 count) { m_Pickable_CapacityCount = count; }
+    void capacityMaxSet(i32 max) { m_Pickable_CapacityMax = max; }
 
     // vt+0xF0 (0x102F6510 -> 0x1003A180(2, 0, 0, 0, 0, −1, 0) on the sound helper +0x78): the sound
     // kit's item 2, on its own object (a dropped item's fall)
@@ -63,10 +63,10 @@ public:
 
     // 0x10169600: the item's instance (+0x4A8), m_TemplateItem_Reference (+0x450) duplicated the
     // first time (OBJ_Duplicate); null without a template
-    zd_OBJ* itemInstance();
+    OBJ* itemInstance();
 
     // Tools: the callback (its prompt and state) and whether the pickup was taken
-    const InteractiveCallback& callback() const { return *callback_; }
+    const InteractiveCallback& callback() const { return *m_PickUpCallback; }
     bool picked() const { return picked_; }
 
     // 0x10169C50: the three highlight groups' layers on or off (+0x620 group 0x34's, +0x621 0x33's,
@@ -77,8 +77,8 @@ public:
 
 protected:
     PickableObject(const reflx::View& values, const char* className);
-    InteractiveCallback& pickupCallback() { return *callback_; }
-    bool savedPickup() const { return save_; }
+    InteractiveCallback& pickupCallback() { return *m_PickUpCallback; }
+    bool savedPickup() const { return m_Save; }
 
     // vt+0xE4 (0x10169BB0): update the callback's base/enabled state and highlight.
     // AI_MineTrap overrides this (0x10166D30) to offer only an unarmed pickup.
@@ -96,22 +96,22 @@ protected:
 private:
     // 0x101697F0: the callback's begin delegate: with a user whose inventory has no room for the
     // item, m_TextFull for 1.5 s in place of the prompt and no use
-    bool beginCheck(zd_Player* player);
+    bool beginCheck(Player* player);
 
     // 0x10169690: the flags off; the first visual's material animation instances (one per entry of
     // its .mat, MATANIM_CreateInstanceAnim) and their layers in groups 0x33 and 0x34
     void highlightFind();
 
-    std::unique_ptr<InteractiveCallback> callback_;  // +0x1A8 m_PickUpCallback
-    StringStruct textFull_;    // +0x418 m_TextFull
-    bool save_ = false;        // +0x42C m_Save
-    bool mustBeScanned_ = false;  // +0x42D m_MustBeScannedToBePickable
-    i32 inventoryType_ = -1;   // m_Pickable_InventoryType (+0x430)
-    i32 capacityCount_ = 0;    // m_Pickable_CapacityCount (+0x434)
-    i32 capacityMax_ = 0;      // m_Pickable_CapacityMax (+0x438)
-    u32 templateItem_ = 0;     // m_TemplateItem_Reference (+0x450)
-    zd_OBJRef* item_ = nullptr;  // +0x4A8
-    std::vector<ai::Trigger> pickedUpExec_;  // +0x49C/0x4A0, m_PickedUpExecTriggers
+    std::unique_ptr<InteractiveCallback> m_PickUpCallback;  // +0x1A8 m_PickUpCallback
+    StringStruct m_TextFull;    // +0x418 m_TextFull
+    bool m_Save = false;        // +0x42C m_Save
+    bool m_MustBeScannedToBePickable = false;  // +0x42D m_MustBeScannedToBePickable
+    i32 m_Pickable_InventoryType = -1;   // m_Pickable_InventoryType (+0x430)
+    i32 m_Pickable_CapacityCount = 0;    // m_Pickable_CapacityCount (+0x434)
+    i32 m_Pickable_CapacityMax = 0;      // m_Pickable_CapacityMax (+0x438)
+    u32 m_TemplateItem_Reference = 0;     // m_TemplateItem_Reference (+0x450)
+    OBJRef* item_ = nullptr;  // +0x4A8
+    std::vector<ai::Trigger> m_PickedUpExecTriggers;  // +0x49C/0x4A0, m_PickedUpExecTriggers
 
     // The highlight's layers by .mat entry (10 at most): group 0x33's instances (+0x4B8) and levels
     // (+0x5A8), group 0x34's (+0x508, +0x5D0), the third group's (+0x558, +0x5F8: none found here);
@@ -122,13 +122,13 @@ private:
     };
 
     Layer group33_[10], group34_[10], third_[10];
-    zd_MDF* visual_ = nullptr;  // +0x4B0
+    MDF* visual_ = nullptr;  // +0x4B0
     bool shown34_ = false;      // +0x620
     bool shown33_ = false;      // +0x621
     bool shownThird_ = false;   // +0x622
     bool picked_ = false;       // +0x641: picked already (the save's, at the init)
     bool ressource_ = false;  // +0x640: a resources manager's copy (its spawner's, 0x10238CE0; cleared by the reset)
-    core::Mat4 offset_{};  // +0x458 m_Pickable_Offset (its translation +0x488)
+    core::Mat4 m_Pickable_Offset{};  // +0x458 m_Pickable_Offset (its translation +0x488)
 };
 
 }  // namespace rabbids

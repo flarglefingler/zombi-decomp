@@ -30,7 +30,7 @@ public:
     ~SFXManager() override;
 
     // vt+0x0C (0x1028ED80): the attach, the AI manager's +0x4C
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x48 (0x1028E7F0), which the AI manager's init runs (0x10284DB0, at the boot and every world
     // reinit): the impacts' count 0, the list emptied, the sound helper on its object (+0x8D8) and the
@@ -38,7 +38,7 @@ public:
     // or a reload before dying, without the game flow's +0xD8 (a direct start's), goes black at once
     // (fade {2, 0, black, -1}); the pistol's and the shotgun's tables' empty materials taken from the
     // generic table's.
-    void reset();
+    void managerReset();
 
     // 0x1028E960: a fade. Way 0 stops the clock of one still running (+0x94C). Otherwise its
     // parameters kept (+0x93C..+0x948) and the clock started (TIME_Get); the worlds' render-parameter
@@ -66,7 +66,7 @@ public:
     // a melee weapon's sound, on the manager's own object; weapon types 4 and 9 and materials 37..40:
     // the template itself moved there (vt+0x1C); else a copy made there (0x1028E430). Then the
     // impact's sound (the sound manager's 0x102A4F10).
-    void impact(zd_OBJ* object, core::Vec3 position, core::Vec3 normal, i32 material, i32 weaponType);
+    void impact(OBJ* object, core::Vec3 position, core::Vec3 normal, i32 material, i32 weaponType);
 
     // 0x1028E7A0: the template of that type (the first record of m_SFXTemplates with it, +0x8AC /
     // +0x8B0, 12 bytes each), 0 without one. [I] Its reference's load test is the key's resolution
@@ -94,30 +94,30 @@ private:
     // 0x1028E430: the template copied at the position (OBJ_DuplicatePosSet), its axes from the
     // normal as banking and the template's sight (OBJ_BankingSet), rendered and applied, its
     // reference counted by the cap
-    zd_OBJ* spawn(zd_OBJ* model, core::Vec3 position, core::Vec3 normal);
+    OBJ* spawn(OBJ* model, core::Vec3 position, core::Vec3 normal);
 
     // 0x1028ECC0: the count (+0x8B8) one more, the reference appended to the list (+0x8BC); once the
     // count reaches m_DecalImpact_MaximumDisplay the oldest is retired (its effect's +0x65) and
     // dropped from the list. The count is never decremented (known-bugs.md #55).
-    void cap(zd_OBJRef* ref);
+    void cap(OBJRef* ref);
     bool destroyAfterMaxDisplay_ = true;  // +0x30
     i32 maximumDisplay_ = 20;             // +0x34
-    WeaponSFX generic_;    // +0x38 m_GenericSFX
-    WeaponSFX pistol_;     // +0x1A0 m_PistolSFX
-    WeaponSFX shotgun_;    // +0x308 m_ShotgunSFX
-    WeaponSFX melee_;      // +0x470 m_MeleeSFX
-    WeaponSFX foot_;       // +0x5D8 m_FootSFX
-    WeaponSFX optimized_;  // +0x740 m_ImpactOptimized
+    WeaponSFX m_GenericSFX;    // +0x38 m_GenericSFX
+    WeaponSFX m_PistolSFX;     // +0x1A0 m_PistolSFX
+    WeaponSFX m_ShotgunSFX;    // +0x308 m_ShotgunSFX
+    WeaponSFX m_MeleeSFX;      // +0x470 m_MeleeSFX
+    WeaponSFX m_FootSFX;       // +0x5D8 m_FootSFX
+    WeaponSFX m_ImpactOptimized;  // +0x740 m_ImpactOptimized
     struct Template {
         i32 type = 0;   // m_SFXType
         u32 object = 0; // m_SFXObject
     };
 
-    std::vector<Template> templates_;  // +0x8A8 m_SFXTemplates
+    std::vector<Template> m_SFXTemplates;  // +0x8A8 m_SFXTemplates
     i32 count_ = 0;                  // +0x8B8
-    std::vector<zd_OBJRef*> list_;   // +0x8BC
-    zd_SoundKitPlayer sounds_;       // +0x8D8
-    zd_SoundInstanceList fadeList_;  // +0x924
+    std::vector<OBJRef*> list_;   // +0x8BC
+    SoundKitPlayer sounds_;       // +0x8D8
+    SoundInstanceList fadeList_;  // +0x924
     i64 fadeOutInstance_ = 0;        // +0x938: the timed fade to the colour's sound
     FadeParams fade_;                // +0x93C
     f32 fadeStart_ = 0;              // +0x94C: the fade's clock (TIME_Get at its start), 0 none

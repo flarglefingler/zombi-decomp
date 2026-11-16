@@ -21,7 +21,7 @@ namespace rabbids {
 
 namespace {
 
-zd_OBJ* resolve(zd_OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }
+OBJ* resolve(OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }
 
 std::u16string wide(const std::string& s) { return std::u16string(s.begin(), s.end()); }
 
@@ -29,7 +29,7 @@ std::u16string wide(const std::string& s) { return std::u16string(s.begin(), s.e
 
 f32 MiniMap::dotLifetime() const {
     // 0x101EB730
-    return dotMatchCycle_ ? sonarReload_ + sonarDuration_ : dotDisplayDuration_;
+    return m_sonarDotDisplayDuration_MatchCycle ? m_sonarReloadDuration + m_sonarDuration : m_sonarDotDisplayDuration;
 }
 
 void MiniMap::sonarStart() {
@@ -37,20 +37,20 @@ void MiniMap::sonarStart() {
     state_ |= 0x800;
     sonarTime_ = 0.0f;
     soundKit_.playItem(5, false, object, 0, false, i64(0xFFFFFFFFu));  // 0x10039F00 into +0x2BC
-    if (!sonarAuto_) soundKit_.playItem(0xF, false, object, 0, false, i64(0xFFFFFFFFu));
+    if (!m_sonarAutoReload) soundKit_.playItem(0xF, false, object, 0, false, i64(0xFFFFFFFFu));
     sonarCycle_++;
     state_ &= ~0x30u;
     if (100 < u32(sonarCycle_)) sonarCycle_ = 0;
     sonarSounds_ = 0;
     dotsShown_ = 0;
-    zd_MinimapLog(7, object, sonarCycle_, 1);  // (tools)
+    minimapLog(7, object, sonarCycle_, 1);  // (tools)
 }
 
 void MiniMap::sonarEnd() {
     // 0x101EC200
     state_ &= ~0x800u;
     soundKit_.playItem(6, false, object, 0, false, i64(0xFFFFFFFFu));
-    zd_MinimapLog(7, object, sonarCycle_, 0);  // (tools)
+    minimapLog(7, object, sonarCycle_, 0);  // (tools)
 }
 
 void MiniMap::sonarUpdate(f32 dt) {
@@ -59,20 +59,20 @@ void MiniMap::sonarUpdate(f32 dt) {
     PlayerManager* pm = PlayerManager::instance();
 
     // The radius now: the default's, or while running m_sonarRadius; times the sonar's progress (at most 1)
-    const f32 base = (state_ & 0x800) ? sonarRadius_ : defaultRadius_;
-    f32 progress = sonarTime_ / sonarDuration_;
+    const f32 base = (state_ & 0x800) ? m_sonarRadius : m_defaultRadius;
+    f32 progress = sonarTime_ / m_sonarDuration;
     if (0.0f <= progress - 1.0f) progress = 1.0f;
     const f32 radius = progress * base;
-    (void)object->zd_PosGet();  // (vt+0x18, its result unused)
+    (void)object->posGet();  // (vt+0x18, its result unused)
 
     // The players list's sonar entries (+0x1154, a copy, 0x101D1E10): each detectable one within the radius
     // (in the plane) found while a sonar runs or by its owner's flag (+0x20) and shown on the floor
     // (0x101EBAA0) is found once a cycle (+0x14): a new dot (0x101E7830, 0x101EE7C0), or with
     // m_sonarDotDisplayDuration_MatchCycle its dot's time back to 0
     dotsInRadius_ = 0;
-    const std::vector<zd_SonarActor*> entries = pm ? pm->sonarActors() : std::vector<zd_SonarActor*>{};
-    for (zd_SonarActor* entry : entries) {
-        zd_OBJ* obj = entry ? resolve(entry->object) : nullptr;
+    const std::vector<SonarActor*> entries = pm ? pm->sonarActors() : std::vector<SonarActor*>{};
+    for (SonarActor* entry : entries) {
+        OBJ* obj = entry ? resolve(entry->object) : nullptr;
         if (!obj) continue;
 
         // Its dot, the first of the same object
@@ -103,8 +103,8 @@ void MiniMap::sonarUpdate(f32 dt) {
             d.time = 0.0f;
             d.frame = frame;
             dots_.push_back(d);
-            zd_MinimapLog(8, obj, frame);  // (tools)
-        } else if (dotMatchCycle_) {
+            minimapLog(8, obj, frame);  // (tools)
+        } else if (m_sonarDotDisplayDuration_MatchCycle) {
             dots_[size_t(dotIndex)].time = 0.0f;
         }
     }
@@ -117,21 +117,21 @@ void MiniMap::sonarUpdate(f32 dt) {
     closest_ = nullptr;
     closestDist2_ = 1e8f;
     u32 onMap = 0;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     for (size_t i = 0; i < dots_.size();) {
         Dot& d = dots_[i];
-        zd_OBJ* obj = resolve(d.object);
+        OBJ* obj = resolve(d.object);
         if (dotLifetime() <= d.time || !obj) {
             dots_.erase(dots_.begin() + i32(i));  // 0x100D8C20
             continue;
         }
 
-        const zd_SonarActor* entry = d.entry;
+        const SonarActor* entry = d.entry;
         const f32 dx = entry->position.x - player3D_.x, dy = entry->position.y - player3D_.y;
         const f32 distance = std::sqrt(dx * dx + dy * dy);
         bool shown = false;
 
-        if (dotMatchCycle_) {
+        if (m_sonarDotDisplayDuration_MatchCycle) {
             shown = true;
         } else if (((state_ & 0x800) || entry->ownerFlag) && distance < radius) {
             shown = true;
@@ -174,7 +174,7 @@ void MiniMap::sonarUpdate(f32 dt) {
             }
         }
 
-        const core::Vec3 cam = object->zd_PosGet();  // vt+0x18
+        const core::Vec3 cam = object->posGet();  // vt+0x18
         const f32 cx = cam.x - d.position.x, cy = cam.y - d.position.y;
         const f32 dist2 = cy * cy + cx * cx;
 
@@ -198,9 +198,9 @@ void MiniMap::sonarUpdate(f32 dt) {
     // The HUD's sonar wave (dps_sonarWave): hidden without a sonar running; else at the player's place in
     // view 1, its rotation 0, its scale (the radius + 0.5) × 0.09 (or m_DBG_SonarForceGreenCircleScale),
     // faded over the last m_sonarGreenCircleDurationFadingRatio of the sonar's duration
-    zd_HudDrc* hud = hudDrc();
+    HudDrc* hud = hudDrc();
     if (hud) {
-        zd_HudElement* wave = hud->sonarWave();
+        HudElement* wave = hud->sonarWave();
         if (!(state_ & 0x800)) {
             wave->visibleSet(false);
         } else {
@@ -208,12 +208,12 @@ void MiniMap::sonarUpdate(f32 dt) {
             wave->visibleSet(true);
             wave->rotationSet(0.0f);  // vt+0xC
             f32 scale = (radius + 0.5f) * 0.9f * 0.1f;
-            if (0.0f < dbgSonarForceGreenCircleScale_) scale = dbgSonarForceGreenCircleScale_;
+            if (0.0f < m_DBG_SonarForceGreenCircleScale) scale = m_DBG_SonarForceGreenCircleScale;
             wave->scaleSet(scale, scale);  // vt+8
-            const f32 fadeStart = 1.0f - greenCircleFadingRatio_;
+            const f32 fadeStart = 1.0f - m_sonarGreenCircleDurationFadingRatio;
             if (fadeStart <= progress)
-                greenAlpha_ =
-                    1.0f - (sonarTime_ - sonarDuration_ * fadeStart) / (sonarDuration_ * greenCircleFadingRatio_);
+                greenAlpha_ = 1.0f - (sonarTime_ - m_sonarDuration * fadeStart) /
+                                         (m_sonarDuration * m_sonarGreenCircleDurationFadingRatio);
             else
                 greenAlpha_ = 1.0f;
             wave->alphaSetIfChanged(greenAlpha_);
@@ -224,15 +224,15 @@ void MiniMap::sonarUpdate(f32 dt) {
     if ((gf & 0x10) || (gf & 0x100)) return;
 
     // The cycle: m_sonarDuration + m_sonarReloadDuration; just past it this frame
-    const f32 cycle = sonarReload_ + sonarDuration_;
+    const f32 cycle = m_sonarReloadDuration + m_sonarDuration;
     const f32 before = sonarTime_;
     sonarTime_ = before + dt;
     const bool justReloaded = !(cycle < before) && !(sonarTime_ <= cycle);
-    zd_HudElement* button = hud ? hud->buttonSonar() : nullptr;     // +0x20
-    zd_HudElement* gauge = hud ? hud->buttonSonarGauge() : nullptr;  // +0x24
+    HudElement* button = hud ? hud->buttonSonar() : nullptr;     // +0x20
+    HudElement* gauge = hud ? hud->buttonSonarGauge() : nullptr;  // +0x24
 
     if (!controller_ || !button || !gauge) return;
-    if (!sonarAuto_) {
+    if (!m_sonarAutoReload) {
         // The manual sonar (below level 3): the button and its gauge shown; the gauge's frame the reload's
         // progress (1..100) or, just reloaded, both at frame 1 (the button's playing) and the reload's
         // sound 0x10
@@ -263,7 +263,7 @@ void MiniMap::sonarUpdate(f32 dt) {
                 sonarStart();
                 button->framePlaySet(0x1B, true);
             }
-        } else if (sonarDuration_ <= sonarTime_ && sonarTime_ != sonarDuration_) {
+        } else if (m_sonarDuration <= sonarTime_ && sonarTime_ != m_sonarDuration) {
             sonarEnd();
         }
     } else {
@@ -273,7 +273,7 @@ void MiniMap::sonarUpdate(f32 dt) {
         gauge->visibleSet(false);
         if (!(state_ & 0x800)) {
             if (cycle < sonarTime_) sonarStart();
-        } else if (sonarDuration_ <= sonarTime_ && sonarTime_ != sonarDuration_) {
+        } else if (m_sonarDuration <= sonarTime_ && sonarTime_ != m_sonarDuration) {
             sonarEnd();
         }
     }
@@ -288,7 +288,7 @@ void MiniMap::sonarSound(f32 dt) {
             const bool first = sonarSounds_ == 0;
             if (0.0f < soundTimer_ || !first) {
                 if (closest_ && resolve(closest_)) {
-                    const f32 r2 = aggressiveRadius_ * aggressiveRadius_;
+                    const f32 r2 = m_sonarSoundZombieAggressiveRadius * m_sonarSoundZombieAggressiveRadius;
                     if (r2 <= closestDist2_)
                         sound = first ? 1 : 8;  // the closest past m_sonarSoundZombieAggressiveRadius
                     else
@@ -308,9 +308,9 @@ void MiniMap::sonarSound(f32 dt) {
     soundTimer_ = t;
     if (sound == 0) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (zd_MDF* kit = ai.OBJ_MDFGet(object, 0x16, 0)) {
+    if (MDF* kit = ai.OBJ_MDFGet(object, 0x16, 0)) {
         ai.SND_Play(kit, sound, object, 0);
-        zd_MinimapLog(9, object, sound);  // (tools)
+        minimapLog(9, object, sound);  // (tools)
     }
 }
 

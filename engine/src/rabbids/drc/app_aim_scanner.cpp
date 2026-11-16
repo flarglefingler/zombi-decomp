@@ -26,31 +26,31 @@
 
 namespace rabbids {
 
-zd_OBJ* APPAim::Target::object() const { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
+OBJ* APPAim::Target::object() const { return ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr; }
 
 void APPAim::levelsUpdate() {
     // 0x101DCFF0
     const PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* gp = pm ? pm->player(0) : nullptr;  // 0x102DBCF0(0)
+    const Player* gp = pm ? pm->player(0) : nullptr;  // 0x102DBCF0(0)
     const i32 level = gp ? gp->drcLevel : 0;               // 0x1019A070
 
-    analysePickUps_ = 2 < level;
-    analyseZombies_ = 2 < level;
-    analyseMessages_ = 3 < level;
-    drcLevel_ = level;
+    m_analysePickUpAndContainers = 2 < level;
+    m_analyseZombies = 2 < level;
+    m_analyseMessages = 3 < level;
+    m_DRCUpgradeLevel = level;
     const bool on = 1 < level;
-    scannerEnabled_ = detectCctv_ = analyseCctv_ = detectBlockers_ = on;
-    analyseBlockers_ = detectPickUps_ = detectZombies_ = detectMessages_ = on;
-    doorHackingDevice_ = 4 < level;
+    m_ScannerEnabled = m_detectCCTV = m_analyseCCTV = m_detectBlockers = on;
+    m_analyseBlockers = m_detectPickUpAndContainers = m_detectZombies = m_detectMessages = on;
+    m_DoorHackingDevice = 4 < level;
     if (4 < level) {
         levelClass_ = 3;
-        distanceDetection_ = rangeHigh_;
+        m_scannerDistanceDetection = rangeHigh_;
     } else if (level < 3) {
         levelClass_ = 1 < level ? 1 : 0;
-        distanceDetection_ = 1 < level ? rangeShort_ : 0.0f;
+        m_scannerDistanceDetection = 1 < level ? m_ScannerRange : 0.0f;
     } else {
         levelClass_ = 2;
-        distanceDetection_ = rangeMedium_;
+        m_scannerDistanceDetection = rangeMedium_;
     }
 }
 
@@ -139,43 +139,43 @@ bool APPAim::blockerType(i32 type) {
 
 bool APPAim::doorHackingDevice(const ScannerPickable* p) const {
     // 0x101DB2D0
-    if (!doorHackingDevice_) return false;
+    if (!m_DoorHackingDevice) return false;
     return (p && (p->type() == 0x12 || p->type() == 0x16)) || deviceScan_;
 }
 
 f32 APPAim::scanDuration(const ScannerPickable* p) const {
     // 0x101DAFF0: an m_ScanDuration of 0 or more gives 1 (fld1), not the duration (docs/known-bugs.md
     // #117)
-    if (doorHackingDevice_ && ((p && (p->type() == 0x12 || p->type() == 0x16)) || deviceScan_))
-        return doorHackingDuration_;
+    if (m_DoorHackingDevice && ((p && (p->type() == 0x12 || p->type() == 0x16)) || deviceScan_))
+        return m_DoorHacking_Duration;
     if (p && 0.0f <= p->scanDuration()) return 1.0f;
 
-    return scanDurationDefault_;
+    return m_targetScanDurationDefault;
 }
 
 bool APPAim::analysable(i32 type) {
     // 0x101D8A10
     levelsUpdate();
-    if (!scannerEnabled_) return false;
-    if (blockerType(type)) return analyseBlockers_;
+    if (!m_ScannerEnabled) return false;
+    if (blockerType(type)) return m_analyseBlockers;
     switch (type) {
         case ScannerPickable::kZombie:
-            return analyseZombies_;
+            return m_analyseZombies;
         case ScannerPickable::kLoot:
         case 0x4D:
         case 0x4E:
-            return detectMessages_;  // (+0x192)
+            return m_detectMessages;  // (+0x192)
         case ScannerPickable::kCctvHub:
         case ScannerPickable::kCctvHubAnalysed:
-            return analyseCctv_;
+            return m_analyseCCTV;
         case 0x4B:
-            return analyseMessages_;
+            return m_analyseMessages;
         case ScannerPickable::kMiniMapObjective:
             return true;
         case 0x57:
             return false;
         default:
-            return analysePickUps_;
+            return m_analysePickUpAndContainers;
     }
 }
 
@@ -185,7 +185,7 @@ bool APPAim::scanOver(const ScannerPickable* p) {
     if (!p->scanKnown()) return false;
     const i32 t = p->type();
     levelsUpdate();
-    if (doorHackingDevice_ && (t == 0x12 || t == 0x16)) return false;
+    if (m_DoorHackingDevice && (t == 0x12 || t == 0x16)) return false;
     if (p->analysed()) return true;
 
     return !analysable(t);
@@ -195,7 +195,7 @@ void APPAim::focusSet(const Target& t) {
     // 0x101DB380
     if (t.pickable != focus_.pickable) focusClear();
     if (t.pickable && !t.pickable->focused()) {
-        zd_ScannerLog(3, t.pickable->object, t.pickable->type(), t.pickable->state());  // (tools)
+        scannerLog(3, t.pickable->object, t.pickable->type(), t.pickable->state());  // (tools)
         t.pickable->focusedSet(true);
         if (scanOver(t.pickable)) focusOver_ = true;
     }
@@ -268,25 +268,25 @@ void APPAim::scannerLook(bool on) {
     // 0x101D8640 / 0x101D88C0: the worlds' post-process modifiers of class 0x28, 0xCB off and 0xCC on
     // (the scanner's), or the other way round
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (zd_MDF* m = ai.WOR_MDFGetByID(0x28, 0xCB)) ai.MDF_ControlApplySet(m, on ? 0 : 1);
-    if (zd_MDF* m = ai.WOR_MDFGetByID(0x28, 0xCC)) ai.MDF_ControlApplySet(m, on ? 1 : 0);
+    if (MDF* m = ai.WOR_MDFGetByID(0x28, 0xCB)) ai.MDF_ControlApplySet(m, on ? 0 : 1);
+    if (MDF* m = ai.WOR_MDFGetByID(0x28, 0xCC)) ai.MDF_ControlApplySet(m, on ? 1 : 0);
 
     // The blue light (m_BlueLight_Object, ScannerBlueLight.obj: a blue spot and omni) rendered and placed
     // (0x101D8520), or hidden and its matrix the identity (DAT_1035C090); its flares on the pad
     // (VFX_BlueLight_Third(_Flare).obj, resolved by their keys when not held, ai::EngineInterface vt+0x18)
     // rendered or hidden
-    if (zd_OBJ* light = blueLight()) {
+    if (OBJ* light = blueLight()) {
         ai.OBJ_ControlRenderSet(light, on ? 1 : 0);
         if (on) {
             blueLightPlace();
         } else {
             const core::Mat4 identity;
-            light->zd_MatrixSetM44(&identity);  // (vt+0x40)
+            light->matrixSetM44(&identity);  // (vt+0x40)
         }
     }
 
     for (u32 key : {kBlueFlare, kBlueFlare2})
-        if (zd_OBJ* f = blueFlare(key)) ai.OBJ_ControlRenderSet(f, on ? 1 : 0);
+        if (OBJ* f = blueFlare(key)) ai.OBJ_ControlRenderSet(f, on ? 1 : 0);
 
     // (+0x320 cleared)
     PlayableActor* actor = player_ ? player_->actor : nullptr;
@@ -301,29 +301,28 @@ void APPAim::scannerLook(bool on) {
     if (manager_) manager_->eventSet(on ? 0x400000u : 0x800000u);
 }
 
-zd_OBJ* APPAim::blueLight() const {
+OBJ* APPAim::blueLight() const {
     // (+0x168's object, the kit's the world runs)
-    return blueLightKey_ && g_ai_EngineInterface ? g_ai_EngineInterface->zd_KitObjectGet(blueLightKey_) : nullptr;
+    return m_BlueLight_Object && g_ai_EngineInterface ? g_ai_EngineInterface->kitObjectGet(m_BlueLight_Object)
+                                                      : nullptr;
 }
 
-zd_OBJ* APPAim::blueFlare(u32 key) {
-    return g_ai_EngineInterface ? g_ai_EngineInterface->zd_KitObjectGet(key) : nullptr;
-}
+OBJ* APPAim::blueFlare(u32 key) { return g_ai_EngineInterface ? g_ai_EngineInterface->kitObjectGet(key) : nullptr; }
 
 void APPAim::blueLightPlace() {
     // 0x101D8520
 #pragma clang fp contract(off)
-    zd_OBJ* light = blueLight();
-    zd_OBJ* model = scannerObject();  // (+0x140, which the DLL takes as there)
+    OBJ* light = blueLight();
+    OBJ* model = scannerObject();  // (+0x140, which the DLL takes as there)
     if (!light || !model || !object) return;
     core::Mat4 pad, view;
-    model->zd_MatrixGetM44(&pad);  // vt+0x3C
-    object->zd_MatrixGetM44(&view);
-    const core::Vec3 z = model->zd_BankingGet();  // vt+0x34
+    model->matrixGetM44(&pad);  // vt+0x3C
+    object->matrixGetM44(&view);
+    const core::Vec3 z = model->bankingGet();  // vt+0x34
     view.m[12] = pad.m[12] + z.x * 0.03f;
     view.m[13] = pad.m[13] + z.y * 0.03f;
     view.m[14] = pad.m[14] + z.z * 0.03f;
-    light->zd_MatrixSetM44(&view);  // (OBJ_MatrixSetM44, the object's vt+0x40)
+    light->matrixSetM44(&view);  // (OBJ_MatrixSetM44, the object's vt+0x40)
 }
 
 void APPAim::scannerOpening() {
@@ -333,7 +332,7 @@ void APPAim::scannerOpening() {
     if (focus_.pickable) focusClear();  // 0x101DB310(0)
 
     // (The GamePad's touch zone 0x10196AF0: [I] not mirrored)
-    openingZoom_ = scannerFocal_;  // +0x2B8 = m_ScannerFocal (+0xEC)
+    openingZoom_ = m_ScannerFocal;  // +0x2B8 = m_ScannerFocal (+0xEC)
     viewOpen();  // the common part
 
     // The object's CAM_BaseCamera (0x1001AE70) in the game player's camera slot 1 with that zoom, and
@@ -369,15 +368,15 @@ void APPAim::scannerOpening() {
             if (carrier && carrier->virucide()) {
                 shapes->channelSet(0x20, true, 0x7F);
                 shapes->channelSet(0x21, true, 0x7F);
-                zd_ScannerLog(7, carrier->object, 0);  // (tools)
-                zd_ScannerLog(11, carrier->object, i < aliveCount ? 0 : i < deadEnd ? 1 : 2);  // (tools: its list)
+                scannerLog(7, carrier->object, 0);  // (tools)
+                scannerLog(11, carrier->object, i < aliveCount ? 0 : i < deadEnd ? 1 : 2);  // (tools: its list)
             }
         }
     }
 
     if (const GameManager* gm = GameManager::instance())
-        for (zd_OBJRef* r : gm->scannables())
-            if (zd_OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(r))
+        for (OBJRef* r : gm->scannables())
+            if (OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(r))
                 if (PickableObject* p = instanceOf<PickableObject>(o)) p->display(p->shown34(), p->shown33(), true);
 }
 
@@ -409,10 +408,10 @@ void APPAim::scannerClosing() {
             if (Shape_Manager* shapes = body && body->object ? instanceOf<Shape_Manager>(body->object) : nullptr) {
                 // (tools: which list the zombie came from, and whether its Virucide channel was on)
                 const i32 list = i < aliveCount ? 0 : i < deadEnd ? 1 : 2;
-                const bool lit = shapes->zd_ChannelOn(0x20) || shapes->zd_ChannelOn(0x21);
+                const bool lit = shapes->channelOn(0x20) || shapes->channelOn(0x21);
                 const bool cleared = list == 0 || !dllCloseOnly;  // the DLL's loop is the live list (0x101D74B0)
 
-                if (lit) zd_ScannerLog(cleared ? 9 : 10, z->object, list);
+                if (lit) scannerLog(cleared ? 9 : 10, z->object, list);
                 if (!cleared) continue;
                 shapes->channelSet(0x20, false, 0x7F);
                 shapes->channelSet(0x1F, false, 0x7F);
@@ -423,16 +422,16 @@ void APPAim::scannerClosing() {
 
     const GameManager* gm = GameManager::instance();
     if (gm)
-        for (zd_OBJRef* r : gm->scannables())
-            if (zd_OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(r))
+        for (OBJRef* r : gm->scannables())
+            if (OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(r))
                 if (PickableObject* p = instanceOf<PickableObject>(o)) p->display(p->shown34(), p->shown33(), false);
     scanning_.clear();
     if (focus_.pickable) focusClear();
 
     // The scanned pickables that aren't persistent retired (+0xC3)
     if (gm)
-        for (zd_OBJRef* r : gm->scannables())
-            if (zd_OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(r))
+        for (OBJRef* r : gm->scannables())
+            if (OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(r))
                 if (ScannerPickable* s = instanceOf<ScannerPickable>(o))
                     if (s->scanKnown() && !s->persistant() && !s->retired()) s->retiredSet(true);
 }

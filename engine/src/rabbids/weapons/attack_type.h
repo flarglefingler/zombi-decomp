@@ -32,7 +32,7 @@ struct AttackType {
     f32 reloadingAnimationSpeed = 1;   // +0x10 m_Reloading_AnimationSpeed (the reload's start writes it)
     f32 chargingDuration = 0;          // +0x14 m_Charging_Duration
     bool shootIsContinue = false;      // +0x18 m_ShootIsContinue
-    zd_MTH_tt_Curve* damageCoefByDistance = nullptr;  // +0x1C m_Damage_CoefByDistance (a curve reference, 8 bytes)
+    MathCurve* damageCoefByDistance = nullptr;  // +0x1C m_Damage_CoefByDistance (a curve reference, 8 bytes)
     f32 damageNormal = 0;             // +0x24 m_Damage_Normal (the perks' pass writes it)
     f32 damageNormalPerk = 0;          // +0x28 m_Damage_Normal_Perk
     f32 penetrationReduction = 0;      // +0x2C m_Damage_PenetrationPercentReductionAfterFirst

@@ -22,8 +22,8 @@
 // (the application object's own text file 0); the summary opens a section. docs/gameplay/game_manual.md.
 namespace rabbids {
 
-class zd_HudDrc;
-class zd_HudElement;
+class HudDrc;
+class HudElement;
 
 class APPGameManual final : public DRCApplication {
 public:
@@ -51,10 +51,10 @@ public:
 
     // vt+0x10 (0x10235E00): the six touch zones' indices none (0x80, not freed), the base's reset,
     // not ready (+0x134)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x1C (0x102351A0, app_game_manual_update.cpp)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x64 (0x10235030): the key guide
     void iconsUpdate() override;
@@ -117,17 +117,17 @@ private:
     void input();
 
     std::array<std::vector<Page>, kLists> lists_;  // +0xD8, +0xE8, +0xF8, +0x108, +0x118
-    f32 distanceToSlide_ = 0;   // +0x128 m_distanceToSlide
-    f32 flipSpeed_ = 0;         // +0x12C m_flipSpeed
-    f32 gotoPageSpeed_ = 0;     // +0x130 m_gotoPageSpeed
+    f32 m_distanceToSlide = 0;   // +0x128 m_distanceToSlide
+    f32 m_flipSpeed = 0;         // +0x12C m_flipSpeed
+    f32 m_gotoPageSpeed = 0;     // +0x130 m_gotoPageSpeed
     bool ready_ = false;        // +0x134
-    zd_HudDrc* hudDrc_ = nullptr;  // +0x138
+    HudDrc* hudDrc_ = nullptr;  // +0x138
     u32 summaryZone_ = 0x80;    // +0x13C
-    std::unique_ptr<zd_HudElement> summary_;  // +0x140 dps_notebook_summary
+    std::unique_ptr<HudElement> summary_;  // +0x140 dps_notebook_summary
     struct Entry {
         i32 firstPage = -1;  // +0: its section's first page of the book, −1 none
         u32 zone = 0x80;     // +4
-        std::unique_ptr<zd_HudElement> element;  // +8 dps_notebook_entry_<n>
+        std::unique_ptr<HudElement> element;  // +8 dps_notebook_entry_<n>
     };
 
     std::array<Entry, 5> entries_;            // +0x144

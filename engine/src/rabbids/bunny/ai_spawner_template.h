@@ -27,20 +27,20 @@ public:
 
     // vt+0x10 (0x1023DD80): status −1, no zombie, the timer 0, the door's position 0; a copy doesn't
     // save (m_Save 0). (BeforeDestroy_CB on its AI modifier, 0xDFFFF: hooked, ai_spawner_template.cpp.)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x1023DC60): its object's reference (+0x158); with m_Save and the save's
     // rabbids_save::SpawnerTemplate{dontRespawn} for its id, status 2 (the save manager's record).
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x1023DCB0): the delay counted, the spawn when it's reached and the frame's lock is
     // free (then the lock taken), the status kept up (0x1023DBF0)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // 0x1023CF20: the zombie made (the characters manager's 0x102BCBE0 for a family's, 0x102BCC80
     // for a special), its items' policy, and its entity's ready callback
     // (0x1023D390) asked of the entity manager; the zombie's object, null when none
-    zd_OBJ* spawn();
+    OBJ* spawn();
 
     // State, for the tools
     i32 status() const { return status_; }        // +0x144: −1 not spawned, 0 alive, 1 dead, 2 gone
@@ -48,7 +48,7 @@ public:
 
     // 0x1023D870 (Test_JammerDeathIsFinsihed): spawned and its zombie gone or her death handled
     bool jammerDeathFinished() const;
-    zd_OBJ* zombieObject() const;                  // +0x148 resolved
+    OBJ* zombieObject() const;                  // +0x148 resolved
 
     // 0x1023CEF0: its zombie while it lives (status 0, its reference resolving), else none
     BunnyActor* liveZombie() const;
@@ -60,23 +60,23 @@ public:
     // entity's own position (+0x154 1), the spawner not saved (+0x140 m_Save 0)
     void hordeSpawnSet() {
         horde_ = true;
-        save_ = false;
+        m_Save = false;
     }
 
     f32 timer() const { return timer_; }           // +0x15C
-    f32 delay() const { return delay_; }           // +0x30 m_DelaiBeforeActivation
-    const zd_ZombiTunning& tuning() const { return tuning_; }
+    f32 delay() const { return m_DelaiBeforeActivation; }           // +0x30 m_DelaiBeforeActivation
+    const ZombiTunning& tuning() const { return tuning_; }
 
     // Tool only: make this placed spawner's next zombie evolved before its ready callback.
-    void zd_EvolvedForCheckSet() { tuning_.evolved = true; }
+    void evolvedForCheckSet() { tuning_.evolved = true; }
 
     // Tool only: the roaming radius the next zombie takes (ZOMBI --headless --zroam).
-    void zd_RoamingRadiusForCheckSet(f32 radius) { tuning_.roamingRadius = radius; }
+    void roamingRadiusForCheckSet(f32 radius) { tuning_.roamingRadius = radius; }
 
     // Tool only: an item the next zombie's loot is given (ZOMBI --headless --zitem), as m_ItemPolicy 1 with an m_Items entry.
-    void zd_ItemForCheckAdd(i32 type, i32 count) {
+    void itemForCheckAdd(i32 type, i32 count) {
         tuning_.itemPolicy = 1;
-        zd_ZombiTunning::Item item;
+        ZombiTunning::Item item;
         item.type = type;
         item.quantity = count;
         tuning_.items.push_back(item);
@@ -84,7 +84,7 @@ public:
 
     // Tools only (ZOMBI --headless --zombies, rabbids/tools.cpp): the spawners alive, in the order they
     // were made. The DLL keeps no such list.
-    static const std::vector<AI_Spawner_Template*>& zd_All();
+    static const std::vector<AI_Spawner_Template*>& allInstances();
 
     // 0x1023DEF0's methods (vt+0x28; rabbids/bunny/ai_spawner_template_methods.cpp): of its fourteen,
     // all but BeforeDestroy_CB and CB_SpawnedObjDestroyed (the death and destruction delegates are
@@ -136,18 +136,18 @@ private:
     // status 1
     void post();
 
-    f32 delay_ = 0;            // +0x30 m_DelaiBeforeActivation
-    zd_ZombiTunning tuning_;   // +0x34 zombi_type
-    bool save_ = true;         // +0x140 m_Save
+    f32 m_DelaiBeforeActivation = 0;            // +0x30 m_DelaiBeforeActivation
+    ZombiTunning tuning_;   // +0x34 zombi_type
+    bool m_Save = true;         // +0x140 m_Save
     i32 status_ = -1;          // +0x144
-    zd_OBJRef* zombieRef_ = nullptr;  // +0x148
+    OBJRef* zombieRef_ = nullptr;  // +0x148
     BunnyActor* zombie_ = nullptr;    // +0x14C
     bool horde_ = false;       // +0x154: spawned by a horde (at the entity's own position)
-    zd_OBJRef* self_ = nullptr;       // +0x158
+    OBJRef* self_ = nullptr;       // +0x158
     f32 timer_ = 0;            // +0x15C: −1 once it tried
     bool screamer_ = false;    // +0x16C: spawned by a screamer
-    i32 perceptionMode_ = 0;   // +0x170: Exec_ChangeZombiPerception's m_VisionCapacity, pending
-    f32 perceptionDuration_ = 0;  // +0x174: its m_DurationOnlyForOmniscient
+    i32 m_VisionCapacity = 0;   // +0x170: Exec_ChangeZombiPerception's m_VisionCapacity, pending
+    f32 m_DurationOnlyForOmniscient = 0;  // +0x174: its m_DurationOnlyForOmniscient
     bool perceptionPending_ = false;  // +0x178
 };
 

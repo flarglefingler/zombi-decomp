@@ -5,21 +5,21 @@
 #include "gear/types.h"
 
 // A HUD element: a clip of a FIRe movie the gamecode changes through the interface's movie
-// element (0x3C bytes, vtable 0x1032C9D0, constructor 0x101252B0 -> 0x10125900; no RTTI, so zd_).
+// element (0x3C bytes, vtable 0x1032C9D0, constructor 0x101252B0 -> 0x10125900; no RTTI, so the name is ours).
 // It's made with the _fireDPSId the movie gives the clip (dps_healthBar, dps_ammo_indicator...)
 // and FIRe's player, keeps the properties it was asked for with a flag each, and its update
 // sends the changed ones while its element is valid and its player active (0x10125740). The HUD
 // (rabbids/hud/hud.h) holds ten. docs/formats/fire.md 3.
 namespace rabbids {
 
-class zd_HudElement {
+class HudElement {
 public:
     // 0x101252B0 -> 0x10125900: no element yet, every property unset (−1), the visibility to send
     // (flag 2) as hidden
-    zd_HudElement(const std::string& dpsId, u32 player);
+    HudElement(const std::string& dpsId, u32 player);
 
     // 0x10125350: the element removed (vt+0x5C) when it has one and its player is active
-    virtual ~zd_HudElement();
+    virtual ~HudElement();
 
     // vt+0x04 (0x10125500): the position (stage pixels) to send when either coordinate changed
     // by more than MTH_FloatNullEpsilon's 0.0001 (flag 0x40)

@@ -62,7 +62,7 @@ u32 Environment::handle(obj::Modifier* modifier) {
     if (!modifier) return 0;
     if (const auto found = reverseHandles_.find(modifier); found != reverseHandles_.end()) return found->second;
     const u32 id = nextToken();
-    handles_.emplace(id, Handle{modifier->owner() ? modifier->owner()->zd_serial : 0, modifier});
+    handles_.emplace(id, Handle{modifier->owner() ? modifier->owner()->serial : 0, modifier});
     reverseHandles_.emplace(modifier, id);
 
     return id;

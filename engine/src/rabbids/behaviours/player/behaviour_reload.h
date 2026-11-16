@@ -11,7 +11,7 @@
 // firearms.md 6.3.
 namespace rabbids {
 
-class zd_BehaviourReload final : public zd_BehaviourAction {
+class BehaviourReload final : public BehaviourAction {
 public:
     i32 id() const override { return 0x22; }
     void enter(bool resumed) override;      // 0x1025E480

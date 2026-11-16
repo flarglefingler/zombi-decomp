@@ -23,15 +23,15 @@ class ActorDetector : public Actor {
 public:
     ActorDetector(const reflx::View& values, const char* className);
 
-    i32 detectorType() const { return detectorType_; }        // +0x378 m_DetectorType
-    f32 detectionDistance() const { return detectionDistance_; }  // +0x37C m_detectionDistance
-    f32 detectionHeight() const { return detectionHeight_; }  // +0x380 m_detectionHeight
-    f32 sightAngle() const { return sightAngle_; }            // +0x38C m_SightAngle (degrees, a half angle)
-    f32 targetLifeTime() const { return targetLifeTime_; }    // +0x390 m_targetLifeTime
+    i32 detectorType() const { return m_DetectorType; }        // +0x378 m_DetectorType
+    f32 detectionDistance() const { return m_detectionDistance; }  // +0x37C m_detectionDistance
+    f32 detectionHeight() const { return m_detectionHeight; }  // +0x380 m_detectionHeight
+    f32 sightAngle() const { return m_SightAngle; }            // +0x38C m_SightAngle (degrees, a half angle)
+    f32 targetLifeTime() const { return m_targetLifeTime; }    // +0x390 m_targetLifeTime
     u32 perceptionCapacity() const { return capacity_; }      // +0x3B8: the capacity the detector uses
-    f32 visualDetection(i32 i) const { return visualDetection_[i]; }  // +0x39C / +0x3A0
-    f32 soundDetection(i32 i) const { return soundDetection_[i]; }    // +0x3A4 / +0x3A8
-    f32 smellDetection(i32 i) const { return smellDetection_[i]; }    // +0x3AC / +0x3B0
+    f32 visualDetection(i32 i) const { return m_VisualDetection_Min[i]; }  // +0x39C / +0x3A0
+    f32 soundDetection(i32 i) const { return m_SoundDetection_Min[i]; }    // +0x3A4 / +0x3A8
+    f32 smellDetection(i32 i) const { return m_SmellDetection_Min[i]; }    // +0x3AC / +0x3B0
 
     // 0x10258BC0 (capacity, `keep`): the capacity the detector uses (+0x3B8), with `keep` also its
     // saved copy (+0x3D8)
@@ -111,11 +111,11 @@ public:
 
     // 0x10257CA0: an emitter's stimuli of that type habituated (for `duration`, then fading at
     // `rate` a second)
-    void ignoreAdd(zd_OBJRef* emitter, u32 type, f32 rate, f32 duration);
+    void ignoreAdd(OBJRef* emitter, u32 type, f32 rate, f32 duration);
 
     // 0x10295BF0: a stimulus of that emitter and type ignored this time (a random draw under the
     // entry's probability)
-    bool ignored(zd_OBJRef* emitter, u32 type) const;
+    bool ignored(OBJRef* emitter, u32 type) const;
 
     // 0x10258A50: the perceived type and the stimulus' entity (+0x414)
     void stimulusEntitySet(const Entity* e, u32 type);
@@ -144,7 +144,7 @@ public:
     // sent it is detected at once (its slot: flag 8, the timer 0, the distance: the horizontal one
     // with the zombie's own height instead of the difference, docs/known-bugs.md #61); with one, a
     // sender that isn't a player becomes the attacker (+0x410)
-    void attackerLearn(const zd_Paf& paf);
+    void attackerLearn(const DamageInfo& paf);
 
 protected:
     // 0x10258AA0: the valid players' slots detected (`detect`) or forgotten
@@ -159,17 +159,17 @@ protected:
     void detectorReset();
 
     // The reflected fields (0x102594A0)
-    i32 detectorType_ = 0;          // +0x378 m_DetectorType
-    f32 detectionDistance_ = 0;     // +0x37C m_detectionDistance
-    f32 detectionHeight_ = 0;       // +0x380 m_detectionHeight
-    zd_MTH_tt_Curve* distanceByDotCurve_ = nullptr;  // +0x384 m_DistancebyDotProductCurve
-    f32 sightAngle_ = 0;            // +0x38C m_SightAngle
-    f32 targetLifeTime_ = 0;        // +0x390 m_targetLifeTime
-    f32 flashLightRadius_ = 0;      // +0x398 m_detectFlashLight_Radius
-    f32 visualDetection_[2] = {};   // +0x39C / +0x3A0 m_VisualDetection_Min / MaxDuration
-    f32 soundDetection_[2] = {};    // +0x3A4 / +0x3A8 m_SoundDetection_Min / MaxDuration
-    f32 smellDetection_[2] = {};    // +0x3AC / +0x3B0 m_SmellDetection_Min / MaxDuration
-    bool displayZone_ = false;      // +0x3B4 m_DisplayDetectionZone
+    i32 m_DetectorType = 0;          // +0x378 m_DetectorType
+    f32 m_detectionDistance = 0;     // +0x37C m_detectionDistance
+    f32 m_detectionHeight = 0;       // +0x380 m_detectionHeight
+    MathCurve* m_DistancebyDotProductCurve = nullptr;  // +0x384 m_DistancebyDotProductCurve
+    f32 m_SightAngle = 0;            // +0x38C m_SightAngle
+    f32 m_targetLifeTime = 0;        // +0x390 m_targetLifeTime
+    f32 m_detectFlashLight_Radius = 0;      // +0x398 m_detectFlashLight_Radius
+    f32 m_VisualDetection_Min[2] = {};   // +0x39C / +0x3A0 m_VisualDetection_Min / MaxDuration
+    f32 m_SoundDetection_Min[2] = {};    // +0x3A4 / +0x3A8 m_SoundDetection_Min / MaxDuration
+    f32 m_SmellDetection_Min[2] = {};    // +0x3AC / +0x3B0 m_SmellDetection_Min / MaxDuration
+    bool m_DisplayDetectionZone = false;      // +0x3B4 m_DisplayDetectionZone
     u32 perceptionCapacity_ = 0;    // m_PerceptionCapacity as the data has it
     u32 capacity_ = 0;              // +0x3B8: the capacity used (m_PerceptionCapacity's field)
 
@@ -183,8 +183,8 @@ protected:
     u32 savedCapacity_ = 0;         // +0x3D8
     f32 savedLifeTime_ = 0;         // +0x3DC
     Slot slots_[4];                 // +0x3E0
-    zd_OBJRef* attacker_ = nullptr;        // +0x410
-    zd_OBJRef* stimulusEntity_ = nullptr;  // +0x414
+    OBJRef* attacker_ = nullptr;        // +0x410
+    OBJRef* stimulusEntity_ = nullptr;  // +0x414
     core::Vec3 stimulusPos_;        // +0x41C
     core::Vec3 roamPoint_;          // +0x428
     u32 perceived_ = 0;             // +0x434
@@ -192,7 +192,7 @@ protected:
 
     // +0x43C: the habituation list {emitter, type, timer, duration, probability, rate}
     struct Ignore {
-        zd_OBJRef* emitter = nullptr;
+        OBJRef* emitter = nullptr;
         u32 type = 0;
         f32 timer = 0, duration = 0, probability = 1, rate = 0;
     };

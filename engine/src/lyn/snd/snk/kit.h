@@ -18,14 +18,14 @@ constexpr u32 kComponentSoundKit = 22;
 struct SoundKit {
     // Play / stop mode, low byte (conditions 0x6E1770 / 0x6E19C0).
     enum Mode : u8 {
-        None = 0,        // no player: gamecode plays bank items (actors, weapons...)
-        Zone = 1,        // the activator is inside one of the object's event zones
-        Condition = 2,   // a KUHC condition graph evaluated by gamecode
-        OnceAtStart = 3, // true while the play count is 0
-        Always = 4,      // re-triggers whenever the sound has finished
-        ActivatedWithControl = 5,  // signal bit 1 (object activation "with control", 0x75EFC0)
-        Activated = 6,   // signal bit 4 (object activation)
-        MixState = 7,    // a scene-mix group state (SLib +0x1808 -> +0x2F14[index])
+        kNone = 0,        // no player: gamecode plays bank items (actors, weapons...)
+        kZone = 1,        // the activator is inside one of the object's event zones
+        kCondition = 2,   // a KUHC condition graph evaluated by gamecode
+        kOnceAtStart = 3, // true while the play count is 0
+        kAlways = 4,      // re-triggers whenever the sound has finished
+        kActivatedWithControl = 5,  // signal bit 1 (object activation "with control", 0x75EFC0)
+        kActivated = 6,   // signal bit 4 (object activation)
+        kMixState = 7,    // a scene-mix group state (SLib +0x1808 -> +0x2F14[index])
     };
 
     u32 version = 0;
@@ -45,11 +45,11 @@ struct SoundKit {
     u32 playActivator = 0;             // the micro's ID (100: the camera's), or the object's key (0: none)
     struct TriggerStock {
         std::vector<u8> bytes;
-        std::vector<reflx::zd_Reference> refs;
+        std::vector<reflx::Reference> refs;
     };
 
-    enum TriggerSlot { PlayTest, PlayExec, StopTest, StopExec, TriggerCount };
-    TriggerStock triggers[TriggerCount];
+    enum TriggerSlot { kPlayTest, kPlayExec, kStopTest, kStopExec, kTriggerCount };
+    TriggerStock triggers[kTriggerCount];
     f32 playDelay = 0;           // seconds (player +0x10)
     u16 playLimit = 0;           // mu_PlayLimit
     u16 stopLimit = 0;           // mu_StopLimit

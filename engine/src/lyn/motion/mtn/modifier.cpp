@@ -123,9 +123,9 @@ void Modifier::createPhysics() {
     // mirrored (docs/deviations.md T51 (5))
 }
 
-const zd_SLIB_Sound* Modifier::contactSound(int slot) const {
+const SLibSound* Modifier::contactSound(int slot) const {
     // +0x64 / +0x68: none without a key
-    return contactSounds_[slot].key ? reinterpret_cast<const zd_SLIB_Sound*>(&contactSounds_[slot]) : nullptr;
+    return contactSounds_[slot].key ? reinterpret_cast<const SLibSound*>(&contactSounds_[slot]) : nullptr;
 }
 
 void Modifier::command(i32 id, f32 value) {
@@ -160,7 +160,7 @@ void Modifier::init() {
     appliedSet((file_->headerFlags & 1) != 0);
     renderedSet((file_->headerFlags & 4) != 0);
     if (wasApplied && !applied() && owner() && (owner()->control & obj::GameObject::kControlApplied))
-        zd_ApplyChanged(false, false);
+        applyChanged(false, false);
     if (!entity_) return;
     if (owner()) skeleton_ = static_cast<skl::Modifier*>(owner()->modifier(skl::kComponent, 0));  // 0x752120
     entity_->activationFrame = Physics::instance() ? Physics::instance()->frame() : 0;
@@ -173,7 +173,7 @@ void Modifier::resetBodiesToTargets() {
     for (auto& b : bodies_) b->resetToTarget();  // 0x740350
 }
 
-void Modifier::zd_ApplyChanged(bool applies, bool flag) {
+void Modifier::applyChanged(bool applies, bool flag) {
     // 0x7503F0: flag is set by the sector change path (0x632250), clear by the
     // object apply path (0x630A10). Sector changes require the object applied;
     // object changes are suppressed by object flag 0x10000.

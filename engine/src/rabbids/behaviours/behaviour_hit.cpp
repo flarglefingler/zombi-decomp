@@ -13,8 +13,8 @@
 
 namespace rabbids {
 
-void zd_BehaviourHit::init(f32 damage, f32 impulse, u32 type, bool kill, bool animate, core::Vec3 pos, core::Vec3 dir,
-                           i32 weaponType, zd_EntityHandle sender) {
+void BehaviourHit::init(f32 damage, f32 impulse, u32 type, bool kill, bool animate, core::Vec3 pos, core::Vec3 dir,
+                        i32 weaponType, EntityHandle sender) {
     // 0x10262550
     paf_.type = type;
     paf_.damage = damage;
@@ -28,7 +28,7 @@ void zd_BehaviourHit::init(f32 damage, f32 impulse, u32 type, bool kill, bool an
     genericB1_ = false;
 }
 
-void zd_BehaviourHit::init(const zd_Paf& paf, bool b) {
+void BehaviourHit::init(const DamageInfo& paf, bool b) {
     // 0x10262650
     kill_ = (paf.type >> 23) & 1;
     animate_ = true;
@@ -37,22 +37,22 @@ void zd_BehaviourHit::init(const zd_Paf& paf, bool b) {
     b8B_ = b;
 }
 
-void zd_BehaviourHit::enter(bool resumed) {
+void BehaviourHit::enter(bool resumed) {
     // 0x10260620
-    zd_BehaviourAction::enter(resumed);  // 0x1000E600
+    BehaviourAction::enter(resumed);  // 0x1000E600
     deathGeneric_ = owner_->deathGeneric();  // vt+0x144
     apply();                                 // 0x1025FDE0
 }
 
-void zd_BehaviourHit::apply() {
+void BehaviourHit::apply() {
     // 0x1025FDE0
     Entity* attacker = paf_.sender.get();  // 0x1025C1C0
-    Actor* attackerPlayer = attacker ? dynamic_cast<Actor*>(attacker->zd_PlayableGet()) : nullptr;  // vt+0xAC
+    Actor* attackerPlayer = attacker ? dynamic_cast<Actor*>(attacker->playableGet()) : nullptr;  // vt+0xAC
     f32 damage = paf_.damage;
 
     // (the attacker's damage statistic, +0x370, and a damage power-up's ×(1 + boost) on a zombie:
     // not mirrored)
-    const f32 before = owner_->healthOf(head_);
+    const f32 before = owner_->healthOf(m_UseHeadHealth);
     if (kill_ && damage - before < 0.0f) damage = before;
     f32 health = 0.0f;
     if (!kill_) {
@@ -60,9 +60,9 @@ void zd_BehaviourHit::apply() {
         if (0.0f <= -health) health = 0.0f;
     }
 
-    const bool wasAlive = 0.0f < owner_->healthOf(head_);
-    owner_->healthSet(health, head_, true);  // vt+0xE0
-    killed_ = wasAlive && !(0.0f < owner_->healthOf(head_));
+    const bool wasAlive = 0.0f < owner_->healthOf(m_UseHeadHealth);
+    owner_->healthSet(health, m_UseHeadHealth, true);  // vt+0xE0
+    killed_ = wasAlive && !(0.0f < owner_->healthOf(m_UseHeadHealth));
     if (killed_) owner_->killed(paf_.type);                  // vt+0x15C
     owner_->damageDone(attackerPlayer, damage, killed_);     // vt+0x164
 
@@ -70,17 +70,17 @@ void zd_BehaviourHit::apply() {
     // head hit also earns award 3. 0x10054160 accepts 1..3 and 11..20, plus 10 here.
     const i32 weapon = paf_.weaponType;
     const bool headWeapon = weapon == 10 || (weapon >= 1 && weapon <= 3) || (weapon >= 11 && weapon <= 20);
-    if (wasAlive && head_ && headWeapon)
+    if (wasAlive && m_UseHeadHealth && headWeapon)
         if (AchievementManager* manager = AchievementManager::instance()) manager->award(3);
 
     // The attacker's credit: a player's playable attacker, a kill, the owner a zombie (0x10049490: its
     // object's rabbids::BunnyActor), outside the versus modes (the game flags' bit 6),
     // the attacker's game player (+0x328)
     if (!attackerPlayer || !killed_) return;
-    if (const zd_GameFlow* flow = zd_GameFlow::instance(); flow && (flow->flags() & 0x40)) return;
+    if (const GameFlow* flow = GameFlow::instance(); flow && (flow->flags() & 0x40)) return;
     BunnyActor* zombie = owner_->object ? instanceOf<BunnyActor>(owner_->object) : nullptr;
     auto* playable = dynamic_cast<PlayableActor*>(attackerPlayer);
-    zd_Player* gp = playable ? playable->player() : nullptr;
+    Player* gp = playable ? playable->player() : nullptr;
 
     if (!gp || !zombie) return;
 
@@ -112,7 +112,7 @@ void zd_BehaviourHit::apply() {
     // tracking's, which nothing in the game reads: [I] not mirrored, docs/gameplay/score.md 5)
 }
 
-i32 zd_BehaviourHit::update(f32, bool abort) {
+i32 BehaviourHit::update(f32, bool abort) {
     // 0x10261D10
     Puppet* p = puppet();
     if (!p) return kDone;
@@ -120,7 +120,7 @@ i32 zd_BehaviourHit::update(f32, bool abort) {
     if (abort) {
         r = kAborted;
     } else if ((action_ == -1 && p->actions().genericDone(generic_)) ||        // 0x1025BEA0
-               (p->actions().zd_NotPlaying(action_) && generic_ == -1)) {      // 0x1025BE80
+               (p->actions().notPlaying(action_) && generic_ == -1)) {      // 0x1025BE80
         r = kDone;
     }
 

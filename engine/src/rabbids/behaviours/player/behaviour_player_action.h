@@ -9,9 +9,9 @@
 // (docs/gameplay/flow/death.md 3).
 namespace rabbids {
 
-class zd_BehaviourPlayerAction final : public zd_Behaviour {
+class BehaviourPlayerAction final : public Behaviour {
 public:
-    explicit zd_BehaviourPlayerAction(i32 action = 0) : action_(action) {}
+    explicit BehaviourPlayerAction(i32 action = 0) : action_(action) {}
     i32 id() const override { return 0x23; }      // 0x100ADA50
     void enter(bool resumed) override;            // 0x100F8170
     i32 update(f32 dt, bool abort) override;      // 0x10103090

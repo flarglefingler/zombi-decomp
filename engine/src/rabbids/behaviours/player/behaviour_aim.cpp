@@ -14,7 +14,7 @@ namespace {
 constexpr i32 kNeutreToAim = 0x2F, kAimToNeutre = 0x30, kTakeOut = 0x1E, kTakeOutToAim = 0x33, kRushToAim = 0x3E;
 }
 
-void zd_BehaviourAim::enter(bool resumed) {
+void BehaviourAim::enter(bool resumed) {
     // 0x100F6AD0: (+0x11 cleared; resumed, 0x100DC4B0 asked, its answer unused) the HUD's flag
     // (+0x10) cleared; aiming (0x100DC1F0(1)); the weapon in hand aiming too (0x10057320(1)); the
     // action: from a take-out in mode 0, 51 TakeOutToAim at the take-out's ratio; mode 1 (after a
@@ -51,11 +51,11 @@ void zd_BehaviourAim::enter(bool resumed) {
     }
 
     blend_ = 0.0f;
-    if (const zd_WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand()); m && p)
+    if (const WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand()); m && p)
         p->actions().speedSet(a, m->aimOut);
 }
 
-i32 zd_BehaviourAim::update(f32 dt, bool abort) {
+i32 BehaviourAim::update(f32 dt, bool abort) {
     // 0x100FA8F0
     PlayableActor* pa = actor_;
     if (!pa || !pa->aiming()) return kDone;
@@ -80,8 +80,8 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
         }
 
         if (const Weapon_Entity* w = pa->weaponInUse(); w && w->autoRefireReady() && !w->clipEmpty()) {
-            zd_BehaviourHandle h;
-            pa->startDirect(h, std::make_unique<zd_BehaviourRefire>());
+            BehaviourHandle h;
+            pa->startDirect(h, std::make_unique<BehaviourRefire>());
         }
     }
 
@@ -115,7 +115,7 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
     return kRunning;
 }
 
-i32 zd_BehaviourAim::stop(i32 reason) {
+i32 BehaviourAim::stop(i32 reason) {
     // 0x100F8C10: (+0x11 cleared) the weapon in hand not aiming (0x10057320(0)); (the HUD's and the
     // DRC's parts); mode 2; the exit (vt+0x1C: nothing); not aiming (0x100DC1F0(0)); the first-person
     // puppet's category back to 0; the gait 0 when it was 2; 48 AimToNeutre, with a weapon in hand at
@@ -142,7 +142,7 @@ i32 zd_BehaviourAim::stop(i32 reason) {
             if (Puppet* first = p->puppetOfKind(0); first && first->category(5)) first->categorySet(0);
             if (p->gait() == 2) pa->setGait(0);
             p->playAction(kAimToNeutre, true, false, 0);
-            if (const zd_WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand()))
+            if (const WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand()))
                 p->actions().speedSet(kAimToNeutre, m->aimIn);
         }
     }

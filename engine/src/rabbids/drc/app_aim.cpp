@@ -40,71 +40,73 @@ APPAim::APPAim(const reflx::View& values) : DRCApplication(values) {
     zoomMax_ = values.i32Field("m_Zoom_MaxZoom").value_or(0);
     modelOffsetMin_ = values.f32Field("m_Model_OffsetY_MinZoom").value_or(0);
     modelOffsetMax_ = values.f32Field("m_Model_OffsetY_MaxZoom").value_or(0);
-    ironSightKey_ = values.keyField("m_Model_IronSight").value_or(0);
+    m_Model_IronSight = values.keyField("m_Model_IronSight").value_or(0);
     duration_ = -1.0f;  // 0x101D4900 (+0x90): the aim application has no timed close
 
     // 0x101D4900 makes both player-4 FIRe elements for the sniper's two zoom indicators.
-    zoom2Hud_ = std::make_unique<zd_HudElement>("dps_sniper_x2", 4);
-    zoom4Hud_ = std::make_unique<zd_HudElement>("dps_sniper_x4", 4);
+    zoom2Hud_ = std::make_unique<HudElement>("dps_sniper_x2", 4);
+    zoom4Hud_ = std::make_unique<HudElement>("dps_sniper_x4", 4);
 
     // 0x101DD630's lists (s_scannedEntity {m_scannerPickableType, m_oasisRank}, s_scannedItem
     // {m_InventoryItemType, m_oasisRank}, s_matchup_ScannerPickable_InventoryItem
     // {m_scannerPickableType, m_InventoryItemType}); the scanner's own fields aren't read
     for (auto [t, r] : pairs(values, "m_scannedEntities", "m_scannerPickableType", "m_oasisRank"))
-        entities_.push_back({t, r});
-    for (auto [t, r] : pairs(values, "m_scannedItems", "m_InventoryItemType", "m_oasisRank")) items_.push_back({t, r});
+        m_scannedEntities.push_back({t, r});
+    for (auto [t, r] : pairs(values, "m_scannedItems", "m_InventoryItemType", "m_oasisRank"))
+        m_scannedItems.push_back({t, r});
     for (auto [s, t] : pairs(values, "m_matchupScannerInventory", "m_scannerPickableType", "m_InventoryItemType"))
-        matchups_.push_back({s, t});
+        m_matchupScannerInventory.push_back({s, t});
     for (size_t i = 0, n = values.arraySize("m_scannedBlockers"); i < n; i++) {
         const reflx::View e = values.element("m_scannedBlockers", i);
-        blockers_.push_back({e.i32Field("m_blockerType").value_or(-1), e.i32Field("m_unblockerType").value_or(-1),
-                             e.i32Field("m_helpOasisRank").value_or(-1)});
+        m_scannedBlockers.push_back({e.i32Field("m_blockerType").value_or(-1),
+                                     e.i32Field("m_unblockerType").value_or(-1),
+                                     e.i32Field("m_helpOasisRank").value_or(-1)});
     }
 
     // The scanner's fields (mode 3; docs/gameplay/scanner.md 3)
     Tuning tu(values, kClassName);
-    scannerFocal_ = tu.f("m_ScannerFocal");
-    distanceHysteresis_ = tu.f("m_scannerDistanceHysteresis");
-    validation2D_ = tu.f("m_targetValidationDistanceMin2D");
-    validation2DHysteresis_ = tu.f("m_targetValidationDistanceMin2DHysteresis");
-    scanDurationDefault_ = tu.f("m_targetScanDurationDefault");
-    scanDecreaseDuration_ = tu.f("m_targetScanDecreaseDuration");
-    doorHackingDuration_ = tu.f("m_DoorHacking_Duration");
-    blueLightKey_ = tu.key("m_BlueLight_Object");
-    scannerObjectKey_ = tu.key("m_scannerObject");
-    drcLevel_ = tu.i("m_DRCUpgradeLevel");
-    maxVerticalAngle_ = tu.f("m_MaxVerticalAngle");
-    maxHorizontalAngle_ = tu.f("m_MaxHorizontalAngle");
-    recoilCurve_ = curveGet(tu.key("m_AimSniper_RecoilShoot"));
-    padCoefScanner_ = tu.f("m_Pad_CoefRotationFromAimView_Scanner");
-    padCoefZoom2_ = tu.f("m_Pad_CoefRotationFromAimView_SniperInZoom2");
-    padCoefZoom4_ = tu.f("m_Pad_CoefRotationFromAimView_SniperInZoom4");
+    m_ScannerFocal = tu.f("m_ScannerFocal");
+    m_scannerDistanceHysteresis = tu.f("m_scannerDistanceHysteresis");
+    m_targetValidationDistanceMin2D = tu.f("m_targetValidationDistanceMin2D");
+    m_targetValidationDistanceMin2DHysteresis = tu.f("m_targetValidationDistanceMin2DHysteresis");
+    m_targetScanDurationDefault = tu.f("m_targetScanDurationDefault");
+    m_targetScanDecreaseDuration = tu.f("m_targetScanDecreaseDuration");
+    m_DoorHacking_Duration = tu.f("m_DoorHacking_Duration");
+    m_BlueLight_Object = tu.key("m_BlueLight_Object");
+    m_scannerObject = tu.key("m_scannerObject");
+    m_DRCUpgradeLevel = tu.i("m_DRCUpgradeLevel");
+    m_MaxVerticalAngle = tu.f("m_MaxVerticalAngle");
+    m_MaxHorizontalAngle = tu.f("m_MaxHorizontalAngle");
+    m_AimSniper_RecoilShoot = curveGet(tu.key("m_AimSniper_RecoilShoot"));
+    m_Pad_CoefRotationFromAimView_Scanner = tu.f("m_Pad_CoefRotationFromAimView_Scanner");
+    m_Pad_CoefRotationFromAimView_SniperInZoom2 = tu.f("m_Pad_CoefRotationFromAimView_SniperInZoom2");
+    m_Pad_CoefRotationFromAimView_SniperInZoom4 = tu.f("m_Pad_CoefRotationFromAimView_SniperInZoom4");
 
-    distanceDetection_ = tu.f("m_scannerDistanceDetection");
-    scannerEnabled_ = tu.b("m_ScannerEnabled");
-    rangeShort_ = tu.f("m_ScannerRangeShort");
+    m_scannerDistanceDetection = tu.f("m_scannerDistanceDetection");
+    m_ScannerEnabled = tu.b("m_ScannerEnabled");
+    m_ScannerRange = tu.f("m_ScannerRangeShort");
     rangeMedium_ = tu.f("m_ScannerRangeMedium");
     rangeHigh_ = tu.f("m_ScannerRangeHigh");
-    detectCctv_ = tu.b("m_detectCCTV");
-    analyseCctv_ = tu.b("m_analyseCCTV");
-    detectBlockers_ = tu.b("m_detectBlockers");
-    analyseBlockers_ = tu.b("m_analyseBlockers");
-    detectPickUps_ = tu.b("m_detectPickUpAndContainers");
-    analysePickUps_ = tu.b("m_analysePickUpAndContainers");
-    detectMessages_ = tu.b("m_detectMessages");
-    analyseMessages_ = tu.b("m_analyseMessages");
-    detectZombies_ = tu.b("m_detectZombies");
-    analyseZombies_ = tu.b("m_analyseZombies");
-    doorHackingDevice_ = tu.b("m_DoorHackingDevice");
-    displayCctvArrow_ = tu.b("m_Display_CCTV_Camera_Arrow");
+    m_detectCCTV = tu.b("m_detectCCTV");
+    m_analyseCCTV = tu.b("m_analyseCCTV");
+    m_detectBlockers = tu.b("m_detectBlockers");
+    m_analyseBlockers = tu.b("m_analyseBlockers");
+    m_detectPickUpAndContainers = tu.b("m_detectPickUpAndContainers");
+    m_analysePickUpAndContainers = tu.b("m_analysePickUpAndContainers");
+    m_detectMessages = tu.b("m_detectMessages");
+    m_analyseMessages = tu.b("m_analyseMessages");
+    m_detectZombies = tu.b("m_detectZombies");
+    m_analyseZombies = tu.b("m_analyseZombies");
+    m_DoorHackingDevice = tu.b("m_DoorHackingDevice");
+    m_Display_CCTV_Camera_Arrow = tu.b("m_Display_CCTV_Camera_Arrow");
 }
 
 APPAim::~APPAim() = default;
 
-void APPAim::zd_Reset() {
+void APPAim::reset() {
     // 0x101DD3D0: base reset, the scope's state and elements reset.
     scopeEnd();
-    DRCApplication::zd_Reset();
+    DRCApplication::reset();
 
     // Its sound helper on its object (0x10039B30), the scan's list untracked (0x10039B10, +0x514)
     sounds_.init(object);
@@ -115,17 +117,17 @@ void APPAim::zd_Reset() {
         // hidden
         texts_.clear();
         for (u32 key : {kBlueFlare, kBlueFlare2})
-            if (zd_OBJ* f = blueFlare(key)) g_AIFunctionTable->OBJ_ControlRenderSet(f, 0);
+            if (OBJ* f = blueFlare(key)) g_AIFunctionTable->OBJ_ControlRenderSet(f, 0);
     }
 
     zoom_ = 1.0f;
     zoomAtMin_ = true;
 }
 
-void APPAim::zd_Update(f32 dt) {
+void APPAim::update(f32 dt) {
     // 0x101DD0F0 first runs the base phase update, then tests actions 0x104 / 0x105. The shipped
     // Mng_Player keyboard map binds those to slots 106 / 107: mouse wheel masks 8 / 16.
-    DRCApplication::zd_Update(dt);
+    DRCApplication::update(dt);
 
     // Ready (+0xD0's 2) and on: the time on (+0x3A0) counted and, the scanner's, its scan (0x101DBA40)
     if (isReady() && on_) {
@@ -198,7 +200,7 @@ bool APPAim::ready() {
     return DRCApplication::ready();
 }
 
-bool APPAim::zd_Vt84() const {
+bool APPAim::vt84() const {
     // 0x101D82D0: true only for the binocular mode.
     return currentType_ == 2;
 }
@@ -222,12 +224,13 @@ void APPAim::openingPhase(f32 dt) {
 
         // +0x124 is the reference to the kit object already in the world. 0x101D6100 toggles
         // that object directly; 0x101D74B0 hides it, without destroying a copy.
-        if (ironSightKey_ && g_ai_EngineInterface) ironSight_ = g_ai_EngineInterface->zd_KitObjectGet(ironSightKey_);
+        if (m_Model_IronSight && g_ai_EngineInterface)
+            ironSight_ = g_ai_EngineInterface->kitObjectGet(m_Model_IronSight);
         viewOpen();  // the common part
 
         // 0x101D6CF0: the actor's vt+0x98, voice kit 1 item 0x12 on opening.
         if (player_->actor) {
-            zd_SoundInstanceList list{{0}, 0};
+            SoundInstanceList list{{0}, 0};
             player_->actor->playSound(0x12, list, -1, -1, 1);
         }
 
@@ -263,8 +266,8 @@ void APPAim::shownPhase(f32 dt) {
         viewUpdate(dt);  // 0x101D6100
 
         // 0x101D7A80: the zoom m_ScannerFocal (+0x2B8), the game player's camera slot 1's +0x34
-        openingZoom_ = scannerFocal_;
-        if (player_ && player_->cameras[1]) player_->cameras[1]->zoom = scannerFocal_;
+        openingZoom_ = m_ScannerFocal;
+        if (player_ && player_->cameras[1]) player_->cameras[1]->zoom = m_ScannerFocal;
         return;
     }
 
@@ -311,7 +314,7 @@ void APPAim::closingPhase(f32 dt) {
     if (currentType_ == 1) {
         // 0x101D74B0: the paired voice-kit item 0x13 on closing.
         if (player_ && player_->actor) {
-            zd_SoundInstanceList list{{0}, 0};
+            SoundInstanceList list{{0}, 0};
             player_->actor->playSound(0x13, list, -1, -1, 1);
         }
 
@@ -334,7 +337,7 @@ void APPAim::closingPhase(f32 dt) {
 
     // The worlds' modifiers 0xCB..0xCD of class 0x28 off (WOR_MDFGetByID, MDF_ControlApplySet)
     for (i64 id : {0xCB, 0xCC, 0xCD})
-        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, id)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
+        if (MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, id)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
     if (currentType_ == 3) scannerClosing();
 }
 
@@ -359,7 +362,7 @@ void APPAim::scopeEvent(bool shown) {
     scopeShown_ = shown;
     if (!g_FIRe_FIRe_Interface) return;
     const char* arg = shown ? "1" : "0";
-    g_FIRe_FIRe_Interface->zd_EventCall(4, "displayScopeEvent", 1, &arg);
+    g_FIRe_FIRe_Interface->eventCall(4, "displayScopeEvent", 1, &arg);
 }
 
 void APPAim::scopeEnd() {
@@ -372,10 +375,9 @@ void APPAim::scopeEnd() {
     scopeOpened_ = false;
 }
 
-zd_OBJ* APPAim::scannerObject() const {
+OBJ* APPAim::scannerObject() const {
     // (the reference's object, 0x1001E210; the kit's object the world runs)
-    return scannerObjectKey_ && g_ai_EngineInterface ? g_ai_EngineInterface->zd_KitObjectGet(scannerObjectKey_)
-                                                     : nullptr;
+    return m_scannerObject && g_ai_EngineInterface ? g_ai_EngineInterface->kitObjectGet(m_scannerObject) : nullptr;
 }
 
 std::string APPAim::text(i32 bank, i32 rank) {
@@ -393,12 +395,12 @@ std::string APPAim::text(i32 bank, i32 rank) {
 
 std::string APPAim::itemName(i32 type, bool matchup) const {
     // 0x101DACA0: the first entry of the type
-    for (const Entry& e : items_)
+    for (const Entry& e : m_scannedItems)
         if (e.type == type) return text(0, e.rank);
     if (matchup) {
         // 0x101D56A0: the first matchup of the item type, its scanner pickable type's name (0x101DB050
         // without its own matchup)
-        for (const Matchup& m : matchups_)
+        for (const Matchup& m : m_matchupScannerInventory)
             if (m.inventoryItemType == type) return entityName(m.scannerPickableType, false);
     }
 
@@ -407,7 +409,7 @@ std::string APPAim::itemName(i32 type, bool matchup) const {
 
 std::string APPAim::entityName(i32 type, bool matchup) const {
     // 0x101DB050: the first entry of the type
-    for (const Entry& e : entities_)
+    for (const Entry& e : m_scannedEntities)
         if (e.type == type) return text(0, e.rank);
     if (matchup) {
         // 0x101D5E80: the first matchup of the scanner type, its item's name (0x101DACA0 without its

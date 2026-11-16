@@ -14,7 +14,7 @@ namespace rabbids {
 
 class Puppet;
 
-class zd_BehaviourDeepWater final : public zd_Behaviour {
+class BehaviourDeepWater final : public Behaviour {
 public:
     i32 id() const override { return 0x58; }
 
@@ -32,7 +32,7 @@ public:
 
 private:
     i32 state_ = 0;            // +8
-    zd_OBJRef* bag_ = nullptr; // +0xC: the bag's reference
+    OBJRef* bag_ = nullptr; // +0xC: the bag's reference
     i32 bagLink_ = -1;         // +0x10: its link to the puppet's bone
     Puppet* puppet_ = nullptr; // +0x14
 };

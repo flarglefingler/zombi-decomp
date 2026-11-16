@@ -7,7 +7,7 @@
 // weapon in hand (0x10079530, at +0x35C + level × 0x10). docs/gameplay/firearms.md 7.5.
 namespace rabbids {
 
-struct zd_WeaponHandlingUpgrade {
+struct WeaponHandlingUpgrade {
     f32 recoilVerticalOffsetFactor = 0;     // +0x0 m_RecoilVerticalOffsetFactor
     f32 recoilHorizontalOffsetFactor = 0;   // +0x4 m_RecoilHorizontalOffsetFactor
     f32 recoilShootGaugeFactor = 0;         // +0x8 m_RecoilShootGaugeFactor

@@ -14,7 +14,7 @@
 
 namespace rabbids {
 
-void ScannerPickable::markAdd(i32 kind, zd_OBJ* marked, zd_OBJ* target, i32 floor, i32 targetFloor) {
+void ScannerPickable::markAdd(i32 kind, OBJ* marked, OBJ* target, i32 floor, i32 targetFloor) {
     // 0x101DF010: with the AI manager's game manager; without an object its own (0x1000B810); that
     // object's marker of the target out (0x102893A0), then the new one (0x101DEE20, 0x102889A0), its grow
     // skipped (time 99) when its analysis was restored (+0xE6, then cleared)
@@ -22,7 +22,7 @@ void ScannerPickable::markAdd(i32 kind, zd_OBJ* marked, zd_OBJ* target, i32 floo
     if (!gm) return;
     if (!marked) marked = object;
     gm->markerRemove(marked, target);
-    GameManager::zd_Marker m;
+    GameManager::Marker m;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     m.object = ai.OBJ_ObjRefGet(marked);
     m.kind = kind;
@@ -37,10 +37,10 @@ void ScannerPickable::markAdd(i32 kind, zd_OBJ* marked, zd_OBJ* target, i32 floo
     gm->markerAdd(m);
 }
 
-void ScannerPickable::mark(zd_OBJ* marked, i32 contents, zd_OBJ* target, i32 floor, i32 targetFloor) {
+void ScannerPickable::mark(OBJ* marked, i32 contents, OBJ* target, i32 floor, i32 targetFloor) {
     // 0x101DF190: the icon's frame by its type
     if (!marked) marked = object;
-    const i32 t = type_;
+    const i32 t = m_type;
     i32 kind = 0;
     if (t == kDoor) {
         // An analysed door (5) that's open or not shown: none
@@ -112,11 +112,11 @@ void ScannerPickable::minimapFloorFind() {
     // (+0xD0), else of its point (0x101E0000(0, the zero vector)); found, its floor (+0x7C set, +0x80)
     PlayerManager* pm = PlayerManager::instance();
     if (!pm || pm->minimapTime() <= 1.0f) return;
-    const core::Vec3 p = door_ ? door_->object->zd_PosGet() : point(false, core::Vec3{});
+    const core::Vec3 p = door_ ? door_->object->posGet() : point(false, core::Vec3{});
     u32 index = 0;
     if (pm->minimapFloorOf(p, &index) && index < pm->minimapFloors().size()) {
-        useSpecificFloor_ = true;
-        floor_ = pm->minimapFloors()[index].floor;
+        m_Use_Specific_MiniMap_Floor = true;
+        m_Specific_MiniMap_Floor_ID = pm->minimapFloors()[index].floor;
     }
 }
 

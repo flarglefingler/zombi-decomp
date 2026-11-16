@@ -36,7 +36,7 @@ void event(const char* name, std::initializer_list<std::string> args) {
     if (!fire) return;
     std::vector<const char*> argv;
     for (const std::string& a : args) argv.push_back(a.c_str());
-    fire->zd_EventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
+    fire->eventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
 }
 
 bool isWeapon(i32 type) { return (0 <= type && type < 0x56) || type == 0x12E || type == 0x12F; }  // 0x100E0630
@@ -123,7 +123,7 @@ void AppInventory::screenKeys() {
                     to = selection_ + 1;
                 }
 
-                if (nbSlot_ <= to) to -= 2;
+                if (m_NbSlot <= to) to -= 2;
                 if (to < 0) to += 2;
                 if (to != selection_) {
                     selectTimer_ = 0;
@@ -242,9 +242,9 @@ void AppInventory::screenKeys() {
                 *ratio = f32((f64(lootColumnLast_) - 6.0) / (f64(lootCount_ / 2 - 1 + lootCount_ % 2) - 6.0));
             }
 
-            if ((!looting_ || !lootRight_) && 14 < nbSlot_) {
+            if ((!looting_ || !lootRight_) && 14 < m_NbSlot) {
                 ratio = &scrollRatio_;
-                *ratio = f32((f64(columnLast_) - 6.0) / (f64(nbSlot_ / 2 - 1 + nbSlot_ % 2) - 6.0));
+                *ratio = f32((f64(columnLast_) - 6.0) / (f64(m_NbSlot / 2 - 1 + m_NbSlot % 2) - 6.0));
             } else if (!lootBar) {
                 ratio = nullptr;
             }
@@ -412,14 +412,14 @@ void AppInventory::itemInfoSend() {
     const i32 type = loot ? loot_[size_t(lootSelection_)].type : slots_[size_t(selection_)].type;
     i32 title = -1, description = -1;
 
-    for (const zd_Oasis& o : oasis_) {
+    for (const Oasis& o : oasis_) {
         if (o.item != type) continue;
         title = o.title;
         description = o.description;
         break;
     }
 
-    const i32 icon = zd_HudBagItem::iconRank(type);
+    const i32 icon = HudBagItem::iconRank(type);
     const std::string titleText = StringStruct::textOf(object, 1, title, 0);
     const std::string descriptionText = StringStruct::textOf(object, 1, description, 0);
 
@@ -438,7 +438,7 @@ void AppInventory::itemInfoSend() {
     // 0x10169600 → 0x100D9140): its description formatted with its statistics' texts (0x10054750,
     // 0x10054950, 0x10054E40, 0x10054630, each kept to 7 characters), 4 and 0x4D; another item's
     // 0xB and 0x21
-    zd_WeaponStats stats;
+    WeaponStats stats;
     if (!inventory_ || !inventory_->templateWeaponStats(type, &stats)) {
         send(icon, titleText, descriptionText, 0xB, 0x21);
         return;

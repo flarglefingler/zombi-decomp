@@ -6,7 +6,7 @@
 
 namespace rabbids {
 
-void zd_BehaviourShoot::init(i32 attack, const zd_WeaponHits& hits, i32 action, bool b2) {
+void BehaviourShoot::init(i32 attack, const WeaponHits& hits, i32 action, bool b2) {
     // 0x1025EBF0
     attack_ = attack;
     hits_ = hits;
@@ -15,14 +15,14 @@ void zd_BehaviourShoot::init(i32 attack, const zd_WeaponHits& hits, i32 action, 
     continued_ = false;
 }
 
-bool zd_BehaviourShoot::chainable() const {
+bool BehaviourShoot::chainable() const {
     // 0x1025E470 -> 0x10255E70
     const PlayableActor* pa = actor_;
     const Weapon_Entity* w = pa ? pa->weaponInHand() : nullptr;
     return !w || w->chainReady();
 }
 
-void zd_BehaviourShoot::enter(bool resumed) {
+void BehaviourShoot::enter(bool resumed) {
     // 0x1025E4C0: the weapon in hand's clip (+0x4B4; the network's: [I] none) kept; the shot done at
     // once unless the weapon waits for its shot signal (m_SignalAnimation_HaveShootSignal); for a
     // weapon that doesn't fire continuously (vt+0x1FC = 0x10255E20: its attack's m_ShootIsContinue
@@ -36,10 +36,10 @@ void zd_BehaviourShoot::enter(bool resumed) {
     Weapon_Entity* w = pa->weaponInHand();
     if (!w) return;
     clip_ = w->clip();
-    shot_ = !w->haveShootSignal();
+    m_SignalAnimation_HaveShootSignal = !w->haveShootSignal();
     const bool continuous = w->attack(0).shootIsContinue && !w->clipEmpty();
     if (continuous) return;
-    if (shot_) pa->shoot(attack_, hits_);
+    if (m_SignalAnimation_HaveShootSignal) pa->shoot(attack_, hits_);
     if (action_ == -1) return;
     HumanPuppet* p = pa->puppet();
     if (w->weaponType() == 0x51) p->playAction(0x13, false, false, 0);  // 0x1025E4C0
@@ -47,7 +47,7 @@ void zd_BehaviourShoot::enter(bool resumed) {
     p->actions().speedSet(action_, w->perkCounts(1) ? w->firingAnimationSpeed() : 1.0f);
 }
 
-i32 zd_BehaviourShoot::update(f32 dt, bool abort) {
+i32 BehaviourShoot::update(f32 dt, bool abort) {
     // 0x1025E900 (the shot signal's wait, 0x1025BE60 on list 1011, only without +0x20). Not
     // continuous now (the actor's vt+0x1FC, 0x10255E20: the weapon in hand's attack 0 continuous
     // and its clip not empty, 0x100542C0), so a continuous gun with an empty clip too (its dry
@@ -63,9 +63,9 @@ i32 zd_BehaviourShoot::update(f32 dt, bool abort) {
         // 0x1025E900 -> 0x1025BE60 -> 0x100F5080: list 1011, signal id 0. Read before the puppet's
         // animation advances this frame, so a release window crossed in one step is never seen
         // (docs/known-bugs.md #203); and until it, nothing keeps the aim (#202).
-        if (!shot_ && pa->puppet() && pa->puppet()->signalIdNow(0x3F3, 0, -1)) {
+        if (!m_SignalAnimation_HaveShootSignal && pa->puppet() && pa->puppet()->signalIdNow(0x3F3, 0, -1)) {
             pa->shoot(attack_, hits_);
-            shot_ = true;
+            m_SignalAnimation_HaveShootSignal = true;
         }
 
         if (w && w->attack(0).shootIsContinue && !w->clipEmpty()) {
@@ -84,7 +84,7 @@ i32 zd_BehaviourShoot::update(f32 dt, bool abort) {
 
                 if (const HumanPuppetFPS* fp = pa->puppet() ? pa->puppet()->puppetOfType(1) : nullptr)
                     w->automaticPrecisionSet(fp->recoilGaugeAtShot());
-                zd_WeaponHits hits;
+                WeaponHits hits;
                 w->pressHits(0, hits);
                 pa->shoot(attack_, hits);  // vt+0x1D8 -> 0x100E6760 and 0x100508F0
                 if (action_ != -1) {
@@ -95,16 +95,16 @@ i32 zd_BehaviourShoot::update(f32 dt, bool abort) {
 
             if (w->clipEmpty()) r = kDone;
         } else if (w && w->handToHand()) {
-            if (action_ == -1 || pa->puppet()->actions().zd_NotPlaying(action_)) r = kDone;
+            if (action_ == -1 || pa->puppet()->actions().notPlaying(action_)) r = kDone;
         } else if (w) {
             const i32 type = w->weaponType();
             if (type == 0x51 || type == 0x52 || type == 0x53 || type == 0x55 || type == 0x12E || type == 0x12F) {
                 // 0x1025E900: finish the arm animation, then select the next inventory item.
-                if (action_ == -1 || pa->puppet()->actions().zd_NotPlaying(action_)) {
+                if (action_ == -1 || pa->puppet()->actions().notPlaying(action_)) {
                     pa->throwableFinished(type, w->ammunition(), false);
                     r = kDone;
                 }
-            } else if (!w->shotRunning() && shot_)
+            } else if (!w->shotRunning() && m_SignalAnimation_HaveShootSignal)
                 r = kDone;
         }
     }
@@ -113,7 +113,7 @@ i32 zd_BehaviourShoot::update(f32 dt, bool abort) {
     return r;
 }
 
-i32 zd_BehaviourShoot::stop(i32 reason) {
+i32 BehaviourShoot::stop(i32 reason) {
     // 0x1025E690: the weapon in hand's (vt+0x1D4) continuous attack 0 (vt+0x110(0)'s +0x18) stops
     // its loop (0x100550F0(0)); weapon types 0x13, 0xC, 0x14, 0xB (the automatics) with fewer rounds
     // than at the enter (+0x24; 0x100533B0's unlimited ammunition: [I] off) play the burst's tail,

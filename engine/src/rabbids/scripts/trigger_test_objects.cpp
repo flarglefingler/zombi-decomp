@@ -23,8 +23,8 @@ using namespace rabbids;
 
 namespace test {
 
-i32 alwaysTrue(ai::Model*, const reflx::zd_MethodParams*) { return 1; }   // 0x101CB1F0 (m_Invert isn't read)
-i32 alwaysFalse(ai::Model*, const reflx::zd_MethodParams*) { return 0; }  // 0x1005D250
+i32 alwaysTrue(ai::Model*, const reflx::MethodParams*) { return 1; }   // 0x101CB1F0 (m_Invert isn't read)
+i32 alwaysFalse(ai::Model*, const reflx::MethodParams*) { return 0; }  // 0x1005D250
 
 namespace {
 // Test_Timer's decoded struct, kept in the trigger (+0x78) with what the test writes back
@@ -37,7 +37,7 @@ struct TimerState {
 };
 }  // namespace
 
-i32 timer(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 timer(ai::Model*, const reflx::MethodParams* p) {
     // 0x10034540 {m_timer, m_randomMin, m_randomMax, m_timerCurrent, m_timerToReach, m_reinit, m_loop,
     // m_loopCurrent, m_loopMax, m_loopNumbers, m_invert, m_debug...}: decoded once, its state written
     // back into the trigger after each test (+0x78)
@@ -100,9 +100,9 @@ i32 timer(ai::Model*, const reflx::zd_MethodParams* p) {
     return result ? 1 : 0;
 }
 
-i32 snfActivatorInArea(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 snfActivatorInArea(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002EA30 -> 0x10033C10. Test the additional fields, then the primary one.
-    std::vector<zd_OBJ*> fields;
+    std::vector<OBJ*> fields;
     std::vector<i32> areas;
     u32 layer = 0;
 
@@ -125,17 +125,16 @@ i32 snfActivatorInArea(ai::Model*, const reflx::zd_MethodParams* p) {
         }
     }
 
-    for (zd_OBJ* field : fields) {
+    for (OBJ* field : fields) {
         if (!field) continue;
-        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(field, 0x17, 0);
+        MDF* m = g_AIFunctionTable->OBJ_MDFGet(field, 0x17, 0);
         if (!m) continue;
-        i32 area = g_snf_Interface->zd_AreaCurrentGet(m, layer);
+        i32 area = g_snf_Interface->areaCurrentGet(m, layer);
         if (area == -1) {
             i32 sides[4];
-            if (g_snf_Interface->zd_BindCurrentGet(m, layer) == -1 ||
-                !g_snf_Interface->zd_BindAreasGet(m, layer, sides))
+            if (g_snf_Interface->bindCurrentGet(m, layer) == -1 || !g_snf_Interface->bindAreasGet(m, layer, sides))
                 continue;
-            area = sides[g_snf_Interface->zd_ProgressionGet(m, layer) > 0.5f];
+            area = sides[g_snf_Interface->progressionGet(m, layer) > 0.5f];
         }
 
         if (std::find(areas.begin(), areas.end(), area) != areas.end()) return 1;
@@ -144,12 +143,12 @@ i32 snfActivatorInArea(ai::Model*, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-i32 objCustomBits(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 objCustomBits(ai::Model*, const reflx::MethodParams* p) {
     // 0x10032030 {m_object, m_bitsSum, m_invert}: the object has every bit of m_bitsSum (OBJ_CustomBitsGet)
     // and not m_invert, or not and m_invert; false without the object. The SCR stock holds the object
     // at +0x28, m_bitsSum at +0 and m_invert at +4 (0x10032060..0x10032078)
     if (const auto stock = methodStock(p); !stock.empty()) {
-        zd_OBJ* o = stockObject(stock, 0x28);
+        OBJ* o = stockObject(stock, 0x28);
         if (!o) return 0;
         const u32 sum = stockWord(stock, 0);
         const bool invert = stockWord(stock, 4) != 0;
@@ -160,7 +159,7 @@ i32 objCustomBits(ai::Model*, const reflx::zd_MethodParams* p) {
 
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
-    zd_OBJ* o = paramObject(*v, "m_object");
+    OBJ* o = paramObject(*v, "m_object");
     if (!o) return 0;
     const u32 sum = u32(v->i32Field("m_bitsSum").value_or(0));
     const bool invert = v->i32Field("m_invert").value_or(0) != 0;
@@ -169,7 +168,7 @@ i32 objCustomBits(ai::Model*, const reflx::zd_MethodParams* p) {
     return ((bits & sum) == sum) ? !invert : invert;
 }
 
-i32 objMultipleCustomBits(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 objMultipleCustomBits(ai::Model*, const reflx::MethodParams* p) {
     // 0x100320F0 {m_objects, m_bitsSum, m_operator, m_invert}: m_operator 1 every object the world has,
     // else any (the result the last one tested left: false with none), with every bit of m_bitsSum;
     // m_invert inverts
@@ -179,7 +178,7 @@ i32 objMultipleCustomBits(ai::Model*, const reflx::zd_MethodParams* p) {
     const i32 op = v->i32Field("m_operator").value_or(0);
     bool r = false;
 
-    for (zd_OBJ* o : paramObjects(*v, "m_objects")) {
+    for (OBJ* o : paramObjects(*v, "m_objects")) {
         if (!o) continue;
         const bool has = (u32(g_AIFunctionTable->OBJ_CustomBitsGet(o)) & sum) == sum;
         if (op == 1) {
@@ -199,10 +198,10 @@ namespace {
 // 0x10031830 / 0x10031C30 {m_objects, m_type, m_invertResult}: m_type 0 every object (counted until one
 // the world doesn't have or that doesn't apply: true when all of them were), else any (one the world
 // has that applies); m_invertResult inverts
-i32 multiGao(const reflx::zd_MethodParams* p, i64 (*test)(zd_OBJ*)) {
+i32 multiGao(const reflx::MethodParams* p, i64 (*test)(OBJ*)) {
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
-    const std::vector<zd_OBJ*> objects = paramObjects(*v, "m_objects");
+    const std::vector<OBJ*> objects = paramObjects(*v, "m_objects");
     bool r = false;
 
     // (m_type and m_invertResult are bools: the decoded struct's bytes, 0x10031AA2)
@@ -211,7 +210,7 @@ i32 multiGao(const reflx::zd_MethodParams* p, i64 (*test)(zd_OBJ*)) {
         while (i < objects.size() && objects[i] && test(objects[i]) != 0) i++;
         r = i == objects.size();
     } else {
-        for (zd_OBJ* o : objects)
+        for (OBJ* o : objects)
             if (o && test(o) != 0) {
                 r = true;
                 break;
@@ -223,12 +222,12 @@ i32 multiGao(const reflx::zd_MethodParams* p, i64 (*test)(zd_OBJ*)) {
 }
 }  // namespace
 
-i32 multiGaoApply(ai::Model*, const reflx::zd_MethodParams* p) {
-    return multiGao(p, [](zd_OBJ* o) { return g_AIFunctionTable->OBJ_IsApply(o); });  // 0x10031830
+i32 multiGaoApply(ai::Model*, const reflx::MethodParams* p) {
+    return multiGao(p, [](OBJ* o) { return g_AIFunctionTable->OBJ_IsApply(o); });  // 0x10031830
 }
 
-i32 multiGaoRender(ai::Model*, const reflx::zd_MethodParams* p) {
-    return multiGao(p, [](zd_OBJ* o) { return g_AIFunctionTable->OBJ_IsRender(o); });  // 0x10031C30
+i32 multiGaoRender(ai::Model*, const reflx::MethodParams* p) {
+    return multiGao(p, [](OBJ* o) { return g_AIFunctionTable->OBJ_IsRender(o); });  // 0x10031C30
 }
 
 namespace {
@@ -242,9 +241,9 @@ struct PivotInBV {
 
 // 0x10033AC0: one of the zone object's first five ZDE modifiers (OBJ_MDFGet 0x13) applies (MDF_IsApply)
 // and holds the point (ZDE_OverlapBvPos)
-bool inZone(zd_OBJ* bv, core::Vec3 at) {
+bool inZone(OBJ* bv, core::Vec3 at) {
     for (i64 i = 0; i < 5; i++) {
-        zd_MDF* z = g_AIFunctionTable->OBJ_MDFGet(bv, 0x13, i);
+        MDF* z = g_AIFunctionTable->OBJ_MDFGet(bv, 0x13, i);
         if (z && g_AIFunctionTable->MDF_IsApply(z) != 0 && g_AIFunctionTable->ZDE_OverlapBvPos(z, &at) != 0)
             return true;
     }
@@ -258,7 +257,7 @@ bool instanceLifeOk(ai::Model* instance, i32 lifeType) {
     if (lifeType == 0) return true;
     const auto* puppet = dynamic_cast<const Puppet*>(instance);
     const Entity* e = puppet ? puppet->entity() : nullptr;
-    const Actor* a = e ? dynamic_cast<const Actor*>(const_cast<Entity*>(e)->zd_ActorGet()) : nullptr;
+    const Actor* a = e ? dynamic_cast<const Actor*>(const_cast<Entity*>(e)->actorGet()) : nullptr;
 
     if (!a) return true;
     return (0.0f < a->health()) == (lifeType == 2);
@@ -266,33 +265,33 @@ bool instanceLifeOk(ai::Model* instance, i32 lifeType) {
 
 // The objects whose positions the zone object's first ZDE modifier (OBJ_MDFGet 0x13) holds, at most 30
 // (ZDE_OverlapSnPBvPosGetAllObj); none without one
-std::vector<zd_OBJ*> zoneObjects(zd_OBJ* bv) {
-    zd_MDF* z = bv ? g_AIFunctionTable->OBJ_MDFGet(bv, 0x13, 0) : nullptr;
+std::vector<OBJ*> zoneObjects(OBJ* bv) {
+    MDF* z = bv ? g_AIFunctionTable->OBJ_MDFGet(bv, 0x13, 0) : nullptr;
     if (!z) return {};
-    zd_OBJ* found[30] = {};
+    OBJ* found[30] = {};
     const i64 n = g_AIFunctionTable->ZDE_OverlapSnPBvPosGetAllObj(z, found, 30);
 
-    return std::vector<zd_OBJ*>(found, found + (n < 0 ? 0 : n));
+    return std::vector<OBJ*>(found, found + (n < 0 ? 0 : n));
 }
 
 // An object's AI instances of rank 0 and 1 (OBJ_MDFGet 0x45, ai::EngineInterface vt+0x2C)
-ai::Model* aiAt(zd_OBJ* o, i64 rank) {
-    zd_MDF* m = o ? g_AIFunctionTable->OBJ_MDFGet(o, 0x45, rank) : nullptr;
-    return m ? g_ai_EngineInterface->zd_ModelGet(m) : nullptr;
+ai::Model* aiAt(OBJ* o, i64 rank) {
+    MDF* m = o ? g_AIFunctionTable->OBJ_MDFGet(o, 0x45, rank) : nullptr;
+    return m ? g_ai_EngineInterface->modelGet(m) : nullptr;
 }
 
-const char* classOf(ai::Model* m) { return m ? g_ai_EngineInterface->zd_ModelClassNameGet(m->modifier) : nullptr; }
+const char* classOf(ai::Model* m) { return m ? g_ai_EngineInterface->modelClassNameGet(m->modifier) : nullptr; }
 bool sameClass(ai::Model* a, const char* name) { return a && name && classOf(a) && std::strcmp(classOf(a), name) == 0; }
 
 // 0x10031250 (mode 1, key type 2): an object in the zone whose rank-0 or rank-1 AI instance is of the
 // class of the pivot's rank-0 or rank-1 instance (vt+0x20), with the life type
-bool zoneHasPivotClass(zd_OBJ* pivot, zd_OBJ* bv, i32 lifeType) {
-    const std::vector<zd_OBJ*> found = zoneObjects(bv);
+bool zoneHasPivotClass(OBJ* pivot, OBJ* bv, i32 lifeType) {
+    const std::vector<OBJ*> found = zoneObjects(bv);
     const char* c0 = classOf(aiAt(pivot, 0));
     const char* c1 = classOf(aiAt(pivot, 1));
     bool r = false;
 
-    for (zd_OBJ* o : found) {
+    for (OBJ* o : found) {
         if (r) return r;
         if (ai::Model* m = aiAt(o, 0)) r = (sameClass(m, c0) || sameClass(m, c1)) && instanceLifeOk(m, lifeType);
         if (ai::Model* m = aiAt(o, 1)) r = r | ((sameClass(m, c0) || sameClass(m, c1)) && instanceLifeOk(m, lifeType));
@@ -305,9 +304,9 @@ bool zoneHasPivotClass(zd_OBJ* pivot, zd_OBJ* bv, i32 lifeType) {
 // (0x1002DD80) with the life type; for 1, a rabbids::BunnyPuppet (0x1002DCE0) with the life type, a
 // player's zombie (its actor's +0xE7A, BunnyActor::playerZombie: a former survivor's) only with
 // m_IncludeZombiePlayer
-bool zoneHasPuppet(i32 keyType, zd_OBJ* bv, i32 lifeType, bool includeZombiePlayer) {
+bool zoneHasPuppet(i32 keyType, OBJ* bv, i32 lifeType, bool includeZombiePlayer) {
     bool r = false;
-    for (zd_OBJ* o : zoneObjects(bv)) {
+    for (OBJ* o : zoneObjects(bv)) {
         if (r) return r;
         if (!o) continue;
         if (keyType == 0) {
@@ -334,7 +333,7 @@ bool zoneHasPuppet(i32 keyType, zd_OBJ* bv, i32 lifeType, bool includeZombiePlay
 }
 }  // namespace
 
-i32 actorPivotInBV(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 actorPivotInBV(ai::Model*, const reflx::MethodParams* p) {
     // Test_ActorPivotInBV (0x1002DEC0 -> 0x1002FFC0), not Test_PivotInBV's state machine
     // (0x10033600). The SCR stock holds the zone at +0x28 and the inversion at +0 (0x1002FFE2..
     // 0x1002FFF2). The active players' actors (0x102DB610: a slot's game player in state 0 with an
@@ -345,23 +344,23 @@ i32 actorPivotInBV(ai::Model*, const reflx::zd_MethodParams* p) {
     // returns 0 here.
     const auto stock = methodStock(p);
     if (stock.empty()) return 0;
-    zd_OBJ* zone = stockObject(stock, 0x28);
+    OBJ* zone = stockObject(stock, 0x28);
     const bool invert = stockWord(stock, 0) != 0;
     bool inside = false;
 
     if (PlayerManager* players = PlayerManager::instance())
         for (u32 slot = 0; slot < 4 && !inside; ++slot)
-            if (zd_Player* player = players->player(slot); player && player->state == 0 && player->actor)
+            if (Player* player = players->player(slot); player && player->state == 0 && player->actor)
                 if (Puppet* puppet = player->actor->puppet() ? player->actor->puppet()->puppetOfKind(0) : nullptr;
                     puppet && puppet->object && zone) {
-                    const core::Vec3 pos = puppet->object->zd_PosGet();
+                    const core::Vec3 pos = puppet->object->posGet();
                     inside = inZone(zone, pos);
                 }
 
     return invert ? !inside : inside;
 }
 
-i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 pivotInBV(ai::Model* instance, const reflx::MethodParams* p) {
     // 0x10033600 {m_Mode, m_KeyObject, m_KeyType, m_pivot, m_bv, m_state, m_InvertResult, m_debug, m_oldValue,
     // m_IsExit, m_IsEnter, m_IsInside, m_IsOutside, m_LifeType, m_IncludeZombiePlayer}: the zone test
     // (0x1002FCC0) then m_state's flag (0 entered, 1 left, 2 inside, 3 outside), inverted with
@@ -390,30 +389,30 @@ i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
     });
 
     // The zone: m_bv, else the instance's own object (+0x1C: a loading object's zone)
-    zd_OBJ* bv = s.bv ? g_AIFunctionTable->OBJ_IsLoaded(s.bv) : nullptr;
+    OBJ* bv = s.bv ? g_AIFunctionTable->OBJ_IsLoaded(s.bv) : nullptr;
     if (!bv && instance) bv = instance->object;
 
     // 0x1002FCC0 selects the player puppet for keys 0 and 1 in mode 0,
     // or the puppet templates for key types 0 and 1 in mode 1.
     // Other keys keep the reflected pivot. With no pivot it leaves the
     // state bytes alone. 0x10033600 still tests and inverts those bytes.
-    zd_OBJ* pivot = nullptr;
+    OBJ* pivot = nullptr;
     bool inside = false;
     if (s.mode == 0) {
         if (s.keyObject == 0 || s.keyObject == 1) {
             if (PlayerManager* pm = PlayerManager::instance())
-                if (zd_Player* pl = pm->player(s.keyObject); pl && pl->actor)
+                if (Player* pl = pm->player(s.keyObject); pl && pl->actor)
                     if (HumanPuppet* puppet = pl->actor->puppet()) pivot = puppet->object;
         } else if (s.pivot) {
             pivot = g_AIFunctionTable->OBJ_IsLoaded(s.pivot);
         }
 
-        if (pivot) inside = bv && inZone(bv, pivot->zd_PosGet()) && instanceLifeOk(aiAt(pivot, 0), s.lifeType);
+        if (pivot) inside = bv && inZone(bv, pivot->posGet()) && instanceLifeOk(aiAt(pivot, 0), s.lifeType);
     } else if (s.mode == 1) {
         if (s.keyType == 0)
-            pivot = g_ai_EngineInterface->zd_ObjectGet(0xA8D00496u);
+            pivot = g_ai_EngineInterface->objectGet(0xA8D00496u);
         else if (s.keyType == 1)
-            pivot = g_ai_EngineInterface->zd_ObjectGet(0x8AD01CA0u);
+            pivot = g_ai_EngineInterface->objectGet(0x8AD01CA0u);
         else if (s.pivot)
             pivot = g_AIFunctionTable->OBJ_IsLoaded(s.pivot);
         if (pivot)

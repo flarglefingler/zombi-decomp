@@ -54,11 +54,11 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
 
             frameRows(look, up, rows);
             rotationSet(m, rows);
-            const core::Vec3 sight = vecSlerp(p.object->zd_SightGet(), look, 0.9f, true);  // 0x103006B0
-            (void)vecSlerp(p.object->zd_BankingGet(), up, 0.9f, true);  // (its result isn't read)
-            const core::Vec3 z = p.object->zd_BankingGet();  // vt+0x34
-            const core::Vec3 pos = p.object->zd_PosGet();    // vt+0x18
-            const core::Vec3 o = lookToAimOffset_;
+            const core::Vec3 sight = vecSlerp(p.object->sightGet(), look, 0.9f, true);  // 0x103006B0
+            (void)vecSlerp(p.object->bankingGet(), up, 0.9f, true);  // (its result isn't read)
+            const core::Vec3 z = p.object->bankingGet();  // vt+0x34
+            const core::Vec3 pos = p.object->posGet();    // vt+0x18
+            const core::Vec3 o = m_Look_To_Aim_Offset;
             const core::Vec3 x = rows[0];
 
             m.m[12] = z.x * o.z + ((x.x * o.x + pos.x) + sight.x * o.y);
@@ -70,7 +70,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
             // A local offset: m_Local_Angle's rotation (0x102FF2B0) through the object's matrix, the
             // position moved by m_Local_Offset along the result's axes (no lag)
             m = mulRows(eulerRotation(localAngle_), pm);
-            const core::Vec3 o = localOffset_;
+            const core::Vec3 o = m_Local_Offset;
             const f32* r = m.m;
             const f32 tx = r[8] * o.z + (o.x * r[0] + r[4] * o.y);
             const f32 ty = r[9] * o.z + (r[1] * o.x + r[5] * o.y);
@@ -84,7 +84,8 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
         case 3: {
             // A global offset: the object's position moved by m_Global_Offset, m_Global_Angle's
             // rotation; the lag
-            const core::Vec3 t{globalOffset_.x + pm.m[12], globalOffset_.y + pm.m[13], globalOffset_.z + pm.m[14]};
+            const core::Vec3 t{m_Global_Offset.x + pm.m[12], m_Global_Offset.y + pm.m[13],
+                               m_Global_Offset.z + pm.m[14]};
             m = eulerRotation(globalAngle_);
             m.m[12] = t.x;
             m.m[13] = t.y;
@@ -96,7 +97,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
         }
         case 4: {
             // Attached to an object (+0x138, while it's there: 0x100247C0): its matrix; the lag
-            if (followed_) followed_->zd_MatrixGetM44(&m);
+            if (followed_) followed_->matrixGetM44(&m);
             lastView_ = m;
             lagApply(m, p, dt);
 
@@ -107,7 +108,7 @@ void CAM_PlayableActorCamera::thirdView(core::Mat4& m, HumanPuppet& p, const cor
             // matrix; the lag; its time
             if (customSkeleton_ && custom_) {
                 core::Mat4 c;
-                custom_->zd_MatrixGetM44(&c);
+                custom_->matrixGetM44(&c);
                 g_AIFunctionTable->SKL_OwnerGet(customSkeleton_, 0x9CC8DB4C, &m);
                 m = mulRows(m, c);
             }

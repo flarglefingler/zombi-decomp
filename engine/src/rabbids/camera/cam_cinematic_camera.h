@@ -22,19 +22,19 @@ public:
 
     // vt+0x10 (0x10192170): the bone's object forgotten (+0xAC), the base's reset, the object's
     // action kit (MDF 0xF, +0xB0), +0xB8 and +0xB4 cleared
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x14 (0x10192030): the bone's object made and linked
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x54 (0x10192140): the bone's object when there's one, else its own
-    zd_OBJ* viewObject() const override { return boneObject_ ? boneObject_ : object; }
+    OBJ* viewObject() const override { return boneObject_ ? boneObject_ : object; }
 
 private:
-    i32 targetBone_ = -1;           // +0x8C m_TargetBone
+    i32 m_TargetBone = -1;           // +0x8C m_TargetBone
     u32 emptyObjectKey_ = 0;        // +0xA4 m_EmptyObject
-    zd_OBJ* boneObject_ = nullptr;  // +0xAC: m_EmptyObject's copy
-    zd_MDF* kit_ = nullptr;         // +0xB0
+    OBJ* boneObject_ = nullptr;  // +0xAC: m_EmptyObject's copy
+    MDF* kit_ = nullptr;         // +0xB0
 };
 
 }  // namespace rabbids

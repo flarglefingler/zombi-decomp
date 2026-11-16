@@ -28,7 +28,7 @@ public:
     explicit EnumSkinSetManager(const reflx::View& values);
 
     // vt+0x14 (0x102C8040): the characters manager's +0xE4
-    void zd_Init() override;
+    void init() override;
 
     // 0x102C84E0: the skin set with that id, null without one
     const SkinSet* find(i32 id) const;

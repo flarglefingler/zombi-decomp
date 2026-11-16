@@ -15,10 +15,10 @@ public:
     explicit BasicGlobal(const reflx::View& values);
     ~BasicGlobal() override;
     static BasicGlobal* instance(); // DAT_10379DEC
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x1C (0x1018DE90): the three developer menus' update
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
     DeveloperMenus& menus() { return menus_; }
 
     // +0x4C: set while the game flow's state 0x16 (the developer pause) holds the world
@@ -26,7 +26,7 @@ public:
     bool paused() const { return paused_; }
 
 private:
-    u32 fonts_ = 0;  // m_Fonts, +0x28
+    u32 m_Fonts = 0;  // m_Fonts, +0x28
     DeveloperMenus menus_;  // +0x38, +0x3C, +0x40
     bool paused_ = false;   // +0x4C
 };

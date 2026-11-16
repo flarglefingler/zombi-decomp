@@ -24,20 +24,20 @@ public:
     // object (0x1015E270) and its reset (vt+0x10); the delegates: the begin check (+0x1B8, cb+0x188:
     // 0x1017E910), the activation (+0x1C8, cb+0x198: 0x1017E960) and the end (+0x1D8, cb+0x1A8:
     // 0x1017E930)
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x1C (0x10251910, rabbids::AIBasic's): vt+0x48 (0x1017E8A0), vt+0x4C (nothing), vt+0x50
     // (0x101832C0)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     bool on() const { return on_; }        // +0x2A1
     bool ended() const { return ended_; }  // +0x2A0
-    const InteractiveCallback& callback() const { return *callback_; }
+    const InteractiveCallback& callback() const { return *m_UseWorkbenchCallback; }
 
 private:
     // 0x1017E910 (the begin check, with the player): the generic action 0x100003F (vt+0xF8: the
     // bench's enter); true
-    bool beginCheck(zd_Player* player);
+    bool beginCheck(Player* player);
 
     // 0x1017E960 (the activation): +0x2A0 0; with the DRC manager's inventory application
     // (0x102AABF0(0xC)), the action 0x100003F again, off (+0x2A1 0) and the workbench application
@@ -48,7 +48,7 @@ private:
     // manager's 0x102ACDE0), on (+0x2A1 1)
     void end(bool aborted);
 
-    std::unique_ptr<InteractiveCallback> callback_;  // +0x30 m_UseWorkbenchCallback
+    std::unique_ptr<InteractiveCallback> m_UseWorkbenchCallback;  // +0x30 m_UseWorkbenchCallback
 
     // +0x2A0: 0 while a use waits for the application's close, and from the constructor (its
     // 0x100 over +0x2A0 / +0x2A1); 1 after a use's end

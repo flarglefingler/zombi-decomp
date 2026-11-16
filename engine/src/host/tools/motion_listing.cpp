@@ -52,15 +52,15 @@ const char* constraintType(u32 t) {
 
 const char* libraryShape(mot::Shape::Type t) {
     switch (t) {
-        case mot::Shape::Sphere:
+        case mot::Shape::kSphere:
             return "sphere";
-        case mot::Shape::Box:
+        case mot::Shape::kBox:
             return "box";
-        case mot::Shape::Capsule:
+        case mot::Shape::kCapsule:
             return "capsule";
-        case mot::Shape::Convex:
+        case mot::Shape::kConvex:
             return "convex";
-        case mot::Shape::TriMesh:
+        case mot::Shape::kTriMesh:
             return "trimesh";
     }
 
@@ -124,13 +124,13 @@ void printFile(const big::Library& lib, const motion::File& f) {
         for (const motion::Shape& s : b.shapes) {
             std::printf("    %s gm %d snd %u", shapeType(s.type), i32(s.gameMaterialId), s.soundMaterialId);
             switch (s.type) {
-                case motion::Shape::Sphere:
+                case motion::Shape::kSphere:
                     std::printf(" r %.6g", s.radius);
                     break;
-                case motion::Shape::Box:
+                case motion::Shape::kBox:
                     printVec(" he", s.halfExtents);
                     break;
-                case motion::Shape::Capsule:
+                case motion::Shape::kCapsule:
                     std::printf(" r %.6g hl %.6g", s.radius, s.halfLength);
                     break;
                 default:
@@ -158,9 +158,9 @@ void printFile(const big::Library& lib, const motion::File& f) {
         printVec(" attached", c.axisOnAttached);
         printVec(" secondary base", c.secondaryOnBase);
         printVec(" attached", c.secondaryOnAttached);
-        if (c.type == motion::Constraint::Hinge)
+        if (c.type == motion::Constraint::kHinge)
             std::printf("\n    limits %.6g .. %.6g (use %u)", c.minLimit, c.maxLimit, c.useLimits);
-        if (c.type == motion::Constraint::Spherical)
+        if (c.type == motion::Constraint::kSpherical)
             std::printf("\n    cones %.6g / %.6g, twist %.6g (use %u)", c.coneLimit1, c.coneLimit2, c.twistLimit,
                         c.useTwistLimit);
         std::printf("\n");
@@ -274,7 +274,7 @@ void motionHulls(const big::Library& lib) {
                 for (size_t bi = 0; bi < f.bodies.size(); bi++) {
                     for (size_t si = 0; si < f.bodies[bi].shapes.size(); si++) {
                         const motion::Shape& s = f.bodies[bi].shapes[si];
-                        if (s.type != motion::Shape::Hull) continue;
+                        if (s.type != motion::Shape::kHull) continue;
                         const std::shared_ptr<const mot::MeshData> mesh = motion::loadMeshData(lib, s.geoKey);
                         if (!mesh) continue;
                         std::printf("hull %08X %zu %zu %zu", e.key, bi, si, mesh->points().size());

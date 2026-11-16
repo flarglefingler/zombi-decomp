@@ -30,10 +30,10 @@ public:
     ~EntityManager() override;
 
     // vt+0x0C (0x102A77A0): the AI manager's +0x58
-    void zd_Init() override;
+    void init() override;
 
     // vt+0x10 (0x102A7B30): world reinit discards pending requests and destruction entries.
-    void zd_Reset() override;
+    void reset() override;
 
     // [I] Through the AI manager's +0x58 (the gamecode's way); null without one
     static EntityManager* instance();
@@ -58,7 +58,7 @@ public:
 
     // vt+0x4C (0x102A7180): the lock cleared (+0x30), the requests (0x102A71F0), the destroy list
     // (0x102A71A0)
-    void update(f32 dt);
+    void managerUpdate(f32 dt);
 
     // 0x102A6EB0's negation: requests are pending (the list's size, +0x38)
     bool busy() const { return !requests_.empty(); }

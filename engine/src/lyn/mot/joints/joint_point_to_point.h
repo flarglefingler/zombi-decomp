@@ -12,7 +12,7 @@ struct PointToPoint final : Constraint {
     // 0x87C3A0 -> 0x8F1A50: the anchors as given with the bodies (w masked), swapped with them
     PointToPoint(Body& first, Body* second, Vec3 anchorFirst, Vec3 anchorSecond);
 
-    Type type() const override { return Constraint::PointToPoint; }
+    Type type() const override { return Constraint::kPointToPoint; }
     void setupRows(JointRowContext& c) override;  // 0x936030
 
     V4 anchorA, anchorB;  // +0x40, +0x50

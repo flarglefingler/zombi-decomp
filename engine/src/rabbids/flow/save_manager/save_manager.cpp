@@ -52,7 +52,7 @@ void SaveManager::newGame(u32 slot) {
     treeRead();
 }
 
-bool SaveManager::zd_TestProfileSelect(bool rebirth) {
+bool SaveManager::testProfileSelect(bool rebirth) {
     // The tools' --profile override must change the SaveManager's state before 0x101BE4F0
     // restores it. Setting only PlayerManager's inventory was overwritten at loading-end.
     newGame(0);
@@ -75,20 +75,20 @@ bool SaveManager::zd_TestProfileSelect(bool rebirth) {
 
         // 0x101BB790 runs 0x101BDDF0 right after the state's copy: the fixture's torch is the
         // reborn survivor's, full (99 of 99), not the template's 1
-        zd_RebirthTorchesFill(state.children.front());
+        rebirthTorchesFill(state.children.front());
         treeRead();
     }
 
     return true;
 }
 
-void SaveManager::zd_TestSurvivalSet(bool on) {
+void SaveManager::testSurvivalSet(bool on) {
     if (!hasProfile_) newGame(0);
     survivorMode_ = on;
     setBool(profile_, "survivorMode", on);
 }
 
-void SaveManager::zd_TestSequenceDone(i32 map, u32 key, u32 index) {
+void SaveManager::testSequenceDone(i32 map, u32 key, u32 index) {
     if (!hasProfile_) newGame(0);
 
     // A save made in that map names it as the player state's loadedMapId, which the level's objects
@@ -104,13 +104,13 @@ void SaveManager::zd_TestSequenceDone(i32 map, u32 key, u32 index) {
     r.details[index] |= 1;
 }
 
-void SaveManager::zd_TestActivatorDone(i32 map, u32 key) {
+void SaveManager::testActivatorDone(i32 map, u32 key) {
     if (!hasProfile_) newGame(0);
     if (!resumeMapId_) resumeMapId_ = map;
     recordForWrite(recordForWrite(worlds_, map).activators, key) = true;
 }
 
-void SaveManager::zd_TestChickenSet(bool on) {
+void SaveManager::testChickenSet(bool on) {
     if (!hasProfile_) newGame(0);
     easyModeSet(on);
 }
@@ -136,7 +136,7 @@ bool SaveManager::allowFriendZombies() const {
 
 void SaveManager::profileRead(const std::vector<u8>& payload) {
     // 0x101BDCF0 / 0x101B7D30.
-    profile_ = rabbids_save::zd_RecordRead(payload, "rabbids_save::Profile");
+    profile_ = rabbids_save::recordRead(payload, "rabbids_save::Profile");
     hasProfile_ = true;
     continued_ = true;
     treeRead();
@@ -147,7 +147,7 @@ void SaveManager::profileReadFailure() {
     profile_ = defaultProfile_;
     Node& state =
         objectField(objectField(profile_, "player", "rabbids_save::Player"), "state", "rabbids_save::PlayerState");
-    zd_RebirthTorchesFill(state);
+    rebirthTorchesFill(state);
     hasProfile_ = true;
     treeRead();
 }
@@ -156,9 +156,9 @@ bool SaveManager::continueLoad(u32 slot) {
     if (slot >= 2 || !g_savegame_SaveInterface) return false;
     const std::string name = "ZombiU_data_" + std::to_string(slot);
     std::vector<u8> payload;
-    if (!g_savegame_SaveInterface->zd_Read(name.c_str(), payload, 2)) return false;
+    if (!g_savegame_SaveInterface->read(name.c_str(), payload, 2)) return false;
     try {
-        Node p = rabbids_save::zd_RecordRead(payload, "rabbids_save::Profile");
+        Node p = rabbids_save::recordRead(payload, "rabbids_save::Profile");
         if (p.hash != reflx::hashName("rabbids_save::Profile")) return false;
         profile_ = std::move(p);
     } catch (const std::exception& e) {
@@ -181,7 +181,7 @@ SaveManager::SlotInfo SaveManager::slotInfo(u32 slot) const {
 void SaveManager::slotRead(u32 slot, const std::vector<u8>& payload) {
     if (slot >= slotInfos_.size()) return;
     SlotInfo out;
-    const Node info = rabbids_save::zd_RecordRead(payload, "rabbids_save::ProfileInfo");
+    const Node info = rabbids_save::recordRead(payload, "rabbids_save::ProfileInfo");
     const reflx::View v = viewOf(info);
 
     out.present = true;

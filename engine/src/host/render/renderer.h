@@ -26,7 +26,7 @@ class Player;
 namespace k3d {
 class EffectModifier;
 struct TextureProjector;
-class zd_SpritePackManager;
+class SpritePackManager;
 }  // namespace k3d
 
 // Renderer interface. The only backend is Metal (render/metal/renderer.mm and the files next to
@@ -199,7 +199,7 @@ public:
     // The world's GPU sprite packs (wor::Objects::spritePacks: the shape sprite generators' rain
     // splashes), drawn in the transparency list; a drawn pack's expired sprites are dropped as the
     // pack's draw does (render/metal/gpu_sprites.mm). It must outlive the renderer's use; null: none.
-    void setSpritePacks(k3d::zd_SpritePackManager* packs);
+    void setSpritePacks(k3d::SpritePackManager* packs);
     void setEventVideoFrames(const std::vector<eve::EventVideoFrame>& frames);
 
     // The EXE's type-2 BootSequence entry (0xBC1F10): LaunchScreen.tex over

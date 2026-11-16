@@ -40,18 +40,18 @@ HumanPuppetThird::HumanPuppetThird(const reflx::View& puppet) {
                                               "m_Aiming_BlendSpeed_Spine2"};
 
     for (int i = 0; i < 3; i++) {
-        verticalAimingSpine_[i] = curveGet(t.key(kVertical[i]));
-        horizontalAimingSpine_[i] = curveGet(t.key(kHorizontal[i]));
-        aimingBlendSpeedSpine_[i] = t.f(kSpeed[i]);
+        m_VerticalAiming_Spine0[i] = curveGet(t.key(kVertical[i]));
+        m_HorizontalAiming_Spine0[i] = curveGet(t.key(kHorizontal[i]));
+        m_Aiming_BlendSpeed_Spine0[i] = t.f(kSpeed[i]);
     }
 
-    verticalAimingShoulder_ = curveGet(t.key("m_VerticalAiming_Shoulder"));
-    horizontalAimingShoulder_ = curveGet(t.key("m_HorizontalAiming_Shoulder"));
-    aimingBlendSpeedShoulder_ = t.f("m_Aiming_BlendSpeed_Shoulder");
-    aimingHead_ = curveGet(t.key("m_Aiming_Head"));
-    aimingBlendSpeedHead_ = t.f("m_Aiming_BlendSpeed_Head");
-    steering_.load(puppet.structField("m_Steering"));
-    softCol_.load(puppet.structField("m_SoftCol"));
+    m_VerticalAiming_Shoulder = curveGet(t.key("m_VerticalAiming_Shoulder"));
+    m_HorizontalAiming_Shoulder = curveGet(t.key("m_HorizontalAiming_Shoulder"));
+    m_Aiming_BlendSpeed_Shoulder = t.f("m_Aiming_BlendSpeed_Shoulder");
+    m_Aiming_Head = curveGet(t.key("m_Aiming_Head"));
+    m_Aiming_BlendSpeed_Head = t.f("m_Aiming_BlendSpeed_Head");
+    m_Steering.load(puppet.structField("m_Steering"));
+    m_SoftCol.load(puppet.structField("m_SoftCol"));
 
     // m_FXItemsList (+0x5F0): its three items' channel (mat) and spawners {obj, bone, autokill}
     for (size_t i = 0; i < fxItems_.size() && i < puppet.arraySize("m_FXItemsList"); i++) {
@@ -70,10 +70,10 @@ HumanPuppetThird::HumanPuppetThird(const reflx::View& puppet) {
 HumanPuppetThird::~HumanPuppetThird() {
     // 0x1007D7F0: the listener out of the user manager (0x10071A50's), the AI modifier's callbacks
     // (ai::EngineInterface vt+0x58)
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&user_);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(&user_);
 }
 
-void HumanPuppetThird::zd_Init() {
+void HumanPuppetThird::init() {
     // 0x1007F890 -> 0x10072C50 -> 0x10263C20 -> the base's init (0x10275DC0): the action kit, the
     // generic-action map (vt+0x144) and the action tree, the table, the sound helper, the water
     // fields (which no ray of this puppet sets: its listener 0x1007FBA0 casts none)
@@ -89,11 +89,11 @@ void HumanPuppetThird::zd_Init() {
     // 0x102827D0: the steering's links and its variations' draws; its puppet's vt+0xB8 (0x10072500)
     // makes the DYN cross the "player only" COBs and materials (DYN_CrossableSet 0x40000002)
     if (dyn_) ai.DYN_CrossableSet(dyn_, 0x40000002, 0);
-    steering_.bind(this, dyn_);
-    steering_.initVariations();
+    m_Steering.bind(this, dyn_);
+    m_Steering.initVariations();
 
     // 0x1000B810 and 0x100130E0 on +0x55C: the soft collision's object and zone
-    softCol_.init(object);
+    m_SoftCol.init(object);
     if (skeleton_) {
         ai.SKL_GlobalGet(skeleton_, kHead, &head_);
         ai.SKL_GlobalGet(skeleton_, kCamBox, &camBox_);
@@ -101,35 +101,34 @@ void HumanPuppetThird::zd_Init() {
 
     pitch_ = 0.0f;
     lookDirty_ = true;
-    look_ = object->zd_SightGet();     // vt+0x2C
-    lookUp_ = object->zd_BankingGet();  // vt+0x34
+    look_ = object->sightGet();     // vt+0x2C
+    lookUp_ = object->bankingGet();  // vt+0x34
     viewMode_ = 0;                      // +0xB3C
 
     // The aiming IK's table (+0x70C..+0x790): its bones (human_puppet_third_ik.cpp's), the
     // fields' curves and speeds, the turns 0
     for (auto& a : spineAngles_) a[0] = a[1] = 0.0f;
     shoulderAngles_[0] = shoulderAngles_[1] = 0.0f;
-    aimingBlend_ = 0.0f;         // +0x5DC
+    m_Aiming_Blend_Factor = 0.0f;         // +0x5DC
     aimRoom_ = 3.402822e+38f;    // +0xAE0 (0x7F7FFFF8)
     headAngle_ = 0.0f;           // +0x794
     hammerLink_ = -1;  // +0x2F8
-    frameLook_ = object->zd_SightGet();  // +0xB2C
-    effectsReset();  // vt+0x1C4
+    frameLook_ = object->sightGet();  // +0xB2C
+    humanEffectsReset();  // vt+0x1C4
 }
 
-void HumanPuppetThird::zd_Start() {
+void HumanPuppetThird::start() {
     // 0x1007F840: (0x101FFEF0: nothing) BeforeDestroy_CB (0x10073BD0 -> 0x10074AB0) on its AI modifier,
     // AfterAction_CB on the action kit (0x1000B2E0, id 0x2FFFF), the listener (+0x300) on event 0x2000
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
-    g_ai_EngineInterface->zd_CallbackAdd(actions_.kit(), ai::kCallbackAfterApply, modifier, &callbackAfterAction);
-    if (g_LyNUserManagerInterface)
-        g_LyNUserManagerInterface->zd_UserAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
+    g_ai_EngineInterface->callbackAdd(actions_.kit(), ai::kCallbackAfterApply, modifier, &callbackAfterAction);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
 }
 
 void HumanPuppetThird::callbackBeforeDestroy(ai::Model* puppet) {
     // 0x10074AB0: UserManager vt+0x10 on the puppet's listener (+0x300)
     if (g_LyNUserManagerInterface)
-        g_LyNUserManagerInterface->zd_UserRemove(&static_cast<HumanPuppetThird*>(puppet)->user_);
+        g_LyNUserManagerInterface->userRemove(&static_cast<HumanPuppetThird*>(puppet)->user_);
 }
 
 void HumanPuppetThird::callbackAfterAction(ai::Model* puppet) {
@@ -138,7 +137,7 @@ void HumanPuppetThird::callbackAfterAction(ai::Model* puppet) {
     if (p->skeleton_) g_AIFunctionTable->SKL_GlobalGet(p->skeleton_, kCamBox, &p->camBox_);
 }
 
-void HumanPuppetThird::zd_Update(f32 dt) {
+void HumanPuppetThird::update(f32 dt) {
     // vt+0x48 (0x10071BE0 -> 0x10272E20): the delegate
     delegateRun();
 
@@ -152,8 +151,8 @@ void HumanPuppetThird::zd_Update(f32 dt) {
 
 void HumanPuppetThird::movementStep(f32 dt) {
     // 0x1007F490
-    steering_.sight(frame_, target_, dt, customFlags(), actions_.kit(), frameRates_);  // 0x1027E6E0 on +0xAE4
-    const core::Vec3 pos = object->zd_PosGet();  // vt+0x18
+    m_Steering.sight(frame_, target_, dt, customFlags(), actions_.kit(), frameRates_);  // 0x1027E6E0 on +0xAE4
+    const core::Vec3 pos = object->posGet();  // vt+0x18
     frame_.m[12] = pos.x;
     frame_.m[13] = pos.y;
     frame_.m[14] = pos.z;
@@ -166,13 +165,13 @@ void HumanPuppetThird::movementStep(f32 dt) {
     lookDirty_ = true;
     pitchSpeed_ = (p - oldPitch) / dt;  // +0x26C
     core::Vec3 push{};  // DAT_1039A3B0
-    if (softCol_.applied()) push = softCol_.compute(1.0f);  // 0x10012C60, 0x10012D00
+    if (m_SoftCol.applied()) push = m_SoftCol.compute(1.0f);  // 0x10012C60, 0x10012D00
 
     // The target's sight (+0x74) kept on the object's while it's within 0.8 rad of it (MTH_VecAngle
     // about the object's banking, 0x10300540); past it followed (slerp, 0x10300CA0) from the
     // object's at 1 / s the first frame, then 40 / s until within 0.3 rad
     core::Vec3 to = target_.dir;
-    const f32 angle = std::fabs(signedAngle(target_.dir, object->zd_SightGet(), object->zd_BankingGet()));
+    const f32 angle = std::fabs(signedAngle(target_.dir, object->sightGet(), object->bankingGet()));
     f32 rate;
 
     if (turning_) {
@@ -180,22 +179,22 @@ void HumanPuppetThird::movementStep(f32 dt) {
         if (angle < 0.3f) turning_ = false;
     } else {
         if (angle < 0.8f)
-            to = object->zd_SightGet();
+            to = object->sightGet();
         else
             turning_ = true;
         rate = 1.0f;
     }
 
-    target_.dir = vecSlerp(object->zd_SightGet(), to, rate * dt, true);
+    target_.dir = vecSlerp(object->sightGet(), to, rate * dt, true);
     frameLook_ = vecSlerp(frameLook_, target_.look, dt * 15.0f, true);  // +0xB2C toward +0x8C
 
     // 0x1027F1E0: the object turned by the sight steering (its own rates, +0x204)
     core::Mat4 m;
-    object->zd_MatrixGetM44(&m);  // vt+0x3C
-    steering_.sight(m, target_, dt, customFlags(), actions_.kit());
-    object->zd_MatrixSetM44(&m);  // vt+0x40
-    steering_.update(dt, push, 0.0f);  // 0x1027F580
-    speed_ = steering_.measuredSpeed();  // +0x264 = +0x500
+    object->matrixGetM44(&m);  // vt+0x3C
+    m_Steering.sight(m, target_, dt, customFlags(), actions_.kit());
+    object->matrixSetM44(&m);  // vt+0x40
+    m_Steering.update(dt, push, 0.0f);  // 0x1027F580
+    speed_ = m_Steering.measuredSpeed();  // +0x264 = +0x500
     repulsiveZonesUpdate();             // 0x10276F90
 }
 
@@ -206,10 +205,10 @@ void HumanPuppetThird::animationStep(f32 dt) {
     // The hammer (vt+0x1C0)
     if (!hammer_) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_MDF* kit = actions_.kit();
+    MDF* kit = actions_.kit();
     if (kit && ai.ACT_CurNumSignalsGet(kit, 0x177A) > 0) {
-        if (hammer_->zd_ControlRenderGet()) return;  // vt+0x70
-        hammer_->zd_ControlRenderSet(true);          // vt+0x74(1)
+        if (hammer_->controlRenderGet()) return;  // vt+0x70
+        hammer_->controlRenderSet(true);          // vt+0x74(1)
 
         // Linked to RightProp1 (0x10272150) with the identity (0x1000C8C0) turned −π/2 about its
         // X then its Z rows (the cos / sin of −π/2 applied to rows 1 / 2, then 0 / 1)
@@ -230,8 +229,8 @@ void HumanPuppetThird::animationStep(f32 dt) {
         return;
     }
 
-    if (!hammer_->zd_ControlRenderGet()) return;
-    hammer_->zd_ControlRenderSet(false);
+    if (!hammer_->controlRenderGet()) return;
+    hammer_->controlRenderSet(false);
     hammerUnlink();  // 0x102722D0
 }
 
@@ -266,15 +265,15 @@ void HumanPuppetThird::place(const SteeringTarget& cmd) {
     // 0x1007F280: 0x10072BF0, the steering's reset (0x10282410), the object's vt+0x3C
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     HumanPuppet::place(cmd);
-    steering_.reset(cmd, dyn_, ai.TIME_GetDT(), object, groundTimer_, customFlags());
+    m_Steering.reset(cmd, dyn_, ai.TIME_GetDT(), object, groundTimer_, customFlags());
 }
 
 void HumanPuppetThird::kitMerge() {
     // 0x1007DBD0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_MDF* kit = actions_.kit();
+    MDF* kit = actions_.kit();
     kitMergeRequested_ = false;
-    zd_MDF* source = kit;
+    MDF* source = kit;
     if (weapon_) source = ai.OBJ_MDFGetByID(weapon_->object, 0xF, 5);
     if (source) ai.ACT_KitMerge(kit, source, 0, 20, 100);
 }
@@ -282,14 +281,14 @@ void HumanPuppetThird::kitMerge() {
 void HumanPuppetThird::setGait(int gait) {
     // 0x1007F080
     if (gait == 1) {
-        steering_.running = true;  // +0x512
+        m_Steering.running = true;  // +0x512
 
         // (+0xB40 = 0)
         gait_ = 1;
         return;
     }
 
-    if (gait == 0 || gait == 2) steering_.running = false;
+    if (gait == 0 || gait == 2) m_Steering.running = false;
     gait_ = gait;
 }
 
@@ -314,14 +313,14 @@ void HumanPuppetThird::depthRangeSet(bool on, bool shapes) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i64 n = ai.OBJ_MdfCountGet(object);
     for (i64 r = 0; r < n; r++)
-        if (zd_MDF* m = ai.OBJ_MdfByRankGet(object, r); m && ai.MDF_GetType(m) == 3)
+        if (MDF* m = ai.OBJ_MdfByRankGet(object, r); m && ai.MDF_GetType(m) == 3)
             ai.VIS_DrawMaskSet(m, on ? 0x100 : 0, on ? 0 : 0x100);
 }
 
 void HumanPuppetThird::stateFrom(Puppet& old) {
     // 0x1007F260
     HumanPuppet::stateFrom(old);
-    aimingBlend_ = 0.0f;  // +0x5DC
+    m_Aiming_Blend_Factor = 0.0f;  // +0x5DC
 }
 
 }  // namespace rabbids

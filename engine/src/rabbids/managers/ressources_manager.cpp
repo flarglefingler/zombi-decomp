@@ -33,7 +33,7 @@ namespace {
 constexpr u32 kChest = 0x51113D51;  // the Safe House's chest (map 1)
 constexpr i32 kMacroMapApp = 24;    // the DRC manager's +0x2F4 (0x102AAE70): the macro map
 
-zd_Player* gamePlayer() {
+Player* gamePlayer() {
     PlayerManager* pm = PlayerManager::instance();
     return pm ? pm->player(0) : nullptr;
 }
@@ -49,17 +49,17 @@ SaveManager* saves() {
 }
 
 // Tools only (ZOMBI --headless --ressources): a record
-void ressourceLog(i32 a, i32 b, i32 c, zd_OBJ* object = nullptr) {
-    zd_FlowEvent e;
-    e.kind = zd_FlowEvent::kRessource;
+void ressourceLog(i32 a, i32 b, i32 c, OBJ* object = nullptr) {
+    FlowEvent e;
+    e.kind = FlowEvent::kRessource;
     e.a = a;
     e.b = b;
     e.c = c;
     e.object = object;
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 
-i32 reroll(ai::Model* instance, const reflx::zd_MethodParams* p) {
+i32 reroll(ai::Model* instance, const reflx::MethodParams* p) {
     // Exec_RessourcesManager_Reroll (0x102C2A40 -> 0x102C3090) {rerollParam: displayHUDMessage +0}:
     // with its parameters, dealt again, the CCTV log at once for 6 s with the message, else none (0,
     // hidden at once), no delay, no wait; 1
@@ -72,7 +72,7 @@ i32 reroll(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-reflx::zd_Method g_methods[] = {
+reflx::Method g_methods[] = {
     {"Exec_RessourcesManager_Reroll", 0, 0, &reroll},
 };
 
@@ -81,38 +81,39 @@ reflx::zd_Method g_methods[] = {
 RessourcesManager::RessourcesManager(const reflx::View& values) {
     // 0x102C2A70 (the lists empty, +0xC8 / +0xC9 0, +0x120 / +0x124 −1) and 0x102C5270's fields
     const reflx::View cat = values.structField("m_global_cat_distribution");
-    categories_ = {cat.u32Field("m_cat_ammo").value_or(0), cat.u32Field("m_cat_throwing").value_or(0),
-                   cat.u32Field("m_cat_medipack").value_or(0), cat.u32Field("m_cat_traps").value_or(0)};
+    m_global_cat_distribution = {cat.u32Field("m_cat_ammo").value_or(0), cat.u32Field("m_cat_throwing").value_or(0),
+                                 cat.u32Field("m_cat_medipack").value_or(0), cat.u32Field("m_cat_traps").value_or(0)};
     const reflx::View dist = values.structField("m_global_distribution");
     static constexpr const char* kLists[4] = {"m_ammo", "m_throwing", "m_medipack", "m_traps"};
     for (size_t c = 0; c < 4; c++)
         for (size_t i = 0, n = dist.arraySize(kLists[c]); i < n; i++) {
             const reflx::View e = dist.element(kLists[c], i);
-            global_[c].push_back({e.stringField("name").value_or(""), e.i32Field("percent").value_or(0),
-                                  e.u32Field("qty").value_or(0), e.i32Field("itemType").value_or(-1)});
+            m_global_distribution[c].push_back({e.stringField("name").value_or(""), e.i32Field("percent").value_or(0),
+                                                e.u32Field("qty").value_or(0), e.i32Field("itemType").value_or(-1)});
         }
     for (size_t i = 0, n = values.arraySize("m_weapon_by_map"); i < n; i++) {
         const reflx::View e = values.element("m_weapon_by_map", i);
-        weaponByMap_.push_back({e.structField("mapId").i32Field("m_value").value_or(0),
-                                e.i32Field("itemType").value_or(-1), e.i32Field("area").value_or(0)});
+        m_weapon_by_map.push_back({e.structField("mapId").i32Field("m_value").value_or(0),
+                                   e.i32Field("itemType").value_or(-1), e.i32Field("area").value_or(0)});
     }
 
     for (size_t i = 0, n = values.arraySize("m_HUB_Maps_Binding"); i < n; i++) {
         const reflx::View e = values.element("m_HUB_Maps_Binding", i);
-        bindings_.push_back({e.i32Field("m_area").value_or(0), e.structField("m_mapId").i32Field("m_value").value_or(0),
-                             e.boolField("hasBeenScanned").value_or(false)});
+        m_HUB_Maps_Binding.push_back({e.i32Field("m_area").value_or(0),
+                                      e.structField("m_mapId").i32Field("m_value").value_or(0),
+                                      e.boolField("hasBeenScanned").value_or(false)});
     }
 
-    ammoQuantityCurve_ = curveGet(values.keyField("m_AmmoQuantity_Curve").value_or(0));
-    timeToDisplayCctvLog_ = values.f32Field("m_timeToDisplayCCTV_Log").value_or(0);
+    m_AmmoQuantity_Curve = curveGet(values.keyField("m_AmmoQuantity_Curve").value_or(0));
+    m_timeToDisplayCCTV_Log = values.f32Field("m_timeToDisplayCCTV_Log").value_or(0);
     for (size_t i = 0, n = values.arraySize("m_local_qty_range"); i < n; i++) {
         const reflx::View e = values.element("m_local_qty_range", i);
-        localQtyRange_.push_back({e.structField("mapId").i32Field("m_value").value_or(0),
-                                  e.i32Field("qty_min").value_or(0), e.i32Field("qty_max").value_or(0)});
+        m_local_qty_range.push_back({e.structField("mapId").i32Field("m_value").value_or(0),
+                                     e.i32Field("qty_min").value_or(0), e.i32Field("qty_max").value_or(0)});
     }
 
-    debugMode_ = values.boolField("m_debug_mode").value_or(false);
-    debugLocalMap_ = values.structField("m_debug_localMap").i32Field("m_value").value_or(0);
+    m_debug_mode = values.boolField("m_debug_mode").value_or(false);
+    m_debug_localMap = values.structField("m_debug_localMap").i32Field("m_value").value_or(0);
 }
 
 RessourcesManager::~RessourcesManager() {
@@ -128,7 +129,7 @@ RessourcesManager* RessourcesManager::instance() {
 
 void RessourcesManager::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
 
-void RessourcesManager::zd_Reset() {
+void RessourcesManager::reset() {
     // 0x102C4CF0
     if (object) g_AIFunctionTable->OBJ_ApplyRankSet(object, 0xF);
     spawners_.clear();
@@ -139,12 +140,12 @@ void RessourcesManager::zd_Reset() {
     if (SaveManager* s = saves()) s->ressourcesRestore();  // 0x101BE570 -> 0x102C4F70
 }
 
-void RessourcesManager::zd_Init() {
+void RessourcesManager::init() {
     // 0x102C31A0
     delivered_ = false;
 }
 
-void RessourcesManager::zd_Update(f32 dt) {
+void RessourcesManager::update(f32 dt) {
     // 0x102C31B0
     Universe* u = Universe::instance();
     bool mapChanged = false;
@@ -154,9 +155,9 @@ void RessourcesManager::zd_Update(f32 dt) {
         mapChanged = true;
     }
 
-    zd_Player* gp = gamePlayer();
+    Player* gp = gamePlayer();
     const GameManager* game = GameManager::instance();
-    if (game && game->zd_HudGaugesShown()) {  // 0x10288C10
+    if (game && game->hudGaugesShown()) {  // 0x10288C10
         if (waitMap_) {
             if (!u || u->gameFlow().mode() != 2 || !mapChanged) return;
             waitMap_ = false;
@@ -171,9 +172,9 @@ void RessourcesManager::zd_Update(f32 dt) {
                 logTime_ = logTime_ - g_AIFunctionTable->MTH_FloatMin(dt, logTime_);
 
                 // The menu bank's text 0x82 (the player manager's +0x1000, file 5, 0x100061D0)
-                if (zd_Hud* h = zd_GameHud()) h->cctvLogShow(true, zd_MenuText(0x82));  // 0x100241F0, 0x1012E9A0
+                if (Hud* h = gameHud()) h->cctvLogShow(true, menuText(0x82));  // 0x100241F0, 0x1012E9A0
             } else if (logTime_ == 0.0f) {
-                if (zd_Hud* h = zd_GameHud()) h->cctvLogShow(false, "");
+                if (Hud* h = gameHud()) h->cctvLogShow(false, "");
                 logTime_ = -1.0f;
             }
         }
@@ -226,7 +227,7 @@ void RessourcesManager::hubRegister(HUB_CCTV* hub) {
 
 void RessourcesManager::areaScanned(i32 area) {
     // 0x102C5DB0: the first binding of the area
-    for (Binding& b : bindings_)
+    for (Binding& b : m_HUB_Maps_Binding)
         if (b.area == area) {
             b.scanned = true;
             break;
@@ -272,9 +273,9 @@ void RessourcesManager::death(f32 delay, f32 log, bool wait) {
 
 void RessourcesManager::scannedCount(u8* last, u8* scanned) const {
     // 0x102C4420
-    for (const Binding& b : bindings_)
+    for (const Binding& b : m_HUB_Maps_Binding)
         if (b.scanned) *scanned = u8(*scanned + 1);
-    *last = u8(u8(bindings_.size()) - 1);
+    *last = u8(u8(m_HUB_Maps_Binding.size()) - 1);
 }
 
 bool RessourcesManager::chestHolds(i32 type) {
@@ -296,9 +297,9 @@ bool RessourcesManager::lostWeaponsDeal() {
 
     // The chest's object of the world (the engine interface's vt+0x18 by its key: [I] taken as
     // OBJ_IsLoaded, the world's object of a key) and its loot container
-    zd_OBJ* chest = g_AIFunctionTable->OBJ_IsLoaded(kChest);
+    OBJ* chest = g_AIFunctionTable->OBJ_IsLoaded(kChest);
     if (!chest || !instanceOf<AI_InteractiveObjectCallback>(chest)) return false;  // 0x10093150
-    zd_Player* gp = gamePlayer();
+    Player* gp = gamePlayer();
     std::vector<i32> seen;
     Inventory* inv = nullptr;
 
@@ -323,11 +324,11 @@ bool RessourcesManager::lostWeaponsDeal() {
         weapons_.push_back({t, 0, 0});  // 0x1026B9C0
     }
 
-    zd_RandomShuffle(weapons_.begin(), weapons_.end());  // 0x102C2180 (rand())
+    randomShuffle(weapons_.begin(), weapons_.end());  // 0x102C2180 (rand())
 
     // Each a random area of the visited macro map levels (0x10214990), MTH_IntRand(0, their count)
     std::vector<i32> areas;
-    for (const Binding& b : bindings_)
+    for (const Binding& b : m_HUB_Maps_Binding)
         if (mm->visited(b.area)) areas.push_back(b.area);
     for (Weapon& w : weapons_) {
         const i64 i = g_AIFunctionTable->MTH_IntRand(0, i64(areas.size()));
@@ -339,14 +340,14 @@ bool RessourcesManager::lostWeaponsDeal() {
 
 void RessourcesManager::countsClear() {
     // 0x102C4E60
-    for (auto& list : global_)
+    for (auto& list : m_global_distribution)
         for (GlobalEntry& e : list) e.qty = 0;
 }
 
 bool RessourcesManager::localDeal() {
     // 0x102C3EB0
     items_.clear();
-    for (const LocalSetup& s : localQtyRange_) {
+    for (const LocalSetup& s : m_local_qty_range) {
         countsClear();
         const i64 q = g_AIFunctionTable->MTH_IntRand(s.qtyMin, s.qtyMax);
         share(u32(q));  // 0x102C3740
@@ -361,13 +362,13 @@ void RessourcesManager::share(u32 q) {
     // × q) × 0.01 + 0.5) (the SSE floor), one item at a time while n > 0: p = (int)(the random table's
     // value × 100), the entries' percents taken off p going round from the first seen until p <= 0,
     // the last one taken (the entry 0 when p starts at 0 or below) given one
-    const zd_Player* gp = gamePlayer();
+    const Player* gp = gamePlayer();
     for (size_t c = 0; c < 4; c++) {
-        std::vector<GlobalEntry>& list = global_[c];
+        std::vector<GlobalEntry>& list = m_global_distribution[c];
         std::vector<u32> idx;
         for (u32 i = 0; i < list.size() && i < 0x100; i++)
             if (gp && gp->itemIsSeen(list[i].type)) idx.push_back(i);  // 0x1019A210
-        const u32 product = categories_[c] * q;
+        const u32 product = m_global_cat_distribution[c] * q;
         const f32 x = f32(f64(product)) * 0.01f + 0.5f;
         f32 n = std::floor(x);
         while (0.0f < n) {
@@ -395,7 +396,7 @@ void RessourcesManager::categoryItems(i32 cat, i32 mapId) {
     // and at least 1; the others' 1; a random area of the map (0x102C4310, MTH_IntRand(0, their
     // count)). [I] A map without areas (1 and 8 of m_local_qty_range) leaves the area word on the
     // stack as it was: the item before's in the call, 0 at first (docs/deviations.md T161)
-    std::vector<GlobalEntry>& list = global_[size_t(cat)];
+    std::vector<GlobalEntry>& list = m_global_distribution[size_t(cat)];
     i32 area = 0;
     for (u32 i = 0; i < list.size() && i < 0x100; i++) {
         for (u32 k = 0; k < list[i].qty && k < 0x100; k++) {
@@ -404,12 +405,12 @@ void RessourcesManager::categoryItems(i32 cat, i32 mapId) {
             item.mapId = mapId;
             if (cat == 0) {
                 i32 cap = 0;
-                if (zd_Player* gp = gamePlayer(); gp && gp->actor && gp->actor->inventory()) {
+                if (Player* gp = gamePlayer(); gp && gp->actor && gp->actor->inventory()) {
                     i32 count = 0;
                     if (!gp->actor->inventory()->templatePickable(item.type, &count, &cap, nullptr, nullptr)) cap = 0;
                 }
 
-                const f32 v = g_AIFunctionTable->MTH_FloatCurve(ammoQuantityCurve_, g_zd_RandomTable.next());
+                const f32 v = g_AIFunctionTable->MTH_FloatCurve(m_AmmoQuantity_Curve, g_zd_RandomTable.next());
                 const f32 x = v * f32(f64(u32(cap))) * 0.01f;
                 const i32 truncated = i32(i64(x));  // FISTP qword, the low word
 
@@ -430,7 +431,7 @@ void RessourcesManager::categoryItems(i32 cat, i32 mapId) {
 std::vector<i32> RessourcesManager::mapAreas(i32 mapId) const {
     // 0x102C4310
     std::vector<i32> out;
-    for (const Binding& b : bindings_)
+    for (const Binding& b : m_HUB_Maps_Binding)
         if (b.mapId == mapId) out.push_back(b.area);
 
     return out;
@@ -475,7 +476,7 @@ void RessourcesManager::deliver(i32 mapId) {
     for (u32 a = 0; a < areas.size() && a < 0x100; a++) {
         list.clear();
         areaSpawners(areas[a], &container, list, false);
-        zd_RandomShuffle(list.begin(), list.end());  // 0x102C2180
+        randomShuffle(list.begin(), list.end());  // 0x102C2180
         const u32 n = u32(list.size());
         for (size_t e = 0; e < items_.size(); e++) {
             const Item& item = items_[e];
@@ -523,14 +524,14 @@ void RessourcesManager::restore(const std::vector<Item>& saved) {
         dealt_ = true;
     }
 
-    zd_MsvcSort(weapons_.begin(), weapons_.end(), [](const Weapon& a, const Weapon& b) { return a.mapId < b.mapId; });
-    zd_MsvcSort(items_.begin(), items_.end(), [](const Item& a, const Item& b) { return a.mapId < b.mapId; });
+    msvcSort(weapons_.begin(), weapons_.end(), [](const Weapon& a, const Weapon& b) { return a.mapId < b.mapId; });
+    msvcSort(items_.begin(), items_.end(), [](const Item& a, const Item& b) { return a.mapId < b.mapId; });
 }
 
 std::vector<i32> RessourcesManager::scannedCapture() const {
     // 0x102C5C10
     std::vector<i32> out;
-    for (const Binding& b : bindings_)
+    for (const Binding& b : m_HUB_Maps_Binding)
         if (b.scanned) out.push_back(b.area);
 
     return out;
@@ -539,7 +540,7 @@ std::vector<i32> RessourcesManager::scannedCapture() const {
 void RessourcesManager::scannedRestore(const std::vector<i32>& areas) {
     // 0x102C4EF0
     for (const i32 area : areas)
-        for (Binding& b : bindings_)
+        for (Binding& b : m_HUB_Maps_Binding)
             if (b.area == area) {
                 b.scanned = true;
                 break;

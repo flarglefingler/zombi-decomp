@@ -11,7 +11,7 @@ namespace {
 // (0x100D1200) with, in category 0 and without reuse (0x100D13F0), the brain's generics 8 (lying
 // still), 9 (waking), 10 (waiting) and 11 (aggressive) and the hits' 0x80030, 0x80043 and the
 // death's 0x100020 as these kit actions
-void stuckMapSet(GenericActionMap& map, zd_MDF* kit, const i32 (&actions)[7]) {
+void stuckMapSet(GenericActionMap& map, MDF* kit, const i32 (&actions)[7]) {
     if (!map.empty()) return;
     map.copyFrom(GenericActionMap::get(0));
     constexpr u32 kGenerics[7] = {8, 9, 10, 11, 0x80030, 0x80043, 0x100020};

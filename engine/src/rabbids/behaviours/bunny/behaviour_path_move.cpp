@@ -15,8 +15,8 @@ namespace rabbids {
 namespace {
 // A point as the DLL makes a fresh one (0x100A6C30, the request's local_80): zero but the up's
 // +0x10 (1) and "rides no actor" (+0x34, 1)
-navigation::zd_PathPoint freshPoint(core::Vec3 pos) {
-    navigation::zd_PathPoint p;
+navigation::PathPoint freshPoint(core::Vec3 pos) {
+    navigation::PathPoint p;
     p.pos = pos;
     p.up = {0, 1, 0};
     p.kind = 0;
@@ -34,18 +34,18 @@ bool same(core::Vec3 a, core::Vec3 b, f32 e) {
 }
 }  // namespace
 
-zd_BehaviourPathMove::~zd_BehaviourPathMove() {
-    if (path_) path_->zd_Release();
+BehaviourPathMove::~BehaviourPathMove() {
+    if (path_) path_->release();
 }
 
-Actor& zd_BehaviourPathMove::actor() const { return *owner_; }
+Actor& BehaviourPathMove::actor() const { return *owner_; }
 
-BaseEnemy_Puppet* zd_BehaviourPathMove::puppet() const {
+BaseEnemy_Puppet* BehaviourPathMove::puppet() const {
     // the actor's vt+0xA4
     return owner_ ? dynamic_cast<BaseEnemy_Puppet*>(owner_->puppet()) : nullptr;
 }
 
-void zd_BehaviourPathMove::configure(const zd_EntityCommand& command, i32 speedCategory, bool run) {
+void BehaviourPathMove::configure(const EntityCommand& command, i32 speedCategory, bool run) {
     // 0x100A7E00
     command_.reset();
     command_.merge(command);
@@ -53,7 +53,7 @@ void zd_BehaviourPathMove::configure(const zd_EntityCommand& command, i32 speedC
     run_ = run;
 }
 
-void zd_BehaviourPathMove::enter(bool) {
+void BehaviourPathMove::enter(bool) {
     // 0x100A77E0
     if (BaseEnemy_Puppet* p = puppet()) {
         p->speedCategorySet(speedCategory_);       // 0x100D01D0
@@ -68,7 +68,7 @@ void zd_BehaviourPathMove::enter(bool) {
     request();  // 0x100A6E50
 }
 
-void zd_BehaviourPathMove::exit(bool) {
+void BehaviourPathMove::exit(bool) {
     // 0x100A78A0
     Actor& a = actor();
     a.crossingSet(false, false);  // 0x102559D0(0, 0)
@@ -76,7 +76,7 @@ void zd_BehaviourPathMove::exit(bool) {
     if (p) p->commandedSet(false);  // +0x1F0
     release();  // 0x100A7D10: the link let go
     if (path_) {
-        path_->zd_Release();
+        path_->release();
         path_ = nullptr;
     }
 
@@ -89,20 +89,20 @@ void zd_BehaviourPathMove::exit(bool) {
     if (p && p->category(3)) p->categorySet(2);  // a climbing puppet back to 2 (vt+0x120)
 }
 
-void zd_BehaviourPathMove::request() {
+void BehaviourPathMove::request() {
     // 0x100A6E50
 #pragma clang fp contract(off)
     Actor& a = actor();
     work_.reset();
     work_.merge(command_);
-    const core::Vec3 start = a.object->zd_PosGet();
+    const core::Vec3 start = a.object->posGet();
     request_.start = start;  // +0x1A4
     if (command_.targetType == 3) {
         // The command resolved from the actor (0x1025A5E0: its position, sight, eye and look,
         // its maximum speed); an entity that is a playable actor would give its approach point
         // (vt+0x1C8, 0x100DF400): its position, or near its ladder's ends while on one ([I] the
         // ladder case isn't mirrored, so the point is the position and nothing changes)
-        const core::Vec3 sight = a.object->zd_SightGet();
+        const core::Vec3 sight = a.object->sightGet();
         const core::Vec3 look = a.puppet() ? a.puppet()->look() : sight;
         work_.resolve(start, sight, a.eye(), look, a.maxSpeed());
     }
@@ -123,21 +123,21 @@ void zd_BehaviourPathMove::request() {
     w_ = p0_ = start;
     prevLink_ = curLink_ = false;
     release();  // 0x100A7D10
-    if (!path_ && g_navigation_Interface) path_ = g_navigation_Interface->zd_PathNew();  // vt+0xC
+    if (!path_ && g_navigation_Interface) path_ = g_navigation_Interface->pathNew();  // vt+0xC
     complete_ = false;
 
     if (path_) {
         request_.radius = 0.5f;  // +0x1D4
-        const i32 r = path_->zd_Compute(&request_);
-        hasPoint_ = path_->zd_HasPath() && path_->zd_PointFirst(&next_);
+        const i32 r = path_->compute(&request_);
+        hasPoint_ = path_->hasPath() && path_->pointFirst(&next_);
         complete_ = hasPoint_ && r == 0;
         if (!complete_) {
             // Again, partial, with the full distance as the ends' radius
             request_.partial = 1;
             const f32 dy = request_.dest.y - start.y, dx = request_.dest.x - start.x, dz = request_.dest.z - start.z;
             request_.radius = std::sqrt(dy * dy + dx * dx + dz * dz);
-            path_->zd_Compute(&request_);
-            hasPoint_ = path_->zd_HasPath() && path_->zd_PointFirst(&next_);
+            path_->compute(&request_);
+            hasPoint_ = path_->hasPath() && path_->pointFirst(&next_);
         }
     }
 
@@ -159,12 +159,12 @@ void zd_BehaviourPathMove::request() {
     }
 }
 
-void zd_BehaviourPathMove::fetch() {
+void BehaviourPathMove::fetch() {
     // 0x100A76B0: the next point, skipping those within 0.3 m of the current one (no links)
 #pragma clang fp contract(off)
     if (hasPoint_) {
         do {
-            hasPoint_ = path_ && path_->zd_HasPath() && path_->zd_PointNext(&next_);
+            hasPoint_ = path_ && path_->hasPath() && path_->pointNext(&next_);
             if (!hasPoint_ || cur_.isLink != 0 || next_.isLink != 0) break;
             const f32 dy = next_.pos.y - cur_.pos.y, dx = next_.pos.x - cur_.pos.x, dz = next_.pos.z - cur_.pos.z;
             if (!(std::sqrt(dy * dy + dx * dx + dz * dz) < 0.3f)) break;
@@ -174,7 +174,7 @@ void zd_BehaviourPathMove::fetch() {
     more_ = hasPoint_;
 }
 
-void zd_BehaviourPathMove::advance() {
+void BehaviourPathMove::advance() {
     // 0x100A7E40: a NET's node object at +0x298 takes priority over the next path point.
     atLink_ = false;  // +0x2BC
     if (netCurrent_) {
@@ -214,12 +214,12 @@ void zd_BehaviourPathMove::advance() {
     command();  // 0x100A8BA0
 }
 
-void zd_BehaviourPathMove::turnStart() {
+void BehaviourPathMove::turnStart() {
     // 0x100A8820: from a standstill (the velocity off the way to the waypoint, dot < 0.3), a turn
     // on the spot (crossing state 2)
 #pragma clang fp contract(off)
     Actor& a = actor();
-    const core::Vec3 pos = a.object->zd_PosGet();
+    const core::Vec3 pos = a.object->posGet();
     const f32 dx = w_.x - pos.x, dy = w_.y - pos.y;
     core::Vec3 dir{dx, dy, 0.0f};
 
@@ -232,7 +232,7 @@ void zd_BehaviourPathMove::turnStart() {
         if (1.0f - k < 0.0f) k = 1.0f;
         turnScale_ = k;
     } else {
-        dir = a.object->zd_SightGet();
+        dir = a.object->sightGet();
         turnScale_ = 0.0f;
     }
 
@@ -265,16 +265,16 @@ void zd_BehaviourPathMove::turnStart() {
     p->playAction(action_, false, false, 0);  // 0x1025BF60
 }
 
-void zd_BehaviourPathMove::turnUpdate(f32 dt) {
+void BehaviourPathMove::turnUpdate(f32 dt) {
     // 0x100A8A60: over once the turn's action has ended or left its first item (0x1025BD70), and
     // the angle left is turned
 #pragma clang fp contract(off)
     BaseEnemy_Puppet* p = puppet();
     bool done = true;
-    if (p && !p->actions().zd_NotPlaying(action_)) {
+    if (p && !p->actions().notPlaying(action_)) {
         // 0x1025BD70: the current item of the puppet's kit action, −1 when it has none
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-        zd_MDF* kit = p->actions().kit();
+        MDF* kit = p->actions().kit();
         const i64 ka = p->actions().kitAction();
         i64 item = -1;
 
@@ -304,15 +304,15 @@ void zd_BehaviourPathMove::turnUpdate(f32 dt) {
     }
 }
 
-void zd_BehaviourPathMove::command() {
+void BehaviourPathMove::command() {
     // 0x100A8BA0 without a link
 #pragma clang fp contract(off)
     if (command_.targetType == 3 && !command_.targetEntity()) return;
     Actor& a = actor();
     work_.reset();
     work_.merge(command_);
-    const core::Vec3 pos = a.object->zd_PosGet();
-    const core::Vec3 sight = a.object->zd_SightGet();
+    const core::Vec3 pos = a.object->posGet();
+    const core::Vec3 sight = a.object->sightGet();
     if (command_.targetType == 3) {
         const core::Vec3 look = a.puppet() ? a.puppet()->look() : sight;
         work_.resolve(pos, sight, a.eye(), look, a.maxSpeed());
@@ -331,20 +331,20 @@ void zd_BehaviourPathMove::command() {
         n_ = w_;
     } else {
         // The points again from the path when its navmesh rides an actor (+0x234 / +0x26C clear)
-        if (path_ && path_->zd_HasPath()) {
-            if (!cur_.noActor) path_->zd_PointGet(cur_.index, &cur_);
-            if (!next_.noActor) path_->zd_PointGet(next_.index, &next_);
+        if (path_ && path_->hasPath()) {
+            if (!cur_.noActor) path_->pointGet(cur_.index, &cur_);
+            if (!next_.noActor) path_->pointGet(next_.index, &next_);
         }
 
-        w_ = netCurrent_ ? netCurrent_->zd_PosGet() : cur_.pos;
-        n_ = netNext_ ? netNext_->zd_PosGet() : next_.pos;
+        w_ = netCurrent_ ? netCurrent_->posGet() : cur_.pos;
+        n_ = netNext_ ? netNext_->posGet() : next_.pos;
         if (netCurrent_ && netAction_ >= 0) {
             // 0x100A8BA0: a NET action's MagicBox end offsets the target while its
             // entry/exit animation moves the actor. Steps 1/2 back away from the
             // link; the other steps back along the incoming waypoint segment.
             core::Vec3 final{};
             if (BaseEnemy_Puppet* p = puppet()) {
-                if (zd_MDF* kit = p->actions().kit()) g_AIFunctionTable->ACT_MBFinalPosGet(kit, netAction_, 0, &final);
+                if (MDF* kit = p->actions().kit()) g_AIFunctionTable->ACT_MBFinalPosGet(kit, netAction_, 0, &final);
             }
 
             if (linkStep_ == 1 || linkStep_ == 2) {
@@ -369,7 +369,7 @@ void zd_BehaviourPathMove::command() {
         f32 radius = 0.01f, arrive = 0.0f;
         if ((more_ || netCurrent_) && (cur_.isLink != 1 || crossing_ == 4)) {
             radius = netCurrent_ ? 0.05f : 0.3f;
-            zd_CommandSpeed s = command_.speed;  // 0x10259FC0, 0x10259E90
+            CommandSpeed s = command_.speed;  // 0x10259FC0, 0x10259E90
             s.resolve(a.maxSpeed());             // 0x1025AA20
             arrive = s.value;
         }
@@ -391,7 +391,7 @@ void zd_BehaviourPathMove::command() {
         if (crossing_ == 4 && netNodes_.size() >= 2) {
             // 0x100A8BA0: wall and ladder NETs exchange which axis follows the incoming
             // segment. The direction bit was set by the entry leg (0x100A84D1 / 0x100A84E9).
-            const bool ascending = netNodes_[1]->zd_PosGet().z > netNodes_[0]->zd_PosGet().z;
+            const bool ascending = netNodes_[1]->posGet().z > netNodes_[0]->posGet().z;
             const core::Vec3 planar = netDirection_;
             if (linkType_ == 0x10) {
                 s = in;
@@ -407,7 +407,7 @@ void zd_BehaviourPathMove::command() {
             s = {d.x, d.y, 0.0f};
         } else if (a.alwaysLookingAtTarget() && command_.targetType == 3) {
             if (const Entity* e = command_.targetEntity()) {
-                const core::Vec3 ep = e->object->zd_PosGet();
+                const core::Vec3 ep = e->object->posGet();
                 const f32 x = ep.x - pos.x, y = ep.y - pos.y, z = ep.z - pos.z;
                 if (0.0001f < std::fabs(x) || 0.0001f < std::fabs(y) || 0.0001f < std::fabs(z)) {
                     const f32 inv = 1.0f / std::sqrt(y * y + x * x + z * z);
@@ -431,11 +431,11 @@ void zd_BehaviourPathMove::command() {
     f32 k = std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z) * 0.5f;
 
     if (1.0f - k < 0.0f) k = 1.0f;
-    const core::Vec3 x = a.object->zd_XAxisGet();  // vt+0x24
+    const core::Vec3 x = a.object->xAxisGet();  // vt+0x24
     work_.fC4 = x.y * d.y + d.x * x.x + x.z * d.z < 0.0f ? k * -1.0f : k * 1.0f;
 }
 
-void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
+void BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
     // 0x100A9B60 without a link
 #pragma clang fp contract(off)
     Actor& a = actor();
@@ -473,18 +473,18 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
             // A partial path's end: failed when the target is on the navmesh; within 1.5 m of it,
             // the last stretch straight
             const core::Vec3 t = work_.targetPosition();
-            navigation::zd_ProjectionRequest pr;  // 0x100A6BC0
+            navigation::ProjectionRequest pr;  // 0x100A6BC0
             pr.pos = t;
             pr.surface = -1;
             pr.layer = request_.layer;
             pr.areaMask = request_.areaMask;
             core::Vec3 on{};
-            if (path_ && path_->zd_Project(&pr, &on) && same(on, t, 0.0001f)) {
+            if (path_ && path_->project(&pr, &on) && same(on, t, 0.0001f)) {
                 state_ = 2;
                 return;
             }
 
-            const core::Vec3 pos = a.object->zd_PosGet();
+            const core::Vec3 pos = a.object->posGet();
             const f32 dx = t.x - pos.x;
             const f32 x2 = dx * dx;
 
@@ -504,10 +504,10 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
     if (!p) return;
     if (p->category(3)) {
         // Climbing: failed when the current point's link is a ladder-like one that's off
-        navigation::zd_LinkInfo info;
+        navigation::LinkInfo info;
         info.type = 1;
         info.enabled = 1;
-        if (g_navigation_Interface && g_navigation_Interface->zd_LinkInfoGet(cur_.linkClientId, &info) &&
+        if (g_navigation_Interface && g_navigation_Interface->linkInfoGet(cur_.linkClientId, &info) &&
             (info.type == 0x10 || info.type == 0x20) && info.enabled == 0)
             state_ = 2;
 
@@ -607,14 +607,14 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
     }
 }
 
-i32 zd_BehaviourPathMove::update(f32 dt, bool abort) {
+i32 BehaviourPathMove::update(f32 dt, bool abort) {
     // 0x100A7970
     f32 blend = 0.0f;
     if (state_ == 1 || state_ == 2) return state_;
     command();
     BaseEnemy_Puppet* p = puppet();
     if (p) p->commandedSet(false);  // +0x1F0
-    const bool ended = !p || p->actions().zd_NotPlaying(action_);  // 0x1025BE80
+    const bool ended = !p || p->actions().notPlaying(action_);  // 0x1025BE80
     const bool playing = !ended;
     const bool timed = p && 0.0f < p->actions().timer();  // 0x1025BCD0: +0xF8
 
@@ -670,7 +670,7 @@ i32 zd_BehaviourPathMove::update(f32 dt, bool abort) {
 
     work_.blend = blend;    // +0x190
     a.commandSubmit(work_);  // 0x1025B880
-    p->commandedSet(p->actions().zd_NotPlaying(action_));
+    p->commandedSet(p->actions().notPlaying(action_));
     return state_;
 }
 

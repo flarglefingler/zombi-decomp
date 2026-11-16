@@ -22,7 +22,7 @@ namespace rabbids {
 
 class Entity;
 
-class zd_BehaviourPairedAction : public zd_Behaviour {
+class BehaviourPairedAction : public Behaviour {
 public:
     i32 id() const override { return 0x3D; }
 
@@ -68,7 +68,7 @@ protected:
     core::Mat4 placement(core::Mat4& before);
 
     i32 state_ = 0;                  // +8
-    zd_OBJRef* partner_ = nullptr;   // +0xC
+    OBJRef* partner_ = nullptr;   // +0xC
     core::Mat4 frame_;               // +0x10
     i32 generic_ = -1;               // +0x50
     u32 update_ = 0;                 // +0x54

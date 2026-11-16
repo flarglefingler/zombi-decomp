@@ -18,9 +18,9 @@ public:
     ~OutgameManager() override;
 
     static OutgameManager* instance();
-    void zd_Reset() override;   // 0x102EEAC0
-    void zd_Init() override;    // 0x102EEC20
-    void zd_Update(f32) override; // 0x102EEB80
+    void reset() override;   // 0x102EEAC0
+    void init() override;    // 0x102EEC20
+    void update(f32) override; // 0x102EEB80
 
     bool transition(i32 which); // 0x102EE8D0
     void sound(i32 item);       // 0x100099F0 -> 0x1003A180
@@ -32,12 +32,12 @@ private:
     std::array<u32, 8> transitions_{};
     std::array<u32, 5> fixedCameras_{};
     u32 fonts_ = 0;
-    zd_OBJ* currentObject_ = nullptr;
-    zd_MDF* currentEvent_ = nullptr;
+    OBJ* currentObject_ = nullptr;
+    MDF* currentEvent_ = nullptr;
     bool transitionPending_ = false;
     bool fixedPending_ = true;
     i32 fixedIndex_ = 0;
-    zd_SoundKitPlayer sounds_;
+    SoundKitPlayer sounds_;
 };
 
 }  // namespace rabbids

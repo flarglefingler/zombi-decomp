@@ -105,7 +105,7 @@ void VisualModifier::stateChange(u32 changes) {
         // vt+0x20 (0x4D1D50): the visual's own volume (+0x10) back (0x4D0760); then, for an object
         // a table links (+0x18 & 0x100), 0x63EDD0
         if (vi_->visualKey) volume_ = storedVolume_, volumeBone_ = 0;
-        if (o->zd_tableLink) boneVolume();
+        if (o->tableLink) boneVolume();
     }
 
     if (changes & 2) matrix_ = o->matrix;  // 0x4C2B90: the object's transform block
@@ -125,7 +125,7 @@ void VisualModifier::stateChange(u32 changes) {
     }
 }
 
-std::optional<ObjectVolume> VisualModifier::zd_Volume() const {
+std::optional<ObjectVolume> VisualModifier::volume() const {
     // 0x7DDE10: vi +0x60
     if (!vi_->visualKey) return std::nullopt;
     ObjectVolume v;
@@ -155,13 +155,13 @@ void VisualModifier::boneVolume() {
         }
     };
     if (firstApplied(*o, skl::kComponent)) return;  // it has a skeleton of its own
-    const obj::GameObject* linker = o->zd_tableLink->owner;  // +0x58[0]
+    const obj::GameObject* linker = o->tableLink->owner;  // +0x58[0]
     if (!linker) return;
     const obj::Modifier* table = firstApplied(*linker, 7);  // the TBL modifier's class
     if (!table) return;
-    const u32 bone = table->zd_LinkChannel(*o);  // 0x6A0BA0
+    const u32 bone = table->linkChannel(*o);  // 0x6A0BA0
     if (bone == 0xFF || bone == 0x9D9EEAFFu) return;
-    const skl::Modifier* skeleton = table->zd_TableSkeleton();  // +0x3C, its .skn (+0x2C)
+    const skl::Modifier* skeleton = table->tableSkeleton();  // +0x3C, its .skn (+0x2C)
     if (!skeleton) return;
     const int index = skeleton->skeleton().find(bone);  // 0x635660
     if (index < 0 || size_t(index) >= skeleton->skeleton().invBind().size()) return;
@@ -195,18 +195,18 @@ void VisualModifier::boneVolume() {
     volumeBone_ = bone;
 }
 
-bool VisualModifier::zd_ItemShown() const {
+bool VisualModifier::itemShown() const {
     if (!sceneDrawn_) return registered_;
     const obj::GameObject* o = owner();
-    return zd_DrawnAsItem() && rendered() && o && (o->control & obj::GameObject::kControlRender);
+    return drawnAsItem() && rendered() && o && (o->control & obj::GameObject::kControlRender);
 }
 
-void VisualModifier::zd_SceneDrawnSet() {
+void VisualModifier::sceneDrawnSet() {
     sceneDrawn_ = true;
     renderedSet((vi_->modifierFlags & 4) != 0);  // 0x63EBC0: the header's bit 2 (scene.cpp's rule)
 }
 
-void VisualModifier::zd_SkinBind(skl::Modifier& skeleton) {
+void VisualModifier::skinBind(skl::Modifier& skeleton) {
     // 0x7DDE40: only a skin the exe reads at version 9 or more binds
     if (!skin_ || (skin_->flags & 0x10000000) || binding_) return;  // 0x4D3200: once (+0xB0 == 0)
     std::vector<u32> hashes;  // 0x638050: the bones' hashes in bone order (skn+0x28, +4 each)
@@ -217,7 +217,7 @@ void VisualModifier::zd_SkinBind(skl::Modifier& skeleton) {
     binding_->position = {};
 }
 
-void VisualModifier::zd_SkinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) {
+void VisualModifier::skinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) {
     // 0x4D31B0: only with a binding; the buffer when the call has one
     if (!binding_) return;
     binding_->matrix = world;
@@ -225,7 +225,7 @@ void VisualModifier::zd_SkinPlace(const core::Mat4& world, core::Vec3 position, 
     binding_->skeleton = &skeleton;
 }
 
-bool VisualModifier::zd_BindingBone(i32 rank, core::Mat4& bone, core::Mat4& matrix) const {
+bool VisualModifier::bindingBone(i32 rank, core::Mat4& bone, core::Mat4& matrix) const {
     if (!binding_ || !binding_->skeleton) return false;
     const std::vector<core::Mat4>& owners = binding_->skeleton->renderOwners();
     bone = rank >= 0 && size_t(rank) < owners.size() ? owners[size_t(rank)] : core::Mat4::identity();

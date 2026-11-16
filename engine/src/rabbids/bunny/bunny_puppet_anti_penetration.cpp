@@ -34,20 +34,20 @@ void BunnyPuppet::antiPenetrationInit() {
     penetrationShift_ = {};
     physics::Interface& physics = *g_physics_Interface;
     if (penetrationResult_) {
-        physics.zd_ResultRelease(penetrationResult_);  // vt+0xB8
+        physics.resultRelease(penetrationResult_);  // vt+0xB8
         penetrationResult_ = nullptr;
     }
 
-    if (!penetrationRay_) penetrationRay_ = physics.zd_RayNew();
-    if (!penetrationParams_) penetrationParams_ = physics.zd_QueryParamsNew();
-    penetrationParams_->zd_Reset();  // vt+4 ([I] the ray's own vt+4: the stand-in's is set afresh on each cast)
+    if (!penetrationRay_) penetrationRay_ = physics.rayNew();
+    if (!penetrationParams_) penetrationParams_ = physics.queryParamsNew();
+    penetrationParams_->reset();  // vt+4 ([I] the ray's own vt+4: the stand-in's is set afresh on each cast)
 }
 
 void BunnyPuppet::antiPenetrationRelease() {
     if (!g_physics_Interface) return;
-    if (penetrationResult_) g_physics_Interface->zd_ResultRelease(penetrationResult_);
-    if (penetrationParams_) g_physics_Interface->zd_QueryParamsRelease(penetrationParams_);
-    if (penetrationRay_) g_physics_Interface->zd_RayRelease(penetrationRay_);
+    if (penetrationResult_) g_physics_Interface->resultRelease(penetrationResult_);
+    if (penetrationParams_) g_physics_Interface->queryParamsRelease(penetrationParams_);
+    if (penetrationRay_) g_physics_Interface->rayRelease(penetrationRay_);
     penetrationResult_ = nullptr;
     penetrationParams_ = nullptr;
     penetrationRay_ = nullptr;
@@ -80,7 +80,7 @@ void BunnyPuppet::antiPenetration(f32 dt) {
     f32 wantedX = 0.0f, wantedY = 0.0f, wantedZ = 0.0f;  // (the original's stack, unread unless a bone scored)
     core::Mat4 matrix;
 
-    object->zd_MatrixGetM44(&matrix);  // vt+0x3C
+    object->matrixGetM44(&matrix);  // vt+0x3C
     if (measure) {
         const std::vector<PenetrationBone>& bones = low ? penetrationBonesLow_ : penetrationBones_;
         for (const PenetrationBone& b : bones) {
@@ -113,11 +113,11 @@ void BunnyPuppet::antiPenetration(f32 dt) {
     // The last cast's answer (context 1, read a frame late): the first keyframed body it hit, the
     // reach (+0xAF0) taken out by what the hit lies short of it
     core::Vec3 target{};  // the correction wanted (local_34, local_28, local_18)
-    if (penetrationResult_ && penetrationResult_->zd_CountGet() != 0) {
-        const i32 count = penetrationResult_->zd_CountGet();
+    if (penetrationResult_ && penetrationResult_->countGet() != 0) {
+        const i32 count = penetrationResult_->countGet();
         for (i32 i = 0; i < count; i++) {
-            const physics::zd_CastHit* hit = penetrationResult_->zd_HitGet(i);
-            if (!hit->zd_BodyKeyframedGet()) continue;  // vt+0x100
+            const physics::CastHit* hit = penetrationResult_->hitGet(i);
+            if (!hit->bodyKeyframedGet()) continue;  // vt+0x100
             const f32 beyond = hit->distance - std::sqrt(penetrationReach_.y * penetrationReach_.y +
                                                          penetrationReach_.x * penetrationReach_.x);
             target = {penetrationReach_.x * beyond, penetrationReach_.y * beyond, beyond * 0.0f};
@@ -128,11 +128,11 @@ void BunnyPuppet::antiPenetration(f32 dt) {
 
     const core::Vec3 shift = penetrationShift_;  // (local_20, local_24, local_1c)
     if (penetrationResult_) {
-        physics.zd_ResultRelease(penetrationResult_);  // vt+0xB8
+        physics.resultRelease(penetrationResult_);  // vt+0xB8
         penetrationResult_ = nullptr;
     }
 
-    penetrationParams_->zd_Reset();  // vt+4 (and the ray's: the stand-in's is set afresh below)
+    penetrationParams_->reset();  // vt+4 (and the ray's: the stand-in's is set afresh below)
 
     // The reach: back to nothing, and, when a bone scored, moved 6 m/s toward the wanted offset (its
     // height the ray's) and the ray cast from the object along it, for the next frame's answer
@@ -157,14 +157,14 @@ void BunnyPuppet::antiPenetration(f32 dt) {
         // The ray from the object's position, at the reach's height, along the reach (z 0)
         const core::Vec3 origin{matrix.m[12], matrix.m[13], penetrationReach_.z};
         const core::Vec3 delta{penetrationReach_.x, penetrationReach_.y, 0.0f};
-        penetrationRay_->zd_Set(&origin, &delta);  // vt+8
-        penetrationParams_->zd_QueryMaskSet(0x1002, 0);
-        penetrationParams_->zd_IgnoreObject(object);  // vt+0xC
-        physics::zd_World* world = physics.zd_WorldGet(0);
-        penetrationRay_->zd_Commit();    // vt+0x10
-        penetrationParams_->zd_Commit();  // vt+8
-        if (penetrationResult_) physics.zd_ResultRelease(penetrationResult_);
-        penetrationResult_ = physics.zd_CastRayWorld(1, world, penetrationRay_, 3, penetrationParams_);
+        penetrationRay_->set(&origin, &delta);  // vt+8
+        penetrationParams_->queryMaskSet(0x1002, 0);
+        penetrationParams_->ignoreObject(object);  // vt+0xC
+        physics::World* world = physics.worldGet(0);
+        penetrationRay_->commit();    // vt+0x10
+        penetrationParams_->commit();  // vt+8
+        if (penetrationResult_) physics.resultRelease(penetrationResult_);
+        penetrationResult_ = physics.castRayWorld(1, world, penetrationRay_, 3, penetrationParams_);
     }
 
     // The shift (+0xAFC) moves toward the wanted one: 0.5 m/s, or with a direction the larger of 3 and

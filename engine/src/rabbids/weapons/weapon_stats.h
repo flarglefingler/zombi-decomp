@@ -22,7 +22,7 @@
 // docs/gameplay/workbench.md 4.
 namespace rabbids {
 
-struct zd_WeaponStats {
+struct WeaponStats {
     // m_Attack_Primary (rabbids::AttackType, +0x1B0)
     f32 shootAnimTimerBeforeSkip = 0;          // +0x1E8 (the init's copy of m_ShootAnimTimer_BeforeSkip)
     f32 shootAnimTimerBeforeSkipWithPerk = 0;  // +0x1B4 m_ShootAnimTimer_BeforeSkip_WithPerk
@@ -38,7 +38,7 @@ struct zd_WeaponStats {
     WeaponPerkForUpdagrade perks;              // +0x3D4 m_MyWeaponPerk
 
     // A Weapon_Entity's values (the registration 0x1005AD70's fields)
-    static zd_WeaponStats read(const reflx::View& weapon);
+    static WeaponStats read(const reflx::View& weapon);
 
     // 0x10054460(perk, on) as far as the statistics go: the perk's bit (WE+0x3E0, +0x3FC, +0x418,
     // +0x434, +0x450, +0x468) set when the weapon can have it, 7 every one it can have; the pass

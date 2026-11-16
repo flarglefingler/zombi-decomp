@@ -31,18 +31,18 @@ public:
 
     // vt+0x10 (0x102CB690): the seen types to list again (+0x288), the lists emptied, the AI manager's
     // +0xA0 this, the timer and the corpses' count 0
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x1C (0x102CB0F0): once after the reset the seen types listed (+0x270); the timer (+0x280)
     // counted; past 5 s, with the game player's actor and inventory and a zombie registered, the need
     // (+0x40) decided and its data dealt, the timer 0; then the lists emptied and the corpses' count 0;
     // each update the simulation's probabilities (0x102CB020)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // 0x102C9F40: a zombie's object (not a previous survivor's, with a loot container) into the special
     // zombies' list (+0x22C, 0x10054120) or the others' (+0x21C), the timer 0, a body that's kept
     // (m_KeepCadaver) counted (+0x284)
-    void zombieRegister(zd_OBJ* object);
+    void zombieRegister(OBJ* object);
 
 private:
     // rabbids::WeightedItem (0xC)
@@ -55,7 +55,7 @@ private:
     // rabbids::PlayerNeedsData (0x98)
     struct NeedData {
         // m_NbItemsProba (rabbids::ProbabilitiesNbItems, +0)
-        zd_MTH_tt_Curve* curve = nullptr;  // +0 m_ProbaCurve
+        MathCurve* curve = nullptr;  // +0 m_ProbaCurve
         bool simulate = false;             // +8 m_SimulateProba
         i32 nbZombies = 0;                 // +0xC m_NbZombies
         std::vector<f32> probas;           // +0x10 m_Probas
@@ -102,19 +102,19 @@ private:
     i32 capacityMax(i32 type) const;
 
     // The reflected fields
-    f32 healthRatioMin_ = 0.3f;     // +0x30 m_DecisionSettings.m_HealthRatio_Min_Need_Health
-    f32 ammoRatioMin_ = 1.0f;       // +0x34 m_AmmonRatio_Min_Need_Ammo
-    i32 nbAmmoMin_ = 4;             // +0x38 m_NbAmmoMin
-    f32 corpseRatio_ = 0.5f;        // +0x3C m_CorpseRatio
-    i32 playerNeeds_ = 2;           // +0x40 m_PlayerNeeds: the last decision
-    std::array<NeedData, 3> needs_; // +0x44 m_Need_HP_Data, +0xDC m_Need_Ammo_Data, +0x17C m_Undefined_Data
-    zd_MTH_tt_Curve* ammoQuantityCurve_ = nullptr;  // +0x174 m_AmmoQuantity_Curve
-    u32 nbMaxItemsByZombie_ = 2;    // +0x214 m_NbMaxItemsbyZombie
-    f32 currentWeaponsFactor_ = 3;  // +0x218 m_CurrentWeaponsFactor
+    f32 m_DecisionSettings = 0.3f;     // +0x30 m_DecisionSettings.m_HealthRatio_Min_Need_Health
+    f32 m_AmmonRatio_Min_Need_Ammo = 1.0f;       // +0x34 m_AmmonRatio_Min_Need_Ammo
+    i32 m_NbAmmoMin = 4;             // +0x38 m_NbAmmoMin
+    f32 m_CorpseRatio = 0.5f;        // +0x3C m_CorpseRatio
+    i32 m_PlayerNeeds = 2;           // +0x40 m_PlayerNeeds: the last decision
+    std::array<NeedData, 3> m_Need_HP_Data; // +0x44 m_Need_HP_Data, +0xDC m_Need_Ammo_Data, +0x17C m_Undefined_Data
+    MathCurve* m_AmmoQuantity_Curve = nullptr;  // +0x174 m_AmmoQuantity_Curve
+    u32 m_NbMaxItemsbyZombie = 2;    // +0x214 m_NbMaxItemsbyZombie
+    f32 m_CurrentWeaponsFactor = 3;  // +0x218 m_CurrentWeaponsFactor
 
     // The state
-    std::vector<zd_OBJRef*> ordinary_;  // +0x21C (count +0x224)
-    std::vector<zd_OBJRef*> special_;   // +0x22C (count +0x234)
+    std::vector<OBJRef*> ordinary_;  // +0x21C (count +0x224)
+    std::vector<OBJRef*> special_;   // +0x22C (count +0x234)
     std::vector<i32> guns_;             // +0x240 (count +0x244): the held guns' types
     std::vector<i32> gunEntries_;       // +0x250: their inventory entries
     std::vector<i32> gunRounds_;        // +0x260: their rounds and ammunition

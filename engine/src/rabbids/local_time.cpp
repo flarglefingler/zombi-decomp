@@ -8,7 +8,7 @@ namespace {
 i32 g_second = -1;
 }  // namespace
 
-i32 zd_LocalSecond() {
+i32 localSecond() {
     if (g_second >= 0) return g_second;
 
     // 0x103019D0: _time64, _localtime64, tm_sec
@@ -19,6 +19,6 @@ i32 zd_LocalSecond() {
     return t.tm_sec;
 }
 
-void zd_LocalSecondSet(i32 second) { g_second = second; }
+void localSecondSet(i32 second) { g_second = second; }
 
 }  // namespace rabbids

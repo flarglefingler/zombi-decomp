@@ -5,17 +5,17 @@
 #include "gear/types.h"
 
 // The HUD's hit screen (its +0x48: 0x18 bytes, no vtable, constructor 0x1012C5F0 with
-// "hitScreen" and frame 2; no RTTI, so zd_): the clip of that _fireDPSId, which every update sends
+// "hitScreen" and frame 2; no RTTI, so the name is ours): the clip of that _fireDPSId, which every update sends
 // its alpha, visibility and frame while its element is valid (0x1012C6D0).
 namespace rabbids {
 
-class zd_HudHitScreen {
+class HudHitScreen {
 public:
     // 0x1012C5F0: alpha 100, hidden
-    zd_HudHitScreen(const std::string& dpsId, i32 frame, u32 player);
+    HudHitScreen(const std::string& dpsId, i32 frame, u32 player);
 
     // 0x1012C640: its element removed while its player is active
-    ~zd_HudHitScreen();
+    ~HudHitScreen();
 
     // 0x1012C6D0: the alpha (FIRe refuses its default 100: outside 0-1), shown with flag 1, the
     // frame stopped

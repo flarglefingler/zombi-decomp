@@ -15,7 +15,7 @@ namespace rabbids {
 
 class Entity;
 
-class zd_BehaviourSpit final : public zd_Behaviour {
+class BehaviourSpit final : public Behaviour {
 public:
     i32 id() const override { return 0x55; }  // 0x100ADFE0
 
@@ -40,9 +40,9 @@ private:
     // 0x100AE2A0..0x100AE5C7: the slime ball
     void launch(Entity& target);
 
-    zd_OBJRef* target_ = nullptr;  // +8
+    OBJRef* target_ = nullptr;  // +8
     i32 phase_ = 0;                // +0xC
-    zd_BehaviourHandle sub_;       // +0x10
+    BehaviourHandle sub_;       // +0x10
     bool launched_ = false;        // +0x14
 };
 

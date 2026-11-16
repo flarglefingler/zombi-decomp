@@ -15,8 +15,8 @@ Projectile_Ray::Projectile_Ray(const reflx::View& values, const char* className)
     : Projectile_Base(values.base("rabbids::Projectile_Base"), className) {
     // The fields 0x1004D190 registers
     Tuning t(values, kClassName);
-    trailTemplate_ = t.key("m_Trail_Sfx_Template");
-    timerPenetrating_ = t.f("m_TimerPenetratingNextImpactBeforeDead");
+    m_Trail_Sfx_Template = t.key("m_Trail_Sfx_Template");
+    m_TimerPenetratingNextImpactBeforeDead = t.f("m_TimerPenetratingNextImpactBeforeDead");
 }
 
 void Projectile_Ray::launchEnter() {
@@ -25,11 +25,11 @@ void Projectile_Ray::launchEnter() {
     machine_.dispatch(kLaunch);  // 0x100144F0(6)
     timer_ = 0.0f;               // +0x23C
     timer234_ = 0.0f;            // +0x234
-    speed_ = ai.MTH_FloatCurve(speedByLifeTime_, life_);
-    const core::Vec3 banking = object->zd_BankingGet();
-    object->zd_SightBankingSet(&dir_, &banking);
-    if (zd_OBJ* tpl = trailTemplate_ ? g_ai_EngineInterface->zd_ObjectGet(trailTemplate_) : nullptr) {
-        const core::Vec3 p = object->zd_PosGet();
+    speed_ = ai.MTH_FloatCurve(m_ProjectileSpeed_ByLifeTime, life_);
+    const core::Vec3 banking = object->bankingGet();
+    object->sightBankingSet(&dir_, &banking);
+    if (OBJ* tpl = m_Trail_Sfx_Template ? g_ai_EngineInterface->objectGet(m_Trail_Sfx_Template) : nullptr) {
+        const core::Vec3 p = object->posGet();
         trail_ = ai.OBJ_DuplicatePosSet(tpl, &p);
 
         // (an SFX_ParticuleAutoDestroy trail's 0x1011FDF0(0, 0): [I] that class isn't mirrored yet,
@@ -43,10 +43,10 @@ void Projectile_Ray::flightUpdate(f32 dt) {
     // 0x1004CB70 (the event's dt: the tick's)
 #pragma clang fp contract(off)
     Projectile_Base::flightUpdate(dt);  // 0x10044860
-    const core::Vec3 p = object->zd_PosGet();
+    const core::Vec3 p = object->posGet();
     const core::Vec3 q{dir_.x * speed_ * dt + p.x, dir_.y * speed_ * dt + p.y, dir_.z * speed_ * dt + p.z};
-    object->zd_PosSet(&q);  // vt+0x1C
-    if (trail_) trail_->zd_PosSet(&q);
+    object->posSet(&q);  // vt+0x1C
+    if (trail_) trail_->posSet(&q);
 
     // A real record (an entity, a distance above 0, a material ≥ 0 as a signed word), or else the
     // flight's squared length (+0x144, accumulated here) past the damage curve's reach squared or
@@ -59,8 +59,8 @@ void Projectile_Ray::flightUpdate(f32 dt) {
         reached = distanceMax_ * distanceMax_ < travelled2_ || record_.distance * record_.distance < travelled2_;
     }
 
-    if (reached && (record_.order == 0 || f32(u32(record_.order)) * timerPenetrating_ <= timer_)) {
-        zd_EventRecord({true, object, q, dir_, speed_, life_, record_.order});
+    if (reached && (record_.order == 0 || f32(u32(record_.order)) * m_TimerPenetratingNextImpactBeforeDead <= timer_)) {
+        eventRecord({true, object, q, dir_, speed_, life_, record_.order});
         machine_.dispatch(kFlight);  // 0x100144F0(7)
     }
 
@@ -90,7 +90,7 @@ void Projectile_Ray::impact() {
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const core::Vec3 pos = record_.position;  // +0x1D0
-    zd_OBJ* o = ai.OBJ_DuplicatePosSet(effect_, &pos);
+    OBJ* o = ai.OBJ_DuplicatePosSet(effect_, &pos);
     Effect_Base* fx = o ? instanceOf<Effect_Base>(o) : nullptr;  // 0x10043F50
 
     if (!fx) return;
@@ -100,8 +100,8 @@ void Projectile_Ray::impact() {
     // +0x74 from the template's instance (0x10043F50 of +0x104): [I] a template read on demand has
     // no instance (T37 (11)); its constructor's 0 (0x1003B609), which nothing else writes
     fx->pafFlag2C = 0;
-    fx->apply({pos.x - start_.x, pos.y - start_.y, pos.z - start_.z}, record_, autoDeleteByEffect_, owner_, weaponType_,
-              object, 0, true);  // vt+0x58
+    fx->apply({pos.x - start_.x, pos.y - start_.y, pos.z - start_.z}, record_, m_AutoDeleteByEffect, owner_,
+              weaponType_, object, 0, true);  // vt+0x58
 }
 
 void Projectile_Ray::end() {

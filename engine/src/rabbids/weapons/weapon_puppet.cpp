@@ -18,9 +18,9 @@ Weapon_Puppet::Weapon_Puppet(const reflx::View& values) {
     Tuning t(values, kClassName);
     attachType_ = t.i("m_Weapon_AttachType");
     haveLastShootAnimation_ = t.b("m_HaveLastShootAnimation");
-    muzzleFlashTemplate_ = t.key("m_VFX_MuzzleFlash");
-    cartridgeVfxTemplate_ = t.key("m_Cartridge_VFX_Template");
-    cartridgeDelay_ = t.f("m_Cartridge_DelayBeforeEjecting");
+    m_VFX_MuzzleFlash = t.key("m_VFX_MuzzleFlash");
+    m_Cartridge_VFX_Template = t.key("m_Cartridge_VFX_Template");
+    m_Cartridge_DelayBeforeEjecting = t.f("m_Cartridge_DelayBeforeEjecting");
     ejectRight_ = t.key("VFX_Ejection_Right_Shotgun");
     ejectLeft_ = t.key("VFX_Ejection_Left_Shotgun");
     for (size_t i = 0; i < values.arraySize("m_VFX_Idle"); i++) {
@@ -29,7 +29,7 @@ Weapon_Puppet::Weapon_Puppet(const reflx::View& values) {
     }
 }
 
-void Weapon_Puppet::zd_Init() {
+void Weapon_Puppet::init() {
     // 0x1005F1C0 -> 0x10275DC0, the Puppet's init: the recorded sounds' state (+0x1E0..+0x1EC −1),
     // the action kit, the table (+0x200), the generic-action map (vt+0x144: none), the tree
     // (vt+0x114), the node current, the action stopped (vt+0x12C); (vt+0x188 with a weapon: none);
@@ -71,7 +71,7 @@ void Weapon_Puppet::viewportSet(u32 value, u32 mask) {
     if (other_) other_->viewportSet(value ^ 0xF, mask);
 }
 
-void Weapon_Puppet::zd_Update(f32 dt) {
+void Weapon_Puppet::update(f32 dt) {
     // 0x10271390 (+0x2A8, the kit merge's request: never set on a weapon's puppet)
     groundTimerUpdate(dt);         // vt+0x160
     actions_.request(dt, object);  // vt+0x78 -> vt+0x134 (0x10273880)
@@ -79,22 +79,22 @@ void Weapon_Puppet::zd_Update(f32 dt) {
 
 void Weapon_Puppet::muzzleFlash(u32 muzzleBone, i32 weaponType) {
     // 0x1005EFA0: a copy at the type table's second bone, facing along the puppet's gun.
-    if (!muzzleFlashTemplate_) return;
+    if (!m_VFX_MuzzleFlash) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* tpl = g_ai_EngineInterface->zd_ObjectGet(muzzleFlashTemplate_);
+    OBJ* tpl = g_ai_EngineInterface->objectGet(m_VFX_MuzzleFlash);
     if (!tpl) return;
-    core::Vec3 pos = object->zd_PosGet();
+    core::Vec3 pos = object->posGet();
     if (skeleton_) ai.SKL_GlobalTranslationGet(skeleton_, i64(i32(muzzleBone)), &pos);
-    const core::Vec3 sight = object->zd_SightGet();
+    const core::Vec3 sight = object->sightGet();
     if (weaponType == 0xE) {
         pos.x += sight.x * 0.15f;
         pos.y += sight.y * 0.15f;
         pos.z += sight.z * 0.15f;
     }
 
-    if (zd_OBJ* fx = ai.OBJ_DuplicatePosSet(tpl, &pos)) {
-        const core::Vec3 banking = object->zd_BankingGet();
-        fx->zd_SightBankingSet(&sight, &banking);
+    if (OBJ* fx = ai.OBJ_DuplicatePosSet(tpl, &pos)) {
+        const core::Vec3 banking = object->bankingGet();
+        fx->sightBankingSet(&sight, &banking);
 
         // PAR_ResetOldMatrix (AI table 1207): a fresh PAR instance starts with this matrix.
         ai.OBJ_ControlApplySet(fx, 1);
@@ -105,16 +105,16 @@ void Weapon_Puppet::muzzleFlash(u32 muzzleBone, i32 weaponType) {
 
 void Weapon_Puppet::casingEject(u32 ejectBone, i32 weaponType) {
     // 0x1005D7C0 / 0x1005D430: the effect is loose, at the table's first (...fxEject) bone.
-    if (!cartridgeVfxTemplate_) return;
+    if (!m_Cartridge_VFX_Template) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* tpl = g_ai_EngineInterface->zd_ObjectGet(cartridgeVfxTemplate_);
+    OBJ* tpl = g_ai_EngineInterface->objectGet(m_Cartridge_VFX_Template);
     if (!tpl) return;
-    core::Vec3 pos = object->zd_PosGet();
+    core::Vec3 pos = object->posGet();
     if (skeleton_) ai.SKL_GlobalTranslationGet(skeleton_, i64(i32(ejectBone)), &pos);
-    zd_OBJ* fx = ai.OBJ_DuplicatePosSet(tpl, &pos);
+    OBJ* fx = ai.OBJ_DuplicatePosSet(tpl, &pos);
     if (!fx) return;
-    core::Vec3 sight = object->zd_SightGet();
-    const core::Vec3 banking = object->zd_BankingGet();
+    core::Vec3 sight = object->sightGet();
+    const core::Vec3 banking = object->bankingGet();
     const f32 angle = weaponType == 0x10 ? -1.04719758f : weaponType == 2 ? -0.52359879f : 0.0f;
 
     if (angle != 0.0f) {
@@ -125,7 +125,7 @@ void Weapon_Puppet::casingEject(u32 ejectBone, i32 weaponType) {
                  sight.z * c + cross.z * s + banking.z * d * (1.0f - c)};
     }
 
-    fx->zd_SightBankingSet(&sight, &banking);
+    fx->sightBankingSet(&sight, &banking);
     ai.OBJ_ControlRenderSet(fx, 1);
     ai.OBJ_ControlApplySet(fx, 1);
     ejectedCasing_ = ai.OBJ_ObjRefGet(fx);
@@ -134,8 +134,8 @@ void Weapon_Puppet::casingEject(u32 ejectBone, i32 weaponType) {
 void Weapon_Puppet::casingStop() {
     // 0x1005D8F0: the next pass stops the loose effect's particle emitters.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* fx = ejectedCasing_ ? ai.SCR_ObjRefResolve(ejectedCasing_) : nullptr;
-    zd_MDF* par = fx ? ai.OBJ_MDFGet(fx, 10, 0) : nullptr;
+    OBJ* fx = ejectedCasing_ ? ai.SCR_ObjRefResolve(ejectedCasing_) : nullptr;
+    MDF* par = fx ? ai.OBJ_MDFGet(fx, 10, 0) : nullptr;
 
     if (!par) return;
     const i64 n = ai.MDF_Geti(par, 0x32, 0);

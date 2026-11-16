@@ -6,7 +6,7 @@
 
 namespace k3d {
 
-void zd_MatAnimCommands::postSetFloat(std::shared_ptr<MatAnimInstance> instance, u32 level, u32 param, f32 value) {
+void MatAnimCommands::postSetFloat(std::shared_ptr<MatAnimInstance> instance, u32 level, u32 param, f32 value) {
     Message m;
     m.target = instance.get();
     m.kind = Message::Kind::SetFloat;
@@ -17,8 +17,8 @@ void zd_MatAnimCommands::postSetFloat(std::shared_ptr<MatAnimInstance> instance,
     pending_.push_back(std::move(m));
 }
 
-void zd_MatAnimCommands::postSetFloat4(std::shared_ptr<MatAnimInstance> instance, u32 level, u32 param,
-                                       const f32 value[4]) {
+void MatAnimCommands::postSetFloat4(std::shared_ptr<MatAnimInstance> instance, u32 level, u32 param,
+                                    const f32 value[4]) {
     Message m;
     m.target = instance.get();
     m.kind = Message::Kind::SetFloat4;
@@ -29,7 +29,7 @@ void zd_MatAnimCommands::postSetFloat4(std::shared_ptr<MatAnimInstance> instance
     pending_.push_back(std::move(m));
 }
 
-void zd_MatAnimCommands::postSetInt(std::shared_ptr<MatAnimInstance> instance, u32 level, u32 param, i32 value) {
+void MatAnimCommands::postSetInt(std::shared_ptr<MatAnimInstance> instance, u32 level, u32 param, i32 value) {
     Message m;
     m.target = instance.get();
     m.kind = Message::Kind::SetInt;
@@ -40,7 +40,7 @@ void zd_MatAnimCommands::postSetInt(std::shared_ptr<MatAnimInstance> instance, u
     pending_.push_back(std::move(m));
 }
 
-void zd_MatAnimCommands::postWords(const void* target, WordsFunction function, void* context, u32 a, u32 b, u32 c) {
+void MatAnimCommands::postWords(const void* target, WordsFunction function, void* context, u32 a, u32 b, u32 c) {
     Message m;
     m.target = target;
     m.kind = Message::Kind::Words;
@@ -52,7 +52,7 @@ void zd_MatAnimCommands::postWords(const void* target, WordsFunction function, v
     pending_.push_back(std::move(m));
 }
 
-void zd_MatAnimCommands::run() {
+void MatAnimCommands::run() {
     // 0xB60CF0 runs the list up to its end as it was when it started (each message's target's
     // vt+8), so a message posted meanwhile waits for the next render. The list that ran is kept, emptied, for the
     // next one (a run reached from inside a message finds it taken and makes its own).
@@ -84,7 +84,7 @@ void zd_MatAnimCommands::run() {
     spare_ = std::move(messages);
 }
 
-void zd_MatAnimCommands::forget(const void* target) {
+void MatAnimCommands::forget(const void* target) {
     pending_.erase(
         std::remove_if(pending_.begin(), pending_.end(), [&](const Message& m) { return m.target == target; }),
         pending_.end());

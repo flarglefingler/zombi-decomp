@@ -22,14 +22,14 @@ void APPAim::viewOpen() {
     // (0x1025B880)
 #pragma clang fp contract(off)
     if (!player_ || !player_->camera() || !player_->camera()->viewObject()) return;
-    player_->camera()->viewObject()->zd_MatrixGetM44(&viewBase_);
-    if (object) object->zd_MatrixSetM44(&viewBase_);
+    player_->camera()->viewObject()->matrixGetM44(&viewBase_);
+    if (object) object->matrixSetM44(&viewBase_);
     viewYaw_ = 0.0f;
     const PlayableActor* a = player_->actor;
     const HumanPuppet* p = a ? a->puppet() : nullptr;
     viewPitch_ = p ? p->pitch() : 0.0f;
     viewTurnPitch(viewBase_, -viewPitch_);
-    const core::Vec3 pos = a && a->object ? a->object->zd_PosGet() : core::Vec3{};
+    const core::Vec3 pos = a && a->object ? a->object->posGet() : core::Vec3{};
     viewOffset_ = {viewBase_.m[12] - pos.x, viewBase_.m[13] - pos.y, viewBase_.m[14] - pos.z};
 }
 
@@ -49,14 +49,14 @@ void APPAim::viewUpdate(f32 dt) {
     f32 coef = 1.0f;  // (the binoculars', mode 2: the look unscaled)
 
     if (currentType_ == 1)
-        coef = zoomAtMin_ ? padCoefZoom2_ : padCoefZoom4_;
+        coef = zoomAtMin_ ? m_Pad_CoefRotationFromAimView_SniperInZoom2 : m_Pad_CoefRotationFromAimView_SniperInZoom4;
     else if (currentType_ == 3)
-        coef = padCoefScanner_;
+        coef = m_Pad_CoefRotationFromAimView_Scanner;
     const f32 dYaw = coef * (look.x * -1.0f);
     const f32 dPitch = coef * look.y;
 
     // The base at the player's position with its offset
-    const core::Vec3 pos = a && a->object ? a->object->zd_PosGet() : core::Vec3{};
+    const core::Vec3 pos = a && a->object ? a->object->posGet() : core::Vec3{};
     viewBase_.m[12] = pos.x + viewOffset_.x;
     viewBase_.m[13] = pos.y + viewOffset_.y;
     viewBase_.m[14] = pos.z + viewOffset_.z;
@@ -66,14 +66,14 @@ void APPAim::viewUpdate(f32 dt) {
     // m_MaxVerticalAngle (+0x134). The base turns by this frame's angles before their limits; the
     // limited ones are kept
     const f32 yaw = viewYaw_ - 1.0f * dYaw;
-    const f32 yawLimit = maxHorizontalAngle_ * 0.017453292f;
+    const f32 yawLimit = m_MaxHorizontalAngle * 0.017453292f;
     if (currentType_ == 3 || std::fabs(yaw) < yawLimit)
         viewYaw_ = yaw;
     else
         viewYaw_ = (yaw < 0.0f ? -1.0f : 1.0f) * yawLimit;
     viewTurnYaw(m, yaw);
     const f32 pitch = 1.0f * dPitch + viewPitch_;
-    const f32 pitchLimit = maxVerticalAngle_ * 0.017453292f;
+    const f32 pitchLimit = m_MaxVerticalAngle * 0.017453292f;
     if (std::fabs(pitch) < pitchLimit)
         viewPitch_ = pitch;
     else
@@ -100,22 +100,22 @@ void APPAim::viewUpdate(f32 dt) {
         s.m[12] = offset * m.m[4] + m.m[12];
         s.m[13] = m.m[13] + m.m[5] * offset;
         s.m[14] = m.m[14] + m.m[6] * offset;
-        ironSight_->zd_MatrixSetM44(&s);
+        ironSight_->matrixSetM44(&s);
         g_AIFunctionTable->OBJ_ControlRenderSet(ironSight_, 1);
         g_AIFunctionTable->OBJ_SetViewportVisibility(ironSight_, 1, 0);
     }
 
     view_ = m;                    // +0x1EC
-    object->zd_MatrixSetM44(&m);  // (the object's vt+0x40)
+    object->matrixSetM44(&m);  // (the object's vt+0x40)
 }
 
 void APPAim::recoilKick(f32 dt, core::Mat4& m) {
     // 0x101DCDE0
 #pragma clang fp contract(off)
-    if (!recoilOn_ || !recoilCurve_) return;
+    if (!recoilOn_ || !m_AimSniper_RecoilShoot) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 t = recoilTime_;
-    if (ai.MTH_FloatCurveMaxXGet(recoilCurve_) < t) {
+    if (ai.MTH_FloatCurveMaxXGet(m_AimSniper_RecoilShoot) < t) {
         recoilTime_ = 0.0f;
         recoilOn_ = false;
         return;
@@ -123,7 +123,7 @@ void APPAim::recoilKick(f32 dt, core::Mat4& m) {
 
     const core::Vec3 y{m.m[4], m.m[5], m.m[6]};
     const core::Vec3 x{m.m[0], m.m[1], m.m[2]};
-    f32 v = ai.MTH_FloatCurve(recoilCurve_, t);  // 0x10011490
+    f32 v = ai.MTH_FloatCurve(m_AimSniper_RecoilShoot, t);  // 0x10011490
 
     if (!zoomAtMin_) v = v * 0.5f;               // (+0x55C bit 0 clear: the second zoom)
     const core::Vec3 lifted{0.0f * v + y.x, 0.0f * v + y.y, 1.0f * v + y.z};

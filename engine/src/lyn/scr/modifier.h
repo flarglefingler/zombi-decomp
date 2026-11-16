@@ -23,8 +23,8 @@ public:
     Modifier(const big::Library& library, wor::Objects& world, u32 instanceKey, u32 worldKey);
     void init() override;
     void apply(f32 dt) override;
-    void zd_Reinit() override;
-    void zd_ReinitInit() override;
+    void reinit() override;
+    void reinitInit() override;
 
     const Program& program() const { return program_; }
     const Runtime* runtime() const { return runtime_.get(); }

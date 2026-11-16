@@ -4,7 +4,7 @@
 
 #include "rabbids/hud/hud_element.h"
 
-// A bag item element (0x94 bytes, constructor 0x101259B0, vtable 0x1032C9F4; no RTTI, so zd_): a
+// A bag item element (0x94 bytes, constructor 0x101259B0, vtable 0x1032C9F4; no RTTI, so the name is ours): a
 // HUD element (the slot's clip) with four parts of its own, the content (the item's icon, a frame
 // per item), the count, the maximum and the selection, which the inventory application's screen
 // keeps for each of its 30 slots (bag_<n>), its 32 loot slots (Loot<n>) and the dragged item
@@ -14,17 +14,17 @@ namespace rabbids {
 
 class PlayerManager;
 
-class zd_HudBagItem final : public zd_HudElement {
+class HudBagItem final : public HudElement {
 public:
     // 0x101259B0: the main element's dps id and the parts' (content, count, max, selection); the
     // flags 0xAF to send (visibility, frame, scale, size, position, alpha), nothing shown yet, the
     // counts 0 with the colour modes 3 (empty), the content's frame 1
-    zd_HudBagItem(const std::string& dpsId, const std::string& content, const std::string& count,
-                  const std::string& max, const std::string& selection, u32 player);
+    HudBagItem(const std::string& dpsId, const std::string& content, const std::string& count, const std::string& max,
+               const std::string& selection, u32 player);
 
     // 0x10125C00 → 0x10125AC0: the parts' movie elements removed (vt+0x5C) while the player is
     // active (vt+0x24), then the base's
-    ~zd_HudBagItem() override;
+    ~HudBagItem() override;
 
     // vt+0x10 (0x101267F0): the base's update, then the parts: the count's and the maximum's texts
     // by their colour modes (flag 2), the content's frame (flag 0x20), the selection shown (flag

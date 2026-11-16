@@ -29,13 +29,13 @@ std::vector<PlayerZombieSpawner*>& all() {
 }
 
 void note(const char* message) {
-    zd_FlowEvent event{zd_FlowEvent::kNote};
+    FlowEvent event{FlowEvent::kNote};
     std::snprintf(event.text, sizeof(event.text), "%s", message);
-    zd_FlowLogAdd(event);
+    flowLogAdd(event);
 }
 }  // namespace
 
-const std::vector<PlayerZombieSpawner*>& PlayerZombieSpawner::zd_All() { return all(); }
+const std::vector<PlayerZombieSpawner*>& PlayerZombieSpawner::allInstances() { return all(); }
 
 PlayerZombieSpawner::PlayerZombieSpawner(const reflx::View& values) {
     // PlayerZombieSpawner.obj's m_ZombiActor and m_Model are both Zombie_Actor; the former is
@@ -51,11 +51,11 @@ PlayerZombieSpawner::PlayerZombieSpawner(const reflx::View& values) {
 
 PlayerZombieSpawner::~PlayerZombieSpawner() { std::erase(all(), this); }
 
-void PlayerZombieSpawner::zd_Reset() {
+void PlayerZombieSpawner::reset() {
     // 0x601BC0 drops the old area's duplicated actor before the kit object's reinit. Its
     // general sweep is not mirrored; retire this spawner's copy before another life is loaded.
     if (zombieRef_)
-        if (zd_OBJ* old = g_AIFunctionTable->SCR_ObjRefResolve(zombieRef_)) g_AIFunctionTable->OBJ_DestroyRequest(old);
+        if (OBJ* old = g_AIFunctionTable->SCR_ObjRefResolve(zombieRef_)) g_AIFunctionTable->OBJ_DestroyRequest(old);
     pending_ = true;  // +0x120: first update after the state is loaded
     zombie_ = nullptr;
     zombieRef_ = nullptr;
@@ -65,12 +65,12 @@ BunnyActor* PlayerZombieSpawner::zombie() const {
     return zombieRef_ && g_AIFunctionTable->SCR_ObjRefResolve(zombieRef_) ? zombie_ : nullptr;
 }
 
-void PlayerZombieSpawner::zd_Update(f32) {
+void PlayerZombieSpawner::update(f32) {
     // 0x10237C10: once, outside network play, if no dead survivor belongs in this map the
     // spawner destroys itself. The entity manager's lock keeps creation to one entity a frame.
     if (!pending_) return;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
-    if (!flow || (flow->flags() & zd_GameFlow::kFlagMultiplayer)) return;
+    const GameFlow* flow = GameFlow::instance();
+    if (!flow || (flow->flags() & GameFlow::kFlagMultiplayer)) return;
     Universe* universe = Universe::instance();
     const SaveManager::LastZombie* record = universe ? universe->saves().lastZombieForMap(flow->mapId()) : nullptr;
     if (!record) {
@@ -82,7 +82,7 @@ void PlayerZombieSpawner::zd_Update(f32) {
 
     EntityManager* entities = EntityManager::instance();
     CharactersCyclingManager* characters = CharactersCyclingManager::instance();
-    zd_OBJ* actorTemplate = g_ai_EngineInterface->zd_ObjectGet(actorModel_ ? actorModel_ : bodyModel_);
+    OBJ* actorTemplate = g_ai_EngineInterface->objectGet(actorModel_ ? actorModel_ : bodyModel_);
 
     if (!entities || entities->locked() || !characters || !actorTemplate) return;
     const reflx::View dna({}, &record->dna, {}, nullptr);
@@ -91,8 +91,8 @@ void PlayerZombieSpawner::zd_Update(f32) {
     const i32 outfit = spawn.structField("m_Template").i32Field("m_value").value_or(0);
 
     if (!family && !familySet_.empty()) family = familySet_.front();
-    zd_OBJ* made = characters->playerZombieMake(actorTemplate, family, outfit, Shape_Manager::spawnDataOf(spawn),
-                                                record->infected);
+    OBJ* made = characters->playerZombieMake(actorTemplate, family, outfit, Shape_Manager::spawnDataOf(spawn),
+                                             record->infected);
     if (!made) return;
     Entity* entity = instanceOf<Entity>(made);
     if (!entity) return;
@@ -109,12 +109,12 @@ void PlayerZombieSpawner::ready(Entity* entity) {
     // 0x102373B0: spawn in the dead survivor's position, then build callback type 9 with every
     // saved item/count. The fake John Doe takes 0x10098870's stuck type 1 and 100 health.
     Universe* universe = Universe::instance();
-    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const GameFlow* flow = GameFlow::instance();
     const SaveManager::LastZombie* record =
         universe && flow ? universe->saves().lastZombieForMap(flow->mapId()) : nullptr;
 
     if (!entity || !record) return;
-    const core::Vec3 sight = object ? object->zd_SightGet() : core::Vec3{1, 0, 0};
+    const core::Vec3 sight = object ? object->sightGet() : core::Vec3{1, 0, 0};
     entity->spawn(record->position, sight, true, true);
     zombie_ = dynamic_cast<BunnyActor*>(entity);
     if (!zombie_) return;
@@ -126,14 +126,14 @@ void PlayerZombieSpawner::ready(Entity* entity) {
     // link, while the backpack is hidden by default and must be shown here.
     if (Puppet* body = zombie_->puppet())
         if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) {
-            shapes->zd_PartsShow(8, record->backpackLevel >= 0);
-            if (record->backpackLevel >= 0) shapes->zd_PartMaterialLevelSet(8, 0, record->backpackLevel);
+            shapes->partsShow(8, record->backpackLevel >= 0);
+            if (record->backpackLevel >= 0) shapes->partMaterialLevelSet(8, 0, record->backpackLevel);
         }
     if (!record->infected) {
         // 0x10236ED0 applies this stationary tuning only in mode 2 (the fake/uninfected
         // former survivor). An infected survivor takes mode 3 and keeps a walking zombie's
         // normal tuning.
-        zd_ZombiTunning tuning;
+        ZombiTunning tuning;
         tuning.stance = 0x12;  // local +0x2C
         tuning.ragdoll = true; // +0x34
         tuning.keepCadaver = true; // +0xB1
@@ -172,10 +172,10 @@ void PlayerZombieSpawner::ready(Entity* entity) {
         players ? players->survivorName(reflx::View({}, &record->dna, {}, nullptr)) : std::string();
 
     zombie_->playerZombieRecordSet(record->fake, loot, 0, i32(record->score), name);
-    zd_FlowEvent log{zd_FlowEvent::kNote};
+    FlowEvent log{FlowEvent::kNote};
     std::snprintf(log.text, sizeof(log.text), "death: player zombie spawned at %.3f %.3f %.3f, fake %d, loot %zu",
                   record->position.x, record->position.y, record->position.z, record->fake ? 1 : 0, loot.size());
-    zd_FlowLogAdd(log);
+    flowLogAdd(log);
 }
 
 }  // namespace rabbids

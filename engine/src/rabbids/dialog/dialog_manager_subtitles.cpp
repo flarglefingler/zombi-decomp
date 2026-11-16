@@ -20,23 +20,23 @@ bool player0() {
 }
 
 void subtitleLog(i32 a, const char* text) {
-    zd_FlowEvent e;  // (tools)
-    e.kind = zd_FlowEvent::kDialog;
+    FlowEvent e;  // (tools)
+    e.kind = FlowEvent::kDialog;
     e.a = a;
     if (text) std::snprintf(e.text, sizeof(e.text), "%s", text);
-    zd_FlowLogAdd(e);
+    flowLogAdd(e);
 }
 }  // namespace
 
 void DialogManager::subtitleAdd(const char* text, f32 duration) {
     // 0x10298D60
-    if (subtitlesDisplay_ && player0()) {
-        zd_HudSubtitle(true, text, duration);  // 0x1012ED30(1, ...)
+    if (m_Subtitles_Display && player0()) {
+        hudSubtitle(true, text, duration);  // 0x1012ED30(1, ...)
         subtitleLog(3, text);
     }
 
     const f32 time =
-        subtitlesMaxDuration_ <= duration ? longSubtitlesOvertime_ + duration : subtitlesOvertime_ * duration;
+        m_Subtitles_Max_Duration <= duration ? m_Long_Subtitles_Overtime + duration : m_Subtitles_Overtime * duration;
     subtitles_.push_front({text, time});  // 0x10299750
 }
 
@@ -51,7 +51,7 @@ void DialogManager::subtitlesExpire() {
 
         it = subtitles_.erase(it);
         if (subtitles_.empty() && player0()) {
-            zd_HudSubtitle(false, "", 0.0f);
+            hudSubtitle(false, "", 0.0f);
             subtitleLog(4, nullptr);
         }
     }
@@ -76,8 +76,8 @@ void DialogManager::cineUpdate(f32 dt) {
 void DialogManager::cineEnd() {
     // 0x10298CC0
     subtitles_.clear();  // 0x10299270
-    if (player0()) zd_HudSubtitle(false, "", 0.0f);
-    g_slib_ai->zd_InstanceStop(voice_);
+    if (player0()) hudSubtitle(false, "", 0.0f);
+    g_slib_ai->instanceStop(voice_);
     cineTimer_ = cineTimer2_ = -1.0f;
     cine_ = false;
 }

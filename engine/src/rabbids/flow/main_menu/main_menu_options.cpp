@@ -105,7 +105,7 @@ bool adjusting(i32 code) {
 
 bool moving(i32 code) { return code == kMenuDown || code == kMenuUp || code == kMenuStickDown || code == kMenuStickUp; }
 
-void stripHide() { zd_MenuScrollbarShow(-1, 0, 0, "", "0xffffff"); }  // 0x10008740(-1, 0, 0, "", ...)
+void stripHide() { menuScrollbarShow(-1, 0, 0, "", "0xffffff"); }  // 0x10008740(-1, 0, 0, "", ...)
 }  // namespace
 
 // --- The options root (0xB) and list (0xC) ---
@@ -127,7 +127,7 @@ void MainMenu::optionsEnter() {
 void MainMenu::optionsShow() {
     // 0x101ACC50: the eight categories, CREDITS only outside a session (GF+0x84 bit 0 clear: not in
     // the pause's options)
-    zd_MenuList list;
+    MenuList list;
     list.add(0x3A, 0, 0x3B);   // CONTROLLER OPTIONS
     list.add(0x135, 1, 0x136); // CONTROLS
     list.add(0xB3, 2, 0xB4);   // KEYBOARD / MOUSE OPTIONS
@@ -141,23 +141,23 @@ void MainMenu::optionsShow() {
 
 void MainMenu::optionsUpdate() {
     // 0x101ACD40
-    const i32 code = zd_MenuInputRead(&selection_, zd_MenuListCount(), &timer_, false, 0xFFFF);
+    const i32 code = menuInputRead(&selection_, menuListCount(), &timer_, false, 0xFFFF);
     switch (code) {
         case kMenuStart:
             if (inSession()) {
-                zd_MenuSound(2);
+                menuSound(2);
                 resume();
                 return;
             }
 
             [[fallthrough]];
         case kMenuConfirm: {
-            zd_MenuSound(2);
+            menuSound(2);
             optionsSelection_ = selection_;
 
             // The action's event (0x101ACEE4's table)
             static constexpr i32 kEvents[] = {0xF, 0x10, 0x11, 0x13, 0x14, 0x17, 0x15, 0x16};
-            const i32 action = zd_MenuListAction(selection_);
+            const i32 action = menuListAction(selection_);
             if (action < 0 || action > 7) return;
             transitionQueue(kEvents[action], kTransition, selection_);
 
@@ -165,20 +165,20 @@ void MainMenu::optionsUpdate() {
         }
         case kMenuBack:
             transitionQueue(7, kTransition, -1);
-            zd_MenuSound(3);
+            menuSound(3);
             optionsSelection_ = 0;
 
             // Outside a session the outgame camera's transition 7 and cue 6
             if (!inSession())
                 if (OutgameManager* out = OutgameManager::instance())
-                    if (out->transition(7)) zd_MenuSound(6);
+                    if (out->transition(7)) menuSound(6);
 
             return;
         case kMenuDown:
         case kMenuUp:
         case kMenuStickDown:
         case kMenuStickUp:
-            zd_MenuSound(0);
+            menuSound(0);
             optionsShow();
             return;
         default:
@@ -205,7 +205,7 @@ void MainMenu::optionsSave() {
 
 void MainMenu::pageBack() {
     // A page's Back: cue 3, the save, the empty value strip, event 7 after the transition
-    zd_MenuSound(3);
+    menuSound(3);
     optionsSave();
     stripHide();
     transitionQueue(7, kTransition, -1);
@@ -214,7 +214,7 @@ void MainMenu::pageBack() {
 void MainMenu::pageResume() {
     // Pad Start in session: the save, cue 2, the resume (0x101AD5F0)
     optionsSave();
-    zd_MenuSound(2);
+    menuSound(2);
     resume();
 }
 
@@ -247,7 +247,7 @@ void MainMenu::optionsReset(i32 category) {
             s->optionIntSet("resolutionW", 1280);
             s->optionIntSet("resolutionH", 720);
             if (g_lynutils_DisplayInterface) {
-                const auto modes = g_lynutils_DisplayInterface->zd_DisplayModesGet();
+                const auto modes = g_lynutils_DisplayInterface->displayModesGet();
                 if (!modes.empty()) {
                     s->optionIntSet("resolutionW", i32(modes.front().first));
                     s->optionIntSet("resolutionH", i32(modes.front().second));
@@ -280,7 +280,7 @@ void MainMenu::controllerEnter() {
 
 void MainMenu::controllerShow() {
     // 0x101A8BC0: the footer BACK and DEFAULT (style 2, rank 0x9E)
-    zd_MenuList list;
+    MenuList list;
     list.add(0x2D, 0, 0x2E);
     list.add(0x31, 1, 0x32);
     list.add(0x33, 2, 0x34);
@@ -297,25 +297,25 @@ void MainMenu::controllerValueShow() {
     const SaveManager* s = saves();
     if (!s) return;
 
-    switch (zd_MenuListAction(selection_)) {
+    switch (menuListAction(selection_)) {
         case 0:
-            zd_MenuChoiceShow(selection_, !s->optionBool("isLeftHanded", false), 0x2F, 0x30);
+            menuChoiceShow(selection_, !s->optionBool("isLeftHanded", false), 0x2F, 0x30);
             break;
         case 1:
-            zd_MenuChoiceShow(selection_, s->optionBool("isInvertedYaxis", false), 0x53, 0x54);
+            menuChoiceShow(selection_, s->optionBool("isInvertedYaxis", false), 0x53, 0x54);
             break;
         case 2:
-            zd_MenuPercentShow(selection_, s->optionInt("padSensitivity", 50));
+            menuPercentShow(selection_, s->optionInt("padSensitivity", 50));
             break;
         case 3:
-            zd_MenuChoiceShow(selection_, !s->optionBool("noVibration", false), 0x53, 0x54);
+            menuChoiceShow(selection_, !s->optionBool("noVibration", false), 0x53, 0x54);
             break;
         case 4:
-            zd_MenuChoiceShow(selection_, !s->optionBool("noAimingAssist", false), 0x53, 0x54);
+            menuChoiceShow(selection_, !s->optionBool("noAimingAssist", false), 0x53, 0x54);
             break;
         case 5:  // 0x10336138: XB, PS
-            zd_MenuScrollbarShow(selection_, 1, 2,
-                                 zd_MenuText(s->optionInt("PCControllerIconsHelp", 0) ? 0x102 : 0x101), "0xffffff");
+            menuScrollbarShow(selection_, 1, 2, menuText(s->optionInt("PCControllerIconsHelp", 0) ? 0x102 : 0x101),
+                              "0xffffff");
             break;
         default:
             break;
@@ -324,7 +324,7 @@ void MainMenu::controllerValueShow() {
 
 void MainMenu::controllerUpdate() {
     // 0x101A8CD0 (a confirm does nothing on this page)
-    const i32 code = zd_MenuInputRead(&selection_, zd_MenuListCount(), &timer_, true, 0xFFFF);
+    const i32 code = menuInputRead(&selection_, menuListCount(), &timer_, true, 0xFFFF);
     SaveManager* s = saves();
     if (code == kMenuStart) {
         if (inSession()) pageResume();
@@ -337,22 +337,22 @@ void MainMenu::controllerUpdate() {
     }
 
     if (moving(code)) {
-        zd_MenuSound(0);
+        menuSound(0);
         controllerValueShow();
         controllerShow();
         return;
     }
 
     if (code == kMenuDelete) {
-        zd_MenuSound(3);
+        menuSound(3);
         optionsReset(0);
         controllerValueShow();
         return;
     }
 
     if (!adjusting(code) || !s) return;
-    zd_MenuSound(4);
-    switch (zd_MenuListAction(selection_)) {
+    menuSound(4);
+    switch (menuListAction(selection_)) {
         case 0:
             s->optionBoolSet("isLeftHanded", !s->optionBool("isLeftHanded", false));
             break;
@@ -387,7 +387,7 @@ void MainMenu::controlsEnter() {
     // highlight; then the 24 rows of the layout (displayControlsLayoutEvent)
     selection_ = 0;
     timer_ = 0;
-    zd_MenuList list;
+    MenuList list;
     list.addDescribed(0, 0x13A);  // 0x10006290
     list.button(0, 4, 0x52);
     list.button(1, 0, 0);
@@ -396,7 +396,7 @@ void MainMenu::controlsEnter() {
     PlayerManager* pm = PlayerManager::instance();
     if (!pm) return;
     const u32 bank = pm->localizationMenuBank();
-    zd_OBJ* owner = bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr;
+    OBJ* owner = bank && g_ai_EngineInterface ? g_ai_EngineInterface->objectGet(bank) : nullptr;
 
     // The second string: the game flow's pause flag (GF+0x84 bit 4)
     Universe* u = Universe::instance();
@@ -404,7 +404,7 @@ void MainMenu::controlsEnter() {
     const auto row = [&](i32 nr, const std::string& action, const std::string& keys, i32 rank,
                          const std::string& a6 = {}, const std::string& a7 = {}, const std::string& a8 = {}) {
         const std::string r = std::to_string(nr), d = StringStruct::textOf(owner, 7, rank, 0);
-        zd_MenuEvent(
+        menuEvent(
             8, "displayControlsLayoutEvent",
             {"1", paused, r.c_str(), action.c_str(), keys.c_str(), d.c_str(), a6.c_str(), a7.c_str(), a8.c_str()});
     };
@@ -446,10 +446,10 @@ void MainMenu::controlsExit() {
 
 void MainMenu::controlsUpdate() {
     // 0x101A93E0: Back hides the layout, cue 3, the strip, event 7 after the transition
-    const i32 code = zd_MenuInputRead(&selection_, zd_MenuListCount(), &timer_, true, 0xFFFF);
+    const i32 code = menuInputRead(&selection_, menuListCount(), &timer_, true, 0xFFFF);
     if (code != kMenuBack) return;
-    zd_MenuEvent(8, "displayControlsLayoutEvent", {"0", "0", "0", "0", "0", "", "", "", ""});
-    zd_MenuSound(3);
+    menuEvent(8, "displayControlsLayoutEvent", {"0", "0", "0", "0", "0", "", "", "", ""});
+    menuSound(3);
     stripHide();
     transitionQueue(7, kTransition, -1);
 }
@@ -466,11 +466,11 @@ void MainMenu::keyboardMouseEnter() {
 
 void MainMenu::keyboardMouseShow() {
     // 0x101AAC80: on the first two rows the footer BACK, DEFAULT and none
-    zd_MenuList list;
+    MenuList list;
     list.add(0xC7, 0, 0xC8);
     list.add(0xC5, 1, 0xC6);
     list.add(0xC1, 2, 0xC2);
-    const i32 action = zd_MenuListAction(selection_);
+    const i32 action = menuListAction(selection_);
     if (action == 0 || action == 1) {
         list.button(0, 4, 0x52);
         list.button(1, 2, 0x9E);
@@ -484,16 +484,16 @@ void MainMenu::keyboardMouseValueShow() {
     // 0x101AB090
     const SaveManager* s = saves();
     if (!s) return;
-    switch (zd_MenuListAction(selection_)) {
+    switch (menuListAction(selection_)) {
         case 0:
-            zd_MenuChoiceShow(selection_, s->optionBool("invertMouse", false), 0x53, 0x54);
+            menuChoiceShow(selection_, s->optionBool("invertMouse", false), 0x53, 0x54);
             break;
         case 1:
-            zd_MenuPercentShow(selection_, s->optionInt("mouseSensitivity", 50));
+            menuPercentShow(selection_, s->optionInt("mouseSensitivity", 50));
             break;
         case 2:
-            zd_MenuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
-            zd_MenuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
+            menuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
+            menuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
             break;
         default:
             break;
@@ -502,8 +502,8 @@ void MainMenu::keyboardMouseValueShow() {
 
 void MainMenu::keyboardMouseUpdate() {
     // 0x101AAD60
-    const i32 code = zd_MenuInputRead(&selection_, zd_MenuListCount(), &timer_, true, 0xFFFF);
-    const i32 action = zd_MenuListAction(selection_);
+    const i32 code = menuInputRead(&selection_, menuListCount(), &timer_, true, 0xFFFF);
+    const i32 action = menuListAction(selection_);
     SaveManager* s = saves();
 
     switch (code) {
@@ -516,7 +516,7 @@ void MainMenu::keyboardMouseUpdate() {
             [[fallthrough]];
         case kMenuConfirm:
             if (action == 2) {  // REMAP CONTROLS: event 0x12
-                zd_MenuSound(2);
+                menuSound(2);
                 transitionQueue(0x12, kTransition, selection_);
             }
 
@@ -525,7 +525,7 @@ void MainMenu::keyboardMouseUpdate() {
             pageBack();
             return;
         case kMenuDelete:
-            zd_MenuSound(3);
+            menuSound(3);
             optionsReset(1);
             keyboardMouseValueShow();
             return;
@@ -534,21 +534,21 @@ void MainMenu::keyboardMouseUpdate() {
     }
 
     if (moving(code)) {
-        zd_MenuSound(0);
+        menuSound(0);
         keyboardMouseValueShow();
         keyboardMouseShow();
         return;
     }
 
     if (!adjusting(code) || !s) return;
-    zd_MenuSound(4);
+    menuSound(4);
     if (action == 0) {
         s->optionBoolSet("invertMouse", !s->optionBool("invertMouse", false));
     } else if (action == 1) {
         s->optionIntSet("mouseSensitivity",
                         std::clamp(s->optionInt("mouseSensitivity", 50) + (increase(code) ? 5 : -5), 5, 100));
     } else if (action == 2 && (code == kMenuClickValue || code == kMenuClickLabel)) {
-        zd_MenuSound(2);
+        menuSound(2);
         transitionQueue(0x12, kTransition, selection_);
     }
 
@@ -578,22 +578,22 @@ void MainMenu::remapShow() {
     // on its default key, BACK alone while a key is awaited; the rows from +0x244 with their keys
     // (displayKeymappingEvent)
     const PlayerManager* pm = PlayerManager::instance();
-    zd_MenuList list;
+    MenuList list;
     list.describe(0xC3);
     for (size_t i = 0; i < kRemapRows.size(); ++i) {
         const i32 action = kRemapRows[i].actions[0];
         std::string key;
         if (remapAwait_ == i32(i))
-            key = zd_MenuText(0xC4);
+            key = menuText(0xC4);
         else if (const i32 slot = pm ? pm->keySlot(action) : -1; slot < 0)
             key = "-";
         else
             key = pm->keySlotName(slot);
-        list.addKey(zd_MenuText(kRemapRows[i].rank), action, key);
+        list.addKey(menuText(kRemapRows[i].rank), action, key);
     }
 
     if (remapAwait_ == -1) {
-        const i32 action = zd_MenuListAction(selection_);
+        const i32 action = menuListAction(selection_);
         if (pm && pm->keySlot(action) != pm->keyDefaultSlot(action))
             list.button(2, 2, 0x9E);
         else
@@ -610,7 +610,7 @@ void MainMenu::remapShow() {
 bool MainMenu::scrollBy(i32 step) {
     // 0x101AFA80: +0x244 moved and clamped to [0, count - 8]; true when it changed
     const i32 before = scroll_;
-    scroll_ = std::max(std::min(scroll_ + step, i32(zd_MenuListCount()) - 8), 0);
+    scroll_ = std::max(std::min(scroll_ + step, i32(menuListCount()) - 8), 0);
     return scroll_ != before;
 }
 
@@ -618,12 +618,12 @@ void MainMenu::remapUpdate() {
     // 0x101A8850
     if (remapAwait_ == -1) {
         const i32 before = selection_;
-        const i32 code = zd_MenuInputRead(&selection_, 0x14, &timer_, false, 0xFFFF);
+        const i32 code = menuInputRead(&selection_, 0x14, &timer_, false, 0xFFFF);
         switch (code) {
             case kMenuConfirm:
                 remapAwait_ = selection_;
                 timer_ = 0;
-                zd_MenuSound(4);
+                menuSound(4);
                 remapShow();
 
                 return;
@@ -635,7 +635,7 @@ void MainMenu::remapUpdate() {
                 return;
             case kMenuDown:
             case kMenuStickDown:
-                zd_MenuSound(4);
+                menuSound(4);
                 if (selection_ != before) {
                     if (selection_ - scroll_ > 7) scrollBy(1);
                     remapShow();
@@ -644,7 +644,7 @@ void MainMenu::remapUpdate() {
                 return;
             case kMenuUp:
             case kMenuStickUp:
-                zd_MenuSound(4);
+                menuSound(4);
                 if (selection_ != before) {
                     if (selection_ - scroll_ < 0) scrollBy(-1);
                     remapShow();
@@ -655,7 +655,7 @@ void MainMenu::remapUpdate() {
                 if (scrollBy(-1)) {
                     selection_ = scroll_;
                     remapShow();
-                    zd_MenuSound(4);
+                    menuSound(4);
                 }
 
                 return;
@@ -663,7 +663,7 @@ void MainMenu::remapUpdate() {
                 if (scrollBy(1)) {
                     selection_ = scroll_ + 7;
                     remapShow();
-                    zd_MenuSound(4);
+                    menuSound(4);
                 }
 
                 return;
@@ -672,10 +672,10 @@ void MainMenu::remapUpdate() {
                 const PlayerManager* pm = PlayerManager::instance();
                 const i32 slot = pm ? pm->keyDefaultSlot(kRemapRows[size_t(selection_)].actions[0]) : -1;
                 if (remapAssign(selection_, slot)) {
-                    zd_MenuSound(2);
+                    menuSound(2);
                     remapShow();
                 } else {
-                    zd_MenuSound(3);
+                    menuSound(3);
                 }
 
                 return;
@@ -687,7 +687,7 @@ void MainMenu::remapUpdate() {
 
     // A key awaited: back cancels; the first key or button pressed (0x100013D0) is bound
     i32 none = 0;
-    if (zd_MenuInputRead(&none, 1, &timer_, false, 0xFFFF) == kMenuBack) {
+    if (menuInputRead(&none, 1, &timer_, false, 0xFFFF) == kMenuBack) {
         remapAwait_ = -1;
         remapShow();
         return;
@@ -698,10 +698,10 @@ void MainMenu::remapUpdate() {
     if (slot == -1 || slot == 0) return;
     if (remapAssign(remapAwait_, slot)) {
         remapAwait_ = -1;
-        zd_MenuSound(2);
+        menuSound(2);
         remapShow();
     } else {
-        zd_MenuSound(3);
+        menuSound(3);
     }
 }
 
@@ -717,14 +717,14 @@ void MainMenu::displayEnter() {
 void MainMenu::displayExit() {
     // 0x101AA260: the strip, the lists hidden (0x10009920), the brightness picture, the first row
     stripHide();
-    zd_MenuListsHide();
-    zd_MenuGammaShow(false);
+    menuListsHide();
+    menuGammaShow(false);
     scroll_ = 0;
 }
 
 void MainMenu::displayShow() {
     // 0x101A9B00
-    zd_MenuList list;
+    MenuList list;
     list.button(0, 4, 0x52);
     list.button(1, 2, 0x9E);
     list.add(0x43, 0, 0x44);  // CROSSHAIR DISPLAY
@@ -741,34 +741,34 @@ void MainMenu::displayValueShow() {
     // 0x101AA2A0 ([I] its clamp of the resolution to vt+0x38 / +0x3C's: T115)
     const SaveManager* s = saves();
     if (!s) return;
-    switch (zd_MenuListAction(selection_)) {
+    switch (menuListAction(selection_)) {
         case 0:
-            zd_MenuChoiceShow(selection_, !s->optionBool("noCrosshair", false), 0x53, 0x54);
+            menuChoiceShow(selection_, !s->optionBool("noCrosshair", false), 0x53, 0x54);
             break;
         case 1:
-            zd_MenuPercentShow(selection_, s->optionInt("FOV", 60) - 50);
+            menuPercentShow(selection_, s->optionInt("FOV", 60) - 50);
             break;
         case 2:
-            zd_MenuPercentShow(selection_, s->optionInt("brightness", 60));
+            menuPercentShow(selection_, s->optionInt("brightness", 60));
             break;
         case 3:
-            zd_MenuScrollbarShow(selection_, 1, 2,
-                                 std::to_string(s->optionInt("resolutionW", 1280)) + "x" +
-                                     std::to_string(s->optionInt("resolutionH", 720)),
-                                 "0xffffff");
+            menuScrollbarShow(selection_, 1, 2,
+                              std::to_string(s->optionInt("resolutionW", 1280)) + "x" +
+                                  std::to_string(s->optionInt("resolutionH", 720)),
+                              "0xffffff");
 
             break;
         case 4:
-            zd_MenuChoiceShow(selection_, s->optionBool("fullscreen", true), 0x53, 0x54);
+            menuChoiceShow(selection_, s->optionBool("fullscreen", true), 0x53, 0x54);
             break;
         case 5:
-            zd_MenuChoiceShow(selection_, s->optionBool("antialiasing", false), 0x53, 0x54);
+            menuChoiceShow(selection_, s->optionBool("antialiasing", false), 0x53, 0x54);
             break;
         case 6:
-            zd_MenuChoiceShow(selection_, s->optionBool("VSync", false), 0x53, 0x54);
+            menuChoiceShow(selection_, s->optionBool("VSync", false), 0x53, 0x54);
             break;
         case 7:
-            zd_MenuChoiceShow(selection_, !s->optionBool("noSubtitles", true), 0x53, 0x54);
+            menuChoiceShow(selection_, !s->optionBool("noSubtitles", true), 0x53, 0x54);
             break;
         default:
             break;
@@ -777,23 +777,23 @@ void MainMenu::displayValueShow() {
 
 void MainMenu::displayUpdate() {
     // 0x101A9BF0
-    const i32 code = zd_MenuInputRead(&selection_, zd_MenuListCount(), &timer_, true, 0xFFFF);
-    const i32 action = zd_MenuListAction(selection_);
+    const i32 code = menuInputRead(&selection_, menuListCount(), &timer_, true, 0xFFFF);
+    const i32 action = menuListAction(selection_);
     SaveManager* s = saves();
 
     if (popup_) {
         // The display-change notice: a confirm, back or a click closes it and leaves the page
         if (code != kMenuConfirm && code != kMenuBack && code != kMenuClickValue && code != kMenuClickLabel) return;
-        zd_MenuPopupHide(false);
+        menuPopupHide(false);
         popupShown_ = false;
-        zd_MenuSound(3);
+        menuSound(3);
         transitionQueue(7, kTransition, -1);
         popup_ = false;
 
         // [I] The host applies the chosen presentation now (docs/deviations.md T115); the PC's takes
         // effect at the next launch, as the notice says
         if (s && g_lynutils_DisplayInterface)
-            g_lynutils_DisplayInterface->zd_PresentationSet(
+            g_lynutils_DisplayInterface->presentationSet(
                 u32(s->optionInt("resolutionW", 1280)), u32(s->optionInt("resolutionH", 720)),
                 s->optionBool("fullscreen", true), s->optionBool("VSync", false));
 
@@ -803,14 +803,14 @@ void MainMenu::displayUpdate() {
     switch (code) {
         case kMenuStart:
             if (inSession()) {
-                zd_MenuGammaShow(false);
+                menuGammaShow(false);
                 pageResume();
             }
 
             return;
         case kMenuBack: {
-            zd_MenuSound(3);
-            zd_MenuGammaShow(false);
+            menuSound(3);
+            menuGammaShow(false);
             optionsSave();
             stripHide();
 
@@ -824,7 +824,7 @@ void MainMenu::displayUpdate() {
                 running.vsync == s->optionBool("VSync", false)) {
                 transitionQueue(7, kTransition, -1);
             } else {
-                zd_MenuPopupShow(zd_MenuText(0xFB), zd_MenuText(99), "", 0, false);
+                menuPopupShow(menuText(0xFB), menuText(99), "", 0, false);
                 popupShown_ = true;
                 popup_ = true;
             }
@@ -836,8 +836,8 @@ void MainMenu::displayUpdate() {
         case kMenuUp:
         case kMenuStickDown:
         case kMenuStickUp:
-            zd_MenuSound(0);
-            zd_MenuGammaShow(action == 2);
+            menuSound(0);
+            menuGammaShow(action == 2);
             displayValueShow();
             displayShow();
 
@@ -846,7 +846,7 @@ void MainMenu::displayUpdate() {
             if (scrollBy(-1)) {
                 selection_ = scroll_;
                 displayShow();
-                zd_MenuSound(4);
+                menuSound(4);
             }
 
             return;
@@ -854,12 +854,12 @@ void MainMenu::displayUpdate() {
             if (scrollBy(1)) {
                 selection_ = scroll_ + 7;
                 displayShow();
-                zd_MenuSound(4);
+                menuSound(4);
             }
 
             return;
         case kMenuDelete:
-            zd_MenuSound(3);
+            menuSound(3);
             optionsReset(2);
             displayValueShow();
             return;
@@ -869,7 +869,7 @@ void MainMenu::displayUpdate() {
 
     if (!adjusting(code) || !s) return;
     const bool up = increase(code);
-    zd_MenuSound(4);
+    menuSound(4);
     switch (action) {
         case 0:
             s->optionBoolSet("noCrosshair", !s->optionBool("noCrosshair", false));
@@ -885,7 +885,7 @@ void MainMenu::displayUpdate() {
         case 3:
             // The adapter's modes (vt+0x34): the current one's neighbour, the first when it isn't listed
             if (g_lynutils_DisplayInterface) {
-                const auto modes = g_lynutils_DisplayInterface->zd_DisplayModesGet();
+                const auto modes = g_lynutils_DisplayInterface->displayModesGet();
                 if (!modes.empty()) {
                     i32 next = 0;
                     for (size_t i = 0; i < modes.size(); ++i)
@@ -938,7 +938,7 @@ void MainMenu::soundExit() {
 
 void MainMenu::soundShow() {
     // 0x101AE4B0
-    zd_MenuList list;
+    MenuList list;
     list.button(0, 4, 0x52);
     list.button(1, 2, 0x9E);
     list.add(0x49, 0, 0x4A);  // SOUND OUTPUT
@@ -950,13 +950,12 @@ void MainMenu::soundValueShow() {
     // 0x101AE880 (0x1033612C: STEREO 0x7F, MONO 0x80)
     const SaveManager* s = saves();
     if (!s) return;
-    switch (zd_MenuListAction(selection_)) {
+    switch (menuListAction(selection_)) {
         case 0:
-            zd_MenuScrollbarShow(selection_, 1, 2, zd_MenuText(s->optionInt("soundOutput", 0) ? 0x80 : 0x7F),
-                                 "0xffffff");
+            menuScrollbarShow(selection_, 1, 2, menuText(s->optionInt("soundOutput", 0) ? 0x80 : 0x7F), "0xffffff");
             break;
         case 1:
-            zd_MenuPercentShow(selection_, s->optionInt("volume", 100));
+            menuPercentShow(selection_, s->optionInt("volume", 100));
             break;
         default:
             break;
@@ -965,21 +964,21 @@ void MainMenu::soundValueShow() {
 
 void MainMenu::soundUpdate() {
     // 0x101AE530
-    const i32 code = zd_MenuInputRead(&selection_, zd_MenuListCount(), &timer_, true, 0xFFFF);
-    const i32 action = zd_MenuListAction(selection_);
+    const i32 code = menuInputRead(&selection_, menuListCount(), &timer_, true, 0xFFFF);
+    const i32 action = menuListAction(selection_);
     SaveManager* s = saves();
 
     switch (code) {
         case kMenuStart:
             if (inSession()) {
-                zd_MenuGammaShow(false);
+                menuGammaShow(false);
                 pageResume();
             }
 
             return;
         case kMenuBack:
-            zd_MenuSound(3);
-            zd_MenuGammaShow(false);
+            menuSound(3);
+            menuGammaShow(false);
             optionsSave();
             stripHide();
             transitionQueue(7, kTransition, -1);
@@ -989,7 +988,7 @@ void MainMenu::soundUpdate() {
             if (scrollBy(-1)) {
                 selection_ = scroll_;
                 soundShow();
-                zd_MenuSound(4);
+                menuSound(4);
             }
 
             return;
@@ -997,12 +996,12 @@ void MainMenu::soundUpdate() {
             if (scrollBy(1)) {
                 selection_ = scroll_ + 7;
                 soundShow();
-                zd_MenuSound(4);
+                menuSound(4);
             }
 
             return;
         case kMenuDelete:
-            zd_MenuSound(3);
+            menuSound(3);
             optionsReset(3);
             soundValueShow();
             return;
@@ -1011,14 +1010,14 @@ void MainMenu::soundUpdate() {
     }
 
     if (moving(code)) {
-        zd_MenuSound(0);
+        menuSound(0);
         soundValueShow();
         soundShow();
         return;
     }
 
     if (!adjusting(code) || !s) return;
-    zd_MenuSound(4);
+    menuSound(4);
     if (action == 0)
         s->optionIntSet("soundOutput", (s->optionInt("soundOutput", 0) - 1) & 1);  // 0x1018E9A0
     else if (action == 1)
@@ -1039,7 +1038,7 @@ void MainMenu::languageEnter() {
 
 void MainMenu::languageShow() {
     // 0x101AB140: the footer BACK alone
-    zd_MenuList list;
+    MenuList list;
     list.button(0, 4, 0x52);
     list.button(1, 0, 0);
     list.button(2, 0, 0);
@@ -1050,20 +1049,20 @@ void MainMenu::languageShow() {
 
 void MainMenu::languageValueShow() {
     // 0x101AB5A0
-    const i32 action = zd_MenuListAction(selection_);
+    const i32 action = menuListAction(selection_);
     if (action == 0 || action == 1)
-        zd_MenuScrollbarShow(selection_, 1, 2, zd_MenuText(language(0, action == 1)[1]), "0xffffff");
+        menuScrollbarShow(selection_, 1, 2, menuText(language(0, action == 1)[1]), "0xffffff");
 }
 
 void MainMenu::languageUpdate() {
     // 0x101AB1D0
-    const i32 code = zd_MenuInputRead(&selection_, zd_MenuListCount(), &timer_, true, 0xFFFF);
+    const i32 code = menuInputRead(&selection_, menuListCount(), &timer_, true, 0xFFFF);
     SaveManager* s = saves();
     if (popup_) {
         if (code != kMenuConfirm && code != kMenuBack) return;
-        zd_MenuPopupHide(false);
+        menuPopupHide(false);
         popupShown_ = false;
-        zd_MenuSound(3);
+        menuSound(3);
         transitionQueue(7, kTransition, -1);
         popup_ = false;
 
@@ -1072,7 +1071,7 @@ void MainMenu::languageUpdate() {
 
     if (code == kMenuBack) {
         // The languages against those the game runs with (+0x1130 / +0x1134): changed, the notice
-        zd_MenuSound(3);
+        menuSound(3);
         const bool changed = s && (s->running().languageText != s->optionInt("languageText", 0) ||
                                    s->running().languageAudio != s->optionInt("languageAudio", 0));
         optionsSave();
@@ -1084,17 +1083,17 @@ void MainMenu::languageUpdate() {
             return;
         }
 
-        zd_MenuPopupShow(zd_MenuText(0xFB), zd_MenuText(99), "", 0, false);
+        menuPopupShow(menuText(0xFB), menuText(99), "", 0, false);
         popupShown_ = true;
         popup_ = true;
         return;
     }
 
     if (moving(code)) {
-        zd_MenuSound(0);
+        menuSound(0);
     } else if (adjusting(code)) {
-        const i32 action = zd_MenuListAction(selection_);
-        zd_MenuSound(4);
+        const i32 action = menuListAction(selection_);
+        menuSound(4);
         if ((action == 0 || action == 1) && s) {
             const bool text = action == 1;
             const bool back = code == kMenuLeft || code == kMenuStickLeft || code == kMenuClickLabel;
@@ -1123,17 +1122,17 @@ void MainMenu::creditsEnter() {
     creditsEnding_ = false;
     creditsTime_ = 0;
     creditsFinished_ = 0;
-    zd_MenuEvent(7, "displayCreditsEvent", {"1", flag, "0"});
-    const std::string title = zd_MenuText(0x52);
-    zd_MenuEvent(8, "displayCreditsEvent", {"1", "4", title.c_str(), flag, "7500"});
+    menuEvent(7, "displayCreditsEvent", {"1", flag, "0"});
+    const std::string title = menuText(0x52);
+    menuEvent(8, "displayCreditsEvent", {"1", "4", title.c_str(), flag, "7500"});
     creditsMusicSet(true);
 }
 
 void MainMenu::creditsExit() {
     // 0x101A9AA0
-    zd_MenuListsHide();
-    zd_MenuEvent(8, "displayCreditsEvent", {"0"});
-    zd_MenuEvent(7, "displayCreditsEvent", {"0"});
+    menuListsHide();
+    menuEvent(8, "displayCreditsEvent", {"0"});
+    menuEvent(7, "displayCreditsEvent", {"0"});
     creditsMusicSet(false);
 }
 
@@ -1143,8 +1142,8 @@ void MainMenu::creditsMusicSet(bool on) {
     // stopped (SND_Stop), the menu music on again
     musicSet(false);
     if (!g_AIFunctionTable || !g_ai_EngineInterface) return;
-    zd_OBJ* source = g_ai_EngineInterface->zd_LevelObjectGet(0x8B0108E4);
-    zd_MDF* kit = source ? g_AIFunctionTable->OBJ_MDFGet(source, 0x16, 0) : nullptr;
+    OBJ* source = g_ai_EngineInterface->levelObjectGet(0x8B0108E4);
+    MDF* kit = source ? g_AIFunctionTable->OBJ_MDFGet(source, 0x16, 0) : nullptr;
     if (!kit) return;
     if (on) {
         if (musicInstance_ != -1 && g_AIFunctionTable->SND_InstanceIsPlaying(musicInstance_)) return;
@@ -1160,8 +1159,8 @@ void MainMenu::creditsUpdate() {
     // 0x101A98A0: Back (cue 3, event 7 at once); the movie's "CreditsFinished" (the FIRe manager's
     // 0x102F33F0) counted, the first one starting a 500 countdown that the input timer is taken from
     // each update, then event 7
-    if (zd_MenuInputRead(&selection_, zd_MenuListCount(), &timer_, true, 0xFFFF) == kMenuBack) {
-        zd_MenuSound(3);
+    if (menuInputRead(&selection_, menuListCount(), &timer_, true, 0xFFFF) == kMenuBack) {
+        menuSound(3);
         machine_.post(7);
     }
 
@@ -1193,12 +1192,12 @@ void MainMenu::rewardsShow() {
     // 0x101AF340 -> 0x101B0850: each reward's row, locked ([I] no UbiServices, T128: vt+0x30 false):
     // "LABEL (LOCKED)" in capitals with the description 0x121; the footer's DEFAULT only on an
     // unlocked one; then its value (0x101AF6E0: none while locked)
-    zd_MenuList list;
+    MenuList list;
     const auto row = [&](i32 action, i32 rank) {
-        std::string label = zd_MenuText(rank) + " (" + zd_MenuText(0x120) + ")";
+        std::string label = menuText(rank) + " (" + menuText(0x120) + ")";
         std::transform(label.begin(), label.end(), label.begin(),
                        [](unsigned char c) { return char(std::toupper(c)); });
-        list.addText(label, action, zd_MenuText(0x121));  // 0x10006380
+        list.addText(label, action, menuText(0x121));  // 0x10006380
     };
 
     row(0, 100);   // ZOMBI Logo
@@ -1210,14 +1209,14 @@ void MainMenu::rewardsShow() {
 
 void MainMenu::rewardsUpdate() {
     // 0x101AF3F0 (the locked rewards' confirm and clicks open UbiServices' overlay: none here)
-    const i32 code = zd_MenuInputRead(&selection_, zd_MenuListCount(), &timer_, true, 0xFFFF);
+    const i32 code = menuInputRead(&selection_, menuListCount(), &timer_, true, 0xFFFF);
     if (code == kMenuStart) {
         if (inSession()) pageResume();
         return;
     }
 
     if (code == kMenuBack) {
-        zd_MenuSound(3);
+        menuSound(3);
         optionsSave();
         stripHide();
         transitionQueue(7, kTransition, -1);
@@ -1226,7 +1225,7 @@ void MainMenu::rewardsUpdate() {
     }
 
     if (moving(code)) {
-        zd_MenuSound(0);
+        menuSound(0);
         rewardsShow();
     }
 }

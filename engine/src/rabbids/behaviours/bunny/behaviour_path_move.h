@@ -7,7 +7,7 @@
 #include "rabbids/behaviours/behaviour.h"
 #include "rabbids/entity/entity_command.h"
 
-// The zombies' path move (constructor 0x100A68F0, 0x300 bytes, vtable 0x10326280; zd_: the class's
+// The zombies' path move (constructor 0x100A68F0, 0x300 bytes, vtable 0x10326280; ours: the class's
 // name isn't known): behaviour 0x11 of their table (the brain's go-to-point and back-off) and, with
 // its own update, the chase 0x1D (rabbids/behaviours/bunny/behaviour_chase.h). It asks navigation::Interface for a
 // path to its command's target (a point, or an entity: then its position) and follows it waypoint
@@ -32,14 +32,14 @@ class BaseEnemy_Puppet;
 class Crossable_Gen;
 class Door;
 
-class zd_BehaviourPathMove : public zd_Behaviour {
+class BehaviourPathMove : public Behaviour {
 public:
-    explicit zd_BehaviourPathMove(i32 id = 0x11) : id_(id) {}
-    ~zd_BehaviourPathMove() override;
+    explicit BehaviourPathMove(i32 id = 0x11) : id_(id) {}
+    ~BehaviourPathMove() override;
     i32 id() const override { return id_; }
 
     // 0x100A7E00: the command (0x10259F00, 0x10259C50), the speed category (+0x198) and run (+0x19C)
-    void configure(const zd_EntityCommand& command, i32 speedCategory, bool run);
+    void configure(const EntityCommand& command, i32 speedCategory, bool run);
 
     // 0x100A77E0: the puppet's speed category and the steering's run (+0x20E), its action dropped
     // (vt+0x128(−1, 1)); the outcome 0; the path asked for (0x100A6E50)
@@ -81,15 +81,15 @@ protected:
     void netAdvance();               // 0x100A7E40's NET crossing state 4
 
     i32 id_;
-    zd_EntityCommand command_;  // +8
-    zd_EntityCommand work_;     // +0xD0
+    EntityCommand command_;  // +8
+    EntityCommand work_;     // +0xD0
     i32 speedCategory_ = 0;     // +0x198
     bool run_ = false;          // +0x19C
-    navigation::zd_PathRequest request_;  // +0x1A0
-    std::array<navigation::zd_PathFilterEntry, 2> filter_{};  // +0x1F0
-    navigation::zd_Path* path_ = nullptr;  // +0x1FC
-    navigation::zd_PathPoint cur_;   // +0x200
-    navigation::zd_PathPoint next_;  // +0x238
+    navigation::PathRequest request_;  // +0x1A0
+    std::array<navigation::PathFilterEntry, 2> filter_{};  // +0x1F0
+    navigation::Path* path_ = nullptr;  // +0x1FC
+    navigation::PathPoint cur_;   // +0x200
+    navigation::PathPoint next_;  // +0x238
     core::Vec3 p0_, w_, n_;          // +0x270, +0x27C, +0x288
     bool prevLink_ = false;          // +0x294
     bool curLink_ = false;           // +0x295
@@ -104,7 +104,7 @@ protected:
     f32 turnLeft_ = 0;               // +0x2DC
     f32 turnBlend_ = 1;              // +0x2E0
     f32 turnScale_ = 0;              // +0x2E4
-    zd_OBJ* linkObject_ = nullptr;   // +0x2A8: the claimed link's object
+    OBJ* linkObject_ = nullptr;   // +0x2A8: the claimed link's object
     Crossable_Gen* link_ = nullptr;  // +0x2AC
     Door* door_ = nullptr;           // +0x2B0: its object's door
     i32 crossing_ = 0;               // +0x2E8
@@ -112,10 +112,10 @@ protected:
     i32 linkType_ = -1;              // +0x2F0
     i32 action_ = -1;                // +0x2F4
     i32 linkStep_ = 0;               // +0x2F8: the link's step (the actor's vt+0xF8's sub)
-    std::vector<zd_OBJ*> netNodes_;  // +0x2C0: the NET crossing's node objects
+    std::vector<OBJ*> netNodes_;  // +0x2C0: the NET crossing's node objects
     core::Vec3 netDirection_;        // planar link direction before the host path advances past the link
-    zd_OBJ* netCurrent_ = nullptr;   // +0x298
-    zd_OBJ* netNext_ = nullptr;      // +0x2A0
+    OBJ* netCurrent_ = nullptr;   // +0x298
+    OBJ* netNext_ = nullptr;      // +0x2A0
 };
 
 }  // namespace rabbids

@@ -14,7 +14,7 @@
 // runs kills it and shoots (0x100F24AD). docs/gameplay/firearms.md 8.6.
 namespace rabbids {
 
-class zd_BehaviourShootRelease final : public zd_Behaviour {
+class BehaviourShootRelease final : public Behaviour {
 public:
     i32 id() const override { return 0x21; }  // vt+0x20 (0x1000E240)
     void enter(bool resumed) override;        // 0x1000E6F0

@@ -20,17 +20,17 @@ InteractiveObjectsManager* manager() {
 
 // FUN_1019A350: the player has an actor that's alive. [I] Health isn't modelled (docs/deviations.md
 // T18): an actor is alive.
-bool alive(const zd_Player* player) { return player && player->actor; }
+bool alive(const Player* player) { return player && player->actor; }
 
 }  // namespace
 
 InteractiveTemplate::InteractiveTemplate(const reflx::View& values, const char* className) {
     Tuning t(values, className);
     type_ = t.u("m_InteractiveTemplateType");
-    needThirdPerson_ = t.b("m_needToUseThirdPersonView");
-    canUseTemp_ = t.b("m_CanUseInteractiveTemp");
-    resetAim_ = values.boolField("m_needToResetAimOrientation").value_or(false);
-    zd_Camera& c = camera_;
+    m_needToUseThirdPersonView = t.b("m_needToUseThirdPersonView");
+    m_CanUseInteractiveTemp = t.b("m_CanUseInteractiveTemp");
+    m_needToResetAimOrientation = values.boolField("m_needToResetAimOrientation").value_or(false);
+    Camera& c = camera_;
     c.modeDefault = values.i32Field("m_CameraModeDefault").value_or(0);
     c.actionDefault = values.i32Field("m_CameraActionDefault").value_or(0);
     c.pivotDefault = values.boolField("m_CameraPivotDefault").value_or(false);
@@ -49,7 +49,7 @@ InteractiveTemplate::InteractiveTemplate(const reflx::View& values, const char* 
     c.viewControlled = values.boolField("m_CameraViewControlled").value_or(false);
     values.f32x4Field("m_CameraViewControlledLimits", c.viewLimits);
     for (size_t i = 0, n = values.arraySize("m_CollisionExclusionObject"); i < n; i++)
-        exclusionKeys_.push_back(values.keyElement("m_CollisionExclusionObject", i).value_or(0));
+        m_CollisionExclusionObject.push_back(values.keyElement("m_CollisionExclusionObject", i).value_or(0));
 }
 
 InteractiveTemplate::~InteractiveTemplate() {
@@ -66,7 +66,7 @@ InteractiveTemplate::~InteractiveTemplate() {
     if (InteractiveObjectsManager* m = manager()) m->unregisterTemplate(this, true);
 }
 
-void InteractiveTemplate::zd_Reset() {
+void InteractiveTemplate::reset() {
     // 0x10161D40
     used_ = false;
     if (registered_)
@@ -82,7 +82,8 @@ void InteractiveTemplate::zd_Reset() {
     // The exclusion objects' handles: those that are there (an object reference resolved, [I]
     // through ai::EngineInterface's stand-in: docs/deviations.md T9), null for the others
     exclusions_.clear();
-    for (u32 key : exclusionKeys_) exclusions_.push_back(key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr);
+    for (u32 key : m_CollisionExclusionObject)
+        exclusions_.push_back(key ? g_ai_EngineInterface->objectGet(key) : nullptr);
 
     // BeforeDestroy_InteractiveTemplate_CB on the AI modifier with id 0xDFFFF (0x1000B280, which finds the
     // class's callback by name: each class's calls vt+0xF4 of the templates it holds, a door's of its
@@ -91,13 +92,13 @@ void InteractiveTemplate::zd_Reset() {
     if (modifier) {
         std::vector<InteractiveTemplate*>& held = holders()[modifier];
         if (std::find(held.begin(), held.end(), this) == held.end()) held.push_back(this);
-        g_ai_EngineInterface->zd_CallbackRemove(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
-        g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
+        g_ai_EngineInterface->callbackRemove(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
+        g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
     }
 }
 
-std::unordered_map<zd_MDF*, std::vector<InteractiveTemplate*>>& InteractiveTemplate::holders() {
-    static std::unordered_map<zd_MDF*, std::vector<InteractiveTemplate*>> map;
+std::unordered_map<MDF*, std::vector<InteractiveTemplate*>>& InteractiveTemplate::holders() {
+    static std::unordered_map<MDF*, std::vector<InteractiveTemplate*>> map;
     return map;
 }
 
@@ -115,7 +116,7 @@ void InteractiveTemplate::beforeDestroy() {
     if (InteractiveObjectsManager* m = manager()) m->unregisterTemplate(this, true);
 }
 
-void InteractiveTemplate::zd_Update(f32 dt) {
+void InteractiveTemplate::update(f32 dt) {
     // AIBasic's vt+0x1C (0x10251910) -> vt+0x48 (0x10161300); vt+0x4C and +0x50 do nothing.
     // Registered once, on the first update ([I] the original dereferences the manager without a
     // check)
@@ -127,7 +128,7 @@ void InteractiveTemplate::zd_Update(f32 dt) {
     input(dt);
 }
 
-void InteractiveTemplate::select(bool sel, zd_Player* player) {
+void InteractiveTemplate::select(bool sel, Player* player) {
     // 0x100F64C0
     if (!used_) user_ = player;
     selected_ = sel;
@@ -135,43 +136,41 @@ void InteractiveTemplate::select(bool sel, zd_Player* player) {
 
 i32 InteractiveTemplate::ignoredCount() const { return i32(exclusions_.size()) + (object ? 1 : 0); }
 
-zd_OBJ* InteractiveTemplate::ignored(i32 i) const {
-    return i < i32(exclusions_.size()) ? exclusions_[size_t(i)] : object;
-}
+OBJ* InteractiveTemplate::ignored(i32 i) const { return i < i32(exclusions_.size()) ? exclusions_[size_t(i)] : object; }
 
-void InteractiveTemplate::refresh(zd_Player* player) {
+void InteractiveTemplate::refresh(Player* player) {
     // 0x10161D10
     if (player && player->actor->currentInteraction() != this) inUse_ = false;
 }
 
-bool InteractiveTemplate::canInteract(zd_Player* player) {
+bool InteractiveTemplate::canInteract(Player* player) {
     // 0x10161400: the player's actor's puppet of kind 0 (+0xBC vt+0x94(0)) in deep water
     // (0x10273F60), read first
     bool deep = false;
     if (player && player->actor)
         if (Puppet* p = player->actor->puppet() ? player->actor->puppet()->puppetOfKind(0) : nullptr)
-            deep = p->zd_InDeepWater();
+            deep = p->inDeepWater();
     if (!alive(player)) return false;
     PlayableActor& actor = *player->actor;
     if (actor.currentInteraction() == this) return false;
-    if (needThirdPerson_ && actor.inCrouchArea()) return false;
+    if (m_needToUseThirdPersonView && actor.inCrouchArea()) return false;
 
     return !deep;
 }
 
-void InteractiveTemplate::startUse(zd_Player* player) {
+void InteractiveTemplate::startUse(Player* player) {
     // 0x10161CE0
     player->actor->startInteraction(this);
     user_ = player;
     inUse_ = true;
 }
 
-void InteractiveTemplate::startUseFor(zd_Player* player) {
+void InteractiveTemplate::startUseFor(Player* player) {
     // FUN_10161CC0
     if (player) startUse(player);
 }
 
-void InteractiveTemplate::use(zd_Player* player) {
+void InteractiveTemplate::use(Player* player) {
     // 0x10106070
     if (used_) return;
     user_ = player;

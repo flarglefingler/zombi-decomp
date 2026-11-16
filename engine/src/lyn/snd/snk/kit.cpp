@@ -66,7 +66,7 @@ SoundKit parseSoundKit(const res::Resource& resource) {
     }
 
     k.playMode = r.readU32();       // u_PlayMode
-    if (k.mode() == SoundKit::None) {
+    if (k.mode() == SoundKit::kNone) {
         k.complete = true;          // no player data
         return k;
     }
@@ -95,41 +95,41 @@ SoundKit parseSoundKit(const res::Resource& resource) {
     };
 
     switch (k.mode()) {
-        case SoundKit::Zone:
+        case SoundKit::kZone:
             k.playZone = r.readU32();  // mpt_PlayerData->mu_PlayActivationZde
             activator(k.playActivatorIsMicro, k.playActivator);
             break;
-        case SoundKit::Condition:
-            trigger(SoundKit::PlayTest);
+        case SoundKit::kCondition:
+            trigger(SoundKit::kPlayTest);
             break;
-        case SoundKit::MixState:
+        case SoundKit::kMixState:
             k.playArg = r.readU32();
             break;
         default:
             break;
     }
 
-    if (r.readU8() != 0) trigger(SoundKit::PlayExec);
+    if (r.readU8() != 0) trigger(SoundKit::kPlayExec);
     k.playDelay = r.readF32();
     k.playLimit = r.readU16();          // mu_PlayLimit
     k.stopLimit = r.readU16();          // mu_StopLimit
     k.stopMode = r.readU32();           // mu_StopMode
     switch (k.stopModeByte()) {
-        case SoundKit::Zone:
+        case SoundKit::kZone:
             k.stopZone = r.readU32();   // mu_StopActivationZde
             activator(k.stopActivatorIsMicro, k.stopActivator);
             break;
-        case SoundKit::Condition:
-            trigger(SoundKit::StopTest);
+        case SoundKit::kCondition:
+            trigger(SoundKit::kStopTest);
             break;
-        case SoundKit::MixState:
+        case SoundKit::kMixState:
             k.stopArg = r.readU32();
             break;
         default:
             break;
     }
 
-    if (r.readU8() != 0) trigger(SoundKit::StopExec);
+    if (r.readU8() != 0) trigger(SoundKit::kStopExec);
     k.stopDelay = r.readF32();
     k.localizerMode = r.readU16();      // mu_LocalizerMode
     k.localizerFlag = r.readU16();      // mu_LocalizerFlag

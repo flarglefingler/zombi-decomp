@@ -17,63 +17,64 @@ namespace rabbids {
 AimingHelper::AimingHelper(const reflx::View& values) {
     // 0x102B3B80's fields (the constructor 0x102B1E10 zeroes the record and the curves)
     const Tuning t(values, kClassName);
-    shape_ = t.i("m_HelperShape");
-    shapeSize_ = t.v("m_HelperShapeSize");
-    shapePosition_ = t.v("m_HelperShapePosition");
-    distanceFactor_ = curveGet(t.key("m_DistanceFactorCurve"));
-    distanceScaleX_ = curveGet(t.key("m_DistanceScaleCurve_X"));
-    distanceScaleY_ = curveGet(t.key("m_DistanceScaleCurve_Y"));
-    shapeFactor_ = curveGet(t.key("m_ShapeFactorCurve"));
-    shapeAimingScale_ = t.v("m_ShapeAimingScale");
-    for (size_t i = 0; i < bones_.size() && i < values.arraySize("m_ShapeSnapBones"); i++) {
+    m_HelperShape = t.i("m_HelperShape");
+    m_HelperShapeSize = t.v("m_HelperShapeSize");
+    m_HelperShapePosition = t.v("m_HelperShapePosition");
+    m_DistanceFactorCurve = curveGet(t.key("m_DistanceFactorCurve"));
+    m_DistanceScaleCurve_X = curveGet(t.key("m_DistanceScaleCurve_X"));
+    m_DistanceScaleCurve_Y = curveGet(t.key("m_DistanceScaleCurve_Y"));
+    m_ShapeFactorCurve = curveGet(t.key("m_ShapeFactorCurve"));
+    m_ShapeAimingScale = t.v("m_ShapeAimingScale");
+    for (size_t i = 0; i < m_ShapeSnapBones.size() && i < values.arraySize("m_ShapeSnapBones"); i++) {
         const Tuning bone(values.element("m_ShapeSnapBones", i), "rabbids::AimingHelper::ShapeSnapBonesParams");
-        bones_[i].id = bone.u("m_ShapeSnapBoneId");
-        bones_[i].factor = bone.f("m_ShapeSnapBoneFactor");
-        bones_[i].position = bone.v("m_ShapeSnapBonePosition");
+        m_ShapeSnapBones[i].id = bone.u("m_ShapeSnapBoneId");
+        m_ShapeSnapBones[i].factor = bone.f("m_ShapeSnapBoneFactor");
+        m_ShapeSnapBones[i].position = bone.v("m_ShapeSnapBonePosition");
     }
 
     for (size_t i = 0; i < 2; i++)
-        if (const auto v = values.keyElement("m_ShapeSnapBoneOffSet", i)) boneOffset_[i] = std::bit_cast<f32>(*v);
-    snapShapeFactor_ = curveGet(t.key("m_SnapShapeFactorCurve"));
-    snapDistanceFactor_ = curveGet(t.key("m_SnapDistanceFactorCurve"));
-    snapDistanceScaleX_ = curveGet(t.key("m_SnapDistanceScaleCurve_X"));
-    snapDistanceScaleY_ = curveGet(t.key("m_SnapDistanceScaleCurve_Y"));
+        if (const auto v = values.keyElement("m_ShapeSnapBoneOffSet", i))
+            m_ShapeSnapBoneOffSet[i] = std::bit_cast<f32>(*v);
+    m_SnapShapeFactorCurve = curveGet(t.key("m_SnapShapeFactorCurve"));
+    m_SnapDistanceFactorCurve = curveGet(t.key("m_SnapDistanceFactorCurve"));
+    m_SnapDistanceScaleCurve_X = curveGet(t.key("m_SnapDistanceScaleCurve_X"));
+    m_SnapDistanceScaleCurve_Y = curveGet(t.key("m_SnapDistanceScaleCurve_Y"));
 }
 
 AimingHelper::~AimingHelper() {
     // 0x102B1F60: the manager's list (when there is one), the user manager's listener
     if (AimingHelpManager* m = AimingHelpManager::instance()) m->remove(this);
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(this);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(this);
 }
 
-void AimingHelper::zd_Init() {
+void AimingHelper::init() {
     // 0x102B39C0
     if (AimingHelpManager* m = AimingHelpManager::instance()) m->add(this);
     skeleton_ = g_AIFunctionTable->OBJ_MDFGet(object, 6, 0);
 }
 
-void AimingHelper::zd_Start() {
+void AimingHelper::start() {
     // 0x102B3980
     puppet_ = instanceOf<Puppet>(object);  // 0x10140E70
-    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserAdd(this, LyNUserManagerInterface::kObjectPassEnd);
+    g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userAdd(this, LyNUserManagerInterface::kObjectPassEnd);
 }
 
 void AimingHelper::callbackBeforeDestroy(ai::Model* helper) {
     // 0x102B1DE0 -> 0x102B2000
     AimingHelper* h = static_cast<AimingHelper*>(helper);
     if (AimingHelpManager* m = AimingHelpManager::instance()) m->remove(h);
-    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(h);
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->userRemove(h);
 }
 
-void AimingHelper::zd_ObjectPassEnd() {
+void AimingHelper::objectPassEnd() {
     // vt+0x40 (0x102B3A30): while the object applies and has a skeleton, each bone's position in the object's
     // frame (SKL_OwnerGet's matrix translation) and the factor-weighted sum of them as the shape's position
-    if (!object->zd_ControlAppliedGet() || !skeleton_) return;
+    if (!object->controlAppliedGet() || !skeleton_) return;
     core::Mat4 unused;
-    object->zd_MatrixGetM44(&unused);  // vt+0x3C (its result isn't read)
+    object->matrixGetM44(&unused);  // vt+0x3C (its result isn't read)
     core::Vec3 sum{};
-    for (SnapBone& bone : bones_) {
+    for (SnapBone& bone : m_ShapeSnapBones) {
         if (bone.id == 0) continue;
         core::Mat4 m;
         g_AIFunctionTable->SKL_OwnerGet(skeleton_, bone.id, &m);
@@ -84,7 +85,7 @@ void AimingHelper::zd_ObjectPassEnd() {
         sum.z = factor * bone.position.z + sum.z;
     }
 
-    shapePosition_ = sum;
+    m_HelperShapePosition = sum;
 }
 
 bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewIndex, bool aiming) {
@@ -94,19 +95,19 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
     if (!takesPart && (puppet_->category(0) || puppet_->category(4))) {
         // its actor (the puppet's +0xBC), none or alive (vt+0xAC, then the health +0x1B4 above 0)
         Entity* owner = puppet_->entity();
-        const Actor* actor = owner ? static_cast<const Actor*>(owner->zd_ActorGet()) : nullptr;
+        const Actor* actor = owner ? static_cast<const Actor*>(owner->actorGet()) : nullptr;
         takesPart = owner == nullptr || (actor != nullptr && 0.0f < actor->health());
     }
 
-    if (!takesPart || !object->zd_ControlAppliedGet() || !object->zd_ControlRenderGet()) return false;
-    const core::Vec3 position = object->zd_PosGet();
+    if (!takesPart || !object->controlAppliedGet() || !object->controlRenderGet()) return false;
+    const core::Vec3 position = object->posGet();
     const f32* m = view.m;
     const core::Vec3 eye{m[12], m[13], m[14]};
 
     // In front of the view's sight
     if (!(0.0f < (position.y - eye.y) * m[5] + (position.x - eye.x) * m[4] + (position.z - eye.z) * m[6])) return false;
     core::Vec3 local;
-    ai.OBJ_VecLocalToGlobal(object, &shapePosition_, &local);
+    ai.OBJ_VecLocalToGlobal(object, &m_HelperShapePosition, &local);
     core::Vec3 p{local.x + position.x, local.y + position.y, local.z + position.z};
     aimPoint_ = p;
     core::Vec3 centre;
@@ -119,17 +120,17 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
     distance_ = distance;
 
     // The shape's size by the distance curves (the snap box's by its own), the aiming scale on the first only
-    f32 sizeX = ai.MTH_FloatCurve(distanceScaleX_, distance) * shapeSize_.x;
-    f32 sizeY = ai.MTH_FloatCurve(distanceScaleY_, distance) * shapeSize_.y;
-    const f32 snapSizeX = ai.MTH_FloatCurve(snapDistanceScaleX_, distance) * shapeSize_.x;
-    const f32 snapSizeY = ai.MTH_FloatCurve(snapDistanceScaleY_, distance) * shapeSize_.y;
+    f32 sizeX = ai.MTH_FloatCurve(m_DistanceScaleCurve_X, distance) * m_HelperShapeSize.x;
+    f32 sizeY = ai.MTH_FloatCurve(m_DistanceScaleCurve_Y, distance) * m_HelperShapeSize.y;
+    const f32 snapSizeX = ai.MTH_FloatCurve(m_SnapDistanceScaleCurve_X, distance) * m_HelperShapeSize.x;
+    const f32 snapSizeY = ai.MTH_FloatCurve(m_SnapDistanceScaleCurve_Y, distance) * m_HelperShapeSize.y;
 
     if (aiming) {
-        sizeX = shapeAimingScale_.x * sizeX;
-        sizeY = shapeAimingScale_.y * sizeY;
+        sizeX = m_ShapeAimingScale.x * sizeX;
+        sizeY = m_ShapeAimingScale.y * sizeY;
     }
 
-    if (shape_ == 0) {
+    if (m_HelperShape == 0) {
         // The ellipse: a point 0.7071 of the size along the view's right plus up, projected, gives the radius
         sizeX = sizeX * 0.70710677f;
         core::Vec3 corner{sizeX * (up.x + right.x) + p.x, sizeX * (up.y + right.y) + p.y,
@@ -142,11 +143,11 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
 
         if (offset < radius && 0.0001f < radius) {
             ratio_ = offset / radius;
-            score_ = ai.MTH_FloatCurve(shapeFactor_, ratio_);
-            score_ = ai.MTH_FloatCurve(distanceFactor_, distance_) * score_;
+            score_ = ai.MTH_FloatCurve(m_ShapeFactorCurve, ratio_);
+            score_ = ai.MTH_FloatCurve(m_DistanceFactorCurve, distance_) * score_;
             return true;
         }
-    } else if (shape_ == 1) {
+    } else if (m_HelperShape == 1) {
         // The box: a corner (right × x + up × y from the aim point), its distance to the centre on each axis
         core::Vec3 corner{right.x * sizeX + p.x + up.x * sizeY, right.y * sizeX + p.y + up.y * sizeY,
                           right.z * sizeX + p.z + up.z * sizeY};
@@ -171,15 +172,15 @@ bool AimingHelper::record(core::Vec2 point, const core::Mat4& view, i32 viewInde
         bool inBox = false;
         if (offsetX < halfX && std::fabs(point.y - centre.y) < halfY) {
             ratio_ = offsetX / halfX;
-            score_ = ai.MTH_FloatCurve(shapeFactor_, ratio_);
-            score_ = ai.MTH_FloatCurve(distanceFactor_, distance_) * score_;
+            score_ = ai.MTH_FloatCurve(m_ShapeFactorCurve, ratio_);
+            score_ = ai.MTH_FloatCurve(m_DistanceFactorCurve, distance_) * score_;
             inBox = true;
         }
 
         if (offsetX < snapHalfX && std::fabs(point.y - centre.y) < snapHalfY) {
             snapRatio_ = offsetX / snapHalfX;
-            snapScore_ = ai.MTH_FloatCurve(snapShapeFactor_, snapRatio_);
-            snapScore_ = ai.MTH_FloatCurve(snapDistanceFactor_, distance_) * snapScore_;
+            snapScore_ = ai.MTH_FloatCurve(m_SnapShapeFactorCurve, snapRatio_);
+            snapScore_ = ai.MTH_FloatCurve(m_SnapDistanceFactorCurve, distance_) * snapScore_;
             return true;
         }
 

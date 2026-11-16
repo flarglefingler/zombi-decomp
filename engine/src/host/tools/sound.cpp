@@ -1388,7 +1388,7 @@ int scanCensus(const big::Library& lib, snd::System& system) {
 
                 if (!smp) continue;
                 multiPlayers++;
-                if (smp->mode == snd::MultiPlayer::Random) histories[smp->history]++;
+                if (smp->mode == snd::MultiPlayer::kRandom) histories[smp->history]++;
                 if (smp->history) historyDepth++;
             } else if (ext(entry.name, ".skm")) {
                 try {
@@ -1406,12 +1406,12 @@ int scanCensus(const big::Library& lib, snd::System& system) {
                         }
 
                         if (kit.stopModeByte() != 0 && ((kit.stopMode >> 16) & 0xFF) == 2) kind2Stop++;
-                        if (kit.mode() == snd::SoundKit::MixState) {
+                        if (kit.mode() == snd::SoundKit::kMixState) {
                             mode7Play++;
                             examples[2001].insert(entry.name + " (play, group " + std::to_string(kit.playArg) + ")");
                         }
 
-                        if (kit.stopModeByte() == snd::SoundKit::MixState) {
+                        if (kit.stopModeByte() == snd::SoundKit::kMixState) {
                             mode7Stop++;
                             examples[2001].insert(entry.name + " (stop)");
                         }
@@ -2144,7 +2144,7 @@ int main(int argc, char** argv) {
                 if (auto bytes = lib.read(e.key)) {
                     try {
                         const snd::SoundKit k = snd::parseSoundKit(res::Resource(std::move(*bytes)));
-                        if (k.mode() == snd::SoundKit::None && !k.complete) continue;
+                        if (k.mode() == snd::SoundKit::kNone && !k.complete) continue;
                         kitsByMode[k.localizerMode].insert(e.key);
                         if (k.localizerMode == 1 && k.localizerZone != 0xFFFFFFFFu)
                             std::printf("kit %08X %s: mode 1 with the zone %u\n", e.key, e.name.c_str(),
@@ -2375,11 +2375,11 @@ int main(int argc, char** argv) {
         const std::string st = world.status();
         if ((b + 1) % 15 == 0) {
             if (probeReverb) {
-                const auto& p = system.zd_ReverbPreset();
+                const auto& p = system.reverbPreset();
                 std::printf("  reverb: active %d wet %d reflection %u late %u decay %.4f\n", p.defined, p.wetLevel(),
                             p.reflectionsDelay(), p.words[2] & 255, p.decayTime());
                 for (u32 bus : {2u, 16u, 30u, 35u}) {
-                    const auto send = system.zd_ReverbSend(bus);
+                    const auto send = system.reverbSend(bus);
                     std::printf("  reverb bus %u: present %d flags %X level %d\n", bus, send.present, send.flags,
                                 send.level);
                 }

@@ -104,7 +104,7 @@ void Steering::load(const reflx::View& s) {
     sightAccel_ = t.f("SIGHT_ACCEL_MAX");
     sightDecel_ = t.f("SIGHT_DECEL_MAX");
     sightSpeedMax_ = t.f("SIGHT_SPEED_MAX");
-    sightImmediate_ = t.b("m_bSight_ForceImmediate");
+    m_bSight_ForceImmediate = t.b("m_bSight_ForceImmediate");
     frictionGround_ = t.v("Cv_DYNAMIC_FrictionGround");
 
     minSpeed_ = t.f("Cf_DYNAMIC_MinSpeed");
@@ -113,12 +113,12 @@ void Steering::load(const reflx::View& s) {
     maxFloorAngleDeg_ = t.f("Cf_DYNAMIC_MaxFloorAngleDegree");
     slopeGravity_ = curveGet(s.keyField("SlopeGravityCurve").value_or(0));
     gravity_ = t.v("DYN_GRAVITY");
-    forceNoDyn_ = t.b("m_bSteering_ForceNoDYN");
-    useBezier_ = t.b("m_bSteering_UseBezier");
-    bezierCurrent_ = curveGet(s.keyField("m_BezierTangentCurrentPointCurve").value_or(0));
-    bezierDestination_ = curveGet(s.keyField("m_BezierTangentDestinationPointCurve").value_or(0));
-    forwardSpeedCurve_ = curveGet(s.keyField("m_ForwardSpeedCurve").value_or(0));
-    strafeSpeedCurve_ = curveGet(s.keyField("m_StrafeSpeedCurve").value_or(0));
+    m_bSteering_ForceNoDYN = t.b("m_bSteering_ForceNoDYN");
+    m_bSteering_UseBezier = t.b("m_bSteering_UseBezier");
+    m_BezierTangentCurrentPointCurve = curveGet(s.keyField("m_BezierTangentCurrentPointCurve").value_or(0));
+    m_BezierTangentDestinationPointCurve = curveGet(s.keyField("m_BezierTangentDestinationPointCurve").value_or(0));
+    m_ForwardSpeedCurve = curveGet(s.keyField("m_ForwardSpeedCurve").value_or(0));
+    m_StrafeSpeedCurve = curveGet(s.keyField("m_StrafeSpeedCurve").value_or(0));
     successDistance_ = t.f("STEERING_SUCCESS_DISTANCE");
     correctionCoeff_ = t.f("ERROR_CORRECTION_COEFF");
     correctionSpeedMin_ = t.f("ERROR_CORRECTION_SPEED_MIN");
@@ -136,7 +136,7 @@ const Steering::SpeedBlock& Steering::block() const {
 core::Vec3 Steering::facing() const {
     // FUN_1027E070: the object's sight (vt+0x2C)
 #pragma clang fp contract(off)
-    core::Vec3 s = puppet_->object->zd_SightGet();
+    core::Vec3 s = puppet_->object->sightGet();
     if (puppet_->category(3)) return s;
     if (!onZ_) s.z = 0.0f;
     if (std::fabs(s.x) <= 0.0001f && std::fabs(s.y) <= 0.0001f && std::fabs(s.z) <= 0.0001f) return {0, 1, 0};
@@ -198,28 +198,28 @@ void Steering::ragdollFollow(f32 dt) {
     // FUN_102806F0
 #pragma clang fp contract(off)
     if (!puppet_->ragdollFull()) return;
-    zd_MDF* motion = g_AIFunctionTable->OBJ_MDFGet(puppet_->object, 0x44, 1);
+    MDF* motion = g_AIFunctionTable->OBJ_MDFGet(puppet_->object, 0x44, 1);
     if (!motion) return;
     physics::Interface& phys = *g_physics_Interface;
     core::Vec3 point;
-    phys.zd_EntityGet(motion)->zd_BodyGet(0)->zd_PositionGet(&point);  // vt+0x2C, vt+0x28(0), vt+0x84
-    physics::zd_QueryParams* params = phys.zd_QueryParamsNew();         // vt+0xF4
-    physics::zd_Ray* ray = phys.zd_RayNew();                            // vt+0xBC
+    phys.entityGet(motion)->bodyGet(0)->positionGet(&point);  // vt+0x2C, vt+0x28(0), vt+0x84
+    physics::QueryParams* params = phys.queryParamsNew();         // vt+0xF4
+    physics::Ray* ray = phys.rayNew();                            // vt+0xBC
     const core::Vec3 down{0.0f, 0.0f, -1.0f};
 
-    ray->zd_Set(&point, &down);   // vt+8
-    params->zd_QueryMaskSet(2, 0);  // +0x10 / +0x14
-    physics::zd_World* world = phys.zd_WorldGet(0);
-    ray->zd_Commit();     // vt+0x10
-    params->zd_Commit();  // vt+8
-    physics::zd_Result* result = phys.zd_CastRayWorld(0, world, ray, 1, params);  // vt+0x84
-    phys.zd_QueriesRun(0);  // vt+0xFC
-    if (result && result->zd_CountGet() != 0) {
-        const physics::zd_CastHit* hit = result->zd_CountGet() != 0 ? result->zd_HitGet(0) : nullptr;
+    ray->set(&point, &down);   // vt+8
+    params->queryMaskSet(2, 0);  // +0x10 / +0x14
+    physics::World* world = phys.worldGet(0);
+    ray->commit();     // vt+0x10
+    params->commit();  // vt+8
+    physics::Result* result = phys.castRayWorld(0, world, ray, 1, params);  // vt+0x84
+    phys.queriesRun(0);  // vt+0xFC
+    if (result && result->countGet() != 0) {
+        const physics::CastHit* hit = result->countGet() != 0 ? result->hitGet(0) : nullptr;
         point = hit->position;  // +0x1C
     }
 
-    const core::Vec3 pos = puppet_->object->zd_PosGet();  // vt+0x18
+    const core::Vec3 pos = puppet_->object->posGet();  // vt+0x18
     const f32 r = 1.0f / dt;
     velocitySet({(point.x - pos.x) * r, (point.y - pos.y) * r, (point.z - pos.z) * r});  // 0x10282190
     SteeringTarget& t = puppet_->targetMutable();  // +0x1C4
@@ -227,9 +227,9 @@ void Steering::ragdollFollow(f32 dt) {
     t.sightExact = true;  // +0x50
 
     // 0x1003C1F0: the result (vt+0xB8), the params (vt+0xF8), the ray (vt+0xC0) released
-    if (result) phys.zd_ResultRelease(result);
-    phys.zd_QueryParamsRelease(params);
-    phys.zd_RayRelease(ray);
+    if (result) phys.resultRelease(result);
+    phys.queryParamsRelease(params);
+    phys.rayRelease(ray);
 }
 
 void Steering::velocitySet(core::Vec3 v) {
@@ -292,14 +292,16 @@ void Steering::bezier(SteeringTarget& t, core::Vec3 pos, f32 dt, f32 dist, core:
     f32 tc = dist * 0.5f;
     if (2.0f - tc < 0.0f) tc = 2.0f;
     f32 td = tc;
-    if (bezierCurrent_) tc = g_AIFunctionTable->MTH_FloatCurve(bezierCurrent_, dist);
-    if (forwardSpeedCurve_) {
+    if (m_BezierTangentCurrentPointCurve)
+        tc = g_AIFunctionTable->MTH_FloatCurve(m_BezierTangentCurrentPointCurve, dist);
+    if (m_ForwardSpeedCurve) {
         const f32 dot = dirTo.y * face.y + dirTo.x * face.x + face.z * dirTo.z;
-        tc = g_AIFunctionTable->MTH_FloatCurve(forwardSpeedCurve_, dot) * tc;
+        tc = g_AIFunctionTable->MTH_FloatCurve(m_ForwardSpeedCurve, dot) * tc;
     }
 
     if (0.0f < disturbance_) tc = 0.0f;
-    if (bezierDestination_) td = g_AIFunctionTable->MTH_FloatCurve(bezierDestination_, dist);
+    if (m_BezierTangentDestinationPointCurve)
+        td = g_AIFunctionTable->MTH_FloatCurve(m_BezierTangentDestinationPointCurve, dist);
     const core::Vec3 p1{p0.x + start.x * tc, p0.y + start.y * tc, start.z * tc + p0.z};
     const core::Vec3 p2{p3.x - sight.x * td, p3.y - sight.y * td, p3.z - td * sight.z};
 
@@ -435,8 +437,8 @@ f32 Steering::maxSpeed() const {
         m = crawling_.max;
     } else if (puppet_ && puppet_->category(5)) {
         m = aiming_.max;
-        Entity* actor = puppet_->entity() ? puppet_->entity()->zd_ActorGet() : nullptr;
-        if (Entity* playable = actor ? actor->zd_PlayableGet() : nullptr)
+        Entity* actor = puppet_->entity() ? puppet_->entity()->actorGet() : nullptr;
+        if (Entity* playable = actor ? actor->playableGet() : nullptr)
             if (const Weapon_Entity* w = static_cast<PlayableActor*>(playable)->weaponInUse()) m = w->aimMoveCoef() * m;
     } else {
         m = running ? run_.max : normal_.max;
@@ -449,7 +451,7 @@ void Steering::measure(f32 dt) {
     // FUN_10280C60. The velocity is the DYN's, unless the steering runs without one (+0x1A9) or a
     // control bit moves the object itself (+0x1AC).
     core::Vec3 v;
-    const bool dynOn = !forceNoDyn_ && controlBits == 0;
+    const bool dynOn = !m_bSteering_ForceNoDYN && controlBits == 0;
     if (!dynOn)
         v = dir_ * speed_;
     else
@@ -536,7 +538,7 @@ void Steering::goTo(SteeringTarget& target, core::Vec3 pos, f32 dt) {
     core::Vec3 dirTo = 0.0001f < dist ? d * (1.0f / dist) : curDir;
 
     // m_bSteering_UseBezier (off for the player) bends dirTo beyond 0.3 × the maximum speed
-    if (useBezier_ && maxSpeed() * 0.3f < dist) bezier(target, pos, dt, dist, dirTo);
+    if (m_bSteering_UseBezier && maxSpeed() * 0.3f < dist) bezier(target, pos, dt, dist, dirTo);
 
     core::Vec3 nv;
     if (distBrake <= dist || core::dot(dirTo, curDir) < -0.0001f) {
@@ -596,11 +598,11 @@ void Steering::clampToMaxSpeed() {
     f32 s = speed_;
     if (0.0001f < std::fabs(s)) {
         f32 m = maxSpeed();
-        if (strafeSpeedCurve_) {
+        if (m_StrafeSpeedCurve) {
 #pragma clang fp contract(off)
             const core::Vec3 f = facing();
             const f32 dot = dir_.y * f.y + f.x * dir_.x + dir_.z * f.z;
-            m = g_AIFunctionTable->MTH_FloatCurve(strafeSpeedCurve_, dot) * m;
+            m = g_AIFunctionTable->MTH_FloatCurve(m_StrafeSpeedCurve, dot) * m;
         }
 
         if (m - s < 0.0f) s = m;
@@ -611,29 +613,29 @@ void Steering::clampToMaxSpeed() {
     if (0.0001f < speed_) dir_ = v * (1.0f / speed_);
 }
 
-void Steering::snapToGroundApply(zd_OBJ* object) {
+void Steering::snapToGroundApply(OBJ* object) {
     // FUN_10282250, the ground snap: a ray 0.5 m down from the feet against the physics world
     // (world 0, default query params with the puppet's own bodies ignored, one hit), and the
     // hit's normal taken off the direction, which isn't normalised again: the wanted velocity gets
     // |v| into the surface below. (The caller checks the grace time: the puppet's +0x234 <= 0.)
     physics::Interface& physics = *g_physics_Interface;
-    const core::Vec3 origin = object->zd_PosGet();  // the object's vt+0x18
+    const core::Vec3 origin = object->posGet();  // the object's vt+0x18
     const core::Vec3 delta{0, 0, -0.5f};
-    physics::zd_QueryParams* params = physics.zd_QueryParamsNew();
-    physics::zd_Ray* ray = physics.zd_RayNew();
+    physics::QueryParams* params = physics.queryParamsNew();
+    physics::Ray* ray = physics.rayNew();
 
-    ray->zd_Set(&origin, &delta);
-    params->zd_IgnoreObject(object);
-    physics::zd_World* world = physics.zd_WorldGet(0);
-    ray->zd_Commit();
-    params->zd_Commit();
-    physics::zd_Result* result = physics.zd_CastRayWorld(0, world, ray, 1, params);
-    physics.zd_QueriesRun(0);
-    if (result && result->zd_CountGet() != 0)
-        if (const physics::zd_CastHit* hit = result->zd_HitGet(0)) dir_ = dir_ - hit->normal;
-    if (result) physics.zd_ResultRelease(result);
-    physics.zd_QueryParamsRelease(params);
-    physics.zd_RayRelease(ray);
+    ray->set(&origin, &delta);
+    params->ignoreObject(object);
+    physics::World* world = physics.worldGet(0);
+    ray->commit();
+    params->commit();
+    physics::Result* result = physics.castRayWorld(0, world, ray, 1, params);
+    physics.queriesRun(0);
+    if (result && result->countGet() != 0)
+        if (const physics::CastHit* hit = result->hitGet(0)) dir_ = dir_ - hit->normal;
+    if (result) physics.resultRelease(result);
+    physics.queryParamsRelease(params);
+    physics.rayRelease(ray);
 }
 
 f32 Steering::sightSpeedMaxGet(const SteeringTarget& target) const {
@@ -647,7 +649,7 @@ f32 Steering::sightSpeedMaxGet(const SteeringTarget& target) const {
     return sightScale_ * m;
 }
 
-void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, zd_MDF* kit, f32 rates[2]) {
+void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, MDF* kit, f32 rates[2]) {
     // FUN_1027E6E0 (its third argument the rates, the steering's +0x204 from 0x1027F1E0)
     const f32* r = m.m;
     const core::Vec3 sight0{r[4], r[5], r[6]}, up0{r[8], r[9], r[10]};
@@ -679,7 +681,7 @@ void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bi
     const f32 yaw = wrapAngle(f32(std::atan2(double(-l.x), double(l.y))));
     core::Vec3 out;  // the new sight in the body's frame
 
-    if (!sightImmediate_ && !target.sightExact) {
+    if (!m_bSight_ForceImmediate && !target.sightExact) {
         // Each angle at a rate that accelerates (SIGHT_ACCEL_MAX), brakes (SIGHT_DECEL_MAX) to
         // stop on the target, up to the maximum (FUN_1027E180)
         const f32 brakeK = 0.5f / (sightScale_ * sightDecel_);
@@ -815,7 +817,7 @@ void Steering::rootMotionApply(f32 dt, u32 bits, f32 blend, core::Vec3 mb) {
     if (0.0001f < speed_) dir_ = out * (1.0f / speed_);
 }
 
-void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, u32 bits) {
+void Steering::applyToDyn(MDF* dyn, f32 dt, OBJ* object, f32 groundTimer, u32 bits) {
     // FUN_1027FB50. Two "special" states: the first (category 3, wall climbing; custom flag
     // 0x8000; the puppet's +0x282; +0x23D) drops the ground snap, the vertical speed kept and the
     // gravity; the second (+0x282; flag 0x800 or category 3, unless the puppet's signal list 1008
@@ -839,20 +841,20 @@ void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, 
     // under the travel agency's iron curtain, docs/gameplay/zombie_types.md 10)
     bool think = true;
     if (puppet_ && puppet_->entity())
-        if (const Entity* actor = puppet_->entity()->zd_ActorGet()) think = actor->zd_MayThink();
+        if (const Entity* actor = puppet_->entity()->actorGet()) think = actor->mayThink();
     if (!think) wanted = {};
 
     // The DYN applies unless m_bSteering_ForceNoDYN or a control bit (+0x1AC) or the actor may not
     // think: then the object moves by the velocity over TIME's dt itself (its vt+0x1C), without
     // collision or gravity
-    const bool dynOn = !forceNoDyn_ && controlBits == 0 && think;
+    const bool dynOn = !m_bSteering_ForceNoDYN && controlBits == 0 && think;
     ai.MDF_ControlApplySet(dyn, dynOn ? 1 : 0);
     if (!dynOn) {
         const f32 t = ai.TIME_GetDT();
-        const core::Vec3 p = object->zd_PosGet();
+        const core::Vec3 p = object->posGet();
         const core::Vec3 to{p.x + wanted.x * t, p.y + wanted.y * t, p.z + wanted.z * t};
 
-        object->zd_PosSet(&to);
+        object->posSet(&to);
         return;
     }
 
@@ -917,7 +919,7 @@ void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, 
     }
 }
 
-void Steering::reset(const SteeringTarget& target, zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, u32 bits) {
+void Steering::reset(const SteeringTarget& target, MDF* dyn, f32 dt, OBJ* object, f32 groundTimer, u32 bits) {
     // FUN_10282410
     speed_ = target.speed;          // +0x1F8
     measuredSpeed_ = target.speed;  // +0x1FC (+0x200 too)

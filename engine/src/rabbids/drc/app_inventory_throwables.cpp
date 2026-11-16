@@ -15,7 +15,7 @@ bool AppInventory::replaceSpentThrowable(i32 type, bool forced) {
     }
 
     // 0x101FA6B0: same type among the bag slots, use(...,0) even when forced.
-    for (i32 i = 0; i < nbSlot_; i++) {
+    for (i32 i = 0; i < m_NbSlot; i++) {
         const Slot& s = slots_[size_t(i)];
         if (s.type == type && (s.count > 0 || ammunition(Inventory::ammunitionTypeOf(type)) > 0)) {
             use(i, false);
@@ -33,7 +33,7 @@ void AppInventory::selectFallbackWeapon(bool forced) {
     // outside the campaign implementation (deviations.md T18).
     // 0x101FA630, then 0x101FA670: bat, then Browning, whether loaded or empty.
     for (i32 fallback : {6, 1})
-        for (i32 i = 0; i < nbSlot_; i++)
+        for (i32 i = 0; i < m_NbSlot; i++)
             if (slots_[size_t(i)].type == fallback) {
                 use(i, forced);
                 return;

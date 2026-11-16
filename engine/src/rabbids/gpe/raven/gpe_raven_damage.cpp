@@ -6,14 +6,14 @@
 
 namespace rabbids {
 
-void GPE_Raven::paf(ai::Model* model, const zd_Paf& hit) {
+void GPE_Raven::paf(ai::Model* model, const DamageInfo& hit) {
     // 0x101819C0: every paf kills a live animal; no damage/type threshold.
     auto* raven = static_cast<GPE_Raven*>(model);
     if (raven->dying_) return;
     const auto& ai = *g_AIFunctionTable;
     u32 key = raven->animalType_ == 1 ? raven->ratImpact_ : raven->ravenImpact_;
     if (!key) key = raven->animalType_ == 1 ? 0x5800BAAB : 0x06D103AA;
-    zd_OBJ* effect = ai.OBJ_DuplicatePosSet(g_ai_EngineInterface->zd_ObjectGet(key), &hit.pos);
+    OBJ* effect = ai.OBJ_DuplicatePosSet(g_ai_EngineInterface->objectGet(key), &hit.pos);
     ai.OBJ_ControlApplySet(effect, 1);
     ai.OBJ_ControlRenderSet(effect, 1);
     raven->die(hit.dir);
@@ -34,7 +34,7 @@ void GPE_Raven::die(core::Vec3 direction) {
     const core::Vec3 position{bone.at(0, 3), bone.at(1, 3), bone.at(2, 3)};
     ai.OBJ_ControlRenderSet(object, 0);
     ai.OBJ_ControlApplySet(object, 0);
-    zd_OBJ* corpse = ai.OBJ_DuplicatePosSet(object, &position);
+    OBJ* corpse = ai.OBJ_DuplicatePosSet(object, &position);
     corpse_ = ai.OBJ_ObjRefGet(corpse);
     ai.OBJ_ControlRenderSet(corpse, 1);
     ai.OBJ_ControlApplySet(corpse, 1);
@@ -48,7 +48,7 @@ void GPE_Raven::die(core::Vec3 direction) {
         copy->dying_ = true;
         copy->speed_ = 2;
         copy->deathAction_ = deathAction_;
-        corpse->zd_PosSet(&position);
+        corpse->posSet(&position);
         copy->sonar_.unregister();
     }
 

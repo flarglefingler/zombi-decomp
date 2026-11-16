@@ -4,7 +4,7 @@
 #include "rabbids/behaviours/behaviour.h"
 
 // Behaviour 0x53 (vtable 0x1031AC84, 0x18 bytes, made by 0x100D87F0: the actor's table slot or this
-// class; prio 5, channels 0x13, blocked 0x32; zd_: the class's name isn't known): the player's
+// class; prio 5, channels 0x13, blocked 0x32; ours: the class's name isn't known): the player's
 // finishing blow on a zombie that's down, which the zombie's m_finishHimCallback (template type 6)
 // starts through StartInteraction (0x100E0190). Its generic action 0x1000003 (the melee kit's 32
 // FinishHim) plays while the body is pulled, every frame, so that its SnapBox1 bone (at the
@@ -16,7 +16,7 @@ namespace rabbids {
 
 class InteractiveTemplate;
 
-class zd_BehaviourFinishHim final : public zd_Behaviour {
+class BehaviourFinishHim final : public Behaviour {
 public:
     i32 id() const override { return 0x53; }  // 0x1000E360
 
@@ -39,7 +39,7 @@ public:
     void exit(bool aborted) override;
 
 private:
-    zd_OBJRef* objectRef_ = nullptr;           // +8
+    OBJRef* objectRef_ = nullptr;           // +8
     InteractiveTemplate* template_ = nullptr;  // +0xC
     i32 generic_ = -1;                         // +0x10
     bool viewMode_ = false;                    // +0x14

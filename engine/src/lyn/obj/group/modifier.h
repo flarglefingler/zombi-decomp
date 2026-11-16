@@ -15,8 +15,8 @@ public:
     ~GroupModifier() override;
     void enterWorld() override;
     void init() override;
-    void zd_ApplyChanged(bool applies, bool flag) override;
-    void zd_RenderChanged(bool render) override;
+    void applyChanged(bool applies, bool flag) override;
+    void renderChanged(bool render) override;
     void stateChange(u32 changes) override;
     void viewportVisibilitySet(u32 value, u32 mask) override;
 

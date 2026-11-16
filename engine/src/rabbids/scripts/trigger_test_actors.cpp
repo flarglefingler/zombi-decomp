@@ -19,11 +19,11 @@ constexpr i32 kShootBehaviour = 0x20;  // the behaviour 0x1025DA10 looks for in 
 
 namespace test {
 
-i32 isNearEnough(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 isNearEnough(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002E460 -> 0x10030E50: compare squared object distance. Without object 2,
     // use the active player's first puppet.
-    zd_OBJ* first = nullptr;
-    zd_OBJ* second = nullptr;
+    OBJ* first = nullptr;
+    OBJ* second = nullptr;
     f32 distance = 0.0f;
     bool invert = false;
 
@@ -43,31 +43,31 @@ i32 isNearEnough(ai::Model*, const reflx::zd_MethodParams* p) {
 
     if (!second) {
         const PlayerManager* pm = PlayerManager::instance();
-        const zd_Player* gp = pm ? pm->player(0) : nullptr;
+        const Player* gp = pm ? pm->player(0) : nullptr;
         if (gp && gp->actor && gp->actor->puppet()) second = gp->actor->puppet()->object;
     }
 
     bool near = false;
     if (first && second) {
-        const core::Vec3 offset = first->zd_PosGet() - second->zd_PosGet();
+        const core::Vec3 offset = first->posGet() - second->posGet();
         near = core::dot(offset, offset) < distance * distance;
     }
 
     return near != invert;
 }
 
-i32 playerIsInDeepWater(ai::Model*, const reflx::zd_MethodParams*) {
+i32 playerIsInDeepWater(ai::Model*, const reflx::MethodParams*) {
     // 0x1002E970 -> 0x100339A0: the game player the stock names (an index; [I] its field isn't read:
     // the shipped kits' (SND_DeepWater) are single-player's, player 0): its actor's puppet (+0xBC,
     // vt+0x94(0)) in deep water (0x10273F60). A player without an actor or a puppet: false
     const PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* gp = pm ? pm->player(0) : nullptr;
+    const Player* gp = pm ? pm->player(0) : nullptr;
     const HumanPuppet* puppet = gp && gp->actor ? gp->actor->puppet() : nullptr;
 
-    return puppet && puppet->zd_InDeepWater() ? 1 : 0;
+    return puppet && puppet->inDeepWater() ? 1 : 0;
 }
 
-i32 enemiesNumber(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 enemiesNumber(ai::Model*, const reflx::MethodParams* p) {
     // 0x100308F0 {m_Comparison +0, m_Number +4, m_EnemyType +8} (0x6DF44BED): the enemy manager's count
     // of the type (+0x194 + type × 4, the AI manager's +0x54) against m_Number: 0 equal, 1 above, 2
     // below; another comparison false. [I] Without the manager the DLL reads through a null pointer:
@@ -93,16 +93,16 @@ i32 enemiesNumber(ai::Model*, const reflx::zd_MethodParams* p) {
     }
 }
 
-i32 isOnePlayerAlive(ai::Model*, const reflx::zd_MethodParams*) {
+i32 isOnePlayerAlive(ai::Model*, const reflx::MethodParams*) {
     // 0x10031080: the players' actors (0x102DB610, at most 4) one with health (+0x1B4) above 0
     // (m_Invert isn't read)
     PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* gp = pm ? pm->slot(0) : nullptr;
+    const Player* gp = pm ? pm->slot(0) : nullptr;
 
     return gp && gp->actor && 0.0f < gp->actor->health() ? 1 : 0;
 }
 
-i32 playerHealthRatio(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 playerHealthRatio(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002E940 -> 0x100338F0 {m_PlayerId +0, m_HealthRatio +4}: the SCR stock's words 0 and 1, else the
     // trigger's struct (0x1002D9B0); 0 without parameters. The game player of slot m_PlayerId
     // (0x102DBCF0: below 4 and active, else the DLL reads +0x44 of a null pointer: [I] false here) with
@@ -121,14 +121,14 @@ i32 playerHealthRatio(ai::Model*, const reflx::zd_MethodParams* p) {
     }
 
     PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* player = pm ? pm->player(id) : nullptr;
+    const Player* player = pm ? pm->player(id) : nullptr;
     if (!player || !player->actor) return 0;
     const f32 percent = player->actor->healthOf(false) / player->actor->maxHealth() * 100.0f;
 
     return percent <= f32(ratio) ? 1 : 0;
 }
 
-i32 isFlashLightDisplayed(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 isFlashLightDisplayed(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002E3D0 -> 0x10030D40 {m_invertTest} (class 0x6CE42085, the trigger's struct only: 0 without
     // parameters): the first active player's actor (0x102DB610) torch on (+0x950, m_displayFlashLight),
     // false without one; m_invertTest returns the opposite (so, without an actor, true).
@@ -139,7 +139,7 @@ i32 isFlashLightDisplayed(ai::Model*, const reflx::zd_MethodParams* p) {
     PlayerManager* pm = PlayerManager::instance();
 
     for (u32 slot = 0; pm && slot < 4; ++slot) {
-        const zd_Player* player = pm->player(slot);
+        const Player* player = pm->player(slot);
         if (player && player->state == 0 && player->actor) {
             displayed = player->actor->flashLightOn();
             break;
@@ -149,20 +149,20 @@ i32 isFlashLightDisplayed(ai::Model*, const reflx::zd_MethodParams* p) {
     return invert ? !displayed : displayed;
 }
 
-i32 checkIsShooting(ai::Model*, const reflx::zd_MethodParams*) {
+i32 checkIsShooting(ai::Model*, const reflx::MethodParams*) {
     // 0x1002E070 -> 0x10030610 (no parameters): one of the active players' actors (0x102DB610, at most
     // 4) has behaviour 0x20 (the shot) pending, running or suspended (0x1025DA10 on its behaviour
     // manager, actor +0x320)
     PlayerManager* pm = PlayerManager::instance();
     for (u32 slot = 0; pm && slot < 4; ++slot) {
-        const zd_Player* player = pm->player(slot);
+        const Player* player = pm->player(slot);
         if (player && player->state == 0 && player->actor && player->actor->isRunning(kShootBehaviour)) return 1;
     }
 
     return 0;
 }
 
-i32 checkInputs(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 checkInputs(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002E040 -> 0x10030400 {m_ToTests}: the SCR stock's first five words, else the trigger's list of
     // actions. True when every action is held on player 0's controller (+0x34 of its game player, the
     // pad's slot +4 not -1 [I: a created player always has one, T24], the game flow's inputs not locked,
@@ -189,14 +189,14 @@ i32 checkInputs(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 objIsOnScreen(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 objIsOnScreen(ai::Model*, const reflx::MethodParams* p) {
     // 0x100324B0 {m_objToCheck, m_margeUpDown, m_margeRightLeft, m_debug}: the object's box in viewport
     // 0's view (OBJ_BVView3Dto2DRect) on screen, not within m_margeRightLeft of the left or right edge
     // with both its x (min and max), nor within m_margeUpDown of the top or bottom with both its y; with
     // m_debug the box's corners drawn (STR_Display_W: [I] not mirrored). The SCR stock (0xA423B612)
     // holds the object at +0x28, m_margeUpDown at +0x14, m_margeRightLeft at +0x18 and m_debug at +0
     // (0x100324D4..0x100324F9)
-    zd_OBJ* o = nullptr;
+    OBJ* o = nullptr;
     f32 upDown = 0.0f, rightLeft = 0.0f;
     if (const auto stock = methodStock(p); !stock.empty()) {
         o = stockObject(stock, 0x28);
@@ -218,7 +218,7 @@ i32 objIsOnScreen(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 objectInBlueLightRange(ai::Model*, const reflx::zd_MethodParams* p) {
+i32 objectInBlueLightRange(ai::Model*, const reflx::MethodParams* p) {
     // 0x1002E760 -> 0x100328E0. The SCR stock holds the object at +0x28, the screen radius at +0x14
     // and the distance at +0x18 (0x10032900..0x1003291C). True while the scanner shows (the DRC
     // manager's +0x6E0 0x1000000, its +0x6E3 bit 0) when the object's position (OBJ_PosGet) projects
@@ -230,7 +230,7 @@ i32 objectInBlueLightRange(ai::Model*, const reflx::zd_MethodParams* p) {
     // whatever the stack held. The data's triggers never name this method, so it returns 0 here.
     const auto stock = methodStock(p);
     if (stock.empty()) return 0;
-    zd_OBJ* o = stockObject(stock, 0x28);
+    OBJ* o = stockObject(stock, 0x28);
     const f32 radius = stockFloat(stock, 0x14);
     const f32 distance = stockFloat(stock, 0x18);
     const DRCManager* drc = DRCManager::instance();
@@ -243,9 +243,9 @@ i32 objectInBlueLightRange(ai::Model*, const reflx::zd_MethodParams* p) {
     const f32 dx = screen.x - 0.5f, dy = screen.y - 0.5f;
     if (!(std::sqrt(dy * dy + dx * dx) < radius)) return 0;
     PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* first = pm ? pm->player(0) : nullptr;
+    const Player* first = pm ? pm->player(0) : nullptr;
     if (!first) return 0;
-    const core::Vec3 at = first->actor && first->actor->object ? first->actor->object->zd_PosGet() : core::Vec3{};
+    const core::Vec3 at = first->actor && first->actor->object ? first->actor->object->posGet() : core::Vec3{};
     const f32 ax = pos.x - at.x, ay = pos.y - at.y, az = pos.z - at.z;
 
     return std::sqrt(ay * ay + ax * ax + az * az) < distance ? 1 : 0;

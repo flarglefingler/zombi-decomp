@@ -11,9 +11,9 @@ constexpr i64 kLayerActive = 0x10000001;  // MATANIM_SetInt's parameter that swi
 }  // namespace
 
 SFX_MaterialSetup::SFX_MaterialSetup(const reflx::View& values) {
-    fromTable_ = values.boolField("m_GetVisualFromTBL").value_or(false);
-    bone_ = values.i32Field("m_BoneHavingVisualInTBL").value_or(0);
-    boneId_ = values.i32Field("m_BoneChannelId").value_or(0);
+    m_GetVisualFromTBL = values.boolField("m_GetVisualFromTBL").value_or(false);
+    m_BoneHavingVisualInTBL = values.i32Field("m_BoneHavingVisualInTBL").value_or(0);
+    m_BoneChannelId = values.i32Field("m_BoneChannelId").value_or(0);
     for (size_t v = 0, nv = values.arraySize("m_Visual"); v < nv; v++) {
         const reflx::View visual = values.element("m_Visual", v);
         std::vector<std::vector<u8>> levels;
@@ -25,30 +25,30 @@ SFX_MaterialSetup::SFX_MaterialSetup(const reflx::View& values) {
             levels.push_back(std::move(subs));
         }
 
-        visuals_.push_back(std::move(levels));
+        m_Visual.push_back(std::move(levels));
     }
 }
 
-void SFX_MaterialSetup::zd_Update(f32) {
+void SFX_MaterialSetup::update(f32) {
     // 0x1011ECE0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* target = object;
-    if (fromTable_) {
+    OBJ* target = object;
+    if (m_GetVisualFromTBL) {
         // The object linked to the bone of the table
-        zd_MDF* table = ai.OBJ_MDFGet(object, kTable, 0);
+        MDF* table = ai.OBJ_MDFGet(object, kTable, 0);
         if (!table) return;
-        target = ai.TBL_ObjGetById(table, bone_, boneId_);
+        target = ai.TBL_ObjGetById(table, m_BoneHavingVisualInTBL, m_BoneChannelId);
     }
 
     if (!target) return;
 
-    for (size_t v = 0; v < visuals_.size(); v++) {
-        zd_MDF* visual = ai.OBJ_MDFGet(target, kVisual, i64(v));
+    for (size_t v = 0; v < m_Visual.size(); v++) {
+        MDF* visual = ai.OBJ_MDFGet(target, kVisual, i64(v));
         if (!visual) return;
-        for (size_t l = 0; l < visuals_[v].size(); l++) {
+        for (size_t l = 0; l < m_Visual[v].size(); l++) {
             // The instance of the `.mat` entry (made on the first call), its layers on or off
             const i64 instance = ai.MATANIM_CreateInstanceAnim(visual, i64(l));
-            const std::vector<u8>& subs = visuals_[v][l];
+            const std::vector<u8>& subs = m_Visual[v][l];
             for (size_t layer = 0; layer < subs.size(); layer++)
                 ai.MATANIM_SetInt(instance, i32(layer), kLayerActive, subs[layer]);
         }

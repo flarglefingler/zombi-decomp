@@ -23,17 +23,17 @@ public:
     explicit Effect_Explosion(const reflx::View& values);
 
     // vt+0x10 (0x100423A0)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x7C (0x100414A0): +0x214 = m_Explosion_WaitBeforeExplode; positive, waiting (+0x218,
     // +0x21C 0) and event 6 queued (the wait, 7); else event 7 (8, at once)
-    void start() override;
+    void effectStart() override;
 
     // vt+0x80 (0x10043320): event 8 queued (the end)
     void finish();
 
     // Tools only (ZOMBI --headless --explosions)
-    void zd_StateGet(zd_ExplosionState* out) const;
+    void stateGet(ExplosionState* out) const;
 
 private:
     // vt+0x4C (0x1003EDC0): the timers (0x100414F0), then the zone's tick
@@ -80,18 +80,18 @@ private:
     void pafPass();
 
     // The reflected fields (0x10042610)
-    u32 vfxFalling_ = 0;            // +0x130 m_VFX_Falling
-    u32 vfxExploGlasse_ = 0;        // +0x138 m_VFX_ExploGlasse
-    f32 waitBeforeExplode_ = 0;     // +0x140 m_Explosion_WaitBeforeExplode
-    bool fromGPE_ = false;          // +0x144 m_Explosion_FromGPE
-    bool fromSpitter_ = false;      // +0x145 m_Explosion_FromSpitter
-    bool fromExplosiveZombie_ = false;  // +0x146 m_Explosion_FromExposiveZombie
-    i32 generateAoEPhysic_ = 0;     // +0x148 m_GenerateAoEPhysic
-    f32 forceImpulsionMaximum_ = 0; // +0x14C m_ForceImpulsionMaximum
-    f32 radiusImpulsionMax_ = 0;    // +0x150 m_RadiusImpulsionMax
-    i32 detection_ = 0;             // +0x154 m_Explosion_Detection
-    i32 zoneType_ = 0;              // +0x158 m_Explosion_ZoneEffect_Type
-    f32 speedDeployement_ = 0;      // +0x15C m_Explosion_SpeedDeployement
+    u32 m_VFX_Falling = 0;            // +0x130 m_VFX_Falling
+    u32 m_VFX_ExploGlasse = 0;        // +0x138 m_VFX_ExploGlasse
+    f32 m_Explosion_WaitBeforeExplode = 0;     // +0x140 m_Explosion_WaitBeforeExplode
+    bool m_Explosion_FromGPE = false;          // +0x144 m_Explosion_FromGPE
+    bool m_Explosion_FromSpitter = false;      // +0x145 m_Explosion_FromSpitter
+    bool m_Explosion_FromExposiveZombie = false;  // +0x146 m_Explosion_FromExposiveZombie
+    i32 m_GenerateAoEPhysic = 0;     // +0x148 m_GenerateAoEPhysic
+    f32 m_ForceImpulsionMaximum = 0; // +0x14C m_ForceImpulsionMaximum
+    f32 m_RadiusImpulsionMax = 0;    // +0x150 m_RadiusImpulsionMax
+    i32 m_Explosion_Detection = 0;             // +0x154 m_Explosion_Detection
+    i32 m_Explosion_ZoneEffect_Type = 0;              // +0x158 m_Explosion_ZoneEffect_Type
+    f32 m_Explosion_SpeedDeployement = 0;      // +0x15C m_Explosion_SpeedDeployement
 
     // rabbids::EffectZone_Timer {m_EffectZone_Duration, m_EffectZone_Start, m_EffectZone_CurrentTimer}
     struct Timer {
@@ -100,8 +100,8 @@ private:
         f32 current = 0;
     };
 
-    Timer persistant_;              // +0x160 m_ExploDuration_PersistantDuration
-    Timer eachPaf_;                 // +0x16C m_ExploDuration_TimerEachPaf
+    Timer m_ExploDuration_PersistantDuration;              // +0x160 m_ExploDuration_PersistantDuration
+    Timer m_ExploDuration_TimerEachPaf;                 // +0x16C m_ExploDuration_TimerEachPaf
 
     // rabbids::SfxZonePersistante (0x18 bytes)
     struct Persistant {
@@ -110,31 +110,31 @@ private:
         u32 sfx = 0;                // m_Sfx
     };
 
-    std::vector<Persistant> persistants_;  // +0x178 m_ListSfxZonePersistante
+    std::vector<Persistant> m_ListSfxZonePersistante;  // +0x178 m_ListSfxZonePersistante
     struct ShakeCam {
         f32 radius;
         i32 action;
     };
 
-    std::vector<ShakeCam> shakeCams_;  // +0x188 m_ShakeCams
+    std::vector<ShakeCam> m_ShakeCams;  // +0x188 m_ShakeCams
 
     // State
     struct Cooling {
-        zd_OBJ* object = nullptr;   // its reference
+        OBJ* object = nullptr;   // its reference
         f32 time = 0;
     };
 
     std::vector<Cooling> cooling_;  // +0x19C
-    zd_SoundKitPlayer sounds_;      // (0x10039B30)
-    zd_SoundInstanceList oneShots_; // +0x1EC (untracked)
-    zd_SoundInstanceList loop_;     // +0x200
+    SoundKitPlayer sounds_;      // (0x10039B30)
+    SoundInstanceList oneShots_; // +0x1EC (untracked)
+    SoundInstanceList loop_;     // +0x200
     f32 wait_ = 0;                  // +0x214
     bool waiting_ = false;          // +0x218
     f32 waitElapsed_ = 0;           // +0x21C
-    zd_OBJRef* falling_ = nullptr;  // +0x268
-    zd_OBJRef* glass_ = nullptr;    // +0x26C
+    OBJRef* falling_ = nullptr;  // +0x268
+    OBJRef* glass_ = nullptr;    // +0x26C
     core::Vec3 fallTo_, fallDelta_, fallFrom_; // +0x270, +0x27C, +0x288
-    std::vector<zd_OBJ*> copies_;   // +0x22C: the persistent effects' copies
+    std::vector<OBJ*> copies_;   // +0x22C: the persistent effects' copies
     bool matAnim_ = false;          // +0x238
     f32 endTime_ = 0;               // +0x23C
     f32 zoneCurrent_ = 0;           // +0x240: the zone's size now

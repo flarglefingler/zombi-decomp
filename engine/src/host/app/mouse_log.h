@@ -31,7 +31,7 @@ public:
     }
 
     // Once a frame in play, after the game's frame
-    void frame(u32 number, const zd_DrcInfo& d, bool leftDown) {
+    void frame(u32 number, const DrcInfo& d, bool leftDown) {
         if (!enabled() || !d.present) return;
         const bool freesMouse =
             d.current >= 0 && d.current != 7 && d.current != 11 && d.current != 0x12 && d.current != 0x13;
@@ -81,7 +81,7 @@ private:
         std::fprintf(stderr, "mouse-log %u game: STUCK: %s\n", number, why);
     }
 
-    zd_DrcInfo last_;
+    DrcInfo last_;
     bool started_ = false, leftDown_ = false, zonesFull_ = false;
     u32 downNoButton_ = 0, pending_ = 0, holdWrong_ = 0;
 };

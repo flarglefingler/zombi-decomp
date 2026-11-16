@@ -8,41 +8,41 @@ namespace {
 constexpr i64 kSoundKit = 0x16;  // a sound kit's component type
 }
 
-bool soundListPlaying(const zd_SoundInstanceList& list) {
+bool soundListPlaying(const SoundInstanceList& list) {
     bool playing = false;
     for (i32 id : list.instances) playing |= g_AIFunctionTable->SND_InstanceIsPlaying(id) != 0;
     return playing;
 }
 
-void soundListStop(zd_SoundInstanceList& list) {
+void soundListStop(SoundInstanceList& list) {
     for (i32 id : list.instances)
         if (list.item != -1 && g_AIFunctionTable->SND_InstanceIsPlaying(id) != 0)
             g_AIFunctionTable->SND_InstanceStop(id);
     list.item = -1;
 }
 
-void soundListParamSet(const zd_SoundInstanceList& list, u32 id, f32 value) {
-    for (i32 instance : list.instances) g_slib_ai->zd_InstanceParamSet(instance, id, value);
+void soundListParamSet(const SoundInstanceList& list, u32 id, f32 value) {
+    for (i32 instance : list.instances) g_slib_ai->instanceParamSet(instance, id, value);
 }
 
-i32 soundKitItemPlay(zd_MDF* kit, u32 bank, i32 item, zd_OBJ* follow, bool flag1) {
+i32 soundKitItemPlay(MDF* kit, u32 bank, i32 item, OBJ* follow, bool flag1) {
     // 0x1003A4C0
     if (!kit) return 0;
-    const zd_SLIB_Sound* sound = g_slib_ai->zd_BankItemGet(g_snk_Interface->zd_KitBankGet(kit, bank), u32(item));
+    const SLibSound* sound = g_slib_ai->bankItemGet(g_snk_Interface->kitBankGet(kit, bank), u32(item));
     if (!sound) return 0;
-    const i32 instance = g_slib_ai->zd_Play(sound, (flag1 ? 1u : 0u) | 2u, kit);
-    if (follow && instance) g_slib_ai->zd_InstanceOwnerSet(instance, follow, 1, 1, 0xFF);
+    const i32 instance = g_slib_ai->play(sound, (flag1 ? 1u : 0u) | 2u, kit);
+    if (follow && instance) g_slib_ai->instanceOwnerSet(instance, follow, 1, 1, 0xFF);
 
     return instance;
 }
 
-void zd_SoundKitPlayer::listOwnerSet(bool own, zd_OBJ* object, i32 position, i32 orientation, i32 mode) const {
+void SoundKitPlayer::listOwnerSet(bool own, OBJ* object, i32 position, i32 orientation, i32 mode) const {
     // 0x10039D40
     for (i32 instance : (own ? own_ : tracked_).instances)
-        g_slib_ai->zd_InstanceOwnerSet(instance, object, position, orientation, mode);
+        g_slib_ai->instanceOwnerSet(instance, object, position, orientation, mode);
 }
 
-void zd_SoundKitPlayer::init(zd_OBJ* object) {
+void SoundKitPlayer::init(OBJ* object) {
     // 0x10039B30
     object_ = object;
     reset_ = true;
@@ -50,11 +50,11 @@ void zd_SoundKitPlayer::init(zd_OBJ* object) {
     kits_.clear();
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (i64 id = 0; id < ai.OBJ_MdfCountGetByType(object, kSoundKit); id++)
-        if (zd_MDF* kit = ai.OBJ_MDFGetByID(object, kSoundKit, id)) kits_.push_back(kit);
+        if (MDF* kit = ai.OBJ_MDFGetByID(object, kSoundKit, id)) kits_.push_back(kit);
 }
 
-i32 zd_SoundKitPlayer::play(zd_SoundInstanceList& list, i32 item, zd_OBJ* owner, i32 kitRank, bool force, i64 flags,
-                            i32 switchVariable, i32 switchValue, u32 bank) {
+i32 SoundKitPlayer::play(SoundInstanceList& list, i32 item, OBJ* owner, i32 kitRank, bool force, i64 flags,
+                         i32 switchVariable, i32 switchValue, u32 bank) {
     // 0x10039F00
     i32 result = -1;
     if (list.instances.empty() || list.untracked() || force || !soundListPlaying(list) || list.item != item) {
@@ -71,15 +71,15 @@ i32 zd_SoundKitPlayer::play(zd_SoundInstanceList& list, i32 item, zd_OBJ* owner,
     return list.instances.empty() ? 0 : list.instances[0];
 }
 
-i32 zd_SoundKitPlayer::playKit(zd_SoundInstanceList& list, i32 kitRank, i32 item, zd_OBJ* owner, i64 flags,
-                               i32 switchVariable, i32 switchValue, u32 bank) {
+i32 SoundKitPlayer::playKit(SoundInstanceList& list, i32 kitRank, i32 item, OBJ* owner, i64 flags, i32 switchVariable,
+                            i32 switchValue, u32 bank) {
     // 0x1003A1C0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (kitRank < 0 || size_t(kitRank) >= kits_.size()) return -1;
-    zd_MDF* kit = kits_[size_t(kitRank)];
+    MDF* kit = kits_[size_t(kitRank)];
     if (!kit) return -1;
-    if (switchVariable >= 0 && switchValue >= 0) g_slib_ai->zd_SwitchSet(kit, switchVariable, switchValue);
-    zd_OBJ* follow = owner ? owner : ai.MDF_OwnerGet(kit);
+    if (switchVariable >= 0 && switchValue >= 0) g_slib_ai->switchSet(kit, switchVariable, switchValue);
+    OBJ* follow = owner ? owner : ai.MDF_OwnerGet(kit);
 
     // (the debug display of the item and the switch, STR_DisplayViewport_W, when a debug flag is set)
     if (list.untracked()) return i32(ai.SND_Play(kit, item, follow, flags));

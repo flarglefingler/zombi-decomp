@@ -47,45 +47,45 @@ public:
 
     // vt+0x4C (0x7DDE10): the instance's volume (+0x60), as its last flag 4 left it; none without
     // a visual or a stored volume (0x7DDEE0's flag 0x1000)
-    std::optional<ObjectVolume> zd_Volume() const override;
+    std::optional<ObjectVolume> volume() const override;
 
     // vt+0x44 (0x7DDE40): with a skin of version 9 or more (flag 0x10000000 clear), the instance's
     // binding (0x4D3200, once: a second skeleton doesn't replace it): the skeleton's bone count, the
     // map of the skin's bones to its bones (0x52C8A0), the matrix +0x00 identity (0x4791A0), the
     // position +0x40 zero, the matrix buffers +0x58 / +0x5C (here the skeleton).
-    void zd_SkinBind(skl::Modifier& skeleton) override;
+    void skinBind(skl::Modifier& skeleton) override;
 
     // vt+0x48 (0x7DDEB0 -> 0x4D31B0): with a binding, its matrix (+0x00, the skeleton's object's,
     // which the skinned draw takes instead of the instance's, 0x51A490), its position (+0x40) and
     // the skeleton's buffer (+0x58).
-    void zd_SkinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) override;
+    void skinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) override;
 
     // vt+0xA0 (0x6375C0, MDF_ControlRenderSet's change while the object renders): vt+0x40(1), the
     // item registered again or taken out by the render flag.
-    void zd_RenderChanged(bool) override { stateChange(1); }
+    void renderChanged(bool) override { stateChange(1); }
 
     // [I] A level object's visual (wor::Objects::loadLevel): its instance is the scene's static draw
     // (k3d/scene.h), which follows the object (k3d::ObjectPlacement, Renderer::setObjectPlacements),
     // so its item isn't handed to the renderer; its render flag starts as its header's bit 2
     // (0x63EBC0, as every object's visual, the constructor), which the scene's draws follow
     // (scene.cpp: not rendered at start, not drawn).
-    void zd_SceneDrawnSet();
-    bool zd_SceneDrawn() const { return sceneDrawn_; }
+    void sceneDrawnSet();
+    bool sceneDrawn() const { return sceneDrawn_; }
 
     // [I] A level visual with a material animation instance registered (MATANIM_CreateInstanceAnim:
     // a pickup's highlight) draws the instance's layers as the run-time items do, in place of its
     // scene draw (wor::Objects::visualItems, placements): the scene's static draws have no instance
-    // or a skinned one whose object's skeleton is posed (zd_SkinPosedSet, wor::Objects::
+    // or a skinned one whose object's skeleton is posed (skinPosedSet, wor::Objects::
     // renderUpdate: by the gamecode, the hung zombie's rope, or by its MOTION bodies), drawn with
     // that pose
-    bool zd_DrawnAsItem() const { return !sceneDrawn_ || !matAnims_.empty() || skinPosed_; }
-    bool zd_SkinPosed() const { return skinPosed_; }
-    void zd_SkinPosedSet() { skinPosed_ = true; }
+    bool drawnAsItem() const { return !sceneDrawn_ || !matAnims_.empty() || skinPosed_; }
+    bool skinPosed() const { return skinPosed_; }
+    void skinPosedSet() { skinPosed_ = true; }
 
     // Shown as an item: registered, or a level visual drawn as one (its object's changes aren't
     // flushed, so it never registers) while the scene's rule shows it (its render flag and its
     // object's control 0x20, as wor::Objects::placements)
-    bool zd_ItemShown() const;
+    bool itemShown() const;
 
     const VisualInstance& visualInstance() const { return *vi_; }
 
@@ -119,11 +119,11 @@ public:
     // (+0x58: the skeleton's owner matrices) bone `rank` and its matrix (+0x00, the skeleton's
     // object's). False without a binding; [I] a rank past the skeleton's bones (the exe reads past
     // the buffer) answers the identity.
-    const core::Mat4& zd_Matrix() const { return matrix_; }
-    bool zd_BindingBone(i32 rank, core::Mat4& bone, core::Mat4& matrix) const;
+    const core::Mat4& matrix() const { return matrix_; }
+    bool bindingBone(i32 rank, core::Mat4& bone, core::Mat4& matrix) const;
 
     // Tools: the skeleton its skin binding draws with (+0xB0's +0x58), null without a binding
-    const skl::Modifier* zd_SkinSkeleton() const { return binding_ ? binding_->skeleton : nullptr; }
+    const skl::Modifier* skinSkeleton() const { return binding_ ? binding_->skeleton : nullptr; }
 
     // Material animations (k3d/material_anim/material_anim.h; k3d/visual/visual_modifier_mat_anim.cpp). The instances live
     // with the render instance (vi +0xD4, 0x4EAD20: (instance, .mat entry) pairs in the order they were
@@ -146,7 +146,7 @@ public:
     // The render collection's part (0x529FF0 -> 0x52A470): the update of each element's instance (the
     // first registered for its entry, 0x4EAAA0), once a frame. [I] Every registered item's, where the
     // render updates those its views collect (docs/deviations.md).
-    void zd_RenderUpdate(f32 dt) override;
+    void renderUpdate(f32 dt) override;
 
 private:
     // 0x63EDD0: for a skinned visual (its visual's first level has a Skin, 0x5255E0 type 2) of an
@@ -171,7 +171,7 @@ private:
     u32 drawMask_ = 0;                 // vi +0x18
     u32 viewportVisibility_ = 0xFFFF; // vi +0x1C (the file's +0x88)
     bool registered_ = false;          // registered with the visibility manager
-    bool sceneDrawn_ = false;          // a level object's: the scene draws it (zd_SceneDrawnSet)
+    bool sceneDrawn_ = false;          // a level object's: the scene draws it (sceneDrawnSet)
     bool skinPosed_ = false;           // a level visual drawn as an item with its skeleton's pose
     SectorList sectors_;               // the sectors it's registered in
     struct Binding {                   // vi +0xB0
@@ -195,7 +195,7 @@ private:
     // Every instance it made, registered or not: their +0x10 is cleared when it goes, so a message
     // still in the render list doesn't reach a render instance that's gone
     std::vector<std::weak_ptr<MatAnimInstance>> made_;
-    zd_MatAnimCommands* commands_ = nullptr;  // the world's render list, once an instance was made
+    MatAnimCommands* commands_ = nullptr;  // the world's render list, once an instance was made
     Assets* assets() const;                   // the world's run-time assets (null without an owner)
     MatAnimInstance* matAnimFind(u32 sub) const;  // 0x4EB170: the first registered for the entry
 };

@@ -46,9 +46,9 @@ public:
 
     // The world's reinit (obj/modifier.h): 0x7032B0, the instance's vt+0x10 and its vt+0x18 armed
     // again; then its vt+0x14 (0x702F30)
-    void zd_Reinit() override;
-    void zd_ReinitInit() override;
-    void zd_ObjectReinit() override;
+    void reinit() override;
+    void reinitInit() override;
+    void objectReinit() override;
 
     // The instance's first-apply call (ai::Model vt+0x18), then its update (vt+0x1C) with the
     // frame's dt.
@@ -57,12 +57,12 @@ public:
     // vt+0xA0 (0x7030C0, MDF_ControlRenderSet's or the object's rendered change, for a modifier
     // with the render flag): its vt+0x40(1), then its callbacks of 0x16FFFF when rendered, 0x17FFFF
     // when not.
-    void zd_RenderChanged(bool render) override;
+    void renderChanged(bool render) override;
 
     // vt+0x9C (0x703080, the object's apply change 0x630A10, for an applied modifier): its
     // callbacks of 0x14FFFF when its object applies, 0x15FFFF when it stops (the gamecode's
     // ApplyOn_CB / ApplyOff_CB, hooked by 0x1000B280)
-    void zd_ApplyChanged(bool applies, bool flag) override;
+    void applyChanged(bool applies, bool flag) override;
     std::unique_ptr<obj::Modifier> copy() const override;
 
 private:

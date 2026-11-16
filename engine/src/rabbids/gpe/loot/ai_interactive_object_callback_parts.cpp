@@ -11,20 +11,20 @@ namespace {
 constexpr core::Vec3 kUp{0.0f, 0.0f, 1.0f};  // DAT_1035C0E8
 
 // A part's object: its reference's (m_obj: +4 the object when +8 > 0), the world's object of it
-zd_OBJ* partObject(u32 key) { return key ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr; }
+OBJ* partObject(u32 key) { return key ? g_ai_EngineInterface->levelObjectGet(key) : nullptr; }
 }  // namespace
 
 void AI_InteractiveObjectCallback::partsOpen() {
     // 0x10177E90
     if (partsState_ != 0) return;
     partsState_ = 1;
-    for (Part& p : parts_) {
+    for (Part& p : m_animatedParts) {
         p.progress = 0.0f;
         p.object = partObject(p.key);
         if (!p.object) continue;  // ([I] the DLL calls through a null object)
-        p.initSight = p.object->zd_SightGet();     // vt+0x2C
-        p.initX = p.object->zd_XAxisGet();         // vt+0x24
-        p.initPosition = p.object->zd_PosGet();    // vt+0x18
+        p.initSight = p.object->sightGet();     // vt+0x2C
+        p.initX = p.object->xAxisGet();         // vt+0x24
+        p.initPosition = p.object->posGet();    // vt+0x18
     }
 }
 
@@ -32,15 +32,15 @@ void AI_InteractiveObjectCallback::partsClose() {
     // 0x10177710's / 0x10177610's: the closing sound (item 1 on +0x5F8), the motion closing
     sounds_.play(partsSound_, 1, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);  // 0x10039F00
     partsState_ = 2;
-    for (Part& p : parts_) p.progress = 0.0f;
+    for (Part& p : m_animatedParts) p.progress = 0.0f;
 }
 
 void AI_InteractiveObjectCallback::partsUpdate(f32 dt) {
     // 0x10176DC0's end
     if (partsState_ == 0) return;
     bool moving = false;
-    for (i32 i = 0; i < i32(parts_.size()); i++) {
-        Part& p = parts_[size_t(i)];
+    for (i32 i = 0; i < i32(m_animatedParts.size()); i++) {
+        Part& p = m_animatedParts[size_t(i)];
         f32 ratio = p.progress / p.duration;
         if (1.0f <= ratio) {
             if (partsState_ == 2) partReset(i);  // 0x10177F70
@@ -62,27 +62,27 @@ void AI_InteractiveObjectCallback::partsUpdate(f32 dt) {
 void AI_InteractiveObjectCallback::partSet(i32 i, f32 ratio) {
     // 0x10177250: the value at the ratio (degrees turned into radians for the turns, 0.0055555557
     // being 1/180); the turns by 0x101792D0 (rabbids::rotateCW's computation)
-    Part& p = parts_[size_t(i)];
-    zd_OBJ* o = p.object;
+    Part& p = m_animatedParts[size_t(i)];
+    OBJ* o = p.object;
     if (!o) return;
     const f32 v = p.value * ratio;
     const f32 angle = v * 3.1415927f * 0.0055555557f;
-    const core::Vec3 banking = o->zd_BankingGet();  // vt+0x34
+    const core::Vec3 banking = o->bankingGet();  // vt+0x34
 
     switch (p.type) {
         case 0: {
             const core::Vec3 s = rotateCW(p.initSight, angle, p.initX);
-            o->zd_SightBankingSet(&s, &kUp);  // vt+0x30
+            o->sightBankingSet(&s, &kUp);  // vt+0x30
             return;
         }
         case 1: {
             const core::Vec3 x = rotateCW(p.initX, angle, p.initSight);
-            o->zd_XAxisBankingSet(&x, &kUp);  // vt+0x28
+            o->xAxisBankingSet(&x, &kUp);  // vt+0x28
             return;
         }
         case 2: {
             const core::Vec3 s = rotateCW(p.initSight, angle, banking);
-            o->zd_SightBankingSet(&s, &kUp);
+            o->sightBankingSet(&s, &kUp);
             return;
         }
         case 3:
@@ -91,7 +91,7 @@ void AI_InteractiveObjectCallback::partSet(i32 i, f32 ratio) {
             // Moved along the kept X axis, sight, or the current banking
             const core::Vec3 d = p.type == 3 ? p.initX : p.type == 4 ? p.initSight : banking;
             const core::Vec3 to{v * d.x + p.initPosition.x, v * d.y + p.initPosition.y, v * d.z + p.initPosition.z};
-            o->zd_PosSet(&to);  // vt+0x1C
+            o->posSet(&to);  // vt+0x1C
 
             return;
         }
@@ -103,16 +103,16 @@ void AI_InteractiveObjectCallback::partSet(i32 i, f32 ratio) {
 void AI_InteractiveObjectCallback::partReset(i32 i) {
     // 0x10177F70: types 0..2 their kept sight then X axis (vt+0x30, vt+0x28), the others their kept
     // position (vt+0x1C)
-    Part& p = parts_[size_t(i)];
-    zd_OBJ* o = p.object;
+    Part& p = m_animatedParts[size_t(i)];
+    OBJ* o = p.object;
     if (!o) return;
     if (u32(p.type) < 3) {
-        o->zd_SightBankingSet(&p.initSight, &kUp);
-        o->zd_XAxisBankingSet(&p.initX, &kUp);
+        o->sightBankingSet(&p.initSight, &kUp);
+        o->xAxisBankingSet(&p.initX, &kUp);
         return;
     }
 
-    o->zd_PosSet(&p.initPosition);
+    o->posSet(&p.initPosition);
 }
 
 }  // namespace rabbids

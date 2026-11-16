@@ -23,11 +23,11 @@ void MiniMap::dangersUpdate(f32 dt) {
     // The icons to the count: past it removed from the last (0x1012AE10 with the count, #181), short of
     // it made (0x10129DD0: shown, opaque, scale 1)
     while (n < dangerIcons_.size()) {
-        zd_HudDrc::dangerRemove(u32(dangerIcons_.size()));
+        HudDrc::dangerRemove(u32(dangerIcons_.size()));
         dangerIcons_.pop_back();
     }
     while (dangerIcons_.size() < n) {
-        auto icon = zd_HudDrc::dangerAdd(u32(dangerIcons_.size()));
+        auto icon = HudDrc::dangerAdd(u32(dangerIcons_.size()));
         icon->elementCreate();  // vt+0x14
         icon->visibleSet(true);
         icon->alphaSetIfChanged(1.0f);
@@ -36,23 +36,23 @@ void MiniMap::dangersUpdate(f32 dt) {
     }
 
     for (u32 i = 0; i < n; i++) {
-        zd_HudElement* icon = dangerIcons_[i].get();
-        zd_OBJ* obj = list[i].object ? ai.SCR_ObjRefResolve(list[i].object) : nullptr;
+        HudElement* icon = dangerIcons_[i].get();
+        OBJ* obj = list[i].object ? ai.SCR_ObjRefResolve(list[i].object) : nullptr;
         const GameManager* gm = GameManager::instance();
 
-        if (!obj || !shownOnFloor(obj, 0) || !gm || !gm->zd_HudGaugesShown()) {
+        if (!obj || !shownOnFloor(obj, 0) || !gm || !gm->hudGaugesShown()) {
             icon->visibleSet(false);
             icon->update(dt);
             continue;
         }
 
-        const core::Vec3 pos = obj->zd_PosGet();
+        const core::Vec3 pos = obj->posGet();
         f32 scale = 1.0f;
 
         // Shown while its object's first AI modifier applies (OBJ_MDFGet, MDF_IsApply) and its circle's
         // edge toward the player is within the map (0.13..0.87, 0.02..0.98): its icon's state (+0x3C) as
         // the frame, at its centre, of m_UI_DangerCircleScale × its radius
-        zd_MDF* aiMdf = ai.OBJ_MDFGet(obj, 0x45, 0);
+        MDF* aiMdf = ai.OBJ_MDFGet(obj, 0x45, 0);
         bool shown = aiMdf && ai.MDF_IsApply(aiMdf) != 0;
         const MiniMap_Danger* danger = list[i].instance;
 
@@ -84,7 +84,7 @@ void MiniMap::dangersUpdate(f32 dt) {
                     icon->flagsSet((icon->flags() & ~4u) | 8u);
                 }
 
-                scale = dangerCircleScale_ * radius;
+                scale = m_UI_DangerCircleScale * radius;
                 ai.CAM_View3Dto2D(1, &pos, &at);
                 icon->positionSetRatio(at.x, at.y, 1, true);
             } else {

@@ -24,8 +24,8 @@ namespace rabbids {
 
 class APPQuestItems;
 class AppInventory;
-class zd_HudDrc;
-class zd_HudElement;
+class HudDrc;
+class HudElement;
 
 class APPWorkbench final : public DRCApplication {
 public:
@@ -39,10 +39,10 @@ public:
     // +0x148, +0x154, +0x160, +0x16C), the carousel's state (+0x2D0 −1, +0x2D4 −1, +0x2D8 0, +0x2DC
     // 1, +0x2DD.. 0, +0x2E8 0, +0x2F0 −1, +0x318 0), the perk selected 0 (+0x1F8, +0x1FC), the
     // popup's zone none (+0x19C) and choice 0 (+0x194, +0x198)
-    void zd_Reset() override;
+    void reset() override;
 
     // vt+0x1C (0x102225A0)
-    void zd_Update(f32 dt) override;
+    void update(f32 dt) override;
 
     // vt+0x64 (0x10221740): while on, the icons cleared (0x101CE310); slot 0 action 6 (E, "Use")
     // when the selected kit (+0x1F8) has a count and is available, else none; slot 3 action 1 (Q,
@@ -72,23 +72,23 @@ public:
     bool closeAsked() const { return closeAsked_; }
 
     // Tools (ZOMBI --headless --workbench)
-    struct zd_WeaponLine {
+    struct WeaponLine {
         i32 type = -1;
         std::array<i32, 4> states{};  // the fire power's, the firing speed's, the precision's, the capacity's
     };
 
-    struct zd_KitLine {
+    struct KitLine {
         i32 index = 0, icon = 0, count = 0, type = 0;
         bool available = false;
     };
 
-    std::vector<zd_WeaponLine> zd_Weapons() const;
-    std::vector<zd_KitLine> zd_Kits() const;
-    i32 zd_Current() const { return current_; }        // +0xF4
-    i32 zd_KitSelected() const { return kitSelected_; }  // +0x1F8
-    bool zd_PopupShown() const { return popup_; }        // +0x190
-    i32 zd_PopupChoice() const { return popupChoice_; }  // +0x194
-    i32 zd_CarouselIndex() const { return carousel_; }   // +0x318
+    std::vector<WeaponLine> weapons() const;
+    std::vector<KitLine> kits() const;
+    i32 current() const { return current_; }        // +0xF4
+    i32 kitSelected() const { return kitSelected_; }  // +0x1F8
+    bool popupShown() const { return popup_; }        // +0x190
+    i32 popupChoice() const { return popupChoice_; }  // +0x194
+    i32 selectedCarouselIndex() const { return carousel_; }   // +0x318
 
 private:
     // The listed weapons (+0x118: data +0x11C, count +0x120; 0x18 bytes): the type, the weapon (the
@@ -97,7 +97,7 @@ private:
     // the precision's, +0x14 the capacity's
     struct Weapon {
         i32 type = -1;           // +0
-        zd_WeaponStats weapon;   // +4: the WE* of m_weaponObjectList's object (0x100D9140)
+        WeaponStats weapon;   // +4: the WE* of m_weaponObjectList's object (0x100D9140)
         std::array<i32, 4> states{1, 1, 1, 1};  // +8, +0xC, +0x10, +0x14 (perks 0, 1, 3, 2)
     };
 
@@ -114,7 +114,7 @@ private:
     // A button (+0x138 + 0xC × i: +4 its zone, +8 its element)
     struct Button {
         u32 zone = 0x80;
-        std::unique_ptr<zd_HudElement> element;
+        std::unique_ptr<HudElement> element;
     };
 
     // The carousel's table (+0x200 + 0x10 × i, 13 of them, 0x1021E0D0): set (+0), the icon's text
@@ -166,10 +166,10 @@ private:
     void carouselSwitch();               // 0x10220D50
     void carouselInput(f32 dt);          // 0x102212B0
 
-    std::vector<u32> weaponObjects_;      // +0xD8 m_weaponObjectList (+0xDC data, +0xE0 count)
+    std::vector<u32> m_weaponObjectList;      // +0xD8 m_weaponObjectList (+0xDC data, +0xE0 count)
     APPQuestItems* questItems_ = nullptr; // +0xE8
     AppInventory* inventory_ = nullptr;   // +0xEC (0x102AABF0(0xC))
-    zd_HudDrc* hudDrc_ = nullptr;         // +0xF0: the HUD's GamePad part (the HUD's +0xD8)
+    HudDrc* hudDrc_ = nullptr;         // +0xF0: the HUD's GamePad part (the HUD's +0xD8)
     i32 current_ = 0;                     // +0xF4: the current weapon (an index into weapons_)
     std::vector<Kit> kits_;               // +0xFC
     std::vector<Weapon> weapons_;         // +0x118: the weapons shown
@@ -180,7 +180,7 @@ private:
     bool kitsRefresh_ = false;            // +0x179
     bool closeAsked_ = false;             // +0x17A
     bool field17B_ = false;               // +0x17B (the on's 0; [I] no reader found)
-    std::unique_ptr<zd_HudElement> popupEl_, popupContentEl_, textEl_, yesEl_, noEl_;  // +0x17C..+0x18C
+    std::unique_ptr<HudElement> popupEl_, popupContentEl_, textEl_, yesEl_, noEl_;  // +0x17C..+0x18C
     bool popup_ = false;                  // +0x190
     bool popupClosed_ = false;            // +0x191: the popup closed this update
     i32 popupChoice_ = 0;                 // +0x194: 0 yes, 1 no
