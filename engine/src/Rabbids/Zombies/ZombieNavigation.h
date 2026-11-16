@@ -5,11 +5,13 @@
 #include "Abi/Physics.h"
 #include "Rabbids/Reflection/Reflection.h"
 
-// ZombieNavigation (header): CompassRose, ObstacleAvoidance.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   compass_rose.h                     CompassRose
-//   obstacle_avoidance.h               ObstacleAvoidance
+// ZombieNavigation.h: how a zombie picks its way. rabbids::CompassRose chooses the locomotion action and its speed
+// (the move generic of its speed category: roaming, walking, close range, crawling, ladder, water);
+// rabbids::ObstacleAvoidance gives the yaw the steering adds to go round the other actors and the walls ahead.
+// Both are members of rabbids::BaseEnemy_Puppet (m_CompassRose +0x4F4, m_ObstacleAvoidance +0x52C), not table
+// classes of their own: they have no slot id, only the registrations noted on each class below.
+// Was: compass_rose.h, obstacle_avoidance.h (wave 4.2).
+// Specified in docs/gameplay/zombies.md 7.4 (the compass rose) and 6.5 (the obstacle avoidance).
 
 namespace Rabbids {
 
@@ -47,12 +49,12 @@ public:
     Gear::Vec3 mbMove() const;
 
     // 0x1026CCD0(speed category, category, -, in water)
-    static i32 genericFor(i32 speedCategory, i32 category, bool water);
+    static i32 genericFor(i32 speedCategory, i32 category, bool inWater);
 
 private:
     Puppet* puppet_ = nullptr;  // +0xC
-    OBJ* object_ = nullptr;  // +4
-    MDF* kit_ = nullptr;     // +8
+    OBJ* object_ = nullptr;     // +4
+    MDF* kit_ = nullptr;        // +8
     f32 speed_ = 0;             // +0x10
 };
 
@@ -82,26 +84,27 @@ public:
     void reset();
 
     // 0x1026FAE0(dt, the distance to the target, k: the target's +0x48): the yaw (rad)
-    f32 compute(f32 distance, f32 k);
+    f32 compute(f32 distanceToTarget, f32 sideBias);
+
     bool bothRaysHit() const { return bothRaysHit_; }  // +0x1C (the last frame's results)
     bool actorNear() const { return actorNear_; }      // +0x1D: an obstacle nearer than the immediate distance
 
 private:
     // 0x1026F870: a point's contribution (its angle and distance in the puppet's frame)
-    void contrib(Gear::Vec3 p, f32 near, bool* flag);
+    void contrib(Gear::Vec3 point, f32 immediateDistance, bool* nearFlag);
 
-    f32 m_DistanceMax = 0;                 // +0 m_DistanceMax
-    MathCurve* m_CoeffByDistanceCurve = nullptr;    // +4 m_CoeffByDistanceCurve
-    f32 m_ImmediateObstacleDistanceMax = 0;                   // +0xC m_ImmediateObstacleDistanceMax
-    f32 m_StaticGeometryRaycastOffset = 0;                   // +0x10 m_StaticGeometryRaycastOffset
-    Puppet* puppet_ = nullptr;            // +0x18
-    bool bothRaysHit_ = false;            // +0x1C
-    bool actorNear_ = false;              // +0x1D
-    f32 weights_ = 0;                     // +0x20
-    f32 angles_ = 0;                      // +0x24
-    f32 k_ = 0;                           // +0x28
-    Gear::Vec3 pos_, sight_, right_;      // +0x2C, +0x38, +0x44
-    Gear::Mat4 matrix_;                   // +0x50
+    f32 m_DistanceMax = 0;                        // +0 m_DistanceMax
+    MathCurve* m_CoeffByDistanceCurve = nullptr;  // +4 m_CoeffByDistanceCurve
+    f32 m_ImmediateObstacleDistanceMax = 0;       // +0xC m_ImmediateObstacleDistanceMax
+    f32 m_StaticGeometryRaycastOffset = 0;        // +0x10 m_StaticGeometryRaycastOffset
+    Puppet* puppet_ = nullptr;                    // +0x18
+    bool bothRaysHit_ = false;                    // +0x1C
+    bool actorNear_ = false;                      // +0x1D
+    f32 weights_ = 0;                             // +0x20: the sum of the contributions' weights
+    f32 angles_ = 0;                              // +0x24: the sum of the contributions' weighted yaws
+    f32 k_ = 0;                                   // +0x28: the target's +0x48, the side bias of a contribution
+    Gear::Vec3 pos_, sight_, right_;              // +0x2C, +0x38, +0x44
+    Gear::Mat4 matrix_;                           // +0x50
 
     // The two rays (+0x88..: shape, params, pending result), left and right
     struct Ray {

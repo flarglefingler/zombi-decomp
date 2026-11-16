@@ -11,19 +11,23 @@
 // rabbids::BunnyActor (Zombie_Actor.obj's AI, Zombie_Actor.reflx; hash 0xDDE20F06, size 0xEF8,
 // registration 0x1009BF30, constructor 0x100933C0, vtable 0x10324760; base rabbids::ActorDetector):
 // a zombie's actor, the brain over its body (rabbids::BunnyPuppet). A spawner makes it (rabbids::
-// AI_Spawner_Template) and hands it its tuning (0x100994A0). Mirrored: its life cycle (the reset
-// with its rank 30 and its health, the init with the zombies' behaviour table, the start with its
-// controller, the enemy manager's registration and its start behaviour), its frame (vt+0x48: the
-// speed category's draw, the sleeper switch, the rage; the Entity's update and the detector;
-// vt+0x4C: the controller's tick and the behaviours; vt+0x50: the command's resolution), the
-// scripted phases, what its brain reads of it (Rabbids/Zombies/BunnyController/BunnyController.h), its hits and the
-// finishing blow's callback (docs/gameplay/melee.md 5.3, 6), the special types' tuning (bunny_actor_
-// specials.cpp, docs/gameplay/zombie_types.md; their own parts: deviations.md T65), its loot and serum
-// callbacks and the auto-injector's roll (BunnyActorLoot.cpp, BunnyActorLoot.cpp), the deactivation
-// that takes a dead zombie out (BunnyActor.cpp) and its reset's every clear. Every offset of the class
-// (0x468..0xEF8) is in docs/gameplay/zombie_actor_fields.md, with who reads it; what isn't mirrored there is
-// unreachable in the shipped data (the former survivor's name tag is mirrored, BunnyActorDamage.cpp), docs/deviations.md T32, T65.
-// docs/gameplay/zombies.md 2, 4.
+// AI_Spawner_Template) and hands it its tuning (0x100994A0).
+//
+// Mirrored: its life cycle (the reset with its rank 30 and its health, the init with the zombies'
+// behaviour table, the start with its controller, the enemy manager's registration and its start
+// behaviour), its frame (vt+0x48: the speed category's draw, the sleeper switch, the rage; the
+// Entity's update and the detector; vt+0x4C: the controller's tick and the behaviours; vt+0x50:
+// the command's resolution), the scripted phases, what its brain reads of it
+// (Rabbids/Zombies/BunnyController/BunnyController.h), its hits and the finishing blow's callback
+// (docs/gameplay/melee.md 5.3, 6), the special types' tuning (BunnyActorSpecials.cpp,
+// docs/gameplay/zombie_types.md; their own parts: deviations.md T65), its loot and serum callbacks
+// and the auto-injector's roll (BunnyActorLoot.cpp), the deactivation that takes a dead zombie out
+// (BunnyActor.cpp) and its reset's every clear.
+//
+// Every offset of the class (0x468..0xEF8) is in docs/gameplay/zombie_actor_fields.md, with who
+// reads it; what isn't mirrored there is unreachable in the shipped data (the former survivor's
+// name tag is mirrored, BunnyActorDamage.cpp), docs/deviations.md T32, T65.
+// Was: BunnyActor.h (unchanged name; wave 4.2). Specified by docs/gameplay/zombies.md 2, 4.
 namespace physics {
 class Joint;
 }
@@ -43,12 +47,12 @@ struct Player;
 // name isn't known): where to go and how fast, the stance, the wait animations to pick from, the
 // end's trigger, the cut on a hit, the ragdoll.
 struct ScriptPhase {
-    OBJRef* destination = nullptr;  // +0 m_Move_DestObj
+    OBJRef* destination = nullptr;     // +0 m_Move_DestObj
     i32 stance = -1;                   // +8 m_stance
     f32 speed = 0;                     // +0xC m_Move_Speed
     std::vector<i32> waitAnims;        // +0x10 m_Wait_Anim
     bool checkAtDestination = false;   // +0x20 m_Trigger_CheckAtDestination
-    ai::Trigger trigger;              // +0x28 m_Trigger_ToCheck (method at +0x50)
+    ai::Trigger trigger;               // +0x28 m_Trigger_ToCheck (method at +0x50)
     bool cutAnimOnHit = false;         // +0xA8 m_Phase_CutAnimOnHit
     bool ragdoll = false;              // +0xA9 m_Ragdoll
 };
@@ -56,6 +60,7 @@ struct ScriptPhase {
 class BunnyActor final : public ActorDetector {
 public:
     static constexpr const char* kClassName = "rabbids::BunnyActor";
+    static constexpr i32 kDeathGenericAction = 0x100011;  // the generic action of its death (vt+0x144, 0x100967A0)
 
     explicit BunnyActor(const reflx::View& values);
     ~BunnyActor() override;
@@ -79,7 +84,7 @@ public:
     void start() override;
 
     // 0x100994A0: the spawner's tuning (Rabbids/Zombies/Spawning/ZombiTunning.h)
-    void tuningTake(const ZombiTunning& t);
+    void tuningTake(const ZombiTunning& tuning);
 
     // +0xEDC m_ItemPolicy (0x1023CF20)
     void itemPolicySet(i32 policy) { itemPolicy_ = policy; }
@@ -150,7 +155,7 @@ public:
     void armourClear(u32 bits) { m_Armored &= ~bits; }
     f32 armorFactor() const { return m_Armored_ArmorFactor; }
     f32 helmetDamage() const { return m_Armored_HeadShotDamage; }
-    void helmetDamageAdd(f32 d) { m_Armored_HeadShotDamage = d + m_Armored_HeadShotDamage; }
+    void helmetDamageAdd(f32 damage) { m_Armored_HeadShotDamage = damage + m_Armored_HeadShotDamage; }
     f32 helmetMax() const;  // 0x10260200
 
     // +0xD2E, the doctor (the tuning's m_bIsDoctor)
@@ -166,10 +171,10 @@ public:
     bool spitter() const { return spitter_; }          // +0xCD8
 
     // The spitter's (BunnyActorSpecials.cpp; docs/gameplay/zombie_types.md 5). 0x10098FF0: in
-    // spitting range at the distance `d`: the close-range latch (+0xCE4) set under
+    // spitting range at the distance `distance`: the close-range latch (+0xCE4) set under
     // m_Spitter_CloseRangeAttackRadius, cleared from m_Spitter_LongRangeSpitRadius on; true when
     // clear, under m_Spitter_TooFarToSpitRadius and not crossing a link
-    bool spitRange(f32 d);
+    bool spitRange(f32 distance);
 
     // 0x10098DB0: the clock (+0xCDC) past its time (+0xCE0), a target, not crossing, the puppet
     // neither crawling, eating, lying nor on a ladder (categories 4, 7, 2, 3), the target's eye in
@@ -274,7 +279,7 @@ public:
     Puppet* enemyPuppet() const override { return puppet_; }
 
     // vt+0x144 (0x100967A0): 0x100011
-    i32 deathGeneric() const override { return 0x100011; }
+    i32 deathGeneric() const override { return kDeathGenericAction; }
 
     // Tools: the last hit's reaction (its bone, the damage after the headshot's multiplier, the
     // combo's grade, dead or knocked down, the generic action, the fall, the side) and how many
@@ -316,7 +321,7 @@ public:
     f32 normalRadius() const { return normalRadius_; }          // +0x58C m_NormalRadius
     f32 distanceFarSee() const { return distanceFarSee_; }      // +0xC28 m_DistanceFarSee
     f32 idleExtra() const { return idleExtra_; }                // +0xE54
-    void idleExtraSet(f32 t) { idleExtra_ = t; }
+    void idleExtraSet(f32 seconds) { idleExtra_ = seconds; }
 
     // 0x10098400: +0xE44, the target within the speed category's m_RageSettings radius
     void rageRadiusSet(f32 distance);
@@ -464,7 +469,7 @@ public:
     bool phasesLoop() const { return tuning_.scriptedPhaseMode != 0; }  // +0xD7C (the tuning's m_ScriptedPhaseMode)
     f32 sleeperImmediate() const { return m_sleeperImmediateDetectionDistance; }  // +0xC38
     f32 sleeperAngleMax() const { return m_sleeperPlayerAngleMax; }  // +0xC3C
-    f32 sleeperDuration(i32 i) const { return sleeperDuration_[i]; }  // +0xC44 / +0xC48
+    f32 sleeperDuration(i32 index) const { return sleeperDuration_[index]; }  // +0xC44 / +0xC48
     f32 habituationTime() const { return habituationTime_; }  // +0xC2C m_TimeBeforeDecrementProba
     f32 habituationRate() const { return habituationRate_; }  // +0xC30 m_ProbaDecrementation
 
@@ -556,8 +561,8 @@ private:
     // jammer, the explosive, the spitter, the evolved, the super zombie, the screamer and the
     // doctor (after m_KeepCadaver), and the path's link types (0x100975C0)
     void specialsRead(const reflx::View& values);
-    void armouredTake(const ZombiTunning& t);
-    void specialsTake(const ZombiTunning& t);
+    void armouredTake(const ZombiTunning& tuning);
+    void specialsTake(const ZombiTunning& tuning);
     void linkTypesSet();
 
     // The explosive (BunnyActorSpecials.cpp): its zone object's copy (the take's and the

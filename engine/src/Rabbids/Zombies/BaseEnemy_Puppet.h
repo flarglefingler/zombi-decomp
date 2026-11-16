@@ -12,6 +12,7 @@
 #include "Rabbids/Puppet/Steering.h"
 #include "Rabbids/Reflection/Reflection.h"
 
+// Implemented in BaseEnemy_Puppet.cpp (was base_enemy_puppet.cpp and base_enemy_puppet_look_at.cpp, wave 4.2).
 // rabbids::BaseEnemy_Puppet (hash 0xCC47DB34, size 0xA40, registration 0x100D07F0 (abstract),
 // constructor 0x100CDD80, vtable 0x10328838; base rabbids::Puppet): an enemy's body, the zombie's
 // (rabbids::BunnyPuppet). It holds its steering (m_Steering +0x2B0), its compass rose (+0x4F4), soft
@@ -28,7 +29,7 @@ public:
     explicit BaseEnemy_Puppet(const reflx::View& values);
 
     // 0x100D01D0: the speed category (+0x944); true the first time it's 2 (+0x948)
-    bool speedCategorySet(i32 c);
+    bool speedCategorySet(i32 category);
     i32 speedCategory() const { return speedCategory_; }
 
     // vt+0xFC (0x100CF040): the head's horizontal sight: the Head bone's world sight
@@ -71,10 +72,10 @@ public:
 
     // +0xE0: a turn (rad) the next after-DYN step applies about the up (the path following's turn
     // on the spot, 0x100A8A60)
-    void pendingTurnSet(f32 a) { pendingTurn_ = a; }
+    void pendingTurnSet(f32 turn) { pendingTurn_ = turn; }
 
     // +0xD4: a sight the next after-DYN step sets (the move-and-play's, 0x100AA4D0)
-    void pendingSightSet(Gear::Vec3 s) { pendingSight_ = s; }
+    void pendingSightSet(Gear::Vec3 sight) { pendingSight_ = sight; }
 
     // vt+0xF0 (0x1008D630): the head's position, the translation of its matrix cached after the
     // physics (+0x99C)
@@ -141,7 +142,7 @@ protected:
     // effects' m_BoneId_Head) and of the spine (0x530EC1CB), the object's without a head bone
     void headMatricesCache();
 
-    // 0x100CF7C0: the head and the neck turned toward `look` (a world direction), by `w`. The
+    // 0x100CF7C0: the head and the neck turned toward `lookDirection` (a world direction), by `weight`. The
     // neck's (Ln) and head's (Lh) locals and `parent`'s owner matrix (Op, Spine2) give the neck's
     // and head's in the object's space (N = Ln·Op, H = Lh·N; 0x10012790), and the animation's own
     // angles of their locals' sights (0x102FF0C0: A = pitchH + pitchN, B = −yawH − yawN). The
@@ -149,22 +150,22 @@ protected:
     // body's custom flags have 0x10, its share +0xA2C slewing to 1 at 2/s, and back to 0 after
     // once +0xA30 is set; 0x102FEFB0). The look in the object's axes (OBJ_VecGlobalToLocal) then
     // F's (0x100247F0) (F's sight for a null look) gives a yaw and a pitch (0x102FF0C0's, the pitch
-    // negated past |yaw| > π/2), times w, the yaw kept to ±1.5 and the pitch to ±1.3, slewed at 8/s
+    // negated past |yaw| > π/2), times `weight`, the yaw kept to ±1.5 and the pitch to ±1.3, slewed at 8/s
     // (+0xA34, +0xA38); the yaw × m_LookAt_HorizontalAngleFactor(A) when it has A's sign, the pitch ×
     // m_LookAt_VerticalAngleFactor(B) when it has B's. Then N and H each turn by 0.4 of them: about
     // the object's Z by −0.4 yaw (0x102FF2B0, their translations kept) and about their own Z by
     // 0.4 pitch (the head after the neck, so it turns 0.8 of the yaw); the locals Ln = N·Op⁻¹ and
     // Lh = H·N⁻¹ (0x1005F560) are set back (SKL_LocalSet).
-    void lookAtHeadNeck(u32 head, u32 neck, u32 parent, Gear::Vec3 look, f32 w);
+    void lookAtHeadNeck(u32 head, u32 neck, u32 parent, Gear::Vec3 lookDirection, f32 weight);
 
     // 0x100CF3A0: an eye turned toward `point`: the unit direction from the eye (the world's; none
     // within 1e−7) kept within `cone` of the head's world sight (with `headAxis`, else a zero
     // axis; 0x10300CD0), the eye's backward axis (−its sight) blended toward it by the look-at's
     // weight (MTH_VecBlendRotate), and the eye's world rotation (SKL_GlobalRotationGet) turned
-    // about that blend × the backward axis by `w` × the angle from the backward axis to the
+    // about that blend × the backward axis by `weight` × the angle from the backward axis to the
     // clamped direction (0x10300540, MTH_M44FromRotation; nothing when the cross is within 1e−4)
     // then set back (SKL_GlobalRotationSet)
-    void lookAtEye(u32 eye, u32 head, Gear::Vec3 point, f32 w, f32 cone, bool headAxis);
+    void lookAtEye(u32 eye, u32 head, Gear::Vec3 point, f32 weight, f32 cone, bool headAxis);
     Gear::Vec3 pendingSight_;   // +0xD4
     f32 pendingTurn_ = 0;       // +0xE0
     Gear::Mat4 headMatrix_;     // +0x96C

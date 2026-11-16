@@ -7,6 +7,11 @@
 #include "Gear/Math/Math.h"
 #include "Rabbids/Reflection/Reflection.h"
 
+// EnemyManager.h: the manager of all the zombies in the world. It keeps the alive, the dead and the cadavers, the
+// music's stress, the global sound parameters of the threats and the water-curtain zones; its script methods
+// (EnemiesZombiSeePlayer...) are in EnemyManager.cpp. Was: enemy_manager.h (the header kept its name in wave 4.2).
+// Specified in docs/gameplay/zombies.md 3.2 and 5.9, docs/formats/motion.md 5.3 and 5.4.
+//
 // rabbids::EnemyManager (Mng_Enemy.obj in _kit_interne; hash 0x0D0E422E, size 0x2A0, registration
 // 0x10293ED0, constructor 0x10293E60): the zombies alive and dead, the music's stress and the
 // enemies' globals. A zombie registers on its actor's first apply (rabbids::BunnyActor's start,
@@ -28,7 +33,7 @@ public:
     static constexpr const char* kClassName = "rabbids::EnemyManager";
 
     // An alive enemy (+0x164's 0x18-byte entries): its object, its position, its state (1 at the
-    // registration; 0 calm, 1 aware, 2 attacking, 3 dead in the update)
+    // registration; 0 calm, 1 aware, 2 attacking, 3 dead in the update: kStateCalm... in EnemyManager.cpp)
     struct Enemy {
         OBJ* object = nullptr;
         MDF* modifier = nullptr;  // +4: its AI modifier (OBJ_MDFGet class 0x45)
@@ -118,7 +123,7 @@ public:
     i32 trackedState() const { return trackedState_; }  // +0x160
     f32 nearestThreat() const { return eased_; }        // +0x134: global 1's last value
     i32 threats() const { return threats_; }
-    i32 typeCount(i32 type) const { return type >= 0 && type < 32 ? typeCounts_[type] : 0; }  // +0x194
+    i32 typeCount(i32 type) const { return type >= 0 && type < kTypeSlots ? typeCounts_[type] : 0; }  // +0x194
     u32 registrations() const { return registrations_; }  // +0x278
 
     // A zombie took the virucide (0x10097840): the registrations counted again from 0
@@ -138,6 +143,9 @@ public:
     void ragdollAwake(bool awake) { ragdolls_ = awake ? ragdolls_ + 1 : ragdolls_ - 1; }
 
 private:
+    // How many entity types the manager counts (the +0x194 array of 0x20 counts, 0x10291350)
+    static constexpr i32 kTypeSlots = 32;
+
     // The update's end (0x10292D70, from 0x1029361A): the dead whose actor's death is over (vt+0x18C)
     // to the cadavers (0x10293DE0), those without an actor dropped; the cadavers sorted (0x102902C0
     // with 0x10291710); each one past ms_MaxCadaverCount made full (vt+0x1A0(0)), released
@@ -157,35 +165,42 @@ private:
 
     // [I] The followed zombie's object still the one it was (T178)
     bool trackedLive() const;
+
+    // A water-curtain zone (+0x13C's entries): its object's reference and its ZDE modifier
     struct Zone {
         OBJRef* ref = nullptr;
         MDF* zde = nullptr;
     };
 
-    std::vector<Zone> zones_;     // +0x13C
-    u32 maxCadavers_ = 8;         // +0x30 ms_MaxCadaverCount
-    u32 maxNonCheapCadavers_ = 2; // +0x34 ms_MaxNonCheapCadaverCount
-    f32 stressDistance_ = 30;   // +0x38 ms_StressMusicZombieDistance
-    OBJ* tracked_ = nullptr; // +0x12C: the threatening zombie followed
+    std::vector<Zone> zones_;  // +0x13C
+
+    u32 maxCadavers_ = 8;          // +0x30 ms_MaxCadaverCount
+    u32 maxNonCheapCadavers_ = 2;  // +0x34 ms_MaxNonCheapCadaverCount
+    f32 stressDistance_ = 30;      // +0x38 ms_StressMusicZombieDistance
+
+    OBJ* tracked_ = nullptr;  // +0x12C: the threatening zombie followed
 
     // [I] Its object's reference, which stops resolving once it's destroyed: a new zombie made at a
     // freed one's address isn't taken for it (docs/deviations.md T178)
     OBJRef* trackedRef_ = nullptr;
-    f32 sinceThreat_ = 0;       // +0x130
-    f32 eased_ = 100;           // +0x134
-    i32 trackedState_ = 0;      // +0x160
-    f32 calm_ = 0;              // +0x234: the time without an aware zombie in range
-    i32 maxState_ = 0;          // +0x274
-    i32 threats_ = 0;
-    std::vector<Enemy> alive_;  // +0x164
+
+    f32 sinceThreat_ = 0;   // +0x130: the time without a threat in range
+    f32 eased_ = 100;       // +0x134: global 1's value (the nearest threat, eased back to 100)
+    i32 trackedState_ = 0;  // +0x160
+    f32 calm_ = 0;          // +0x234: the time without an aware zombie in range
+    i32 maxState_ = 0;      // +0x274
+    i32 threats_ = 0;       // the aware or attacking zombies in range (global 3)
+
+    std::vector<Enemy> alive_;          // +0x164
     std::vector<i32> weatherChannels_;  // +0x288 (the live material channels)
-    std::vector<Enemy> dead_;   // +0x174
-    std::vector<Enemy> cadavers_;  // +0x184
-    i32 typeCounts_[32] = {};   // +0x194
-    u32 registrations_ = 0;     // +0x278
-    u32 ragdolls_ = 0;          // +0x298
-    u32 ragdollMax_ = 0;        // +0x29C
-    u32 cadaversFull_ = 0;      // the cadavers not made cheap by the last pass (0x10292D70's local_14)
+    std::vector<Enemy> dead_;           // +0x174
+    std::vector<Enemy> cadavers_;       // +0x184
+    i32 typeCounts_[kTypeSlots] = {};   // +0x194: the alive of each entity type
+
+    u32 registrations_ = 0;  // +0x278
+    u32 ragdolls_ = 0;       // +0x298
+    u32 ragdollMax_ = 0;     // +0x29C
+    u32 cadaversFull_ = 0;   // the cadavers not made cheap by the last pass (0x10292D70's local_14)
 };
 
 }  // namespace Rabbids

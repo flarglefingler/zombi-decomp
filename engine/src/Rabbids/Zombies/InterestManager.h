@@ -10,11 +10,13 @@
 #include "Rabbids/Reflection/Reflection.h"
 #include "Rabbids/Entity/Entity.h"
 
-// InterestManager (header): InterestManager, InterestPoint.
-// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
-// own comments, addresses and markers:
-//   interest_manager.h                 InterestManager
-//   interest_point.h                   InterestPoint
+// What the zombies perceive besides seeing a player, and the places a roaming zombie is drawn to.
+//   InterestManager  the AI manager's +0x50: the list of stimuli (sounds, smells, last known positions, scripted
+//                    points) that each zombie's detector picks from, and the list of interest points
+//   InterestPoint    an entity placed in the data: a spot where a roaming zombie may wait (76 in the data)
+// Each class keeps its own comment below, with its hash, registration and addresses.
+// Was: interest_manager.h / interest_manager.cpp, interest_point.h / interest_point.cpp (wave 4.2).
+// Specified in docs/gameplay/zombies.md, 5.8 (perception) and 5.11 (the interest points).
 
 namespace Rabbids {
 
@@ -99,7 +101,8 @@ public:
     // 0x102955A0: the stimulus a zombie perceives this frame, into its detector (+0x41C, +0x462,
     // +0x434, +0x438, the entity of its emitter +0x414); `smell` and `audition` divide the
     // distances of the smells and the sounds when compared
-    void select(u32 capacity, OBJRef* zombie, ActorDetector& detector, Gear::Vec3 position, f32 smell, f32 audition);
+    void select(u32 capacity, OBJRef* zombie, ActorDetector& detector, Gear::Vec3 zombiePosition, f32 smell,
+                f32 audition);
 
     // 0x102953D0 (an interest point's init): its object listed as a stimulus of type 0x1000 (no life,
     // `radius` both radii, priority 0, no emitter following, `tickets`) in the interest points' list
@@ -164,12 +167,15 @@ public:
     void ticketGive() { tickets_++; }                           // 0x10295B60
 
 protected:
-    i32 rank() const override { return 30; }  // Entity's 0x100A09B0
+    i32 rank() const override { return kApplyRank; }  // Entity's 0x100A09B0
 
     // vt+0xB4 (0x10295E60): its stimuli of type 0x1000 taken out of the manager (it keeps no puppet)
     void teardown() override;
 
 private:
+    // The apply and render rank every actor-like entity has (0x100A09B0)
+    static constexpr i32 kApplyRank = 30;
+
     [[maybe_unused]] i32 m_Type = 0;  // +0x1A8 m_Type
     f32 attractiveRadius_ = 0;      // +0x1AC
     i32 nbTickets_ = 1;             // +0x1B0
