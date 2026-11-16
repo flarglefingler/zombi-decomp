@@ -175,7 +175,7 @@ void Ladder::unfold() {
     // kit at the second part, then 0x101BFBB0's save record.
     unfolding_ = true;
     up_->reachPositionSet(true);
-    zd_SoundInstanceList list;
+    SoundInstanceList list;
     OBJ* owner = partKeys_[1] ? g_ai_EngineInterface->levelObjectGet(partKeys_[1]) : nullptr;
     sounds_.play(list, 0, owner, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
     if (Universe* universe = Universe::instance(); universe && object)

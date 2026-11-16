@@ -56,7 +56,7 @@ void C4_Wall::init() {
     callback_.reset();
     g_ai_EngineInterface->callbackRemove(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
     g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
-    callback_.beginCheckSet([this](zd_Player* player) { return beginCheck(player); });
+    callback_.beginCheckSet([this](Player* player) { return beginCheck(player); });
     callback_.activationSet([this] { activate(); });
     callback_.baseSet(object->posGet(), object->sightGet());
     callback_.pointHeightSet(0);
@@ -71,7 +71,7 @@ void C4_Wall::init() {
     failureText_.subRank = 0;
 }
 
-bool C4_Wall::beginCheck(zd_Player* player) {
+bool C4_Wall::beginCheck(Player* player) {
     // 0x101841E0: an analysed blocker offers a prompt even without a charge.
     if (inventory_ && inventory_->countOf(0x200) > 0) return true;
     callback_.userSet(player);

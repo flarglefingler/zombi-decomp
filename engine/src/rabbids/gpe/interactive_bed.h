@@ -48,10 +48,10 @@ public:
     // without one
     bool cineReady() const;
     const InteractiveCallback& callback() const { return *callback_; }
-    bool zd_UseForCheck(zd_Player* player); // tools: run the real callback's eligibility and use
+    bool useForCheck(Player* player); // tools: run the real callback's eligibility and use
 
 private:
-    bool beginCheck(zd_Player* player);      // 0x1017C8D0
+    bool beginCheck(Player* player);      // 0x1017C8D0
     void activate();                         // 0x1017C9A0
 
     std::unique_ptr<InteractiveCallback> callback_;  // +0x30 m_interactiveCallback

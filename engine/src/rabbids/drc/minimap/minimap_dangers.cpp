@@ -23,11 +23,11 @@ void MiniMap::dangersUpdate(f32 dt) {
     // The icons to the count: past it removed from the last (0x1012AE10 with the count, #181), short of
     // it made (0x10129DD0: shown, opaque, scale 1)
     while (n < dangerIcons_.size()) {
-        zd_HudDrc::dangerRemove(u32(dangerIcons_.size()));
+        HudDrc::dangerRemove(u32(dangerIcons_.size()));
         dangerIcons_.pop_back();
     }
     while (dangerIcons_.size() < n) {
-        auto icon = zd_HudDrc::dangerAdd(u32(dangerIcons_.size()));
+        auto icon = HudDrc::dangerAdd(u32(dangerIcons_.size()));
         icon->elementCreate();  // vt+0x14
         icon->visibleSet(true);
         icon->alphaSetIfChanged(1.0f);
@@ -36,7 +36,7 @@ void MiniMap::dangersUpdate(f32 dt) {
     }
 
     for (u32 i = 0; i < n; i++) {
-        zd_HudElement* icon = dangerIcons_[i].get();
+        HudElement* icon = dangerIcons_[i].get();
         OBJ* obj = list[i].object ? ai.SCR_ObjRefResolve(list[i].object) : nullptr;
         const GameManager* gm = GameManager::instance();
 

@@ -70,8 +70,8 @@ void MiniMap::sonarUpdate(f32 dt) {
     // (0x101EBAA0) is found once a cycle (+0x14): a new dot (0x101E7830, 0x101EE7C0), or with
     // m_sonarDotDisplayDuration_MatchCycle its dot's time back to 0
     dotsInRadius_ = 0;
-    const std::vector<zd_SonarActor*> entries = pm ? pm->sonarActors() : std::vector<zd_SonarActor*>{};
-    for (zd_SonarActor* entry : entries) {
+    const std::vector<SonarActor*> entries = pm ? pm->sonarActors() : std::vector<SonarActor*>{};
+    for (SonarActor* entry : entries) {
         OBJ* obj = entry ? resolve(entry->object) : nullptr;
         if (!obj) continue;
 
@@ -126,7 +126,7 @@ void MiniMap::sonarUpdate(f32 dt) {
             continue;
         }
 
-        const zd_SonarActor* entry = d.entry;
+        const SonarActor* entry = d.entry;
         const f32 dx = entry->position.x - player3D_.x, dy = entry->position.y - player3D_.y;
         const f32 distance = std::sqrt(dx * dx + dy * dy);
         bool shown = false;
@@ -198,9 +198,9 @@ void MiniMap::sonarUpdate(f32 dt) {
     // The HUD's sonar wave (dps_sonarWave): hidden without a sonar running; else at the player's place in
     // view 1, its rotation 0, its scale (the radius + 0.5) × 0.09 (or m_DBG_SonarForceGreenCircleScale),
     // faded over the last m_sonarGreenCircleDurationFadingRatio of the sonar's duration
-    zd_HudDrc* hud = hudDrc();
+    HudDrc* hud = hudDrc();
     if (hud) {
-        zd_HudElement* wave = hud->sonarWave();
+        HudElement* wave = hud->sonarWave();
         if (!(state_ & 0x800)) {
             wave->visibleSet(false);
         } else {
@@ -228,8 +228,8 @@ void MiniMap::sonarUpdate(f32 dt) {
     const f32 before = sonarTime_;
     sonarTime_ = before + dt;
     const bool justReloaded = !(cycle < before) && !(sonarTime_ <= cycle);
-    zd_HudElement* button = hud ? hud->buttonSonar() : nullptr;     // +0x20
-    zd_HudElement* gauge = hud ? hud->buttonSonarGauge() : nullptr;  // +0x24
+    HudElement* button = hud ? hud->buttonSonar() : nullptr;     // +0x20
+    HudElement* gauge = hud ? hud->buttonSonarGauge() : nullptr;  // +0x24
 
     if (!controller_ || !button || !gauge) return;
     if (!sonarAuto_) {

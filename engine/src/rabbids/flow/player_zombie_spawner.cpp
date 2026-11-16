@@ -35,7 +35,7 @@ void note(const char* message) {
 }
 }  // namespace
 
-const std::vector<PlayerZombieSpawner*>& PlayerZombieSpawner::zd_All() { return all(); }
+const std::vector<PlayerZombieSpawner*>& PlayerZombieSpawner::allInstances() { return all(); }
 
 PlayerZombieSpawner::PlayerZombieSpawner(const reflx::View& values) {
     // PlayerZombieSpawner.obj's m_ZombiActor and m_Model are both Zombie_Actor; the former is

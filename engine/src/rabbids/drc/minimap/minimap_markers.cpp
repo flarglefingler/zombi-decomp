@@ -21,21 +21,21 @@ OBJ* resolve(OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : n
 // An object's place: its sonar entry's with one (0x10006150, 0x101EB360), else its own
 core::Vec3 placeOf(OBJ* obj) {
     if (const PlayerManager* pm = PlayerManager::instance())
-        for (const zd_SonarActor* s : pm->sonarActors())
+        for (const SonarActor* s : pm->sonarActors())
             if (s && resolve(s->object) == obj) return s->position;
     return obj->posGet();
 }
 
 }  // namespace
 
-zd_HudElement* MiniMap::markerIcon() {
+HudElement* MiniMap::markerIcon() {
     // 0x101EC270
     if (!hudDrc()) return nullptr;
-    zd_HudElement* icon = nullptr;
+    HudElement* icon = nullptr;
     if (markerIconsUsed_ < markerIcons_.size()) {
         icon = markerIcons_[markerIconsUsed_].get();
     } else {
-        auto made = zd_HudDrc::itemAdd(markerIconsUsed_);  // 0x10129E40
+        auto made = HudDrc::itemAdd(markerIconsUsed_);  // 0x10129E40
         icon = made.get();
         markerIcons_.push_back(std::move(made));
         icon->elementCreate();  // vt+0x14
@@ -49,7 +49,7 @@ zd_HudElement* MiniMap::markerIcon() {
     return icon;
 }
 
-bool MiniMap::markerIconPlace(zd_HudElement* icon, i32 frame, OBJ* obj, const core::Vec3& offset, f32 scale) {
+bool MiniMap::markerIconPlace(HudElement* icon, i32 frame, OBJ* obj, const core::Vec3& offset, f32 scale) {
     // 0x101EC3A0
     if (!icon) return false;
     if (icon->frame() != frame || (icon->flags() & 4)) {
@@ -114,7 +114,7 @@ void MiniMap::markersUpdate(f32 dt) {
                 ai.CAM_View3Dto2D(1, &place, &at);
                 ai.STR_DisplayViewport_W(u"???", &at, 0, 1);
             } else {
-                zd_HudElement* icon = markerIcon();  // 0x101EC270
+                HudElement* icon = markerIcon();  // 0x101EC270
                 markersCount_++;
                 if (icon) {
                     i32 frame = m.kind;

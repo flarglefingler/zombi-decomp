@@ -43,7 +43,7 @@ i32 isNearEnough(ai::Model*, const reflx::MethodParams* p) {
 
     if (!second) {
         const PlayerManager* pm = PlayerManager::instance();
-        const zd_Player* gp = pm ? pm->player(0) : nullptr;
+        const Player* gp = pm ? pm->player(0) : nullptr;
         if (gp && gp->actor && gp->actor->puppet()) second = gp->actor->puppet()->object;
     }
 
@@ -61,7 +61,7 @@ i32 playerIsInDeepWater(ai::Model*, const reflx::MethodParams*) {
     // the shipped kits' (SND_DeepWater) are single-player's, player 0): its actor's puppet (+0xBC,
     // vt+0x94(0)) in deep water (0x10273F60). A player without an actor or a puppet: false
     const PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* gp = pm ? pm->player(0) : nullptr;
+    const Player* gp = pm ? pm->player(0) : nullptr;
     const HumanPuppet* puppet = gp && gp->actor ? gp->actor->puppet() : nullptr;
 
     return puppet && puppet->inDeepWater() ? 1 : 0;
@@ -97,7 +97,7 @@ i32 isOnePlayerAlive(ai::Model*, const reflx::MethodParams*) {
     // 0x10031080: the players' actors (0x102DB610, at most 4) one with health (+0x1B4) above 0
     // (m_Invert isn't read)
     PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* gp = pm ? pm->slot(0) : nullptr;
+    const Player* gp = pm ? pm->slot(0) : nullptr;
 
     return gp && gp->actor && 0.0f < gp->actor->health() ? 1 : 0;
 }
@@ -121,7 +121,7 @@ i32 playerHealthRatio(ai::Model*, const reflx::MethodParams* p) {
     }
 
     PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* player = pm ? pm->player(id) : nullptr;
+    const Player* player = pm ? pm->player(id) : nullptr;
     if (!player || !player->actor) return 0;
     const f32 percent = player->actor->healthOf(false) / player->actor->maxHealth() * 100.0f;
 
@@ -139,7 +139,7 @@ i32 isFlashLightDisplayed(ai::Model*, const reflx::MethodParams* p) {
     PlayerManager* pm = PlayerManager::instance();
 
     for (u32 slot = 0; pm && slot < 4; ++slot) {
-        const zd_Player* player = pm->player(slot);
+        const Player* player = pm->player(slot);
         if (player && player->state == 0 && player->actor) {
             displayed = player->actor->flashLightOn();
             break;
@@ -155,7 +155,7 @@ i32 checkIsShooting(ai::Model*, const reflx::MethodParams*) {
     // manager, actor +0x320)
     PlayerManager* pm = PlayerManager::instance();
     for (u32 slot = 0; pm && slot < 4; ++slot) {
-        const zd_Player* player = pm->player(slot);
+        const Player* player = pm->player(slot);
         if (player && player->state == 0 && player->actor && player->actor->isRunning(kShootBehaviour)) return 1;
     }
 
@@ -243,7 +243,7 @@ i32 objectInBlueLightRange(ai::Model*, const reflx::MethodParams* p) {
     const f32 dx = screen.x - 0.5f, dy = screen.y - 0.5f;
     if (!(std::sqrt(dy * dy + dx * dx) < radius)) return 0;
     PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* first = pm ? pm->player(0) : nullptr;
+    const Player* first = pm ? pm->player(0) : nullptr;
     if (!first) return 0;
     const core::Vec3 at = first->actor && first->actor->object ? first->actor->object->posGet() : core::Vec3{};
     const f32 ax = pos.x - at.x, ay = pos.y - at.y, az = pos.z - at.z;

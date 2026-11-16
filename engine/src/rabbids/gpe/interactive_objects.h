@@ -20,7 +20,7 @@ public:
     void reset() override;
     void init() override;
     void update(f32 dt) override;
-    void select(bool selected, zd_Player* player) override; // +0x54 (0x1015FCF0)
+    void select(bool selected, Player* player) override; // +0x54 (0x1015FCF0)
     void promptShow(bool show) override;                    // +0x58 (0x1015FB80)
     f32 pointHeight() const override { return position_.z; } // +0x60 (0x1015FDB0)
     f32 approachSpeedRatio() const override { return speed_; } // +0x64 (0x1015FEF0)
@@ -35,7 +35,7 @@ public:
     i32 primaryAction() const override { return button_ == 0 ? 10 : button_ == 1 ? 8 : -1; }
     i32 secondaryAction() const override { return -1; }
     i32 genericAction() const override;
-    void use(zd_Player* player) override;                   // +0xC8 (0x1015FF90)
+    void use(Player* player) override;                   // +0xC8 (0x1015FF90)
     bool reachPosition() const override { return reachPosition_; }
     bool reachOrientation() const override { return reachOrientation_; }
     OBJ* reachWaypoint() const override;

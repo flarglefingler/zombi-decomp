@@ -60,7 +60,7 @@ void SFXManager::managerReset() {
     count_ = 0;
     list_.clear();
     sounds_.init(object);                       // 0x10039B30
-    fadeList_ = zd_SoundInstanceList{{-1}, -1};  // 0x10039B10
+    fadeList_ = SoundInstanceList{{-1}, -1};  // 0x10039B10
     fadeStart_ = 0;
 
     // The universe's game flow (DAT_10379E8C +0x10CC): its +0xD8 clear and its load's mode (+0xDC) none of

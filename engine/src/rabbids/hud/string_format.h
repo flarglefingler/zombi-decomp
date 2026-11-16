@@ -12,6 +12,6 @@
 // the result is UTF-8 (docs/deviations.md T35 (2)).
 namespace rabbids {
 
-std::string zd_FormatW(size_t size, size_t count, const char* format, ...);
+std::string formatW(size_t size, size_t count, const char* format, ...);
 
 }  // namespace rabbids

@@ -88,11 +88,11 @@ u32 ejectBoneOfType(i32 type) {
 
 // 0x102DB660(&player, 1) (the players list, PlayerManager): the first of its four slots with a
 // player whose state (+0x18) is 0 and whose actor has its object (0x1019A080); null without
-const zd_Player* livePlayer() {
+const Player* livePlayer() {
     PlayerManager* pm = PlayerManager::instance();
     if (!pm) return nullptr;
     for (int i = 0; i < 4; i++)
-        if (const zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor && p->actor->object) return p;
+        if (const Player* p = pm->slot(i); p && p->state == 0 && p->actor && p->actor->object) return p;
 
     return nullptr;
 }
@@ -322,7 +322,7 @@ void Weapon_Entity::init() {
     // (Then the workbench's listed instance of its type (0x102AAB80(0x1A), 0x1021E680), its attack's
     // copies and the same bit: [I] the workbench's instances are the models' values with the player's
     // bits, Inventory::templatePerks: nothing to set here)
-    if (const zd_Player* gp = livePlayer())
+    if (const Player* gp = livePlayer())
         for (u32 perk = 0; perk < WeaponPerkForUpdagrade::kPerks; perk++)
             if (perkCanHave(perk) && weaponType_ != 0 && u32(weaponType_) < 0x17)
                 perkBitSet(perk, gp->perkIs(weaponType_, perk));
@@ -446,7 +446,7 @@ void Weapon_Entity::armingEnter() {
     heldFireArmed_ = heldFirePlaying_ = false;
     const auto* playable = owner_ ? dynamic_cast<const PlayableActor*>(owner_->playableGet()) : nullptr;
     {
-        zd_SoundInstanceList l{{0}, 0};  // 0x1000EEA0
+        SoundInstanceList l{{0}, 0};  // 0x1000EEA0
         soundPlayAt(4, l, playable ? playable->object : nullptr, 0);
     }
 
@@ -520,7 +520,7 @@ void Weapon_Entity::shotUpdate() {
     if (!shotStarted_) return;
     shotStarted_ = false;
     if (clipEmpty()) {
-        zd_SoundInstanceList l{{0}, 0};  // 0x1000D3F0(0, 0)
+        SoundInstanceList l{{0}, 0};  // 0x1000D3F0(0, 0)
         soundPlay(6, l, 0);
         machine_.dispatch(haveAutoReloadAllowed_ ? kReloadWait : kEventReady);
         return;
@@ -644,7 +644,7 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     // ([I] _CIfmod's operands: the timer left, by the skip timer)
     shotTimer_ = std::fmod(shotTimer_, attack_->shootAnimTimerBeforeSkip) + dt;
     if (!attackPrimary_.shootIsContinue) {
-        zd_SoundInstanceList l{{0}, 0};
+        SoundInstanceList l{{0}, 0};
         soundPlay(0, l, 0);
     }
 
@@ -824,7 +824,7 @@ bool Weapon_Entity::chainReady() const {
     return false;
 }
 
-bool Weapon_Entity::bindSoundPlay(i32 item, zd_SoundInstanceList& list, OBJ* at) {
+bool Weapon_Entity::bindSoundPlay(i32 item, SoundInstanceList& list, OBJ* at) {
     // 0x10053020 / 0x100531C0: items 0, 1 and 3 while the continuous loop (+0x630) isn't running
     if (!(item == 0 || item == 1 || item == 3) || continuousSoundStarted_) return false;
     const AIManager* m = AIManager::instance();
@@ -851,7 +851,7 @@ bool Weapon_Entity::bindSoundPlay(i32 item, zd_SoundInstanceList& list, OBJ* at)
     return true;
 }
 
-void Weapon_Entity::soundPlay(i32 item, zd_SoundInstanceList& list, i32 kitRank) {
+void Weapon_Entity::soundPlay(i32 item, SoundInstanceList& list, i32 kitRank) {
     // vt+0x98 (0x10053020), with a weapon puppet (+0xBC): (items 0, 1 and 3, unless the continuous
     // loop +0x630: in a sound field's bind, the two sides' items 11 + class, bindSoundPlay)
     // the switch's value at the weapon's object (the sound manager's 0x102A46C0); not continuous
@@ -875,11 +875,11 @@ void Weapon_Entity::soundPlay(i32 item, zd_SoundInstanceList& list, i32 kitRank)
 
 void Weapon_Entity::swapOutSound() {
     // 0x100DD480: vt+0x98(5, a list of its own (0x1000EEA0), −1, −1, 0)
-    zd_SoundInstanceList l{{0}, 0};
+    SoundInstanceList l{{0}, 0};
     soundPlay(5, l, 0);
 }
 
-void Weapon_Entity::soundPlayAt(i32 item, zd_SoundInstanceList& list, OBJ* at, i32 kitRank) {
+void Weapon_Entity::soundPlayAt(i32 item, SoundInstanceList& list, OBJ* at, i32 kitRank) {
     // vt+0x94 (0x100531C0), with a weapon puppet (+0xBC): (items 0, 1 and 3 without +0x630: the
     // binds' cross-fade, 0x102A4800 → 0x1005EDE0 into +0x660 / +0x664, bindSoundPlay)
     // the switch's value at the weapon's object (0x102A46C0); a continuous primary attack (+0x1C8):

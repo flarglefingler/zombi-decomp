@@ -24,7 +24,7 @@ constexpr u32 kHudPlayer = 4;  // the TV's HUD (docs/formats/fire.md 2.3)
 // 0x102F1830: DisplayTutoWindowEvent(`visible`'s "%d", the text) to the HUD
 void windowEvent(bool visible, const std::string& text) {
     if (g_FIRe_FIRe_Interface) {
-        const std::string v = zd_FormatW(8, 7, "%d", visible ? 1 : 0);
+        const std::string v = formatW(8, 7, "%d", visible ? 1 : 0);
         const char* argv[2] = {v.c_str(), text.c_str()};
         g_FIRe_FIRe_Interface->eventCall(kHudPlayer, "DisplayTutoWindowEvent", 2, argv);
     }

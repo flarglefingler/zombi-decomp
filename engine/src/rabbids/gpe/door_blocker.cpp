@@ -66,7 +66,7 @@ void DoorBlocker::init(MDF* owner) {
     // ends the use itself)
     cb.objectSet(door_, nullptr);
     cb.reset();
-    cb.beginCheckSet([this](zd_Player* p) { return beginCheck(p); });
+    cb.beginCheckSet([this](Player* p) { return beginCheck(p); });
     cb.activationSet([this] { activation(); });
     initialOn_ = on_;  // +0x3E6
     tries_ = 0;        // +0x444
@@ -193,7 +193,7 @@ void DoorBlocker::onSet(bool on) {
     placePending_ = true;  // +0x3E4
 }
 
-bool DoorBlocker::beginCheck(zd_Player* player) {
+bool DoorBlocker::beginCheck(Player* player) {
     // 0x1016D660: the tool check selects the entry action and whether to walk into third person.
     tries_ = 2;
     if (lockType_ == 4) return barricadeBegin(player);
@@ -212,7 +212,7 @@ bool DoorBlocker::beginCheck(zd_Player* player) {
     return true;
 }
 
-bool DoorBlocker::barricadeBegin(zd_Player* player) {
+bool DoorBlocker::barricadeBegin(Player* player) {
     // 0x1016D660's type 4
     InteractiveCallback& cb = *callback_;
     const DRCManager* drc = DRCManager::instance();
@@ -255,7 +255,7 @@ bool DoorBlocker::barricadeBegin(zd_Player* player) {
     return false;
 }
 
-void DoorBlocker::refuse(zd_Player* player, i32 rank) {
+void DoorBlocker::refuse(Player* player, i32 rank) {
     // 0x1016D660's text: {the players list's +0x1000, file 7, rank, 0} shown 1.5 s with the player as
     // the callback's user (+0xA8) for the while
     const PlayerManager* pm = PlayerManager::instance();

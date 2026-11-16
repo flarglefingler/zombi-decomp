@@ -16,7 +16,7 @@
 namespace rabbids {
 
 class InteractiveTemplate;
-struct zd_Player;
+struct Player;
 
 class InteractiveObjectsManager final : public ai::Model {
 public:
@@ -74,7 +74,7 @@ private:
     MathCurve* coefDistance_ = nullptr;      // +0x38 m_CurveCoef_Distance
     MathCurve* coefAllowedAngle_ = nullptr;  // +0x40 m_CurveCoef_AllowedAngle
     std::array<Candidate, 4> selections_;          // +0x48
-    std::array<zd_Player*, 4> players_{};          // +0xE8
+    std::array<Player*, 4> players_{};          // +0xE8
     i32 playerCount_ = 0;                          // +0xFC
     std::vector<InteractiveTemplate*> templates_;  // +0x104
     bool promptShown_ = false;                     // +0x110 (shared by the players)

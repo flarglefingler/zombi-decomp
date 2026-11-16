@@ -9,6 +9,6 @@
 // docs/gameplay/flow/dialogues.md 4.
 namespace rabbids {
 
-void zd_HudSubtitle(bool show, const char* text, f32 duration);
+void hudSubtitle(bool show, const char* text, f32 duration);
 
 }  // namespace rabbids

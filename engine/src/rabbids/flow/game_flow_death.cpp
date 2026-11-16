@@ -44,7 +44,7 @@ bool confirmPressed() {
                 return true;
     }
 
-    return zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
+    return slotKeyJustPressed(0x65, false) || slotKeyJustPressed(0x63, false);
 }
 
 void inventoryHotkeysReset() {
@@ -124,7 +124,7 @@ void zd_GameFlow::deathEnter() {
     // cleared and 0x2000 set unless +0xD8, the jamming/score panel and the DRC manager's sound
     // item 10 if bit 6, then 0x101A03E0 and the inventory's hotkeys reset (0x101F3E20). The
     // death doesn't pause the single-player world.
-    if (zd_Hud* hud = zd_GameHud()) hud->activeTextClear();
+    if (Hud* hud = zd_GameHud()) hud->activeTextClear();
     deathTime_ = 0.0f;
     flags_ = (flags_ & ~0x6000u) | (loadFlagD8_ ? 0u : 0x2000u);
     if (rule_ & 0x40) note("death: GamePad jamming on");
@@ -157,7 +157,7 @@ void zd_GameFlow::deathScreen(bool continueShown) {
     // hides Continue; 0x1019E870 calls it again after the 3 s wait.
     if (!g_FIRe_FIRe_Interface) return;
     const PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* slot = pm ? pm->player(0) : nullptr;
+    const Player* slot = pm ? pm->player(0) : nullptr;
     const SaveManager* saves = Universe::instance() ? &Universe::instance()->saves() : nullptr;
 
     if (!slot || !saves) return;

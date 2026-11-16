@@ -302,7 +302,7 @@ void Weapon_Entity::reloadRoundInsert() {
         if (Inventory* inv = pa->inventory()) inv->transfer(clip_ - before);
     hudStateUpdate();
     reloadRoundIn_ = true;
-    zd_SoundInstanceList l{{0}, 0};  // 0x1000EEA0
+    SoundInstanceList l{{0}, 0};  // 0x1000EEA0
     soundPlay(2, l, 0);
 }
 

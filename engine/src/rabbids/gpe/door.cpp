@@ -46,7 +46,7 @@ constexpr f32 kRadToDeg = 57.295776f;    // 0x10321958
 
 // The players list (DAT_103952F4, the PlayerManager): player 0 when its slot is active (0x102DBCF0,
 // +0x10C4 / +0x10C8)
-zd_Player* player0() {
+Player* player0() {
     PlayerManager* pm = PlayerManager::instance();
     return pm ? pm->slot(0) : nullptr;
 }
@@ -54,7 +54,7 @@ zd_Player* player0() {
 // 0x1019A150: a player's actor's position (its object's vt+0x18). [I] The DLL dereferences the
 // player without a test; without one, zero (the null vector DAT_1039A3B0 it returns for an actor-less
 // player).
-core::Vec3 playerPosition(const zd_Player* p) {
+core::Vec3 playerPosition(const Player* p) {
     return p && p->actor && p->actor->object ? p->actor->object->posGet() : core::Vec3{};
 }
 
@@ -300,7 +300,7 @@ void Door::init() {
     cb.reset();  // vt+0x10 (0x1015E440)
     cb.endsAtUseSet(true);  // +0x3D8 (cb+0x160)
     cb.activationSet([this] { use(); });  // cb+0x198: 0x101569C0
-    cb.beginCheckSet([this](zd_Player* p) { return beginCheck(p); });  // cb+0x188: 0x101567B0
+    cb.beginCheckSet([this](Player* p) { return beginCheck(p); });  // cb+0x188: 0x101567B0
     savedAllowedAngle_ = cb.allowedAngle();  // vt+0x84
     if (doorType_ == 2) cb.enable(false);  // a fake door: never enabled
     callbackEnable();  // 0x10156D40
@@ -455,7 +455,7 @@ bool Door::minimapFloorShown() {
         minimapFloorsFrame_ = i32(pm->minimapFloorsFrame());
     }
 
-    const std::vector<PlayerManager::zd_MinimapFloor>& floors = pm->minimapFloors();
+    const std::vector<PlayerManager::MinimapFloor>& floors = pm->minimapFloors();
     if (minimapFloor_ < 0 || size_t(minimapFloor_) >= floors.size()) return false;
     const NavGeometryGhost* ghost = floors[size_t(minimapFloor_)].instance;
     return ghost && ghost->visible();  // its +0x38
@@ -585,7 +585,7 @@ void Door::callbackEnable() {
     if (specialGameState()) callback_->promptShow(false);
 }
 
-bool Door::beginCheck(zd_Player* player) {
+bool Door::beginCheck(Player* player) {
     // 0x101567B0: a lock on the other side refuses, with m_Text_LockedOtherSide for 1.5 s to the
     // player (the callback's user set for it, then cleared) and the handle's rattle (item 10)
     triedToOpen_ = 2;
@@ -608,7 +608,7 @@ void Door::use() {
         return;
     }
 
-    zd_Player* opener = callback_->user();  // cb+0xA8
+    Player* opener = callback_->user();  // cb+0xA8
     if (state_ == kClosed) {
         if (machine_.currentIs(kWaitLoading)) return;  // 0x10013B30(8)
 
@@ -647,7 +647,7 @@ void Door::use() {
     }
 }
 
-void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
+void Door::open(Player* opener, bool force, bool sound, i32 direction) {
     // 0x10156000
     if (specialGameState()) return;
     if (!force && locked()) return;
@@ -683,7 +683,7 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
                 if (locked()) l.burst();  // 0x10155680, 0x1016D010
                 l.callback().cancelledSet(true);
             }
-        } else if (zd_Player* p0 = player0()) {
+        } else if (Player* p0 = player0()) {
             const core::Vec3 s = object->sightGet();
             const core::Vec3 o = playerPosition(p0);
             const core::Vec3 p = object->posGet();
@@ -705,7 +705,7 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
 void Door::scriptOpen(i32 playerId, bool force, i32 direction) {
     // 0x10153B50: the opener the player manager's slot's player (0x102DBCF0, +0x10C8), else none
     PlayerManager* pm = PlayerManager::instance();
-    zd_Player* opener = pm && 0 <= playerId ? pm->player(u32(playerId)) : nullptr;
+    Player* opener = pm && 0 <= playerId ? pm->player(u32(playerId)) : nullptr;
     open(opener, force, true, direction);
 }
 
@@ -730,7 +730,7 @@ bool Door::streamingIdle() const {
     return true;
 }
 
-void Door::streamingRequest(zd_Player* opener) {
+void Door::streamingRequest(Player* opener) {
     // 0x10156820: with nothing loading, the first streaming object the opener is on the side of (the
     // opener's position from the door against the object's sight from the door, above 0.0001: the
     // sight read as a position, known-bugs #38) is asked for its state (0x101B1270) unless it has it
@@ -773,9 +773,9 @@ void Door::unstick() {
     ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
     OBJ* found[8] = {};
     const i64 n = ai.ZDE_OverlapSnPBvBvGetAllObj(zone_, found, 8);
-    zd_unstick_.runs++;
-    zd_unstick_.found = i32(n);
-    zd_unstick_.placed = 0;
+    unstickReport_.runs++;
+    unstickReport_.found = i32(n);
+    unstickReport_.placed = 0;
     for (i64 i = 0; i < n; i++) {
         // 0x10140E70: the object's first rabbids::Puppet (class hash 0x83535F61). [I] The player's
         // survivor puppets are the gamecode's only Puppets here
@@ -799,7 +799,7 @@ void Door::unstick() {
         if (PlayableActor* actor = puppet->playableActor()) {
             const core::Vec3 sight = puppet->object->sightGet();
             actor->placeAt(to, sight, {0.0f, 0.0f, 1.0f}, true, false, true, true);
-            zd_unstick_.placed++;
+            unstickReport_.placed++;
         }
     }
 }
@@ -826,7 +826,7 @@ i32 Door::locksOnMask() const {
 bool Door::lockSideHere(const DoorBlocker& l) const {
     // 0x101529D0: whether the player (player 0, 0x102DB660) is on the lock's side of the door. The
     // lock has no object (+0x1C): its visual (m_Visual.m_Blocker) gives the side; none, this side.
-    zd_Player* p0 = player0();
+    Player* p0 = player0();
     if (!p0) return false;
     OBJ* b = l.blocker();
     if (!b) return true;
@@ -840,7 +840,7 @@ bool Door::lockSideHere(const DoorBlocker& l) const {
 bool Door::lockedOtherSide() const {
     // 0x10155760: an active lock that's on, seen from the player using the callback (cb+0xA8) on
     // the other side of its visual; a lock without a visual counts as on the other side
-    const zd_Player* user = callback_->user();
+    const Player* user = callback_->user();
     if (!user) return false;
     for (const DoorBlocker& l : locks_) {
         if (!(l.active() && l.on())) continue;

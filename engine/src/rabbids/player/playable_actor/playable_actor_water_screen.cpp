@@ -38,7 +38,7 @@ void PlayableActor::waterScreenStart(bool immediate) {
     if (immediate) waterScreenTime_ = waterFadeIn_;
 }
 
-bool PlayableActor::zd_WaterScreenOn() const { return g_AIFunctionTable->SCR_ObjRefResolve(waterScreenFx_) != nullptr; }
+bool PlayableActor::waterScreenOn() const { return g_AIFunctionTable->SCR_ObjRefResolve(waterScreenFx_) != nullptr; }
 
 void PlayableActor::waterScreenStop(bool now) {
     // 0x100E5270: with a copy: `now`, destroyed and let go; else its clock at least at the hold's

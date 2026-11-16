@@ -35,7 +35,7 @@ bool RessourceSpawner::add(i32 type, i32 count) {
     // 0x10238CE0
     if (full()) return false;  // vt+0x64
     PlayerManager* pm = PlayerManager::instance();
-    zd_Player* gp = pm ? pm->player(0) : nullptr;
+    Player* gp = pm ? pm->player(0) : nullptr;
     PlayableActor* actor = gp ? gp->actor : nullptr;
     Inventory* inv = actor ? actor->inventory() : nullptr;
 

@@ -80,7 +80,7 @@ void PlayerManager::cinematicReset() {
     cinematicCurrent_ = nullptr;
 }
 
-void PlayerManager::zd_CinematicForget(const ActivatorEvent* event) {
+void PlayerManager::cinematicForget(const ActivatorEvent* event) {
     std::erase(cinematicList_, event);
     if (cinematicCurrent_ == event) cinematicCurrent_ = nullptr;
 }
@@ -89,7 +89,7 @@ namespace {
 // 0x100013D0: any slot of the keyboard table just pressed
 bool anyKeySlotJustPressed() {
     for (i32 slot = 0; slot < 128; slot++)
-        if (zd_KeySlotJustPressed(slot, false)) return true;
+        if (slotKeyJustPressed(slot, false)) return true;
     return false;
 }
 }  // namespace
@@ -102,8 +102,8 @@ void PlayerManager::cinematicSkipUpdate(f32 promptDuration) {
 
     // The skip keys (a pad's button 2, the keyboard table's slots 0, 0x65 and 0x63: 0x101A13A0(2),
     // 0x100015C0), or else any of the pads' other buttons or any key
-    const bool skipKey = zd_PadsJustPressed(2) || zd_KeySlotJustPressed(0, false) ||
-                         zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
+    const bool skipKey = zd_PadsJustPressed(2) || slotKeyJustPressed(0, false) || slotKeyJustPressed(0x65, false) ||
+                         slotKeyJustPressed(0x63, false);
     bool pressed = skipKey;
 
     if (!pressed) {

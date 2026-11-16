@@ -22,9 +22,9 @@ protected:
     // 0x16), its helper on the object's kits (0x10039B30) and the list +0x284 untracked (0x10039B10)
     void throwingReset();
 
-    zd_SoundInstanceList roll_;      // +0x270
-    zd_SoundInstanceList impacts_;   // +0x284
-    zd_SoundKitPlayer sounds_;
+    SoundInstanceList roll_;      // +0x270
+    SoundInstanceList impacts_;   // +0x284
+    SoundKitPlayer sounds_;
     MDF* kit_ = nullptr;          // +0x298
 };
 

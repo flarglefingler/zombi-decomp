@@ -56,7 +56,7 @@ void PlayableActor::landing(f32 dt) {
                     f32 h = fallReference_ - object->posGet().z;
                     if (h < 0.0f) h = 0.0f;
                     g_AIFunctionTable->SND_InstanceParamSet(-1, 0xA0, h);
-                    zd_SoundInstanceList list{{0}, 0};  // 0x1000D3F0
+                    SoundInstanceList list{{0}, 0};  // 0x1000D3F0
                     playSound(5, list, kMaterialSwitch, m, 0);  // vt+0x98
                 }
 

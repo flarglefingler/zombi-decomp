@@ -72,16 +72,16 @@ public:
 
     // +0x188: asked first by vt+0xC4 with the player: false, the use doesn't start (a door's
     // 0x101567B0)
-    void beginCheckSet(std::function<bool(zd_Player*)> f) { beginCheck_ = std::move(f); }
+    void beginCheckSet(std::function<bool(Player*)> f) { beginCheck_ = std::move(f); }
 
     // +0x198: the activation delegate (vt+0xC8 calls it after the base's)
     void activationSet(std::function<void()> f) { activation_ = std::move(f); }
 
     // +0x168: a test with the player that vt+0xC0 ands with the base's
-    void testSet(std::function<bool(zd_Player*)> f) { test_ = std::move(f); }
+    void testSet(std::function<bool(Player*)> f) { test_ = std::move(f); }
 
     // +0x178: the manager's last test with the player (vt+0xF0; true without one)
-    void lastTestSet(std::function<bool(zd_Player*)> f) { lastTest_ = std::move(f); }
+    void lastTestSet(std::function<bool(Player*)> f) { lastTest_ = std::move(f); }
 
     // +0x1A8: the end delegate (vt+0xCC calls it first, with the abort)
     void endSet(std::function<void(bool)> f) { end_ = std::move(f); }
@@ -146,13 +146,13 @@ public:
 
     // +0xC0 (0x1015DB00): the base's (0x10161400), and with a test delegate (+0x168) its answer too
     // (both asked)
-    bool canInteract(zd_Player* player) override;
+    bool canInteract(Player* player) override;
 
     // +0xC4 (0x1015E300): the begin delegate (+0x188), the base's start, the animation kept
-    void startUse(zd_Player* player) override;
+    void startUse(Player* player) override;
 
     // +0xC8 (0x1015E380): the base's lock, then the activation delegate
-    void use(zd_Player* player) override;
+    void use(Player* player) override;
 
     // +0xCC (0x1015E3E0): the end delegate (+0x1A8) with the abort, then the base's clears (in use,
     // the user, the lock: +0xA0, +0xA8, +0xA2)
@@ -161,7 +161,7 @@ public:
     bool lineOfSight() const override { return checkCollision_; }            // +0xEC (0x100F5A40)
 
     // +0xF0 (0x1015E210): the last test delegate's answer (+0x178), true without one
-    bool acceptFinal(zd_Player* player) const override { return !lastTest_ || lastTest_(player); }
+    bool acceptFinal(Player* player) const override { return !lastTest_ || lastTest_(player); }
 
 protected:
     // 0x1015D4B0 for a class over it (rabbids::ShortcutLoading, an AI instance of its own), its name
@@ -205,12 +205,12 @@ private:
     core::Vec3 position_;           // +0x234
     core::Vec3 direction_;          // +0x240
     i32 animSaved_ = -1;            // +0x24C
-    zd_Player* timedUser_ = nullptr;  // +0x250: the user a timed text was shown to
+    Player* timedUser_ = nullptr;  // +0x250: the user a timed text was shown to
     f32 timer_ = -1.0f;             // +0x254: a timed text's time left, −1 none
     StringStruct savedText_;        // +0x258: the text a timed text replaced
-    std::function<bool(zd_Player*)> test_;        // +0x168
-    std::function<bool(zd_Player*)> lastTest_;    // +0x178
-    std::function<bool(zd_Player*)> beginCheck_;  // +0x188
+    std::function<bool(Player*)> test_;        // +0x168
+    std::function<bool(Player*)> lastTest_;    // +0x178
+    std::function<bool(Player*)> beginCheck_;  // +0x188
     std::function<void()> activation_;            // +0x198
     std::function<void(bool)> end_;               // +0x1A8
 };

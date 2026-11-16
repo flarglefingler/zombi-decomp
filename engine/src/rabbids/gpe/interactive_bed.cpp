@@ -52,7 +52,7 @@ void InteractiveBed::reset() {
 
     // The delegates: the activation (+0x198, at +0x1C8) and the begin check (+0x188, at +0x1B8)
     callback_->activationSet([this] { activate(); });
-    callback_->beginCheckSet([this](zd_Player* player) { return beginCheck(player); });
+    callback_->beginCheckSet([this](Player* player) { return beginCheck(player); });
 
     // The base point the object's position (vt+0x18, cb+0x228) and the base direction its sight
     // (vt+0x2C, cb+0x21C), the point's height 0 (cb+0x1D8), the bed on (+0x338)
@@ -67,7 +67,7 @@ void InteractiveBed::update(f32 dt) {
     callback_->callbackUpdate(dt);   // vt+0x48 (0x1015D790)
 }
 
-bool InteractiveBed::zd_UseForCheck(zd_Player* player) {
+bool InteractiveBed::useForCheck(Player* player) {
     if (!player || !callback_->canInteract(player)) return false;
 
     // The test injects the use at the callback, after the same eligibility check; an input-driven
@@ -76,7 +76,7 @@ bool InteractiveBed::zd_UseForCheck(zd_Player* player) {
     return true;
 }
 
-bool InteractiveBed::beginCheck(zd_Player* player) {
+bool InteractiveBed::beginCheck(Player* player) {
     // 0x1017C8D0: with a test method (+0x2C8), a zero from m_TriggerTest (Test_PivotInBV, inverted:
     // a living zombie in the bed's zone) refuses: the player made the callback's user (+0xD8) for
     // the menu bank's file 5 entry 0x89 ("It's not safe to sleep!") shown 1.5 s (0x1015DF70), then
@@ -94,7 +94,7 @@ void InteractiveBed::activate() {
     // the slot and its factory, 0x1025D300), else the class itself (0x14 bytes, vtable
     // 0x1031AAA4), holding the bed's object's reference (OBJ_ObjRefGet into +0xC), started direct
     // (0x10253F60) and its handle let go (0x10024360)
-    zd_Player* player = callback_->user();
+    Player* player = callback_->user();
     if (!player || !player->actor) return;
     PlayableActor& actor = *player->actor;
     std::unique_ptr<Behaviour> made = actor.behaviourTable().create(0x4A);

@@ -36,7 +36,7 @@ class CrouchArea;
 class Ladder;
 class Weapon_Entity;
 struct zd_InventoryLayout;
-struct zd_Player;
+struct Player;
 struct zd_WeaponModifiers;
 
 // rabbids::MoveTweakData, one per controller type (m_MoveTweaks; PC keyboard and mouse: 0).
@@ -185,7 +185,7 @@ public:
 
     // The exe's area load discards the actor copy (WOR_Reinit 0x601BC0) and makes a fresh one
     // (0x102D93A0). Until the host mirrors that whole copy lifecycle, reset its fresh-HUD cache.
-    void zd_HudNewActor() {
+    void hudNewActor() {
         healthShown_ = 0;
         healthBarTimer_ = 0;
         healthBarHeld_ = false;
@@ -195,7 +195,7 @@ public:
     bool batteryGaugeHeld() const { return batteryHeld_; }
 
     // The heartbeat's list (+0xD2C, its item +0xD3C), for the tools
-    const zd_SoundInstanceList& heartbeatSounds() const { return heartbeat_; }
+    const SoundInstanceList& heartbeatSounds() const { return heartbeat_; }
 
     // The first-person puppet (+0xBC, rabbids::Entity's), the camera (+0xBC4) and the manager
     // whose bindings the controller reads, set when the player is made (PlayerManager).
@@ -231,12 +231,12 @@ public:
     void waterScreenStop(bool now);
 
     // The copy (tools): alive, its clock
-    bool zd_WaterScreenOn() const;
-    f32 zd_WaterScreenTime() const { return waterScreenTime_; }
+    bool waterScreenOn() const;
+    f32 waterScreenTime() const { return waterScreenTime_; }
 
     // +0x328: its player (the PlayerManager's slot), which the interactions pass around
-    void setPlayer(zd_Player* player) { player_ = player; }
-    zd_Player* player() const { return player_; }
+    void setPlayer(Player* player) { player_ = player; }
+    Player* player() const { return player_; }
 
     // 0x1026DED0: the player's chosen DNA copied into this actor at creation (+0xFB4).
     // The cached other puppet may first be shown during death, after the profile has advanced.
@@ -249,7 +249,7 @@ public:
     // --- The controller (playable_actor_behaviours.cpp; docs/player.md, Behaviours) ---
     // The controller's leaf state (tools)
     i32 controllerState() const { return controller_.machine().leaf(); }
-    const zd_PlayerController& controller() const { return controller_; }
+    const PlayerController& controller() const { return controller_; }
 
     // --- The controller's input and the locomotion behaviours' work (playable_actor_explore.cpp) ---
     // 0x100EEBC0: the move input (+0x864), the run key and the U-turn
@@ -273,7 +273,7 @@ public:
         shotLatchReleased_ = false;
     }
 
-    // The look input is the controller's (zd_PlayerController::lookInput, 0x100EFA70). These are what it gives
+    // The look input is the controller's (PlayerController::lookInput, 0x100EFA70). These are what it gives
     // the actor and reads of it: +0x880 yaw and +0x894 pitch (the turn input), +0xC14 the pad's last non-zero
     // smoothed yaw
     // Each value sits behind a replication serializer (the scalar at +0x878 / +0x88C: its kind dword, then the byte
@@ -330,15 +330,15 @@ public:
 
     // 0x10024290 / +0x1010: event tracks merge a command for this frame;
     // behaviour 0x19 submits it, then frees it (0x10100E90).
-    void zd_ForcedMoveSet(const EntityCommand& command) {
+    void forcedMoveSet(const EntityCommand& command) {
         if (!forcedMove_)
             forcedMove_ = std::make_unique<EntityCommand>(command);
         else
             forcedMove_->merge(command);
     }
 
-    bool zd_ForcedMovePending() const { return bool(forcedMove_); }
-    void zd_ForcedMoveApply() {
+    bool forcedMovePending() const { return bool(forcedMove_); }
+    void forcedMoveApply() {
         commandSubmit(forcedMove_ ? *forcedMove_ : EntityCommand{});
         forcedMove_.reset();
     }
@@ -617,7 +617,7 @@ public:
     // battery (+0xEC0)
     // 0x10263490: override one torch update with this world frame (its only caller is the death
     // behaviour's update, 0x10262D80, behaviour_death.cpp).
-    void zd_FlashLightMatrixSet(const core::Mat4& frame) {
+    void flashLightMatrixSet(const core::Mat4& frame) {
         savedMatrix_ = frame;
         overrideMatrix_ = true;
     }
@@ -642,7 +642,7 @@ public:
     // loaded would hold it (the headless mode / ZOMBI --give): its type's slot with `clip` rounds (−1:
     // full) and `reserve` rounds of its ammunition after it, the weapon selected and taken out at
     // once (the selection and the switch, 0x100E6BE0)
-    bool zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve);
+    bool weaponGive(u32 entityKey, i32 clip, i32 reserve);
 
     // 0x100E6DC0 / 0x100E6D90 / 0x100E6D30: the lowering asked for and not set yet, being lowered,
     // lowered (or never)
@@ -676,7 +676,7 @@ public:
 
     // Tools: +0xE40's template still exists (the original keeps the pointer after a pickup's
     // template is gone, and reads it only behind its interaction's handle)
-    bool zd_CurrentTemplateAlive() const { return currentTemplate_ && !zd_currentTemplateLife_.expired(); }
+    bool currentTemplateAlive() const { return currentTemplate_ && !currentTemplateLife_.expired(); }
     void interactionsAllow(bool on) { interactionsAllowed_ = on; }  // +0xF60
 
     // +0xCAE: the scanner raised (behaviour 0x47's enter and exit, docs/gameplay/scanner.md 3)
@@ -762,14 +762,14 @@ public:
 
     // The breath's instance list (+0xC38: the run or recovery breath) and the wall bump's latch
     // (+0xC50), for the tools
-    const zd_SoundInstanceList& breathSounds() const { return breath_; }
+    const SoundInstanceList& breathSounds() const { return breath_; }
     bool wallBumped() const { return wallBumped_; }
 
     // 0x100B2DA0, from a chasing zombie's engage decision (0x100B3160): the anxious voice asked for
     // (+0xCC4) when that enemy is within m_Stimuli_EnemyAttackFeedbackDistance; its list (+0xCB0),
     // for the tools
-    void zd_EnemyAttackFeedback(const Entity& enemy);
-    const zd_SoundInstanceList& anxiousSounds() const { return anxiousSounds_; }
+    void enemyAttackFeedback(const Entity& enemy);
+    const SoundInstanceList& anxiousSounds() const { return anxiousSounds_; }
     bool inAir() const { return inAir_; }  // +0xC68
     f32 landingAirTime() const { return airTime_; }  // +0xC6C
     f32 timerSinceMoved() const { return timerSinceMoved_; }  // controller +0x44
@@ -863,12 +863,12 @@ private:
     // m_grabBiteParams (+0x934: +0x938 the data, +0x93C the count), GrabBiteParams of 0x3C bytes
     // (registration 0x100E8440): m_timeToReturnToPreviousLevel (+0x34), m_displayBloodScreen
     // (+0x38); m_delayStrugglingTime (+0) and m_repelZombieParam (+4) are the struggle's (not read)
-    struct zd_GrabBiteParams {
+    struct GrabBiteParams {
         f32 returnTime = 0;
         bool bloodScreen = false;
     };
 
-    std::vector<zd_GrabBiteParams> grabBiteParams_;
+    std::vector<GrabBiteParams> grabBiteParams_;
     u32 grabLevel_ = 0;  // +0xE5C: the grabs survived lately (0 from the constructor 0x100E7E7E)
 
     // 0x100DB340's part after the invincibility: the level down once the time since the last grab
@@ -996,7 +996,7 @@ private:
     f32 fallHeightFactorInGrab_ = 0.0f;  // +0x8F4
     f32 viewDetectionAngleMax_ = 0.0f;  // +0x8F8 m_ViewDetection_OpeningAngleDegree_Max
     MathCurve* fallDamageCurve_ = nullptr;  // +0x8E8 m_Fall_DamageFromHeight
-    zd_SoundInstanceList heartbeat_;  // +0xD2C (its item +0xD3C)
+    SoundInstanceList heartbeat_;  // +0xD2C (its item +0xD3C)
     f32 crouchSpeedFactor_ = 0;  // m_Crouch_SpeedFactor
 
     // Stamina (normal, easy)
@@ -1010,15 +1010,15 @@ private:
     core::Vec3 ladderMove_, ladderLook_;  // +0xC74, +0xC80
     CAM_PlayableActorCamera* camera_ = nullptr;
     PlayerManager* manager_ = nullptr;
-    zd_Player* player_ = nullptr;  // +0x328
+    Player* player_ = nullptr;  // +0x328
 
     // The controller (+0x2F0, rabbids::Actor's slot)
-    zd_PlayerController controller_{*this};
+    PlayerController controller_{*this};
     ControlInput input_;  // this frame's (the controller's reads)
 
     // The interactions
     InteractiveTemplate* currentTemplate_ = nullptr;  // +0xE40
-    std::weak_ptr<const char> zd_currentTemplateLife_;  // (tools, zd_CurrentTemplateAlive)
+    std::weak_ptr<const char> currentTemplateLife_;  // (tools, currentTemplateAlive)
     BehaviourHandle interaction_;  // +0xE44: its behaviour
 
     // The frame a corpse's loot action 0x1000008 started at (+0xBC8, the actor's object matrix,
@@ -1118,12 +1118,12 @@ private:
 
     // The breath (0x100E0D60): its list (+0xC38, empty with item −1 from the constructor 0x100D92A0)
     // and the wall bump's latch (+0xC50: bumped, until the DYN has no wall report)
-    zd_SoundInstanceList breath_;
+    SoundInstanceList breath_;
     bool wallBumped_ = false;
 
     // The anxious voice: asked for this frame (+0xCC4, by 0x100B2DA0) and its list (+0xCB0)
     bool anxious_ = false;
-    zd_SoundInstanceList anxiousSounds_;
+    SoundInstanceList anxiousSounds_;
 
     // The walk's first-move foley's tuning (m_FoleyWalkFirstMoveSpeed +0x8A4,
     // m_FoleyWalkFirstMoveTime +0x8A8; the walk behaviour keeps its clock)

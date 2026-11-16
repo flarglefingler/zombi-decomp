@@ -30,7 +30,7 @@ std::vector<AI_InteractiveObjectCallback*>& all() {
 }
 }  // namespace
 
-const std::vector<AI_InteractiveObjectCallback*>& AI_InteractiveObjectCallback::zd_All() { return all(); }
+const std::vector<AI_InteractiveObjectCallback*>& AI_InteractiveObjectCallback::allInstances() { return all(); }
 
 AI_InteractiveObjectCallback::AI_InteractiveObjectCallback(const reflx::View& values)
     : RessourceSpawner(values), enter_(std::make_unique<InteractiveCallback>(values.structField("m_enterCallback"))),
@@ -92,9 +92,9 @@ void AI_InteractiveObjectCallback::reset() {
     g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
     enter_->objectSet(object, modifier);  // +0x88 the modifier, 0x1015E270
     enter_->reset();                   // vt+0x10
-    enter_->testSet([this](zd_Player* p) { return enterTest(p); });          // +0x1D0: 0x101774D0
-    enter_->lastTestSet([this](zd_Player* p) { return enterLastTest(p); });  // +0x1E0: 0x101779D0
-    enter_->beginCheckSet([this](zd_Player* p) { return enterBegin(p); });   // +0x1F0: 0x10177B70
+    enter_->testSet([this](Player* p) { return enterTest(p); });          // +0x1D0: 0x101774D0
+    enter_->lastTestSet([this](Player* p) { return enterLastTest(p); });  // +0x1E0: 0x101779D0
+    enter_->beginCheckSet([this](Player* p) { return enterBegin(p); });   // +0x1F0: 0x10177B70
     enter_->activationSet([this] { enterActivate(); });                      // +0x200: 0x10177D70
     enter_->endSet([this](bool aborted) { enterEnd(aborted); });             // +0x210: 0x10178400
     enter_->enable(false);  // +0x109
@@ -143,7 +143,7 @@ void AI_InteractiveObjectCallback::start() {
     // 0x101784E0: the sound helper on the object, +0x5F8 untracked (0x10039B10). (With a hub, the
     // AI manager's +0x9C and a type other than 0, 6, 9, 2: an empty call, 0x101FFEF0)
     sounds_.init(object);
-    partsSound_ = zd_SoundInstanceList{{-1}, -1};
+    partsSound_ = SoundInstanceList{{-1}, -1};
 }
 
 void AI_InteractiveObjectCallback::update(f32 dt) {
@@ -274,7 +274,7 @@ void AI_InteractiveObjectCallback::bodyDetached() {
     exit_->savedActionSet(0x1000009);
 }
 
-void AI_InteractiveObjectCallback::zd_CountTake(i32 i, i32 n) {
+void AI_InteractiveObjectCallback::countTake(i32 i, i32 n) {
     // 0x101F9550: +0x570's entry i (its count at +4)
     Item& e = items_[size_t(i)];
     e.count = std::max(e.count - n, 0);
@@ -285,7 +285,7 @@ i32 AI_InteractiveObjectCallback::putIn(i32 type, i32 count, i32 countMax, bool*
     *placed = false;
     if (lootType_ != kChest) return count;
     if (PlayerManager* pm = PlayerManager::instance()) {
-        const zd_Player* p = pm->slot(0);  // (0x102DBCF0(0), +0x10C8)
+        const Player* p = pm->slot(0);  // (0x102DBCF0(0), +0x10C8)
         if (p && p->actor && p->actor->inventory() && u32(type - 100) < 0xB) {
             // Ammunition: the chest's stacks of it below countMax topped up first (MTH_IntMin)
             i32 rest = count;
@@ -320,7 +320,7 @@ void AI_InteractiveObjectCallback::load(const std::vector<Saved>& saved, i32 pla
     // A player (not 4) given and not refused: the game player of that slot (0x102DBCF0) keeps only the
     // types its item table has seen (0x1019A210: +0x54 + 8 × the type's slot, 0x1019A2E0)
     const PlayerManager* players = PlayerManager::instance();
-    const zd_Player* seer = player != 4 && !noPlayer && players && player >= 0 ? players->player(u32(player)) : nullptr;
+    const Player* seer = player != 4 && !noPlayer && players && player >= 0 ? players->player(u32(player)) : nullptr;
     for (const Saved& s : saved) {
         i32 type = s.type;
         if (weaponsCounted && ((-1 < type && type < 0x56) || type == 0x12E || type == 0x12F)) {

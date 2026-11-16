@@ -29,7 +29,7 @@ void event(const char* name, std::initializer_list<std::string> args) {
 }
 
 // The element's frame without playing (0x10096440(frame, 0), the DLL's inline form)
-void frameSet(zd_HudElement& e, i32 frame) {
+void frameSet(HudElement& e, i32 frame) {
     if (e.frame() != frame || (e.flags() & 4)) {
         e.frameSet(frame);
         e.flagsSet((e.flags() & ~4u) | 8u);
@@ -37,7 +37,7 @@ void frameSet(zd_HudElement& e, i32 frame) {
 }
 
 // 0x10098A80(0) / (1), the DLL's inline forms: hidden, shown
-void hide(zd_HudElement& e) {
+void hide(HudElement& e) {
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     const bool visible = fire && fire->isMovieElementVisible(e.player(), e.element());
     if (visible || (e.flags() & 3)) e.flagsSet((e.flags() & ~1u) | 2u);
@@ -90,7 +90,7 @@ bool AppInventory::screenElementsMake() {
             const std::string n(name);
             event("AddBagItemEvent",
                   {"bag_" + n, "bagContent_" + n, "bagCount_" + n, "bagMax_" + n, "bagSelection_" + n, "0"});
-            slotScreen_[size_t(i)].element = std::make_unique<zd_HudBagItem>(
+            slotScreen_[size_t(i)].element = std::make_unique<HudBagItem>(
                 "bag_" + n, "bagContent_" + n, "bagCount_" + n, "bagMax_" + n, "bagSelection_" + n, kPlayer);
             slotScreen_[size_t(i)].element->elementCreate();
             frameSet(*slotScreen_[size_t(i)].element, 2);
@@ -102,8 +102,8 @@ bool AppInventory::screenElementsMake() {
             event("AddBagItemEvent",
                   {"bag_" + n, "bagContent_" + n, "bagCount_" + n, "bagMax_" + n, "bagSelection_" + n, "0"});
             zd_SlotScreen& l = lootScreen_[size_t(i)];
-            l.element = std::make_unique<zd_HudBagItem>("bag_" + n, "bagContent_" + n, "bagCount_" + n, "bagMax_" + n,
-                                                        "bagSelection_" + n, kPlayer);
+            l.element = std::make_unique<HudBagItem>("bag_" + n, "bagContent_" + n, "bagCount_" + n, "bagMax_" + n,
+                                                     "bagSelection_" + n, kPlayer);
             l.element->elementCreate();
             frameSet(*l.element, 2);
             hide(*l.element);
@@ -114,8 +114,8 @@ bool AppInventory::screenElementsMake() {
         lootSelection_ = 0;
         lootColumnLast_ = columnLast_ = 6;   // +0x864, +0x874
         lootColumnFirst_ = columnFirst_ = 0; // +0x860, +0x870
-        drag_ = std::make_unique<zd_HudBagItem>("dps_dragNdrop", "dps_dragNdrop_Icon", "dps_dragNdrop_Count",
-                                                "dps_dragNdrop_Max", "dps_dragNdrop_Selection", kPlayer);
+        drag_ = std::make_unique<HudBagItem>("dps_dragNdrop", "dps_dragNdrop_Icon", "dps_dragNdrop_Count",
+                                             "dps_dragNdrop_Max", "dps_dragNdrop_Selection", kPlayer);
         drag_->elementCreate();
         elementsMade_ = true;
         elementsWait_ = 10;
@@ -143,8 +143,8 @@ bool AppInventory::screenElementsMake() {
         lootableTitle_ = fire->movieElementCreate(kPlayer, "dps_lootable_backpack_title");
     }
 
-    auto made = [](std::unique_ptr<zd_HudElement>& e, const char* id) {
-        if (!e) e = std::make_unique<zd_HudElement>(id, kPlayer);
+    auto made = [](std::unique_ptr<HudElement>& e, const char* id) {
+        if (!e) e = std::make_unique<HudElement>(id, kPlayer);
         e->elementCreate();
     };
 
@@ -232,7 +232,7 @@ void AppInventory::torchCounts(Slot& s, i32* countMode, i32* maxMode) const {
 
 void AppInventory::slotFrameSet(i32 slot) {
     // 0x101FA190 (nothing dragged: 1 the equipped slot, 2 another)
-    zd_HudBagItem* e = slot < kSlots ? slotScreen_[size_t(slot)].element.get() : nullptr;
+    HudBagItem* e = slot < kSlots ? slotScreen_[size_t(slot)].element.get() : nullptr;
     if (!e) return;
     frameSet(*e, slot != equipped_ ? 2 : 1);
 }
@@ -295,7 +295,7 @@ void AppInventory::screenUpdate(f32 dt) {
     for (i32 i = 0; i < nbSlot_; i++) {
         Slot& s = slots_[size_t(i)];
         zd_SlotScreen& ss = slotScreen_[size_t(i)];
-        zd_HudBagItem* e = ss.element.get();
+        HudBagItem* e = ss.element.get();
 
         if (!e) continue;
         if (!showSlots) {
@@ -364,7 +364,7 @@ void AppInventory::screenUpdate(f32 dt) {
     }
 
     for (i32 i = nbSlot_; i < kSlots; i++) {
-        zd_HudBagItem* e = slotScreen_[size_t(i)].element.get();
+        HudBagItem* e = slotScreen_[size_t(i)].element.get();
         if (!e) continue;
         hide(*e);
         e->update(dt);
@@ -401,7 +401,7 @@ void AppInventory::screenUpdate(f32 dt) {
     const bool showLoot = looting_ && (on_ || asked) && lootRight_;
     for (i32 i = 0; i < i32(lootScreen_.size()); i++) {
         zd_SlotScreen& l = lootScreen_[size_t(i)];
-        zd_HudBagItem* e = l.element.get();
+        HudBagItem* e = l.element.get();
         if (!e) continue;
         if (!showLoot || lootCount_ <= i) {
             hide(*e);
@@ -657,7 +657,7 @@ void AppInventory::screenBackpackUpdate() {
         }
 
         if (fire) fire->movieElementSetText(kPlayer, lootableTitle_, bankText(5, title).c_str());
-        zd_HudElement* dim = nullptr;  // the side's other element, at 0.8 when full
+        HudElement* dim = nullptr;  // the side's other element, at 0.8 when full
         bool full = false;
         if (!lootRight_) {
             // The slots' side: the backpack type at alpha 1, the tabs hidden; a chest with room (fewer

@@ -23,7 +23,7 @@ namespace {
 // The actor's game player's controller (+0x328 -> +0x34), whose action set the sleep switches
 // (0x10196A90)
 PlayerManager* controllerOf(PlayableActor* actor) {
-    zd_Player* player = actor ? actor->player() : nullptr;
+    Player* player = actor ? actor->player() : nullptr;
     return player ? player->controller : nullptr;
 }
 
@@ -38,7 +38,7 @@ InteractiveBed* BehaviourSleep::bed() const {
 
 void BehaviourSleep::enter(bool) {
     // 0x100F81A0 (the DLL calls the game manager's HUD without testing it; in play there's one)
-    if (zd_Hud* hud = zd_GameHud()) hud->fadeDisplay(1);  // 0x1012EC70(1)
+    if (Hud* hud = zd_GameHud()) hud->fadeDisplay(1);  // 0x1012EC70(1)
     if (PlayerManager* c = controllerOf(actor_)) c->actionSetSet(3);  // 0x10196A90(3)
     time_ = 0;
     done_ = false;
@@ -99,7 +99,7 @@ i32 BehaviourSleep::stop(i32) {
     }
 
     if (PlayerManager* c = controllerOf(actor_)) c->actionSetSet(0);  // 0x10196A90(0)
-    if (zd_Hud* hud = zd_GameHud()) hud->fadeDisplay(0);              // 0x1012EC70(0)
+    if (Hud* hud = zd_GameHud()) hud->fadeDisplay(0);              // 0x1012EC70(0)
     return done_ ? kDone : kFailed;
 }
 

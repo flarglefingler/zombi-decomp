@@ -189,7 +189,7 @@ bool MissionManager::genericObjectiveDone(i32 type) {
 }
 
 void MissionManager::recapReset(u8 hide) {
-    if (zd_Hud* hud = zd_GameHud()) {
+    if (Hud* hud = zd_GameHud()) {
         hud->recapDisplay(0, 1);  // 0x1012ECC0
         hud->recapHideAll(hide);  // 0x1012F530
     }
@@ -237,7 +237,7 @@ void MissionManager::init() {
 
     recapReset();
     sounds_.init(object);                    // 0x10039B30 (+0xD0)
-    soundList_ = zd_SoundInstanceList{{-1}, -1};  // 0x10039B10 (+0x114)
+    soundList_ = SoundInstanceList{{-1}, -1};  // 0x10039B10 (+0x114)
 
     // 0x102E8A60 ends with 0x101BE270: apply the saved mission state after WOR_Reinit's reset.
     if (Universe* u = Universe::instance()) u->saves().missionsRestore();
@@ -548,7 +548,7 @@ bool MissionManager::objectiveDone(const s_objective& o) const {
     // 0x102E8240: with player 0 (PM+0x10C4, +0x10C8): a plain objective when validated; an item
     // objective when the player's actor (+0x44) and the inventory holds its item (0x101F6E30)
     const PlayerManager* pm = PlayerManager::instance();
-    zd_Player* p = pm ? const_cast<PlayerManager*>(pm)->slot(0) : nullptr;
+    Player* p = pm ? const_cast<PlayerManager*>(pm)->slot(0) : nullptr;
     if (!p) return false;
     if (o.type == 0) return o.validated;
     if (o.type == 1 && p->actor) return itemCount(o.itemType) != 0;

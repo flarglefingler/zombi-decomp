@@ -33,10 +33,10 @@ void MiniMap::floorsUpdate() {
     else
         hubFloorIndex_ = 0;
     const GameManager* gm = GameManager::instance();
-    zd_HudDrc* hud = hudDrc();
+    HudDrc* hud = hudDrc();
     if (gm && !gm->zd_HudGaugesShown()) {
         // The HUD hidden by a cinematic (0x10288C10): the indicator reset, to send again after
-        if (hud) zd_HudDrc::floorsReset();  // 0x1012A920
+        if (hud) HudDrc::floorsReset();  // 0x1012A920
         floorsDirty_ = true;
         return;
     }
@@ -78,7 +78,7 @@ void MiniMap::floorsUpdate() {
     if (!hud) return;
     pm->minimapFloorsChangedSet(false);
     if (idCount < 2) {
-        zd_HudDrc::floorsReset();  // 0x1012A920
+        HudDrc::floorsReset();  // 0x1012A920
         zd_MinimapLog(11, object, idCount, -1);  // (tools)
         return;
     }
@@ -87,11 +87,11 @@ void MiniMap::floorsUpdate() {
     // then each floor's mark (0x1012A3A0): 0 without objectives, 1 on the player's floor, 2 another
     const std::vector<i32> ids = pm->minimapFloorList();
     const i32 rank = pm->minimapFloorRank(floorId_);
-    zd_HudDrc::floorsSet(idCount < 6 ? idCount : 6, rank, rank, ids);
+    HudDrc::floorsSet(idCount < 6 ? idCount : 6, rank, rank, ids);
     for (i32 i = 0; i < 6; i++) {
         floorObjectives_[size_t(i)] = counts[size_t(i)];
         const i32 mark = counts[size_t(i)] == 0 ? 0 : (rank != i ? 2 : 1);
-        zd_HudDrc::floorObjectiveSet(i, mark);
+        HudDrc::floorObjectiveSet(i, mark);
     }
 
     zd_MinimapLog(11, object, idCount, rank);  // (tools)

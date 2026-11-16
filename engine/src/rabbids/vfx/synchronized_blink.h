@@ -63,8 +63,8 @@ private:
     f32 time_ = 0;                  // +0x70
     f32 last_ = 0;                  // +0x78: the value of the last near-0 crossing (item 1)
     bool played_ = false;           // +0x7C: item 0 played this frame
-    zd_SoundInstanceList blink_{{0}, 0};  // +0x80 (one slot, 0, as the constructor's)
-    zd_SoundKitPlayer sounds_;      // +0x94
+    SoundInstanceList blink_{{0}, 0};  // +0x80 (one slot, 0, as the constructor's)
+    SoundKitPlayer sounds_;      // +0x94
     bool above_ = false;            // +0xD8: the value at or above 0.85 (item 2 played on the way up)
 };
 

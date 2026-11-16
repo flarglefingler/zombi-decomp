@@ -26,12 +26,12 @@ public:
     static void methodsRegister();
 
     // +0x70: the sound helper Exec_PlaySnd plays through (its list +0x7C)
-    rabbids::zd_SoundKitPlayer& sounds() { return sounds_; }
-    rabbids::zd_SoundInstanceList& soundList() { return soundList_; }
+    rabbids::SoundKitPlayer& sounds() { return sounds_; }
+    rabbids::SoundInstanceList& soundList() { return soundList_; }
 
 private:
-    rabbids::zd_SoundKitPlayer sounds_;
-    rabbids::zd_SoundInstanceList soundList_;
+    rabbids::SoundKitPlayer sounds_;
+    rabbids::SoundInstanceList soundList_;
 };
 
 // The method bodies (each `Exec_X` forwards to one, e.g. Exec_GaoControlFlagSet 0x1001B760 ->

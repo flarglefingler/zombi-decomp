@@ -22,7 +22,7 @@ void CheckPoint::update(f32) {
     const i64 zones = ai.OBJ_MdfCountGetByType(object, 0x13);
     for (int i = 0; i < 4; i++) {
         // 0x102DB660: a game player of state 0 with an actor
-        zd_Player* player = players->slot(i);
+        Player* player = players->slot(i);
         if (!player || player->state != 0 || !player->actor) continue;
 
         // 0x1019A150: the actor's object position

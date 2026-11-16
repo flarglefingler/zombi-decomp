@@ -8,20 +8,20 @@ namespace {
 constexpr i64 kSoundKit = 0x16;  // a sound kit's component type
 }
 
-bool soundListPlaying(const zd_SoundInstanceList& list) {
+bool soundListPlaying(const SoundInstanceList& list) {
     bool playing = false;
     for (i32 id : list.instances) playing |= g_AIFunctionTable->SND_InstanceIsPlaying(id) != 0;
     return playing;
 }
 
-void soundListStop(zd_SoundInstanceList& list) {
+void soundListStop(SoundInstanceList& list) {
     for (i32 id : list.instances)
         if (list.item != -1 && g_AIFunctionTable->SND_InstanceIsPlaying(id) != 0)
             g_AIFunctionTable->SND_InstanceStop(id);
     list.item = -1;
 }
 
-void soundListParamSet(const zd_SoundInstanceList& list, u32 id, f32 value) {
+void soundListParamSet(const SoundInstanceList& list, u32 id, f32 value) {
     for (i32 instance : list.instances) g_slib_ai->instanceParamSet(instance, id, value);
 }
 
@@ -36,13 +36,13 @@ i32 soundKitItemPlay(MDF* kit, u32 bank, i32 item, OBJ* follow, bool flag1) {
     return instance;
 }
 
-void zd_SoundKitPlayer::listOwnerSet(bool own, OBJ* object, i32 position, i32 orientation, i32 mode) const {
+void SoundKitPlayer::listOwnerSet(bool own, OBJ* object, i32 position, i32 orientation, i32 mode) const {
     // 0x10039D40
     for (i32 instance : (own ? own_ : tracked_).instances)
         g_slib_ai->instanceOwnerSet(instance, object, position, orientation, mode);
 }
 
-void zd_SoundKitPlayer::init(OBJ* object) {
+void SoundKitPlayer::init(OBJ* object) {
     // 0x10039B30
     object_ = object;
     reset_ = true;
@@ -53,8 +53,8 @@ void zd_SoundKitPlayer::init(OBJ* object) {
         if (MDF* kit = ai.OBJ_MDFGetByID(object, kSoundKit, id)) kits_.push_back(kit);
 }
 
-i32 zd_SoundKitPlayer::play(zd_SoundInstanceList& list, i32 item, OBJ* owner, i32 kitRank, bool force, i64 flags,
-                            i32 switchVariable, i32 switchValue, u32 bank) {
+i32 SoundKitPlayer::play(SoundInstanceList& list, i32 item, OBJ* owner, i32 kitRank, bool force, i64 flags,
+                         i32 switchVariable, i32 switchValue, u32 bank) {
     // 0x10039F00
     i32 result = -1;
     if (list.instances.empty() || list.untracked() || force || !soundListPlaying(list) || list.item != item) {
@@ -71,8 +71,8 @@ i32 zd_SoundKitPlayer::play(zd_SoundInstanceList& list, i32 item, OBJ* owner, i3
     return list.instances.empty() ? 0 : list.instances[0];
 }
 
-i32 zd_SoundKitPlayer::playKit(zd_SoundInstanceList& list, i32 kitRank, i32 item, OBJ* owner, i64 flags,
-                               i32 switchVariable, i32 switchValue, u32 bank) {
+i32 SoundKitPlayer::playKit(SoundInstanceList& list, i32 kitRank, i32 item, OBJ* owner, i64 flags, i32 switchVariable,
+                            i32 switchValue, u32 bank) {
     // 0x1003A1C0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (kitRank < 0 || size_t(kitRank) >= kits_.size()) return -1;

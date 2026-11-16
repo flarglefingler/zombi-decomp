@@ -28,7 +28,7 @@ void EnemyInWave::filterRebuild() {
     // 0x10172780
     filter_.clear();
     PlayerManager* players = PlayerManager::instance();
-    zd_Player* player = players ? players->slot(0) : nullptr;  // (FUN_102DBCF0(0): its slot active)
+    Player* player = players ? players->slot(0) : nullptr;  // (FUN_102DBCF0(0): its slot active)
     if (!player || !player->actor || !player->actor->object) return;  // (player 1's: the host has one player)
 
     // Player 0's actor's position, the distance's origin

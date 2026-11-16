@@ -13,7 +13,7 @@ namespace rabbids {
 
 // An instance list ({+4 data, +8 count, +0xC capacity, +0x10 item}): the instances a caller keeps
 // for one sound, and the bank item they play (-1 none).
-struct zd_SoundInstanceList {
+struct SoundInstanceList {
     std::vector<i32> instances;
     i32 item = -1;
 
@@ -22,14 +22,14 @@ struct zd_SoundInstanceList {
 };
 
 // 0x10039C30: anything in the list still plays (SND_InstanceIsPlaying).
-bool soundListPlaying(const zd_SoundInstanceList& list);
+bool soundListPlaying(const SoundInstanceList& list);
 
 // 0x1003A440: what still plays in it stopped (SND_InstanceStop) when it held an item, and the item
 // forgotten.
-void soundListStop(zd_SoundInstanceList& list);
+void soundListStop(SoundInstanceList& list);
 
 // 0x10039E00: an instance or global parameter (slib::ai vt+0x88) set on every instance of the list.
-void soundListParamSet(const zd_SoundInstanceList& list, u32 id, f32 value);
+void soundListParamSet(const SoundInstanceList& list, u32 id, f32 value);
 
 // 0x1003A4C0: item `item` of the kit's bank `bank` (snk::Interface vt+0x10, slib::ai vt+0xEC) played
 // with the kit as the switch owner (slib::ai vt+0x64) and following `follow` (vt+0x90) when there's one;
@@ -37,7 +37,7 @@ void soundListParamSet(const zd_SoundInstanceList& list, u32 id, f32 value);
 // and 1 (known-bugs.md #29: slib::ai reads neither)
 i32 soundKitItemPlay(MDF* kit, u32 bank, i32 item, OBJ* follow, bool flag1);
 
-class zd_SoundKitPlayer {
+class SoundKitPlayer {
 public:
     // 0x10039B30: the object, the reset flag, its own list untracked, and the object's sound kits
     // with the IDs 0 .. count - 1 (OBJ_MdfCountGetByType, OBJ_MDFGetByID), in that order: a kit's
@@ -49,7 +49,7 @@ public:
     // switch value (variable >= 0 and value >= 0) is set on the kit first. `owner`: the object the
     // sound follows (null: the kit's). `flags` go to SND_Play for an untracked list. Returns the
     // new instance, or the list's first when nothing started.
-    i32 play(zd_SoundInstanceList& list, i32 item, OBJ* owner, i32 kitRank, bool force, i64 flags, i32 switchVariable,
+    i32 play(SoundInstanceList& list, i32 item, OBJ* owner, i32 kitRank, bool force, i64 flags, i32 switchVariable,
              i32 switchValue, u32 bank);
 
     // 0x1003A180: `item` played into the helper's own lists, the untracked one (+0xC) or the tracked
@@ -67,19 +67,19 @@ public:
     // (`own`) or of the tracked one
     void listParamSet(bool own, u32 id, f32 value) const { soundListParamSet(own ? own_ : tracked_, id, value); }
     void listOwnerSet(bool own, OBJ* object, i32 position, i32 orientation, i32 mode) const;
-    const zd_SoundInstanceList& tracked() const { return tracked_; }
+    const SoundInstanceList& tracked() const { return tracked_; }
 
     // 0x1003A1C0: `item` of the kit of rank `kitRank` played into `list` at once, without play's test
     // of what the list still plays (a weapon puppet's 0x1005EDB0 calls it directly); a tracked list
     // is emptied first when the reset flag is up. The instance, −1 without the kit
-    i32 playKit(zd_SoundInstanceList& list, i32 kitRank, i32 item, OBJ* owner, i64 flags, i32 switchVariable,
+    i32 playKit(SoundInstanceList& list, i32 kitRank, i32 item, OBJ* owner, i64 flags, i32 switchVariable,
                 i32 switchValue, u32 bank);
 
 private:
     OBJ* object_ = nullptr;      // (0x1000B810's handle)
     bool reset_ = false;             // +8: the next tracked play resets its list
-    zd_SoundInstanceList own_;       // +0xC
-    zd_SoundInstanceList tracked_;   // +0x20
+    SoundInstanceList own_;       // +0xC
+    SoundInstanceList tracked_;   // +0x20
     std::vector<MDF*> kits_;      // +0x38
 };
 

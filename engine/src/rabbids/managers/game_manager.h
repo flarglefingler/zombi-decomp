@@ -17,7 +17,7 @@
 // (docs/gameplay/firearms.md 7.1).
 namespace rabbids {
 
-class zd_Hud;
+class Hud;
 
 // rabbids::s_XP_WeaponModifiers (0x14 bytes): a weapon handling category's speed ratios at a
 // handling level (docs/gameplay/firearms.md 7.1). The aim's two are used the other way round from
@@ -50,7 +50,7 @@ public:
     void managerUpdate(f32 dt);
 
     // +0x508
-    zd_Hud* hud() const { return hud_.get(); }
+    Hud* hud() const { return hud_.get(); }
 
     // +0xE0 m_EllipseList (+0xE4 data, +0xE8 count): the loading cinematics of an area change
     // (CineEVT_ELLIPSE.obj), which the game flow's loading screen plays (0x1019D0D0, 0x1019D830)
@@ -58,7 +58,7 @@ public:
 
     // +0x3FC m_IngameMenuSoundBank, whose class-22 kit feeds the pause
     // transition at 0x101A0290 / 0x101A0370.
-    zd_SoundKitPlayer& ingameMenuSounds() { return ingameMenuSounds_; }
+    SoundKitPlayer& ingameMenuSounds() { return ingameMenuSounds_; }
 
     // What the player manager's current and background ActivatorEvents allow
     // (0x10288BC0..0x10288DF0). The current event's +0xF5 playing gate
@@ -228,7 +228,7 @@ private:
 
     i32 lifePool_ = -1;  // +0x30 m_LifePool
     i32 mapType_ = 0;   // +0x34 m_MapType
-    std::unique_ptr<zd_Hud> hud_;  // +0x508
+    std::unique_ptr<Hud> hud_;  // +0x508
     std::vector<OBJRef*> scannables_;  // +0x4E8
     std::vector<OBJRef*> prohibitedZones_;  // +0x4FC
     std::vector<zd_Marker> markers_;      // +0x4D8
@@ -237,7 +237,7 @@ private:
     std::vector<u32> ellipseList_;  // +0xE0 m_EllipseList
     f32 skipPromptDuration_ = 0;    // +0xDC m_SkipRTCPromptDuration: how long the skip button waits for its key
     u32 ingameMenuSoundBank_ = 0;    // +0x3FC m_IngameMenuSoundBank
-    zd_SoundKitPlayer ingameMenuSounds_; // +0x470 (host representation)
+    SoundKitPlayer ingameMenuSounds_; // +0x470 (host representation)
 
     // rabbids::s_XP_WeaponProficiencyTweaksByLevel (0x74 bytes)
     struct WeaponTweaks {
@@ -251,7 +251,7 @@ private:
 };
 
 // 0x100241F0: the game manager's HUD (DAT_1038D7B4 +0x44 -> +0x508), null without the managers
-zd_Hud* zd_GameHud();
+Hud* zd_GameHud();
 
 // What a template's prompt (its vt+0x58) does with the HUD, the shared part of 0x101799D0,
 // 0x1016AB40 and 0x1017B6E0: the icon of its action (vt+0x98(0)) for the user's device type (its

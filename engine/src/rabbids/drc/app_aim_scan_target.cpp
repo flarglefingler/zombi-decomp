@@ -232,7 +232,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
             g_FIRe_FIRe_Interface->eventCall(4, "AddScanTagEvent", 1, &arg);
         }
 
-        auto tag = std::make_unique<zd_HudElement>(name, 4);
+        auto tag = std::make_unique<HudElement>(name, 4);
         tag->elementCreate();  // vt+0x14
         tag->visibleSet(true);
         tag->alphaSetIfChanged(1.0f);
@@ -240,7 +240,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         tags_.push_back(std::move(tag));
     }
 
-    zd_HudElement& tag = *tags_[tagsUsed_ - 1];
+    HudElement& tag = *tags_[tagsUsed_ - 1];
     tag.positionSetRatio(s2.x, s2.y, 2, true);  // 0x10125570
     if (tag.frame() != frame || (tag.flags() & 4)) {
         tag.frameSet(frame);

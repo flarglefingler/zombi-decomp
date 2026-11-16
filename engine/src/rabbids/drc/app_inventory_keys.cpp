@@ -419,7 +419,7 @@ void AppInventory::itemInfoSend() {
         break;
     }
 
-    const i32 icon = zd_HudBagItem::iconRank(type);
+    const i32 icon = HudBagItem::iconRank(type);
     const std::string titleText = StringStruct::textOf(object, 1, title, 0);
     const std::string descriptionText = StringStruct::textOf(object, 1, description, 0);
 

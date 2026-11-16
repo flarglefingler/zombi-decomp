@@ -16,7 +16,7 @@ void SND_DistancePlayer::update(f32) {
     core::Vec3 player{};
     PlayerManager* pm = PlayerManager::instance();
     for (u32 slot = 0; pm && slot < 4; ++slot) {
-        const zd_Player* gamePlayer = pm->player(slot);
+        const Player* gamePlayer = pm->player(slot);
         if (gamePlayer && gamePlayer->state == 0 && gamePlayer->actor) {
             player = gamePlayer->actor->object->posGet();
             break;

@@ -43,7 +43,7 @@ private:
     MDF* pafTarget_ = nullptr;
     bool dying_ = false, dead_ = false;
     i32 deathAction_ = 0;
-    zd_SonarActor sonar_;
+    SonarActor sonar_;
     core::Vec3 scanPoint_{};
     core::Vec3 groundPosition_{}, groundNormal_{};
     bool grounded_ = false, pickedUp_ = false;

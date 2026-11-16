@@ -92,8 +92,8 @@ private:
     bool destroyAfterLife_ = true;  // +0x64 m_DestroyAfterLife
 
     bool retired_ = false;          // +0x65
-    zd_SoundKitPlayer sounds_;      // +0x68
-    zd_SoundInstanceList startSound_{{0}, 0};  // +0xC0 (one slot, 0, as the constructor's)
+    SoundKitPlayer sounds_;      // +0x68
+    SoundInstanceList startSound_{{0}, 0};  // +0xC0 (one slot, 0, as the constructor's)
     core::Vec3 direction_;          // +0xD4: the projector's direction (the start's)
     std::vector<MDF*> systems_;  // +0xE0 (their count), +0xF4: the object's PAR modifiers
     f32 timer_ = 0;                 // +0xE4

@@ -108,7 +108,7 @@ private:
     // destruction Sound_OnPafAfterDestruction, 3)
     void hitSound();
     i32 animationPick(const std::vector<i32>& choices, i32 fallback) const;
-    void play(zd_SoundInstanceList& list, i32 item);  // 0x10039F00 with the object
+    void play(SoundInstanceList& list, i32 item);  // 0x10039F00 with the object
 
     // 0x10144300 (state 1) and 0x10144260 (state 2)
     void forceTests(f32 dt);
@@ -166,10 +166,10 @@ private:
     bool kickShown_ = false;            // +0x6D4
     bool kickPrompt_ = true;            // +0x6D5
     i32 state_ = 0;                     // +0x6D8: 0 idle, 1 hit (the force tests), 2 destruction, 3 removal
-    zd_SoundKitPlayer sounds_;          // (0x10039B30 with the object, at the reset)
-    zd_SoundInstanceList hitSounds_{{0}, 0};          // +0x794
-    zd_SoundInstanceList idleSounds_{{0}, 0};         // +0x7A8
-    zd_SoundInstanceList destructionSounds_{{0}, 0};  // +0x7BC (untracked from the reset)
+    SoundKitPlayer sounds_;          // (0x10039B30 with the object, at the reset)
+    SoundInstanceList hitSounds_{{0}, 0};          // +0x794
+    SoundInstanceList idleSounds_{{0}, 0};         // +0x7A8
+    SoundInstanceList destructionSounds_{{0}, 0};  // +0x7BC (untracked from the reset)
 };
 
 }  // namespace rabbids

@@ -39,7 +39,7 @@ APPQuestItems::APPQuestItems(const reflx::View& values) : DRCApplication(values)
     for (i32 i = 0; i < kEntries; i++) {
         char name[64];
         std::snprintf(name, sizeof name, "dps_quest_slot_%i", i);  // (0x102FDCD0 into 0x40)
-        slots_.push_back(Slot{i, 0x80, std::make_unique<zd_HudElement>(name, 2)});
+        slots_.push_back(Slot{i, 0x80, std::make_unique<HudElement>(name, 2)});
     }
 }
 
@@ -59,7 +59,7 @@ bool APPQuestItems::ready() {
     if (!DRCApplication::ready()) return false;
     PlayableActor* actor = player_ ? player_->actor : nullptr;
     if (!actor || !actor->inventory()) return false;
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = zd_GameHud();
     if (!hud) return false;
 
     // (0x102DB5C0: the first game player of state 1 with an actor, unused)
@@ -321,7 +321,7 @@ void APPQuestItems::remove(i32 type) {
 
             // The last one emptied: setQuestItemEvent("0", it, the empty icon (0x10125D40(−1)), "")
             const std::string slot = std::to_string(base + i32(n) - 1);
-            const std::string empty = std::to_string(zd_HudBagItem::iconRank(-1));
+            const std::string empty = std::to_string(HudBagItem::iconRank(-1));
             const char* argv[4] = {"0", slot.c_str(), empty.c_str(), ""};
 
             if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->eventCall(2, "setQuestItemEvent", 4, argv);
@@ -344,7 +344,7 @@ void APPQuestItems::entriesClear(bool all) {
         if (all || e.type != -1) {
             // setQuestItemEvent("0", i, the empty icon (0x10125D40(−1)), "")
             const std::string slot = std::to_string(i);
-            const std::string empty = std::to_string(zd_HudBagItem::iconRank(-1));
+            const std::string empty = std::to_string(HudBagItem::iconRank(-1));
             const char* argv[4] = {"0", slot.c_str(), empty.c_str(), ""};
 
             if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->eventCall(2, "setQuestItemEvent", 4, argv);

@@ -322,14 +322,14 @@ public:
     // `kitRank` (0 the effects, PC_Gen_Sfx; 1 the voice) into `list` with the sound helper
     // (+0x148), following this object, then sets instance parameter 10 (id 0x78) on the list from
     // +0x270. docs/player.md, How the player plays a sound.
-    i32 playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
+    i32 playSound(i32 item, SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
 
     // +0x1B4: the puppet's own list (what 0x10274E90 plays the brain's voices into, 0x10274FF0
     // stops)
-    zd_SoundInstanceList& ownSounds() { return ownSounds_; }
+    SoundInstanceList& ownSounds() { return ownSounds_; }
 
     // +0x18C: the untracked list (what the jammer's teleport voices play into)
-    zd_SoundInstanceList& wetSoundList() { return wetSounds_; }
+    SoundInstanceList& wetSoundList() { return wetSounds_; }
 
     // vt+0xE0: its soft collision (the first-person puppet's +0x548, an enemy's +0x508); none for the
     // others
@@ -378,11 +378,11 @@ public:
     i32 lastMaterial() const { return lastMaterial_; }  // +0x1F4: the footsteps' last surface
 
     // +0x1B4: its own list (the voices some behaviours play through the actor)
-    zd_SoundInstanceList& ownSoundList() { return ownSounds_; }
+    SoundInstanceList& ownSoundList() { return ownSounds_; }
 
     // 0x10274E90 (what the actor's vt+0x94 reaches): 0x10274DE0's play on another object, with the
     // follow (0x10039CE0) on the list, without the recorded item
-    void playSoundAt(i32 item, zd_SoundInstanceList& list, OBJ* at, i32 switchVariable, i32 switchValue, i32 kitRank);
+    void playSoundAt(i32 item, SoundInstanceList& list, OBJ* at, i32 switchVariable, i32 switchValue, i32 kitRank);
 
     // 0x10274F20 (what the actor's vt+0x90 reaches): with the own list on (+0x1C8), bank item `item`
     // of the kit of rank `kitRank` played into the sound helper's own untracked list (0x1003A180)
@@ -575,8 +575,8 @@ protected:
     UpdateDelegate delegateFn_ = nullptr;  // +0x228
 
     // Sounds (the constructor 0x102708B0 and the init 0x10275DC0)
-    zd_SoundKitPlayer sounds_;          // +0x148
-    zd_SoundInstanceList ownSounds_{{0}, 0};  // +0x1B4 (one slot, 0)
+    SoundKitPlayer sounds_;          // +0x148
+    SoundInstanceList ownSounds_{{0}, 0};  // +0x1B4 (one slot, 0)
     bool soundsAlways_ = true;          // +0x1C8: plays into its own list too
     i32 followMode_ = 0;                // +0x1CC: nonzero, each play follows the object with it
     bool soundParam10_ = false;         // +0x270: instance parameter 10 after each play (1 or 0)
@@ -584,9 +584,9 @@ protected:
     i32 recordedItem_ = -1;             // +0x1E4: the item whose instance +0x1EC keeps
     i32 nextKitRank_ = -1;              // +0x1E8
     i32 recordedInstance_ = -1;         // +0x1EC
-    zd_SoundInstanceList wetSounds_{{-1}, -1};   // +0x18C: untracked (0x10039B10 in the init)
-    zd_SoundInstanceList stepSounds_{{-1}, -1};  // +0x1A0: untracked, the footsteps' and landing's
-    std::vector<zd_SoundInstanceList> signalSounds_;  // +0x1D0: the stop-on-out signals' sounds
+    SoundInstanceList wetSounds_{{-1}, -1};   // +0x18C: untracked (0x10039B10 in the init)
+    SoundInstanceList stepSounds_{{-1}, -1};  // +0x1A0: untracked, the footsteps' and landing's
+    std::vector<SoundInstanceList> signalSounds_;  // +0x1D0: the stop-on-out signals' sounds
     i32 lastMaterial_ = -1;             // +0x1F4: the surface the footsteps last read
     u32 footstepNormal_ = 0;            // +0x48 m_Footstep_Normal_SFXTemplate
     u32 footstepWater_ = 0;             // +0x50 m_Footstep_Water_SFXTemplate

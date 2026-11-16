@@ -116,7 +116,7 @@ bool ScannerPickable::result(OBJ* target) {
                 // With the players list and the game player 0 (0x10024240(0)), its Prepper pad level
                 // raised to 4 when below (0x1019A070, 0x1019A820(4))
                 if (PlayerManager* pm = PlayerManager::instance())
-                    if (zd_Player* p = pm->player(0); p && p->drcLevel < 4) {
+                    if (Player* p = pm->player(0); p && p->drcLevel < 4) {
                         p->drcLevelSet(4);
                         return true;
                     }

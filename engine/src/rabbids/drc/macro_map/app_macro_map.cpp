@@ -87,8 +87,8 @@ void APPMacroMap::newAreaShow(i32 area, i32 subArea) {
         return 0;
     };
 
-    const std::string a = zd_FormatW(0x80, 0x7F, "%s", StringStruct::textOf(object, 0, textId(area), 0).c_str());
-    const std::string s = zd_FormatW(0x80, 0x7F, "%s", StringStruct::textOf(object, 0, textId(subArea), 0).c_str());
+    const std::string a = formatW(0x80, 0x7F, "%s", StringStruct::textOf(object, 0, textId(area), 0).c_str());
+    const std::string s = formatW(0x80, 0x7F, "%s", StringStruct::textOf(object, 0, textId(subArea), 0).c_str());
     if (g_FIRe_FIRe_Interface) {
         const char* argv[2] = {a.c_str(), s.c_str()};
         g_FIRe_FIRe_Interface->eventCall(4, "newAreaDisplayEvent", 2, argv);

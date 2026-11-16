@@ -24,7 +24,7 @@ public:
     void update(f32 dt) override;
 
     BunnyActor* zombie() const;
-    static const std::vector<PlayerZombieSpawner*>& zd_All();  // tools only
+    static const std::vector<PlayerZombieSpawner*>& allInstances();  // tools only
 
 private:
     static void readyCallback(ai::Model* owner, Entity* model, Entity* ready, i32 param);

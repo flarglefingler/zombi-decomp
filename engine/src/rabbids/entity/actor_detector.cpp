@@ -12,12 +12,12 @@ namespace rabbids {
 namespace {
 // 0x102DB660 (PlayerManager, max 4): the slots with a player whose state (+0x18) is 0 and that
 // has an actor (0x1019A080), compacted
-i32 validPlayers(zd_Player* out[4]) {
+i32 validPlayers(Player* out[4]) {
     PlayerManager* pm = PlayerManager::instance();
     i32 n = 0;
     if (!pm) return 0;
     for (int i = 0; i < 4; i++)
-        if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) out[n++] = p;
+        if (Player* p = pm->slot(i); p && p->state == 0 && p->actor) out[n++] = p;
 
     return n;
 }
@@ -101,7 +101,7 @@ void ActorDetector::playersDetect(bool detect) {
     // 0x10258AA0: every valid player detected (alive and not yet, its horizontal distance), or
     // forgotten; forgetting also drops this actor's last-known-position stimulus (the interest
     // manager's 0x10295E80) and the controller's point (its vt+0xC)
-    zd_Player* players[4];
+    Player* players[4];
     const i32 n = validPlayers(players);
     const core::Vec3 p0 = object->posGet();
 
@@ -170,7 +170,7 @@ Entity* ActorDetector::bestTarget(bool playersOnly, bool playersFirst) const {
         if ((slots_[i].flags & 8) && !(slots_[i].flags & 4)) {
             // 0x102DBCF0(i): the player slot's +0x44
             PlayerManager* pm = PlayerManager::instance();
-            zd_Player* p = pm ? pm->slot(i) : nullptr;
+            Player* p = pm ? pm->slot(i) : nullptr;
             best = p ? p->actor : nullptr;
 
             break;

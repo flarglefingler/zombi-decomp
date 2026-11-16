@@ -39,7 +39,7 @@ public:
     void applyOff();  // 0x101F1440: out of the players list's (0x101F12C0)
 
 private:
-    zd_SonarActor sonar_;  // +0x30
+    SonarActor sonar_;  // +0x30
 };
 
 }  // namespace rabbids

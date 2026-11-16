@@ -19,7 +19,7 @@ namespace rabbids {
 class CAM_BaseCamera;
 class MiniMap;
 class ScannerPickable;
-class zd_HudElement;
+class HudElement;
 
 class APPAim final : public DRCApplication {
 public:
@@ -264,8 +264,8 @@ private:
     bool scopeOpened_ = false;
     bool scopeShown_ = false;        // +0x26C / +0x26D
     bool thirdDepth_ = false;        // +0x1E0: the third-person puppet's depth range set (0x101D8090)
-    std::unique_ptr<zd_HudElement> zoom2Hud_;  // +0x3DC: dps_sniper_x2 on FIRe player 4
-    std::unique_ptr<zd_HudElement> zoom4Hud_;  // +0x3E8: dps_sniper_x4 on FIRe player 4
+    std::unique_ptr<HudElement> zoom2Hud_;  // +0x3DC: dps_sniper_x2 on FIRe player 4
+    std::unique_ptr<HudElement> zoom4Hud_;  // +0x3E8: dps_sniper_x4 on FIRe player 4
     struct Entry {
         i32 type = -1;  // +0: m_InventoryItemType / m_scannerPickableType
         i32 rank = -1;  // +4: m_oasisRank
@@ -361,7 +361,7 @@ private:
     std::vector<std::string> texts_;  // +0x3F0: 47 texts (+0x4AC loaded)
     i32 lightPage_ = -1;              // +0x3C4: the blue light button's page (-1 after the reset, 0x101DD3D0)
     bool scannerInitSent_ = false;    // +0x4AC's 2
-    std::vector<std::unique_ptr<zd_HudElement>> tags_;  // +0x34C: scanTag_%d on player 4
+    std::vector<std::unique_ptr<HudElement>> tags_;  // +0x34C: scanTag_%d on player 4
     u32 tagsUsed_ = 0;                // +0x358
     u32 inCircle_ = 0;                // +0x550
     f32 stillTime_ = 0;               // +0x554
@@ -371,8 +371,8 @@ private:
 
     // +0x4D0: the object's sound helper, with its lists +0x514 (the scan's sounds), +0x528 (the
     // ambient, item 1) and +0x53C (the scan's loop, item 10)
-    zd_SoundKitPlayer sounds_;
-    zd_SoundInstanceList oneShots_, ambient_, scanLoop_;
+    SoundKitPlayer sounds_;
+    SoundInstanceList oneShots_, ambient_, scanLoop_;
 };
 
 }  // namespace rabbids

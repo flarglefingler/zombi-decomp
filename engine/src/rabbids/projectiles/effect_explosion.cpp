@@ -34,7 +34,7 @@ core::Vec3 unit(core::Vec3 v) {
 // The player 0's actor (0x102DBCF0(0): the player slot's +0x44)
 PlayableActor* player0() {
     PlayerManager* pm = PlayerManager::instance();
-    zd_Player* p = pm ? pm->slot(0) : nullptr;
+    Player* p = pm ? pm->slot(0) : nullptr;
     return p ? p->actor : nullptr;
 }
 
@@ -605,7 +605,7 @@ void Effect_Explosion::pafPass() {
     if (shakePending_ && !shakeCams_.empty()) {
         PlayerManager* pm = PlayerManager::instance();
         for (i32 i = 0; pm && i < 4; ++i) {
-            zd_Player* slot = pm->slot(i);
+            Player* slot = pm->slot(i);
             if (!slot || slot->state != 0 || !slot->actor) continue;
             PlayableActor* actor = slot->actor;
             const core::Vec3 d = actor->object->posGet() - object->posGet();

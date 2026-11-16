@@ -44,10 +44,10 @@ void APPDigicode::selectionUpdate(f32 dt) {
         repeat_ = 0;
     }
 
-    zd_HudElement* selected = selection_ < 9     ? digits_[size_t(selection_ + 1)].element.get()
-                              : selection_ == 10 ? digits_[0].element.get()
-                              : selection_ == 11 ? valid_.element.get()
-                                                 : cancel_.element.get();
+    HudElement* selected = selection_ < 9     ? digits_[size_t(selection_ + 1)].element.get()
+                           : selection_ == 10 ? digits_[0].element.get()
+                           : selection_ == 11 ? valid_.element.get()
+                                              : cancel_.element.get();
 
     selected->framePlaySet(2, false);
     if (!controller_->menuPressed(0x103)) return;

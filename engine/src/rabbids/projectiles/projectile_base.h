@@ -149,8 +149,8 @@ protected:
     zd_StateMachine machine_;                 // +0x34
     OBJ* visualObject_ = nullptr;          // +0x68's copy (FUN_1000B810's reference)
     MDF* soundKit_ = nullptr;              // +0x94
-    zd_SoundKitPlayer flightSounds_;         // +0x98
-    zd_SoundInstanceList flightLoop_;        // +0xDC
+    SoundKitPlayer flightSounds_;         // +0x98
+    SoundInstanceList flightLoop_;        // +0xDC
     OBJ* effect_ = nullptr;                // +0x104: the impact effect's template
     f32 speed_ = 0;                           // +0x108
     f32 lifeMax_ = 0;                         // +0x10C: the speed curve's last x

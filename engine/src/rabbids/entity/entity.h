@@ -42,7 +42,7 @@ public:
     // vt+0x1C (0x10251910): vt+0x48, vt+0x4C, vt+0x50 with dt
     void update(f32 dt) override;
 
-    zd_SoundKitPlayer& sounds() { return sounds_; }
+    SoundKitPlayer& sounds() { return sounds_; }
     i32 type() const { return type_; }  // +0x54 m_type (9 the zombies, 0x15 the player)
 
     // 0x10259B20: the entity's handle (+0x198 / +0x19C: its object's reference and itself, made the
@@ -135,7 +135,7 @@ public:
 
     // vt+0x98 (0x1025C000): a sound of the entity, played by its puppet (Puppet::playSound); none
     // without one.
-    i32 playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
+    i32 playSound(i32 item, SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
 
     // vt+0x90 (0x1025C040): an item played by its puppet into its sound helper's own list (the
     // puppet's 0x10274F20); nothing without one
@@ -146,7 +146,7 @@ public:
     void playAfter(i32 next, i32 nextKitRank, i32 item);
 
     // vt+0x94 (0x1025C020): the same on another object (the puppet's 0x10274E90)
-    void playSoundAt(i32 item, zd_SoundInstanceList& list, OBJ* at, i32 switchVariable, i32 switchValue, i32 kitRank);
+    void playSoundAt(i32 item, SoundInstanceList& list, OBJ* at, i32 switchVariable, i32 switchValue, i32 kitRank);
 
     // vt+0x5C (0x100534E0): the eye, the puppet's vt+0xF0 (rabbids::PlayableActor's: its cached
     // CamProp1 position). [I] The others' aren't mirrored: the entity's position.
@@ -203,7 +203,7 @@ protected:
     // vt+0x50's 0x102531D0 -> 0x1025B300: the command resolved into the puppet's target
     void commandResolve();
 
-    zd_SoundKitPlayer sounds_;  // +0x78
+    SoundKitPlayer sounds_;  // +0x78
     Puppet* puppet_ = nullptr;  // +0xBC
     EntityCommand command_;  // +0xC0
     core::Vec3 lastPuppetPos_;  // +0x188: the puppet's position at the last follow

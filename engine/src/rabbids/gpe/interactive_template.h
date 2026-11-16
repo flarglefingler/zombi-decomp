@@ -17,7 +17,7 @@
 // The virtuals are the vtable's slots that the manager, the input and the behaviours call.
 namespace rabbids {
 
-struct zd_Player;
+struct Player;
 
 class InteractiveTemplate : public ai::Model {
 public:
@@ -28,7 +28,7 @@ public:
 
     // Tools: a token that expires with the template (a picked-up item's goes with its object), so
     // a pointer kept to it can be told dead
-    std::weak_ptr<const char> zd_Life() const { return zd_life_; }
+    std::weak_ptr<const char> life() const { return life_; }
 
     // 0x10161220: out of the manager's lists
     ~InteractiveTemplate() override;
@@ -45,7 +45,7 @@ public:
     // --- the slots ---
     // +0x54 (0x100F64C0): selected or not by the manager for the player (the user is kept unless it
     // is in use)
-    virtual void select(bool selected, zd_Player* player);
+    virtual void select(bool selected, Player* player);
 
     // +0x58: the prompt shown or hidden (the HUD's active text)
     virtual void promptShow(bool show) = 0;
@@ -101,16 +101,16 @@ public:
     OBJ* unColObject(i32) const { return object; }
 
     // +0xBC (0x10161D10): before the manager's tests, for the player
-    virtual void refresh(zd_Player* player);
+    virtual void refresh(Player* player);
 
     // +0xC0 (0x10161400): the player may interact with it
-    virtual bool canInteract(zd_Player* player);
+    virtual bool canInteract(Player* player);
 
     // +0xC4 (0x10161CE0): the use starts: the actor's interaction (0x100E0190)
-    virtual void startUse(zd_Player* player);
+    virtual void startUse(Player* player);
 
     // +0xC8 (0x10106070): the behaviour uses it (locks the user)
-    virtual void use(zd_Player* player);
+    virtual void use(Player* player);
 
     // +0xCC (0x10106090): the use is over
     virtual void endUse(bool aborted);
@@ -139,7 +139,7 @@ public:
 
     // +0xEC: the manager's line of sight is cast; +0xF0: the last per-player test
     virtual bool lineOfSight() const { return true; }
-    virtual bool acceptFinal(zd_Player*) const { return true; }
+    virtual bool acceptFinal(Player*) const { return true; }
 
     // vt+0xF4, 0x101613D0: remove this interaction before its owner is destroyed.
     virtual void beforeDestroy();
@@ -152,8 +152,8 @@ public:
     u32 type() const { return type_; }      // +0x30 m_InteractiveTemplateType (the classes set it)
     bool enabled() const { return enabled_; }    // +0xA1
     bool inUse() const { return inUse_; }        // +0xA0
-    zd_Player* user() const { return user_; }    // +0xA8
-    void userSet(zd_Player* p) { user_ = p; }    // (a door's begin check writes it, 0x101567B0)
+    Player* user() const { return user_; }    // +0xA8
+    void userSet(Player* p) { user_ = p; }    // (a door's begin check writes it, 0x101567B0)
     bool forced() const { return forced_; }      // +0xBC: never set in the shipped code paths
     bool cancelled() const { return cancelled_; }  // +0xA3
     void cancelledClear() { cancelled_ = false; }
@@ -170,7 +170,7 @@ public:
     // offset, the default blend times and collision) when m_CameraMode is −1, else m_CameraMode
     // with m_CameraPivot (mode 4's object), m_CameraAction (mode 5's), m_CameraCollision,
     // m_CameraFocale, the blend times and m_CameraViewControlled (and its limits)
-    struct zd_Camera {
+    struct Camera {
         i32 modeDefault = 0;          // +0x48 m_CameraModeDefault
         i32 actionDefault = 0;        // +0x4C m_CameraActionDefault (a body's container in water writes 0x2C0)
         bool pivotDefault = false;    // +0x50 m_CameraPivotDefault
@@ -189,7 +189,7 @@ public:
         f32 viewLimits[4] = {-1, 1, -1, 1};  // +0x90..+0x9C m_CameraViewControlledLimits (left, right, down, up)
     };
 
-    const zd_Camera& camera() const { return camera_; }
+    const Camera& camera() const { return camera_; }
     i32 cameraActionDefault() const { return camera_.actionDefault; }
     void cameraActionDefaultSet(i32 a) { camera_.actionDefault = a; }
 
@@ -209,12 +209,12 @@ private:
     static std::unordered_map<MDF*, std::vector<InteractiveTemplate*>>& holders();
 
     // FUN_10161CC0: StartUse when there's a player
-    void startUseFor(zd_Player* player);
+    void startUseFor(Player* player);
 
     bool needThirdPerson_ = false;   // +0x34 m_needToUseThirdPersonView
     bool canUseTemp_ = false;        // +0x36 m_CanUseInteractiveTemp
     bool resetAim_ = false;          // +0x35 m_needToResetAimOrientation
-    zd_Camera camera_;               // +0x48..+0x9C
+    Camera camera_;               // +0x48..+0x9C
     std::vector<u32> exclusionKeys_; // +0x38 m_CollisionExclusionObject (object references)
     std::vector<OBJ*> exclusions_;  // +0xC4: their objects (null for one that isn't there)
     bool inUse_ = false;             // +0xA0
@@ -222,14 +222,14 @@ private:
     bool used_ = false;              // +0xA2: locks the user
     bool cancelled_ = false;         // +0xA3
     bool registered_ = false;        // +0xA4
-    zd_Player* user_ = nullptr;      // +0xA8
+    Player* user_ = nullptr;      // +0xA8
     bool selected_ = false;          // +0xAD
     bool cooldown_ = false;          // +0xAE: 2 s after a single-press use
     f32 cooldownTime_ = 0;           // +0xB0
     bool holdArmed_ = false;         // +0xB4
     f32 holdTime_ = 0;               // +0xB8
     bool forced_ = false;            // +0xBC
-    std::shared_ptr<const char> zd_life_ = std::make_shared<const char>(0);  // (tools, zd_Life)
+    std::shared_ptr<const char> life_ = std::make_shared<const char>(0);  // (tools, life)
 };
 
 }  // namespace rabbids

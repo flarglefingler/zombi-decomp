@@ -13,14 +13,14 @@
 
 namespace rabbids {
 APPDigicode::APPDigicode(const reflx::View& values) : DRCApplication(values) {
-    valid_.element = std::make_unique<zd_HudElement>("dps_digicode_valid", 1);
-    cancel_.element = std::make_unique<zd_HudElement>("dps_digicode_cancel", 1);
-    green_ = std::make_unique<zd_HudElement>("dps_digicode_greenLED", 1);
-    red_ = std::make_unique<zd_HudElement>("dps_digicode_redLED", 1);
+    valid_.element = std::make_unique<HudElement>("dps_digicode_valid", 1);
+    cancel_.element = std::make_unique<HudElement>("dps_digicode_cancel", 1);
+    green_ = std::make_unique<HudElement>("dps_digicode_greenLED", 1);
+    red_ = std::make_unique<HudElement>("dps_digicode_redLED", 1);
     for (size_t i = 0; i < digits_.size(); ++i)
-        digits_[i].element = std::make_unique<zd_HudElement>("dps_digicode_touch_" + std::to_string(i), 1);
+        digits_[i].element = std::make_unique<HudElement>("dps_digicode_touch_" + std::to_string(i), 1);
     for (size_t i = 0; i < numbers_.size(); ++i)
-        numbers_[i] = std::make_unique<zd_HudElement>("dps_digicode_number_" + std::to_string(i), 1);
+        numbers_[i] = std::make_unique<HudElement>("dps_digicode_number_" + std::to_string(i), 1);
 }
 
 APPDigicode::~APPDigicode() = default;

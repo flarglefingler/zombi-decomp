@@ -36,7 +36,7 @@ namespace rabbids {
 
 class Puppet;
 class Weapon_Puppet;
-struct zd_SoundInstanceList;
+struct SoundInstanceList;
 
 class Weapon_Entity : public Entity {
 public:
@@ -152,7 +152,7 @@ public:
     // manager's value at the weapon (0x102A46C0): through the puppet's play (0x10274DE0), or for a
     // continuous primary attack its direct play (0x1005EDB0), the instance kept (+0x65C); nothing
     // without a weapon puppet
-    void soundPlay(i32 item, zd_SoundInstanceList& list, i32 kitRank);
+    void soundPlay(i32 item, SoundInstanceList& list, i32 kitRank);
 
     // The first part of vt+0x98 / vt+0x94 (0x10053020, 0x100531C0): items 0, 1 and 3 (not while the
     // continuous loop runs, +0x630), when the sound manager finds the listener in a sound field's bind
@@ -160,12 +160,12 @@ public:
     // cross-faded by the bind's progression (instance parameter 5, 0x73): the second side's item gets
     // it (kept at +0x660), the first side's 1 − it (+0x664). False: not in a bind, play as usual.
     // `at` null: following the weapon's object (vt+0x98); else the object `at` (vt+0x94)
-    bool bindSoundPlay(i32 item, zd_SoundInstanceList& list, OBJ* at);
+    bool bindSoundPlay(i32 item, SoundInstanceList& list, OBJ* at);
 
     // vt+0x94 (0x100531C0): the same at the object `at` (the puppet's 0x10274E90); a continuous
     // primary attack's through 0x1005EDB0 (+0x65C) instead, but for weapon types 0xB, 0xC, 0x13,
     // 0x14 with at most one round (+0x65C −1, then the puppet's play at `at`)
-    void soundPlayAt(i32 item, zd_SoundInstanceList& list, OBJ* at, i32 kitRank);
+    void soundPlayAt(i32 item, SoundInstanceList& list, OBJ* at, i32 kitRank);
 
     // 0x100DD480 (the switch's and the lowering's, 0x100E6890 / 0x100E5A40, on the weapon in use or
     // in hand): its vt+0x98 with item 5, the weapon puppet's kit's swap out (Wea_HandGun_Swap_Out_Gen,
@@ -238,7 +238,7 @@ public:
     void continuousSound(bool start);
 
     // +0x634: the list the burst's tail (item 3, behaviour 0x20's stop 0x1025E690) plays into
-    zd_SoundInstanceList& tailSoundList() { return tailSound_; }
+    SoundInstanceList& tailSoundList() { return tailSound_; }
 
     // 0x100542C0: the clip is empty (no single-player cheat: +0x4B4 is 0 and the capacity isn't −1)
     bool clipEmpty() const { return ammunition() == 0 && !ammoCheat() && clipCapacity_ != -1; }  // 0x100542C0
@@ -621,14 +621,14 @@ protected:
 
     // The continuous fire's sounds (the constructor 0x1004F100: the lists one slot 0, item 0; +0x65C −1)
     bool continuousSoundStarted_ = false;  // +0x630: the looped shot runs
-    zd_SoundInstanceList tailSound_{{0}, 0};  // +0x634: the burst's tail (item 3)
-    zd_SoundInstanceList continuousSound_{{0}, 0};  // +0x648: the looped shot (item 0)
+    SoundInstanceList tailSound_{{0}, 0};  // +0x634: the burst's tail (item 3)
+    SoundInstanceList continuousSound_{{0}, 0};  // +0x648: the looped shot (item 0)
     i32 continuousInstance_ = -1;  // +0x65C: the last continuous play's instance (0x1005EDB0)
 
     // +0x660 / +0x664: a shot in a door's bind, the second and the first side's
     i32 bindInstances_[2] = {-1, -1};
-    zd_SoundInstanceList heldFireSound_{{0}, 0};  // +0x668: Molotov's fire loop, item 10
-    zd_SoundInstanceList heldFireTail_{{0}, 0};  // +0x67C: ignition / extinguish, item 11
+    SoundInstanceList heldFireSound_{{0}, 0};  // +0x668: Molotov's fire loop, item 10
+    SoundInstanceList heldFireTail_{{0}, 0};  // +0x67C: ignition / extinguish, item 11
     bool heldFireArmed_ = false;  // +0x690
     bool heldFirePlaying_ = false;  // +0x691
     void heldFireStop();  // shared by 0x10059120 and 0x10051F40

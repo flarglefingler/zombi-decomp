@@ -65,8 +65,8 @@ private:
     // 0x704520 zeroes the entire AI instance before 0x10206F70 constructs it.
     // The PC update reads +0x224 without changing that initial zero.
     f32 speed_ = 0, holdTime_ = 0, shake_ = 0;  // +0x224, +0x22C, +0x230
-    zd_SoundKitPlayer sounds_;
-    zd_SoundInstanceList feedbackSound_;
+    SoundKitPlayer sounds_;
+    SoundInstanceList feedbackSound_;
     u32 savedPlayers_ = 0;  // +0x308
     bool success_ = false, feedbackPlaying_ = false;
 };

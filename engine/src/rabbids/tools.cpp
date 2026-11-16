@@ -140,7 +140,7 @@ public:
     }
 
     void playerStartSet(const core::Mat4* start) override {
-        if (PlayerManager* m = PlayerManager::instance()) m->zd_StartOverrideSet(start);
+        if (PlayerManager* m = PlayerManager::instance()) m->startOverrideSet(start);
     }
 
     void playerTeleport(const core::Mat4* to) override {
@@ -227,8 +227,8 @@ public:
         }
 
         if (pm) {
-            s.cine = pm->zd_CinePlayer();
-            s.cineBagLevel = pm->zd_CineBackpackLevel();
+            s.cine = pm->cinePlayerObject();
+            s.cineBagLevel = pm->cineBackpackLevel();
             if (const Shape_Manager* shapes = s.cine ? instanceOf<Shape_Manager>(s.cine) : nullptr) {
                 s.cineHead = shapes->headObject();
                 s.cineAccessory = shapes->accessoryObject();
@@ -245,7 +245,7 @@ public:
         if (record) {
             s.corpseInfected = record->infected;
             s.corpseBagLevel = record->backpackLevel;
-            for (const PlayerZombieSpawner* sp : PlayerZombieSpawner::zd_All())
+            for (const PlayerZombieSpawner* sp : PlayerZombieSpawner::allInstances())
                 if (const BunnyActor* corpse = sp->zombie()) {
                     if (const Puppet* body = corpse->puppet()) {
                         s.corpse = body->object;
@@ -305,7 +305,7 @@ public:
         s.landingTime = f ? f->landingTime() : 0.0f;
 
         {
-            const zd_PlayerController& c = a.controller();
+            const PlayerController& c = a.controller();
             s.lookYaw = c.look().x;
             s.lookPitch = c.look().y;
             s.yawRate = c.yawRate();
@@ -348,7 +348,7 @@ public:
         s.puppetKind = p.kind();
         s.puppetViews = p.viewportMask() & 0xF;
         s.animSpeed = p.animationSpeed();
-        if (const zd_Hud* hud = zd_GameHud()) {
+        if (const Hud* hud = zd_GameHud()) {
             std::string prompt;
             for (size_t i = 0; i < 4; i++)
                 if (!hud->slot(i).empty()) prompt += (prompt.empty() ? "" : " / ") + hud->slot(i);
@@ -365,13 +365,13 @@ public:
 
         // (+0xE40 stays after its interaction; a pickup's template goes with its object, so it's read
         // only while it's alive)
-        if (const InteractiveTemplate* t = actor.currentTemplate(); t && actor.zd_CurrentTemplateAlive())
+        if (const InteractiveTemplate* t = actor.currentTemplate(); t && actor.currentTemplateAlive())
             s.interactionObject = t->object;
         if (const CrouchArea* c = actor.crouchArea()) s.crouchAreaObject = c->object;
         std::snprintf(s.behaviours, sizeof(s.behaviours), "%s", actor.behaviours().text().c_str());
         if (const Puppet* main = const_cast<HumanPuppet&>(p).puppetOfKind(0)) s.water = waterState(*main);
-        s.water.lens = actor.zd_WaterScreenOn();
-        s.water.lensTime = actor.zd_WaterScreenTime();
+        s.water.lens = actor.waterScreenOn();
+        s.water.lensTime = actor.waterScreenTime();
         s.health = actor.health();
         s.maxHealth = actor.maxHealth();
         s.dead = actor.dead();
@@ -489,7 +489,7 @@ public:
 
     bool playerWeaponGive(u32 entityKey, i32 clip, i32 reserve) override {
         PlayerManager* m = PlayerManager::instance();
-        return m && m->actor() && m->actor()->zd_WeaponGive(entityKey, clip, reserve);
+        return m && m->actor() && m->actor()->weaponGive(entityKey, clip, reserve);
     }
 
     void playerSurfaceGet(i32* material, f32* noiseRadius) override {
@@ -555,7 +555,7 @@ public:
             if (!best || d < bestD) best = a, bestD = d;
         };
 
-        for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All())
+        for (const AI_Spawner_Template* sp : AI_Spawner_Template::allInstances())
             consider(sp->zombieObject() ? sp->zombie() : nullptr);
 
         // The enemy manager's live zombies too: a spawner a horde uses keeps only its last
@@ -589,7 +589,7 @@ public:
 
     i32 lootCallbacksGet(LootCallbackState* out, i32 max) override {
         i32 n = 0;
-        for (const AI_InteractiveObjectCallback* c : AI_InteractiveObjectCallback::zd_All()) {
+        for (const AI_InteractiveObjectCallback* c : AI_InteractiveObjectCallback::allInstances()) {
             if (n >= max) break;
             LootCallbackState& s = out[n++];
             s.object = c->object;
@@ -603,11 +603,11 @@ public:
     }
 
     bool gamerTagGet(char* text, i32 size) override {
-        for (const PlayerZombieSpawner* sp : PlayerZombieSpawner::zd_All()) {
+        for (const PlayerZombieSpawner* sp : PlayerZombieSpawner::allInstances()) {
             const BunnyActor* a = sp->zombie();
             if (!a || !a->playerZombie()) continue;
-            const zd_HudElement* e = a->gamerTag();
-            const zd_Hud* hud = zd_GameHud();
+            const HudElement* e = a->gamerTag();
+            const Hud* hud = zd_GameHud();
             std::snprintf(text, size_t(size), "id %d name \"%s\" score %d made %d shown %d at %.2f,%.2f listed %zu",
                           a->gamerTagId(), a->gamerTagName().c_str(), a->gamerTagScore(), e ? 1 : 0,
                           e && (e->flags() & 1) ? 1 : 0, e ? double(e->x()) : -1.0, e ? double(e->y()) : -1.0,
@@ -702,7 +702,7 @@ public:
     }
 
     bool zombieOmniscientSet(OBJ* spawner) override {
-        for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
+        for (const AI_Spawner_Template* sp : AI_Spawner_Template::allInstances()) {
             if (sp->object != spawner) continue;
             BunnyActor* a = sp->zombieObject() ? const_cast<BunnyActor*>(sp->zombie()) : nullptr;
             if (!a || !a->alive()) return false;
@@ -715,7 +715,7 @@ public:
     }
 
     bool zombieSpawnerEvolvedSet(OBJ* spawner) override {
-        for (AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
+        for (AI_Spawner_Template* sp : AI_Spawner_Template::allInstances()) {
             if (sp->object != spawner) continue;
             if (sp->zombieObject()) return false;
             sp->evolvedForCheckSet();
@@ -726,7 +726,7 @@ public:
     }
 
     bool zombieSpawnerRoamingRadiusSet(OBJ* spawner, f32 radius) override {
-        for (AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
+        for (AI_Spawner_Template* sp : AI_Spawner_Template::allInstances()) {
             if (sp->object != spawner) continue;
             if (sp->zombieObject()) return false;
             sp->roamingRadiusForCheckSet(radius);
@@ -737,7 +737,7 @@ public:
     }
 
     bool zombieSpawnerItemAdd(OBJ* spawner, i32 type, i32 count) override {
-        for (AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
+        for (AI_Spawner_Template* sp : AI_Spawner_Template::allInstances()) {
             if (sp->object != spawner) continue;
             if (sp->zombieObject()) return false;
             sp->itemForCheckAdd(type, count);
@@ -805,9 +805,9 @@ public:
 
             s.fieldBind[0] = d->fieldBind(0);
             s.fieldBind[1] = d->fieldBind(1);
-            s.unstickRuns = d->zd_unstick().runs;
-            s.unstickFound = d->zd_unstick().found;
-            s.unstickPlaced = d->zd_unstick().placed;
+            s.unstickRuns = d->unstickReport().runs;
+            s.unstickFound = d->unstickReport().found;
+            s.unstickPlaced = d->unstickReport().placed;
         }
 
         return n;
@@ -911,11 +911,11 @@ public:
         InteractiveBed* bed = object ? instanceOf<InteractiveBed>(object) : nullptr;
         PlayerManager* pm = PlayerManager::instance();
 
-        return bed && pm && bed->zd_UseForCheck(pm->slot(0));
+        return bed && pm && bed->useForCheck(pm->slot(0));
     }
 
     i32 playerZombieLootTake() override {
-        for (PlayerZombieSpawner* spawner : PlayerZombieSpawner::zd_All())
+        for (PlayerZombieSpawner* spawner : PlayerZombieSpawner::allInstances())
             if (BunnyActor* body = spawner->zombie()) return body->playerZombieLootTake();
         return 0;
     }
@@ -998,7 +998,7 @@ public:
 
     bool drcLevelSet(i32 level) override {
         PlayerManager* m = PlayerManager::instance();
-        zd_Player* gp = m ? m->slot(0) : nullptr;
+        Player* gp = m ? m->slot(0) : nullptr;
         if (!gp) return false;
         gp->drcLevelSet(level);  // 0x1019A820
 
@@ -1008,7 +1008,7 @@ public:
     PlayerScore playerScoreGet() override {
         PlayerScore out;
         const PlayerManager* pm = PlayerManager::instance();
-        const zd_Player* gp = pm ? pm->player(0) : nullptr;
+        const Player* gp = pm ? pm->player(0) : nullptr;
 
         if (!gp) return out;
         out.present = true;
@@ -1045,20 +1045,20 @@ public:
         }
 
         PlayerManager* m = PlayerManager::instance();
-        if (const zd_Player* p = m ? m->slot(0) : nullptr) {
+        if (const Player* p = m ? m->slot(0) : nullptr) {
             out.level = p->drcLevel;
             out.display = p->drcDisplay;
         }
 
         if (m) out.actionSet = m->actionSet();
-        if (m) out.mouseHeld = m->zd_MouseHeld();
+        if (m) out.mouseHeld = m->mouseHeld();
         if (m) {
             out.touchFlags = m->touchFlags();
             out.touchDown = m->touching();
-            out.pointerShown = m->zd_PointerShown();
+            out.pointerShown = m->pointerShown();
             out.zonesUsed = m->zonesUsed();
-            out.touchX = m->zd_TouchPosition().x;
-            out.touchY = m->zd_TouchPosition().y;
+            out.touchX = m->touchPosition().x;
+            out.touchY = m->touchPosition().y;
         }
 
         if (const AppInventory* inv = d->inventory()) {
@@ -1203,7 +1203,7 @@ public:
             out.drcActiveLayers = w->drcRainActiveLayers();
             out.drcScale = w->drcRainScale();
             const PlayerManager* pm = PlayerManager::instance();
-            const zd_Player* p0 = pm ? pm->player(0) : nullptr;
+            const Player* p0 = pm ? pm->player(0) : nullptr;
             if (const auto* third =
                     p0 && p0->actor ? dynamic_cast<const HumanPuppetThird*>(p0->actor->puppet()) : nullptr) {
                 out.thirdFxRunning = 0;
@@ -1341,7 +1341,7 @@ public:
     i32 zombiesGet(ZombieState* out, i32 max) override {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         i32 n = 0;
-        for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
+        for (const AI_Spawner_Template* sp : AI_Spawner_Template::allInstances()) {
             if (n >= max) break;
             ZombieState& s = out[n++];
             s = ZombieState{};
@@ -1376,7 +1376,7 @@ public:
     i32 playerZombiesGet(ZombieState* out, i32 max) override {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         i32 n = 0;
-        for (const PlayerZombieSpawner* sp : PlayerZombieSpawner::zd_All()) {
+        for (const PlayerZombieSpawner* sp : PlayerZombieSpawner::allInstances()) {
             if (n >= max) break;
             ZombieState& s = out[n++];
             s = ZombieState{};
@@ -1552,7 +1552,7 @@ public:
             }
 
         i32 n = 0;
-        for (const AI_InteractiveObjectCallback* c : AI_InteractiveObjectCallback::zd_All()) {
+        for (const AI_InteractiveObjectCallback* c : AI_InteractiveObjectCallback::allInstances()) {
             if (n >= max) break;
             LootState& s = out[n++];
             s.object = c->object;
@@ -1567,9 +1567,9 @@ public:
             s.open = c->open();
             s.looted = c == looted;
             s.count = c->entryCount();
-            s.dialogs = c->zd_DialogCount();
-            s.dialogIndex = c->zd_DialogIndex();
-            s.noMoreDialog = c->zd_NoMoreDialog();
+            s.dialogs = c->dialogCount();
+            s.dialogIndex = c->dialogIndex();
+            s.noMoreDialog = c->noMoreDialog();
             for (i32 i = 0; i < 8 && i < s.count; i++) {
                 s.items[i][0] = c->item(i).type;
                 s.items[i][1] = c->item(i).count;
@@ -1602,7 +1602,7 @@ public:
 
     i32 pickupsGet(PickupState* out, i32 max) override {
         i32 n = 0;
-        for (const PickableObject* p : PickableObject::zd_All()) {
+        for (const PickableObject* p : PickableObject::allInstances()) {
             if (n >= max) break;
             PickupState& s = out[n++];
             s.object = p->object;

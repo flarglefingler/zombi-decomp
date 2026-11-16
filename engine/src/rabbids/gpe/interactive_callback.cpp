@@ -109,7 +109,7 @@ void InteractiveCallback::callbackUpdate(f32 dt) {
             const bool showing = displayed_ || displayed2_;
             timer_ = -1.0f;
             if (timedUser_) {
-                if (zd_Hud* hud = zd_GameHud(); hud && hud->activeTextEmpty()) hud->activeTextSet(false, "", 10);
+                if (Hud* hud = zd_GameHud(); hud && hud->activeTextEmpty()) hud->activeTextSet(false, "", 10);
                 timedUser_ = nullptr;
             }
 
@@ -153,11 +153,11 @@ OBJ* InteractiveCallback::reachWaypoint() const {
 void InteractiveCallback::promptOff() {
     // 0x1015E130 (the icon of the user's device, 0x1012F200, as promptShow's; the players list's
     // +0x10E4 and the AI manager's +0x44 asked first)
-    zd_Player* u = user() ? user() : timedUser_;
-    zd_Hud* hud = zd_GameHud();
+    Player* u = user() ? user() : timedUser_;
+    Hud* hud = zd_GameHud();
     if (!u || !hud) return;
     const i32 type = u->controller ? u->controller->inputType() : 0;
-    const i32 icon = zd_Hud::icon(type, primaryAction(), pressMode());
+    const i32 icon = Hud::icon(type, primaryAction(), pressMode());
     const bool hide = (timedUser_ && hud->activeTextEmpty()) || displayed_ || displayed2_;
 
     if (hide) hud->activeTextSet(false, "", icon);
@@ -176,7 +176,7 @@ bool InteractiveCallback::aimBox(core::Vec3* lo, core::Vec3* hi) const {
     return true;
 }
 
-void InteractiveCallback::startUse(zd_Player* player) {
+void InteractiveCallback::startUse(Player* player) {
     // 0x1015E300: the begin delegate (+0x188) may refuse
     if (beginCheck_ && !beginCheck_(player)) return;
     InteractiveTemplate::startUse(player);  // 0x10161CE0
@@ -184,13 +184,13 @@ void InteractiveCallback::startUse(zd_Player* player) {
     animToPlay_ = animSaved_;                        // vt+0xF8
 }
 
-void InteractiveCallback::use(zd_Player* player) {
+void InteractiveCallback::use(Player* player) {
     // 0x1015E380
     InteractiveTemplate::use(player);
     if (activation_) activation_();
 }
 
-bool InteractiveCallback::canInteract(zd_Player* player) {
+bool InteractiveCallback::canInteract(Player* player) {
     // 0x1015DB00: the base's first, then the delegate's, the two anded
     const bool b = InteractiveTemplate::canInteract(player);  // 0x10161400
     if (!test_) return b;
@@ -208,7 +208,7 @@ void InteractiveCallback::endUse(bool aborted) {
 bool InteractiveCallback::offered() const {
     // 0x1015DAA0. [I] Without the game manager's HUD the DLL calls 0x1012F9B0 on none; taken as no
     if (user()) {
-        const zd_Hud* hud = zd_GameHud();
+        const Hud* hud = zd_GameHud();
         if (hud && hud->activeTextEmpty()) return true;
     }
 
@@ -223,10 +223,10 @@ void InteractiveCallback::promptShow(bool show) {
     // no button, when its text entry is a message (0x10010C50: the entry's mu16_User0 is 1, as
     // "Locked Door"'s), which the HUD shows at once as displayActiveText2Event and empties the
     // cross for (0x1012E530's other icons; docs/formats/fire.md 7.4), else with its icon
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = zd_GameHud();
     if (!user() || force_ || !hud) return;
     const i32 type = user()->controller ? user()->controller->inputType() : 0;
-    const i32 icon = zd_Hud::icon(type, primaryAction(), pressMode());
+    const i32 icon = Hud::icon(type, primaryAction(), pressMode());
     if (icon == -1) return;
 
     // ZD_LOOT_TRACE: the prompts of the loot containers and bodies

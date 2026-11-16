@@ -34,7 +34,7 @@ bool APPCharacterID::ready() {
     if (!DRCApplication::ready()) return false;
     PlayableActor* actor = player_ ? player_->actor : nullptr;  // (+0x98's +0x44, vt+0x12C)
     if (!actor || !actor->inventory()) return false;               // (its +0xDB0)
-    zd_Hud* hud = zd_GameHud();                                     // 0x100241F0
+    Hud* hud = zd_GameHud();                                     // 0x100241F0
     if (!hud) return false;
     hudDrc_ = hud->drcPart();  // (+0xD8)
     if (!hudDrc_) return false;
@@ -53,10 +53,10 @@ void APPCharacterID::cardSend(const std::string& name, const std::string& job, c
         last = name.substr(space + 1);
     }
 
-    const std::string scoreText = zd_FormatW(8, 7, "%d", i32(score));
-    const std::string killsText = zd_FormatW(8, 7, "%d", i32(kills));
-    const std::string survivor = zd_FormatW(8, 7, "%d", i32(deaths + 1));
-    const std::string bestText = zd_FormatW(0x20, 0x1F, "%d", i32(best));
+    const std::string scoreText = formatW(8, 7, "%d", i32(score));
+    const std::string killsText = formatW(8, 7, "%d", i32(kills));
+    const std::string survivor = formatW(8, 7, "%d", i32(deaths + 1));
+    const std::string bestText = formatW(0x20, 0x1F, "%d", i32(best));
     const char* argv[9] = {first.c_str(),     last.c_str(),      job.c_str(),      age.c_str(),     sex.c_str(),
                            scoreText.c_str(), killsText.c_str(), survivor.c_str(), bestText.c_str()};
 
@@ -101,7 +101,7 @@ void APPCharacterID::update(f32 dt) {
 
     // The time survived (the game player's +0x448, truncated): dps_time_survived (+0x6BC)
     const i32 s = player_ ? i32(player_->playTime) : 0;
-    const std::string time = zd_FormatW(0x10, 0xF, "%02d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
+    const std::string time = formatW(0x10, 0xF, "%02d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
     fire->movieElementSetText(kPlayer, manager_->timeSurvivedElement(), time.c_str());  // vt+0x80
 }
 

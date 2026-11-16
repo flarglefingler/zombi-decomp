@@ -17,9 +17,9 @@ namespace rabbids {
 class PlayableActor;
 struct ControlInput;
 
-class zd_PlayerController {
+class PlayerController {
 public:
-    explicit zd_PlayerController(PlayableActor& actor);
+    explicit PlayerController(PlayableActor& actor);
 
     // vt+4 (0x100F4380): the keyboard input's cursor recentring (0x10004500), the machine's tick
     // (0x10014800), then the HUD's d-pad inventory (0x100EBD30)

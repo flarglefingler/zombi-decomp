@@ -100,8 +100,8 @@ private:
     // arrow)
     enum Impact { kBullet, kMelee, kTurret, kBoot, kArrow, kImpactCount };
     u32 impactObjects_[kImpactCount] = {};
-    zd_SoundKitPlayer impactSounds_[kImpactCount];
-    zd_SoundInstanceList impactLists_[kImpactCount];
+    SoundKitPlayer impactSounds_[kImpactCount];
+    SoundInstanceList impactLists_[kImpactCount];
     i32 countTrameLimitation_ = 0;        // +0x5C
     i32 limitationPlayInCountTrame_ = 0;  // +0x60 (-1: none)
     f32 impactTime_ = 0;                  // +0x68: the frame's impact sounds, dt each

@@ -170,7 +170,7 @@ bool ViewportManager::cinematicCameraStop(CAM_BaseCamera* camera, f32 blendDurat
     layout();
     if (blendDuration > 0) {
         PlayerManager* pm = PlayerManager::instance();
-        zd_Player* player = pm && views_[0].player >= 0 ? pm->player(u32(views_[0].player)) : nullptr;
+        Player* player = pm && views_[0].player >= 0 ? pm->player(u32(views_[0].player)) : nullptr;
         CAM_BaseCamera* returning = player ? player->cameras[0] : nullptr;
 
         if (returning) returning->blendStart(currentViewFrame(), blendDuration, -1, nullptr);
@@ -200,7 +200,7 @@ void ViewportManager::cameraSet(zd_View& v, CAM_BaseCamera* camera) {
 void ViewportManager::playerSet(zd_View& v, i32 player) {
     // 0x102DFF90 (the players list's slot, when active, 0x102DBCF0)
     PlayerManager* pm = PlayerManager::instance();
-    zd_Player* p = pm && 0 <= v.player ? pm->player(u32(v.player)) : nullptr;
+    Player* p = pm && 0 <= v.player ? pm->player(u32(v.player)) : nullptr;
     if (v.player != player) {
         if (p && p->view == &v) p->view = nullptr;
         v.player = player;

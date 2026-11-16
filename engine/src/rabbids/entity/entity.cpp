@@ -268,7 +268,7 @@ void Entity::afterPhysics(f32 dt) {
     }
 }
 
-i32 Entity::playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank) {
+i32 Entity::playSound(i32 item, SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank) {
     // 0x1025C000 -> the puppet's 0x10274DE0
     return puppet_ ? puppet_->playSound(item, list, switchVariable, switchValue, kitRank) : -1;
 }
@@ -283,8 +283,7 @@ void Entity::playAfter(i32 next, i32 nextKitRank, i32 item) {
     if (puppet_) puppet_->playAfter(next, nextKitRank, item);
 }
 
-void Entity::playSoundAt(i32 item, zd_SoundInstanceList& list, OBJ* at, i32 switchVariable, i32 switchValue,
-                         i32 kitRank) {
+void Entity::playSoundAt(i32 item, SoundInstanceList& list, OBJ* at, i32 switchVariable, i32 switchValue, i32 kitRank) {
     // 0x1025C020 -> the puppet's 0x10274E90
     if (puppet_) puppet_->playSoundAt(item, list, at, switchVariable, switchValue, kitRank);
 }

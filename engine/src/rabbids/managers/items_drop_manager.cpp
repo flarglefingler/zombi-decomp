@@ -26,14 +26,14 @@ namespace {
 
 // The game player 0 (0x102DBCF0(0), the players list's +0x10C8) and its actor with an inventory
 // (+0x44 vt+0x12C, +0xDB0)
-zd_Player* gamePlayer() {
+Player* gamePlayer() {
     PlayerManager* pm = PlayerManager::instance();
     return pm ? pm->player(0) : nullptr;
 }
 
 // 0x102C4B30: with the game player, the type seen (0x1019A210)
 bool seenTest(i32 type) {
-    const zd_Player* gp = gamePlayer();
+    const Player* gp = gamePlayer();
     return gp && gp->itemIsSeen(type);
 }
 
@@ -162,7 +162,7 @@ void ItemsDropManager::update(f32 dt) {
         return;
     }
 
-    zd_Player* gp = gamePlayer();
+    Player* gp = gamePlayer();
     PlayableActor* actor = gp ? gp->actor : nullptr;
     if (actor && actor->inventory()) {
         const i32 count = i32(special_.size() + ordinary_.size());
@@ -190,7 +190,7 @@ i32 ItemsDropManager::decide() {
     gunEntries_.clear();
     gunRounds_.clear();
     medicines_ = 0;
-    zd_Player* gp = gamePlayer();
+    Player* gp = gamePlayer();
     PlayableActor* actor = gp ? gp->actor : nullptr;
     if (!actor) return 2;
     Inventory* inv = actor->inventory();
@@ -316,7 +316,7 @@ void ItemsDropManager::weightsAdjust(std::vector<f32>& weights, const std::vecto
 i32 ItemsDropManager::capacityMax(i32 type) const {
     // 0x102CB3E0: with the game player's actor's inventory, the type's template pickup's
     // m_Pickable_CapacityMax
-    zd_Player* gp = gamePlayer();
+    Player* gp = gamePlayer();
     const PlayableActor* actor = gp ? gp->actor : nullptr;
     const Inventory* inv = actor ? actor->inventory() : nullptr;
 

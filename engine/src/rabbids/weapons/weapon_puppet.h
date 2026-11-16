@@ -90,12 +90,12 @@ public:
     // (0x1003A1C0, flags 0, bank 0) following this object, with the switch value set; unlike the
     // puppet's 0x10274DE0, no test of what the list still plays, no instance parameter 10, no
     // recorded item or follow mode. The instance (the weapon keeps it, +0x65C)
-    i32 playSoundDirect(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank) {
+    i32 playSoundDirect(i32 item, SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank) {
         return sounds_.playKit(list, kitRank, item, object, 0, switchVariable, switchValue, 0);
     }
 
     // 0x1005EDE0: the same following the object `at` (the weapon's 0x100531C0 in a door's bind)
-    i32 playSoundDirectAt(i32 item, zd_SoundInstanceList& list, OBJ* at, i32 switchVariable, i32 switchValue,
+    i32 playSoundDirectAt(i32 item, SoundInstanceList& list, OBJ* at, i32 switchVariable, i32 switchValue,
                           i32 kitRank) {
         return sounds_.playKit(list, kitRank, item, at, 0, switchVariable, switchValue, 0);
     }

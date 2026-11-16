@@ -133,7 +133,7 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
         reloadRoundInsert();
         PadRumble::queue(rumbleReload_);  // 0x10056570 -> 0x102BE6B0, once per shell
         reloadBarrelRoundIn_ = true;
-        zd_SoundInstanceList l{{0}, 0};  // 0x1000D3F0(0, 0)
+        SoundInstanceList l{{0}, 0};  // 0x1000D3F0(0, 0)
         soundPlay(2, l, 0);
         hudStateUpdate();
 

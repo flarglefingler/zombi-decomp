@@ -27,7 +27,7 @@ GameManager::~GameManager() {
 
 void GameManager::init() {
     // 0x10289E20
-    if (!hud_) hud_ = std::make_unique<zd_Hud>(0, 4);
+    if (!hud_) hud_ = std::make_unique<Hud>(0, 4);
     if (AIManager* m = AIManager::instance()) m->gameSet(this);
 
     // 0x1028A130: m_IngameMenuSoundBank resolves to the kit-bearing object;
@@ -81,16 +81,16 @@ bool GameManager::zd_Allows2C() const {
     return !pm || !pm->cinematicHidesNPCs();  // 0x10288C60
 }
 
-zd_Hud* zd_GameHud() {
+Hud* zd_GameHud() {
     const GameManager* g = GameManager::instance();
     return g ? g->hud() : nullptr;
 }
 
 void zd_PromptToHud(const InteractiveTemplate& t, bool show, const std::string& text) {
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = zd_GameHud();
     i32 icon = -1;
     if (hud && t.user() && t.user()->controller)
-        icon = zd_Hud::icon(t.user()->controller->inputType(), t.primaryAction(), 0);
+        icon = Hud::icon(t.user()->controller->inputType(), t.primaryAction(), 0);
     if (hud) hud->activeTextSet(show, text, icon);
 }
 

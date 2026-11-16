@@ -116,8 +116,8 @@ private:
     std::vector<Template> templates_;  // +0x8A8 m_SFXTemplates
     i32 count_ = 0;                  // +0x8B8
     std::vector<OBJRef*> list_;   // +0x8BC
-    zd_SoundKitPlayer sounds_;       // +0x8D8
-    zd_SoundInstanceList fadeList_;  // +0x924
+    SoundKitPlayer sounds_;       // +0x8D8
+    SoundInstanceList fadeList_;  // +0x924
     i64 fadeOutInstance_ = 0;        // +0x938: the timed fade to the colour's sound
     FadeParams fade_;                // +0x93C
     f32 fadeStart_ = 0;              // +0x94C: the fade's clock (TIME_Get at its start), 0 none

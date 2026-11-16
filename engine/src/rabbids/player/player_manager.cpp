@@ -36,7 +36,7 @@ i32 execGetPlayerObject(ai::Model* model, const reflx::MethodParams* params) {
     if (!manager) return 0;
     const auto stock = methodStock(params);
     const u32 index = !stock.empty() ? stockWord(stock, 0) : 0;
-    const zd_Player* player = manager->player(index);
+    const Player* player = manager->player(index);
     OBJ* actor = player && player->actor ? player->actor->object : nullptr;
 
     if (!actor) return 0;
@@ -83,7 +83,7 @@ PlayerManager* g_instance = nullptr;
 
 void PlayerManager::methodsRegister() { rabbids::methodsRegister(kClassName, g_scrMethods); }
 
-void zd_Player::dnaSet(const reflx::View& source) {
+void Player::dnaSet(const reflx::View& source) {
     const reflx::Node* dna = source.rawNode();
     characterDna = dna ? *dna : reflx::Node{};
 }
@@ -170,7 +170,7 @@ PlayerManager::~PlayerManager() {
     // [I] Its actor no longer tells it of its destruction (the worlds' swap can leave two managers,
     // docs/deviations.md T220)
     if (actor_) actor_->setManager(nullptr);
-    for (zd_SonarActor* a : sonarActors_) a->listedIn = nullptr;
+    for (SonarActor* a : sonarActors_) a->listedIn = nullptr;
 }
 
 void PlayerManager::init() {
@@ -187,7 +187,7 @@ void PlayerManager::init() {
     objectives_.clear();   // +0x112C (0x101E1310)
     dangers_.clear();      // +0x113C (0x10293B30)
     doors_.clear();        // +0x111C
-    for (zd_SonarActor* a : sonarActors_) a->listedIn = nullptr;
+    for (SonarActor* a : sonarActors_) a->listedIn = nullptr;
     sonarActors_.clear();  // +0x115C
 
     // (+0x1164, +0x1170's neighbour, set to 0: nothing here is that word)
@@ -221,7 +221,7 @@ void PlayerManager::start() {
     // controls the following name/DNA save. In particular the first survivor
     // needs the cinematic body even though the default profile has it clear.
     const zd_GameFlow* flow = zd_GameFlow::instance();
-    OBJ* cinePlayer = zd_CinePlayer();
+    OBJ* cinePlayer = cinePlayerObject();
 
     // The host's early createPlayer path can prepare this same placed object before
     // WOR_Reinit. Reinit resets its Shape_Manager, so the pointer alone cannot
@@ -299,7 +299,7 @@ std::string PlayerManager::survivorSex(const reflx::View& dna) const {
     return StringStruct::textOf(object, 1, woman ? 6 : 5, 0);  // 0x10006150 / 0x10010D10 on +0x1C
 }
 
-OBJ* PlayerManager::zd_CinePlayer() const {
+OBJ* PlayerManager::cinePlayerObject() const {
     // +0x1024 (m_KeyRebirthCinePlayerModel): the placed CinePj_Survivor.obj of _kit_PC_character
     return rebirthCinePlayerModel_ ? g_ai_EngineInterface->levelObjectGet(rebirthCinePlayerModel_) : nullptr;
 }
@@ -371,7 +371,7 @@ void PlayerManager::cineBackpackShow(i32 level) {
     // part 8 shown for a size of 0 or more (0x1027B7F0(8, level >= 0)) and its material level
     // that size (0x1027B660(8, 0, level))
     cineBackpackLevel_ = level;
-    OBJ* cine = zd_CinePlayer();
+    OBJ* cine = cinePlayerObject();
     Shape_Manager* shapes = cine ? instanceOf<Shape_Manager>(cine) : nullptr;
     if (!shapes) return;
     shapes->zd_PartsShow(8, -1 < level);
@@ -477,7 +477,7 @@ bool PlayerManager::actionAllowed(i32 set, u32 action) {
     return false;  // (past 63 the DLL's masks are both 0)
 }
 
-bool zd_KeySlotJustPressed(i32 slot, bool force) {
+bool slotKeyJustPressed(i32 slot, bool force) {
     // 0x100015C0
     if (!force && g_io_Interface && !g_io_Interface->windowActive()) return false;
     if (slot < 0 || slot >= 128) return false;
@@ -521,14 +521,14 @@ bool PlayerManager::actionKeyChanged(u32 action) const {
     return false;
 }
 
-zd_Player* PlayerManager::nearestPlayer(core::Vec3 pos, f32* distance) {
+Player* PlayerManager::nearestPlayer(core::Vec3 pos, f32* distance) {
     // 0x102DB110: the four slots (+0x10C4 active, +0x10C8 the player), each player's actor's object
     // (0x1019A080: +0x44's +0x1C) at its position (vt+0x18)
 #pragma clang fp contract(off)
-    zd_Player* best = nullptr;
+    Player* best = nullptr;
     f32 bestD2 = 3.402822e+38f;
     for (int i = 0; i < 4; i++) {
-        zd_Player* p = slot(i);
+        Player* p = slot(i);
         if (!p || !p->actor || !p->actor->object) continue;
         const core::Vec3 at = p->actor->object->posGet();
         const f32 d2 =
@@ -613,7 +613,7 @@ void PlayerManager::playerSpawn(u32 index) {
     if (player_.state == 1 || forceUseNetworkPlayer_ || hasStartOverride_) createPlayer();
 }
 
-void PlayerManager::zd_ActorDestroyed(PlayableActor* actor) {
+void PlayerManager::actorDestroyed(PlayableActor* actor) {
     if (actor_ != actor) return;
     actor_ = nullptr;
     camera_ = nullptr;
@@ -884,7 +884,7 @@ bool PlayerManager::menuStickRight(core::Vec3* out) const {
     return true;
 }
 
-bool PlayerManager::zd_LookStick(core::Vec3* out) const {
+bool PlayerManager::lookStick(core::Vec3* out) const {
     // 0x100050A0, reached through action 0x11 and its group check (0x1000A7B0).
     *out = {};
     if (actionSet_ != 0 || cinematicLocksInputs()) return false;
@@ -895,7 +895,7 @@ bool PlayerManager::zd_LookStick(core::Vec3* out) const {
     return true;
 }
 
-bool PlayerManager::zd_LookMouse(core::Vec3* out) const {
+bool PlayerManager::lookMouse(core::Vec3* out) const {
     // 0x10196E70(out, 1, 0x11). PC mouse availability is supplied by IO_MouseMove.
     *out = {};
     if (actionSet_ != 0 || cinematicLocksInputs()) return false;
@@ -974,14 +974,14 @@ ControlInput PlayerManager::controlInput() {
     return c;
 }
 
-u32 zd_Player::weaponLevel(u32 category) const {
+u32 Player::weaponLevel(u32 category) const {
     // 0x1019ABE0
     if (5 < category) return 0;
     const GameManager* g = GameManager::instance();
     return g ? g->weaponLevel(category, weaponXp[category]) : 0;
 }
 
-void zd_Player::weaponXpAdd(u32 category, i32 n) {
+void Player::weaponXpAdd(u32 category, i32 n) {
     // 0x1019AB40
     if (5 < category) return;
     const GameManager* g = GameManager::instance();
@@ -993,7 +993,7 @@ void zd_Player::weaponXpAdd(u32 category, i32 n) {
             s->award(index, ScoreManager::kSkillLevel);  // 0x102A80E0(+0x1C, 8)
 }
 
-i32 zd_Player::weaponProgress(u32 category) const {
+i32 Player::weaponProgress(u32 category) const {
     // 0x1019AC20
     if (5 < category) return -1;
     const GameManager* g = GameManager::instance();

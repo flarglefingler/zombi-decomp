@@ -175,14 +175,14 @@ i32 BehaviourGrab::update(f32, bool abort) {
             if (struggle_) {
                 // 0x100A20A0: menu file 5, ranks 0x9B (injector) and 0x9C (crawler).
                 const PlayerManager* controller = pa->player() ? pa->player()->controller : nullptr;
-                if (zd_Hud* hud = zd_GameHud()) {
+                if (Hud* hud = zd_GameHud()) {
                     StringStruct message;
                     const PlayerManager* players = PlayerManager::instance();
                     message.owner = players ? players->localizationMenuBank() : 0;
                     message.txtRank = 5;
                     message.txdRank = crawling ? 0x9C : 0x9B;
                     const u32 action = !crouchArea_ && crawling ? kCounterCrawler : kCounterWithInjector;
-                    const i32 icon = controller ? zd_Hud::icon(controller->inputType(), action, 0) : 1;
+                    const i32 icon = controller ? Hud::icon(controller->inputType(), action, 0) : 1;
                     hud->activeTextSet(true, message.text(), icon);
                     prompt_ = true;
                 }
@@ -200,13 +200,13 @@ i32 BehaviourGrab::update(f32, bool abort) {
                 const u32 action = !crouchArea_ && crawling ? kCounterCrawler : kCounterWithInjector;
                 thrownOff_ = controller && controller->held(action) && controller->changed(action);
                 if (thrownOff_ && prompt_) {
-                    if (zd_Hud* hud = zd_GameHud()) hud->activeTextSet(false, "", -1);
+                    if (Hud* hud = zd_GameHud()) hud->activeTextSet(false, "", -1);
                     prompt_ = false;
                 }
             }
 
             if (!paired_.ended()) return 0;
-            if (zd_Hud* h = zd_GameHud()) h->activeTextSet(false, "", -1);  // 0x1012E530(0, "", −1)
+            if (Hud* h = zd_GameHud()) h->activeTextSet(false, "", -1);  // 0x1012E530(0, "", −1)
             prompt_ = false;
             if (!paired_.succeeded()) return 2;
             const u32 f = nextUpdate();
@@ -360,7 +360,7 @@ void BehaviourGrab::bite(Actor& player) {
         // mirrored; docs/gameplay/score.md)
         owner_->healthSet(0.0f, false, true);
         auto* playable = dynamic_cast<PlayableActor*>(&player);
-        zd_Player* gp = playable ? playable->player() : nullptr;
+        Player* gp = playable ? playable->player() : nullptr;
         if (0.0f < player.health() && gp) {
             const i32 event = bunny && bunny->playerZombie() ? ScoreManager::kFormerSurvivor
                               : bunny && bunny->special()    ? ScoreManager::kSpecial
@@ -386,7 +386,7 @@ void BehaviourGrab::exit(bool aborted) {
     PlayableActor* pa = player ? dynamic_cast<PlayableActor*>(player->playableGet()) : nullptr;
     if (pa) {
         if (prompt_ && pa->player()) {  // (its game player, +0x328)
-            if (zd_Hud* h = zd_GameHud()) h->activeTextSet(false, "", -1);
+            if (Hud* h = zd_GameHud()) h->activeTextSet(false, "", -1);
         }
 
         prompt_ = false;

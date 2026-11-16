@@ -236,7 +236,7 @@ void SaveManager::jobSuccess() {
                     queueGlobalWrite(3);
                 }
             } else if (id == 2) {
-                global_ = rabbids_save::zd_RecordRead(profileBuffer_, "rabbids_save::Global");
+                global_ = rabbids_save::recordRead(profileBuffer_, "rabbids_save::Global");
                 globalLoaded_ = true;
             } else if (id == 6) {
                 saving(false);
@@ -274,7 +274,7 @@ void SaveManager::jobSuccess() {
             if (id != -1) profileRead(profileBuffer_);
             break;
         case 0x10:  // 0x101BDD80
-            versus_ = rabbids_save::zd_RecordRead(profileBuffer_, "rabbids_save::Versus");
+            versus_ = rabbids_save::recordRead(profileBuffer_, "rabbids_save::Versus");
             break;
     }
 }

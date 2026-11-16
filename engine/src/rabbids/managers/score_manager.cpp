@@ -48,7 +48,7 @@ void ScoreManager::award(i32 player, i32 event) {
 void ScoreManager::awardPoints(i32 player, u32 points) {
     // 0x102A8160 (the body of 0x102A80E0 with the points given: the objectives' rewards, the script)
     PlayerManager* pm = PlayerManager::instance();
-    zd_Player* gp = pm ? pm->player(u32(player)) : nullptr;  // 0x102DBCF0, +0x10C8 + 8 × player
+    Player* gp = pm ? pm->player(u32(player)) : nullptr;  // 0x102DBCF0, +0x10C8 + 8 × player
     if (!gp) return;  // ([I] the DLL reads and writes +0x458 of null)
     gp->score = gp->score + points;  // 0x1019A170, 0x1019A8D0
 
@@ -66,7 +66,7 @@ void ScoreManager::deathDialog() {
     // The players list's slot 0 (0x102DBCF0(0)) and its game player's score (0x1019A170: +0x458).
     // [I] Without a player the DLL reads +0x458 of null; 0 here
     const PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* player = pm ? pm->player(0) : nullptr;
+    const Player* player = pm ? pm->player(0) : nullptr;
     const u32 score = player ? player->score : 0;
 
     // The entry with the highest threshold not above the score (the last of equal ones)

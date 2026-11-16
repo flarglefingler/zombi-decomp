@@ -22,8 +22,8 @@
 // (the application object's own text file 0); the summary opens a section. docs/gameplay/game_manual.md.
 namespace rabbids {
 
-class zd_HudDrc;
-class zd_HudElement;
+class HudDrc;
+class HudElement;
 
 class APPGameManual final : public DRCApplication {
 public:
@@ -121,13 +121,13 @@ private:
     f32 flipSpeed_ = 0;         // +0x12C m_flipSpeed
     f32 gotoPageSpeed_ = 0;     // +0x130 m_gotoPageSpeed
     bool ready_ = false;        // +0x134
-    zd_HudDrc* hudDrc_ = nullptr;  // +0x138
+    HudDrc* hudDrc_ = nullptr;  // +0x138
     u32 summaryZone_ = 0x80;    // +0x13C
-    std::unique_ptr<zd_HudElement> summary_;  // +0x140 dps_notebook_summary
+    std::unique_ptr<HudElement> summary_;  // +0x140 dps_notebook_summary
     struct Entry {
         i32 firstPage = -1;  // +0: its section's first page of the book, −1 none
         u32 zone = 0x80;     // +4
-        std::unique_ptr<zd_HudElement> element;  // +8 dps_notebook_entry_<n>
+        std::unique_ptr<HudElement> element;  // +8 dps_notebook_entry_<n>
     };
 
     std::array<Entry, 5> entries_;            // +0x144

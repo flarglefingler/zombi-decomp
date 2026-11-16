@@ -276,11 +276,11 @@ void zd_GameFlow::setUpEnter() {
         if (pm->playersReady()) {
             pm->playerSpawn(0);
             if (SaveManager* sm = saveManager()) sm->playerApply();  // 0x101BE380 after the actor's creation
-            if (PlayableActor* actor = pm->actor()) actor->zd_HudNewActor(); // T80(3): fresh actor's gauge cache
-            if (const zd_Player* p = pm->slot(0))
-                if (zd_Hud* hud = zd_GameHud()) hud->zd_DrcHudSet(p->drc);
+            if (PlayableActor* actor = pm->actor()) actor->hudNewActor(); // T80(3): fresh actor's gauge cache
+            if (const Player* p = pm->slot(0))
+                if (Hud* hud = zd_GameHud()) hud->drcHudSet(p->drc);
         }
-    if (zd_Hud* hud = zd_GameHud()) hud->init();
+    if (Hud* hud = zd_GameHud()) hud->init();
     setUpTime_ = 0;
 }
 
@@ -349,7 +349,7 @@ void zd_GameFlow::playEnter() {
     flags_ |= kFlagInPlay;
     const GameManager* gm = GameManager::instance();
     if (machine_.event() == 0xC && (!gm || gm->zd_HudGaugesShown())) firePlayersSet(0x3F7);
-    if (zd_Hud* hud = zd_GameHud()) hud->start();
+    if (Hud* hud = zd_GameHud()) hud->start();
 }
 
 void zd_GameFlow::playUpdate(f32 dt) {
@@ -363,25 +363,25 @@ void zd_GameFlow::playUpdate(f32 dt) {
     // posted unless the menu shows an overlay (0x101A6C90). (A pad's Start also resets the DRC manager's
     // views, 0x102AF850, and sets +0x120 when the gate is false after it: 0x102AF850 acts only on the sniper's
     // application, whose group 0 has the gate false before it, so neither is reached.)
-    if (zd_Hud* hud = zd_GameHud()) hud->update(dt);
+    if (Hud* hud = zd_GameHud()) hud->update(dt);
     mainMenu_.overlayUpdate(dt);
 
     // Game player 0's controller (the players list's +0x10C8, its +0x34) given the mouse as the
     // touch (0x10199460): the pointer's position (io::Interface vt+0xB8), the left button just
     // pressed (vt+0xB0(1): 0), else just released (vt+0xB4(1): 1), else 8
     if (PlayerManager* pm = PlayerManager::instance(); pm && g_io_Interface)
-        if (zd_Player* p = pm->player(0); p && p->controller) {
+        if (Player* p = pm->player(0); p && p->controller) {
             core::Vec3 at{};
             g_io_Interface->mousePosition(&at);
             const i32 event = g_io_Interface->mouseJustPressed(1) ? 0 : g_io_Interface->mouseJustReleased(1) ? 1 : 8;
 
-            p->controller->zd_TouchMouse(at.x, at.y, event);
+            p->controller->touchMouse(at.x, at.y, event);
         }
     if (flags_ & kFlagMultiplayer) return;
     if (const PlayerManager* pm = PlayerManager::instance(); pm && !pm->cinematicAllowsPause()) return;
     const DRCManager* drc = DRCManager::instance();
     const bool gate = !drc || drc->pauseMayCome();
-    const bool keyboard = zd_KeySlotJustPressed(0, false) && gate;
+    const bool keyboard = slotKeyJustPressed(0, false) && gate;
     bool pad = false;
 
     if (g_io_Interface)
@@ -402,7 +402,7 @@ void zd_GameFlow::pauseEnter() {
     if (GameManager* game = GameManager::instance()) {
         // 0x101A0290: the one-shot pause sound, then the tracked bed when
         // no other tracked sound from this bank is still playing.
-        zd_SoundKitPlayer& sounds = game->ingameMenuSounds();
+        SoundKitPlayer& sounds = game->ingameMenuSounds();
         sounds.playItem(5, false, nullptr, 0, false, i64(0xFFFFFFFFu));
         if (!soundListPlaying(sounds.tracked())) sounds.playItem(10, true, nullptr, 0, false, i64(0xFFFFFFFFu));
     }
@@ -474,7 +474,7 @@ void zd_GameFlow::frontEndLoadExit() {
     display1B_ = display20_;
     display20_ = false;
     mainMenu_.close();
-    if (zd_Hud* hud = zd_GameHud()) hud->reset();
+    if (Hud* hud = zd_GameHud()) hud->reset();
     g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
     flags_ &= ~kFlagLoading;
     firePlayersOff();

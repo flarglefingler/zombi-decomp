@@ -78,8 +78,8 @@ CAM_BaseCamera* PlayableActor::gamePlayerCamera(i32 screen) const {
     for (CAM_BaseCamera* c : player_->cameras)
         if (c && (screen == 4 || c->displayTarget == screen)) return c;
     if (const GameManager* gm = GameManager::instance())
-        if (zd_Hud* hud = gm->hud())
-            if (zd_Crosshair* crosshair = hud->crosshair()) crosshair->positionSet(0.5f, 0.5f);
+        if (Hud* hud = gm->hud())
+            if (Crosshair* crosshair = hud->crosshair()) crosshair->positionSet(0.5f, 0.5f);
 
     return nullptr;
 }

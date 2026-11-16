@@ -16,13 +16,13 @@
 namespace rabbids {
 
 namespace {
-i32 validPlayers(zd_Player* out[4]) {
+i32 validPlayers(Player* out[4]) {
     // 0x102DB660
     PlayerManager* pm = PlayerManager::instance();
     i32 n = 0;
     if (!pm) return 0;
     for (int i = 0; i < 4; i++)
-        if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) out[n++] = p;
+        if (Player* p = pm->slot(i); p && p->state == 0 && p->actor) out[n++] = p;
 
     return n;
 }
@@ -190,7 +190,7 @@ void ActorDetector::perceptionUpdate(f32 dt) {
         }
     }
 
-    zd_Player* players[4];
+    Player* players[4];
     const i32 n = validPlayers(players);
     if (!(bits & 0x100) && !(bits & 2)) {
         // Blind: everyone forgotten

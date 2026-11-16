@@ -108,10 +108,10 @@ i32 BehaviourDeath::update(f32 dt, bool abort) {
 }
 
 namespace {
-zd_Player* scarePlayer() {
+Player* scarePlayer() {
     // 0x102DB610(…, 4): the active state-0 game player whose actor exists.
     PlayerManager* manager = PlayerManager::instance();
-    zd_Player* player = manager ? manager->slot(0) : nullptr;
+    Player* player = manager ? manager->slot(0) : nullptr;
     return player && player->state == 0 && player->actor ? player : nullptr;
 }
 
@@ -129,7 +129,7 @@ void BehaviourDeath::jammerStart(BunnyActor& jammer) {
     // 0x10262D80, phase 1. The scanner's own camera stays displayed while
     // scanning; a search instead temporarily uses that camera in slot 1.
     if (Puppet* puppet = owner_->puppet()) puppet->playGenericAction(0x10001F, false, true, 0);
-    if (zd_Player* player = scarePlayer()) {
+    if (Player* player = scarePlayer()) {
         APPAim* app = scanner();
         if (app && !app->shown()) {
             scannerCamera_ = player->cameras[1];
@@ -153,7 +153,7 @@ bool BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
     ++f0C_;
     Puppet* puppet = owner_->puppet();
     const bool done = puppet && puppet->actions().genericDone(0x10001F);
-    zd_Player* player = scarePlayer();
+    Player* player = scarePlayer();
 
     if (!done) {
         if (f0C_ <= 1 || !player) return false;
@@ -193,7 +193,7 @@ bool BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
             rotateLocalZ(torch, rotations.z);
             rotateLocalX(torch, rotations.x);
             rotateLocalY(torch, rotations.y);
-            actor.zd_FlashLightMatrixSet(torch);
+            actor.flashLightMatrixSet(torch);
         }
 
         return false;

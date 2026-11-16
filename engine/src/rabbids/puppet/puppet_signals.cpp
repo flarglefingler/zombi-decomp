@@ -39,7 +39,7 @@ void Puppet::signalsPlay() {
             if (!(flags & 5)) continue;
             const i32 rank = i32(ai.ACT_CurSignalSoundModifierRankGet(kit, kSounds, i));
             const u32 bank = u32(ai.ACT_CurSignalSoundBankGet(kit, kSounds, i));
-            zd_SoundInstanceList list{{0}, 0};
+            SoundInstanceList list{{0}, 0};
 
             sounds_.play(list, soundId, object, rank, false, i64(0xFFFFFFFFu), -1, -1, bank);  // 0x10039F00
             soundListParamSet(list, 0x78, soundParam10_ ? 1.0f : 0.0f);                       // 0x10039E00
@@ -65,7 +65,7 @@ void Puppet::signalsPlay() {
             signalSounds_.push_back({{0}, 0});  // 0x1024DEA0
             const i32 rank = i32(ai.ACT_CurSignalSoundModifierRankGet(kit, kSounds, i));
             const u32 bank = u32(ai.ACT_CurSignalSoundBankGet(kit, kSounds, i));
-            zd_SoundInstanceList& list = signalSounds_.back();
+            SoundInstanceList& list = signalSounds_.back();
 
             sounds_.play(list, soundId, object, rank, false, i64(0xFFFFFFFFu), -1, -1, bank);
             soundListParamSet(list, 0x78, soundParam10_ ? 1.0f : 0.0f);

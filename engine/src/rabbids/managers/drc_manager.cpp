@@ -198,7 +198,7 @@ void DRCManager::elementsShow(const DRCApplication* app) {
     show(2, kCharacterId, false);
 
     // The HUD's GamePad part's mission recap (+0x6DC's +0x18, dps_missionRecap), when it has one
-    const zd_HudElement* recap = hudDrc_ ? hudDrc_->element(4) : nullptr;
+    const HudElement* recap = hudDrc_ ? hudDrc_->element(4) : nullptr;
     if (recap) fire->movieElementSetVisible(2, recap->element(), false);
 
     // The table's entries are 0x1C apart from +0x54 (type 9's at +0x150); a null app matches none
@@ -404,7 +404,7 @@ bool DRCManager::readyTest() {
     if (!pm || pm->playerCount() != 1) return false;
     player_ = pm->slot(0);
     if (!player_ || !player_->actor || !player_->actor->inventory()) return false;
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = zd_GameHud();
     if (!hud || !hud->drcPart()) return false;
     controller_ = player_->controller;
     if (!controller_) return false;
@@ -435,7 +435,7 @@ bool DRCManager::readyTest() {
 
     current_ = -1;
     asked_ = 12;
-    pm->zd_MouseHeldSet(true);  // the keyboard input's +0x428 (DAT_1035C184, 0x100044E0(1))
+    pm->mouseHeldSet(true);  // the keyboard input's +0x428 (DAT_1035C184, 0x100044E0(1))
 
     // Each GamePad tutorial's state (+0x6C4 + slot × 4): 0, or 6 when the tutorial manager's tutorial
     // 10 + slot can't be triggered again (0x102AAF90 gives the id, 0x102F1890 the answer)

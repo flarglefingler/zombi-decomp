@@ -7,8 +7,8 @@
 #include "rabbids/sound/sound_kit_player.h"
 
 namespace rabbids {
-class zd_HudElement;
-class zd_HudDrc;
+class HudElement;
+class HudDrc;
 
 // Registration 0x1022F0B0, PC vtable 0x10342358. FIRe HUD_DRC_SP supplies the keypad.
 class APPDigicode final : public DRCApplication {
@@ -36,7 +36,7 @@ public:
 private:
     struct Button {
         u32 zone = 0x80;
-        std::unique_ptr<zd_HudElement> element;
+        std::unique_ptr<HudElement> element;
     };
 
     void zonesRemove();                  // 0x1022EEC0
@@ -49,17 +49,17 @@ private:
     void selectionUpdate(f32 dt);
     void elementsUpdate(f32 dt);
 
-    zd_HudDrc* hudDrc_ = nullptr;
+    HudDrc* hudDrc_ = nullptr;
     Button valid_, cancel_;
     std::array<Button, 10> digits_;
-    std::array<std::unique_ptr<zd_HudElement>, 4> numbers_;
+    std::array<std::unique_ptr<HudElement>, 4> numbers_;
     std::array<i32, 4> values_{};
-    std::unique_ptr<zd_HudElement> green_, red_;
+    std::unique_ptr<HudElement> green_, red_;
     i32 entered_ = 0, code_ = 1234;
     bool accepted_ = false, notice_ = false;
     f32 acceptedTime_ = 0;
     i32 selection_ = 0;                  // +0x190, 3 columns (1..9, erase/0/OK)
     f32 repeat_ = 0;                     // +0x194
-    zd_SoundKitPlayer sounds_;
+    SoundKitPlayer sounds_;
 };
 }  // namespace rabbids

@@ -17,7 +17,7 @@
 // displayMashEvent / hideMashIconsEvent.
 namespace rabbids {
 
-class zd_HudElement;
+class HudElement;
 
 class APPMashing final : public DRCApplication {
 public:
@@ -90,9 +90,9 @@ private:
     f32 touchLast_ = 0;           // +0x104: the touch's
     f32 padLast_ = 0;             // +0x108: the pad's
     u32 zone_ = 0x80;             // +0x110: the area's touch zone
-    std::unique_ptr<zd_HudElement> area_;     // +0x114: dps_mashing_area (on)
-    std::unique_ptr<zd_HudElement> bar_;      // +0x118: dps_mashing_bar
-    std::unique_ptr<zd_HudElement> message_;  // +0x11C: dps_mashing_message
+    std::unique_ptr<HudElement> area_;     // +0x114: dps_mashing_area (on)
+    std::unique_ptr<HudElement> bar_;      // +0x118: dps_mashing_bar
+    std::unique_ptr<HudElement> message_;  // +0x11C: dps_mashing_message
     bool wasOn_ = false;          // +0x120
     MDF* kit_ = nullptr;       // +0x124: DRC_AppMashing.skm
 };

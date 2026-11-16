@@ -141,7 +141,7 @@
 
 namespace rabbids {
 
-void zd_SoundActionRegister();
+void soundActionRegister();
 
 const ai::AIFunctionTable* g_AIFunctionTable = nullptr;
 io::Interface* g_io_Interface = nullptr;
@@ -180,9 +180,9 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
         static_cast<reflx::ClassRegistratorInterface*>(registry.interfaceGet("reflx::ClassRegistratorInterface"));
     g_reflx_IdentifiableServicesInterface = static_cast<reflx::IdentifiableServicesInterface*>(
         registry.interfaceGet("reflx::IdentifiableServicesInterface"));
-    rabbids_save::zd_OptionsRecordsRegister();
-    rabbids_save::zd_ProfileRecordsRegister();
-    rabbids_save::zd_WorldRecordsRegister();
+    rabbids_save::optionsRecordsRegister();
+    rabbids_save::profileRecordsRegister();
+    rabbids_save::worldRecordsRegister();
     g_ai_EngineInterface = static_cast<ai::EngineInterface*>(registry.interfaceGet("ai::EngineInterface"));
     g_io_Interface = static_cast<io::Interface*>(registry.interfaceGet("io::Interface"));
     g_physics_Interface = static_cast<physics::Interface*>(registry.interfaceGet("physics::Interface"));
@@ -209,9 +209,9 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     // [I] The CRT's rand(), shared with the exe through MSVCR110.DLL in the original (T335)
     g_msvcr110_Interface = static_cast<msvcr110::Interface*>(registry.interfaceGet("msvcr110::Interface"));
     g_AIFunctionTable = g_ai_EngineInterface->functionTableGet();  // vt+0xC -> 0x1035C308
-    g_reflx_ClassRegistratorInterface->triggerStockRegister(&ai::zd_TriggerStockCreate);
-    g_reflx_ClassRegistratorInterface->eventTriggerRegister(&ai::zd_EventTriggerRun);
-    g_reflx_ClassRegistratorInterface->eventDialogueRegister(&ai::zd_EventDialogueRun);
+    g_reflx_ClassRegistratorInterface->triggerStockRegister(&ai::triggerStockCreate);
+    g_reflx_ClassRegistratorInterface->eventTriggerRegister(&ai::eventTriggerRun);
+    g_reflx_ClassRegistratorInterface->eventDialogueRegister(&ai::eventDialogueRun);
     context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
 
     // 0x1000C870: the random table filled (0x102FDE30), then 0x102FDE80's other tables (the sine
@@ -245,7 +245,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<AI_Mover>();  // 0x1014A270
     AI_Mover::methodsRegister();
     registerClass<Sondra>();  // 0x1018CF40
-    zd_SoundActionRegister();
+    soundActionRegister();
     registerClass<CrouchArea>();                // 0x10179DC0
     registerClass<CheckPoint>();                // 0x10287140
     registerClass<ProhibitedPlayerZombie>();    // 0x1018D910

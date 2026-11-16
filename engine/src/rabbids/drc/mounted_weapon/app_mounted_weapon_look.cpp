@@ -61,11 +61,11 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
     if (!player_ || !controller_ || !weapon_) return;
     if (!flag193_ && controller_->held(30)) {
         flag193_ = true;
-        controller_->zd_TouchFlagsAdd(0x200000);
+        controller_->touchFlagsAdd(0x200000);
     }
 
     core::Vec3 stick;
-    const bool available = controller_->zd_LookStick(&stick);
+    const bool available = controller_->lookStick(&stick);
     f32 tolerance = padTolerance_;
 
     if (tolerance < 0 && g_io_Interface) tolerance = g_io_Interface->padDeadZone();
@@ -106,7 +106,7 @@ void AppMountedWeapon::lookUpdate(f32 dt) {
     }
 
     core::Vec3 mouse;
-    controller_->zd_LookMouse(&mouse);
+    controller_->lookMouse(&mouse);
     yaw += mouse.x * 0.0002f;
     pitch -= mouse.y * 0.0002f;
     movementMaximum_ = 0.65f;

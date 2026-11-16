@@ -30,13 +30,13 @@ constexpr i32 kChest = 6;
 bool body(i32 type) { return type == kBody || type == kPlayerBody; }
 
 // A player's actor's first puppet (+0x44's +0xBC, vt+0x94(0)); null without
-Puppet* playerPuppet(const zd_Player* p) {
+Puppet* playerPuppet(const Player* p) {
     if (!p || !p->actor || !p->actor->puppet()) return nullptr;
     return p->actor->puppet()->puppetOfKind(0);
 }
 
 // 0x1019A150: a player's actor's position. [I] Without an actor, zero (as door.cpp's)
-core::Vec3 playerPosition(const zd_Player* p) {
+core::Vec3 playerPosition(const Player* p) {
     return p && p->actor && p->actor->object ? p->actor->object->posGet() : core::Vec3{};
 }
 
@@ -53,7 +53,7 @@ void scannerMark(OBJ* object) {
 
 }  // namespace
 
-bool AI_InteractiveObjectCallback::enterTest(zd_Player* player) {
+bool AI_InteractiveObjectCallback::enterTest(Player* player) {
     // 0x101774D0: a body only, at the player's height (within 0.5 m) unless either is in water
     // deeper than 0.1
     if (!body(lootType_)) return true;
@@ -69,7 +69,7 @@ bool AI_InteractiveObjectCallback::enterTest(zd_Player* player) {
     return std::fabs(bunny->object->posGet().z - z) <= 0.5f;
 }
 
-bool AI_InteractiveObjectCallback::enterLastTest(zd_Player* player) {
+bool AI_InteractiveObjectCallback::enterLastTest(Player* player) {
     // 0x101779D0: a body only: nothing (query mask 0x800) on the segment from 0.5 m above the body
     // to the player
     if (!body(lootType_)) return true;
@@ -98,7 +98,7 @@ bool AI_InteractiveObjectCallback::enterLastTest(zd_Player* player) {
     return !hit;
 }
 
-bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
+bool AI_InteractiveObjectCallback::enterBegin(Player* player) {
     // 0x10177B70
     loot_trace::line("loot begin asked: object %08X (serial %u) type %d items %d backpack %d", object->saveKeyGet(),
                      object->debugSerialGet(), lootType_, entryCount(), backpack() ? 1 : 0);
@@ -171,7 +171,7 @@ void AI_InteractiveObjectCallback::enterActivate() {
         sounds_.play(partsSound_, 2, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);  // item 2 on +0x5F8
         BunnyActor* bunny = instanceOf<BunnyActor>(object);
         bool water = false;
-        if (zd_Player* user = enter_->user()) {
+        if (Player* user = enter_->user()) {
             Puppet* pp = playerPuppet(user);
             water = pp && pp->waterDepthOver(0.1f);
         }
@@ -274,7 +274,7 @@ void AI_InteractiveObjectCallback::exitActivate() {
     if (bunny) bunny->playerCorpseSearched();  // 0x101776FD, after the optional loot snapshot
 }
 
-void AI_InteractiveObjectCallback::closeByApp(zd_Player* player) {
+void AI_InteractiveObjectCallback::closeByApp(Player* player) {
     // 0x10177710
     loot_trace::line("loot closed by the app: parts state %d exit callback in use %d -> %s", partsState_,
                      exit_->inUse() ? 1 : 0,

@@ -96,12 +96,12 @@ public:
 
     // Tools: how many times a stop placed its stuck actors (0x10152730), and the last one's
     // objects in the zone and actors placed (not the DLL's: deviations.md #7)
-    struct zd_UnstickReport {
+    struct UnstickReport {
         u32 runs = 0;
         i32 found = 0, placed = 0;
     };
 
-    const zd_UnstickReport& zd_unstick() const { return zd_unstick_; }
+    const UnstickReport& unstickReport() const { return unstickReport_; }
 
     // --- What a commode's lock and the player's push read (docs/gpe/commodes.md) ---
     // The initial frame (D+0x5AC the sight, D+0x5B8 the rotation axis, D+0x5C4 X, D+0x5D0 the
@@ -159,7 +159,7 @@ public:
     void barricadesSet(bool on);  // 0x1016DF50: every barricade (4) shown (0x1016CE60) or its visual
 
     // off, then switched
-    void lockOpen(zd_Player* user) { open(user, false, true, 0); }  // 0x10156000(user, 0, 1, 0)
+    void lockOpen(Player* user) { open(user, false, true, 0); }  // 0x10156000(user, 0, 1, 0)
     void locksOff();  // 0x10155F40
 
     // 0x101E05D0 (the scanner's analysis of a door with a hack lock, docs/gameplay/scanner.md 5): each
@@ -226,12 +226,12 @@ private:
     void callbackEnable();
 
     // 0x101567B0 (cb+0x188): may the player use it. 0x101569C0 (cb+0x198): the use.
-    bool beginCheck(zd_Player* player);
+    bool beginCheck(Player* player);
     void use();
 
     // 0x10156000: opened by `opener` (null: a stored position or player 0's), `force`d through its
     // locks, with the start sound, in a direction (0: m_RotationDirection's)
-    void open(zd_Player* opener, bool force, bool sound, i32 direction);
+    void open(Player* opener, bool force, bool sound, i32 direction);
 
     // 0x10156930: the smash motion (a bash, zombies): item 3 (4 when `hit`), the noise stimulus
     void smash(bool stimulus, bool hit);
@@ -268,7 +268,7 @@ private:
     bool streamingLoaded() const;  // 0x10153700
     bool streamingLoading() const;  // 0x10153740
     bool streamingIdle() const;  // 0x10153780
-    void streamingRequest(zd_Player* opener);  // 0x10156820
+    void streamingRequest(Player* opener);  // 0x10156820
 
     // 0x10156DF0: the navigation link's state, the sound navigation's type
     void navigationUpdate(f32 dt);
@@ -392,7 +392,7 @@ private:
     u32 triedToOpen_ = 0;  // +0x6A8
     i32 minimapFloorsFrame_ = -1;  // +0x6AC: the players list's floors' frame its floor was found at
     i32 minimapFloor_ = -1;  // +0x6B0: its minimap floor's index (−1 none)
-    zd_UnstickReport zd_unstick_;  // (tools)
+    UnstickReport unstickReport_;  // (tools)
 };
 
 }  // namespace rabbids

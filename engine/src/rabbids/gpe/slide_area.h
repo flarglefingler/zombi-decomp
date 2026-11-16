@@ -39,12 +39,12 @@ public:
     i32 genericAction() const override { return 0x100000A; }              // +0xB0 (0x1017B860)
 
     // +0xBC (0x1017B880): the player kept (+0xFC), the base's refresh, the frame for that player
-    void refresh(zd_Player* player) override;
+    void refresh(Player* player) override;
 
     // +0xC0 (0x1017B590): the base's; then, unless m_InteractionOnlyInZDE with a zone 0xF (the
     // actor's position in it), the first-person puppet within m_InteractionWidth + 0.1 of the
     // object across its frame
-    bool canInteract(zd_Player* player) override;
+    bool canInteract(Player* player) override;
 
 private:
     void frame();  // 0x1017B8B0
@@ -56,7 +56,7 @@ private:
     f32 width_ = 0;                 // +0xE0 m_InteractionWidth
     bool onlyInZde_ = false;        // +0xE4 m_InteractionOnlyInZDE
     StringStruct text_;             // +0xE8 m_Text
-    zd_Player* player_ = nullptr;   // +0xFC
+    Player* player_ = nullptr;   // +0xFC
     core::Vec3 frameX_, frameY_, frameZ_, frameT_;  // +0x100, +0x110, +0x120, +0x130
     MDF* zoneF_ = nullptr;       // +0x140: the zone with ID 0xF
     f32 allowedAngleInit_ = 0;      // +0x144: m_AllowedAngle as the file has it

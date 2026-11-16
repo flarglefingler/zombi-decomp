@@ -24,8 +24,8 @@ namespace rabbids {
 
 class APPQuestItems;
 class AppInventory;
-class zd_HudDrc;
-class zd_HudElement;
+class HudDrc;
+class HudElement;
 
 class APPWorkbench final : public DRCApplication {
 public:
@@ -114,7 +114,7 @@ private:
     // A button (+0x138 + 0xC × i: +4 its zone, +8 its element)
     struct Button {
         u32 zone = 0x80;
-        std::unique_ptr<zd_HudElement> element;
+        std::unique_ptr<HudElement> element;
     };
 
     // The carousel's table (+0x200 + 0x10 × i, 13 of them, 0x1021E0D0): set (+0), the icon's text
@@ -169,7 +169,7 @@ private:
     std::vector<u32> weaponObjects_;      // +0xD8 m_weaponObjectList (+0xDC data, +0xE0 count)
     APPQuestItems* questItems_ = nullptr; // +0xE8
     AppInventory* inventory_ = nullptr;   // +0xEC (0x102AABF0(0xC))
-    zd_HudDrc* hudDrc_ = nullptr;         // +0xF0: the HUD's GamePad part (the HUD's +0xD8)
+    HudDrc* hudDrc_ = nullptr;         // +0xF0: the HUD's GamePad part (the HUD's +0xD8)
     i32 current_ = 0;                     // +0xF4: the current weapon (an index into weapons_)
     std::vector<Kit> kits_;               // +0xFC
     std::vector<Weapon> weapons_;         // +0x118: the weapons shown
@@ -180,7 +180,7 @@ private:
     bool kitsRefresh_ = false;            // +0x179
     bool closeAsked_ = false;             // +0x17A
     bool field17B_ = false;               // +0x17B (the on's 0; [I] no reader found)
-    std::unique_ptr<zd_HudElement> popupEl_, popupContentEl_, textEl_, yesEl_, noEl_;  // +0x17C..+0x18C
+    std::unique_ptr<HudElement> popupEl_, popupContentEl_, textEl_, yesEl_, noEl_;  // +0x17C..+0x18C
     bool popup_ = false;                  // +0x190
     bool popupClosed_ = false;            // +0x191: the popup closed this update
     i32 popupChoice_ = 0;                 // +0x194: 0 yes, 1 no

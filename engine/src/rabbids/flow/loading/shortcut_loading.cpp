@@ -50,7 +50,7 @@ void ShortcutLoading::update(f32 dt) {
     if (object) baseSet(object->posGet(), object->sightGet());
 }
 
-void ShortcutLoading::startUse(zd_Player* player) {
+void ShortcutLoading::startUse(Player* player) {
     // 0x101B3570
     savedActionSet(unlocked_ ? 0x100002C : 0x1000029);  // vt+0xFC
     InteractiveCallback::startUse(player);              // 0x1015E300
@@ -89,7 +89,7 @@ void ShortcutLoading::startUse(zd_Player* player) {
     waypoint->matrixSetM44(&m);
 }
 
-void ShortcutLoading::use(zd_Player* player) {
+void ShortcutLoading::use(Player* player) {
     // 0x101B37D0
     InteractiveCallback::use(player);  // 0x1015E380 (its activation delegate: none)
     DRCManager* drc = DRCManager::instance();

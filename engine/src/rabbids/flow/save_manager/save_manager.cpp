@@ -136,7 +136,7 @@ bool SaveManager::allowFriendZombies() const {
 
 void SaveManager::profileRead(const std::vector<u8>& payload) {
     // 0x101BDCF0 / 0x101B7D30.
-    profile_ = rabbids_save::zd_RecordRead(payload, "rabbids_save::Profile");
+    profile_ = rabbids_save::recordRead(payload, "rabbids_save::Profile");
     hasProfile_ = true;
     continued_ = true;
     treeRead();
@@ -158,7 +158,7 @@ bool SaveManager::continueLoad(u32 slot) {
     std::vector<u8> payload;
     if (!g_savegame_SaveInterface->read(name.c_str(), payload, 2)) return false;
     try {
-        Node p = rabbids_save::zd_RecordRead(payload, "rabbids_save::Profile");
+        Node p = rabbids_save::recordRead(payload, "rabbids_save::Profile");
         if (p.hash != reflx::hashName("rabbids_save::Profile")) return false;
         profile_ = std::move(p);
     } catch (const std::exception& e) {
@@ -181,7 +181,7 @@ SaveManager::SlotInfo SaveManager::slotInfo(u32 slot) const {
 void SaveManager::slotRead(u32 slot, const std::vector<u8>& payload) {
     if (slot >= slotInfos_.size()) return;
     SlotInfo out;
-    const Node info = rabbids_save::zd_RecordRead(payload, "rabbids_save::ProfileInfo");
+    const Node info = rabbids_save::recordRead(payload, "rabbids_save::ProfileInfo");
     const reflx::View v = viewOf(info);
 
     out.present = true;

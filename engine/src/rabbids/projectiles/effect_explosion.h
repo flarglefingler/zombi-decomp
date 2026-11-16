@@ -125,9 +125,9 @@ private:
     };
 
     std::vector<Cooling> cooling_;  // +0x19C
-    zd_SoundKitPlayer sounds_;      // (0x10039B30)
-    zd_SoundInstanceList oneShots_; // +0x1EC (untracked)
-    zd_SoundInstanceList loop_;     // +0x200
+    SoundKitPlayer sounds_;      // (0x10039B30)
+    SoundInstanceList oneShots_; // +0x1EC (untracked)
+    SoundInstanceList loop_;     // +0x200
     f32 wait_ = 0;                  // +0x214
     bool waiting_ = false;          // +0x218
     f32 waitElapsed_ = 0;           // +0x21C

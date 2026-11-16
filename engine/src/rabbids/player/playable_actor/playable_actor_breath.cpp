@@ -85,12 +85,12 @@ void PlayableActor::runCollision() {
     const f32 facing = (normal.x * s.x + normal.y * s.y) + normal.z * s.z;
     if (!(facing < -0.95f)) return;
     if (!(0.3f < point.z - first->position().z)) return;
-    zd_SoundInstanceList list{{0}, 0};
+    SoundInstanceList list{{0}, 0};
     playSound(kRunCollision, list, -1, -1, kVoiceKit);
     wallBumped_ = true;
 }
 
-void PlayableActor::zd_EnemyAttackFeedback(const Entity& enemy) {
+void PlayableActor::enemyAttackFeedback(const Entity& enemy) {
     // 0x100B2DA0 (this: the target's actor's vt+0x12C, the playable actor), on every frame of a
     // zombie's engage decision (0x100B3160) with the player as its target: once asked for this
     // frame, nothing more; else asked for when the enemy's object is closer than

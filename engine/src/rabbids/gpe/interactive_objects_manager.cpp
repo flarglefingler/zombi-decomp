@@ -104,9 +104,9 @@ void InteractiveObjectsManager::managerUpdate(f32) {
     playerCount_ = 0;
     if (PlayerManager* pm = PlayerManager::instance())
         for (int i = 0; i < 4 && playerCount_ < 4; i++)
-            if (zd_Player* pl = pm->slot(i)) players_[size_t(playerCount_++)] = pl;
+            if (Player* pl = pm->slot(i)) players_[size_t(playerCount_++)] = pl;
     for (int p = 0; p < playerCount_; p++) {
-        zd_Player* player = players_[size_t(p)];
+        Player* player = players_[size_t(p)];
         if (!player || player->state == 1) continue;  // the selection left as it is
         std::vector<Candidate> cands;
         PlayableActor* actor = player->actor;  // (+0x44 -> vt+0x12C returns the actor itself)
@@ -304,7 +304,7 @@ void InteractiveObjectsManager::pick(const Candidate& e, int p) {
     // 0x102B4E10 (the player looked up by the PlayerManager's slot p: the compacted index of the
     // update stands for it, the same in single player)
     PlayerManager* pm = PlayerManager::instance();
-    zd_Player* pl = pm ? pm->slot(p) : nullptr;
+    Player* pl = pm ? pm->slot(p) : nullptr;
     if (!pl || !pl->actor) return;  // FUN_1019A350
     Candidate& cur = selections_[size_t(p)];
 

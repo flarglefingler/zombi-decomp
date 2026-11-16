@@ -561,7 +561,7 @@ void BunnyController::engageDecide() {
             canGrab = player && player->attackable(actor_.object);
 
             // Then the anxious voice (0x100B38E6): 0x100B2DA0 with this zombie's actor
-            if (player) player->zd_EnemyAttackFeedback(actor_);
+            if (player) player->enemyAttackFeedback(actor_);
         }
 
         // The spitter (0x100B38FC, bunny_controller_spit.cpp)

@@ -134,7 +134,7 @@ void PlayableActor::weaponPrepare(i32 type, bool select, bool sound) {
     }
 
     if (sound) {
-        zd_SoundInstanceList l{{0}, 0};
+        SoundInstanceList l{{0}, 0};
         playSound(0x14, l, -1, -1, 0);  // vt+0x98
     }
 
@@ -151,7 +151,7 @@ bool PlayableActor::switchOver() const {
     return !p->actions().pending(kTakeOut) && p->actions().notPlaying(kTakeOut);
 }
 
-bool PlayableActor::zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve) {
+bool PlayableActor::weaponGive(u32 entityKey, i32 clip, i32 reserve) {
     // Tools only, not the game's (docs/deviations.md 7): the weapon's type (its entity's
     // m_WeaponType) put in the first free slot with `clip` rounds (-1: full) and its ammunition's
     // `reserve` in stacks of its pickup's size after it, each loaded as a save's layout loads a slot

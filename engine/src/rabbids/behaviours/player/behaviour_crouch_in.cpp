@@ -28,7 +28,7 @@ void BehaviourCrouchIn::enter(bool) {
     a.lowerWeapon(1.5f);        // 0x100E5A40: 52 Weapon_StandToCrouch
 
     // PC_Fol_Crouch (74, the effects) and ONO_EFF_CROUCH (14, the voice), into local lists
-    zd_SoundInstanceList foley{{0}, 0}, voice{{0}, 0};
+    SoundInstanceList foley{{0}, 0}, voice{{0}, 0};
     a.playSound(74, foley, -1, -1, 0);
     a.playSound(14, voice, -1, -1, 1);
     timer_ = 0.0f;

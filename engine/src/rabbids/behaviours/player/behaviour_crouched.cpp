@@ -70,7 +70,7 @@ void BehaviourCrouched::exit(bool) {
     const bool dead = !a.alive();
     if (raise_ && !dead) {
         a.raiseWeapon(true);
-        zd_SoundInstanceList list{{0}, 0};  // 0x1000D3F0
+        SoundInstanceList list{{0}, 0};  // 0x1000D3F0
         a.playSound(74, list, -1, -1, 0);
         if (Weapon_Entity* w = a.weaponInUse()) w->hudStateUpdate();
     }

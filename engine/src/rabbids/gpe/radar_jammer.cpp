@@ -33,7 +33,7 @@ void RadarJammer::update1(f32 dt) {
 
     const core::Vec3 source = object->posGet();
     for (u32 i = 0; i < 4; ++i) {
-        const zd_Player* player = players->player(i);
+        const Player* player = players->player(i);
         if (!player || player->state != 0 || !player->actor || player->actor->health() <= 0.0f) continue;
         const core::Vec3 at = player->actor->object->posGet();
         const f32 dx = source.x - at.x, dy = source.y - at.y;

@@ -69,7 +69,7 @@ void migrateNativeRecord(reflx::Node& value) {
 
 }  // namespace
 
-reflx::Node zd_RecordRead(const std::vector<u8>& stream, const char* className) {
+reflx::Node recordRead(const std::vector<u8>& stream, const char* className) {
     auto& service = *rabbids::g_reflx_IdentifiableServicesInterface;
     const u32 classHash = reflx::hashName(className);
     reflx::Node source = reflx::decodeNode(stream);

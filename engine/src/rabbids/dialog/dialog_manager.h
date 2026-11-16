@@ -136,7 +136,7 @@ private:
 
     std::deque<Subtitle> subtitles_;  // +0x60 (push_front, 0x10299750)
     i32 voice_ = 0;                   // +0x84: the voice's instance
-    zd_SoundKitPlayer radioSounds_;   // +0x88: on the radio's object (0x10039B30)
+    SoundKitPlayer radioSounds_;   // +0x88: on the radio's object (0x10039B30)
     bool cineFlagCC_ = false;         // +0xCC
     OBJRef* textOwner_ = nullptr;  // +0xD0: Exec_PlayDialog's m_TextOwner
     f32 cineTimer_ = -1.0f, cineTimer2_ = -1.0f;  // +0xD4, +0xD8

@@ -4,13 +4,13 @@
 
 namespace rabbids_save {
 
-void zd_OptionsRecordsRegister() {
+void optionsRecordsRegister() {
     {
         // 0x101B52D0
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::Options";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"commandLineSave", reflx::hashName("commandLineSave"), 0x00201002, 0x00000000, 32},
             {"isInvertedYaxis", reflx::hashName("isInvertedYaxis"), 0x00200400, 0x00000000, 0},
@@ -48,7 +48,7 @@ void zd_OptionsRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::Global";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"version", reflx::hashName("version"), 0x00200406, 0x00000000, 0},
             {"uplay", reflx::hashName("uplay"), 0x00200420, 0xD32ABE3D, 0},
@@ -67,7 +67,7 @@ void zd_OptionsRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::UPlay";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"Unlock", reflx::hashName("Unlock"), 0x00201000, 0x00000000, 4},
             {"Buyed", reflx::hashName("Buyed"), 0x00201000, 0x00000000, 4},
@@ -81,7 +81,7 @@ void zd_OptionsRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::VersusScoreboard";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"m_score", reflx::hashName("m_score"), 0x00201420, 0x4DEA4E1D, 0},
         };
@@ -93,7 +93,7 @@ void zd_OptionsRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::Versus";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"m_version", reflx::hashName("m_version"), 0x00200406, 0x00000000, 0},
             {"m_lastSurvivorUserIdx", reflx::hashName("m_lastSurvivorUserIdx"), 0x00200405, 0x00000000, 0},

@@ -23,7 +23,7 @@ namespace {
 
 constexpr u32 kPlayer = 1;  // HUD_DRC_APPLICATION
 
-std::string number(i32 v) { return zd_FormatW(0x40, 0x3F, "%d", v); }  // (DAT_10319260 into 0x40)
+std::string number(i32 v) { return formatW(0x40, 0x3F, "%d", v); }  // (DAT_10319260 into 0x40)
 
 // The players list's menu bank (DAT_103952F4 +0x1000's first), a file's entry, sub-entry 0
 // (0x10010D10)

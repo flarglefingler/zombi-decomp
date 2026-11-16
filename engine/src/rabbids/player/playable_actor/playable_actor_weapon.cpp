@@ -444,8 +444,8 @@ void PlayableActor::aimSet(bool on) {
 
 void PlayableActor::crosshairHide() {
     // 0x100DC1F0's: the game manager's HUD's current crosshair, vt+0x14(0)
-    if (zd_Hud* h = zd_GameHud())
-        if (zd_Crosshair* c = h->crosshair()) c->visibleSet(false);
+    if (Hud* h = zd_GameHud())
+        if (Crosshair* c = h->crosshair()) c->visibleSet(false);
 }
 
 void PlayableActor::weaponAimUpdate(f32 dt) {

@@ -156,7 +156,7 @@ void BehaviourScream::scream() {
     PlayableActor* pa = nullptr;
     if (PlayerManager* pm = PlayerManager::instance())
         for (int i = 0; i < 4 && !pa; i++)
-            if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) pa = p->actor;
+            if (Player* p = pm->slot(i); p && p->state == 0 && p->actor) pa = p->actor;
     if (!pa) return;
     const core::Vec3 pp = pa->object->posGet();
     const core::Vec3 sp = zombie->object->posGet();

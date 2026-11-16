@@ -47,7 +47,7 @@ BehaviourInteraction::BehaviourInteraction(InteractiveTemplate* t) { templateSet
 
 void BehaviourInteraction::templateSet(InteractiveTemplate* t) {
     template_ = t;
-    templateLife_ = t ? t->zd_Life() : std::weak_ptr<const char>{};
+    templateLife_ = t ? t->life() : std::weak_ptr<const char>{};
 }
 
 void BehaviourInteraction::enter(bool) {
@@ -93,7 +93,7 @@ void BehaviourInteraction::thirdPersonEnter() {
     // 6 (vt+0x94(0) -> vt+0xE0 -> 0x100130C0); the template's render-parameter modifier on
     PlayableActor& a = *actor_;
     a.lowerWeapon(-1.0f);
-    const InteractiveTemplate::zd_Camera& c = template_->camera();
+    const InteractiveTemplate::Camera& c = template_->camera();
     CAM_PlayableActorCamera* cam = a.camera();  // (+0xBC4)
 
     // A custom camera's block (0x100F5290) on the actor's object, or with the default pivot on the

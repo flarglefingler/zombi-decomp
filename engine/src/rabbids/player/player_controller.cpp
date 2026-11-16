@@ -34,7 +34,7 @@ enum : i32 {
 enum : i32 { kEventWalk = 6, kEventRun = 7, kEventIdle = 8, kEventCrouchIn = 9 };
 }  // namespace
 
-zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
+PlayerController::PlayerController(PlayableActor& actor) : actor_(actor) {
     reset();  // the actor's controller set (0x10255990) runs vt+8 once the controller is linked
 
     // 0x100EC890: the states, root first (a parent's first child its default), then the
@@ -79,9 +79,9 @@ zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
 
     // 0x100EDA40 / 0x100ED7B0: a queued event command takes control;
     // hand it back once the queue and behaviour 0x19 are both gone.
-    machine_.transitionAdd(kExplore, kForcedMove, kTick, [this] { return actor_.zd_ForcedMovePending(); });
+    machine_.transitionAdd(kExplore, kForcedMove, kTick, [this] { return actor_.forcedMovePending(); });
     machine_.transitionAdd(kForcedMove, kExplore, kTick,
-                           [this] { return !actor_.zd_ForcedMovePending() && !actor_.isRunning(0x19); });
+                           [this] { return !actor_.forcedMovePending() && !actor_.isRunning(0x19); });
 
     // 0x100ED9B0: start the fatal-fall fallback only when its behavior may run.
     machine_.transitionAdd(kExplore, kFall, kTick, [this] { return actor_.fatalFall() && actor_.canDo(0x29, false); });
@@ -93,32 +93,32 @@ zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
     machine_.start();
 }
 
-void zd_PlayerController::fallEnter() {
+void PlayerController::fallEnter() {
     // 0x100ED710: record the life now, without posting the normal death-screen event.
     if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->deathBookkeeping(2, false);
     BehaviourHandle handle;
     actor_.startResumable(handle, 0x29);
 }
 
-void zd_PlayerController::forcedMoveUpdate() {
+void PlayerController::forcedMoveUpdate() {
     // 0x100EE240: local handles are released after the resumable start.
-    const bool pending = actor_.zd_ForcedMovePending();
+    const bool pending = actor_.forcedMovePending();
     if (pending ? !actor_.canDo(0x19, false) : !actor_.isRunning(0x19)) return;
     BehaviourHandle handle;
     actor_.startResumable(handle, pending ? 0x19 : 0x1A);
 }
 
-void zd_PlayerController::update(f32 dt, const ControlInput& in) {
+void PlayerController::update(f32 dt, const ControlInput& in) {
     // 0x100F4380: the keyboard input's (DAT_1035C184) recentring first (0x10004500)
-    if (const PlayerManager* pm = PlayerManager::instance()) pm->zd_MouseRecentre();
+    if (const PlayerManager* pm = PlayerManager::instance()) pm->mouseRecentre();
     in_ = &in;
     machine_.tick(dt);  // 0x10014800
     dpadInventoryUpdate();
 }
 
-void zd_PlayerController::dpadInventoryUpdate() {
+void PlayerController::dpadInventoryUpdate() {
     // 0x100EBD30 (the game flags' bit 6 clear)
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = zd_GameHud();
     PlayerManager* pm = actor_.manager();
     if (!hud || !pm) return;
     if (!(pm->hudFlags() & 4)) return;
@@ -127,17 +127,17 @@ void zd_PlayerController::dpadInventoryUpdate() {
     pm->hudFlagsSet(pm->hudFlags() & ~4u);
 }
 
-void zd_PlayerController::subStateExit() {
+void PlayerController::subStateExit() {
     // 0x100EDAE0: the handle released (the behaviour keeps running)
     handle_.release();
 }
 
-void zd_PlayerController::exploreExit() {
+void PlayerController::exploreExit() {
     // 0x100ED260: the actor's vt+0x78(1.0), the steering's acceleration scale (pup vt+0xBC)
     if (HumanPuppet* p = actor_.puppet()) p->accelScaleSet(1.0f);
 }
 
-bool zd_PlayerController::stopped() const {
+bool PlayerController::stopped() const {
     // 0x100ED7E0: the speed (vt+0x6C), the yaw rate (pup vt+0xD0) and the pitch rate (+0x26C) at
     // most 1e-4
     const HumanPuppet* p = actor_.puppet();
@@ -147,7 +147,7 @@ bool zd_PlayerController::stopped() const {
     return std::fabs(p ? p->pitchSpeed() : 0.0f) <= 0.0001f;
 }
 
-void zd_PlayerController::exploreUpdate(f32 dt) {
+void PlayerController::exploreUpdate(f32 dt) {
     // 0x100ED280. (0x100EEA80, the controller's own key bindings' callbacks, and the HUD's
     // 0x102DBCF0 aren't mirrored.)
     actor_.moveInput(dt, *in_);  // 0x100EEBC0 (the tick event's dt)
@@ -214,20 +214,20 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
     actor_.modifiersClear();
 }
 
-void zd_PlayerController::idleStoppedEnter(f32 dt) {
+void PlayerController::idleStoppedEnter(f32 dt) {
     // 0x100EE540: the explore's actions (0x100F1A90) then stand-still 0x1B started, without CanDo
     weaponControl(dt);
     BehaviourHandle h;
     actor_.startResumable(h, 0x1B);
 }
 
-void zd_PlayerController::walkState() {
+void PlayerController::walkState() {
     // 0x100EE020: the walk (re)started when there's none or it ended
     if (!handle_.null() && !handle_.ended()) return;
     if (actor_.canDo(0x18, true)) actor_.startResumable(handle_, 0x18);
 }
 
-void zd_PlayerController::runState() {
+void PlayerController::runState() {
     // 0x100EE100: the run (re)started when there's none, or it ended other than done (a run that
     // ran out of stamina isn't restarted while the state holds)
     if (!handle_.null()) {
@@ -241,7 +241,7 @@ void zd_PlayerController::runState() {
     }
 }
 
-void zd_PlayerController::crouchInState() {
+void PlayerController::crouchInState() {
     // 0x100ED620: CrouchIn (0x100EB6A0) the same way
     if (!handle_.null()) {
         if (!handle_.ended()) return;
@@ -251,12 +251,12 @@ void zd_PlayerController::crouchInState() {
     if (actor_.canDo(0x45, true)) actor_.startResumable(handle_, 0x45);
 }
 
-void zd_PlayerController::ladderEnter() {
+void PlayerController::ladderEnter() {
     // 0x100EDA60: the handle on the actor's ladder behaviour (0x1025D940(0x44))
     handle_.assign(actor_.behaviours().first(0x44));
 }
 
-void zd_PlayerController::ladderUpdate(f32) {
+void PlayerController::ladderUpdate(f32) {
     // 0x100EDB40. (0x100EEA80, the controller's own key bindings' callbacks, isn't mirrored; the
     // input map's user flag +0x33A8 bit 14 and the profile, +0x2C58: [I] enabled, profile 0.)
     // The move stick (the input map's +0x6C, flag 0x10000; × the calibration curve, FUN_100E3290:
@@ -298,7 +298,7 @@ void zd_PlayerController::ladderUpdate(f32) {
     actor_.ladderInputSet(mv, look);  // +0xC74, +0xC80
 }
 
-void zd_PlayerController::lockedUpdate(f32 dt) {
+void PlayerController::lockedUpdate(f32 dt) {
     // 0x100EE2B0: while the puppet follows a command (0x10272BF0), the move and the look input as
     // in the explore; else only the pad's raw input (+0x174 / +0x180), the actor's left as they were
     HumanPuppet* p = actor_.puppet();

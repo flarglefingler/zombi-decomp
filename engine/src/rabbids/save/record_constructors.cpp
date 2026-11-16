@@ -26,7 +26,7 @@ void enumKey(reflx::Node& value, const char* name, u32 key) {
 
 }  // namespace
 
-void zd_RecordConstruct(reflx::Node& value) {
+void recordConstruct(reflx::Node& value) {
     // The engine zeroes new storage before invoking these constructors (0xBB2570).
     // Nested records have already run theirs. The remaining record constructors
     // only initialize vectors/strings or are the no-op body 0x101FFEF0.

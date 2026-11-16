@@ -126,7 +126,7 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
 
     interaction_.assign(h.record());  // 0x100942F0
     currentTemplate_ = t;
-    zd_currentTemplateLife_ = t ? t->zd_Life() : std::weak_ptr<const char>();
+    currentTemplateLife_ = t ? t->life() : std::weak_ptr<const char>();
 }
 
 InteractiveTemplate* PlayableActor::currentInteraction() {

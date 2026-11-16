@@ -616,7 +616,7 @@ void AppInventory::stackOnto(Slot& from, Slot& onto) {
             consume(from, room);
             if (draggedLoot_) {
                 if (inventory_) inventory_->itemInstance(type, true);
-                if (c) c->zd_CountTake(dragged_, room);
+                if (c) c->countTake(dragged_, room);
             }
         } else {
             onto.count = std::min(onto.count + from.count, onto.countMax);
@@ -642,7 +642,7 @@ void AppInventory::stackOnto(Slot& from, Slot& onto) {
             if (from.count == 0) from = Slot{};
             if (draggedLoot_) {
                 if (inventory_) inventory_->itemInstance(type, true);
-                if (c) c->zd_CountTake(dragged_, room);
+                if (c) c->countTake(dragged_, room);
             }
         } else {
             onto.count = std::min(onto.count + had, onto.countMax);

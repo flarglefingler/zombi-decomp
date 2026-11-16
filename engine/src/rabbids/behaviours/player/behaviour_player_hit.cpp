@@ -27,7 +27,7 @@ void BehaviourPlayerHit::hitEnter(bool resumed) {
 
     // The voices, each into a list of its own (0x1000D3F0), not followed after
     if (dead) {
-        zd_SoundInstanceList voice{{0}, 0};
+        SoundInstanceList voice{{0}, 0};
         owner_->playSound(0x23, voice, -1, -1, 1);  // 35 ONO_DIE (kit 1, the voice)
         return;
     }
@@ -42,11 +42,11 @@ void BehaviourPlayerHit::hitEnter(bool resumed) {
         item = 0x28;  // 40 (blinding)
     } else {
         // The effects kit's (kit 0) item 30, or 78 for type 0x400000 (a fall)
-        zd_SoundInstanceList effect{{0}, 0};
+        SoundInstanceList effect{{0}, 0};
         owner_->playSound((t & 0x400000) ? 0x4E : 0x1E, effect, -1, -1, 0);
     }
 
-    zd_SoundInstanceList voice{{0}, 0};
+    SoundInstanceList voice{{0}, 0};
     owner_->playSound(item, voice, -1, -1, 1);
 }
 

@@ -61,7 +61,7 @@ namespace {
 
 // A model object's PickableObject's values (the original reads the model's instance, 0x100D9000; a
 // model has no instance here: ai::EngineInterface::modelValuesRead, docs/deviations.md T71)
-struct zd_PickableValues {
+struct PickableValues {
     bool read = false;
     i32 count = 0, max = 0;
     u32 templateItem = 0;
@@ -69,8 +69,8 @@ struct zd_PickableValues {
     u32 healProba = 0;   // m_Pickable_HealProba (+0x448), a curve
 };
 
-zd_PickableValues pickableValues(OBJ* model) {
-    zd_PickableValues v;
+PickableValues pickableValues(OBJ* model) {
+    PickableValues v;
     if (!model) return v;
     for (i64 i = 0;; i++) {
         MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
@@ -84,7 +84,7 @@ zd_PickableValues pickableValues(OBJ* model) {
         g_ai_EngineInterface->modelValuesRead(
             m,
             [](void* context, const reflx::Resource* instance, const reflx::Resource* defaults) {
-                auto& out = *static_cast<zd_PickableValues*>(context);
+                auto& out = *static_cast<PickableValues*>(context);
                 const reflx::Reflected r(*instance, defaults);
                 const auto v = r.view().base(PickableObject::kClassName);
 
@@ -108,7 +108,7 @@ zd_PickableValues pickableValues(OBJ* model) {
 // m_Projectile_ClipCapacity_Perk with the clip capacity perk (it can be had, and on or forced),
 // else m_Projectile_ClipCapacity (firearms.md 2.2). [I] Read off the weapon's values with the
 // perks the instance would hold (Inventory::templatePerks); false without a Weapon_Entity
-bool weaponCapacity(u32 weaponKey, const zd_Player* gp, i32* out) {
+bool weaponCapacity(u32 weaponKey, const Player* gp, i32* out) {
     OBJ* model = weaponKey ? g_ai_EngineInterface->objectGet(weaponKey) : nullptr;
     if (!model) return false;
 
@@ -165,7 +165,7 @@ bool weaponStats(u32 weaponKey, WeaponStats* out) {
 
 }  // namespace
 
-void Inventory::templatePerks(WeaponStats& s, const zd_Player* gp) {
+void Inventory::templatePerks(WeaponStats& s, const Player* gp) {
     // The instance's init (0x10059B80) with a game player (0x102DB660): each perk it can have
     // (0x100545C0) of a weapon type 1..0x16 on as the player's bit says (0x1019A240 → 0x100543C0);
     // the player's bit set later sets it too (0x10199E40 → 0x10054460(perk, 1))
@@ -174,7 +174,7 @@ void Inventory::templatePerks(WeaponStats& s, const zd_Player* gp) {
         if (s.canHave(i)) s.perks.perks[i].onWeapon = gp->perkIs(s.weaponType, i);
 }
 
-const zd_Player* Inventory::gamePlayer() const {
+const Player* Inventory::gamePlayer() const {
     // The inventory's game player, else player 0 (0x102DB660's first)
     if (player_) return player_;
     const PlayerManager* pm = PlayerManager::instance();
@@ -192,7 +192,7 @@ Inventory::Inventory(const reflx::View& values) {
     }
 }
 
-void Inventory::playerSet(zd_Player* player) {
+void Inventory::playerSet(Player* player) {
     // 0x1024A5F0
     player_ = player;
     if (DRCManager* d = DRCManager::instance(); d && player)
@@ -213,7 +213,7 @@ void Inventory::pickableCapacity(i32 type, i32* count, i32* countMax) const {
     // 0x1024A450: the first template of the type; its pickup's m_Pickable_CapacityCount / _Max
     for (const Template& t : templates_) {
         if (t.type != type) continue;
-        const zd_PickableValues v = pickableValues(t.prefab ? g_ai_EngineInterface->objectGet(t.prefab) : nullptr);
+        const PickableValues v = pickableValues(t.prefab ? g_ai_EngineInterface->objectGet(t.prefab) : nullptr);
         if (v.read) {
             if (count) *count = v.count;
             if (countMax) *countMax = v.max;
@@ -225,7 +225,7 @@ void Inventory::pickableCapacity(i32 type, i32* count, i32* countMax) const {
 
 bool Inventory::templatePickable(i32 type, i32* count, i32* countMax, bool* weapon, i32* capacity) const {
     OBJ* prefab = itemTemplate(type);
-    const zd_PickableValues v = pickableValues(prefab);
+    const PickableValues v = pickableValues(prefab);
     if (!v.read) return false;
     if (count) *count = v.count;
     if (countMax) *countMax = v.max;
@@ -238,14 +238,14 @@ bool Inventory::templatePickable(i32 type, i32* count, i32* countMax, bool* weap
 }
 
 bool Inventory::templateWeaponStats(i32 type, WeaponStats* out) const {
-    const zd_PickableValues v = pickableValues(itemTemplate(type));
+    const PickableValues v = pickableValues(itemTemplate(type));
     if (!v.read || !v.templateItem || !weaponStats(v.templateItem, out)) return false;
     templatePerks(*out, gamePlayer());
     return true;
 }
 
 bool Inventory::templateHeal(i32 type, f32* ratio, MathCurve** proba) const {
-    const zd_PickableValues v = pickableValues(itemTemplate(type));
+    const PickableValues v = pickableValues(itemTemplate(type));
     if (!v.read) return false;
     *ratio = v.healRatio;
     *proba = v.healProba ? curveGet(v.healProba) : nullptr;
@@ -291,7 +291,7 @@ i32 Inventory::itemInstance(i32 type, bool flag) {
     if (player_ && type >= 0) player_->itemSeen(type, flag);
     if (type == 0x208 || type == 0x209)
         if (PlayerManager* manager = PlayerManager::instance())
-            if (zd_Player* player = manager->player(0))
+            if (Player* player = manager->player(0))
                 player->drcLevelSet(type == 0x209 ? 2 : std::clamp(player->drcLevel + 1, 0, 5));
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     i32 free = -1;

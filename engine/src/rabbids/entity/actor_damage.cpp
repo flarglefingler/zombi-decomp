@@ -225,7 +225,7 @@ void Actor::pafDispatch(const zd_Paf& paf) {
         if (0.0f < health_) {
             Entity* sender = paf.sender.get();  // 0x1025C1C0
             auto* playable = sender ? dynamic_cast<PlayableActor*>(sender->playableGet()) : nullptr;
-            if (zd_Player* gp = playable ? playable->player() : nullptr) {
+            if (Player* gp = playable ? playable->player() : nullptr) {
                 if (ScoreManager* s = ScoreManager::instance()) s->award(gp->index, ScoreManager::kInfected);
                 if (const GameManager* g = GameManager::instance()) {
                     const i32 category = g->weaponCategory(paf.weaponType);

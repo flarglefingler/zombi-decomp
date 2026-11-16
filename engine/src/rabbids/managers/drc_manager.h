@@ -22,14 +22,14 @@
 namespace rabbids {
 
 class AI_InteractiveObjectCallback;
-class zd_HudDrc;
+class HudDrc;
 class CAM_BaseCamera;
 class APPMacroMap;
 class APPQuestItems;
 class AppInventory;
 class DRCApplication;
 class PlayerManager;
-struct zd_Player;
+struct Player;
 
 class DRCManager final : public ai::Model {
 public:
@@ -297,7 +297,7 @@ public:
     i32 allItemsElement() const { return elements_[kAllItems]; }      // +0x674
 
     // +0x410: the sound helper the applications' notices play through (0x101CF150)
-    zd_SoundKitPlayer& sounds() { return sounds_; }
+    SoundKitPlayer& sounds() { return sounds_; }
 
     // 0x102ABF40: a request to open or close (+0x62B, +0x62A)
     bool requestPending() const { return open_ || close_; }
@@ -582,9 +582,9 @@ private:
 
     std::vector<zd_Application> applications_;  // m_AvailableApplications (+0x40: +0x44 / +0x48)
     std::array<zd_Entry, kTypes> entries_{};    // +0x54: the table by type, 0x1C each
-    zd_SoundKitPlayer sounds_;                  // +0x410: its object's sound kits
+    SoundKitPlayer sounds_;                  // +0x410: its object's sound kits
     bool ready_ = false;                        // +0x5B8
-    zd_Player* player_ = nullptr;               // +0x5BC: the game player 0
+    Player* player_ = nullptr;               // +0x5BC: the game player 0
     std::array<i32, 5> tutorials_{};            // +0x6C4: the GamePad tutorials' states (0 at the reset)
     PlayerManager* controller_ = nullptr;       // +0x620: its controller (+0x34; [I] the player manager)
     bool close_ = false;                        // +0x62A
@@ -598,7 +598,7 @@ private:
     f32 clickMaxDistance_ = 0;                  // m_DRCTouch_ClickMaxDistance (+0x50)
     bool hasBackpack_ = false;                  // +0x6D9
     bool hasPrepperPad_ = false;                // +0x6DA
-    zd_HudDrc* hudDrc_ = nullptr;               // +0x6DC: the HUD's GamePad part (the HUD's +0xD8)
+    HudDrc* hudDrc_ = nullptr;               // +0x6DC: the HUD's GamePad part (the HUD's +0xD8)
     u32 events_ = 0;                            // +0x6E0
     bool jammed_ = false;                       // +0x660
     bool jamSound_ = false;                     // +0x661: the jam's sound playing

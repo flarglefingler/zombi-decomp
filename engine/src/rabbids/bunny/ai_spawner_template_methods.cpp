@@ -91,9 +91,9 @@ bool AI_Spawner_Template::screamForce() {
     BunnyActor* z = liveZombie();
     if (!z || !z->screamer()) return false;  // +0xCEC
     PlayerManager* pm = PlayerManager::instance();
-    zd_Player* first = nullptr;
+    Player* first = nullptr;
     for (int i = 0; pm && i < 4 && !first; i++)
-        if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) first = p;  // 0x1019A080
+        if (Player* p = pm->slot(i); p && p->state == 0 && p->actor) first = p;  // 0x1019A080
     if (!first) return false;
     z->screamForcedSet(first->actor->object ? g_AIFunctionTable->OBJ_ObjRefGet(first->actor->object) : nullptr);
 

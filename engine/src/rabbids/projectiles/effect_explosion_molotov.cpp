@@ -25,7 +25,7 @@ void Effect_Explosion::state7Enter() {
         object->posSet(&pos);
         fallFrom_ = pos;
         if (PlayerManager* pm = PlayerManager::instance())
-            if (zd_Player* player = pm->slot(0); player && player->actor) {
+            if (Player* player = pm->slot(0); player && player->actor) {
                 const core::Vec3 d = player->actor->object->posGet() - pos;
                 sounds_.play(oneShots_, d.y * d.y + d.x * d.x + d.z * d.z <= 81.0f ? 10 : 11, object, 0, false,
                              i64(0xFFFFFFFFu), -1, -1, 0);

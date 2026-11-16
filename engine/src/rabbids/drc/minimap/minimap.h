@@ -22,10 +22,10 @@
 // docs/gameplay/minimap.md 3, 4.
 namespace rabbids {
 
-class zd_HudElement;
-class zd_HudDrc;
+class HudElement;
+class HudDrc;
 class CAM_BaseCamera;
-struct zd_SonarActor;
+struct SonarActor;
 
 class MiniMap final : public DRCApplication {
 public:
@@ -111,7 +111,7 @@ private:
     // where it was found, the time since, its icon's frame
     struct Dot {
         OBJRef* object = nullptr;         // +0x00
-        const zd_SonarActor* entry = nullptr; // +0x04
+        const SonarActor* entry = nullptr; // +0x04
         bool shown = false;                  // +0x08: within the radius at the last update
         core::Vec3 position{};               // +0x0C
         f32 time = 0;                        // +0x18
@@ -137,7 +137,7 @@ private:
     void popupClose();
 
     // The HUD's GamePad part (the AI manager's game manager's HUD +0xD8), null without
-    static zd_HudDrc* hudDrc();
+    static HudDrc* hudDrc();
 
     // 0x1019A150 / 0x1019A180: the game player's actor's object's position and sight (the zero vector
     // without an actor)
@@ -190,11 +190,11 @@ private:
     void markersUpdate(f32 dt);
 
     // 0x101EC270: the next marker icon (+0x370), made (0x10129E40) when there are too few
-    zd_HudElement* markerIcon();
+    HudElement* markerIcon();
 
     // 0x101EC3A0: a marker icon at an object (its sonar entry's place with one) + an offset, its frame,
     // scaled by the zoom
-    bool markerIconPlace(zd_HudElement* icon, i32 frame, OBJ* object, const core::Vec3& offset, f32 scale);
+    bool markerIconPlace(HudElement* icon, i32 frame, OBJ* object, const core::Vec3& offset, f32 scale);
 
     // --- minimap_doors.cpp ---
     // 0x101E91D0: the players list's doors (+0x1114) as marker icons (MINI_MAP_ITEM's door frames), at
@@ -270,9 +270,9 @@ private:
     std::vector<AreaTextOasis> areaTextNameToOasis_;  // +0x1A0 m_AreaTextNameToOasis
 
     // Run time
-    std::unique_ptr<zd_HudElement> black_;                  // +0x1B0 dps_blackMiniMap (player 7)
+    std::unique_ptr<HudElement> black_;                  // +0x1B0 dps_blackMiniMap (player 7)
     bool blackShown_ = false;                               // +0x1B4
-    std::array<std::unique_ptr<zd_HudElement>, 8> exits_;   // +0x1B8..+0x1D4: sortie1, its text, ...
+    std::array<std::unique_ptr<HudElement>, 8> exits_;   // +0x1B8..+0x1D4: sortie1, its text, ...
     u32 exitCount_ = 0;                                     // +0x1D8
     MDF* renderParams_ = nullptr;                        // +0x1DC: the worlds' MiniMap.rdp (0x28, ID 0x76)
     CAM_BaseCamera* savedCamera_ = nullptr;                 // +0x1E0 (a reference to its object in the DLL)
@@ -286,7 +286,7 @@ private:
     core::Vec3 cameraScroll_{};                             // +0x22C: the touch's scroll (x, y)
     core::Vec3 player2D_{}, player3D_{};                    // +0x238, +0x244
     bool newDot_ = false;                                   // +0x250
-    zd_SoundKitPlayer soundKit_;                            // +0x2B0 (its own list +0x2BC)
+    SoundKitPlayer soundKit_;                            // +0x2B0 (its own list +0x2BC)
     f32 sonarTime_ = 0;                                     // +0x2E4
     std::vector<Dot> dots_;                                 // +0x2EC
     u32 sonarSounds_ = 0;                                   // +0x2F8
@@ -299,16 +299,16 @@ private:
     f32 trustTimer_ = 5;                                    // +0x34C
     void* trustTarget_ = nullptr;                           // +0x350
     u32 trustZones_[2] = {0x80, 0x80};                      // +0x358, +0x35C
-    std::vector<std::unique_ptr<zd_HudElement>> markerIcons_;     // +0x364 (miniMap_%d)
+    std::vector<std::unique_ptr<HudElement>> markerIcons_;     // +0x364 (miniMap_%d)
     u32 markerIconsUsed_ = 0;                               // +0x370
     u32 field374_ = 0;  // +0x374: the doors counted (0x101E91D0; nothing reads it)
     u32 markersCount_ = 0;  // +0x378: the markers drawn as icons
     core::Vec3 cameraBanking_{};  // +0x37C
-    std::vector<std::unique_ptr<zd_HudElement>> objectiveIcons_;  // +0x38C (miniMapObj_%d)
+    std::vector<std::unique_ptr<HudElement>> objectiveIcons_;  // +0x38C (miniMapObj_%d)
     std::vector<bool> lostHiddenLogged_;  // tools only: the icons the lost items hide, to log the changes
-    std::vector<std::unique_ptr<zd_HudElement>> arrowIcons_;  // +0x39C (miniMapObjArrow_%d)
+    std::vector<std::unique_ptr<HudElement>> arrowIcons_;  // +0x39C (miniMapObjArrow_%d)
     u32 arrowsUsed_ = 0;  // +0x3A8
-    std::vector<std::unique_ptr<zd_HudElement>> dangerIcons_;  // +0x3B0 (miniMapDanger_%d)
+    std::vector<std::unique_ptr<HudElement>> dangerIcons_;  // +0x3B0 (miniMapDanger_%d)
     u32 zone2_ = 0x80;  // +0x3BC: a touch zone (0x80 none)
     f32 recalTime_ = 0;  // +0x3C0
     core::Vec3 recalFrom_{}, recalFromSight_{};  // +0x3C4, +0x3D0

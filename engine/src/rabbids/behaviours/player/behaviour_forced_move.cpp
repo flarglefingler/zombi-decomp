@@ -7,7 +7,7 @@ namespace rabbids {
 i32 BehaviourForcedMove::update(f32, bool abort) {
     // 0x10100E90: even an interrupted update submits and consumes this
     // frame's command before returning its status.
-    actor_->zd_ForcedMoveApply();
+    actor_->forcedMoveApply();
     return abort ? kAborted : kRunning;
 }
 

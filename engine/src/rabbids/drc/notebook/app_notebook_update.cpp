@@ -26,7 +26,7 @@ i32 command(const char* name) {
 // The popup's close and the summary's confirm: action 0x103 (the keyboard's E) through the menus' set
 // (0x10007220(0x103, 0)) or the keyboard's slots 0x65 and 0x63 just pressed (0x100015C0)
 bool confirmPressed(const PlayerManager* c) {
-    return (c && c->menuPressed(0x103)) || zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
+    return (c && c->menuPressed(0x103)) || slotKeyJustPressed(0x65, false) || slotKeyJustPressed(0x63, false);
 }
 
 // The scroll's place, 0..161
@@ -149,7 +149,7 @@ void APPNotebook::update(f32 dt) {
                         // The popup's close: action 0x103's binding held and changed, or the slots
                         // 0x65 / 0x63
                         const bool close = (c && c->bindingHeld(0x103) && c->bindingChanged(0x103)) ||
-                                           zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
+                                           slotKeyJustPressed(0x65, false) || slotKeyJustPressed(0x63, false);
                         if (close) {
                             popupShow(false);
                             popup_ = false;
@@ -162,7 +162,7 @@ void APPNotebook::update(f32 dt) {
 
                 if (!popup_) {
                     if (!scrollDrag_) {
-                        const f32 d = c->zd_TouchLast().x - c->zd_TouchStart().x;  // +0x3380 − +0x3374
+                        const f32 d = c->touchLast().x - c->touchStart().x;  // +0x3380 − +0x3374
                         if (std::fabs(d) <= distanceToSlide_) {
                             // A tap: a summary entry's, or a page's popup
                             bool done = false;
@@ -293,7 +293,7 @@ void APPNotebook::update(f32 dt) {
             // The scroll with the drag's move (on 720 lines, 0x101CF200(…, 2)), the scrollbar's frame
             // (1..100) and zone, and the text's place
             f32 dy = 0;
-            if (scrollDrag_) dy = c->zd_TouchPosition().y - c->zd_TouchStart().y;
+            if (scrollDrag_) dy = c->touchPosition().y - c->touchStart().y;
             const f32 v = clampScroll(dy * 720.0f + scroll_);
             const f32 f = v * 0.61490685f;
             f32 whole = f32(i32(f));

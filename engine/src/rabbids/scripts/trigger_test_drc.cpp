@@ -56,7 +56,7 @@ i32 drcIsPressedByPlayer(ai::Model*, const reflx::MethodParams* p) {
 
     PlayerManager* pm = PlayerManager::instance();
     if (player >= 4 || !pm || !pm->slotActive(player)) return 0;
-    const zd_Player* gp = pm->player(player);
+    const Player* gp = pm->player(player);
     if (!gp || !gp->controller) return 0;
     io::Interface* io = g_io_Interface;
     if (!io) return 0;

@@ -29,7 +29,7 @@ bool anyPlayer() {
     PlayerManager* pm = PlayerManager::instance();
     if (!pm) return false;
     for (int i = 0; i < 4; i++)
-        if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) return true;
+        if (Player* p = pm->slot(i); p && p->state == 0 && p->actor) return true;
 
     return false;
 }

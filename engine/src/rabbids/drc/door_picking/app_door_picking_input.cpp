@@ -35,7 +35,7 @@ void AppDoorPicking::inputUpdate(f32 dt) {
         moving = length > 0.25f;
         pointerBlend_ = std::max(0.0f, pointerBlend_ - dt * 2.0f);
     } else {
-        const core::Vec3 p = controller_->zd_TouchPosition();
+        const core::Vec3 p = controller_->touchPosition();
         pointerAngle_ = angleFrom({p.x - 0.5f, p.y - 0.355f, p.z});
         pointerBlend_ = std::min(1.0f, pointerBlend_ + dt * 4.5f);
         moving = true;

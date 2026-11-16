@@ -16,19 +16,19 @@
 // log on the left (hud_loot_log.cpp). docs/formats/fire.md 7, docs/gameplay/inventory.md 8.
 namespace rabbids {
 
-class zd_Crosshair;
-class zd_HudDrc;
-class zd_HudElement;
-class zd_HudHitScreen;
+class Crosshair;
+class HudDrc;
+class HudElement;
+class HudHitScreen;
 
-class zd_Hud {
+class Hud {
 public:
     // 0x1012C9F0: the game player and FIRe's player it shows on (0 and 4 for the game manager's,
     // 0x10289E20), the slots empty, nothing made yet
-    zd_Hud(u32 player, u32 firePlayer);
+    Hud(u32 player, u32 firePlayer);
 
     // [I] Its destructor isn't located: its parts as 0x1012E190 deletes them
-    ~zd_Hud();
+    ~Hud();
 
     // 0x1012F690, from the game flow's set-up (0x1019E370): the logs emptied (0x1012E070,
     // 0x1012DF50: DisplayLogLootEvent and DisplayLogInfoMessageEvent "0"), the old parts deleted
@@ -75,13 +75,11 @@ public:
     // offsets: the health bar (+0x4C), the rebirth message (+0x50), the torch's battery gauge
     // (+0x6C) and the ammunition's (+0x70); null before init
     enum : size_t { kHealthBar = 0, kRebirthMessage = 1, kBatteryIndicator = 8, kAmmoIndicator = 9 };
-    zd_HudElement* element(size_t i) const { return elements_[i].get(); }
+    HudElement* element(size_t i) const { return elements_[i].get(); }
 
     // The current crosshair (+0x30 + +0xC × 4), which the weapons and the player's aim drive, and
     // the index the weapons write (+0xC: m_Crosshair_Id when aiming, 0 otherwise); null before init
-    zd_Crosshair* crosshair() const {
-        return crosshair_ < crosshairs_.size() ? crosshairs_[crosshair_].get() : nullptr;
-    }
+    Crosshair* crosshair() const { return crosshair_ < crosshairs_.size() ? crosshairs_[crosshair_].get() : nullptr; }
 
     u32 crosshairIndex() const { return crosshair_; }
     void crosshairIndexSet(u32 index) { crosshair_ = index; }
@@ -106,12 +104,12 @@ public:
     void lootAdd(const std::string& text, i32 kind, i32 type, i32 count);
 
     // Tools: the loot log's lines and its timer and alpha
-    struct zd_LootLineInfo {
+    struct LootLineInfo {
         i32 id, row, kind;
         f32 ratio;
     };
 
-    std::vector<zd_LootLineInfo> lootLines() const;
+    std::vector<LootLineInfo> lootLines() const;
     f32 lootTimer() const { return lootTimer_; }
     f32 lootAlpha() const { return lootAlpha_; }
 
@@ -136,13 +134,13 @@ public:
         rebirthState_ = display ? 1 : 0;
     }
 
-    i32 zd_RebirthState() const { return rebirthState_; }  // tools
+    i32 rebirthState() const { return rebirthState_; }  // tools
 
     // +0xDD, which the game flow's set-up (0x1019E370) writes from the game player's +0x25
-    void zd_DrcHudSet(bool on) { drcHud_ = on; }
+    void drcHudSet(bool on) { drcHud_ = on; }
 
     // +0xD8: the GamePad's part (hud_drc.h), which the init makes with +0xDD; null without
-    zd_HudDrc* drcPart() const { return drcPart_.get(); }
+    HudDrc* drcPart() const { return drcPart_.get(); }
 
     // The missions' recap (rabbids/hud/hud_recap.cpp; the mission manager's banners)
     // 0x1012ECC0: displayRecapEvent(a, "1", "MAIN MISSION", b), a and b as "%d"
@@ -166,7 +164,7 @@ public:
     // `name`, "<text 7/0x31> <score>", `identity` as "%d") to FIRe's player, then a HUD element of the
     // same _fireDPSId kept in the list with `zombie`; the element, which the zombie positions and
     // updates every frame
-    zd_HudElement* gamerTagAdd(i32 id, const std::string& name, i32 score, bool identity, OBJRef* zombie);
+    HudElement* gamerTagAdd(i32 id, const std::string& name, i32 score, bool identity, OBJRef* zombie);
 
     // 0x1012FBC0: gamerTagRemoverEvent("gamertag_<id>"), then the first entry of that id with an
     // element: the element deleted. With `partsDelete` (0x1012E190's) the entry stays and the zombie
@@ -176,12 +174,12 @@ public:
 
     // +0x8: the HUD moved to the GamePad's screen (0x1012D0A0(1): never set here); the tags' view is
     // 2 then, else 0 (0x10094640 with 0x1000E540's constant 2)
-    bool zd_HudOnDrc() const { return reset_; }
+    bool hudOnDrc() const { return reset_; }
 
     // Tools: the tag list's size and the id and element of each
     size_t gamerTagCount() const { return tags_.size(); }
     i32 gamerTagId(size_t i) const { return tags_[i].id; }
-    const zd_HudElement* gamerTagElement(size_t i) const { return tags_[i].element.get(); }
+    const HudElement* gamerTagElement(size_t i) const { return tags_[i].element.get(); }
 
     // Tools: the slots' texts (5, 4, 1, 2: +0x74, +0x78, +0x7C, +0x80)
     const std::string& slot(size_t i) const { return slots_[i]; }
@@ -225,13 +223,13 @@ private:
     bool rebirthShown_ = false;   // +0x20
     f32 rebirthTime_ = -1;    // +0x24: the time shown, -1 before the first frame
     f32 rebirthDuration_ = 3.0f;  // +0x28 (the constructor's 3.0)
-    std::array<std::unique_ptr<zd_Crosshair>, 6> crosshairs_;  // +0x30...+0x44
-    std::unique_ptr<zd_HudHitScreen> hitScreen_;              // +0x48
+    std::array<std::unique_ptr<Crosshair>, 6> crosshairs_;  // +0x30...+0x44
+    std::unique_ptr<HudHitScreen> hitScreen_;              // +0x48
 
     // +0x4C...+0x70: dps_healthBar, dps_rebirth_message, dps_logloot_container,
     // dps_logInfoMessage_container, dps_gamertag_message, dps_XP_Bar, dps_levelNr_player,
     // dps_speedUpIcon, dps_battery_power_indicator, dps_ammo_indicator
-    std::array<std::unique_ptr<zd_HudElement>, 10> elements_;
+    std::array<std::unique_ptr<HudElement>, 10> elements_;
 
     // +0x74, +0x78, +0x7C, +0x80: the slots of icons 5, 4, 1, 2. The DLL keeps the texts'
     // pointers (the templates' strings) and compares them as strings; here, copies
@@ -242,7 +240,7 @@ private:
 
     // +0xA0 / +0xA4: the loot log's lines, 0x14 bytes each {element, row, id, ratio, kind}
     struct LootLine {
-        std::unique_ptr<zd_HudElement> element;  // +0 (0x101252B0's, "logLootLine_<id>")
+        std::unique_ptr<HudElement> element;  // +0 (0x101252B0's, "logLootLine_<id>")
         i32 row = 0;                             // +4
         i32 id = 0;                              // +8
         f32 ratio = 0;                           // +0xC: the slide toward the row, 0 to 1
@@ -253,7 +251,7 @@ private:
 
     // +0x90 / +0x94: the survivors' name tags {element, id, the zombie's reference}
     struct GamerTag {
-        std::unique_ptr<zd_HudElement> element;  // +0 (0x101252B0's, "gamertag_<id>")
+        std::unique_ptr<HudElement> element;  // +0 (0x101252B0's, "gamertag_<id>")
         i32 id = 0;                              // +4
         OBJRef* zombie = nullptr;             // +8 (0x10006150 of its object)
     };
@@ -270,7 +268,7 @@ private:
     // 9.1); +0xDC, +0xDD: the GamePad's HUD: +0xDD set from the game players by the game flow's
     // set-up (0x1019E370: their +0x25, 1 for the single player), +0xDC a mode (0x1010F980, [I] taken
     // as clear)
-    std::unique_ptr<zd_HudDrc> drcPart_;
+    std::unique_ptr<HudDrc> drcPart_;
     bool drcMode_ = false;    // +0xDC
     bool drcHud_ = false;     // +0xDD
     f32 queueTimer_ = 0;      // +0xE0

@@ -141,7 +141,7 @@ std::string CheatMenu::value(i32 item) const {
                 case -1: {
                     // "Cheat disabled (level %d)" with the game player's own level (0x1019A070)
                     const PlayerManager* players = PlayerManager::instance();
-                    const zd_Player* player = players ? players->player(0) : nullptr;
+                    const Player* player = players ? players->player(0) : nullptr;
                     char text[64];
 
                     std::snprintf(text, sizeof(text), "Cheat disabled (level %d)", player ? player->drcLevel : 0);

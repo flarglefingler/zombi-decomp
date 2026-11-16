@@ -50,11 +50,11 @@ void PlayableActor::reloadPromptUpdate() {
     if (!player_) return;
     const Weapon_Entity* w = weaponInHand();
     const bool show = weaponUsable() && !kickOut_ && w && w->reloadWarning();
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = zd_GameHud();
 
     if (!hud) return;
     const PlayerManager* pm = PlayerManager::instance();
-    const i32 icon = zd_Hud::icon(manager_ ? manager_->inputType() : 0, 0x14, 0);
+    const i32 icon = Hud::icon(manager_ ? manager_->inputType() : 0, 0x14, 0);
     StringStruct text;
 
     text.owner = pm ? pm->localizationMenuBank() : 0;

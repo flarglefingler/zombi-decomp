@@ -80,7 +80,7 @@ private:
     };
 
     std::vector<Letter> letters_; // +0xDC m_deeLetters
-    std::array<zd_HudElement, ClipCount> clips_;
+    std::array<HudElement, ClipCount> clips_;
     std::array<u32, ClipCount> zones_{};
     std::vector<i32> wards_;
     std::vector<Area> areas_;
@@ -94,7 +94,7 @@ private:
 
     // +0x1C4..+0x1C7 (the constructor, 0x10228B5E): moving back
     std::array<bool, 4> listBack_{{true, true, true, true}};
-    zd_SoundKitPlayer audio_;
+    SoundKitPlayer audio_;
 };
 
 }  // namespace rabbids

@@ -31,7 +31,7 @@ void subtitleLog(i32 a, const char* text) {
 void DialogManager::subtitleAdd(const char* text, f32 duration) {
     // 0x10298D60
     if (subtitlesDisplay_ && player0()) {
-        zd_HudSubtitle(true, text, duration);  // 0x1012ED30(1, ...)
+        hudSubtitle(true, text, duration);  // 0x1012ED30(1, ...)
         subtitleLog(3, text);
     }
 
@@ -51,7 +51,7 @@ void DialogManager::subtitlesExpire() {
 
         it = subtitles_.erase(it);
         if (subtitles_.empty() && player0()) {
-            zd_HudSubtitle(false, "", 0.0f);
+            hudSubtitle(false, "", 0.0f);
             subtitleLog(4, nullptr);
         }
     }
@@ -76,7 +76,7 @@ void DialogManager::cineUpdate(f32 dt) {
 void DialogManager::cineEnd() {
     // 0x10298CC0
     subtitles_.clear();  // 0x10299270
-    if (player0()) zd_HudSubtitle(false, "", 0.0f);
+    if (player0()) hudSubtitle(false, "", 0.0f);
     g_slib_ai->instanceStop(voice_);
     cineTimer_ = cineTimer2_ = -1.0f;
     cine_ = false;

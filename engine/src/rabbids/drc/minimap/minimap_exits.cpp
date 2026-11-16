@@ -49,8 +49,8 @@ void MiniMap::exitsUpdate() {
             // The pair (0x101EB6D0): dps_minimap_sortieN at its place in view 1, its text in its alignment
             // (m_TextAlign: 0 left, 1 right, else center; "<p align=\"%s\">%ls</p>", 0x80 characters at most)
             // turned by the camera's banking against X plus X against its object's sight (0x10300540)
-            zd_HudElement* sortie = exits_[size_t(n) * 2].get();
-            zd_HudElement* label = exits_[size_t(n) * 2 + 1].get();
+            HudElement* sortie = exits_[size_t(n) * 2].get();
+            HudElement* label = exits_[size_t(n) * 2 + 1].get();
             label->visibleSet(true);
             sortie->visibleSet(true);
             const char* align = text->textAlign() == 0 ? "left" : text->textAlign() == 1 ? "right" : "center";

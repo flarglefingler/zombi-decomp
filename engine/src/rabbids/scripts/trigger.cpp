@@ -145,7 +145,7 @@ private:
 };
 }  // namespace
 
-std::unique_ptr<reflx::TriggerStock> zd_TriggerStockCreate(const reflx::Resource& resource) {
+std::unique_ptr<reflx::TriggerStock> triggerStockCreate(const reflx::Resource& resource) {
     try {
         const reflx::Reflected reflected(resource, nullptr);
         const reflx::View view = reflected.view();
@@ -157,7 +157,7 @@ std::unique_ptr<reflx::TriggerStock> zd_TriggerStockCreate(const reflx::Resource
     return nullptr;
 }
 
-i32 zd_EventTriggerRun(const u8* stock, u64 size, OBJ* eventOwner) {
+i32 eventTriggerRun(const u8* stock, u64 size, OBJ* eventOwner) {
     if (!stock || size < 16) return -2;
     try {
         // 0x7AC550 deserializes the EVE cue's KUHC into the registered
@@ -178,7 +178,7 @@ i32 zd_EventTriggerRun(const u8* stock, u64 size, OBJ* eventOwner) {
     }
 }
 
-i32 zd_EventDialogueRun(const u8* stock, u64 size, OBJ* eventOwner, u32 lineKey, f32 cueDuration) {
+i32 eventDialogueRun(const u8* stock, u64 size, OBJ* eventOwner, u32 lineKey, f32 cueDuration) {
     if (!stock || size < 16) return -2;
     try {
         const reflx::Resource resource{stock, size, nullptr, 0};

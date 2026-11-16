@@ -25,7 +25,7 @@ void GPE_Workbench::init() {
     on_ = true;
     callback_->objectSet(object, modifier);  // +0x50 = +0x20, 0x1015E270(+0x1C)
     callback_->reset();                   // vt+0x10
-    callback_->beginCheckSet([this](zd_Player* player) { return beginCheck(player); });  // +0x1B8
+    callback_->beginCheckSet([this](Player* player) { return beginCheck(player); });  // +0x1B8
     callback_->activationSet([this] { activate(); });                                   // +0x1C8
     callback_->endSet([this](bool aborted) { end(aborted); });                           // +0x1D8
 }
@@ -52,7 +52,7 @@ void GPE_Workbench::update(f32 dt) {
     callback_->enable(true);
 }
 
-bool GPE_Workbench::beginCheck(zd_Player*) {
+bool GPE_Workbench::beginCheck(Player*) {
     // 0x1017E910
     callback_->genericActionSet(kEnter);  // vt+0xF8
     return true;

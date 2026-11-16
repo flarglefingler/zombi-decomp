@@ -16,7 +16,7 @@ void CCTV_Office::init() {
     // 0x101834A0, with the begin, use and end delegates at 0x10183410/30/70.
     callback_.objectSet(object, modifier);
     callback_.reset();
-    callback_.beginCheckSet([this](zd_Player*) {
+    callback_.beginCheckSet([this](Player*) {
         callback_.genericActionSet(0x1000011);
         return true;
     });
@@ -52,7 +52,7 @@ i32 cctvApply(ai::Model* instance, const reflx::MethodParams* p) {
     if (!instance) return 0;
     if (const reflx::View* v = methodParams(p))
         g_AIFunctionTable->OBJ_ControlApplySet(instance->object, v->boolField("apply").value_or(false) ? 1 : 0);
-    if (zd_Hud* hud = zd_GameHud()) hud->activeTextSet(false, "", -1);
+    if (Hud* hud = zd_GameHud()) hud->activeTextSet(false, "", -1);
 
     return 0;
 }

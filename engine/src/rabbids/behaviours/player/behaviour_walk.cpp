@@ -25,7 +25,7 @@ i32 BehaviourWalk::update(f32 dt, bool abort) {
     if (v2 < a.firstMoveSpeed() || v2 == a.firstMoveSpeed()) {
         if (a.firstMoveTime() <= firstMoveTimer_ && firstMoveTimer_ != a.firstMoveTime()) firstMoveTimer_ = -1.0f;
     } else if (firstMoveTimer_ <= 0.0f && firstMoveTimer_ != 0.0f) {
-        zd_SoundInstanceList list{{0}, 0};  // 0x1000D3F0
+        SoundInstanceList list{{0}, 0};  // 0x1000D3F0
         a.playSound(69, list, -1, -1, 0);
 
         // (0x10100CC0 writes +0x7B8 / +0x7BC of the actor's puppet's kind 1, vt+0x94(1): the first

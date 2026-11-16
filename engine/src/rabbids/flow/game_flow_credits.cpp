@@ -55,7 +55,7 @@ void zd_GameFlow::creditsUpdate(f32 dt) {
 
     bool done = creditsEnding_ && creditsTime_ <= 0;
     if (creditsEnding_ && creditsTime_ > 0) creditsTime_ -= clock_;
-    bool confirm = zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
+    bool confirm = slotKeyJustPressed(0x65, false) || slotKeyJustPressed(0x63, false);
     if (g_io_Interface)
         for (i32 pad = 0; pad < 4; ++pad)
             confirm = confirm || (g_io_Interface->padExists(pad) && g_io_Interface->padInUse(pad) &&

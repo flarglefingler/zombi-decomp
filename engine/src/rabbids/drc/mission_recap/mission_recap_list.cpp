@@ -27,13 +27,13 @@ void event(const char* name, const std::vector<std::string>& args) {
     fire->eventCall(kPlayer, name, u16(argv.size()), argv.data());  // vt+0xC
 }
 
-std::string itemName(u32 index) { return zd_FormatW(0x104, 0x103, "missionItem_%d", i32(index)); }
+std::string itemName(u32 index) { return formatW(0x104, 0x103, "missionItem_%d", i32(index)); }
 
-std::string number(i32 v) { return zd_FormatW(8, 7, "%d", v); }
+std::string number(i32 v) { return formatW(8, 7, "%d", v); }
 
 // The HUD's GamePad part (the game HUD's +0xD8)
 bool drcHud() {
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = zd_GameHud();
     return hud && hud->drcPart();
 }
 
@@ -83,7 +83,7 @@ void MissionRecap::listUpdate(f32 dt) {
 
             // 0x10129F30: AddMissionRecapItemEvent(name of the item, "1", the mission's name) and its element
             event("AddMissionRecapItemEvent", {itemName(i), "1", name});
-            auto item = std::make_unique<zd_HudElement>(itemName(i), kPlayer);
+            auto item = std::make_unique<HudElement>(itemName(i), kPlayer);
             item->elementCreate();  // vt+0x14
             item->positionSetRatio(0.0f, 0.0f, 1, true);  // 0x10125570
             item->visibleSet(true);  // (inline)
@@ -115,7 +115,7 @@ void MissionRecap::listUpdate(f32 dt) {
         event("updateMissionDescriptionEvent", {"", "", "", "0"});  // 0x1012BDB0
     } else {
         for (u32 i = 0; i < items_.size(); i++) {
-            zd_HudElement& item = *items_[i];
+            HudElement& item = *items_[i];
             item.positionSet(0.0f, f32(f64(i) * 81.0));  // vt+4
             if (i == selection_ && rebuilt_) {
                 event("selectRecapItemEvent", {number(i32(i))});

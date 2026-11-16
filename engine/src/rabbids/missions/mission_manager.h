@@ -15,7 +15,7 @@
 // banners, rabbids/missions/mission_display.cpp).
 namespace rabbids {
 
-class zd_Hud;
+class Hud;
 class MissionRecap;
 
 class MissionManager final : public ai::Model {
@@ -212,7 +212,7 @@ private:
     void missionEntryAdd(i32 phase, i32 missionIndex);
 
     // 0x102E7E50: one banner's frame; true when it's over
-    bool entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool merged);
+    bool entryStep(zd_DisplayEntry& e, f32 dt, Hud* hud, bool merged);
 
     // 0x102E8B50's end: once GF+0x84 bit 0 has been set for more than a second, the recap shown or
     // hidden (displayRecapEvent, sounds 1 / 2) and the first banner of one queue at a time stepped
@@ -263,8 +263,8 @@ private:
     std::vector<s_mission*> active_;             // +0xBC (data), +0xC0 (count)
     bool reminderDone_ = false;                  // +0xCA
     u32 reminderFrames_ = 0;                     // +0xCC
-    zd_SoundKitPlayer sounds_;                   // +0xD0
-    zd_SoundInstanceList soundList_;             // +0x114
+    SoundKitPlayer sounds_;                   // +0xD0
+    SoundInstanceList soundList_;             // +0x114
     u32 recapFlags_ = 0;                         // +0x128: bit 0 the recap shown
 };
 

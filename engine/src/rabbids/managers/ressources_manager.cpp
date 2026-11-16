@@ -33,7 +33,7 @@ namespace {
 constexpr u32 kChest = 0x51113D51;  // the Safe House's chest (map 1)
 constexpr i32 kMacroMapApp = 24;    // the DRC manager's +0x2F4 (0x102AAE70): the macro map
 
-zd_Player* gamePlayer() {
+Player* gamePlayer() {
     PlayerManager* pm = PlayerManager::instance();
     return pm ? pm->player(0) : nullptr;
 }
@@ -154,7 +154,7 @@ void RessourcesManager::update(f32 dt) {
         mapChanged = true;
     }
 
-    zd_Player* gp = gamePlayer();
+    Player* gp = gamePlayer();
     const GameManager* game = GameManager::instance();
     if (game && game->zd_HudGaugesShown()) {  // 0x10288C10
         if (waitMap_) {
@@ -171,9 +171,9 @@ void RessourcesManager::update(f32 dt) {
                 logTime_ = logTime_ - g_AIFunctionTable->MTH_FloatMin(dt, logTime_);
 
                 // The menu bank's text 0x82 (the player manager's +0x1000, file 5, 0x100061D0)
-                if (zd_Hud* h = zd_GameHud()) h->cctvLogShow(true, zd_MenuText(0x82));  // 0x100241F0, 0x1012E9A0
+                if (Hud* h = zd_GameHud()) h->cctvLogShow(true, zd_MenuText(0x82));  // 0x100241F0, 0x1012E9A0
             } else if (logTime_ == 0.0f) {
-                if (zd_Hud* h = zd_GameHud()) h->cctvLogShow(false, "");
+                if (Hud* h = zd_GameHud()) h->cctvLogShow(false, "");
                 logTime_ = -1.0f;
             }
         }
@@ -298,7 +298,7 @@ bool RessourcesManager::lostWeaponsDeal() {
     // OBJ_IsLoaded, the world's object of a key) and its loot container
     OBJ* chest = g_AIFunctionTable->OBJ_IsLoaded(kChest);
     if (!chest || !instanceOf<AI_InteractiveObjectCallback>(chest)) return false;  // 0x10093150
-    zd_Player* gp = gamePlayer();
+    Player* gp = gamePlayer();
     std::vector<i32> seen;
     Inventory* inv = nullptr;
 
@@ -361,7 +361,7 @@ void RessourcesManager::share(u32 q) {
     // × q) × 0.01 + 0.5) (the SSE floor), one item at a time while n > 0: p = (int)(the random table's
     // value × 100), the entries' percents taken off p going round from the first seen until p <= 0,
     // the last one taken (the entry 0 when p starts at 0 or below) given one
-    const zd_Player* gp = gamePlayer();
+    const Player* gp = gamePlayer();
     for (size_t c = 0; c < 4; c++) {
         std::vector<GlobalEntry>& list = global_[c];
         std::vector<u32> idx;
@@ -404,7 +404,7 @@ void RessourcesManager::categoryItems(i32 cat, i32 mapId) {
             item.mapId = mapId;
             if (cat == 0) {
                 i32 cap = 0;
-                if (zd_Player* gp = gamePlayer(); gp && gp->actor && gp->actor->inventory()) {
+                if (Player* gp = gamePlayer(); gp && gp->actor && gp->actor->inventory()) {
                     i32 count = 0;
                     if (!gp->actor->inventory()->templatePickable(item.type, &count, &cap, nullptr, nullptr)) cap = 0;
                 }

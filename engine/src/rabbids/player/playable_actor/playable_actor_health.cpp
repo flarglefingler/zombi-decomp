@@ -242,7 +242,7 @@ void PlayableActor::deathStart() {
     // The held weapon's vt+0x15C is empty (0x101FFEF0). The authored action signal 1012
     // handles lowering in HumanPuppet::humanSignals. Last, the HUD's active text sent with
     // `visible` 2 (0x1012EEE0(0, 0); with the game flags' bit 6, 0x1012E530(0, "", −1) first)
-    if (zd_Hud* h = zd_GameHud()) h->activeTextSend(0, false);
+    if (Hud* h = zd_GameHud()) h->activeTextSend(0, false);
 }
 
 void PlayableActor::deadUpdate(f32 dt) {

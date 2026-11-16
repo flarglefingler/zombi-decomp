@@ -77,7 +77,7 @@ void springStep(f32& position, f32& velocity, f32 dt) {
 }
 }  // namespace
 
-void zd_PlayerController::reset() {
+void PlayerController::reset() {
     // 0x100EE8B0 (and the constructor's 0x100EB9C0: +0x1C 1)
     uturnLatch_ = false;
     stick_ = {};
@@ -106,7 +106,7 @@ void zd_PlayerController::reset() {
     uturnMaskYaw_ = 0;
 }
 
-void zd_PlayerController::targetsSet(f32 yaw, f32 pitch) {
+void PlayerController::targetsSet(f32 yaw, f32 pitch) {
     // 0x100F4460
     if (yawTarget_ != yaw) {
         yawTarget_ = yaw;
@@ -121,7 +121,7 @@ void zd_PlayerController::targetsSet(f32 yaw, f32 pitch) {
     }
 }
 
-void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const ControlInput& in) {
+void PlayerController::lookInput(bool run, const core::Vec3& moveStick, const ControlInput& in) {
     // 0x100EFA70
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 dt = ai.TIME_GetDT();
@@ -224,7 +224,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
 
     // The aim assist (the manager's best target for the screen's centre, from the player's main view)
     const core::Vec2 centre{0.5f, 0.5f};  // local_7c
-    zd_Player* player = actor_.player();
+    Player* player = actor_.player();
     const zd_View* view = player ? player->view : nullptr;
     AimingHelpManager* manager = AimingHelpManager::instance();
     AimingHelper* target = nullptr;      // *param_5
@@ -612,7 +612,7 @@ void zd_PlayerController::lookInput(bool run, const core::Vec3& moveStick, const
     actor_.lookSet(yawInput, pitchInput);
 }
 
-f32 zd_PlayerController::angleRemap(core::Vec3& stick, f32 length, bool aiming) {
+f32 PlayerController::angleRemap(core::Vec3& stick, f32 length, bool aiming) {
     // 0x100EE740: the stick's angle from +X (degrees), folded to 0..90, through rotationPadValueFromAngle (0 without
     // the curve), unfolded; the stick is the vector of `length` along +X turned by that angle (MTH_VecRotate).
     // Returns the curve's value (the folded angle's), which scales the speed curves

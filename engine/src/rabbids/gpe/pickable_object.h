@@ -32,7 +32,7 @@ public:
 
     explicit PickableObject(const reflx::View& values);
     ~PickableObject() override;
-    static const std::vector<PickableObject*>& zd_All();  // tools only
+    static const std::vector<PickableObject*>& allInstances();  // tools only
 
     void reset() override;             // vt+0x10 (0x1016A0B0)
     void init() override;              // vt+0x14 (0x10169EA0)
@@ -96,7 +96,7 @@ protected:
 private:
     // 0x101697F0: the callback's begin delegate: with a user whose inventory has no room for the
     // item, m_TextFull for 1.5 s in place of the prompt and no use
-    bool beginCheck(zd_Player* player);
+    bool beginCheck(Player* player);
 
     // 0x10169690: the flags off; the first visual's material animation instances (one per entry of
     // its .mat, MATANIM_CreateInstanceAnim) and their layers in groups 0x33 and 0x34

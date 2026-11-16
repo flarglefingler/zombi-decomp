@@ -84,7 +84,7 @@ public:
 
     // Tools only (ZOMBI --headless --zombies, rabbids/tools.cpp): the spawners alive, in the order they
     // were made. The DLL keeps no such list.
-    static const std::vector<AI_Spawner_Template*>& zd_All();
+    static const std::vector<AI_Spawner_Template*>& allInstances();
 
     // 0x1023DEF0's methods (vt+0x28; rabbids/bunny/ai_spawner_template_methods.cpp): of its fourteen,
     // all but BeforeDestroy_CB and CB_SpawnedObjDestroyed (the death and destruction delegates are

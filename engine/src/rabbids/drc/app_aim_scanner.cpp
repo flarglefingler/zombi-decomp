@@ -31,7 +31,7 @@ OBJ* APPAim::Target::object() const { return ref ? g_AIFunctionTable->SCR_ObjRef
 void APPAim::levelsUpdate() {
     // 0x101DCFF0
     const PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* gp = pm ? pm->player(0) : nullptr;  // 0x102DBCF0(0)
+    const Player* gp = pm ? pm->player(0) : nullptr;  // 0x102DBCF0(0)
     const i32 level = gp ? gp->drcLevel : 0;               // 0x1019A070
 
     analysePickUps_ = 2 < level;

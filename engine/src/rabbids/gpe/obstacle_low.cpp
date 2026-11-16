@@ -49,7 +49,7 @@ f32 ObstacleLow::pointHeight() const {
     return frameT_.z - object->posGet().z;
 }
 
-void ObstacleLow::refresh(zd_Player* player) {
+void ObstacleLow::refresh(Player* player) {
     // 0x1016AD30
     player_ = player;
     InteractiveTemplate::refresh(player);
@@ -110,7 +110,7 @@ void ObstacleLow::frame() {
     cone_ = std::fabs(halfW) <= 1e-7f ? 160.0f : 60.0f;
 }
 
-bool ObstacleLow::canInteract(zd_Player* player) {
+bool ObstacleLow::canInteract(Player* player) {
     // 0x1016A9D0
     const bool r = InteractiveTemplate::canInteract(player);
     if (!r || !player) return r;

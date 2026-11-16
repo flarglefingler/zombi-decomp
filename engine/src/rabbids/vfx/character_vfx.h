@@ -249,7 +249,7 @@ private:
     OBJRef* burnBodyFx_ = nullptr; // +0x214
     OBJRef* burnLightFx_ = nullptr; // +0x218
     OBJRef* burnArmFx_[2] = {}; // +0x21C, +0x220
-    zd_SoundInstanceList burnSound_{{0}, 0}; // +0x238
+    SoundInstanceList burnSound_{{0}, 0}; // +0x238
     u32 boneDefault_ = 0;        // +0x20: m_BoneId_Default
     u32 explodingDeath_ = 0;     // +0x150: m_JammerExplodingDeath_SFXTemplate
     u32 magnetic_ = 0;           // +0x160: m_JammerMagnetic_SFXTemplate
@@ -257,7 +257,7 @@ private:
     u32 ghostTpl_ = 0;           // +0x16C: m_JammerTeleport_PuppetTemplate
     u32 ghostSfxTpl_ = 0;        // +0x174: m_JammerTeleport_PuppetSFXTemplate
     u32 teleportSfxTpl_ = 0;     // +0x17C: m_JammerTeleport_SFXTemplate
-    zd_SoundInstanceList jammerHum_{{0}, 0};  // +0x224 (0x1000D3F0(0, 0))
+    SoundInstanceList jammerHum_{{0}, 0};  // +0x224 (0x1000D3F0(0, 0))
     f32 deathShaderClock_ = -1;  // +0x31C: the Death channel's clock, −1 off
     f32 deathShaderTime_ = 0;    // +0x320
     OBJRef* magneticRef_ = nullptr;  // +0x324

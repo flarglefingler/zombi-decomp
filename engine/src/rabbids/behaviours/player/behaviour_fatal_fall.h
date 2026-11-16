@@ -14,7 +14,7 @@ public:
     i32 stop(i32 reason) override;            // 0x100F9640
 
 private:
-    zd_SoundInstanceList sound_;  // +8: item 24 from sound kit 1
+    SoundInstanceList sound_;  // +8: item 24 from sound kit 1
 };
 
 }  // namespace rabbids

@@ -584,7 +584,7 @@ struct InventoryInfo {
 struct DrcInfo {
     bool present = false, ready = false, display = false, backpack = false, prepperPad = false, searching = false;
 
-    // the keyboard input's mouse hold (+0x428, rabbids::PlayerManager::zd_MouseHeld)
+    // the keyboard input's mouse hold (+0x428, rabbids::PlayerManager::mouseHeld)
     bool mouseHeld = false;
 
     // the controller's touch (+0x33A8 flags, +0x29, +0x2C68) and its pointer shown (+0x33A4)

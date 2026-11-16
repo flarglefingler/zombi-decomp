@@ -37,7 +37,7 @@ public:
 private:
     // 0x1017E910 (the begin check, with the player): the generic action 0x100003F (vt+0xF8: the
     // bench's enter); true
-    bool beginCheck(zd_Player* player);
+    bool beginCheck(Player* player);
 
     // 0x1017E960 (the activation): +0x2A0 0; with the DRC manager's inventory application
     // (0x102AABF0(0xC)), the action 0x100003F again, off (+0x2A1 0) and the workbench application

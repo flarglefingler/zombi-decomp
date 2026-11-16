@@ -96,7 +96,7 @@ bool ScannerPickable::worldMarkerDraw() {
 
     // The game player 0 (0x102DBCF0(0)); without it nothing shows
     PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* player = pm ? pm->slot(0) : nullptr;
+    const Player* player = pm ? pm->slot(0) : nullptr;
 
     core::Vec3 at = point(true, {});
     const char16_t* colour = nullptr;

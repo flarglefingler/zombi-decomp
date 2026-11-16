@@ -38,10 +38,10 @@ public:
     i32 genericAction() const override { return i32(animation_); }  // +0xB0 (0x1016AD20)
 
     // +0xBC (0x1016AD30): the user kept (+0x110), the base's refresh, the frame for that player
-    void refresh(zd_Player* player) override;
+    void refresh(Player* player) override;
 
     // +0xC0 (0x1016A9D0)
-    bool canInteract(zd_Player* player) override;
+    bool canInteract(Player* player) override;
 
     u32 animation() const { return animation_; }
 
@@ -57,7 +57,7 @@ private:
     bool onlyInZde_ = false;   // +0xE5 m_InteractionOnlyInZDE
     StringStruct jumpOverText_;   // +0xE8 m_JumpOverText
     StringStruct climbOverText_;  // +0xFC m_ClimbOverText
-    zd_Player* player_ = nullptr; // +0x110
+    Player* player_ = nullptr; // +0x110
     core::Vec3 frameX_, frameY_, frameZ_, frameT_;  // +0x114 .. +0x144
     MDF* zoneF_ = nullptr;  // +0x154
     f32 cone_ = 60.0f;         // +0x158

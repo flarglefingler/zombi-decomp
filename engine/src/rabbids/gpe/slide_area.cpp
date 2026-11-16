@@ -51,7 +51,7 @@ void SlideArea::reset() {
     zoneF_ = g_AIFunctionTable->OBJ_MDFGetByID(object, 0x13, 0xF);
 }
 
-void SlideArea::refresh(zd_Player* player) {
+void SlideArea::refresh(Player* player) {
     // 0x1017B880
     player_ = player;
     InteractiveTemplate::refresh(player);
@@ -130,7 +130,7 @@ void SlideArea::frame() {
     frameT_ = {Y.x * 0.25f + X.x * lat + T.x, Y.y * 0.25f + X.y * lat + T.y, (eyeZ - feetZ) * 0.6f + Y.z * 0.25f + z0};
 }
 
-bool SlideArea::canInteract(zd_Player* player) {
+bool SlideArea::canInteract(Player* player) {
     // 0x1017B590
     const bool r = InteractiveTemplate::canInteract(player);
     if (!r || !player) return r;

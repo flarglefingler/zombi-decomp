@@ -292,7 +292,7 @@ i32 PlayerManager::keySlotJustPressed() const {
     // 0x100013D0 scans the 128 table slots in order, from slot 0 (Escape: the remap's caller,
     // 0x101A8850, ignores it)
     for (i32 slot = 0; slot < 128; ++slot)
-        if (zd_KeySlotJustPressed(slot, false)) return slot;
+        if (slotKeyJustPressed(slot, false)) return slot;
 
     return -1;
 }
@@ -351,7 +351,7 @@ void PlayerManager::initializeEventSend() {
                              ? options.controllerIcons + 1  // 0x101990B0, global +0x10D8
                              : 0;
 
-    if (zd_Player* p = slot(0)) {
+    if (Player* p = slot(0)) {
         p->pad = pad;
         p->type = inputType_;  // (0x102DB210: the controller's player)
     }
@@ -362,7 +362,7 @@ void PlayerManager::initializeEventSend() {
     platformForced_ = 0;
 }
 
-void PlayerManager::zd_MouseRecentre() const {
+void PlayerManager::mouseRecentre() const {
     // 0x10004500: with +0x428, and the display's window (lynutils::DisplayInterface vt+0x44) the
     // active one (GetActiveWindow), the cursor put at the window rectangle's centre (SetCursorPos)
     if (!mouseHeld_ || !g_io_Interface || !g_io_Interface->windowActive()) return;

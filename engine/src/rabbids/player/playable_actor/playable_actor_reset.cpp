@@ -169,7 +169,7 @@ void PlayableActor::reset() {
 
     // +0xE2C..+0xE38: the versus scoreboard's four counters (0x100E1160), not kept
     currentTemplate_ = nullptr;  // +0xE40
-    zd_currentTemplateLife_.reset();
+    currentTemplateLife_.reset();
     interaction_.release();      // +0xE44: out of its record's holders, the null record's instead
     bloodOn_ = false;            // +0xF88
     weatherWeaponOn_ = false;    // +0xF89

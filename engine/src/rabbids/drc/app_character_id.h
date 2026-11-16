@@ -12,7 +12,7 @@
 // (dps_time_survived, +0x6BC) written every update. docs/gameplay/character_id.md.
 namespace rabbids {
 
-class zd_HudDrc;
+class HudDrc;
 
 class APPCharacterID final : public DRCApplication {
 public:
@@ -44,7 +44,7 @@ private:
                   u32 score, u32 kills, u32 deaths, u32 best) const;
 
     bool ready_ = false;           // +0xD8
-    zd_HudDrc* hudDrc_ = nullptr;  // +0xDC
+    HudDrc* hudDrc_ = nullptr;  // +0xDC
 };
 
 }  // namespace rabbids

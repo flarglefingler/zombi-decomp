@@ -36,9 +36,9 @@ void BunnyActor::finishHimReset() {
     InteractiveCallback& cb = *finishHim_;
     cb.objectSet(object, modifier);
     cb.reset();
-    cb.testSet([this](zd_Player* p) { return finishHimTest(p); });          // 0x10095720
-    cb.lastTestSet([this](zd_Player* p) { return finishHimLastTest(p); });  // 0x10097AE0
-    cb.beginCheckSet([this](zd_Player*) { return finishHimBegin(); });      // 0x10098AD0
+    cb.testSet([this](Player* p) { return finishHimTest(p); });          // 0x10095720
+    cb.lastTestSet([this](Player* p) { return finishHimLastTest(p); });  // 0x10097AE0
+    cb.beginCheckSet([this](Player*) { return finishHimBegin(); });      // 0x10098AD0
     cb.activationSet([this] { finishHimUse(); });                          // 0x10099080
     cb.endSet([this](bool) { finishHimEnd(); });                            // 0x100991A0
     finishHimRefresh();  // 0x1009A930, the reset's last call but the health's
@@ -107,7 +107,7 @@ void BunnyActor::finishHimRefresh() {
     cb.enable(on);
 }
 
-bool BunnyActor::finishHimTest(zd_Player* player) const {
+bool BunnyActor::finishHimTest(Player* player) const {
     // 0x10095720: with a player's actor, not in a crouch area's interaction (vt+0x134) and its
     // position within 0.5 m of the zombie's in height (0x1019A150)
     if (!player || !player->actor) return true;
@@ -117,7 +117,7 @@ bool BunnyActor::finishHimTest(zd_Player* player) const {
     return std::fabs(object->posGet().z - pz) <= 0.5f;
 }
 
-bool BunnyActor::finishHimLastTest(zd_Player* player) const {
+bool BunnyActor::finishHimLastTest(Player* player) const {
     // 0x10097AE0: nothing (query mask 0x800) between the zombie's position 0.5 m up and the
     // player's actor's 0.5 m up (a ray from the one along the difference of their positions)
     if (!player) return true;
@@ -187,7 +187,7 @@ void BunnyActor::finishHimEnd() {
     Entity* sender = nullptr;
     if (PlayerManager* pm = PlayerManager::instance())
         for (int i = 0; i < 4 && !sender; i++)
-            if (zd_Player* pl = pm->slot(i); pl && pl->state == 0 && pl->actor) sender = pl->actor;
+            if (Player* pl = pm->slot(i); pl && pl->state == 0 && pl->actor) sender = pl->actor;
 
     if (sender && p) {
         zd_Paf paf;

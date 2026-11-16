@@ -25,7 +25,7 @@ public:
 
 private:
     static void beforeDestroy(ai::Model* model);
-    bool beginCheck(zd_Player* player);       // 0x101841E0
+    bool beginCheck(Player* player);       // 0x101841E0
     void activate();                          // 0x10184240
     void stateApply(bool exploded);           // 0x10183C90
     void chargeLight(bool on);
@@ -40,7 +40,7 @@ private:
     class ScannerPickable* scanner_ = nullptr; // +0x2BC
     class AppInventory* inventory_ = nullptr;  // +0x2C0
     bool exploded_ = false, finalBeep_ = false, available_ = false;
-    zd_SoundKitPlayer sounds_;                 // +0x2C8
+    SoundKitPlayer sounds_;                 // +0x2C8
     StringStruct failureText_;                 // +0x30C
     OBJRef* charge_ = nullptr;              // +0x320
 };

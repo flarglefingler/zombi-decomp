@@ -37,10 +37,10 @@ public:
 
     // +0xC0 (0x10179910): the base's, and not in a crouch area already, and (m_InteractionOnlyInZDE)
     // the actor's position in the zone 0xF
-    bool canInteract(zd_Player* player) override;
+    bool canInteract(Player* player) override;
 
     // +0xC8 (0x10179B50): the base's lock, then the actor in the area (0x100DD6C0)
-    void use(zd_Player* player) override;
+    void use(Player* player) override;
 
     bool noZombieGrab() const { return noZombieGrab_; }
 

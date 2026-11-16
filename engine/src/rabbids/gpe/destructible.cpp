@@ -333,7 +333,7 @@ void GPE_Destructible_Gen::hitAnimation() {
     if (a != -1) ai.ACT_CurSet(action_, a, 0);
 }
 
-void GPE_Destructible_Gen::play(zd_SoundInstanceList& list, i32 item) {
+void GPE_Destructible_Gen::play(SoundInstanceList& list, i32 item) {
     // 0x10039F00(list, item, the object, kit 0, not forced, flags 0xFFFFFFFF, no switch, bank 0)
     sounds_.play(list, item, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
 }

@@ -86,23 +86,23 @@ void ViewportManager::playersCameras(Taken& t) {
     PlayerManager* pm = PlayerManager::instance();
     if (!pm) return;
     for (u32 i = 0; i < 4; i++) {
-        zd_Player* p = pm->player(i);
+        Player* p = pm->player(i);
         if (p && p->state == 1 && p->actor) {
-            if (zd_Player* gp = p->actor->player()) playerCameras(t, *gp);
+            if (Player* gp = p->actor->player()) playerCameras(t, *gp);
             break;
         }
     }
 
     u32 found = 0;
     for (u32 i = 0; i < 4 && found < 2; i++) {
-        zd_Player* p = pm->player(i);
+        Player* p = pm->player(i);
         if (!p || p->state != 0 || !p->actor) continue;
         found++;
-        if (zd_Player* gp = p->actor->player()) playerCameras(t, *gp);
+        if (Player* gp = p->actor->player()) playerCameras(t, *gp);
     }
 }
 
-void ViewportManager::playerCameras(Taken& t, zd_Player& player) {
+void ViewportManager::playerCameras(Taken& t, Player& player) {
     // 0x102DFD80
     CAM_BaseCamera* first = player.cameras[0];
     if (!first) return;
@@ -119,7 +119,7 @@ void ViewportManager::playerCameras(Taken& t, zd_Player& player) {
     if (player.drcDisplay) mainScale_ = 854.0f / 1280.0f;  // (0x1019A370)
 }
 
-void ViewportManager::cameraPut(Taken& t, zd_Player& player, CAM_BaseCamera* camera, i32 screen) {
+void ViewportManager::cameraPut(Taken& t, Player& player, CAM_BaseCamera* camera, i32 screen) {
     // 0x102DFBE0
     if (0 <= screen && screen < 4 && screenCameras_[size_t(screen)]) return;
     zd_View* view = nullptr;

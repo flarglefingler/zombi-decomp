@@ -27,7 +27,7 @@ void BehaviourChase::chaseVoiceAt(BunnyActor& owner, Entity& target, BaseEnemy_P
         offScreen = true;
     } else {
         const auto* playable = dynamic_cast<PlayableActor*>(actor);
-        const zd_Player* gamePlayer = playable ? playable->player() : nullptr;
+        const Player* gamePlayer = playable ? playable->player() : nullptr;
         if (!gamePlayer || !gamePlayer->view) return;
         const core::Vec3 zombiePosition = owner.object->posGet();
         core::Vec3 screen{};

@@ -34,8 +34,8 @@ reflx::Method g_methods[] = {
 
 }  // namespace
 
-zd_HudDrc* MiniMap::hudDrc() {
-    zd_Hud* hud = zd_GameHud();  // 0x100241F0
+HudDrc* MiniMap::hudDrc() {
+    Hud* hud = zd_GameHud();  // 0x100241F0
     return hud ? hud->drcPart() : nullptr;
 }
 
@@ -105,7 +105,7 @@ MiniMap::MiniMap(const reflx::View& values) : DRCApplication(values) {
                                     "dps_minimap_text_sortie2", "dps_minimap_sortie3",      "dps_minimap_text_sortie3",
                                     "dps_minimap_sortie4",      "dps_minimap_text_sortie4"};
 
-    for (size_t i = 0; i < 8; i++) exits_[i] = std::make_unique<zd_HudElement>(kExits[i], 7);  // 0x101252B0
+    for (size_t i = 0; i < 8; i++) exits_[i] = std::make_unique<HudElement>(kExits[i], 7);  // 0x101252B0
     touchRectsReset();  // 0x101EB830 (+0x444 cleared before it)
 }
 
@@ -242,7 +242,7 @@ bool MiniMap::ready() {
     iconsForget();           // 0x101E8260
     soundTimer_ = 0;
     if (!black_) {
-        black_ = std::make_unique<zd_HudElement>("dps_blackMiniMap", 7);  // PTR_u_dps_blackMiniMap_10359EB0
+        black_ = std::make_unique<HudElement>("dps_blackMiniMap", 7);  // PTR_u_dps_blackMiniMap_10359EB0
         black_->elementCreate();                                          // vt+0x14
     }
 
@@ -268,7 +268,7 @@ void MiniMap::visibleSet(bool visible) {
     if (renderParams_) g_AIFunctionTable->MDF_ControlApplySet(renderParams_, visible ? 0 : 1);
     levelRead();  // 0x101EDA10
     if (!black_) {
-        black_ = std::make_unique<zd_HudElement>("dps_blackMiniMap", 7);
+        black_ = std::make_unique<HudElement>("dps_blackMiniMap", 7);
         black_->elementCreate();
     }
 
@@ -287,7 +287,7 @@ void MiniMap::visibleSet(bool visible) {
 void MiniMap::levelRead() {
     // 0x101EDA10: the players list's game player 0 (0x102DBCF0, +0x10C8) and the manager
     PlayerManager* pm = PlayerManager::instance();
-    zd_Player* p = pm && pm->slotActive(0) ? pm->player(0) : nullptr;
+    Player* p = pm && pm->slotActive(0) ? pm->player(0) : nullptr;
     if (!p || !manager_) return;
     level_ = p->drcLevel;  // 0x1019A070
     if (level_ < 3) {
@@ -310,13 +310,13 @@ void MiniMap::iconsForget() {
     // 0x101E8260
     dots_.clear();
     if (player_)
-        if (zd_HudDrc* hud = hudDrc()) {
-            for (u32 i = u32(markerIcons_.size()); i != 0; i--) zd_HudDrc::itemRemove(i - 1);         // 0x1012AE60
+        if (HudDrc* hud = hudDrc()) {
+            for (u32 i = u32(markerIcons_.size()); i != 0; i--) HudDrc::itemRemove(i - 1);         // 0x1012AE60
 
             // 0x1012AEB0
-            for (u32 i = u32(objectiveIcons_.size()); i != 0; i--) zd_HudDrc::objectiveRemove(i - 1, false);
-            for (u32 i = u32(arrowIcons_.size()); i != 0; i--) zd_HudDrc::objectiveRemove(i - 1, true);
-            for (zd_HudElement* e : {hud->buttonSonar(), hud->buttonSonarGauge()}) {
+            for (u32 i = u32(objectiveIcons_.size()); i != 0; i--) HudDrc::objectiveRemove(i - 1, false);
+            for (u32 i = u32(arrowIcons_.size()); i != 0; i--) HudDrc::objectiveRemove(i - 1, true);
+            for (HudElement* e : {hud->buttonSonar(), hud->buttonSonarGauge()}) {
                 if (!e) continue;
                 e->visibleSet(false);  // 0x10098A80(0)
                 if (e->frame() != 1 || (e->flags() & 4)) {
@@ -325,8 +325,8 @@ void MiniMap::iconsForget() {
                 }
             }
 
-            if (zd_HudElement* popup = hud->minimapPopup()) popup->visibleSet(false);
-            zd_HudDrc::floorsReset();  // 0x1012A920
+            if (HudElement* popup = hud->minimapPopup()) popup->visibleSet(false);
+            HudDrc::floorsReset();  // 0x1012A920
         }
     markerIcons_.clear();
     objectiveIcons_.clear();
@@ -349,9 +349,9 @@ void MiniMap::touchRectsReset() {
 void MiniMap::popupClose() {
     // 0x101EB770
     if (!popupShown_) return;
-    if (zd_HudDrc* hud = hudDrc()) {
-        zd_HudDrc::popupDisplay(false, "", 0, "", 2, "", 2, "", 2, "", 2);  // 0x1012A140 (DAT_103191A0: L"")
-        if (zd_HudElement* popup = hud->minimapPopup()) popup->visibleSet(false);
+    if (HudDrc* hud = hudDrc()) {
+        HudDrc::popupDisplay(false, "", 0, "", 2, "", 2, "", 2, "", 2);  // 0x1012A140 (DAT_103191A0: L"")
+        if (HudElement* popup = hud->minimapPopup()) popup->visibleSet(false);
     }
 
     popupShown_ = false;
@@ -433,7 +433,7 @@ void MiniMap::update(f32 dt) {
                 // removed (0x1012AE60) and freed, the last first
                 if (hudDrc())
                     while (markerIconsUsed_ < markerIcons_.size()) {
-                        zd_HudDrc::itemRemove(u32(markerIcons_.size()) - 1);
+                        HudDrc::itemRemove(u32(markerIcons_.size()) - 1);
                         markerIcons_.pop_back();
                     }
             }

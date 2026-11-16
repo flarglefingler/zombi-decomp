@@ -150,7 +150,7 @@ i32 teleporter(ai::Model*, const reflx::MethodParams* p) {
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
     PlayerManager* pm = PlayerManager::instance();
-    zd_Player* player = pm ? pm->slot(0) : nullptr;
+    Player* player = pm ? pm->slot(0) : nullptr;
     if (!player || player->state != 0 || !player->actor) return 1;
     PlayableActor* actor = player->actor;
     const std::vector<OBJ*> dests = paramObjects(*v, "m_Destinations");
@@ -227,7 +227,7 @@ i32 playSnd(ai::Model* instance, const reflx::MethodParams* p) {
         OBJ* source = stockObject(stock, 0x28);
         if (!self || !source) return 0;
         self->sounds().init(source);
-        self->soundList() = zd_SoundInstanceList{{-1}, -1};
+        self->soundList() = SoundInstanceList{{-1}, -1};
         OBJ* position = stockObject(stock, 0x2c);
         self->sounds().play(self->soundList(), i32(stockWord(stock, 0)), position ? position : source,
                             i32(stockWord(stock, 4)), false, 0xFFFFFFFF, -1, -1, 0);
@@ -245,7 +245,7 @@ i32 playSnd(ai::Model* instance, const reflx::MethodParams* p) {
     OBJ* snd = paramObject(*v, "m_objSnd");
     if (!snd) return 0;
     self->sounds().init(snd);
-    self->soundList() = zd_SoundInstanceList{{-1}, -1};
+    self->soundList() = SoundInstanceList{{-1}, -1};
     OBJ* owner = paramObject(*v, "m_objPositionSnd");
     if (!owner) owner = snd;
     self->sounds().play(self->soundList(), v->i32Field("m_indice").value_or(0), owner,

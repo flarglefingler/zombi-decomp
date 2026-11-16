@@ -33,7 +33,7 @@ void BunnyActor::virucideRoll() {
     i32 found = 0;
 
     for (u32 i = 0; pm && i < 4; i++) {
-        const zd_Player* p = pm->player(i);
+        const Player* p = pm->player(i);
         if (!p || p->state != 0 || !p->actor) continue;
         if (found == 0) first = p->actor;
         found++;
@@ -77,8 +77,8 @@ void BunnyActor::virucideCallbackReset() {
         serum_->genericActionSet(0x100002F);
     }
 
-    serum_->lastTestSet([this](zd_Player* p) { return finishHimLastTest(p); });
-    serum_->beginCheckSet([this](zd_Player*) {
+    serum_->lastTestSet([this](Player* p) { return finishHimLastTest(p); });
+    serum_->beginCheckSet([this](Player*) {
         // 0x10098B50: a full injector refuses a serum extraction, with the scanner's message.
         const DRCManager* drc = DRCManager::instance();
         const AppInventory* inventory = drc ? drc->inventory() : nullptr;

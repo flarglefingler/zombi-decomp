@@ -44,9 +44,9 @@ size_t characters(const std::string& text) {
 }
 }  // namespace
 
-void zd_HudSubtitle(bool show, const char* text, f32 duration) {
+void hudSubtitle(bool show, const char* text, f32 duration) {
     // 0x1012ED30
-    const std::string flag = zd_FormatW(8, 7, "%d", show ? 1 : 0);
+    const std::string flag = formatW(8, 7, "%d", show ? 1 : 0);
     videoEvent("pushSubtitleTextEvent", "0", "");
     if (text) {
         const std::string t = text;
@@ -60,9 +60,9 @@ void zd_HudSubtitle(bool show, const char* text, f32 duration) {
         }
     }
 
-    const std::string ms = zd_FormatW(0x40, 0x3F, "%f", f64(duration * 1000.0f));  // (the float 0x1032BC00)
+    const std::string ms = formatW(0x40, 0x3F, "%f", f64(duration * 1000.0f));  // (the float 0x1032BC00)
     const i32 language = g_TeXTs_DialogSDK_Interface ? g_TeXTs_DialogSDK_Interface->textLanguageGet() : 0;
-    const std::string japanese = zd_FormatW(8, 7, "%d", language == 0x1A ? 1 : 0);
+    const std::string japanese = formatW(8, 7, "%d", language == 0x1A ? 1 : 0);
 
     videoEvent("displaySubtitleEvent", flag, ms, &japanese);
 }

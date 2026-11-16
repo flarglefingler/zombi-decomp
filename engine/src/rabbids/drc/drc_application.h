@@ -24,7 +24,7 @@ namespace rabbids {
 
 class DRCManager;
 class PlayerManager;
-struct zd_Player;
+struct Player;
 
 class DRCApplication : public ai::Model {
 public:
@@ -176,7 +176,7 @@ public:
     bool isReady() const { return (flags_ & 2) != 0; }
     bool done() const { return (flags_ & 1) != 0; }   // +0xD0's 1
     i32 status() const { return status_; }            // m_status (+0x60)
-    zd_Player* player() const { return player_; }     // +0x98
+    Player* player() const { return player_; }     // +0x98
     f32 onTime() const { return onTime_; }            // +0xA8
 
 protected:
@@ -185,7 +185,7 @@ protected:
     f32 time_ = 0;                   // +0x8C: the time on (the phases')
     f32 duration_ = 10;              // +0x90 (the constructor's 10)
     DRCManager* manager_ = nullptr;  // +0x94
-    zd_Player* player_ = nullptr;    // +0x98
+    Player* player_ = nullptr;    // +0x98
     PlayerManager* controller_ = nullptr;  // +0xA0: the game player's controller (+0x34; [I] the
                                            // player manager stands in, T10)
     bool on_ = false;                // +0xA4

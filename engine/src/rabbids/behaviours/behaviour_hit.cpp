@@ -80,7 +80,7 @@ void BehaviourHit::apply() {
     if (const zd_GameFlow* flow = zd_GameFlow::instance(); flow && (flow->flags() & 0x40)) return;
     BunnyActor* zombie = owner_->object ? instanceOf<BunnyActor>(owner_->object) : nullptr;
     auto* playable = dynamic_cast<PlayableActor*>(attackerPlayer);
-    zd_Player* gp = playable ? playable->player() : nullptr;
+    Player* gp = playable ? playable->player() : nullptr;
 
     if (!gp || !zombie) return;
 

@@ -30,7 +30,7 @@ std::vector<PickableObject*>& all() {
 }
 }  // namespace
 
-const std::vector<PickableObject*>& PickableObject::zd_All() { return all(); }
+const std::vector<PickableObject*>& PickableObject::allInstances() { return all(); }
 
 PickableObject::~PickableObject() { std::erase(all(), this); }
 
@@ -73,7 +73,7 @@ void PickableObject::init() {
     cb.reset();                   // vt+0x10
     cb.endsAtUseSet(true);           // +0x308 (cb+0x160)
     cb.activationSet([this] { use(); });                                // +0x340: 0x102F643D -> vt+0xEC
-    cb.beginCheckSet([this](zd_Player* p) { return beginCheck(p); });  // +0x330: 0x101697F0
+    cb.beginCheckSet([this](Player* p) { return beginCheck(p); });  // +0x330: 0x101697F0
     for (ai::Trigger& trigger : pickedUpExec_) trigger.bind(modifier);
 
     // (+0x628..+0x638: the callback's text copied, which nothing mirrored reads)
@@ -135,13 +135,13 @@ void PickableObject::refresh() {
     display(cb.offered(), shown33_, shownThird_);
 }
 
-bool PickableObject::beginCheck(zd_Player* player) {
+bool PickableObject::beginCheck(Player* player) {
     // 0x101697F0: with a user (the callback's +0xA8) whose actor's inventory (vt+0x12C, 0x100DCF60 ->
     // Inventory 0x1024A290) has no room for the count: m_TextFull (its rank −1: InteractiveText's
     // 0x24) shown for 1.5 s in place of the prompt to the player asking (the user set to it for the
     // text, then cleared), no use
     InteractiveCallback& cb = *callback_;
-    zd_Player* user = cb.user();
+    Player* user = cb.user();
     if (!user) return true;
     const PlayableActor* a = user->actor;
     const Inventory* inv = a ? a->inventory() : nullptr;
@@ -164,7 +164,7 @@ bool PickableObject::use() {
     // the prompt hidden (the callback's vt+0x58(0))
     sounds_.playItem(1, false, nullptr, 0, false, i64(0xFFFFFFFFu));  // +0x78, 0x1003A180
     InteractiveCallback& cb = *callback_;
-    zd_Player* user = cb.user();
+    Player* user = cb.user();
     PlayableActor* a = user ? user->actor : nullptr;
     Inventory* inv = a ? a->inventory() : nullptr;
 

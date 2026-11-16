@@ -10,10 +10,10 @@ namespace rabbids {
 
 // The crosshairs' base (0xC bytes, vtable 0x1032CC38: +4 0, +8 FIRe's player): every method does
 // nothing (the HUD's +0x40, an empty slot)
-class zd_Crosshair {
+class Crosshair {
 public:
-    explicit zd_Crosshair(u32 player) : player_(player) {}
-    virtual ~zd_Crosshair() = default;
+    explicit Crosshair(u32 player) : player_(player) {}
+    virtual ~Crosshair() = default;
 
     // vt+0x04: the position as ratios of the screen
     virtual void positionSet(f32, f32) {}
@@ -49,13 +49,13 @@ protected:
 // A crosshair clip (0x30 bytes, vtable 0x1032CC60, constructor 0x101284C0): its movie element is
 // made with the clip's _fireDPSId (viseur0...); every update sends its place, alpha, frame and
 // visibility while the element is valid (0x101287F0).
-class zd_Viseur : public zd_Crosshair {
+class Viseur : public Crosshair {
 public:
     // 0x101284C0: at (0, 0), alpha 100, scale 1, frame 1, hidden
-    zd_Viseur(const std::string& dpsId, u32 player);
+    Viseur(const std::string& dpsId, u32 player);
 
     // 0x10128670 -> 0x101285B0: its element removed while its player is active
-    ~zd_Viseur() override;
+    ~Viseur() override;
 
     // 0x10128720: x 1280, y 720 (the stage's pixels)
     void positionSet(f32 x, f32 y) override;
@@ -81,10 +81,10 @@ protected:
 
 // The double crosshair (0x4C bytes, vtable 0x1032CC88, constructor 0x10128540: viseur3 with
 // viseur3Sub): a second element, sent its own place, scale and alpha (0x10128900).
-class zd_ViseurDouble final : public zd_Viseur {
+class ViseurDouble final : public Viseur {
 public:
-    zd_ViseurDouble(const std::string& dpsId, const std::string& subDpsId, u32 player);
-    ~zd_ViseurDouble() override;  // 0x101286A0 -> 0x10128610
+    ViseurDouble(const std::string& dpsId, const std::string& subDpsId, u32 player);
+    ~ViseurDouble() override;  // 0x101286A0 -> 0x10128610
     void update(f32 dt) override;   // 0x10128900
     void elementCreate() override;  // 0x101289E0
 

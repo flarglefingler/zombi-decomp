@@ -6,8 +6,8 @@
 
 namespace rabbids {
 
-void zd_HudDrc::scannerDisplay(bool shown, i32 progress, const std::string& name, const std::string& line1,
-                               const std::string& line2, i32 icon, i32 level, i32 last) {
+void HudDrc::scannerDisplay(bool shown, i32 progress, const std::string& name, const std::string& line1,
+                            const std::string& line2, i32 icon, i32 level, i32 last) {
     // 0x1012A650: sent when one of them changed (0x10129270 against +0xB8..+0xD4): HUD.fir's
     // displayScannerEvent(shown, progress, name, last, line1, line2, icon, level) on player 4, the numbers
     // as "%d"
@@ -24,7 +24,7 @@ void zd_HudDrc::scannerDisplay(bool shown, i32 progress, const std::string& name
     g_FIRe_FIRe_Interface->eventCall(4, "displayScannerEvent", 8, args);
 }
 
-void zd_HudDrc::scannerLineDisplay(bool shown, i32 index, const std::string& text, i32 icon, bool flag) {
+void HudDrc::scannerLineDisplay(bool shown, i32 index, const std::string& text, i32 icon, bool flag) {
     // 0x1012A790: sent when one of them changed (0x10129300 against +0xD8..+0xE8): displayLootEvent(shown,
     // index + 1, text, icon, flag) on player 4, the numbers as "%d"
     const ScannerLine now{shown, index, text, icon, flag};
@@ -39,14 +39,14 @@ void zd_HudDrc::scannerLineDisplay(bool shown, i32 index, const std::string& tex
     g_FIRe_FIRe_Interface->eventCall(4, "displayLootEvent", 5, args);
 }
 
-void zd_HudDrc::scannerInit(const std::string& a, const std::string& b, const std::string& c, const std::string& d) {
+void HudDrc::scannerInit(const std::string& a, const std::string& b, const std::string& c, const std::string& d) {
     // 0x1012B170: scannerInitEvent(a, b, c, d) on player 4
     if (!g_FIRe_FIRe_Interface) return;
     const char* args[4] = {a.c_str(), b.c_str(), c.c_str(), d.c_str()};
     g_FIRe_FIRe_Interface->eventCall(4, "scannerInitEvent", 4, args);
 }
 
-void zd_HudDrc::scannerLight(i32 visible, i32 state) {
+void HudDrc::scannerLight(i32 visible, i32 state) {
     // 0x1012B1B0: setScannerLightEvent(visible, state, text) on player 4; the text is the empty wide string
     // (0x103191A0) whatever 0x101D83E0 loaded for its page
     if (!g_FIRe_FIRe_Interface) return;

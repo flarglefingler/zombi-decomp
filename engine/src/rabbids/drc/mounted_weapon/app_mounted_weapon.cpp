@@ -84,7 +84,7 @@ void AppMountedWeapon::activeSet(bool on) {
         doneClear();
     }
 
-    if (zd_Hud* hud = zd_GameHud()) hud->activeTextSet(on, prompt.text(), 4);
+    if (Hud* hud = zd_GameHud()) hud->activeTextSet(on, prompt.text(), 4);
     const auto& ai = *g_AIFunctionTable;
     if (MDF* render = ai.WOR_MDFGetByID(0x28, 0xE0)) ai.MDF_ControlApplySet(render, on);
     if (WeatherManager* weather = WeatherManager::instance()) weather->drcGateSet(on);
@@ -145,8 +145,8 @@ void AppMountedWeapon::closingPhase(f32) {
     cartridgeDestroy();
     if (resultPointer_) *resultPointer_ = true;
     if (controller_) controller_->actionSetSet(0);
-    if (zd_Hud* hud = zd_GameHud()) {
-        if (zd_Crosshair* crosshair = hud->crosshair()) crosshair->visibleSet(false);
+    if (Hud* hud = zd_GameHud()) {
+        if (Crosshair* crosshair = hud->crosshair()) crosshair->visibleSet(false);
     }
 
     if (manager_) manager_->fadeRestore();

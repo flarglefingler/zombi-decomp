@@ -57,8 +57,8 @@ namespace {
 // The press that ends the loading screen: a pad's button 2 just pressed (0x101A13A0(2)), or the
 // keyboard table's slots 0, 0x65 and 0x63 (0x100015C0: Escape, Enter, the slot 0x63 key)
 bool skipPressed() {
-    return zd_PadsJustPressed(2) || zd_KeySlotJustPressed(0, false) || zd_KeySlotJustPressed(0x65, false) ||
-           zd_KeySlotJustPressed(0x63, false);
+    return zd_PadsJustPressed(2) || slotKeyJustPressed(0, false) || slotKeyJustPressed(0x65, false) ||
+           slotKeyJustPressed(0x63, false);
 }
 }  // namespace
 
@@ -88,7 +88,7 @@ bool zd_GameFlow::loadingCineGuard() const {
     if (!gm || gm->ellipseList().empty()) return false;
     if (mode_ >= 0 && mode_ <= 7 && !(mode_ >= 3 && mode_ <= 5)) return false;
     const PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* p = pm ? pm->player(0) : nullptr;
+    const Player* p = pm ? pm->player(0) : nullptr;
     if (!p) return true;
 
     return p->actor && p->actor->alive();

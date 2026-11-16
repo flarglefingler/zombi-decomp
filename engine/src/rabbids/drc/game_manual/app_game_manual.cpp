@@ -65,11 +65,11 @@ APPGameManual::APPGameManual(const reflx::View& values) : DRCApplication(values)
     distanceToSlide_ = values.f32Field("m_distanceToSlide").value_or(0);
     flipSpeed_ = values.f32Field("m_flipSpeed").value_or(0);
     gotoPageSpeed_ = values.f32Field("m_gotoPageSpeed").value_or(0);
-    summary_ = std::make_unique<zd_HudElement>("dps_notebook_summary", kPlayer);
+    summary_ = std::make_unique<HudElement>("dps_notebook_summary", kPlayer);
     for (size_t i = 0; i < entries_.size(); i++) {
         char name[64];
         std::snprintf(name, sizeof name, "dps_notebook_entry_%zu", i + 1);
-        entries_[i].element = std::make_unique<zd_HudElement>(name, kPlayer);
+        entries_[i].element = std::make_unique<HudElement>(name, kPlayer);
     }
 }
 
@@ -91,7 +91,7 @@ bool APPGameManual::ready() {
     if (!DRCApplication::ready()) return false;
     PlayableActor* actor = player_ ? player_->actor : nullptr;  // (+0x98's +0x44, vt+0x12C)
     if (!actor || !actor->inventory()) return false;               // (its +0xDB0)
-    zd_Hud* hud = zd_GameHud();                                     // 0x100241F0
+    Hud* hud = zd_GameHud();                                     // 0x100241F0
     if (!hud) return false;
     hudDrc_ = hud->drcPart();
     if (!hudDrc_) return false;
@@ -116,7 +116,7 @@ bool APPGameManual::pageAcquire(i32 pageId, u32 pageKey) {
         }
 
     // Not found: the notice (the game HUD's GamePad part, +0xD8)
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = zd_GameHud();
     if (hud && hud->drcPart()) hud->lootAdd("New Entry in you Game Manual", 7, -1, 1);  // 0x1012D4C0
     return false;
 }

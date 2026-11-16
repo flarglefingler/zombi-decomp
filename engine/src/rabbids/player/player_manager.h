@@ -30,7 +30,7 @@ class MiniMap_Objective;
 class MiniMap_Danger;
 class MiniMap_AreaText;
 class NavGeometryGhost;
-struct zd_SonarActor;
+struct SonarActor;
 class SaveManager;
 struct zd_View;
 
@@ -69,7 +69,7 @@ class PlayerManager;
 // weapons' holstered state its +0x48, the local players made before it (0x102D92C0 passes the
 // manager's +0x10E8 to the constructor 0x10199AC0: 0 for the single player); its weapon handling
 // experience +0x00..+0x14 (docs/gameplay/firearms.md 7.1).
-struct zd_Player {
+struct Player {
     // +0x00 + category × 4: the kills with each weapon handling category (0x1019AB40, from a hit's
     // kill credit, 0x1025FDE0, docs/gameplay/score.md); the save's player state's xp
     // (rabbids_save::PlayerXP's weaponsXP: written by 0x1019AA90, read by 0x1019AA30)
@@ -97,13 +97,13 @@ struct zd_Player {
     // perks' bits} by the item's slot (0x1019A2E0: the types' ranges packed); the save's
     // weaponProgression restores them (0x1019A460) and the snapshot writes them (0x1019A5C0)
     // (rabbids/player/player_items_seen.cpp)
-    struct zd_SeenItem {
+    struct SeenItem {
         i32 item = -1;
         bool seen = false;
         u8 perks = 0;
     };
 
-    std::array<zd_SeenItem, 0x70> seenItems{};
+    std::array<SeenItem, 0x70> seenItems{};
 
     // 0x10199E40: a weapon's (1..0x16) perk (0..5) on (its entry's +0x55 bit; the save's 0x101BB530
     // first). [I] Its template's weapon instance (0x10169600) isn't made, so its 0x10054460 isn't run
@@ -114,7 +114,7 @@ struct zd_Player {
     bool perkIs(i32 weapon, u32 perk) const;
 
     // A rabbids_save::WeaponState: weaponType, known, perks {perkType, active}
-    struct zd_WeaponState {
+    struct WeaponState {
         i32 type = -1;
         bool known = false;
         std::vector<std::pair<i32, bool>> perks;
@@ -123,11 +123,11 @@ struct zd_Player {
     // 0x1019A460 (the save's player state, 0x101BE380, its weaponProgression): every slot cleared
     // ({−1, 0}); each known weapon state's slot seen with its type (a gun's ammunition seen too,
     // 0x10199D90 without the notice); a weapon's (1..0x16) active perks set (0x10199E40)
-    void weaponProgressionRestore(const std::vector<zd_WeaponState>& states);
+    void weaponProgressionRestore(const std::vector<WeaponState>& states);
 
     // 0x1019A5C0 (the snapshot, 0x101BFD50): the 0x70 slots as weapon states {item, seen}, a weapon's
     // (1..0x16) with its six perks {0..5, its bit}
-    std::vector<zd_WeaponState> weaponProgressionCapture() const;
+    std::vector<WeaponState> weaponProgressionCapture() const;
 
     // 0x1019A2E0: an item type's slot in the table, −1 past 0x267
     static i32 seenSlot(i32 item);
@@ -260,7 +260,7 @@ public:
 
     // The host mirrors 0x601BC0's duplicate sweep before reinit. Its copy's destructor clears
     // the tool-side raw pointer that otherwise outlives the removed actor.
-    void zd_ActorDestroyed(PlayableActor* actor);
+    void actorDestroyed(PlayableActor* actor);
 
     // 0x102DC6D0 (the start's enter, 0x1019D320): an active slot's actor placed at the matrix (its
     // network entity's vt+0x3C, else the actor's vt+0x58: spawn() stands in)
@@ -272,13 +272,13 @@ public:
 
     // Tools only (abi/tools.h, playerStartSet): player 0's place at the session's first start,
     // instead of the level manager's spawn (an area change's start is the level's); null the game's
-    void zd_StartOverrideSet(const core::Mat4* m) {
+    void startOverrideSet(const core::Mat4* m) {
         startOverride_ = m ? *m : core::Mat4::identity();
         hasStartOverride_ = m != nullptr;
         startOverrideUsed_ = false;
     }
 
-    const core::Mat4* zd_StartOverride() const { return hasStartOverride_ ? &startOverride_ : nullptr; }
+    const core::Mat4* startOverride() const { return hasStartOverride_ ? &startOverride_ : nullptr; }
 
     // The player's objects, the part of the spawn (0x102D93A0 -> 0x102DC1D0, 0x100E2BD0) that
     // makes them: the actor and the camera copied from their models (OBJ_Duplicate), the camera
@@ -307,8 +307,8 @@ public:
     ControlInput controlInput();
 
     // 0x100050A0 / 0x10196E70: action-17 axes without advancing the controller.
-    bool zd_LookStick(core::Vec3* out) const;
-    bool zd_LookMouse(core::Vec3* out) const;
+    bool lookStick(core::Vec3* out) const;
+    bool lookMouse(core::Vec3* out) const;
 
     // 0x1000A7B0 (the set, the action): the action counts when the controller's set is the action's
     // group (below 0x100 group 0, 0x1xx group 1, ...) and its low byte's bit is in that set's mask
@@ -427,13 +427,13 @@ public:
     // constructor 0x10001250 leaves it set): the mouse held at the game window's centre. The DRC
     // manager's readiness sets it (0x102AB000), each GamePad application's on and off flips it
     // (0x101CF350, all but the minimap, 0x13, the sniper and the scanner): an open backpack lets go
-    bool zd_MouseHeld() const { return mouseHeld_; }           // 0x10001BA0
-    void zd_MouseHeldSet(bool held) { mouseHeld_ = held; }     // 0x100044E0
+    bool mouseHeld() const { return mouseHeld_; }           // 0x10001BA0
+    void mouseHeldSet(bool held) { mouseHeld_ = held; }     // 0x100044E0
 
     // 0x10004500 (the player controller's update, 0x100F4380): while held and the game's window is
     // the active one (0x10001BD0's GetActiveWindow test), the cursor put at the window's centre
     // (GetWindowRect, SetCursorPos: io::Interface::cursorCentre, docs/deviations.md T155)
-    void zd_MouseRecentre() const;
+    void mouseRecentre() const;
 
     // --- the controller's touch (player_manager_touch.cpp; docs/gameplay/inventory.md 9.4): the
     // GamePad's on the Wii U, on PC the mouse's left button through the game flow (0x1019EFF0 ->
@@ -443,26 +443,26 @@ public:
     // 0x40 moved, 0x80 hovered, 0x10000 touching; 0x40 also a press that went past 0.05
     static constexpr u32 kZones = 0x80;  // the zones (+0x254, 0x54 bytes each); 0x80 none
     u32 touchFlags() const { return touch_.flags; }
-    void zd_TouchFlagsAdd(u32 flags) { touch_.flags |= flags; }
+    void touchFlagsAdd(u32 flags) { touch_.flags |= flags; }
     bool touching() const { return touch_.down; }               // +0x29
 
     // [diagnostic, not the exe's] the zones in use (+0x2A6 clear): all 0x80 taken is a mouse that
     // no longer reaches the GamePad applications (docs/known-bugs.md, ZD_MOUSE_LOG)
     u32 zonesUsed() const {
         u32 n = 0;
-        for (const zd_TouchZone& z : touch_.zones) n += z.free ? 0 : 1;
+        for (const TouchZone& z : touch_.zones) n += z.free ? 0 : 1;
         return n;
     }
 
     f32 touchTime() const { return touch_.time; }               // +0x3398: since the press
-    bool zd_PointerShown() const { return touch_.cursor; }      // +0x33A4
-    core::Vec3 zd_TouchPosition() const { return touch_.position; }  // +0x2C68
-    core::Vec3 zd_TouchStart() const { return touch_.start; }        // +0x3374: the press's place
-    core::Vec3 zd_TouchLast() const { return touch_.last; }          // +0x3380: the last move's place
+    bool pointerShown() const { return touch_.cursor; }      // +0x33A4
+    core::Vec3 touchPosition() const { return touch_.position; }  // +0x2C68
+    core::Vec3 touchStart() const { return touch_.start; }        // +0x3374: the press's place
+    core::Vec3 touchLast() const { return touch_.last; }          // +0x3380: the last move's place
 
     // 0x10199460: the PC's mouse as the touch, `event` 0 pressed, 1 released, 8 neither (a move);
     // x, y the pointer's window-normalised position (io::Interface vt+0xB8)
-    void zd_TouchMouse(f32 x, f32 y, i32 event);
+    void touchMouse(f32 x, f32 y, i32 event);
 
     // 0x10196AF0: a rectangle zone (x0, y0)-(x1, y1) in the window, its index (0xFFFF all taken)
     u32 zoneAdd(f32 x0, f32 y0, f32 x1, f32 y1);
@@ -494,14 +494,14 @@ public:
 
     // Player slot i (0..3), null when empty: single player has slot 0 (0x102DBCF0: its +0x10C4
     // active byte)
-    zd_Player* slot(int i) { return i == 0 && actor_ ? &player_ : nullptr; }
+    Player* slot(int i) { return i == 0 && actor_ ? &player_ : nullptr; }
 
     // 0x102DBCF0: slot i (0..3) active (+0x10C4 + i * 8)
     bool slotActive(u32 i) const { return i == 0 && active_; }
 
     // +0x10C8 + i * 8: an active slot's game player (whether its actor is made or not)
-    const zd_Player* player(u32 i) const { return slotActive(i) ? &player_ : nullptr; }
-    zd_Player* player(u32 i) { return slotActive(i) ? &player_ : nullptr; }
+    const Player* player(u32 i) const { return slotActive(i) ? &player_ : nullptr; }
+    Player* player(u32 i) { return slotActive(i) ? &player_ : nullptr; }
 
     // 0x102DB6C0: the character kit (m_WogList's m_WogKey, a .wog) of a family (the m_Family enum's
     // value, 38D018F8), the null key for a family the list doesn't name
@@ -550,7 +550,7 @@ public:
     // 0x102DB110: the player nearest to `pos` (of the active slots whose actor has an object,
     // 0x1019A080), by squared distance, the first of equals; its distance into `distance`
     // (3.402822e+38 and null without one)
-    zd_Player* nearestPlayer(core::Vec3 pos, f32* distance);
+    Player* nearestPlayer(core::Vec3 pos, f32* distance);
 
     // +0x11E8 (of DAT_103952F4, the manager 0x102D75F0 makes): the HUD's flags, 2 from the start;
     // the player's death clears 2 and sets 4, which the controller's next update turns into the
@@ -615,14 +615,14 @@ public:
     // An objective's, a danger's and an area text's entry: the object's reference and its instance
     // (the objectives' 0xC bytes have a third word, 0)
     template <class T>
-    struct zd_MinimapEntry {
+    struct MinimapEntry {
         OBJRef* object = nullptr;
         T* instance = nullptr;
         f32 time = 0;  // (the objectives' third word, +8: the minimap's new icon's time, 0x101E9F10)
     };
 
     // A floor of the minimap (+0x116C, 0x14 bytes): a rabbids::NavGeometryGhost's
-    struct zd_MinimapFloor {
+    struct MinimapFloor {
         OBJRef* ghost = nullptr;         // +0x00: the ghost's object
         i32 layer = 0;                      // +0x04: its m_pathFindLayer
         i32 floor = 0;                      // +0x08: its m_FloorID
@@ -634,7 +634,7 @@ public:
     // its object's there, and out of it (MiniMap_Objective's start and ApplyOn_CB / ApplyOff_CB)
     void minimapObjectiveAdd(OBJ* object, MiniMap_Objective* objective);
     void minimapObjectiveRemove(OBJ* object);
-    const std::vector<zd_MinimapEntry<MiniMap_Objective>>& minimapObjectives() const { return objectives_; }
+    const std::vector<MinimapEntry<MiniMap_Objective>>& minimapObjectives() const { return objectives_; }
 
     // The minimap's new objective icon's time counted (its entry's +8, 0x101E9F10)
     void minimapObjectiveTimeAdd(u32 index, f32 dt) {
@@ -644,21 +644,21 @@ public:
     // 0x101F09F0 / 0x101F0AD0: a danger (+0x1134, data +0x1138)
     void minimapDangerAdd(OBJ* object, MiniMap_Danger* danger);
     void minimapDangerRemove(OBJ* object);
-    const std::vector<zd_MinimapEntry<MiniMap_Danger>>& minimapDangers() const { return dangers_; }
+    const std::vector<MinimapEntry<MiniMap_Danger>>& minimapDangers() const { return dangers_; }
 
     // 0x101F1BD0 / 0x101F1CD0: an area text (+0x1144, data +0x1148)
     void minimapAreaTextAdd(OBJ* object, MiniMap_AreaText* text);
     void minimapAreaTextRemove(OBJ* object);
-    const std::vector<zd_MinimapEntry<MiniMap_AreaText>>& minimapAreaTexts() const { return areaTexts_; }
+    const std::vector<MinimapEntry<MiniMap_AreaText>>& minimapAreaTexts() const { return areaTexts_; }
 
     // 0x101F0F60 / 0x101F1150: a sonar entry (+0x1154, data +0x1158) unless one of the same object
     // is there; out of it, the first of the same object
-    bool sonarActorAdd(zd_SonarActor* actor);
-    void sonarActorRemove(const zd_SonarActor* actor);
+    bool sonarActorAdd(SonarActor* actor);
+    void sonarActorRemove(const SonarActor* actor);
 
-    // [I] An entry that goes while listed taken out by its address (zd_SonarActor::listedIn)
-    void zd_SonarActorForget(const zd_SonarActor* actor);
-    const std::vector<zd_SonarActor*>& sonarActors() const { return sonarActors_; }
+    // [I] An entry that goes while listed taken out by its address (SonarActor::listedIn)
+    void sonarActorForget(const SonarActor* actor);
+    const std::vector<SonarActor*>& sonarActors() const { return sonarActors_; }
 
     // 0x102DC3B0: a ghost's floor (+0x1168, data +0x116C), unless one of its floor and hub is there
     // (0x102DACF0), before the first of a higher floor; the floors changed (+0x1194), at the AI
@@ -668,7 +668,7 @@ public:
     // 0x102DCAD0: the ghost's floor out, the ghost out of the shown ones (+0x117C) and the current
     // (+0x1188) when it's that one; the floors changed
     void minimapGhostRemove(OBJ* object);
-    const std::vector<zd_MinimapFloor>& minimapFloors() const { return floors_; }
+    const std::vector<MinimapFloor>& minimapFloors() const { return floors_; }
 
     // 0x102DAE30: the floor of a point, its index in the floors (0 for none, false): the first
     // whose ghost's volume holds it, its zone's (ZDE_OverlapBvPos) when its object has a zone and
@@ -737,17 +737,17 @@ public:
 
     // A destroyed event (ActivatorEvent's destructor 0x1014D890): out of the background list
     // (0x102897D0); [I] the current slot cleared too, without a refresh
-    void zd_CinematicForget(const ActivatorEvent* event);
+    void cinematicForget(const ActivatorEvent* event);
 
     // +0x1024: the placed cinematic survivor (m_KeyRebirthCinePlayerModel, CinePj_Survivor.obj),
     // null when the level has none
-    OBJ* zd_CinePlayer() const;
+    OBJ* cinePlayerObject() const;
 
     // 0x102DCDC0: the cinematic survivor's backpack (body part 8) shown at a size (0..2) or
     // hidden (-1); the cinematics' refresh (0x10288AD0), the backpack's change (0x10211BA0) and
     // the preview (0x102D9470) call it
     void cineBackpackShow(i32 level);
-    i32 zd_CineBackpackLevel() const { return cineBackpackLevel_; }  // tools: the last size asked
+    i32 cineBackpackLevel() const { return cineBackpackLevel_; }  // tools: the last size asked
     const ActivatorEvent* cinematicCurrent() const { return cinematicCurrent_; }
 
     // 0x10289910 (the game manager's update): while the current event can be skipped (its +0x94), a
@@ -782,7 +782,7 @@ public:
 
     // +0x11A4: the sound helper on m_LoadingSoundBank (SND_Menu_Music_Loading.obj), set by the
     // init (0x102DD2B0); the camera's death flag plays its item 10 (0x10191E10)
-    zd_SoundKitPlayer& loadingSounds() { return loadingSounds_; }
+    SoundKitPlayer& loadingSounds() { return loadingSounds_; }
 
     Options options;
 
@@ -831,7 +831,7 @@ private:
     bool mouseHeld_ = true;  // the keyboard input's +0x428 (0x10001250)
 
     // The touch (+0x2C68..+0x33A8, +0x29) and its zones (+0x254)
-    struct zd_TouchZone {
+    struct TouchZone {
         u32 shape = 0;                // +0x254: 0 a rectangle (1 a circle, 2 a quad: none made on PC)
         core::Vec3 centre{};          // +0x258
         f32 x0 = 0, y0 = 0, x1 = 0, y1 = 0;  // +0x270..+0x27C
@@ -841,7 +841,7 @@ private:
         bool free = true, flag18 = false;
     };
 
-    struct zd_Touch {
+    struct Touch {
         core::Vec3 position{};  // +0x2C68
         core::Vec3 start{};     // +0x3374
         core::Vec3 last{};      // +0x3380
@@ -851,7 +851,7 @@ private:
         bool cursor = false;    // +0x33A4: the pointer shown since a hover or a move
         u32 flags = 0;          // +0x33A8
         bool down = false;      // +0x29
-        std::array<zd_TouchZone, kZones> zones{};
+        std::array<TouchZone, kZones> zones{};
     } touch_;
 
     // 0x10197FE0's touch part: the raw events turned into the frame's (none in the GamePad
@@ -868,14 +868,14 @@ private:
     // (0x10004B40, vtable 0x103195C0: held past 0.5 s), each with its timer (+0x14) and result
     // (+0x18) as its update (vt+0x2C: 0x10005CC0, 0x10005C30, at the controller's update's end)
     // leaves them. Both are listeners (vt+0x28, 0x10254C80: true), like the double presses
-    struct zd_TriggerPress {
+    struct TriggerPress {
         u32 group = 0;       // 20 short, 21 long
         u32 action = 0;
         f32 timer = 0;       // +0x14: the time the button is held
         bool result = false; // +0x18
     };
 
-    std::vector<zd_TriggerPress> triggerPress_;
+    std::vector<TriggerPress> triggerPress_;
 
     // The controller's listeners (+0x240, 0x10197FE0's end: each one's vt+0x2C): the trigger presses'
     // and the double presses' updates
@@ -900,7 +900,7 @@ private:
     // Groups 23 (right twice) and 24 (left twice): the double press's binding (0x10004AC0, vtable
     // 0x103195F0, 0x1C bytes; its button part at +4 with the mask at +8), its state as its update
     // (vt+0x2C, 0x10005B80, at the controller's update's end) leaves it
-    struct zd_DoublePress {
+    struct DoublePress {
         u32 mask = 0;              // +0x08: 0x2000 right, 0x8000 left
         f32 window = 0.5f;         // +0x10 (0x10005210: 0x3F000000)
         f32 timer = 0;             // +0x14: since the first press
@@ -909,7 +909,7 @@ private:
         bool justPressed = false;  // +0x1A: the mask just pressed at the last update
     };
 
-    std::array<zd_DoublePress, 2> dpadDouble_{{{0x2000}, {0x8000}}};
+    std::array<DoublePress, 2> dpadDouble_{{{0x2000}, {0x8000}}};
     u32 actorModel_ = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
     u32 rebirthCinePlayerModel_ = 0;         // m_KeyRebirthCinePlayerModel (+0x1024)
     i32 cineBackpackLevel_ = -1;              // tools: cineBackpackShow's last size
@@ -923,10 +923,10 @@ private:
     };
 
     std::vector<ItemDiscoveryDialog> itemDiscoveryDialogs_;  // m_ItemDiscoveryDialogs (+0x1008)
-    zd_SoundKitPlayer loadingSounds_;         // +0x11A4
+    SoundKitPlayer loadingSounds_;         // +0x11A4
     PlayableActor* actor_ = nullptr;
     CAM_PlayableActorCamera* camera_ = nullptr;
-    zd_Player player_;  // slot 0
+    Player player_;  // slot 0
     bool active_ = false;  // slot 0's +0x10C4
     u32 count_ = 0;        // +0x10E4
     bool forceUseNetworkPlayer_ = false;  // +0x44
@@ -941,11 +941,11 @@ private:
 
     // The minimap's lists (player_manager_minimap.cpp)
     f32 minimapTime_ = 0;                                      // +0x1110
-    std::vector<zd_MinimapEntry<MiniMap_Objective>> objectives_;  // +0x1124
-    std::vector<zd_MinimapEntry<MiniMap_Danger>> dangers_;        // +0x1134
-    std::vector<zd_MinimapEntry<MiniMap_AreaText>> areaTexts_;    // +0x1144
-    std::vector<zd_SonarActor*> sonarActors_;                     // +0x1154
-    std::vector<zd_MinimapFloor> floors_;                         // +0x1168
+    std::vector<MinimapEntry<MiniMap_Objective>> objectives_;  // +0x1124
+    std::vector<MinimapEntry<MiniMap_Danger>> dangers_;        // +0x1134
+    std::vector<MinimapEntry<MiniMap_AreaText>> areaTexts_;    // +0x1144
+    std::vector<SonarActor*> sonarActors_;                     // +0x1154
+    std::vector<MinimapFloor> floors_;                         // +0x1168
     std::vector<OBJRef*> shownGhosts_;                         // +0x1178
     OBJRef* currentGhost_ = nullptr;                           // +0x1188
     u32 minimapFloorIndex_ = 0;                                   // +0x118C
@@ -984,6 +984,6 @@ private:
 // 0x100015C0(slot, force): the keyboard table's key of a slot (DLL 0x10355000; a negative entry a mouse
 // button's mask) went down since the last frame (IO_KeyboardKeyJustPressed, IO_MouseButtonJustPressed);
 // unless `force`, only while the game's display is the active window. False for a slot past the table
-bool zd_KeySlotJustPressed(i32 slot, bool force);
+bool slotKeyJustPressed(i32 slot, bool force);
 
 }  // namespace rabbids

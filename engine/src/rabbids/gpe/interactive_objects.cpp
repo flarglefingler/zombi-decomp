@@ -146,7 +146,7 @@ void InteractiveObjects::update(f32 dt) {
         if (t.hasMethod()) t.run();
 }
 
-void InteractiveObjects::select(bool selected, zd_Player* player) {
+void InteractiveObjects::select(bool selected, Player* player) {
     // 0x1015FCF0: mode 1 cannot reselect after the timer has been spent.
     if (mode_ == 1 && !available_) return;
     InteractiveTemplate::select(selected, player);
@@ -174,7 +174,7 @@ OBJ* InteractiveObjects::reachWaypoint() const {
     return waypoint_ && g_ai_EngineInterface ? g_ai_EngineInterface->levelObjectGet(waypoint_) : nullptr;
 }
 
-void InteractiveObjects::use(zd_Player* player) {
+void InteractiveObjects::use(Player* player) {
     // 0x1015FF90: the current panel runs before one-shot retirement or toggle-panel swap.
     InteractiveTemplate::use(player);
     if (active_) active_->execute();

@@ -114,7 +114,7 @@ void APPGameManual::pointerSend() const {
     // on 854 × 480 (0x101CF1A0 / 0x101CF200 with 1), from the centre
     f32 x = 0, y = 0;
     if (controller_ && (controller_->touchFlags() & 0x10)) {
-        const core::Vec3 p = controller_->zd_TouchPosition();
+        const core::Vec3 p = controller_->touchPosition();
         x = p.x;
         y = p.y;
     }
@@ -126,7 +126,7 @@ void APPGameManual::activeSet(bool on) {
     // 0x102346D0
     DRCApplication::activeSet(on);  // 0x101CF350
     PlayerManager* c = controller_;
-    zd_HudElement* drcHealth = hudDrc_ ? hudDrc_->element(3) : nullptr;  // the part's +0x14
+    HudElement* drcHealth = hudDrc_ ? hudDrc_->element(3) : nullptr;  // the part's +0x14
     auto zoneFree = [&](u32& zone) {
         if (zone == 0x80) return;
         if (c) c->zoneRemove(zone);  // 0x10196BE0

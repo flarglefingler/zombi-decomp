@@ -18,7 +18,7 @@
 // 0x102AC8C0), and an exit callback whose use closes it. docs/gameplay/loot.md.
 namespace rabbids {
 
-struct zd_Player;
+struct Player;
 
 class AI_InteractiveObjectCallback final : public RessourceSpawner {
 public:
@@ -34,7 +34,7 @@ public:
 
     explicit AI_InteractiveObjectCallback(const reflx::View& values);
     ~AI_InteractiveObjectCallback() override;
-    static const std::vector<AI_InteractiveObjectCallback*>& zd_All();  // tools only
+    static const std::vector<AI_InteractiveObjectCallback*>& allInstances();  // tools only
 
     // vt+0x10 (0x10178660): the base's reset (0x10238FB0), the two callbacks on the object with
     // their delegates, the animated parts still and closed, the dialogs' index 0; then, with a hub
@@ -101,7 +101,7 @@ public:
 
     // 0x101F9550 (the inventory application's stack onto a slot from the loot, 0x101F3EA0, on the
     // container): entry i's count less n, at least 0 (no bound test, as the DLL)
-    void zd_CountTake(i32 i, i32 n);
+    void countTake(i32 i, i32 n);
 
     // 0x10177100: the chest's (type 6) put-in from the inventory's slot: ammunition (100..110) tops
     // up the chest's stacks of it below `countMax` first (with a game player's actor that has
@@ -127,7 +127,7 @@ public:
     // closing (with no items and not the chest, its scanner's tag marked, 0x101E0720; else the
     // closing sound, item 1, and the parts' close), a body's search sound stopped (0x1008DA10) or
     // its own (+0x60C), then the exit callback's use by `player` unless it's in use (0x10161CC0)
-    void closeByApp(zd_Player* player);
+    void closeByApp(Player* player);
     const InteractiveCallback& enterCallback() const { return *enter_; }
     const InteractiveCallback& exitCallback() const { return *exit_; }
     void bodyDetached();  // 0x10096850: restore ordinary body-search generics after decapitation
@@ -158,9 +158,9 @@ public:
     bool open() const { return open_; }
 
     // Tools: the dialogues' entries, index (+0x5B0) and latch (+0x5A0)
-    i32 zd_DialogCount() const { return i32(dialogs_.size()); }
-    i32 zd_DialogIndex() const { return dialogIndex_; }
-    bool zd_NoMoreDialog() const { return noMoreDialog_; }
+    i32 dialogCount() const { return i32(dialogs_.size()); }
+    i32 dialogIndex() const { return dialogIndex_; }
+    bool noMoreDialog() const { return noMoreDialog_; }
 
     // --- The script methods (0x10178970's) ---
     static void methodsRegister();
@@ -196,9 +196,9 @@ private:
     };
 
     // The enter callback's delegates (0x10178660's)
-    bool enterTest(zd_Player* player);       // +0x168: 0x101774D0
-    bool enterLastTest(zd_Player* player);   // +0x178: 0x101779D0
-    bool enterBegin(zd_Player* player);      // +0x188: 0x10177B70
+    bool enterTest(Player* player);       // +0x168: 0x101774D0
+    bool enterLastTest(Player* player);   // +0x178: 0x101779D0
+    bool enterBegin(Player* player);      // +0x188: 0x10177B70
     void enterActivate();                    // +0x198: 0x10177D70
     void enterEnd(bool aborted);             // +0x1A8: 0x10178400
 
@@ -255,9 +255,9 @@ private:
     bool basesFollow_ = true;     // +0x5AC: the callbacks' bases at the object each update
     bool emptyShown_ = false;     // +0x5AD: the empty text shown (the begin check's latch)
     i32 dialogIndex_ = 0;         // +0x5B0
-    zd_SoundKitPlayer sounds_;    // +0x5B4
-    zd_SoundInstanceList partsSound_{{-1}, -1};  // +0x5F8 (untracked)
-    zd_SoundInstanceList searchSound_;           // +0x60C
+    SoundKitPlayer sounds_;    // +0x5B4
+    SoundInstanceList partsSound_{{-1}, -1};  // +0x5F8 (untracked)
+    SoundInstanceList searchSound_;           // +0x60C
 };
 
 }  // namespace rabbids

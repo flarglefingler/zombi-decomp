@@ -37,9 +37,9 @@ private:
     }
 
     MDF* kit_ = nullptr;
-    zd_SoundKitPlayer sounds_;
-    zd_SoundInstanceList oneShot_{{-1}, -1};
-    std::vector<zd_SoundInstanceList> active_;
+    SoundKitPlayer sounds_;
+    SoundInstanceList oneShot_{{-1}, -1};
+    std::vector<SoundInstanceList> active_;
 };
 
 void SoundAction::update(f32) {
@@ -59,7 +59,7 @@ void SoundAction::update(f32) {
         if (ai.ACT_CurSignalTypeGet(kit_, kSounds, i) != 1) continue;
         const i32 item = i32(ai.ACT_CurSignalSoundIdGet(kit_, kSounds, i));
         const u32 flags = u32(ai.ACT_CurSignalFlagsGet(kit_, kSounds, i));
-        auto play = [&](zd_SoundInstanceList& list) {
+        auto play = [&](SoundInstanceList& list) {
             const i32 rank = i32(ai.ACT_CurSignalSoundModifierRankGet(kit_, kSounds, i));
             const u32 bank = u32(ai.ACT_CurSignalSoundBankGet(kit_, kSounds, i));
             const i32 instance = sounds_.play(list, item, object, rank, false, 0xFFFFFFFFu, -1, -1, bank);
@@ -89,6 +89,6 @@ void SoundAction::update(f32) {
 
 }  // namespace
 
-void zd_SoundActionRegister() { registerClass<SoundAction>(); }
+void soundActionRegister() { registerClass<SoundAction>(); }
 
 }  // namespace rabbids

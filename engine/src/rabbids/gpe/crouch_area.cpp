@@ -54,7 +54,7 @@ void CrouchArea::promptShow(bool show) {
     zd_PromptToHud(*this, show, text);
 }
 
-bool CrouchArea::canInteract(zd_Player* player) {
+bool CrouchArea::canInteract(Player* player) {
     // 0x10179910
     if (!InteractiveTemplate::canInteract(player) || !player) return false;
     if (player->actor->inCrouchArea()) return false;  // vt+0x134
@@ -66,7 +66,7 @@ bool CrouchArea::canInteract(zd_Player* player) {
     return true;
 }
 
-void CrouchArea::use(zd_Player* player) {
+void CrouchArea::use(Player* player) {
     // 0x10179B50
     InteractiveTemplate::use(player);
     player->actor->crouchAreaSet(this);  // 0x100DD6C0: PA +0xC90 = +0xC98 = the area

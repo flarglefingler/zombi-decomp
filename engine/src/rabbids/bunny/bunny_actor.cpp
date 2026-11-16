@@ -458,7 +458,7 @@ void BunnyActor::update3(f32 dt) {
     PlayableActor* pa = nullptr;
     if (PlayerManager* pm = PlayerManager::instance())
         for (int i = 0; i < 4 && !pa; i++)
-            if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) pa = p->actor;
+            if (Player* p = pm->slot(i); p && p->state == 0 && p->actor) pa = p->actor;
     if (!pa || !pa->player()) return;
     const core::Vec3 a = object->posGet(), b = pa->object->posGet();
     const f32 dy = a.y - b.y;

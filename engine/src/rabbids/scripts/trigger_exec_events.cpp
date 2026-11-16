@@ -41,8 +41,7 @@ i32 activatorEventLockInputs(ai::Model*, const reflx::MethodParams* params) {
     // 0x1001B3A0 -> 0x1001ED60, m_LockPlayerInputs -> event +0x28.
     const reflx::View* view = rabbids::methodParams(params);
     if (!view) return 0;
-    if (auto* event = eventParam(params))
-        event->zd_LockInputsSet(view->boolField("m_LockPlayerInputs").value_or(false));
+    if (auto* event = eventParam(params)) event->lockInputsSet(view->boolField("m_LockPlayerInputs").value_or(false));
 
     return 0;
 }
@@ -51,7 +50,7 @@ i32 activatorEventLockPlayer(ai::Model*, const reflx::MethodParams* params) {
     // 0x1001B3D0 -> 0x1001EE00, m_LockPlayer -> event +0x29.
     const reflx::View* view = rabbids::methodParams(params);
     if (!view) return 0;
-    if (auto* event = eventParam(params)) event->zd_LockPlayersSet(view->boolField("m_LockPlayer").value_or(false));
+    if (auto* event = eventParam(params)) event->lockPlayersSet(view->boolField("m_LockPlayer").value_or(false));
 
     return 0;
 }
@@ -62,7 +61,7 @@ i32 activatorEventHidePlayer(ai::Model*, const reflx::MethodParams* params) {
     const reflx::View* view = rabbids::methodParams(params);
     if (!view) return 0;
     if (auto* event = eventParam(params)) {
-        event->zd_HidePlayersSet(view->boolField("m_HidePlayer").value_or(false));
+        event->hidePlayersSet(view->boolField("m_HidePlayer").value_or(false));
         if (auto* views = rabbids::ViewportManager::instance()) views->layout();
     }
 
@@ -91,7 +90,7 @@ i32 activatorEventHideHUD(ai::Model*, const reflx::MethodParams* params) {
     // and a refresh of the cinematic player mask.
     const reflx::View* view = rabbids::methodParams(params);
     if (!view) return 0;
-    if (auto* event = eventParam(params)) event->zd_HideHUDSet(view->boolField("m_HideHUD").value_or(false));
+    if (auto* event = eventParam(params)) event->hideHUDSet(view->boolField("m_HideHUD").value_or(false));
 
     return 0;
 }
@@ -100,8 +99,7 @@ i32 activatorEventHideCrosshair(ai::Model*, const reflx::MethodParams* params) {
     // 0x1001B2E0 -> 0x1001EAC0, m_HideCrosshair -> event +0x2E.
     const reflx::View* view = rabbids::methodParams(params);
     if (!view) return 0;
-    if (auto* event = eventParam(params))
-        event->zd_HideCrosshairSet(view->boolField("m_HideCrosshair").value_or(false));
+    if (auto* event = eventParam(params)) event->hideCrosshairSet(view->boolField("m_HideCrosshair").value_or(false));
 
     return 0;
 }
@@ -179,7 +177,7 @@ i32 displayRebirthMessage(ai::Model*, const reflx::MethodParams* params) {
         time = view->f32Field("m_Time").value_or(0.0f);
     }
 
-    if (rabbids::zd_Hud* hud = rabbids::zd_GameHud()) hud->rebirthMessageSet(display, time);
+    if (rabbids::Hud* hud = rabbids::zd_GameHud()) hud->rebirthMessageSet(display, time);
     return 1;
 }
 

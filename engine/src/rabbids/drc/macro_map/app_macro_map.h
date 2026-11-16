@@ -18,8 +18,8 @@
 // loaded), the quick view and the new area's banner on the TV. docs/gameplay/flow/macro_map.md.
 namespace rabbids {
 
-class zd_HudDrc;
-class zd_HudElement;
+class HudDrc;
+class HudElement;
 struct MacromapState;
 
 class APPMacroMap final : public DRCApplication {
@@ -234,29 +234,29 @@ private:
 
     struct Level {
         bool visited = false;                      // +0x1B4 + 0x40 × level
-        std::unique_ptr<zd_HudElement> part;       // +0x1B8 dps_<area>_part
-        std::unique_ptr<zd_HudElement> zombie;     // +0x1BC dps_<area>_zombie
-        std::unique_ptr<zd_HudElement> objective;  // +0x1C0 dps_<area>_objective
+        std::unique_ptr<HudElement> part;       // +0x1B8 dps_<area>_part
+        std::unique_ptr<HudElement> zombie;     // +0x1BC dps_<area>_zombie
+        std::unique_ptr<HudElement> objective;  // +0x1C0 dps_<area>_objective
         bool current = false;                      // +0x1C4
-        std::unique_ptr<zd_HudElement> glow;       // +0x1C8 dps_<area>_glow
+        std::unique_ptr<HudElement> glow;       // +0x1C8 dps_<area>_glow
         bool sewer = false;                        // +0x1CC
-        std::unique_ptr<zd_HudElement> sewerEl;    // +0x1D0 dps_<area>_sewer
+        std::unique_ptr<HudElement> sewerEl;    // +0x1D0 dps_<area>_sewer
         bool shelter = false;                      // +0x1D4
-        std::unique_ptr<zd_HudElement> shelterEl;  // +0x1D8 dps_<area>_shelter
-        std::unique_ptr<zd_HudElement> flag;       // +0x1DC dps_<area>_shelterflag
-        std::unique_ptr<zd_HudElement> pinEl;      // +0x1E4 dps_<area>_pin
+        std::unique_ptr<HudElement> shelterEl;  // +0x1D8 dps_<area>_shelter
+        std::unique_ptr<HudElement> flag;       // +0x1DC dps_<area>_shelterflag
+        std::unique_ptr<HudElement> pinEl;      // +0x1E4 dps_<area>_pin
         bool pin = false;                          // +0x1E8
-        std::unique_ptr<zd_HudElement> button;     // +0x1F0 dps_<area>_sewer_button
+        std::unique_ptr<HudElement> button;     // +0x1F0 dps_<area>_sewer_button
     };
 
     struct Link {
-        std::unique_ptr<zd_HudElement> element;  // +0x6B4 + 8 × link
+        std::unique_ptr<HudElement> element;  // +0x6B4 + 8 × link
         bool open = false;                       // +0x6B8
     };
 
     struct Region {
         bool on = false;                         // +0x704 + 8 × region
-        std::unique_ptr<zd_HudElement> name;     // +0x708 dps_<area>_name
+        std::unique_ptr<HudElement> name;     // +0x708 dps_<area>_name
     };
 
     struct NewArea {
@@ -283,7 +283,7 @@ private:
     std::array<Link, kLinks> links_;
     std::array<Region, kRegions> regions_;
     bool readyKept_ = false;                  // +0x754
-    zd_HudDrc* hudDrc_ = nullptr;             // +0x758: the HUD's GamePad part
+    HudDrc* hudDrc_ = nullptr;             // +0x758: the HUD's GamePad part
     f32 scrollX_ = 0, scrollY_ = 0;           // +0x75C, +0x760
     f32 dragFromX_ = 0, dragFromY_ = 0;       // +0x764, +0x768: the scroll at the press
     f32 contentWidth_ = 0, contentHeight_ = 0;  // +0x774, +0x778: dps_macro_map's size
@@ -303,19 +303,19 @@ private:
     i32 zombiePlace_ = kLevels;               // +0x7B8
     i32 objectivePlace_ = kLevels;            // +0x7BC
     i32 lostItemsPlace_ = kLevels;            // +0x7C0: the lost mission items' (0x10215910)
-    std::unique_ptr<zd_HudElement> frame_;      // +0x7E8 dps_macromap_screenframe
-    std::unique_ptr<zd_HudElement> mask_;       // +0x7EC dps_macromap_mask
-    std::unique_ptr<zd_HudElement> black_;      // +0x7F0 dps_macromap_blackbackground
+    std::unique_ptr<HudElement> frame_;      // +0x7E8 dps_macromap_screenframe
+    std::unique_ptr<HudElement> mask_;       // +0x7EC dps_macromap_mask
+    std::unique_ptr<HudElement> black_;      // +0x7F0 dps_macromap_blackbackground
     u32 zone_ = 0x80;                         // +0x7F4: the travel's touch zone (0x80 none)
     std::array<core::Vec3, kLevels> buttonAt_{};  // +0x7F8 + 8 × level: the sewer buttons' places
-    std::unique_ptr<zd_HudElement> popupEl_;    // +0x898 dps_macromap_popup
-    std::unique_ptr<zd_HudElement> content_;    // +0x89C dps_macromap_popup_content
-    std::unique_ptr<zd_HudElement> text_;       // +0x8A0 dps_macromap_text
-    std::unique_ptr<zd_HudElement> yes_;        // +0x8A4 dps_macromap_popup_yes
-    std::unique_ptr<zd_HudElement> no_;         // +0x8A8 dps_macromap_popup_no
+    std::unique_ptr<HudElement> popupEl_;    // +0x898 dps_macromap_popup
+    std::unique_ptr<HudElement> content_;    // +0x89C dps_macromap_popup_content
+    std::unique_ptr<HudElement> text_;       // +0x8A0 dps_macromap_text
+    std::unique_ptr<HudElement> yes_;        // +0x8A4 dps_macromap_popup_yes
+    std::unique_ptr<HudElement> no_;         // +0x8A8 dps_macromap_popup_no
     bool popup_ = false;                      // +0x8AC
     bool popupClosed_ = false;                // +0x8AD
-    std::unique_ptr<zd_HudElement> back_;       // +0x8B0 dps_macro_map_back_button
+    std::unique_ptr<HudElement> back_;       // +0x8B0 dps_macro_map_back_button
     bool travel_ = false;                     // +0x8B4: from a manhole (0x102AC9A0)
     bool quickView_ = false;                  // +0x8B5
     bool travelling_ = false;                 // +0x8B6: the travel chosen

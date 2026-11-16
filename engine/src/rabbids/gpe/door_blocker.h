@@ -185,7 +185,7 @@ private:
 
     // 0x1016D660 (cb+0x188): may the player use it; a commode's always (+0x444 = 2). [I] The
     // padlock's, barricade's and digicode's checks (types 3, 4, 9) aren't.
-    bool beginCheck(zd_Player* player);
+    bool beginCheck(Player* player);
 
     // 0x1016D960 (cb+0x198, the callback's use): the user kept (+0x3DC), a use to finish (+0x3E1;
     // +0x3E2 cleared); a key card (7) succeeds with the card in the inventory (the GamePad's
@@ -214,11 +214,11 @@ private:
 
     // 0x1016D660's barricade: off (nailing), with the hammer (0x1FF) and a plank (0x207), else the
     // refusal; on (removing), with the hammer
-    bool barricadeBegin(zd_Player* player);
+    bool barricadeBegin(Player* player);
 
     // 0x1016D660's refusal: AITexts' entry `rank` (the players list's m_LocalizationMenuBank, its
     // file 7; 0x20 "Need planks", 0x21 "Need hammer") shown 1.5 s to the player (0x1015DF70)
-    void refuse(zd_Player* player, i32 rank);
+    void refuse(Player* player, i32 rank);
 
     // 0x1016E1F0: the planks' visual modifier (class 3) `index` rendered or not
     void visualSet(i32 index, bool on);
@@ -252,7 +252,7 @@ private:
 
     // +0x3DC: the user its activation keeps (0x1016D960, the callback's +0xA8); a commode's push
     // doesn't activate it: null, so its switch-off's open (useEnd) is the door's own opener's
-    zd_Player* user_ = nullptr;
+    Player* user_ = nullptr;
     bool offered_ = false;      // +0x3D4
     bool succeeded_ = false;    // +0x3D5: the last use succeeded
     bool used_ = false;         // +0x3E1: a use to finish (the switch once the callback isn't in use)

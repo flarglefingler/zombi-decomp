@@ -22,7 +22,7 @@ std::vector<AI_Spawner_Template*>& spawners() {
 }
 }  // namespace
 
-const std::vector<AI_Spawner_Template*>& AI_Spawner_Template::zd_All() { return spawners(); }
+const std::vector<AI_Spawner_Template*>& AI_Spawner_Template::allInstances() { return spawners(); }
 
 AI_Spawner_Template::~AI_Spawner_Template() {
     callbacksRemove();

@@ -4,9 +4,9 @@
 
 namespace rabbids {
 
-zd_HudElement::zd_HudElement(const std::string& dpsId, u32 player) : player_(player), dpsId_(dpsId) {}
+HudElement::HudElement(const std::string& dpsId, u32 player) : player_(player), dpsId_(dpsId) {}
 
-zd_HudElement::~zd_HudElement() {
+HudElement::~HudElement() {
     // 0x10125350
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (element_ != -1 && fire && fire->playerActiveGet(player_)) {
@@ -15,7 +15,7 @@ zd_HudElement::~zd_HudElement() {
     }
 }
 
-void zd_HudElement::positionSet(f32 x, f32 y) {
+void HudElement::positionSet(f32 x, f32 y) {
     // 0x10125500
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.MTH_FloatNullEpsilon(x_ - x) != 0 && ai.MTH_FloatNullEpsilon(y_ - y) != 0) return;
@@ -25,7 +25,7 @@ void zd_HudElement::positionSet(f32 x, f32 y) {
     changed_ = true;
 }
 
-void zd_HudElement::scaleSet(f32 x, f32 y) {
+void HudElement::scaleSet(f32 x, f32 y) {
     // 0x10125640
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.MTH_FloatNullEpsilon(scaleX_ - x) != 0 && ai.MTH_FloatNullEpsilon(scaleY_ - y) != 0) return;
@@ -34,7 +34,7 @@ void zd_HudElement::scaleSet(f32 x, f32 y) {
     scaleY_ = y;
 }
 
-void zd_HudElement::sizeSet(f32 width, f32 height) {
+void HudElement::sizeSet(f32 width, f32 height) {
     // 0x101256B0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.MTH_FloatNullEpsilon(width_ - width) != 0 && ai.MTH_FloatNullEpsilon(height_ - height) != 0) return;
@@ -44,7 +44,7 @@ void zd_HudElement::sizeSet(f32 width, f32 height) {
     changed_ = true;
 }
 
-void zd_HudElement::visibleSet(bool visible) {
+void HudElement::visibleSet(bool visible) {
     // 0x10098A80
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     const bool shown = fire && fire->isMovieElementVisible(player_, element_);  // vt+0x90
@@ -52,7 +52,7 @@ void zd_HudElement::visibleSet(bool visible) {
         flags_ = (flags_ & ~1u) | (visible ? 1u : 0u) | 2u;
 }
 
-void zd_HudElement::placeRead() {
+void HudElement::placeRead() {
     // 0x101258C0
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (!fire) return;
@@ -60,7 +60,7 @@ void zd_HudElement::placeRead() {
     fire->movieElementPosGet(player_, element_, &x_, &y_);            // vt+0x9C
 }
 
-void zd_HudElement::placeKnow() {
+void HudElement::placeKnow() {
     // 0x101253C0
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (sizeKnown_ && changed_) return;
@@ -69,7 +69,7 @@ void zd_HudElement::placeKnow() {
     changed_ = sizeKnown_ = true;
 }
 
-void zd_HudElement::positionGetRatio(f32* x, f32* y, i32 layout, bool ratio) {
+void HudElement::positionGetRatio(f32* x, f32* y, i32 layout, bool ratio) {
     // 0x10125430
     placeKnow();
     f32 w = 1280.0f, h = 720.0f;
@@ -85,19 +85,19 @@ void zd_HudElement::positionGetRatio(f32* x, f32* y, i32 layout, bool ratio) {
     *y = y_ / h;
 }
 
-void zd_HudElement::textSet(const std::string& text) {
+void HudElement::textSet(const std::string& text) {
     // 0x10125720
     if (g_FIRe_FIRe_Interface) g_FIRe_FIRe_Interface->movieElementSetText(player_, element_, text.c_str());  // vt+0x80
 }
 
-void zd_HudElement::alphaSetIfChanged(f32 alpha) {
+void HudElement::alphaSetIfChanged(f32 alpha) {
     // 0x100E2420
     if (g_AIFunctionTable->MTH_FloatNullEpsilon(alpha_ - alpha) != 0) return;
     flags_ |= 0x80;
     alpha_ = alpha;
 }
 
-void zd_HudElement::positionSetRatio(f32 x, f32 y, i32 layout, bool ratio) {
+void HudElement::positionSetRatio(f32 x, f32 y, i32 layout, bool ratio) {
     // 0x10125570
     f32 w = 1280.0f;
     if (!ratio) {
@@ -116,7 +116,7 @@ void zd_HudElement::positionSetRatio(f32 x, f32 y, i32 layout, bool ratio) {
     changed_ = true;  // +0x34
 }
 
-void zd_HudElement::update(f32) {
+void HudElement::update(f32) {
     // 0x10125740: while the element is valid (vt+0x8C) and its player active (vt+0x24)
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (!fire || !fire->isMovieElementValid(player_, element_) || !fire->playerActiveGet(player_)) return;
@@ -150,7 +150,7 @@ void zd_HudElement::update(f32) {
     }
 }
 
-void zd_HudElement::elementCreate() {
+void HudElement::elementCreate() {
     // 0x10125980
     if (element_ == -1 && g_FIRe_FIRe_Interface)
         element_ = g_FIRe_FIRe_Interface->movieElementCreate(player_, dpsId_.c_str());

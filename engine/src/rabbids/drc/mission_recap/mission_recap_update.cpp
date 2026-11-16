@@ -36,7 +36,7 @@ void MissionRecap::update(f32 dt) {
 
     iconsUpdate();  // vt+0x64 (the base's, 0x101CF600)
     const bool hidden = !on_ && !(manager_ && manager_->askedIs(type_));  // 0x102ABF60
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = zd_GameHud();
     if (!(flags_ & 2u) || hidden) {
         clear();  // 0x1020E200
         scrollDrag_ = false;
@@ -45,7 +45,7 @@ void MissionRecap::update(f32 dt) {
 
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (hud && hud->drcPart() && fire)
-        if (const zd_HudElement* recap = hud->drcPart()->element(4))  // dps_missionRecap (the part's +0x18)
+        if (const HudElement* recap = hud->drcPart()->element(4))  // dps_missionRecap (the part's +0x18)
             fire->movieElementSetPosXY(kPlayer, recap->element(), 0.0f, (1.0f - 1.0f) * 480.0f);  // 0x102AAF80: 1
     PlayerManager* c = controller_;
 
@@ -124,7 +124,7 @@ void MissionRecap::update(f32 dt) {
             // The drag's move on 720 lines (0x101CF200(…, 2)) over the scroll; the scrollbar's frame
             // (1..100), its zone, and the description's place
             f32 dy = 0;
-            if (scrollDrag_ && c) dy = c->zd_TouchPosition().y - c->zd_TouchStart().y;  // +0x2C6C − +0x3378
+            if (scrollDrag_ && c) dy = c->touchPosition().y - c->touchStart().y;  // +0x2C6C − +0x3378
             const f32 v = clampScroll(dy * 720.0f + scroll_);
             const f32 f = v * 0.57558143f;
             f32 whole = f32(i32(f));

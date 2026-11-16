@@ -21,7 +21,7 @@ struct WeaponStats;
 class AppInventory;
 class Weapon_Entity;
 struct zd_InventoryLayout;
-struct zd_Player;
+struct Player;
 
 class Inventory final : public ai::Model {
 public:
@@ -35,7 +35,7 @@ public:
     // 0x1024A5F0: the game player (+0x58C) and, with one, the DRC manager's inventory application
     // (+0x580, 0x102AAB80(0xC)), which keeps this inventory (its +0x90C) [I: where the application
     // takes it, 0x101F7F80 / 0x101F9610, set here]
-    void playerSet(zd_Player* player);
+    void playerSet(Player* player);
     AppInventory* application() const { return app_; }
 
     // 0x1024A110 / 0x1024A1C0: an item added (the template's stack size or clip for countMax −1 or
@@ -103,11 +103,11 @@ public:
     // a weapon type 1..0x16 as the player's bit says (0x1019A240 → 0x100543C0), and the bit's set
     // (0x10199E40) and the workbench (0x1021FA00, 0x1021E310) keep it so. [I] The instances aren't
     // made here (docs/deviations.md T71 (3)): `s`, read off the model's values, takes the bits
-    static void templatePerks(WeaponStats& s, const zd_Player* gp);
+    static void templatePerks(WeaponStats& s, const Player* gp);
 
     // The inventory's game player (+0x58C), else player 0 (the original's instances take
     // 0x102DB660's first live player)
-    const zd_Player* gamePlayer() const;
+    const Player* gamePlayer() const;
 
     // The type's template's PickableObject's m_Pickable_HealRatio (+0x444) and m_Pickable_HealProba
     // (+0x448, a curve, null without) (0x1024A530, 0x100D9000); false without one. [I] Read off the
@@ -174,7 +174,7 @@ private:
     std::vector<Item> items_;                // m_InventoryItems (+0x570)
     AppInventory* app_ = nullptr;            // +0x580
     bool reloadPick_ = false;                // +0x584
-    zd_Player* player_ = nullptr;            // +0x58C
+    Player* player_ = nullptr;            // +0x58C
 };
 
 }  // namespace rabbids

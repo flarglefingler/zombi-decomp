@@ -73,7 +73,7 @@ void DRCApplication::activeSet(bool on) {
 
     // The keyboard input's mouse hold flipped (DAT_1035C184: 0x10001BA0, 0x100044E0(!held)): set
     // by the manager's readiness, an application on lets the mouse go, off holds it again
-    if (PlayerManager* pm = PlayerManager::instance()) pm->zd_MouseHeldSet(!pm->zd_MouseHeld());
+    if (PlayerManager* pm = PlayerManager::instance()) pm->mouseHeldSet(!pm->mouseHeld());
     if (controller_) controller_->actionSetSet(on ? 3 : 0);
 }
 

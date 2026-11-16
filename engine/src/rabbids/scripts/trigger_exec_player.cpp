@@ -34,9 +34,9 @@ i32 switchPlayerFlashLightMode(ai::Model*, const reflx::MethodParams* p) {
     }
 
     PlayerManager* pm = PlayerManager::instance();
-    zd_Player* first = nullptr;
+    Player* first = nullptr;
     for (u32 slot = 0; pm && slot < 4 && !first; ++slot)
-        if (zd_Player* player = pm->player(slot); player && player->state == 0 && player->actor) first = player;
+        if (Player* player = pm->player(slot); player && player->state == 0 && player->actor) first = player;
     if (!first) return 0;
     first->actor->switchFlashLightMode(type);
 
@@ -50,7 +50,7 @@ i32 resetPlayerHealthAndFlashLight(ai::Model*, const reflx::MethodParams*) {
     // 0x1001E290. 1; 0 without one.
     PlayerManager* pm = PlayerManager::instance();
     for (u32 slot = 0; pm && slot < 4; ++slot) {
-        zd_Player* player = pm->player(slot);
+        Player* player = pm->player(slot);
         if (player && player->state == 0 && player->actor) {
             player->actor->refill();
             return 1;
@@ -64,7 +64,7 @@ namespace {
 // 0x102DB320: slot `id` (below 4) active with a game player: that player's actor (+0x44)
 PlayableActor* playerActor(u32 id) {
     PlayerManager* pm = PlayerManager::instance();
-    zd_Player* player = pm && id < 4 ? pm->player(id) : nullptr;
+    Player* player = pm && id < 4 ? pm->player(id) : nullptr;
     return player ? player->actor : nullptr;
 }
 }  // namespace
@@ -136,7 +136,7 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::MethodParams* params) {
         }
     }
 
-    actor->zd_ForcedMoveSet(command);
+    actor->forcedMoveSet(command);
     return 1;
 }
 

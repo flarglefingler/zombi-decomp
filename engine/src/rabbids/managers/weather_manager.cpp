@@ -348,7 +348,7 @@ void WeatherManager::shelterUpdate() {
     // with the inside-view cards off. The two squared-distance thresholds are
     // the DLL's 0.05 horizontally and 1.5 vertically.
     const PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* player = pm ? pm->player(0) : nullptr;
+    const Player* player = pm ? pm->player(0) : nullptr;
     if (!player || !player->actor) return;
     outside_ = false;
     if (!shelterPath_ && g_navigation_Interface) shelterPath_ = g_navigation_Interface->pathNew();
@@ -397,7 +397,7 @@ void WeatherManager::broadcast() {
     }
 
     const PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* player = pm ? pm->player(0) : nullptr;
+    const Player* player = pm ? pm->player(0) : nullptr;
     PlayableActor* actor = player ? player->actor : nullptr;
     Shape_Manager* shapes = mainShapes(actor);
 
@@ -424,7 +424,7 @@ void WeatherManager::playersExposure(bool exposed, i32 channel) {
     // outside started while it doesn't run (0x1007E9E0(1)) and its emitters set each update
     // (0x1007E8C0).
     const PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* player = pm ? pm->player(0) : nullptr;
+    const Player* player = pm ? pm->player(0) : nullptr;
     PlayableActor* actor = player ? player->actor : nullptr;
 
     if (!mainPuppet(actor) || !channel) return;
@@ -513,7 +513,7 @@ void WeatherManager::cameraPlace() {
     const bool drcOn = drc && drcGate_;
     OBJ* rain = live(cameraRain_);
     const PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* player = pm ? pm->player(0) : nullptr;
+    const Player* player = pm ? pm->player(0) : nullptr;
 
     if (!rain || !player) return;
     CAM_BaseCamera* camera = player->cameras[0];
@@ -593,7 +593,7 @@ void WeatherManager::onLensUpdate() {
     OBJ* lens = live(onLens_);
     const i64 count = lens ? ai.OBJ_MdfCountGetByType(lens, 10) : 0;
     const PlayerManager* pm = PlayerManager::instance();
-    const zd_Player* player = pm ? pm->player(0) : nullptr;
+    const Player* player = pm ? pm->player(0) : nullptr;
     PlayableActor* actor = player ? player->actor : nullptr;
 
     if (!lens || count <= 0 || !actor || !actor->object) return;

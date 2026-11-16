@@ -1,4 +1,4 @@
-// zd_PlayerController's weapon part (0x100F1A90, at the end of the explore state's update and in
+// PlayerController's weapon part (0x100F1A90, at the end of the explore state's update and in
 // the stopped state's enter): the swing or the shot (aim held and the attack pressed: behaviour
 // 0x3F for a hand-to-hand weapon, 0x20 for a fire-arm, whose hits are found here, at the press),
 // the release of a continuous attack (behaviour 0x21), the push (the attack's push action without
@@ -43,7 +43,7 @@ constexpr f32 kPushLockOut = -1.35f; // 0xBFACCCCD: after an attack, the push wa
 constexpr i32 kInteractionButton = 0x16;
 }  // namespace
 
-void zd_PlayerController::weaponControl(f32 dt) {
+void PlayerController::weaponControl(f32 dt) {
     // 0x100F1A90
     PlayableActor& a = actor_;
     const PlayerManager* in = a.manager();
@@ -381,7 +381,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
     reloadControl(drcReload);
 }
 
-void zd_PlayerController::cycleControl(bool drcPress) {
+void PlayerController::cycleControl(bool drcPress) {
     // 0x100F2F1E..0x100F3222 (docs/gameplay/inventory.md 4.2, firearms.md 2.4)
     PlayableActor& a = actor_;
     const PlayerManager* in = a.manager();
@@ -426,7 +426,7 @@ void zd_PlayerController::cycleControl(bool drcPress) {
     }
 }
 
-void zd_PlayerController::reloadControl(bool drcReload) {
+void PlayerController::reloadControl(bool drcReload) {
     // 0x100F1A90's end (0x100F3507..0x100F388A): the blocking flags 8 (the puppet in deep water) and
     // 0x100 (no weapon in hand) set or cleared (the prompt refreshed through 0x100594B0 /
     // 0x100594F0's tests, inline); then a request: the GamePad inventory's reload pick (Inv+0x584,

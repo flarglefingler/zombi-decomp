@@ -37,7 +37,7 @@ private:
     bool transitionPending_ = false;
     bool fixedPending_ = true;
     i32 fixedIndex_ = 0;
-    zd_SoundKitPlayer sounds_;
+    SoundKitPlayer sounds_;
 };
 
 }  // namespace rabbids

@@ -36,8 +36,8 @@ class BehaviourHitReaction;
 class InteractiveCallback;
 class AI_InteractiveObjectCallback;
 class PlayableActor;
-class zd_HudElement;
-struct zd_Player;
+class HudElement;
+struct Player;
 
 // A scripted phase (m_ScriptPhases' 0xB0-byte entries, registration 0x1009E1B0; zd_: the struct's
 // name isn't known): where to go and how fast, the stance, the wait animations to pick from, the
@@ -240,7 +240,7 @@ public:
     i32 gamerTagId() const { return gamerTagId_; }
     i32 gamerTagScore() const { return gamerTagScore_; }
     const std::string& gamerTagName() const { return gamerTagName_; }
-    const zd_HudElement* gamerTag() const { return gamerTag_; }
+    const HudElement* gamerTag() const { return gamerTag_; }
     i32 playerZombieLootTake();  // 0x10097C80: John Doe's handover from his loot (the tools' for a real one)
 
     // 0x10099340 (the take's): the flag and the type; on, walking, no rage, no ragdoll and its
@@ -539,7 +539,7 @@ protected:
     void teardown() override;
 
     // Its sonar entry (+0xEB8, docs/gameplay/minimap.md 3), which the minimap's sonar finds
-    const zd_SonarActor& sonarEntry() const { return sonar_; }
+    const SonarActor& sonarEntry() const { return sonar_; }
 
 private:
     // 0x10098940: the sleeper's perception switched on (detector type 0, m_sleeperDetectionDistance,
@@ -592,8 +592,8 @@ private:
     // ragdolled (0x100986E0). The finishing blow's enable (`finishOn`) also needs the loot's enter
     // callback not in use
     bool lootRefresh(const core::Vec3& finishPoint, bool& finishOn);
-    bool finishHimTest(zd_Player* player) const;
-    bool finishHimLastTest(zd_Player* player) const;
+    bool finishHimTest(Player* player) const;
+    bool finishHimLastTest(Player* player) const;
     bool finishHimBegin();
     void finishHimUse();
     void finishHimEnd();
@@ -766,12 +766,12 @@ private:
     i32 gamerTagScore_ = 0;
     std::string gamerTagName_;
     bool gamerTagShown_ = false;
-    zd_HudElement* gamerTag_ = nullptr;
+    HudElement* gamerTag_ = nullptr;
 
     // +0xEB8: its sonar entry, registered at its start (0x1009B4D0 -> 0x101F10D0), kept at its place and
     // detectable while alive and its puppet not in category 6 by its command update (0x1009AFF0), out
     // when it's killed (0x10097500), at its teardown (0x10097E10) and its end (0x10093C00)
-    zd_SonarActor sonar_;
+    SonarActor sonar_;
     bool virucide_ = false;  // +0xEB0
     bool virucideRolled_ = false;  // +0xEE0: 0x10097840 found the player (or the policy isn't 0)
     i32 virucidePolicy_ = 0;  // +0xEE4: the tuning's m_VirucidePolicy (0x100994A0)

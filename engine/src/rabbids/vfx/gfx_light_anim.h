@@ -51,8 +51,8 @@ private:
     f32 lastMultiplier_ = 0;            // +0x128
     bool soundStarted_ = false;        // +0x12C
     bool curvesFinished_ = false;      // +0x198
-    zd_SoundInstanceList sound_;        // +0x130
-    zd_SoundKitPlayer sounds_;          // +0x144
+    SoundInstanceList sound_;        // +0x130
+    SoundKitPlayer sounds_;          // +0x144
     f32 duration_ = -1;                 // +0x1AC (0x1013B950)
     std::vector<FxEmitters> fx_;        // +0xF4 m_FXs
     std::vector<u32> lightTemplates_;   // +0x38

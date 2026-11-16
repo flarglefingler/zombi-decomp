@@ -41,11 +41,11 @@ public:
 
     // sharedLib::TriggerExec's cinematic methods write these live bytes
     // (0x1001ED60, 0x1001EE00, 0x1001EAC0, 0x1014E200).
-    void zd_LockInputsSet(bool value) { lockInputs_ = value; }
-    void zd_LockPlayersSet(bool value) { lockPlayers_ = value; }
-    void zd_HidePlayersSet(bool value) { hidePlayers_ = value; }
-    void zd_HideCrosshairSet(bool value) { hideCrosshair_ = value; }
-    void zd_HideHUDSet(bool value);
+    void lockInputsSet(bool value) { lockInputs_ = value; }
+    void lockPlayersSet(bool value) { lockPlayers_ = value; }
+    void hidePlayersSet(bool value) { hidePlayers_ = value; }
+    void hideCrosshairSet(bool value) { hideCrosshair_ = value; }
+    void hideHUDSet(bool value);
 
 private:
     struct Bypass {
@@ -73,7 +73,7 @@ private:
     // The player manager's current-cinematic slot is used (kind != 0, not the flow's loading
     // cinematic, flow bit 2 clear): the common test of 0x1014DBF0 / 0x1014DA20 / 0x1014DAD0 /
     // 0x1014E230 / 0x1014E330
-    bool zd_PlayerManagerSlot() const;
+    bool playerManagerSlot() const;
 
     zd_StateMachine machine_;
     MDF* event_ = nullptr;  // +0xEC, OBJ_MDFGet(class 13, rank 0)

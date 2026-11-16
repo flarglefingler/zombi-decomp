@@ -194,7 +194,7 @@ void BehaviourHitReaction::enter(bool resumed) {
                     if (!enemy->effects().boneStuck(part)) enemy->effects().boneStick(part);  // 0x10266D50, 0x102668B0
                 } else if (cut) {
                     enemy->effects().cut(part);  // 0x102663C0
-                    zd_SoundInstanceList tmp{{0}, 0};  // 0x1000D3F0
+                    SoundInstanceList tmp{{0}, 0};  // 0x1000D3F0
                     owner_->playSound(head_ ? 0x35 : 0x32, tmp, -1, -1, 0);  // vt+0x98
                 }
             }
@@ -344,7 +344,7 @@ void BehaviourHitReaction::enter(bool resumed) {
 
     // The sound: alive, or a melee hit, or an armoured zombie
     if ((!wasDead || melee(paf_.weaponType) || armour != 0) && r.sound != -1) {
-        zd_SoundInstanceList tmp{{0}, 0};
+        SoundInstanceList tmp{{0}, 0};
         if (r.switchVariable == -1)
             owner_->playSound(r.sound, tmp, -1, -1, 0);  // vt+0x98
         else
@@ -353,7 +353,7 @@ void BehaviourHitReaction::enter(bool resumed) {
 
     // Killed now by anything but a melee weapon or a push, not by the head (or +0xD2E): item 0x15
     if (deadNow && (!head_ || zombie->d2e()) && !wasDead && !melee(paf_.weaponType) && paf_.weaponType != 9) {
-        zd_SoundInstanceList tmp{{0}, 0};
+        SoundInstanceList tmp{{0}, 0};
         owner_->playSound(0x15, tmp, -1, -1, 0);
     }
 

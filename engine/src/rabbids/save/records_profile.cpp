@@ -4,13 +4,13 @@
 
 namespace rabbids_save {
 
-void zd_ProfileRecordsRegister() {
+void profileRecordsRegister() {
     {
         // 0x101B6A40
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::Item";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"type", reflx::hashName("type"), 0x00200405, 0x00000000, 0},
             {"count", reflx::hashName("count"), 0x00200406, 0x00000000, 0},
@@ -23,7 +23,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::InventoryContent";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"items", reflx::hashName("items"), 0x00201420, 0xBBBEB291, 0},
         };
@@ -35,7 +35,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::InventoryLayout";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"nb_slot", reflx::hashName("nb_slot"), 0x00200406, 0x00000000, 0},
             {"nb_holster", reflx::hashName("nb_holster"), 0x00200406, 0x00000000, 0},
@@ -50,7 +50,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::InventoryLayoutItem";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"type", reflx::hashName("type"), 0x00200405, 0x00000000, 0},
             {"count", reflx::hashName("count"), 0x00200405, 0x00000000, 0},
@@ -64,7 +64,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::QuestItem";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"type", reflx::hashName("type"), 0x00200405, 0x00000000, 0},
             {"count", reflx::hashName("count"), 0x00200406, 0x00000000, 0},
@@ -77,7 +77,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::QuestItemsState";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"items", reflx::hashName("items"), 0x00201420, 0x3CF9DB31, 0},
             {"missionItems", reflx::hashName("missionItems"), 0x00201420, 0x3CF9DB31, 0},
@@ -92,7 +92,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::QuestItemLost";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"items", reflx::hashName("items"), 0x00201420, 0x3CF9DB31, 0},
             {"world", reflx::hashName("world"), 0x00200420, 0x6E64E0F4, 0},
@@ -107,7 +107,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::MacromapState";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"visibleLevelParts", reflx::hashName("visibleLevelParts"), 0x00201406, 0x00000000, 0},
             {"visibleShelter", reflx::hashName("visibleShelter"), 0x00201406, 0x00000000, 0},
@@ -129,7 +129,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::PlayerInventoryState";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"currentItem", reflx::hashName("currentItem"), 0x00200405, 0x00000000, 0},
         };
@@ -141,7 +141,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::PlayerDna";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"name", reflx::hashName("name"), 0x00200406, 0x00000000, 0},
             {"profileName", reflx::hashName("profileName"), 0x00200434, 0x00000000, 0},
@@ -156,7 +156,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::PlayerState";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"newCharacter", reflx::hashName("newCharacter"), 0x00200400, 0x00000000, 0},
             {"character", reflx::hashName("character"), 0x00200420, 0x1416FF10, 0},
@@ -178,7 +178,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::PlayerStats";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"deaths", reflx::hashName("deaths"), 0x00200406, 0x00000000, 0},
             {"combinedPlayTime", reflx::hashName("combinedPlayTime"), 0x00200410, 0x00000000, 0},
@@ -192,7 +192,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::PlayerZombie";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"world", reflx::hashName("world"), 0x00200420, 0x6E64E0F4, 0},
             {"position", reflx::hashName("position"), 0x00200430, 0x00000000, 0},
@@ -211,7 +211,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::Player";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"state", reflx::hashName("state"), 0x00200420, 0xF0A0148F, 0},
             {"stats", reflx::hashName("stats"), 0x00200420, 0xF0A01499, 0},
@@ -231,7 +231,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::PlayerXP";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"weaponsXP", reflx::hashName("weaponsXP"), 0x00201406, 0x00000000, 0},
         };
@@ -243,7 +243,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::WeaponState";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"weaponType", reflx::hashName("weaponType"), 0x00200405, 0x00000000, 0},
             {"known", reflx::hashName("known"), 0x00200400, 0x00000000, 0},
@@ -257,7 +257,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::WeaponProgression";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"weapons", reflx::hashName("weapons"), 0x00201420, 0x003606BF, 0},
         };
@@ -269,7 +269,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::WeaponPerkState";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"perkType", reflx::hashName("perkType"), 0x00200405, 0x00000000, 0},
             {"active", reflx::hashName("active"), 0x00200400, 0x00000000, 0},
@@ -282,7 +282,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::PlayerScore";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"currentScore", reflx::hashName("currentScore"), 0x00200406, 0x00000000, 0},
         };
@@ -294,7 +294,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::Profile";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"version", reflx::hashName("version"), 0x00200406, 0x00000000, 0},
             {"gameover", reflx::hashName("gameover"), 0x00200400, 0x00000000, 0},
@@ -323,7 +323,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::Shortcuts";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"unlockedShortcuts", reflx::hashName("unlockedShortcuts"), 0x00201405, 0x00000000, 0},
         };
@@ -335,7 +335,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::Objective";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"objectiveId", reflx::hashName("objectiveId"), 0x00200420, 0x6E64E0F4, 0},
             {"active", reflx::hashName("active"), 0x00200400, 0x00000000, 0},
@@ -349,7 +349,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::Mission";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"missionId", reflx::hashName("missionId"), 0x00200420, 0x6E64E0F4, 0},
             {"active", reflx::hashName("active"), 0x00200400, 0x00000000, 0},
@@ -364,7 +364,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::MissionProgression";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"missions", reflx::hashName("missions"), 0x00201420, 0x098F4AF8, 0},
         };
@@ -376,7 +376,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::ProfileInfo";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"version", reflx::hashName("version"), 0x00200406, 0x00000000, 0},
             {"gameover", reflx::hashName("gameover"), 0x00200400, 0x00000000, 0},
@@ -400,7 +400,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::CharacterSave";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"seen", reflx::hashName("seen"), 0x00200400, 0x00000000, 0},
         };
@@ -412,7 +412,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::PlayerManagerSave";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"characters", reflx::hashName("characters"), 0x00201420, 0x42DA4D90, 0},
         };
@@ -424,7 +424,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::Tutorial";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"tutorialId", reflx::hashName("tutorialId"), 0x00200420, 0x6E64E0F4, 0},
             {"count", reflx::hashName("count"), 0x00200402, 0x00000000, 0},
@@ -437,7 +437,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::Tutorials";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"content", reflx::hashName("content"), 0x00201420, 0x5B8D1F65, 0},
         };
@@ -449,7 +449,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::Ressource";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"qty", reflx::hashName("qty"), 0x00200406, 0x00000000, 0},
             {"ressourceType", reflx::hashName("ressourceType"), 0x00200406, 0x00000000, 0},
@@ -464,7 +464,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::RessourceDistribution";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"ressourceDistribution", reflx::hashName("ressourceDistribution"), 0x00201420, 0xA2E9BFA0, 0},
             {"deeLettersUnlocked", reflx::hashName("deeLettersUnlocked"), 0x00200400, 0x00000000, 0},
@@ -477,7 +477,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::ScannedHUB";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"scannedHub", reflx::hashName("scannedHub"), 0x00201405, 0x00000000, 0},
         };
@@ -489,7 +489,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::PageNotebook";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"m_PageId", reflx::hashName("m_PageId"), 0x00200420, 0x6E64E0F4, 0},
             {"m_Pageacquired", reflx::hashName("m_Pageacquired"), 0x00200400, 0x00000000, 0},
@@ -502,7 +502,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::Notebook";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"m_letterDeeList", reflx::hashName("m_letterDeeList"), 0x00201420, 0x45C0219B, 0},
             {"m_newspapersList", reflx::hashName("m_newspapersList"), 0x00201420, 0x45C0219B, 0},
@@ -519,7 +519,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::PageGameManual";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"m_PageId", reflx::hashName("m_PageId"), 0x00200420, 0x6E64E0F4, 0},
             {"m_Pageacquired", reflx::hashName("m_Pageacquired"), 0x00200400, 0x00000000, 0},
@@ -532,7 +532,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::GameManual";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"m_controlList", reflx::hashName("m_controlList"), 0x00201420, 0xDB771297, 0},
             {"m_survivalRulesList", reflx::hashName("m_survivalRulesList"), 0x00201420, 0xDB771297, 0},
@@ -548,7 +548,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::DateAndTime";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"year", reflx::hashName("year"), 0x00200406, 0x00000000, 0},
             {"month", reflx::hashName("month"), 0x00200406, 0x00000000, 0},
@@ -565,7 +565,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids_save::UserScore";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"m_name", reflx::hashName("m_name"), 0x00200434, 0x00000000, 0},
             {"m_winTvAssault", reflx::hashName("m_winTvAssault"), 0x00201006, 0x00000000, 2},
@@ -599,7 +599,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "data::EnumRef";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"m_value", reflx::hashName("m_value"), 0x00200405, 0x00000000, 0},
             {"m_enumKey", reflx::hashName("m_enumKey"), 0x00200427, 0x00000000, 0},
@@ -612,7 +612,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids::CharacterIdInfos";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"m_FirstName", reflx::hashName("m_FirstName"), 0x00200406, 0x00000000, 0},
             {"m_LastName", reflx::hashName("m_LastName"), 0x00200406, 0x00000000, 0},
@@ -628,7 +628,7 @@ void zd_ProfileRecordsRegister() {
         reflx::RecordDescriptor record;
         record.name = "rabbids::Entity_ChoosenSpawnData_Extended";
         record.hash = reflx::hashName(record.name);
-        record.construct = &zd_RecordConstruct;
+        record.construct = &recordConstruct;
         record.fields = {
             {"m_Family", reflx::hashName("m_Family"), 0x00200420, 0x6E64E0F4, 0},
             {"m_Template", reflx::hashName("m_Template"), 0x00200420, 0x6E64E0F4, 0},

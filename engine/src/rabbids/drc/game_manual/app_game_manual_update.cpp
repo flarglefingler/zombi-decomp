@@ -25,7 +25,7 @@ i32 command(const char* name) {
 // The summary's confirm: action 0x103 (the keyboard's E) through the menus' set (0x10007220(0x103,
 // 0)) or the keyboard's slots 0x65 and 0x63 just pressed (0x100015C0)
 bool confirmPressed(const PlayerManager* c) {
-    return (c && c->menuPressed(0x103)) || zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
+    return (c && c->menuPressed(0x103)) || slotKeyJustPressed(0x65, false) || slotKeyJustPressed(0x63, false);
 }
 
 }  // namespace
@@ -135,7 +135,7 @@ void APPGameManual::input() {
             }
         } else {
             // The touch released (on PC the mouse's button)
-            const f32 d = c->zd_TouchLast().x - c->zd_TouchStart().x;  // +0x3380 − +0x3374
+            const f32 d = c->touchLast().x - c->touchStart().x;  // +0x3380 − +0x3374
 
             if (std::fabs(d) <= distanceToSlide_) {
                 // A tap on a summary entry: its section

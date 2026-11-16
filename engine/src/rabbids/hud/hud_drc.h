@@ -18,20 +18,20 @@
 // whatever runs it aren't (the multiplayer commander's).
 namespace rabbids {
 
-class zd_HudElement;
+class HudElement;
 
-class zd_HudDrc {
+class HudDrc {
 public:
     // 0x10128A30 (the HUD's FIRe player, +0x90)
-    explicit zd_HudDrc(u32 firePlayer);
+    explicit HudDrc(u32 firePlayer);
 
     // 0x10128F90 (the HUD's 0x1012E190)
-    ~zd_HudDrc();
+    ~HudDrc();
 
     u32 firePlayer() const { return firePlayer_; }  // +0x90
 
     // Its elements by their place from +0x08 (3: +0x14, dps_healthBar), null past them
-    zd_HudElement* element(size_t i) const { return i < elements_.size() ? elements_[i].get() : nullptr; }
+    HudElement* element(size_t i) const { return i < elements_.size() ? elements_[i].get() : nullptr; }
 
     // The scanner's (rabbids/hud/hud_drc_scanner.cpp; docs/gameplay/scanner.md 6), on the TV HUD (FIRe's
     // player 4):
@@ -54,9 +54,9 @@ public:
     // 0x10129E40 / 0x10129EB0 / 0x10129DD0: a marker's icon miniMap_%d (AddMiniMapItemEvent), an
     // objective's miniMapObj_%d or its arrow miniMapObjArrow_%d, a danger's miniMapDanger_%d (the last
     // three AddMiniMapObjectiveEvent), and its element (0x101252B0, player 7)
-    static std::unique_ptr<zd_HudElement> itemAdd(u32 index);
-    static std::unique_ptr<zd_HudElement> objectiveAdd(u32 index, bool arrow);
-    static std::unique_ptr<zd_HudElement> dangerAdd(u32 index);
+    static std::unique_ptr<HudElement> itemAdd(u32 index);
+    static std::unique_ptr<HudElement> objectiveAdd(u32 index, bool arrow);
+    static std::unique_ptr<HudElement> dangerAdd(u32 index);
 
     // 0x1012AE60 / 0x1012AEB0 / 0x1012AE10: their removal (RemoveMiniMapItemEvent,
     // RemoveMiniMapObjectiveEvent)
@@ -82,15 +82,15 @@ public:
 
     // Its elements (the constructor's): +0x08 dps_sonarWave, +0x0C dps_playerArrow, +0x10 dps_player,
     // +0x14 dps_healthBar, +0x20 dps_button_sonar, +0x24 dps_button_sonar_jauge, +0x48 dps_minimap_popup
-    zd_HudElement* sonarWave() const { return elements_[0].get(); }
-    zd_HudElement* playerArrow() const { return elements_[1].get(); }
-    zd_HudElement* playerIcon() const { return elements_[2].get(); }
+    HudElement* sonarWave() const { return elements_[0].get(); }
+    HudElement* playerArrow() const { return elements_[1].get(); }
+    HudElement* playerIcon() const { return elements_[2].get(); }
 
     // +0x14 dps_healthBar (the macro map's travel hides it)
-    zd_HudElement* healthBar() const { return elements_[3].get(); }
-    zd_HudElement* buttonSonar() const { return elements_[6].get(); }
-    zd_HudElement* buttonSonarGauge() const { return elements_[7].get(); }
-    zd_HudElement* minimapPopup() const { return elements_[16].get(); }
+    HudElement* healthBar() const { return elements_[3].get(); }
+    HudElement* buttonSonar() const { return elements_[6].get(); }
+    HudElement* buttonSonarGauge() const { return elements_[7].get(); }
+    HudElement* minimapPopup() const { return elements_[16].get(); }
 
     // 0x1012C310 (the HUD's start's last step, 0x1012CF70): its elements made (vt+0x14) in its order,
     // dps_logInfoMessage_container (+0x28) shown. [I] Its touch part's (0x10128490) and characters'
@@ -130,7 +130,7 @@ private:
     // dps_logInfoMessage_container, dps_PowerUp_Activate, dps_SelectionScreen, dps_ConfirmButton,
     // dps_LevelUpButton, dps_XPBar, dps_levelNr_zombie, dps_text_level, dps_minimap_popup,
     // dps_drc_speedUp, dps_ordering
-    std::array<std::unique_ptr<zd_HudElement>, 19> elements_;
+    std::array<std::unique_ptr<HudElement>, 19> elements_;
     u32 firePlayer_ = 0;  // +0x90
 };
 

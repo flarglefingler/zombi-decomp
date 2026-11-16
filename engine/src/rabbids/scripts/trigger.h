@@ -84,8 +84,8 @@ private:
 // The EXE's EVE stock path (0x83B340 -> 0x700CD0): the engine owns the
 // serialized stock, while the DLL owns ai::Trigger and its reflected methods.
 // Registered with the engine's class registrator at DLL start.
-std::unique_ptr<reflx::TriggerStock> zd_TriggerStockCreate(const reflx::Resource& resource);
-i32 zd_EventTriggerRun(const u8* stock, u64 size, OBJ* eventOwner);
-i32 zd_EventDialogueRun(const u8* stock, u64 size, OBJ* eventOwner, u32 lineKey, f32 cueDuration);
+std::unique_ptr<reflx::TriggerStock> triggerStockCreate(const reflx::Resource& resource);
+i32 eventTriggerRun(const u8* stock, u64 size, OBJ* eventOwner);
+i32 eventDialogueRun(const u8* stock, u64 size, OBJ* eventOwner, u32 lineKey, f32 cueDuration);
 
 }  // namespace ai

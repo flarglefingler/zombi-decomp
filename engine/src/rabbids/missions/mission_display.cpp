@@ -96,7 +96,7 @@ void MissionManager::missionEntryAdd(i32 phase, i32 missionIndex) {
     missionEntries_.push_back(e);
 }
 
-bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool merged) {
+bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, Hud* hud, bool merged) {
     // 0x102E7E50
     if (0.0f < e.delay) {
         const f32 d = e.delay - dt;
@@ -236,7 +236,7 @@ void MissionManager::displayUpdate(f32 dt) {
 
     bannerClock_ = bannerClock_ + dt;
     if (bannerClock_ <= 1.0f) return;
-    zd_Hud* hud = zd_GameHud();  // 0x100241F0
+    Hud* hud = zd_GameHud();  // 0x100241F0
     if (!hud) return;
     const bool missions = !missionEntries_.empty();
     const bool objectives = !objectiveEntries_.empty();

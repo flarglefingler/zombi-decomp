@@ -168,7 +168,7 @@ public:
     void ropeSet(OBJ* rope);
 
 private:
-    zd_SoundInstanceList smellSounds_;  // +0xA84
+    SoundInstanceList smellSounds_;  // +0xA84
     bool smellSoundOn_ = false;         // +0xAAC
 
     // The listener the puppet registers with the user manager (+0xA40, vtable 0x10323C28): its event
@@ -233,8 +233,8 @@ private:
     OBJ* rope_ = nullptr;          // +0xA68
     MDF* ropeSkeleton_ = nullptr;  // +0xA6C
     i32 forcedCategory_ = -1;  // +0xACC
-    zd_SoundInstanceList lootSounds_{{0}, 0};  // +0xA70 (one slot, 0, as the constructor's)
-    zd_SoundInstanceList gasLeak_{{0}, 0};  // +0xA98 (one slot, 0, as the constructor's)
+    SoundInstanceList lootSounds_{{0}, 0};  // +0xA70 (one slot, 0, as the constructor's)
+    SoundInstanceList gasLeak_{{0}, 0};  // +0xA98 (one slot, 0, as the constructor's)
     bool hatEjected_ = false;  // +0xACA
     f32 hatEjectionFactor_ = 0;  // +0xA4C m_HatEjection_ImpulsionFactor
     bool needToUsePushedAnim_ = false;  // +0xA49 m_needToUsedPushedAnim

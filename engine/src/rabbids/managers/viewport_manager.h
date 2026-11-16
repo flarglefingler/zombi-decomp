@@ -21,7 +21,7 @@
 namespace rabbids {
 
 class CAM_BaseCamera;
-struct zd_Player;
+struct Player;
 
 // A view (0x14 bytes, made by the constructor): +0 the engine's view index, +4 its kind (0 the
 // TV's, 1 and 2 the GamePad's, 3 none: the displays its modes give, 0x102E0040), +8 its camera, +0xC
@@ -128,12 +128,12 @@ private:
     // 0x102DFD80: a game player's camera slots: slot 1's alone, on the TV (its m_DisplayTarget 0),
     // for context 4, 5 or 6; else slot 0's on its screen, and slot 1's on its own when that differs
     // (screen 1 for context 2); a GamePad screen shown makes the main view's scale 2/3
-    void playerCameras(Taken& t, zd_Player& player);
+    void playerCameras(Taken& t, Player& player);
 
     // 0x102DFBE0: a camera on a screen (0 view 0; 1 views 2, 1 and 3; 2 view 2 with the GamePad
     // flag +0x25), unless the screen has its own camera or its views are taken: the display mode by
     // the camera's context and the player, the view's rank, the camera, the player
-    void cameraPut(Taken& t, zd_Player& player, CAM_BaseCamera* camera, i32 screen);
+    void cameraPut(Taken& t, Player& player, CAM_BaseCamera* camera, i32 screen);
 
     // 0x102DFAE0: the views not taken: view 0 mode 1, the others mode 0, no camera, no player
     void viewsDefault(Taken& t);

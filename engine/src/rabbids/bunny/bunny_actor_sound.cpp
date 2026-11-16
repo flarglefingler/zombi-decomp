@@ -20,7 +20,7 @@ void BunnyActor::smellSoundUpdate() {
     const PlayableActor* first = nullptr;
 
     for (u32 i = 0; manager && i < 4; i++) {
-        const zd_Player* slot = manager->player(i);
+        const Player* slot = manager->player(i);
         if (slot && slot->state == 0 && slot->actor) {
             first = slot->actor;
             break;
@@ -31,7 +31,7 @@ void BunnyActor::smellSoundUpdate() {
         const f32 range = first->smellDistance() + (playing ? smellDistanceOffset_ : 0.0f);
         const core::Vec3 at = object->posGet();
         for (u32 i = 0; i < 4; i++) {
-            const zd_Player* slot = manager->player(i);
+            const Player* slot = manager->player(i);
 
             // 0x1019A350 tests the player's health, not its camera or head-health field.
             if (!slot || slot->state != 0 || !slot->actor || slot->actor->health() <= 0.0f) continue;

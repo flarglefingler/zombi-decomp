@@ -81,11 +81,11 @@ void PlayerManager::minimapAreaTextRemove(OBJ* object) {
     }
 }
 
-bool PlayerManager::sonarActorAdd(zd_SonarActor* actor) {
+bool PlayerManager::sonarActorAdd(SonarActor* actor) {
     // 0x101F0F60: an entry whose object resolves and is the same as the new one's: not added
     if (!actor) return false;
     OBJ* o = resolve(actor->object);
-    for (const zd_SonarActor* a : sonarActors_)
+    for (const SonarActor* a : sonarActors_)
         if (OBJ* ao = resolve(a->object); ao && ao == o) return false;
     sonarActors_.push_back(actor);
     zd_MinimapLog(5, o, 3, 1);  // (tools)
@@ -93,9 +93,9 @@ bool PlayerManager::sonarActorAdd(zd_SonarActor* actor) {
     return true;
 }
 
-void PlayerManager::zd_SonarActorForget(const zd_SonarActor* actor) { std::erase(sonarActors_, actor); }
+void PlayerManager::sonarActorForget(const SonarActor* actor) { std::erase(sonarActors_, actor); }
 
-void PlayerManager::sonarActorRemove(const zd_SonarActor* actor) {
+void PlayerManager::sonarActorRemove(const SonarActor* actor) {
     // 0x101F1150: the first entry whose object resolves and is the entry's
     if (!actor) return;
     OBJ* o = resolve(actor->object);
@@ -116,18 +116,18 @@ void PlayerManager::minimapGhostAdd(OBJ* object, NavGeometryGhost* ghost) {
     // back), its entry before the first of a higher ID (0x102DD840)
     if (!ghost) return;
     OBJ* hub = ghost->hub();
-    for (const zd_MinimapFloor& f : floors_)
+    for (const MinimapFloor& f : floors_)
         if (f.floor == ghost->floor() && resolve(f.hub) == hub) {
             if (resolve(f.ghost)) return;
             break;
         }
-    zd_MinimapFloor e;
+    MinimapFloor e;
     e.ghost = object ? g_AIFunctionTable->OBJ_ObjRefGet(object) : nullptr;
     e.layer = ghost->layer();
     e.floor = ghost->floor();
     e.hub = hub ? g_AIFunctionTable->OBJ_ObjRefGet(hub) : nullptr;
     e.instance = ghost;
-    auto at = std::find_if(floors_.begin(), floors_.end(), [&](const zd_MinimapFloor& f) { return f.floor > e.floor; });
+    auto at = std::find_if(floors_.begin(), floors_.end(), [&](const MinimapFloor& f) { return f.floor > e.floor; });
     floors_.insert(at, e);
     zd_MinimapLog(1, object, e.floor);  // (tools)
     floorsChanged_ = true;
@@ -162,7 +162,7 @@ bool PlayerManager::minimapFloorOf(const core::Vec3& point, u32* index, OBJ* hub
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     *index = 0;
     u32 i = 0;
-    for (const zd_MinimapFloor& f : floors_) {
+    for (const MinimapFloor& f : floors_) {
         if (hub && resolve(f.hub) != hub) continue;  // (an entry of another hub is skipped, not counted)
         OBJ* o = resolve(f.ghost);
         bool in = false;
@@ -195,7 +195,7 @@ bool PlayerManager::minimapFloorOf(const core::Vec3& point, u32* index, OBJ* hub
 i32 PlayerManager::minimapFloorMin(OBJ* hub) const {
     // 0x102DA990
     i32 m = 0x29A;
-    for (const zd_MinimapFloor& f : floors_)
+    for (const MinimapFloor& f : floors_)
         if (!hub || resolve(f.hub) == hub) m = std::min(m, f.floor);
 
     return m;
@@ -204,7 +204,7 @@ i32 PlayerManager::minimapFloorMin(OBJ* hub) const {
 i32 PlayerManager::minimapFloorMax(OBJ* hub) const {
     // 0x102DA900
     i32 m = -0x29A;
-    for (const zd_MinimapFloor& f : floors_)
+    for (const MinimapFloor& f : floors_)
         if (!hub || resolve(f.hub) == hub) m = std::max(m, f.floor);
 
     return m;
@@ -215,7 +215,7 @@ i32 PlayerManager::minimapFloorCount(OBJ* hub) const {
     i32 n = 1;
     if (floors_.empty()) return n;
     i32 prev = minimapFloorMin(hub);
-    for (const zd_MinimapFloor& f : floors_) {
+    for (const MinimapFloor& f : floors_) {
         if (hub && resolve(f.hub) != hub) continue;
         if (f.floor != prev) {
             n++;
@@ -230,7 +230,7 @@ i32 PlayerManager::minimapFloorRange(OBJ* hub) const {
     // 0x102DAB00
     if (floors_.empty()) return 1;
     i32 lo = 0x29A, hi = -0x29A;
-    for (const zd_MinimapFloor& f : floors_) {
+    for (const MinimapFloor& f : floors_) {
         if (hub && resolve(f.hub) != hub) continue;
         hi = std::max(hi, f.floor);
         lo = std::min(lo, f.floor);
@@ -243,7 +243,7 @@ i32 PlayerManager::minimapFloorRank(i32 floor) const {
     // 0x102D9040
     if (floors_.empty()) return 0;
     i32 rank = 0, prev = minimapFloorMin(nullptr);
-    for (const zd_MinimapFloor& f : floors_) {
+    for (const MinimapFloor& f : floors_) {
         if (f.floor != prev) rank++;
         if (f.floor == floor) return rank;
         prev = f.floor;
@@ -259,7 +259,7 @@ std::vector<i32> PlayerManager::minimapFloorList() const {
     if (floors_.empty()) return out;
     out.push_back(0x29A);
     u32 n = 0;
-    for (const zd_MinimapFloor& f : floors_) {
+    for (const MinimapFloor& f : floors_) {
         if (n == 0) {
             out[0] = f.floor;
             n = 1;
@@ -284,7 +284,7 @@ u32 PlayerManager::minimapFloorShow(i32 floor, bool blink) {
             zd_MinimapLog(4, o, 0);  // (tools)
         }
     shownGhosts_.clear();
-    for (const zd_MinimapFloor& f : floors_) {
+    for (const MinimapFloor& f : floors_) {
         // ([I] a floor whose ghost's object is gone is skipped: its instance went with it)
         OBJ* o = resolve(f.ghost);
         if (f.floor != floor || !o || !f.instance || !f.instance->visible()) continue;
@@ -315,7 +315,7 @@ void PlayerManager::minimapUpdate(f32 dt) {
         u32 index = 0;
         minimapFloorOf(p, &index);
         if (index < floors_.size()) {
-            const zd_MinimapFloor& f = floors_[index];
+            const MinimapFloor& f = floors_[index];
             OBJ* ghost = resolve(f.ghost);
 
             // ([I] a floor whose ghost's object is gone: its instance went with it, nothing read)

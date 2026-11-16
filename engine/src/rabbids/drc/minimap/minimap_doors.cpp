@@ -42,7 +42,7 @@ void MiniMap::doorsUpdate(f32 dt) {
 
     for (Door* door : doors) {
         if (!door) continue;
-        zd_HudElement* icon = markerIcon();
+        HudElement* icon = markerIcon();
         field374_++;
         if (!icon) continue;
 

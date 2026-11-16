@@ -24,8 +24,8 @@
 // docs/gameplay/notebook.md.
 namespace rabbids {
 
-class zd_HudDrc;
-class zd_HudElement;
+class HudDrc;
+class HudElement;
 
 class APPNotebook final : public DRCApplication {
 public:
@@ -143,13 +143,13 @@ private:
     f32 flipSpeed_ = 0;         // +0x140 m_flipSpeed
     f32 gotoPageSpeed_ = 0;     // +0x144 m_gotoPageSpeed
     bool ready_ = false;        // +0x148
-    zd_HudDrc* hudDrc_ = nullptr;  // +0x14C
+    HudDrc* hudDrc_ = nullptr;  // +0x14C
     u32 summaryZone_ = 0x80;    // +0x150
-    std::unique_ptr<zd_HudElement> summary_;  // +0x154 dps_notebook_summary
+    std::unique_ptr<HudElement> summary_;  // +0x154 dps_notebook_summary
     struct Entry {
         i32 firstPage = -1;  // +0: its section's first page of the book, −1 none
         u32 zone = 0x80;     // +4
-        std::unique_ptr<zd_HudElement> element;  // +8 dps_notebook_entry_<n>
+        std::unique_ptr<HudElement> element;  // +8 dps_notebook_entry_<n>
     };
 
     std::array<Entry, 6> entries_;            // +0x158
@@ -162,8 +162,8 @@ private:
     core::Vec3 lastStick_{};                  // +0x1C0
     i32 summarySelection_ = 0;                // +0x1CC
     u32 leftZone_ = 0x80, rightZone_ = 0x80;  // +0x1D0, +0x1D4
-    std::unique_ptr<zd_HudElement> scrollbar_;    // +0x1D8 dps_notebook_popup_scrollbar
-    std::unique_ptr<zd_HudElement> popupContent_; // +0x1DC dps_notebook_popup_content
+    std::unique_ptr<HudElement> scrollbar_;    // +0x1D8 dps_notebook_popup_scrollbar
+    std::unique_ptr<HudElement> popupContent_; // +0x1DC dps_notebook_popup_content
     u32 scrollbarZone_ = 0x80;                // +0x1E0
     bool scrollDrag_ = false;                 // +0x1E4
     f32 contentHeight_ = 0;                   // +0x1E8

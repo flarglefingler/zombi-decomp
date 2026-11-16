@@ -93,8 +93,8 @@ private:
     core::Vec3 rotation_{};                            // +0x210 m_Rotation_AxeAndDegre (degrees)
     f32 rotationSpeed_ = 0;                            // +0x21C
     i32 soundItems_[2]{-1, -1};                        // +0x1AC, +0x1C8 m_SoundIDPlay of the points
-    zd_SoundInstanceList pointSounds_[2];              // +0x1B0, +0x1CC
-    zd_SoundKitPlayer sounds_;
+    SoundInstanceList pointSounds_[2];              // +0x1B0, +0x1CC
+    SoundKitPlayer sounds_;
     bool soundAtA_ = true;                             // +0x244: the point the next sound is for
     bool soundPlayed_[2]{};                            // +0x1C4 (A), +0x1E0 (B)
     bool reach_ = false;                               // +0x1A8 < 1

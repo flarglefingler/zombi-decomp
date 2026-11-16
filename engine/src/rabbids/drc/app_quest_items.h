@@ -19,7 +19,7 @@
 // (docs/gameplay/quest_items.md).
 namespace rabbids {
 
-class zd_HudElement;
+class HudElement;
 
 class APPQuestItems final : public DRCApplication {
 public:
@@ -165,7 +165,7 @@ private:
     struct Slot {
         i32 index = 0;   // +0
         u32 zone = 0x80; // +4
-        std::unique_ptr<zd_HudElement> element;  // +8 dps_quest_slot_<index>
+        std::unique_ptr<HudElement> element;  // +8 dps_quest_slot_<index>
     };
 
     std::vector<Slot> slots_;                // +0x194 (19)

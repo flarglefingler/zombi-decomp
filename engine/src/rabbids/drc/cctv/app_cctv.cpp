@@ -45,7 +45,7 @@ i32 apply(ai::Model* instance, const reflx::MethodParams* params) {
     if (!instance) return 0;
     if (const auto* values = methodParams(params))
         g_AIFunctionTable->OBJ_ControlApplySet(instance->object, values->boolField("apply").value_or(false) ? 1 : 0);
-    if (zd_Hud* hud = zd_GameHud()) hud->activeTextSet(false, "", -1);
+    if (Hud* hud = zd_GameHud()) hud->activeTextSet(false, "", -1);
 
     return 0;
 }
@@ -386,7 +386,7 @@ void APP_CCTV::popupListsAnimate() {
     constexpr f32 kStep = 1.6f, kLimit = 442.4f, kRight = kOffsetX + 154.4f, kLeft = 150.4f;
 
     for (size_t i = 0; i < 4; ++i) {
-        zd_HudElement& list = clips_[PopupGuns + i];
+        HudElement& list = clips_[PopupGuns + i];
         list.sizeForget();  // 0x10125420
         f32 width = 0, height = 0;
         list.sizeGet(&width, &height);  // 0x101254E0

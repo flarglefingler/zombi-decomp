@@ -358,7 +358,7 @@ void Puppet::groundTimerUpdate(f32 dt) {
     }
 }
 
-i32 Puppet::playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank) {
+i32 Puppet::playSound(i32 item, SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank) {
     // 0x10274DE0
     i32 instance = -1;
     if (soundsAlways_ || &list != &ownSounds_) {
@@ -372,8 +372,7 @@ i32 Puppet::playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, 
     return instance;
 }
 
-void Puppet::playSoundAt(i32 item, zd_SoundInstanceList& list, OBJ* at, i32 switchVariable, i32 switchValue,
-                         i32 kitRank) {
+void Puppet::playSoundAt(i32 item, SoundInstanceList& list, OBJ* at, i32 switchVariable, i32 switchValue, i32 kitRank) {
     // 0x10274E90
     if (!soundsAlways_ && &list == &ownSounds_) return;
     sounds_.play(list, item, at, kitRank, false, i64(0xFFFFFFFFu), switchVariable, switchValue, 0);  // 0x10039F00

@@ -59,7 +59,7 @@ APPWorkbench::APPWorkbench(const reflx::View& values) : DRCApplication(values) {
                                             "dps_workbench_remove_button_4"};
 
     for (size_t i = 0; i < buttons_.size(); i++)
-        buttons_[i].element = std::make_unique<zd_HudElement>(kButtons[i], kPlayer);
+        buttons_[i].element = std::make_unique<HudElement>(kButtons[i], kPlayer);
 }
 
 APPWorkbench::~APPWorkbench() = default;
@@ -92,7 +92,7 @@ bool APPWorkbench::ready() {
     if (!DRCApplication::ready()) return false;  // 0x101CF0B0
     PlayableActor* actor = player_ ? player_->actor : nullptr;  // (+0x98's +0x44, vt+0x12C)
     if (!actor || !actor->inventory()) return false;               // (its +0xDB0)
-    zd_Hud* hud = zd_GameHud();                                     // 0x100241F0
+    Hud* hud = zd_GameHud();                                     // 0x100241F0
     if (!hud) return false;
 
     // (0x102DB5C0's first active player's actor, read into a local nothing uses)
@@ -100,9 +100,9 @@ bool APPWorkbench::ready() {
     if (!hudDrc_) return false;
 
     // The popup's five elements, made once (0x101252B0 and vt+0x14)
-    auto made = [](std::unique_ptr<zd_HudElement>& e, const char* name) {
+    auto made = [](std::unique_ptr<HudElement>& e, const char* name) {
         if (e) return;
-        e = std::make_unique<zd_HudElement>(name, kPlayer);
+        e = std::make_unique<HudElement>(name, kPlayer);
         e->elementCreate();
     };
 
@@ -164,7 +164,7 @@ void APPWorkbench::buttonZone(Button& b, bool small) {
         b.zone = 0x80;
     }
 
-    zd_HudElement& e = *b.element;
+    HudElement& e = *b.element;
     e.placeRead();
     e.placeKnow();
     const f32 ox = (1280.0f - (small ? 854.0f : 684.0f)) * 0.5f, oy = (720.0f - (small ? 480.0f : 384.0f)) * 0.5f;
@@ -181,7 +181,7 @@ void APPWorkbench::activeSet(bool on) {
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     DRCManager* drc = manager_;
     PlayerManager* in = controller_;
-    zd_HudElement* health = hudDrc_ ? hudDrc_->healthBar() : nullptr;  // (+0xF0's +0x14)
+    HudElement* health = hudDrc_ ? hudDrc_->healthBar() : nullptr;  // (+0xF0's +0x14)
 
     if (!on) {
         kitZonesRemove();  // 0x1021E270

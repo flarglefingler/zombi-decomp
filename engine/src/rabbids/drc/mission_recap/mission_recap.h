@@ -17,7 +17,7 @@
 // scrolls with the right stick or its scrollbar; W / S and the touch select. docs/gameplay/mission_recap.md.
 namespace rabbids {
 
-class zd_HudElement;
+class HudElement;
 
 class MissionRecap final : public DRCApplication {
 public:
@@ -73,20 +73,20 @@ private:
     // laid out 81 apart, and when rebuilt the selected one's description and objective lines sent
     void listUpdate(f32 dt);
 
-    zd_SoundKitPlayer sounds_;                  // +0xD8 (0x1001CF80)
-    zd_SoundInstanceList soundList_;            // +0x11C (one slot, 0x10039B10 at the readiness)
+    SoundKitPlayer sounds_;                  // +0xD8 (0x1001CF80)
+    SoundInstanceList soundList_;            // +0x11C (one slot, 0x10039B10 at the readiness)
     i32 field130_ = 0;                          // +0x130 (the reset's 0; [I] nothing reads it here)
     u32 shown_ = 0;                             // +0x134: the active missions the list holds
     u32 selection_ = 0;                         // +0x138
     bool rebuilt_ = true;                       // +0x13C: the description to send again
     bool remake_ = false;                       // +0x13D: the list to clear first
-    std::vector<std::unique_ptr<zd_HudElement>> items_;  // +0x144: missionItem_<n>
+    std::vector<std::unique_ptr<HudElement>> items_;  // +0x144: missionItem_<n>
     std::vector<u32> zones_;                    // +0x154: each item's touch zone
     u32 lines_ = 0;                             // +0x160: the objective lines sent
     bool scrollDrag_ = false;                   // +0x164
-    std::unique_ptr<zd_HudElement> description_;  // +0x168 dps_missionRecap_description
+    std::unique_ptr<HudElement> description_;  // +0x168 dps_missionRecap_description
     u32 scrollbarZone_ = 0x80;                  // +0x170
-    std::unique_ptr<zd_HudElement> scrollbar_;  // +0x174 dps_missionRecap_scrollbar
+    std::unique_ptr<HudElement> scrollbar_;  // +0x174 dps_missionRecap_scrollbar
     f32 lastStickY_ = 0;                        // +0x178
     i32 scrollFrame_ = 1;                       // +0x17C
     f32 contentHeight_ = 0;                     // +0x180

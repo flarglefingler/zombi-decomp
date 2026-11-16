@@ -33,7 +33,7 @@ void BehaviourUTurn::enter(bool) {
     direction_ = 0.0f < a.lastPadYaw() ? 1.0f : -1.0f;
     angle_ = 0.0f;
     if (HumanPuppet* p = a.puppet()) p->steeringScaleSet(kTurningSteeringScale);  // actor vt+0x80
-    zd_SoundInstanceList list{{0}, 0};
+    SoundInstanceList list{{0}, 0};
     a.playSound(kSoundItem, list, -1, -1, 0);  // vt+0x98
 }
 
@@ -41,12 +41,12 @@ BehaviourUTurn::LookStick BehaviourUTurn::lookStick() const {
     // 0x10104401.. / 0x1010465C..: the game player's controller (the actor's +0x328 -> +0x34) has
     // a pad (+4 != -1), the game manager lets input through (0x10288D60), the controller's set is
     // the gameplay's with its look stick enabled (+0x250 == 0, +8 & 0x20000) and the look stick's
-    // device (+0x70, vt+0x18) answers: PlayerManager::zd_LookStick (0x100050A0)
+    // device (+0x70, vt+0x18) answers: PlayerManager::lookStick (0x100050A0)
     LookStick s;
     core::Vec3 v;
     PlayerManager* pm = actor_->manager();
 
-    if (pm && pm->zd_LookStick(&v)) {
+    if (pm && pm->lookStick(&v)) {
         s.read = true;
         s.x = v.x;
     }

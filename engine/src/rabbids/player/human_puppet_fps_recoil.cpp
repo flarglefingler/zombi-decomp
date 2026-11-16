@@ -94,7 +94,7 @@ void HumanPuppetFPS::recoil(f32 dt, f32& pitch, f32& yaw) {
         // The handling level (the actor's vt+0xAC, its game player +0x328, 0x1019ABE0 with the
         // weapon's category) picks the weapon's factors (+0x35C + level × 0x10)
         const PlayableActor* pa = dynamic_cast<const PlayableActor*>(actor_);
-        const zd_Player* gp = pa ? pa->player() : nullptr;
+        const Player* gp = pa ? pa->player() : nullptr;
         const u32 level = gp ? gp->weaponLevel(u32(weapon_->handlingCategory())) : 0;
         const WeaponHandlingUpgrade& h = weapon_->handlingUpgrade(level);
 

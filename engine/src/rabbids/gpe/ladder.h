@@ -51,7 +51,7 @@ private:
     i32 barCount_ = 0;            // +0x5B4 m_LadderBarCount
     i32 type_ = -1;               // +0x5B8 m_LadderType
     u32 partKeys_[2] = {};        // +0x510 m_LadderParts: the two sliding objects
-    zd_SoundKitPlayer sounds_;    // 0x10175410 initialises on the ladder's object
+    SoundKitPlayer sounds_;    // 0x10175410 initialises on the ladder's object
     core::Mat4 bottom_, top_;     // +0x5BC, +0x5FC: the bottom and top frames
     bool unfolding_ = false;      // +0x680
 };

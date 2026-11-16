@@ -15,7 +15,7 @@ namespace rabbids {
 
 class PlayerManager;
 
-struct zd_SonarActor {
+struct SonarActor {
     OBJRef* object = nullptr;  // +0x00: what it marks (a reference)
 
     // +0x04: detectable now (the owner's update: the zombie's while alive and its puppet not in
@@ -31,12 +31,12 @@ struct zd_SonarActor {
     // hand) leaves it by its address, where the DLL's list keeps a stale address (docs/deviations.md T220)
     mutable PlayerManager* listedIn = nullptr;
 
-    zd_SonarActor() = default;
-    zd_SonarActor(const zd_SonarActor& o)
+    SonarActor() = default;
+    SonarActor(const SonarActor& o)
         : object(o.object), detectable(o.detectable), position(o.position), cycle(o.cycle), registered(o.registered),
           ownerFlag(o.ownerFlag) {}
-    zd_SonarActor& operator=(const zd_SonarActor&) = delete;
-    ~zd_SonarActor();
+    SonarActor& operator=(const SonarActor&) = delete;
+    ~SonarActor();
 
     // 0x101F10D0: the reference to `owner` taken, then (with the players list) added to it unless
     // it's there already (0x101F0F60: an entry of the same object), registered

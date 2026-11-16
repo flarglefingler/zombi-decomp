@@ -83,7 +83,7 @@ void targets(const Send& s, const std::vector<OBJ*>& list) {
         PlayerManager* manager = PlayerManager::instance();
         size_t hit = 0;
         for (u32 slot = 0; manager && slot < kPlayerSlots && hit < kMaxPlayersHit; ++slot) {
-            zd_Player* player = manager->player(slot);
+            Player* player = manager->player(slot);
             if (!player || player->state != 0 || !player->actor) continue;
             ++hit;
             Puppet* actorPuppet = player->actor->puppet();

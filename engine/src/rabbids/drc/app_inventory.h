@@ -21,8 +21,8 @@ namespace rabbids {
 class AI_InteractiveObjectCallback;
 class Inventory;
 class PlayableActor;
-class zd_HudBagItem;
-class zd_HudElement;
+class HudBagItem;
+class HudElement;
 
 // The save's inventory layout (rabbids_save::InventoryLayout) and current item
 // (rabbids_save::PlayerInventoryState): what the load (0x101F9610) reads
@@ -147,11 +147,11 @@ public:
 
     // 0x101F9610's first part: the slots in use, the hotkeys and the items into the slots (the torch's
     // state from its item, the counts clamped, the types' instances made); the tools' --give fills
-    // the slots this way too (PlayableActor::zd_WeaponGive)
+    // the slots this way too (PlayableActor::weaponGive)
     void slotsLoad(const zd_InventoryLayout& layout);
 
     // Tools only (docs/deviations.md 7): the first free slot in use loaded with {type, count} as the
-    // load loads a slot (PlayableActor::zd_WeaponGive); false when none is free
+    // load loads a slot (PlayableActor::weaponGive); false when none is free
     bool zd_SlotPut(i32 type, i32 count);
 
     // --- Adding (app_inventory_add.cpp; inventory.md 6.2, 6.3) ---
@@ -304,7 +304,7 @@ private:
     // x +0xC, y +0x10, its bag item +0x14, its sound played +0x18})
     struct zd_SlotScreen {
         f32 x = 0, y = 0;                          // +0xC, +0x10: its place (0x101FCC40)
-        std::unique_ptr<zd_HudBagItem> element;   // +0x14: bag_<n> / Loot<n>
+        std::unique_ptr<HudBagItem> element;   // +0x14: bag_<n> / Loot<n>
         bool sounded = false;                      // +0x18: its notice (sound 8) played
     };
 
@@ -438,8 +438,8 @@ private:
 
     std::array<zd_SlotScreen, kSlots> slotScreen_{};  // the slots' (+0x144's)
     std::array<zd_SlotScreen, 32> lootScreen_{};      // the loot entries' (+0x490's)
-    std::unique_ptr<zd_HudBagItem> drag_;             // +0x824: dps_dragNdrop
-    std::unique_ptr<zd_HudElement> lootType_, backpackType_, scrollbar_, topTab_, bottomTab_;  // +0x948..+0x958
+    std::unique_ptr<HudBagItem> drag_;             // +0x824: dps_dragNdrop
+    std::unique_ptr<HudElement> lootType_, backpackType_, scrollbar_, topTab_, bottomTab_;  // +0x948..+0x958
     i32 background_ = -1, trash_ = -1, emptySlotsText_ = -1, lootableText_ = -1, lootableTitle_ = -1;  // +0x914..+0x944
 
     // The looting's drop targets (0x10200800): the bag's (+0x95C toward +0x960, 1.2) and the chest's

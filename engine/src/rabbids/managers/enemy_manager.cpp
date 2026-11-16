@@ -224,7 +224,7 @@ void EnemyManager::managerUpdate(f32 dt) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     core::Vec3 pp{};
     PlayerManager* pm = PlayerManager::instance();
-    zd_Player* p0 = pm ? pm->slot(0) : nullptr;
+    Player* p0 = pm ? pm->slot(0) : nullptr;
     const bool players = p0 && p0->state == 0 && p0->actor;  // 0x102DB610
 
     if (players) {
@@ -324,7 +324,7 @@ void EnemyManager::managerUpdate(f32 dt) {
     u32 weaponLevel = 0;
     if (players)
         if (const Weapon_Entity* weapon = p0->actor->weaponInHand())
-            if (const zd_Player* gamePlayer = p0->actor->player())
+            if (const Player* gamePlayer = p0->actor->player())
                 weaponLevel = gamePlayer->weaponLevel(u32(weapon->handlingCategory()));
     g_slib_ai->switchSet(nullptr, 9, i32(weaponLevel));
     cadaversUpdate();

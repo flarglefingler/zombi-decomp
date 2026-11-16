@@ -75,7 +75,7 @@ private:
     f32 cameraLength_ = 0, cameraHeight_ = 0, aimLength_ = 0, aimHeight_ = 0, aimZoom_ = 0;
     u32 muzzleFlashKey_ = 0, smokeKey_ = 0, burningBarrelKey_ = 0, cartridgeKey_ = 0;
 
-    zd_Player* user_ = nullptr;         // +0x744
+    Player* user_ = nullptr;         // +0x744
     bool exitRequested_ = false;
     f32 heat_ = 0, heatTime_ = 0, barrelColor_ = 0;
     bool result_ = false;
@@ -84,7 +84,7 @@ private:
     MDF* visual_ = nullptr;
     MDF* action_ = nullptr;
     bool canFire_ = true, firing_ = false;
-    zd_SoundInstanceList shots_, firingSound_;  // +0x774 / +0x788
+    SoundInstanceList shots_, firingSound_;  // +0x774 / +0x788
     OBJRef* smoke_ = nullptr;
     bool smokeEnding_ = false;
     OBJRef* burning_ = nullptr;

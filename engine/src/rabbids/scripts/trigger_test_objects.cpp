@@ -350,7 +350,7 @@ i32 actorPivotInBV(ai::Model*, const reflx::MethodParams* p) {
 
     if (PlayerManager* players = PlayerManager::instance())
         for (u32 slot = 0; slot < 4 && !inside; ++slot)
-            if (zd_Player* player = players->player(slot); player && player->state == 0 && player->actor)
+            if (Player* player = players->player(slot); player && player->state == 0 && player->actor)
                 if (Puppet* puppet = player->actor->puppet() ? player->actor->puppet()->puppetOfKind(0) : nullptr;
                     puppet && puppet->object && zone) {
                     const core::Vec3 pos = puppet->object->posGet();
@@ -401,7 +401,7 @@ i32 pivotInBV(ai::Model* instance, const reflx::MethodParams* p) {
     if (s.mode == 0) {
         if (s.keyObject == 0 || s.keyObject == 1) {
             if (PlayerManager* pm = PlayerManager::instance())
-                if (zd_Player* pl = pm->player(s.keyObject); pl && pl->actor)
+                if (Player* pl = pm->player(s.keyObject); pl && pl->actor)
                     if (HumanPuppet* puppet = pl->actor->puppet()) pivot = puppet->object;
         } else if (s.pivot) {
             pivot = g_AIFunctionTable->OBJ_IsLoaded(s.pivot);

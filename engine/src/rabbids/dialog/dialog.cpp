@@ -31,7 +31,7 @@ void Dialog::reset() {
         if (!m || ai.MDF_GetType(m) != 8) continue;
         const u32 count = sdk->fileCountGet(m);  // vt+0x24
         PlayerManager* pm = PlayerManager::instance();
-        if (const zd_Player* p = pm ? pm->slot(0) : nullptr; p && count) file = u32(p->characterWoman()) % count;
+        if (const Player* p = pm ? pm->slot(0) : nullptr; p && count) file = u32(p->characterWoman()) % count;
         Entry e;
         e.txt = m;
         e.rank = rank++;

@@ -5,7 +5,7 @@
 
 namespace rabbids {
 
-std::string zd_FormatW(size_t size, size_t count, const char* format, ...) {
+std::string formatW(size_t size, size_t count, const char* format, ...) {
     char buffer[256];
     va_list args;
     va_start(args, format);

@@ -26,7 +26,7 @@ constexpr i64 kDrcView = 2;  // 0x1000E540: the view a HUD on the GamePad's scre
 void BunnyActor::gamerTagUpdate(PlayableActor& player, f32 dt) {
     // 0x10094640 from `if (+0xE7A == 0) return`: the HUD's FIRe player must be drawn (vt+0x2C)
     if (!playerZombie_) return;
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = zd_GameHud();
     if (!hud || !g_FIRe_FIRe_Interface || !g_FIRe_FIRe_Interface->playerDrawnGet(hud->firePlayer())) return;
 
     // Made once: the survivor's name (empty when none), score and whether a network identity is held
@@ -43,7 +43,7 @@ void BunnyActor::gamerTagUpdate(PlayableActor& player, f32 dt) {
     const core::Vec3 at = player.object->posGet();
     const core::Vec3 sight = player.object->sightGet();
     const f32 ahead = sight.y * (zombie.y - at.y) + sight.x * (zombie.x - at.x) + sight.z * (zombie.z - at.z);
-    zd_Player* owner = player.player();
+    Player* owner = player.player();
     bool shown = false;
 
     // ... that it sees (the line of sight with no angle, 0x10097AB0(π)), the player's view known
@@ -52,7 +52,7 @@ void BunnyActor::gamerTagUpdate(PlayableActor& player, f32 dt) {
         core::Vec3 point = eye();
         point.z += kAboveEye;
         core::Vec3 screen{};
-        g_AIFunctionTable->CAM_View3Dto2D(hud->zd_HudOnDrc() ? kDrcView : 0, &point, &screen);
+        g_AIFunctionTable->CAM_View3Dto2D(hud->hudOnDrc() ? kDrcView : 0, &point, &screen);
         if (0.0f < screen.x && screen.x < 1.0f && 0.0f < screen.y && screen.y < 1.0f) {
             gamerTag_->visibleSet(true);  // 0x10098A80
             gamerTag_->positionSetRatio(screen.x, screen.y, kLayout, false);
@@ -79,11 +79,11 @@ void BunnyActor::gamerTagRemove() {
     PlayerManager* players = PlayerManager::instance();
     bool local = false;
     for (u32 i = 0; players && i < 4 && !local; i++) {
-        const zd_Player* p = players->player(i);
+        const Player* p = players->player(i);
         local = p && p->state == 0 && p->actor;
     }
 
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = zd_GameHud();
     if (!local || !hud) return;
     hud->gamerTagRemove(gamerTagId_, false);  // 0x1012FBC0
     gamerTag_ = nullptr;

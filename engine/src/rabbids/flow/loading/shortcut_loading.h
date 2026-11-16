@@ -36,11 +36,11 @@ public:
     // callback's begin (0x1015E300); with the player, a reach waypoint and m_Reach_Teleport, the
     // waypoint put at its distance from the manhole on the player's side, facing the manhole (the
     // object's banking up, 0x102FF6F0; vt+0x40)
-    void startUse(zd_Player* player) override;
+    void startUse(Player* player) override;
 
     // vt+0xC8 (0x101B37D0): the base's lock (0x1015E380); unlocked, the DRC manager's travel from it
     // (0x102AC9A0), else its mashing in mode 1 on it (0x102ACA00(1, object))
-    void use(zd_Player* player) override;
+    void use(Player* player) override;
 
     // vt+0xCC (0x101B3840): aborted, the macro map travelling (0x102ABE50): its travel closed (0x102ACCF0),
     // else the mashing's close (0x102ACD50); then the callback's end (0x1015E3E0)

@@ -6,7 +6,7 @@
 
 namespace rabbids {
 
-void zd_Player::cameraSet(u32 slot, CAM_BaseCamera* camera) {
+void Player::cameraSet(u32 slot, CAM_BaseCamera* camera) {
     // 0x1019A7C0
     if (slot >= cameras.size()) return;
     if (CAM_BaseCamera* old = cameras[slot]) {
@@ -23,16 +23,16 @@ void zd_Player::cameraSet(u32 slot, CAM_BaseCamera* camera) {
     if (ViewportManager* views = ViewportManager::instance()) views->layout();
 }
 
-CAM_PlayableActorCamera* zd_Player::camera() const { return dynamic_cast<CAM_PlayableActorCamera*>(cameras[0]); }
+CAM_PlayableActorCamera* Player::camera() const { return dynamic_cast<CAM_PlayableActorCamera*>(cameras[0]); }
 
-void zd_Player::minimapShownSet(bool on) {
+void Player::minimapShownSet(bool on) {
     // 0x1019A900
     if (on == minimapShown) return;
     minimapShown = on;
     if (ViewportManager* views = ViewportManager::instance()) views->layout();
 }
 
-void zd_Player::drcDisplaySet(bool on) {
+void Player::drcDisplaySet(bool on) {
     // 0x1019A8E0
     if (on == drcDisplay) return;
     drcDisplay = on;

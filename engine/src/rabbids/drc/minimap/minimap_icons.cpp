@@ -33,13 +33,13 @@ f32 arrowAngle(f32 dx, f32 dy) {
 }
 
 // The DLL's inline 0x10098A80
-void shownSet(zd_HudElement* e, bool shown) { e->visibleSet(shown); }
+void shownSet(HudElement* e, bool shown) { e->visibleSet(shown); }
 
 // The alpha 1 when it differs (the inline 0x100E2420)
-void opaque(zd_HudElement* e) { e->alphaSetIfChanged(1.0f); }
+void opaque(HudElement* e) { e->alphaSetIfChanged(1.0f); }
 
 // The frame to send when it differs or plays (the DLL's inline: flag 4 cleared, 8 set)
-void frameShow(zd_HudElement* e, i32 frame) {
+void frameShow(HudElement* e, i32 frame) {
     if (e->frame() != frame || (e->flags() & 4)) {
         e->frameSet(frame);
         e->flagsSet((e->flags() & ~4u) | 8u);
@@ -56,7 +56,7 @@ bool MiniMap::shownOnFloor(OBJ* obj, i32 kind) const {
 
     // Its sonar entry's place with one (0x10006150, 0x101EB360)
     if (pm)
-        for (const zd_SonarActor* s : pm->sonarActors())
+        for (const SonarActor* s : pm->sonarActors())
             if (s && resolve(s->object) == obj) {
                 pos = s->position;
                 break;
@@ -175,10 +175,10 @@ void MiniMap::playerUpdate() {
     // 0x101EAF60: the player's place in view 1 within the map's ellipse (kept to 0.05..0.95, 0.2..0.95):
     // inside, dps_player there and dps_playerArrow hidden; outside, dps_player there at frame 1 and the
     // arrow at frame 1 turned to it
-    zd_HudDrc* hud = hudDrc();
+    HudDrc* hud = hudDrc();
     if (!hud) return;
-    zd_HudElement* icon = hud->playerIcon();    // +0x10
-    zd_HudElement* arrow = hud->playerArrow();  // +0x0C
+    HudElement* icon = hud->playerIcon();    // +0x10
+    HudElement* arrow = hud->playerArrow();  // +0x0C
     const core::Vec3 player = playerPos();
     core::Vec3 out;
     f32 angle = 0;
@@ -217,11 +217,11 @@ void MiniMap::objectivesUpdate(f32 dt) {
     // The icons to the list's count: past it removed from the last (0x1012AEB0 with the count, not the
     // index: docs/known-bugs.md #181), short of it made (0x10129EB0: shown, opaque, scale 1)
     while (n < objectiveIcons_.size()) {
-        zd_HudDrc::objectiveRemove(u32(objectiveIcons_.size()), false);
+        HudDrc::objectiveRemove(u32(objectiveIcons_.size()), false);
         objectiveIcons_.pop_back();
     }
     while (objectiveIcons_.size() < n) {
-        auto icon = zd_HudDrc::objectiveAdd(u32(objectiveIcons_.size()), false);
+        auto icon = HudDrc::objectiveAdd(u32(objectiveIcons_.size()), false);
         icon->elementCreate();  // vt+0x14
         shownSet(icon.get(), true);
         opaque(icon.get());
@@ -232,7 +232,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
     f32 best = 999.0f;
     for (u32 i = 0; i < n; i++) {
         const auto& entry = list[i];
-        zd_HudElement* icon = objectiveIcons_[i].get();
+        HudElement* icon = objectiveIcons_[i].get();
         OBJ* obj = resolve(entry.object);
         bool shown = obj != nullptr;
 
@@ -327,9 +327,9 @@ void MiniMap::objectivesUpdate(f32 dt) {
         if (arrow) {
             // Its arrow (miniMapObjArrow_%d, made when there are too few), at the icon's place, turned
             arrowsUsed_++;
-            zd_HudElement* a = nullptr;
+            HudElement* a = nullptr;
             if (arrowIcons_.size() < arrowsUsed_) {
-                auto made = zd_HudDrc::objectiveAdd(u32(arrowIcons_.size()), true);
+                auto made = HudDrc::objectiveAdd(u32(arrowIcons_.size()), true);
                 made->elementCreate();
                 a = made.get();
                 arrowIcons_.push_back(std::move(made));
@@ -368,7 +368,7 @@ void MiniMap::objectivesUpdate(f32 dt) {
 
     // The arrows past those used removed from the last (with the count, #181)
     while (arrowsUsed_ < arrowIcons_.size()) {
-        zd_HudDrc::objectiveRemove(u32(arrowIcons_.size()), true);
+        HudDrc::objectiveRemove(u32(arrowIcons_.size()), true);
         arrowIcons_.pop_back();
     }
 }

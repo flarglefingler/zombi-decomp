@@ -86,7 +86,7 @@ void PlayableActor::avoidWindowOpen() {
     avoided_ = false;
     avoidWindow_ = true;
     const i32 icon = (player_ && player_->controller && player_->controller->inputType() == 1) ? 4 : 5;
-    if (zd_Hud* hud = zd_GameHud()) hud->activeTextSet(true, "Avoid", icon);
+    if (Hud* hud = zd_GameHud()) hud->activeTextSet(true, "Avoid", icon);
 }
 
 void PlayableActor::avoidWindowClose() {
@@ -94,7 +94,7 @@ void PlayableActor::avoidWindowClose() {
     avoided_ = false;
     avoidWindow_ = false;
     const i32 icon = (player_ && player_->controller && player_->controller->inputType() == 1) ? 4 : 5;
-    if (zd_Hud* hud = zd_GameHud()) hud->activeTextSet(false, "Avoid", icon);
+    if (Hud* hud = zd_GameHud()) hud->activeTextSet(false, "Avoid", icon);
 }
 
 bool PlayableActor::avoidTake() {

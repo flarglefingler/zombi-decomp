@@ -120,7 +120,7 @@ std::string APPWorkbench::carouselTitle(i32 i) const {
     if (i < 0 || i >= 13) return " - ";
     const Icon& c = icons_[size_t(i)];
 
-    return zd_FormatW(0x104, 0x103, "%d - %s", c.number, carouselName(c.index));
+    return formatW(0x104, 0x103, "%d - %s", c.number, carouselName(c.index));
 }
 
 void APPWorkbench::carouselIconsSend(const std::array<i32, 7>& weapons, const std::string& title) const {

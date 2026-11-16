@@ -17,9 +17,9 @@ namespace rabbids {
 
 namespace {
 // The HUD's GamePad part's health bar (its +0x14), which the travel hides
-zd_HudElement* healthBar() {
-    zd_Hud* hud = zd_GameHud();
-    zd_HudDrc* part = hud ? hud->drcPart() : nullptr;
+HudElement* healthBar() {
+    Hud* hud = zd_GameHud();
+    HudDrc* part = hud ? hud->drcPart() : nullptr;
     return part ? part->healthBar() : nullptr;
 }
 }  // namespace
@@ -69,7 +69,7 @@ void APPMacroMap::activeSet(bool on) {
     if (!on) {
         if (manager_) manager_->macroMapAsksClear();  // (+0x6C1, +0x6C2)
         if (travel_) {
-            if (zd_HudElement* bar = healthBar()) bar->visibleSet(true);  // 0x10098A80(1)
+            if (HudElement* bar = healthBar()) bar->visibleSet(true);  // 0x10098A80(1)
             if (zone_ != 0x80) {
                 if (controller_) controller_->zoneRemove(zone_);  // 0x10196BE0
                 zone_ = 0x80;
@@ -91,9 +91,9 @@ void APPMacroMap::activeSet(bool on) {
     if (!travel_) {
         if (quickView_) quickViewTime_ = ai.TIME_Get();  // +0x144C
     } else {
-        if (zd_HudElement* bar = healthBar()) bar->visibleSet(false);
+        if (HudElement* bar = healthBar()) bar->visibleSet(false);
         lastTap_ = ai.TIME_Get();  // +0x79C
-        auto frame1 = [](zd_HudElement* e, i32 f) {
+        auto frame1 = [](HudElement* e, i32 f) {
             if (e && (e->frame() != f || (e->flags() & 4))) {
                 e->frameSet(f);
                 e->flagsSet((e->flags() & ~4u) | 8u);

@@ -93,7 +93,7 @@ i32 BunnyActor::playerZombieLootTake() {
     PlayerManager* players = PlayerManager::instance();
     const PlayableActor* first = nullptr;
     for (u32 i = 0; players && i < 4 && !first; i++) {
-        const zd_Player* player = players->player(i);
+        const Player* player = players->player(i);
         if (player && player->state == 0 && player->actor) first = player->actor;
     }
 

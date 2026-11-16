@@ -12,14 +12,14 @@
 // (rabbids/hud/hud.h) holds ten. docs/formats/fire.md 3.
 namespace rabbids {
 
-class zd_HudElement {
+class HudElement {
 public:
     // 0x101252B0 -> 0x10125900: no element yet, every property unset (−1), the visibility to send
     // (flag 2) as hidden
-    zd_HudElement(const std::string& dpsId, u32 player);
+    HudElement(const std::string& dpsId, u32 player);
 
     // 0x10125350: the element removed (vt+0x5C) when it has one and its player is active
-    virtual ~zd_HudElement();
+    virtual ~HudElement();
 
     // vt+0x04 (0x10125500): the position (stage pixels) to send when either coordinate changed
     // by more than MTH_FloatNullEpsilon's 0.0001 (flag 0x40)

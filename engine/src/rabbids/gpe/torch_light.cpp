@@ -35,7 +35,7 @@ void GPE_TorchLight::init() {
 void GPE_TorchLight::update(f32) {
     // 0x10180040 -> 0x101800C0: only the local player's current puppet owns these effects.
     PlayerManager* manager = PlayerManager::instance();
-    zd_Player* player = manager ? manager->player(0) : nullptr;
+    Player* player = manager ? manager->player(0) : nullptr;
     PlayableActor* actor = player ? player->actor : nullptr;
     Puppet* puppet = actor && actor->puppet() ? actor->puppet()->puppetOfKind(0) : nullptr;
     const auto& ai = *g_AIFunctionTable;

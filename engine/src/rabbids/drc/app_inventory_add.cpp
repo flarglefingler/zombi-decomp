@@ -86,7 +86,7 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
     // 0x1012D4C0 with no text, the kind 2, or 4 for a quest item, the type and the count as
     // clamped) unless a map piece (docs/gameplay/inventory.md 8)
     if (!mapPiece && type != 0x218)
-        if (zd_Hud* hud = zd_GameHud()) hud->lootAdd(std::string(), quest ? 4 : 2, type, count);
+        if (Hud* hud = zd_GameHud()) hud->lootAdd(std::string(), quest ? 4 : 2, type, count);
 
     // A letter of Dee or a piece of the Queen's letters, not naked: its notebook page acquired (the
     // DRC manager's +0x310, 0x102AAF10: the notebook; 0x1021A0E0, 0x10219560; docs/gameplay/notebook.md)

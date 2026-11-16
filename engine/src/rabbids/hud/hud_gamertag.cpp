@@ -24,34 +24,34 @@ constexpr i32 kLabelText = 7;       // 0x10010D10's text file (the menus' bank, 
 constexpr i32 kLabelEntry = 0x31;   // its entry: the word before the score
 }  // namespace
 
-zd_HudElement* zd_Hud::gamerTagAdd(i32 id, const std::string& name, i32 score, bool identity, OBJRef* zombie) {
+HudElement* Hud::gamerTagAdd(i32 id, const std::string& name, i32 score, bool identity, OBJRef* zombie) {
     // 0x1012D2F0
-    const std::string tag = zd_FormatW(0x40, 0x3F, "gamertag_%d", id);
+    const std::string tag = formatW(0x40, 0x3F, "gamertag_%d", id);
     StringStruct label;
     if (PlayerManager* pm = PlayerManager::instance()) label.owner = pm->localizationMenuBank();  // +0x1000
     label.txtRank = kLabelText;
     label.subRank = 0;
     label.txdRank = kLabelEntry;
-    const std::string line = zd_FormatW(0x40, 0x3F, "%s %d", label.text().c_str(), score);
-    const std::string valid = zd_FormatW(0x40, 0x3F, "%d", identity ? 1 : 0);
+    const std::string line = formatW(0x40, 0x3F, "%s %d", label.text().c_str(), score);
+    const std::string valid = formatW(0x40, 0x3F, "%d", identity ? 1 : 0);
     if (g_FIRe_FIRe_Interface) {
         const char* args[4] = {tag.c_str(), name.c_str(), line.c_str(), valid.c_str()};
         g_FIRe_FIRe_Interface->eventCall(firePlayer_, "gamerTagAdderEvent", 4, args);  // vt+0xC
     }
 
     GamerTag entry;
-    entry.element = std::make_unique<zd_HudElement>(tag, firePlayer_);  // 0x101252B0
+    entry.element = std::make_unique<HudElement>(tag, firePlayer_);  // 0x101252B0
     entry.id = id;
     entry.zombie = zombie;
-    zd_HudElement* made = entry.element.get();
+    HudElement* made = entry.element.get();
     tags_.push_back(std::move(entry));  // 0x10131790
 
     return made;
 }
 
-void zd_Hud::gamerTagRemove(i32 id, bool partsDelete) {
+void Hud::gamerTagRemove(i32 id, bool partsDelete) {
     // 0x1012FBC0
-    const std::string tag = zd_FormatW(0x20, 0x1F, "gamertag_%d", id);
+    const std::string tag = formatW(0x20, 0x1F, "gamertag_%d", id);
     if (g_FIRe_FIRe_Interface) {
         const char* args[1] = {tag.c_str()};
         g_FIRe_FIRe_Interface->eventCall(firePlayer_, "gamerTagRemoverEvent", 1, args);  // vt+0xC

@@ -214,7 +214,7 @@ type,rabbids,zd_CamModeParams,CamModeParams,engine/src/rabbids/camera/cam_mode_p
 type,rabbids,zd_CommandContext,CommandContext,engine/src/rabbids/entity/entity_command.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids,zd_CommandOrientation,CommandOrientation,engine/src/rabbids/entity/entity_command.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids,zd_CommandSpeed,CommandSpeed,engine/src/rabbids/entity/entity_command.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
-type,rabbids,zd_Crosshair,Crosshair,engine/src/rabbids/hud/hud_crosshair.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,rabbids,zd_Crosshair,Crosshair,engine/src/rabbids/hud/hud_crosshair.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids,zd_CrtRand,CrtRand,engine/src/rabbids/msvc_algorithm.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 type,rabbids,zd_EntityCommand,EntityCommand,engine/src/rabbids/entity/entity_command.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids,zd_EntityHandle,EntityHandle,engine/src/rabbids/entity/entity_handle.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
@@ -223,11 +223,11 @@ type,rabbids,zd_HitActionMap,HitActionMap,engine/src/rabbids/bunny/hit_action_ma
 type,rabbids,zd_HitEnvironment,HitEnvironment,engine/src/rabbids/weapons/weapon_hits.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids,zd_HitKey,HitKey,engine/src/rabbids/bunny/hit_action_map.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids,zd_HitReaction,HitReaction,engine/src/rabbids/entity/actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
-type,rabbids,zd_Hud,Hud,engine/src/rabbids/hud/hud.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids,zd_HudBagItem,HudBagItem,engine/src/rabbids/hud/hud_bag_item.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids,zd_HudDrc,HudDrc,engine/src/rabbids/hud/hud_drc.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids,zd_HudElement,HudElement,engine/src/rabbids/hud/hud_element.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids,zd_HudHitScreen,HudHitScreen,engine/src/rabbids/hud/hud_hit_screen.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,rabbids,zd_Hud,Hud,engine/src/rabbids/hud/hud.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids,zd_HudBagItem,HudBagItem,engine/src/rabbids/hud/hud_bag_item.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids,zd_HudDrc,HudDrc,engine/src/rabbids/hud/hud_drc.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids,zd_HudElement,HudElement,engine/src/rabbids/hud/hud_element.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids,zd_HudHitScreen,HudHitScreen,engine/src/rabbids/hud/hud_hit_screen.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids,zd_InventoryLayout,InventoryLayout,engine/src/rabbids/drc/app_inventory.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 type,rabbids,zd_MatAnimCall,MatAnimCall,engine/src/rabbids/mat_anim_group.h,,,invented,alias: a material animation group's call,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 type,rabbids,zd_MenuCode,MenuCode,engine/src/rabbids/flow/main_menu/menu_input.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
@@ -235,18 +235,18 @@ type,rabbids,zd_MenuList,MenuList,engine/src/rabbids/flow/main_menu/menu_list.h,
 type,rabbids,zd_Paf,DamageInfo,engine/src/rabbids/paf.h,,,invented,"docs/gameplay/melee.md 5.2; DLL: Callback_Paf, AI_Paffable",target-structure.md 6: the paf is the gamecode damage message; the user suggested DamageInfo; Paffable stays as the registered class,proposed
 type,rabbids,zd_PafBodyPart,DamageInfoBodyPart,engine/src/rabbids/paf.h,,,invented,0x10050600 (the hit body-part record),target-structure.md 6: a DamageInfo's body-part record,proposed
 type,rabbids,zd_PafCallback,PafCallback,engine/src/rabbids/paf.h,,,invented,alias: the paf listeners' callback (Callback_Paf),"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids,zd_PickableValues,PickableValues,engine/src/rabbids/inventory/inventory.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids,zd_Player,Player,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids,zd_PlayerController,PlayerController,engine/src/rabbids/player/player_controller.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,rabbids,zd_PickableValues,PickableValues,engine/src/rabbids/inventory/inventory.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids,zd_Player,Player,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids,zd_PlayerController,PlayerController,engine/src/rabbids/player/player_controller.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids,zd_ProjectileAttack,ProjectileAttack,engine/src/rabbids/projectiles/projectile_base.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids,zd_RandomTable,RandomTable,engine/src/rabbids/random.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids,zd_SonarActor,SonarActor,engine/src/rabbids/gpe/minimap/sonar_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids,zd_SoundInstanceList,SoundInstanceList,engine/src/rabbids/sound/sound_kit_player.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids,zd_SoundKitPlayer,SoundKitPlayer,engine/src/rabbids/sound/sound_kit_player.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,rabbids,zd_SonarActor,SonarActor,engine/src/rabbids/gpe/minimap/sonar_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids,zd_SoundInstanceList,SoundInstanceList,engine/src/rabbids/sound/sound_kit_player.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids,zd_SoundKitPlayer,SoundKitPlayer,engine/src/rabbids/sound/sound_kit_player.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids,zd_StateMachine,StateMachine,engine/src/rabbids/state_machine.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 type,rabbids,zd_View,View,engine/src/rabbids/managers/viewport_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids,zd_Viseur,Viseur,engine/src/rabbids/hud/hud_crosshair.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids,zd_ViseurDouble,ViseurDouble,engine/src/rabbids/hud/hud_crosshair.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,rabbids,zd_Viseur,Viseur,engine/src/rabbids/hud/hud_crosshair.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids,zd_ViseurDouble,ViseurDouble,engine/src/rabbids/hud/hud_crosshair.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids,zd_WeaponHandlingUpgrade,WeaponHandlingUpgrade,engine/src/rabbids/weapons/weapon_handling_upgrade.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids,zd_WeaponHit,WeaponHit,engine/src/rabbids/weapons/weapon_hits.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids,zd_WeaponHits,WeaponHits,engine/src/rabbids/weapons/weapon_hits.h,,,invented,a weapon's hit table,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
@@ -262,28 +262,28 @@ type,rabbids::DRCManager,zd_Application,AvailableApplication,engine/src/rabbids/
 type,rabbids::DRCManager,zd_Element,Element,engine/src/rabbids/managers/drc_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 type,rabbids::DRCManager,zd_Entry,Entry,engine/src/rabbids/managers/drc_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 type,rabbids::DRCManager,zd_Zone,Zone,engine/src/rabbids/managers/drc_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids::Door,zd_UnstickReport,UnstickReport,engine/src/rabbids/gpe/door.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,rabbids::Door,zd_UnstickReport,UnstickReport,engine/src/rabbids/gpe/door.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids::EnemyInWave,zd_SpawnNote,SpawnNote,engine/src/rabbids/bunny/horde/enemy_in_wave.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids::GameManager,zd_Marker,Marker,engine/src/rabbids/managers/game_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 type,rabbids::GameManager,zd_ShortcutItem,ShortcutItem,engine/src/rabbids/managers/game_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids::InteractiveTemplate,zd_Camera,Camera,engine/src/rabbids/gpe/interactive_template.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,rabbids::InteractiveTemplate,zd_Camera,Camera,engine/src/rabbids/gpe/interactive_template.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids::MissionManager,zd_DisplayEntry,DisplayEntry,engine/src/rabbids/missions/mission_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids::PlayableActor,zd_GrabBiteParams,GrabBiteParams,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids::PlayerManager,zd_DoublePress,DoublePress,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids::PlayerManager,zd_MinimapEntry,MinimapEntry,engine/src/rabbids/player/player_manager.h,,,invented,struct (census sees only top-level types),"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids::PlayerManager,zd_MinimapFloor,MinimapFloor,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids::PlayerManager,zd_Touch,Touch,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids::PlayerManager,zd_TouchZone,TouchZone,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids::PlayerManager,zd_TriggerPress,TriggerPress,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,rabbids::PlayableActor,zd_GrabBiteParams,GrabBiteParams,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids::PlayerManager,zd_DoublePress,DoublePress,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids::PlayerManager,zd_MinimapEntry,MinimapEntry,engine/src/rabbids/player/player_manager.h,,,invented,struct (census sees only top-level types),"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids::PlayerManager,zd_MinimapFloor,MinimapFloor,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids::PlayerManager,zd_Touch,Touch,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids::PlayerManager,zd_TouchZone,TouchZone,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids::PlayerManager,zd_TriggerPress,TriggerPress,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids::Projectile_Base,zd_Event,Event,engine/src/rabbids/projectiles/projectile_base.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids::Projectile_Base,zd_ImpactStimulus,ImpactStimulus,engine/src/rabbids/projectiles/projectile_base.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids::Weapon_Entity,zd_Press,Press,engine/src/rabbids/weapons/weapon_entity.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids::Weapon_Entity,zd_Stimulus,Stimulus,engine/src/rabbids/weapons/weapon_entity.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids::Weapon_Puppet,zd_IdleEffect,IdleEffect,engine/src/rabbids/weapons/weapon_puppet.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,rabbids::zd_GameFlow,zd_LoadingCine,LoadingCine,engine/src/rabbids/flow/game_flow.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids::zd_Hud,zd_LootLineInfo,LootLineInfo,engine/src/rabbids/hud/hud.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids::zd_Player,zd_SeenItem,SeenItem,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-type,rabbids::zd_Player,zd_WeaponState,WeaponState,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+type,rabbids::zd_Hud,zd_LootLineInfo,LootLineInfo,engine/src/rabbids/hud/hud.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids::zd_Player,zd_SeenItem,SeenItem,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+type,rabbids::zd_Player,zd_WeaponState,WeaponState,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,reflx,zd_CreateFn,CreateFn,engine/src/abi/reflx.h,,,invented,alias: a class's create function (class registrator),"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,reflx,zd_EventDialogueFn,EventDialogueFn,engine/src/abi/reflx.h,,,invented,alias: an event-dialogue function (class registrator),"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,reflx,zd_EventTriggerFn,EventTriggerFn,engine/src/abi/reflx.h,,,invented,alias: an event-trigger function (class registrator),"D1: the zd_ prefix goes; the name is ours, not the game's",applied
@@ -337,13 +337,13 @@ function,rabbids,zd_EntityOfRef,entityOfRef,engine/src/rabbids/entity/entity_com
 function,rabbids,zd_EnumValue,enumValue,engine/src/rabbids/flow/key_by_mission.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's; overload-ok: the same-spelling enumValue is a file-local helper in an unnamed namespace of another file",proposed
 function,rabbids,zd_FlowLogAdd,flowLogAdd,engine/src/rabbids/flow/flow_log.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 function,rabbids,zd_FlowLogTake,flowLogTake,engine/src/rabbids/flow/flow_log.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-function,rabbids,zd_FormatW,formatW,engine/src/rabbids/hud/string_format.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+function,rabbids,zd_FormatW,formatW,engine/src/rabbids/hud/string_format.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,rabbids,zd_GameHud,gameHud,engine/src/rabbids/managers/game_manager.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 function,rabbids,zd_GoreLogAdd,goreLogAdd,engine/src/rabbids/vfx/gore_log.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,rabbids,zd_GoreLogTake,goreLogTake,engine/src/rabbids/vfx/gore_log.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,rabbids,zd_HitEntity,hitEntity,engine/src/rabbids/weapons/weapon_entity_press_hits.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
-function,rabbids,zd_HudSubtitle,hudSubtitle,engine/src/rabbids/hud/hud_subtitle.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-function,rabbids,zd_KeySlotJustPressed,keySlotJustPressed,engine/src/rabbids/player/player_manager.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+function,rabbids,zd_HudSubtitle,hudSubtitle,engine/src/rabbids/hud/hud_subtitle.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+function,rabbids,zd_KeySlotJustPressed,slotKeyJustPressed,engine/src/rabbids/player/player_manager.cpp,,,invented,,"D1 collision: PlayerManager::keySlotJustPressed() (0x100013D0) exists and would hide this free function (slot, force)",applied
 function,rabbids,zd_LocalSecond,localSecond,engine/src/rabbids/local_time.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 function,rabbids,zd_LocalSecondSet,localSecondSet,engine/src/rabbids/local_time.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,rabbids,zd_MatAnimGroupApply,matAnimGroupApply,engine/src/rabbids/mat_anim_group.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
@@ -386,13 +386,13 @@ function,rabbids,zd_RandomRange,randomRange,engine/src/rabbids/random.h,,,invent
 function,rabbids,zd_RandomShuffle,randomShuffle,engine/src/rabbids/msvc_algorithm.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 function,rabbids,zd_ScannerLog,scannerLog,engine/src/rabbids/flow/flow_log.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 function,rabbids,zd_SkipButtonShow,skipButtonShow,engine/src/rabbids/flow/game_flow_level.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-function,rabbids,zd_SoundActionRegister,soundActionRegister,engine/src/rabbids/sound/sound_action.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+function,rabbids,zd_SoundActionRegister,soundActionRegister,engine/src/rabbids/sound/sound_action.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,rabbids::save_detail,zd_RebirthTorchesFill,rebirthTorchesFill,engine/src/rabbids/flow/save_manager/save_record_nodes.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-function,rabbids_save,zd_OptionsRecordsRegister,optionsRecordsRegister,engine/src/rabbids/save/records_options.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-function,rabbids_save,zd_ProfileRecordsRegister,profileRecordsRegister,engine/src/rabbids/save/records_profile.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-function,rabbids_save,zd_RecordConstruct,recordConstruct,engine/src/rabbids/save/record_constructors.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-function,rabbids_save,zd_RecordRead,recordRead,engine/src/rabbids/save/record_read.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-function,rabbids_save,zd_WorldRecordsRegister,worldRecordsRegister,engine/src/rabbids/save/records_world.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+function,rabbids_save,zd_OptionsRecordsRegister,optionsRecordsRegister,engine/src/rabbids/save/records_options.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+function,rabbids_save,zd_ProfileRecordsRegister,profileRecordsRegister,engine/src/rabbids/save/records_profile.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+function,rabbids_save,zd_RecordConstruct,recordConstruct,engine/src/rabbids/save/record_constructors.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+function,rabbids_save,zd_RecordRead,recordRead,engine/src/rabbids/save/record_read.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+function,rabbids_save,zd_WorldRecordsRegister,worldRecordsRegister,engine/src/rabbids/save/records_world.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,reflx,zd_StreamRead,streamRead,engine/src/lyn/reflx/node_stream.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,reflx,zd_StreamWrite,streamWrite,engine/src/lyn/reflx/node_stream.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 function,scr,zd_ScrRegister,scrRegister,engine/src/lyn/scr/natives.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
@@ -409,9 +409,9 @@ method,FIRe::Model,zd_Init,init,engine/src/abi/ai_model.h,,,invented,,"D1: the z
 method,FIRe::Model,zd_Reset,reset,engine/src/abi/ai_model.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,FIRe::Model,zd_Start,start,engine/src/abi/ai_model.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,FIRe::Model,zd_Update,update,engine/src/abi/ai_model.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
-method,ai,zd_EventDialogueRun,eventDialogueRun,engine/src/rabbids/scripts/trigger.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,ai,zd_EventTriggerRun,eventTriggerRun,engine/src/rabbids/scripts/trigger.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,ai,zd_TriggerStockCreate,triggerStockCreate,engine/src/rabbids/scripts/trigger.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,ai,zd_EventDialogueRun,eventDialogueRun,engine/src/rabbids/scripts/trigger.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,ai,zd_EventTriggerRun,eventTriggerRun,engine/src/rabbids/scripts/trigger.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,ai,zd_TriggerStockCreate,triggerStockCreate,engine/src/rabbids/scripts/trigger.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,ai::ClassRegistrator,zd_ClassIsRegistered,classIsRegistered,engine/src/lyn/ai/class_registrator.h,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,ai::ClassRegistrator,zd_ClassRegister,classRegister,engine/src/lyn/ai/class_registrator.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,ai::ClassRegistrator,zd_EventDialogueRegister,eventDialogueRegister,engine/src/lyn/ai/class_registrator.h,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
@@ -724,12 +724,12 @@ method,rabbids::AIManager,zd_Update,update,engine/src/rabbids/managers/ai_manage
 method,rabbids::AI_Horde,zd_Init,init,engine/src/rabbids/bunny/horde/ai_horde.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::AI_Horde,zd_Log,log,engine/src/rabbids/bunny/horde/ai_horde.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,rabbids::AI_Horde,zd_Update,update,engine/src/rabbids/bunny/horde/ai_horde.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
-method,rabbids::AI_InteractiveObjectCallback,zd_All,all,engine/src/rabbids/gpe/loot/ai_interactive_object_callback.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::AI_InteractiveObjectCallback,zd_CountTake,countTake,engine/src/rabbids/gpe/loot/ai_interactive_object_callback.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::AI_InteractiveObjectCallback,zd_DialogCount,dialogCount,engine/src/rabbids/gpe/loot/ai_interactive_object_callback.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::AI_InteractiveObjectCallback,zd_DialogIndex,dialogIndex,engine/src/rabbids/gpe/loot/ai_interactive_object_callback.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,rabbids::AI_InteractiveObjectCallback,zd_All,allInstances,engine/src/rabbids/gpe/loot/ai_interactive_object_callback.cpp,,,invented,,D1 collision: a file-local function all() in each class's source (the accessor wraps it) would clash with a member all(); this accessor lists the live instances for the tools,applied
+method,rabbids::AI_InteractiveObjectCallback,zd_CountTake,countTake,engine/src/rabbids/gpe/loot/ai_interactive_object_callback.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::AI_InteractiveObjectCallback,zd_DialogCount,dialogCount,engine/src/rabbids/gpe/loot/ai_interactive_object_callback.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::AI_InteractiveObjectCallback,zd_DialogIndex,dialogIndex,engine/src/rabbids/gpe/loot/ai_interactive_object_callback.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,rabbids::AI_InteractiveObjectCallback,zd_Init,init,engine/src/rabbids/gpe/loot/ai_interactive_object_callback.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
-method,rabbids::AI_InteractiveObjectCallback,zd_NoMoreDialog,noMoreDialog,engine/src/rabbids/gpe/loot/ai_interactive_object_callback.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,rabbids::AI_InteractiveObjectCallback,zd_NoMoreDialog,noMoreDialog,engine/src/rabbids/gpe/loot/ai_interactive_object_callback.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,rabbids::AI_InteractiveObjectCallback,zd_Reset,reset,engine/src/rabbids/gpe/loot/ai_interactive_object_callback.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::AI_InteractiveObjectCallback,zd_Start,start,engine/src/rabbids/gpe/loot/ai_interactive_object_callback.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::AI_InteractiveObjectCallback,zd_Update,update,engine/src/rabbids/gpe/loot/ai_interactive_object_callback.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
@@ -740,7 +740,7 @@ method,rabbids::AI_Mover,zd_Update,update,engine/src/rabbids/gpe/mover/ai_mover.
 method,rabbids::AI_Paffable,zd_Init,init,engine/src/rabbids/gpe/ai_paffable.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::AI_Paffable,zd_Reset,reset,engine/src/rabbids/gpe/ai_paffable.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::AI_Paffable,zd_Update1,update1,engine/src/rabbids/gpe/ai_paffable.cpp,,,invented,virtual-override,"D1: vt+0x48, the first of the three updates the object update (vt+0x1C) calls: unnamed in the DLL",applied
-method,rabbids::AI_Spawner_Template,zd_All,all,engine/src/rabbids/bunny/ai_spawner_template.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,rabbids::AI_Spawner_Template,zd_All,allInstances,engine/src/rabbids/bunny/ai_spawner_template.cpp,,,invented,,D1 collision: a file-local function all() in each class's source (the accessor wraps it) would clash with a member all(); this accessor lists the live instances for the tools,applied
 method,rabbids::AI_Spawner_Template,zd_EvolvedForCheckSet,evolvedForCheckSet,engine/src/rabbids/bunny/ai_spawner_template.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,rabbids::AI_Spawner_Template,zd_Init,init,engine/src/rabbids/bunny/ai_spawner_template.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::AI_Spawner_Template,zd_ItemForCheckAdd,itemForCheckAdd,engine/src/rabbids/bunny/ai_spawner_template.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
@@ -787,13 +787,13 @@ method,rabbids::APP_CCTV,zd_Reset,reset,engine/src/rabbids/drc/cctv/app_cctv.cpp
 method,rabbids::APP_CCTV,zd_Update,update,engine/src/rabbids/drc/cctv/app_cctv.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::AchievementManager,update,managerUpdate,engine/src/rabbids/managers/achievement_manager/achievement_manager.cpp,,,invented,,D1 collision: the slot name update would capture this method (it would silently override ai::Model's slot): the manager's own update (vt+0x4C),applied
 method,rabbids::ActivatorEvent,zd_Cancel,cancel,engine/src/rabbids/scripts/activator_event.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
-method,rabbids::ActivatorEvent,zd_HideCrosshairSet,hideCrosshairSet,engine/src/rabbids/scripts/activator_event.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::ActivatorEvent,zd_HideHUDSet,hideHUDSet,engine/src/rabbids/scripts/activator_event.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::ActivatorEvent,zd_HidePlayersSet,hidePlayersSet,engine/src/rabbids/scripts/activator_event.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,rabbids::ActivatorEvent,zd_HideCrosshairSet,hideCrosshairSet,engine/src/rabbids/scripts/activator_event.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::ActivatorEvent,zd_HideHUDSet,hideHUDSet,engine/src/rabbids/scripts/activator_event.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::ActivatorEvent,zd_HidePlayersSet,hidePlayersSet,engine/src/rabbids/scripts/activator_event.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,rabbids::ActivatorEvent,zd_Init,init,engine/src/rabbids/scripts/activator_event.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
-method,rabbids::ActivatorEvent,zd_LockInputsSet,lockInputsSet,engine/src/rabbids/scripts/activator_event.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::ActivatorEvent,zd_LockPlayersSet,lockPlayersSet,engine/src/rabbids/scripts/activator_event.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::ActivatorEvent,zd_PlayerManagerSlot,playerManagerSlot,engine/src/rabbids/scripts/activator_event.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,rabbids::ActivatorEvent,zd_LockInputsSet,lockInputsSet,engine/src/rabbids/scripts/activator_event.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::ActivatorEvent,zd_LockPlayersSet,lockPlayersSet,engine/src/rabbids/scripts/activator_event.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::ActivatorEvent,zd_PlayerManagerSlot,playerManagerSlot,engine/src/rabbids/scripts/activator_event.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,rabbids::ActivatorEvent,zd_Reset,reset,engine/src/rabbids/scripts/activator_event.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::ActivatorEvent,zd_Start,start,engine/src/rabbids/scripts/activator_event.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::ActivatorEvent,zd_Update,update,engine/src/rabbids/scripts/activator_event.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
@@ -881,7 +881,7 @@ method,rabbids::Door,zd_Reset,reset,engine/src/rabbids/gpe/door.cpp,,,invented,v
 method,rabbids::Door,zd_Start,start,engine/src/rabbids/gpe/door.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::Door,zd_Update1,update1,engine/src/rabbids/gpe/door.cpp,,,invented,virtual-override,"D1: vt+0x48, the first of the three updates the object update (vt+0x1C) calls: unnamed in the DLL",applied
 method,rabbids::Door,zd_Update3,update3,engine/src/rabbids/gpe/door.cpp,,,invented,virtual-override,"D1: vt+0x50, the third of the three updates the object update calls: unnamed in the DLL",applied
-method,rabbids::Door,zd_unstick,unstickReport,engine/src/rabbids/gpe/door.h,,,invented,,D1: Door::unstick() exists: this is the tools' report,proposed
+method,rabbids::Door,zd_unstick,unstickReport,engine/src/rabbids/gpe/door.h,,,invented,,D1: Door::unstick() exists: this is the tools' report,applied
 method,rabbids::DynLoading,zd_Init,init,engine/src/rabbids/flow/loading/dyn_loading.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::DynLoading,zd_Reset,reset,engine/src/rabbids/flow/loading/dyn_loading.h,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::DynLoading,zd_Update,update,engine/src/rabbids/flow/loading/dyn_loading.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
@@ -968,7 +968,7 @@ method,rabbids::HumanPuppetThird,zd_Update,update,engine/src/rabbids/player/huma
 method,rabbids::InteractiveBed,zd_Init,init,engine/src/rabbids/gpe/interactive_bed.h,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::InteractiveBed,zd_Reset,reset,engine/src/rabbids/gpe/interactive_bed.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::InteractiveBed,zd_Update,update,engine/src/rabbids/gpe/interactive_bed.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
-method,rabbids::InteractiveBed,zd_UseForCheck,useForCheck,engine/src/rabbids/gpe/interactive_bed.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,rabbids::InteractiveBed,zd_UseForCheck,useForCheck,engine/src/rabbids/gpe/interactive_bed.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,rabbids::InteractiveCallback,update,callbackUpdate,engine/src/rabbids/gpe/interactive_callback.cpp,,,invented,,D1 collision: the slot name update would capture this method (it would silently override ai::Model's slot): its own update (0x1015D790) that ShortcutLoading's slot calls,applied
 method,rabbids::InteractiveCallback,zd_Reset,reset,engine/src/rabbids/gpe/interactive_callback.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::InteractiveObjects,zd_Init,init,engine/src/rabbids/gpe/interactive_objects.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
@@ -976,7 +976,7 @@ method,rabbids::InteractiveObjects,zd_Reset,reset,engine/src/rabbids/gpe/interac
 method,rabbids::InteractiveObjects,zd_Update,update,engine/src/rabbids/gpe/interactive_objects.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::InteractiveObjectsManager,update,managerUpdate,engine/src/rabbids/gpe/interactive_objects_manager.cpp,,,invented,,D1 collision: the slot name update would capture this method (it would silently override ai::Model's slot): the manager's own update,applied
 method,rabbids::InteractiveObjectsManager,zd_Init,init,engine/src/rabbids/gpe/interactive_objects_manager.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
-method,rabbids::InteractiveTemplate,zd_Life,life,engine/src/rabbids/gpe/interactive_template.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,rabbids::InteractiveTemplate,zd_Life,life,engine/src/rabbids/gpe/interactive_template.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,rabbids::InteractiveTemplate,zd_Reset,reset,engine/src/rabbids/gpe/interactive_template.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::InteractiveTemplate,zd_Update,update,engine/src/rabbids/gpe/interactive_template.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::InterestManager,update,managerUpdate,engine/src/rabbids/managers/interest_manager.cpp,,,invented,,D1 collision: the slot name update would capture this method (it would silently override ai::Model's slot): the manager's own update,applied
@@ -1037,51 +1037,51 @@ method,rabbids::ObstacleLow,zd_Reset,reset,engine/src/rabbids/gpe/obstacle_low.c
 method,rabbids::OutgameManager,zd_Init,init,engine/src/rabbids/managers/outgame_manager.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::OutgameManager,zd_Reset,reset,engine/src/rabbids/managers/outgame_manager.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::OutgameManager,zd_Update,update,engine/src/rabbids/managers/outgame_manager.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
-method,rabbids::PickableObject,zd_All,all,engine/src/rabbids/gpe/pickable_object.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,rabbids::PickableObject,zd_All,allInstances,engine/src/rabbids/gpe/pickable_object.cpp,,,invented,,D1 collision: a file-local function all() in each class's source (the accessor wraps it) would clash with a member all(); this accessor lists the live instances for the tools,applied
 method,rabbids::PickableObject,zd_Init,init,engine/src/rabbids/gpe/pickable_object.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::PickableObject,zd_Reset,reset,engine/src/rabbids/gpe/pickable_object.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::PickableObject,zd_Start,start,engine/src/rabbids/gpe/pickable_object.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::PickableObject,zd_Update1,update1,engine/src/rabbids/gpe/pickable_object.cpp,,,invented,virtual-override,"D1: vt+0x48, the first of the three updates the object update (vt+0x1C) calls: unnamed in the DLL",applied
 method,rabbids::PickableObject,zd_Update3,update3,engine/src/rabbids/gpe/pickable_object.cpp,,,invented,virtual-override,"D1: vt+0x50, the third of the three updates the object update calls: unnamed in the DLL",applied
-method,rabbids::PlayableActor,zd_CurrentTemplateAlive,currentTemplateAlive,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayableActor,zd_EnemyAttackFeedback,enemyAttackFeedback,engine/src/rabbids/player/playable_actor/playable_actor_breath.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayableActor,zd_FlashLightMatrixSet,flashLightMatrixSet,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayableActor,zd_ForcedMoveApply,forcedMoveApply,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayableActor,zd_ForcedMovePending,forcedMovePending,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayableActor,zd_ForcedMoveSet,forcedMoveSet,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayableActor,zd_HudNewActor,hudNewActor,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,rabbids::PlayableActor,zd_CurrentTemplateAlive,currentTemplateAlive,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayableActor,zd_EnemyAttackFeedback,enemyAttackFeedback,engine/src/rabbids/player/playable_actor/playable_actor_breath.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayableActor,zd_FlashLightMatrixSet,flashLightMatrixSet,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayableActor,zd_ForcedMoveApply,forcedMoveApply,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayableActor,zd_ForcedMovePending,forcedMovePending,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayableActor,zd_ForcedMoveSet,forcedMoveSet,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayableActor,zd_HudNewActor,hudNewActor,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,rabbids::PlayableActor,zd_Init,init,engine/src/rabbids/player/playable_actor/playable_actor.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::PlayableActor,zd_PlayableGet,playableGet,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::PlayableActor,zd_Reset,reset,engine/src/rabbids/player/playable_actor/playable_actor_reset.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,rabbids::PlayableActor,zd_Start,start,engine/src/rabbids/player/playable_actor/playable_actor.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::PlayableActor,zd_Update,update,engine/src/rabbids/player/playable_actor/playable_actor.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
-method,rabbids::PlayableActor,zd_WaterScreenOn,waterScreenOn,engine/src/rabbids/player/playable_actor/playable_actor_water_screen.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayableActor,zd_WaterScreenTime,waterScreenTime,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayableActor,zd_WeaponGive,weaponGive,engine/src/rabbids/player/playable_actor/playable_actor_inventory.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayerManager,zd_ActorDestroyed,actorDestroyed,engine/src/rabbids/player/player_manager.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayerManager,zd_CineBackpackLevel,cineBackpackLevel,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayerManager,zd_CinePlayer,cinePlayer,engine/src/rabbids/player/player_manager.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayerManager,zd_CinematicForget,cinematicForget,engine/src/rabbids/player/player_manager_cinematic.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,rabbids::PlayableActor,zd_WaterScreenOn,waterScreenOn,engine/src/rabbids/player/playable_actor/playable_actor_water_screen.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayableActor,zd_WaterScreenTime,waterScreenTime,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayableActor,zd_WeaponGive,weaponGive,engine/src/rabbids/player/playable_actor/playable_actor_inventory.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayerManager,zd_ActorDestroyed,actorDestroyed,engine/src/rabbids/player/player_manager.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayerManager,zd_CineBackpackLevel,cineBackpackLevel,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayerManager,zd_CinePlayer,cinePlayerObject,engine/src/rabbids/player/player_manager.cpp,,,invented,,D1 collision: PlayerManager's callers keep a local cinePlayer; the method returns the cinematic player's object,applied
+method,rabbids::PlayerManager,zd_CinematicForget,cinematicForget,engine/src/rabbids/player/player_manager_cinematic.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,rabbids::PlayerManager,zd_Init,init,engine/src/rabbids/player/player_manager.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::PlayerManager,zd_InventoryStateSet,inventoryStateSet,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
-method,rabbids::PlayerManager,zd_LookMouse,lookMouse,engine/src/rabbids/player/player_manager.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayerManager,zd_LookStick,lookStick,engine/src/rabbids/player/player_manager.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayerManager,zd_MouseHeld,mouseHeld,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayerManager,zd_MouseHeldSet,mouseHeldSet,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayerManager,zd_MouseRecentre,mouseRecentre,engine/src/rabbids/player/player_manager_keys.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayerManager,zd_PointerShown,pointerShown,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,rabbids::PlayerManager,zd_LookMouse,lookMouse,engine/src/rabbids/player/player_manager.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayerManager,zd_LookStick,lookStick,engine/src/rabbids/player/player_manager.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayerManager,zd_MouseHeld,mouseHeld,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayerManager,zd_MouseHeldSet,mouseHeldSet,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayerManager,zd_MouseRecentre,mouseRecentre,engine/src/rabbids/player/player_manager_keys.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayerManager,zd_PointerShown,pointerShown,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,rabbids::PlayerManager,zd_Reset,reset,engine/src/rabbids/player/player_manager_keys.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
-method,rabbids::PlayerManager,zd_SonarActorForget,sonarActorForget,engine/src/rabbids/player/player_manager_minimap.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,rabbids::PlayerManager,zd_SonarActorForget,sonarActorForget,engine/src/rabbids/player/player_manager_minimap.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,rabbids::PlayerManager,zd_Start,start,engine/src/rabbids/player/player_manager.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
-method,rabbids::PlayerManager,zd_StartOverride,startOverride,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayerManager,zd_StartOverrideSet,startOverrideSet,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayerManager,zd_TouchFlagsAdd,touchFlagsAdd,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayerManager,zd_TouchLast,touchLast,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayerManager,zd_TouchMouse,touchMouse,engine/src/rabbids/player/player_manager_touch.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayerManager,zd_TouchPosition,touchPosition,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::PlayerManager,zd_TouchStart,touchStart,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,rabbids::PlayerManager,zd_StartOverride,startOverride,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayerManager,zd_StartOverrideSet,startOverrideSet,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayerManager,zd_TouchFlagsAdd,touchFlagsAdd,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayerManager,zd_TouchLast,touchLast,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayerManager,zd_TouchMouse,touchMouse,engine/src/rabbids/player/player_manager_touch.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayerManager,zd_TouchPosition,touchPosition,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::PlayerManager,zd_TouchStart,touchStart,engine/src/rabbids/player/player_manager.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,rabbids::PlayerManager,zd_Update,update,engine/src/rabbids/player/player_manager_minimap.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
-method,rabbids::PlayerZombieSpawner,zd_All,all,engine/src/rabbids/flow/player_zombie_spawner.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,rabbids::PlayerZombieSpawner,zd_All,allInstances,engine/src/rabbids/flow/player_zombie_spawner.cpp,,,invented,,D1 collision: a file-local function all() in each class's source (the accessor wraps it) would clash with a member all(); this accessor lists the live instances for the tools,applied
 method,rabbids::PlayerZombieSpawner,zd_Reset,reset,engine/src/rabbids/flow/player_zombie_spawner.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::PlayerZombieSpawner,zd_Update,update,engine/src/rabbids/flow/player_zombie_spawner.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::ProhibitedPlayerZombie,zd_Init,init,engine/src/rabbids/gpe/prohibited_player_zombie.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
@@ -1266,9 +1266,9 @@ method,rabbids::WeatherManager,update,managerUpdate,engine/src/rabbids/managers/
 method,rabbids::WeatherManager,zd_AreaLoaded,areaLoaded,engine/src/rabbids/managers/weather_manager.cpp,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
 method,rabbids::WeatherManager,zd_Init,init,engine/src/rabbids/managers/weather_manager.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rabbids::WeatherManager,zd_Reset,reset,engine/src/rabbids/managers/weather_manager.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
-method,rabbids::zd_Hud,zd_DrcHudSet,drcHudSet,engine/src/rabbids/hud/hud.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::zd_Hud,zd_HudOnDrc,hudOnDrc,engine/src/rabbids/hud/hud.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-method,rabbids::zd_Hud,zd_RebirthState,rebirthState,engine/src/rabbids/hud/hud.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+method,rabbids::zd_Hud,zd_DrcHudSet,drcHudSet,engine/src/rabbids/hud/hud.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::zd_Hud,zd_HudOnDrc,hudOnDrc,engine/src/rabbids/hud/hud.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
+method,rabbids::zd_Hud,zd_RebirthState,rebirthState,engine/src/rabbids/hud/hud.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 method,rdp::Modifier,zd_Reinit,reinit,engine/src/lyn/rdp/modifier.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rdp::Modifier,zd_Setf,setf,engine/src/lyn/rdp/modifier.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
 method,rdp::Modifier,zd_Seti,seti,engine/src/lyn/rdp/modifier.cpp,,,invented,virtual-override,"D1: the zd_ prefix goes; an ABI or virtual slot name of ours, renamed with its base slot and every override",applied
@@ -1429,9 +1429,9 @@ member,obj::GameObject,zd_unloaded,unloaded,engine/src/lyn/obj/game_object.h,,,i
 member,obj::GameObject,zd_worldKey,worldKey,engine/src/lyn/obj/game_object.h,,,invented,plain-struct: state,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 member,rabbids::BaseEnemy_Puppet,zd_effectHooks_,effectHooks_,engine/src/rabbids/bunny/base_enemy_puppet.h,,,invented,tools: the effect hooks' log,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 member,rabbids::DRCManager::zd_Entry,zd_on,onState,engine/src/rabbids/managers/drc_manager.h,,,invented,plain-struct: the on state of an application not mirrored; Entry::on() exists,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
-member,rabbids::Door,zd_unstick_,unstickReport_,engine/src/rabbids/gpe/door.h,,,invented,tools: the unstick report; Door::unstick() exists,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+member,rabbids::Door,zd_unstick_,unstickReport_,engine/src/rabbids/gpe/door.h,,,invented,tools: the unstick report; Door::unstick() exists,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 member,rabbids::EnemyInWave,zd_notes_,notes_,engine/src/rabbids/bunny/horde/enemy_in_wave.h,,,invented,tools: the spawn notes,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
-member,rabbids::InteractiveTemplate,zd_life_,life_,engine/src/rabbids/gpe/interactive_template.h,,,invented,tools: the life token,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+member,rabbids::InteractiveTemplate,zd_life_,life_,engine/src/rabbids/gpe/interactive_template.h,,,invented,tools: the life token,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 member,rabbids::MusicPlayer,alreadyPlayed_,AlreadyPlayed,engine/src/gamecode/rabbids/music/music_player.h,,AlreadyPlayed,reflx-field,header comment: +0x.. AlreadyPlayed,D2: a member that mirrors a reflected game field takes its exact name (reviewed by hand: the field is not spelled m_...) [reviewed: wv0 dry run],applied
 member,rabbids::MusicPlayer,delay_,music_Delai,engine/src/gamecode/rabbids/music/music_player.h,,music_Delai,reflx-field,header comment: +0x.. music_Delai,D2: a member that mirrors a reflected game field takes its exact name (reviewed by hand: the field is not spelled m_...) [reviewed: wv0 dry run],applied
 member,rabbids::MusicPlayer,execs_,m_ExecutionTriggers,engine/src/gamecode/rabbids/music/music_player.h,,m_ExecutionTriggers,reflx-field,,D2: a member that mirrors a reflected game field takes its exact name [reviewed: wv0 dry run],applied
@@ -1446,7 +1446,7 @@ member,rabbids::MusicPlayer,test2_,m_Test2,engine/src/gamecode/rabbids/music/mus
 member,rabbids::MusicPlayer,testStop1_,m_TestStop1,engine/src/gamecode/rabbids/music/music_player.h,,m_TestStop1,reflx-field,,D2: a member that mirrors a reflected game field takes its exact name [reviewed: wv0 dry run],applied
 member,rabbids::MusicPlayer,testStop2_,m_TestStop2,engine/src/gamecode/rabbids/music/music_player.h,,m_TestStop2,reflx-field,,D2: a member that mirrors a reflected game field takes its exact name [reviewed: wv0 dry run],applied
 member,rabbids::MusicPlayer,testStop_,m_TestStop,engine/src/gamecode/rabbids/music/music_player.h,,m_TestStop,reflx-field,,D2: a member that mirrors a reflected game field takes its exact name [reviewed: wv0 dry run],applied
-member,rabbids::PlayableActor,zd_currentTemplateLife_,currentTemplateLife_,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,tools: the current template's life token,"D1: the zd_ prefix goes; the name is ours, not the game's",proposed
+member,rabbids::PlayableActor,zd_currentTemplateLife_,currentTemplateLife_,engine/src/rabbids/player/playable_actor/playable_actor.h,,,invented,tools: the current template's life token,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 member,rabbids::Puppet,zd_ragdollCommands_,ragdollCommands_,engine/src/rabbids/puppet/puppet.h,,,invented,tools: the ragdoll commands' log,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 member,rabbids::Wave,zd_finished,finishedLogged,engine/src/rabbids/bunny/horde/wave.h,,,invented,plain-struct: tools: the horde's log; Wave::finished (m_Wave_IsFinished) exists,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 member,rabbids::Wave,zd_started,startedLogged,engine/src/rabbids/bunny/horde/wave.h,,,invented,plain-struct: tools: the horde's log,"D1: the zd_ prefix goes; the name is ours, not the game's",applied

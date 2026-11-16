@@ -167,7 +167,7 @@ bool AppInventory::ready() {
     if (!DRCApplication::ready()) return false;
     PlayableActor* actor = player_ ? player_->actor : nullptr;
     if (!actor || !actor->puppet() || !actor->inventory()) return false;  // (+0xBC's vt+0x94(0))
-    zd_Hud* hud = zd_GameHud();
+    Hud* hud = zd_GameHud();
     if (!hud) return false;
 
     // (0x102DB5C0: the first game player of state 1 with an actor, unused)
