@@ -7,7 +7,7 @@
 #include <utility>
 #include <vector>
 
-#include "Sound/SLib/volume.h"
+#include "Sound/SLib/Mixer/volume.h"
 
 // Every scenario plays real sets through snd::System, one update at a time, and compares what the system holds with the number
 // the exe's code gives (the address in the line). Each names the gap it closes (docs/sound_audit/gaps.md, areas E and F);

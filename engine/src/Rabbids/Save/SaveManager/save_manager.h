@@ -8,12 +8,12 @@
 #include <optional>
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
 #include "Rabbids/Flow/macromap_state.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
-#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::SaveManager (hash 0x81459685, universe +0xA4). The shipped profile and rebirth

@@ -6,7 +6,7 @@
 #include <iterator>
 #include <string_view>
 
-#include "Gear/Core/Bytes.h"
+#include "Gear/Bytes.h"
 #include "Gear/Logging/Log.h"
 #include "Gear/Logging/DebugSwitches.h"
 

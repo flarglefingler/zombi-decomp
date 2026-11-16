@@ -10,7 +10,7 @@
 // rabbids::Dialog (hash 0xE3CFD15F, size 0x58, registration 0x1017AF00, constructor 0x1017AE70,
 // vtable 0x10333FD8; base rabbids::AIBasic): a level's dialogue lines (LD_Dials_Root_M01.obj...), its
 // object's TXT modifiers, each a file of lines by rank. The scripts play a line with Exec_Dialog_Play
-// through the dialogue manager (Rabbids/UserInterface/Dialogue/DialogManager.h); with m_RandomSpeech it plays a random
+// through the dialogue manager (Rabbids/UserInterface/DialogManager.h); with m_RandomSpeech it plays a random
 // line of its own every m_RandomSpeech_Delay. docs/gameplay/flow/dialogues.md 2.
 namespace Rabbids {
 

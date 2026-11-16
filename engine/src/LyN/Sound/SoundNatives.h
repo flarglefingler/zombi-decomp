@@ -4,7 +4,7 @@
 
 // The SND_* natives of the AI function table (Abi/AiFunctionTable.h). Like the exe's, they
 // reach SLib through slib::ai (DAT_00DF81FC) and the kits through snk::Interface (DAT_00DAC938):
-// the engine's (Sound/SLib/SlibAI.h, Sound/Snk/SnkInterface.h), set when they're made. Without them the
+// the engine's (Sound/SLib/SlibAI.h, Sound/SnkInterface.h), set when they're made. Without them the
 // natives do nothing (no instance, not playing).
 namespace LyN::Script {
 class Registry;

@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "Gear/Math/Math.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 namespace physics {
 class Interface;

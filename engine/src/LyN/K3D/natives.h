@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Abi/Handles.h"
 
 // The K3D_* natives of the AI function table (Abi/AiFunctionTable.h) that set the renderer's

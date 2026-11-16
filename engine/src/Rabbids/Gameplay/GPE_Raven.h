@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
-#include "Rabbids/Gameplay/MiniMap/sonar_actor.h"
+#include "Rabbids/Gameplay/sonar_actor.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 

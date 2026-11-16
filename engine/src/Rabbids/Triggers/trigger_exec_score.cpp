@@ -1,5 +1,5 @@
 // sharedLib::TriggerExec's exec on the survivor's score (docs/gameplay/score.md 4).
-#include "Rabbids/Managers/score_manager.h"
+#include "Rabbids/Flow/score_manager.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Triggers/TriggerExec.h"
 

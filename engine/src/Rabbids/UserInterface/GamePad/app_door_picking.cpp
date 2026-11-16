@@ -1,4 +1,4 @@
-#include "Rabbids/UserInterface/GamePad/DoorPicking/AppDoorPicking.h"
+#include "Rabbids/UserInterface/GamePad/AppDoorPicking.h"
 
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"

@@ -10,7 +10,7 @@
 // 0x10286D50, constructor 0x10286660): the level's player spawns, which the rabbids::MapOverwriter of
 // the session's map sets (its m_LevelManager_Struct, 0x10286B50) and a rabbids::MapOverwriter_PlayerStart
 // overrides (0x10286AB0); the game flow's start (state 0x13) places the players there
-// (docs/gameplay/flow/streaming.md 5). The checkpoints (rabbids::CheckPoint, 0x10286F70) are the objects that set its player spawn (Gameplay/Props/check_point.h).
+// (docs/gameplay/flow/streaming.md 5). The checkpoints (rabbids::CheckPoint, 0x10286F70) are the objects that set its player spawn (Flow/check_point.h).
 namespace Rabbids {
 
 // rabbids::LevelManager_Struct: the spawns' lists (+0 m_Spawns_Player, +0x10 m_Spawns_Commander,

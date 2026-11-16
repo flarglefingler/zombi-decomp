@@ -3,10 +3,10 @@
 #include <algorithm>
 
 #include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/UserInterface/Dialogue/DialogManager.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
-#include "Rabbids/UserInterface/GamePad/Digicode/APPDigicode.h"
+#include "Rabbids/UserInterface/GamePad/APPDigicode.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Gameplay/Scanner/ScannerPickable.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
@@ -14,7 +14,7 @@
 #include "Rabbids/Gameplay/Doors/Door.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Math/Matrix.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

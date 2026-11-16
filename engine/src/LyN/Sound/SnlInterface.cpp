@@ -1,6 +1,6 @@
-#include "Sound/Snl/SnlInterface.h"
+#include "Sound/SnlInterface.h"
 
-#include "Sound/Snl/SnlModifier.h"
+#include "Sound/SnlModifier.h"
 
 namespace LyN::Sound {
 

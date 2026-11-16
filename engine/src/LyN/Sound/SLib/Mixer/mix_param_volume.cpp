@@ -1,4 +1,4 @@
-#include "Sound/SLib/mix_param_volume.h"
+#include "Sound/SLib/Mixer/mix_param_volume.h"
 
 namespace LyN::Sound {
 

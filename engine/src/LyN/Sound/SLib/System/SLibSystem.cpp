@@ -1,4 +1,4 @@
-#include "Sound/SLib/system.h"
+#include "Sound/SLib/System/system.h"
 
 #include <functional>
 
@@ -10,9 +10,9 @@
 #include <sstream>
 
 #include "Gear/Logging/Log.h"
-#include "Sound/SLib/attenuation.h"
-#include "Sound/SLib/RandomDraws.h"
-#include "Sound/SLib/SystemState.h"
+#include "Sound/SLib/Mixer/attenuation.h"
+#include "Sound/SLib/Resources/RandomDraws.h"
+#include "Sound/SLib/System/SystemState.h"
 
 namespace LyN::Sound {
 

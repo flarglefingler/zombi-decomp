@@ -1,4 +1,4 @@
-#include "Rabbids/UserInterface/GamePad/Digicode/APPDigicode.h"
+#include "Rabbids/UserInterface/GamePad/APPDigicode.h"
 
 #include <cmath>
 

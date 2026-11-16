@@ -1,4 +1,4 @@
-#include "Sound/SLib/MicroConfig.h"
+#include "Sound/SLib/System/MicroConfig.h"
 
 #include "Gear/Logging/Log.h"
 

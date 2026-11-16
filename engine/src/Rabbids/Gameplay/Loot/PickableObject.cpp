@@ -1,4 +1,4 @@
-#include "Rabbids/Gameplay/Props/PickableObject.h"
+#include "Rabbids/Gameplay/Loot/PickableObject.h"
 
 #include <bit>
 
@@ -7,12 +7,12 @@
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/UserInterface/Inventory/Inventory.h"
-#include "Rabbids/Managers/RessourcesManager.h"
+#include "Rabbids/Player/Inventory.h"
+#include "Rabbids/Gameplay/Loot/RessourcesManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

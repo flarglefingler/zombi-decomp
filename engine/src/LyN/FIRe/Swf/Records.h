@@ -3,7 +3,7 @@
 #include <span>
 #include <string>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "FIRe/Matrix.h"
 
 // The SWF file format's basic records as FIRe's movies store them (docs/formats/fire.md 2.1): the

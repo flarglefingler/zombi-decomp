@@ -1,12 +1,12 @@
-#include "Rabbids/Gameplay/Traversal/Section_LD.h"
+#include "Rabbids/Zombies/Spawning/Section_LD.h"
 
 #include <cstdio>
 #include <cstdlib>
 
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Managers/ai_director.h"
+#include "Rabbids/Zombies/Horde/ai_director.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Trace.h"
 

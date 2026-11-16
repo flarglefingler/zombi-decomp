@@ -24,7 +24,7 @@
 #include "Rabbids/Gameplay/Interactive/interactive_objects_manager.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Behaviours/Player/behaviour_refire.h"
 #include "Rabbids/Behaviours/Player/behaviour_scanner.h"
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"

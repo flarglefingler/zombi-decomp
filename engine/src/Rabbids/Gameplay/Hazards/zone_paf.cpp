@@ -9,7 +9,7 @@
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 namespace {

@@ -1,4 +1,4 @@
-#include "Gear/Core/Perf.h"
+#include "Gear/Perf.h"
 
 // The reports of the CPU profile and the benchmark (ZD_CPU_PROFILE, ZD_BENCH): tool output, kept out of the header the
 // frame's scopes include.

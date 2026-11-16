@@ -5,10 +5,10 @@
 // the arms' list 1010, and the puppet's four shells are shown and hidden around them
 // (Rabbids/Weapons/weapon_puppet_cartridges.cpp). docs/gameplay/firearms.md 6.7.
 #include "Rabbids/Entity/entity.h"
-#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 #include "Rabbids/Weapons/Weapon_Puppet.h"
 

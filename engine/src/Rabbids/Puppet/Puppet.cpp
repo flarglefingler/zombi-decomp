@@ -4,7 +4,7 @@
 
 #include "Abi/Physics.h"
 #include "Rabbids/Entity/entity.h"
-#include "Rabbids/Managers/EnemyManager.h"
+#include "Rabbids/Zombies/EnemyManager.h"
 #include "Rabbids/Puppet/generic_action_map.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"

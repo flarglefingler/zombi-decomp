@@ -2,7 +2,7 @@
 
 #include "Abi/AiModel.h"
 #include "Abi/Reflection.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // sharedLib::TriggerExec (hash 0x719E1ED3; registration 0x10027890, 76 methods): the generic script

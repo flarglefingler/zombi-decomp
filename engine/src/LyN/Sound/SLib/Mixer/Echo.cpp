@@ -1,4 +1,4 @@
-#include "Sound/SLib/Echo.h"
+#include "Sound/SLib/Mixer/Echo.h"
 
 #include <algorithm>
 

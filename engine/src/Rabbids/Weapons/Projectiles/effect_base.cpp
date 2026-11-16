@@ -1,10 +1,10 @@
 #include "Rabbids/Weapons/Projectiles/effect_base.h"
 
 #include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Managers/interest_manager.h"
+#include "Rabbids/Zombies/interest_manager.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Weapons/Projectiles/projectile_ray.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

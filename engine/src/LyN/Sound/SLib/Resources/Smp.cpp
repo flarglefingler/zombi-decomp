@@ -1,4 +1,4 @@
-#include "Sound/SLib/Smp.h"
+#include "Sound/SLib/Resources/Smp.h"
 
 #include <cstring>
 

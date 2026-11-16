@@ -7,7 +7,7 @@
 #include "BigFile/Archive.h"
 #include "Motion/MotionSetup/File.h"
 #include "Objects/modifier.h"
-#include "Sound/SLib/Smp.h"
+#include "Sound/SLib/Resources/Smp.h"
 
 namespace LyN::MotionLibrary {
 class MeshData;

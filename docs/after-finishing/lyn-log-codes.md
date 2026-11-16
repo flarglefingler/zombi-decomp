@@ -56,7 +56,7 @@ So the PS4 build adds no coded line the PC build lacks: its 3 are a subset. (A f
 | `PAR` | | 1 | WAR | 5100 | `LyN/K3D` (particles) |
 | `SDP` | | 2 | ERR, WAR | 0000-0001 | not known: a modifier with a "Request Radius" and a "Destroy Radius" (a streaming/prefetch zone); no folder assigned |
 | `SNF` | | **ps4, exe**, 4 | ERR, WAR | 1000-2001 | `LyN/Sound/Snf` |
-| `SNK` | | 2 | ERR | 5007-5008 | `LyN/Sound/Snk` |
+| `SNK` | | 2 | ERR | 5007-5008 | `LyN/Sound` |
 | `SUB` | | 8 | ERR, WAR | 0001-2020 | `LyN/Texts` (subtitles) |
 | `Script` | mixed case, not `SCR` | 4 | ERR, FAT | 5003-5168 | `LyN/Script` |
 | `Sound` | | **exe**, 1 | ERR, MSG | 1532-6017 | `LyN/Sound` |
@@ -105,7 +105,7 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | SNF | ERR | 1006 | `Global SNF is not enabled on WORLD !n` | 0x7383D4 (`FUN_007383B0`), 0x737E1D (`FUN_00737DB0`: per field, `flags & 0x40`) | `LyN/Sound/SoundWorld.cpp` `updateFields` (the field flag `0x40`) | **written**, once per field (the exe writes it at every update) |
 | GRP | ERR | 5029 | `GRP modifier $k%08X contains a hole.` | 0x7E0FD4 (the group loader `0x7E0D40`: a member reference equal to the null key `DAT_00D93604` = 0; the key is the group file's) | `LyN/Objects/group_modifier.cpp` (constructor) | **written** once per null member; tested by `zd_dump --check-log-format` |
 | Loading | ERR | 0006 | `SwapRef file $k%08X can't be found in project` | 0xB88368 (`FUN_00B881F0`, the loader's key swap) | none | **not mirrored**: the loader's key swap from a `SwapRef` file is not in this port and no shipped data reaches it (deviations.md T260 (5), OT-0465: the resources hold no `.swp` file) |
-| Sound | ERR | 6000 | `XAudio2 Init() has failed. Check your DirectX version !` | 0x5C195D (`FUN_005C1940`: the error code at `+0x1858`, anything but 2, 3, 4) | `Host/Platform/MacOS/Audio.cpp` (`AudioComponentInstanceNew` fails) | **written**; which CoreAudio step plays which XAudio2 step is [I] (deviations.md 18) |
+| Sound | ERR | 6000 | `XAudio2 Init() has failed. Check your DirectX version !` | 0x5C195D (`FUN_005C1940`: the error code at `+0x1858`, anything but 2, 3, 4) | `Host/Platform/Audio.cpp` (`AudioComponentInstanceNew` fails) | **written**; which CoreAudio step plays which XAudio2 step is [I] (deviations.md 18) |
 | Sound | ERR | 6001 | `XAudio2 failed to create mastering voice !` | 0x5C196B (code 3) | the same file (the render callback, `AudioUnitInitialize` or `AudioOutputUnitStart` fails) | **written** [I] |
 | Sound | ERR | 6002 | `XAudio2 failed to get device details !` | 0x5C1964 (code 4) | the same file (the stream format is refused) | **written** [I] |
 | Sound | ERR | 6017 | `XAudio2 failed to find audio device !` | 0x45BC6D, 0x5C1972 (code 2) | the same file (no default output unit) | **written** [I] |
@@ -154,17 +154,17 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `K3D` | WAR | 9010 | `world $k%08X (%s): %s` | `LyN/K3D/world_visuals.cpp` | ours |
 | `Sound` | WAR | 9001 | `zone $k%08X (%s): %s` | `LyN/Sound/SoundWorld.cpp` | ours |
 | `Sound` | WAR | 9002 | `sound component $k%08X (%s) on %s: %s` | `LyN/Sound/SoundWorld.cpp` | ours |
-| `Sound` | WAR | 9003 | `motion $k%08X: %s` | `LyN/Sound/PropagationWorld.cpp` | ours |
+| `Sound` | WAR | 9003 | `motion $k%08X: %s` | `LyN/Sound/SLib/System/PropagationWorld.cpp` | ours |
 | `Sound` | WAR | 9004 | `stream %s: %s` | `LyN/Sound/SLib/SLibStream.cpp` | ours |
 | `Sound` | WAR | 9005 | `wave $k%08X (%s): %s` | `LyN/Sound/SLib/SLibStream.cpp` | ours |
-| `Sound` | WAR | 9006 | `default.cfg: %s` | `LyN/Sound/SLib/SLibSystem.cpp` | ours |
-| `Sound` | WAR | 9007 | `propagation config: %s` | `LyN/Sound/SLib/SLibSystem.cpp` | ours |
-| `Sound` | WAR | 9008 | `micro config $k%08X: %s; no angle insert` | `LyN/Sound/SLib/SLibSystem.cpp` | ours |
-| `Sound` | WAR | 9009 | `scene mix $k%08X: %s; buses at 0 mB` | `LyN/Sound/SLib/SLibSystem.cpp` | ours |
-| `Sound` | WAR | 9010 | `switch variables $k%08X: %s; switches read 0` | `LyN/Sound/SLib/SLibSystem.cpp` | ours |
-| `Sound` | WAR | 9011 | `categories $k%08X: %s; playing limits unavailable` | `LyN/Sound/SLib/SLibSystem.cpp` | ours |
-| `Sound` | WAR | 9012 | `no SoundHeaders.bin in %s; wave headers are read from the archives` | `LyN/Sound/SLib/SLibSystem.cpp` | ours |
-| `Sound` | WAR | 9013 | `%s $k%08X (%s): %s` | `LyN/Sound/SLib/SLibSystem.cpp` | ours |
+| `Sound` | WAR | 9006 | `default.cfg: %s` | `LyN/Sound/SLib/System/SLibSystem.cpp` | ours |
+| `Sound` | WAR | 9007 | `propagation config: %s` | `LyN/Sound/SLib/System/SLibSystem.cpp` | ours |
+| `Sound` | WAR | 9008 | `micro config $k%08X: %s; no angle insert` | `LyN/Sound/SLib/System/SLibSystem.cpp` | ours |
+| `Sound` | WAR | 9009 | `scene mix $k%08X: %s; buses at 0 mB` | `LyN/Sound/SLib/System/SLibSystem.cpp` | ours |
+| `Sound` | WAR | 9010 | `switch variables $k%08X: %s; switches read 0` | `LyN/Sound/SLib/System/SLibSystem.cpp` | ours |
+| `Sound` | WAR | 9011 | `categories $k%08X: %s; playing limits unavailable` | `LyN/Sound/SLib/System/SLibSystem.cpp` | ours |
+| `Sound` | WAR | 9012 | `no SoundHeaders.bin in %s; wave headers are read from the archives` | `LyN/Sound/SLib/System/SLibSystem.cpp` | ours |
+| `Sound` | WAR | 9013 | `%s $k%08X (%s): %s` | `LyN/Sound/SLib/System/SLibSystem.cpp` | ours |
 | `Pilot` | WAR | 9001 | `Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) %s not found` | `LyN/Pilot/nav_link_builder.cpp` | ours |
 | `Pilot` | WAR | 9002 | `Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) source triangles not found` | `LyN/Pilot/EdgeLinkBuilder.cpp` | ours |
 | `Pilot` | WAR | 9003 | `Navlink [0x%016llX] (%4.2f, %4.2f, %4.2f) destination triangles not found` | `LyN/Pilot/EdgeLinkBuilder.cpp` | ours |
@@ -220,11 +220,11 @@ The layer: `Gear::logCoded(tag, severity, code, fmt, ...)` writes `[Tag]SEV####:
 | `Rabbids` | ERR | 9001 | `rabbids::PlayerManager: no actor or camera model object ($k%08X, $k%08X)` | `Rabbids/Player/PlayerManager/player_manager.cpp` | ours |
 | `Rabbids` | ERR | 9002 | `%s: %s` | `Rabbids/Library/ClassRegistration.h` | ours |
 | `Rabbids` | WAR | 9002 | `reflection: a buffer: %s` | `Rabbids/Reflection/Reflection.cpp` | ours |
-| `Rabbids` | ERR | 9003 | `%s: no field %s in the reflection data` | `Rabbids/Library/Tuning.h` | ours |
+| `Rabbids` | ERR | 9003 | `%s: no field %s in the reflection data` | `Rabbids/Reflection/Tuning.h` | ours |
 | `Rabbids` | WAR | 9003 | `save: %s: %s` | `Rabbids/Save/SaveManager/save_manager.cpp` | ours |
 | `Rabbids` | ERR | 9004 | `rabbids::PlayableActor: no m_MoveTweaks[0]` | `Rabbids/Player/PlayableActor/playable_actor.cpp` | ours |
 | `Rabbids` | WAR | 9004 | `save: %s` | `Rabbids/Save/SaveManager/save_manager_operations.cpp` | ours |
-| `Rabbids` | WAR | 9005 | `rabbids::CharactersCyclingManager: no outfit manager for family %d (id %d)` | `Rabbids/Managers/CharactersCyclingManager.cpp` | ours |
+| `Rabbids` | WAR | 9005 | `rabbids::CharactersCyclingManager: no outfit manager for family %d (id %d)` | `Rabbids/Puppet/Outfits/CharactersCyclingManager.cpp` | ours |
 | `Rabbids` | ERR | 9005 | `rabbids::PlayableActor: no m_RotationTweaks[0]` | `Rabbids/Player/PlayableActor/playable_actor.cpp` | ours |
 | `Rabbids` | ERR | 9006 | `rabbids::PlayableActor: no m_ViewTweaks[0]` | `Rabbids/Player/PlayableActor/playable_actor.cpp` | ours |
 | `Rabbids` | WAR | 9006 | `rabbids::PlayableActor: %s has %zu curves, expected %zu` | `Rabbids/Player/PlayableActor/playable_actor.cpp` | ours |

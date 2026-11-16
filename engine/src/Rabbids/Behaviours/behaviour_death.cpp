@@ -14,7 +14,7 @@
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Managers/ViewportManager.h"
+#include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"

@@ -7,7 +7,7 @@
 #include "Rabbids/Behaviours/Player/behaviour_interaction.h"
 #include "Rabbids/Behaviours/Player/behaviour_ladder.h"
 #include "Rabbids/Behaviours/Player/behaviour_mounted_weapon.h"
-#include "Rabbids/Gameplay/MountedWeapon/MountedWeapon.h"
+#include "Rabbids/Gameplay/MountedWeapon.h"
 #include "Rabbids/Behaviours/Player/behaviour_obstacle.h"
 #include "Rabbids/Behaviours/Player/behaviour_slide.h"
 #include "Rabbids/Behaviours/BehaviourTable.h"

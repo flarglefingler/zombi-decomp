@@ -1,4 +1,4 @@
-#include "Rabbids/Managers/outgame_manager.h"
+#include "Rabbids/Flow/outgame_manager.h"
 
 #include "Rabbids/Library/Interfaces.h"
 

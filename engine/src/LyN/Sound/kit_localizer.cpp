@@ -1,5 +1,5 @@
 // Built with -ffp-contract=off (CMakeLists.txt): the sums run in the exe's operation order.
-#include "Sound/Snk/kit_localizer.h"
+#include "Sound/kit_localizer.h"
 
 #include <algorithm>
 #include <cmath>

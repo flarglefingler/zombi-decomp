@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // Little-endian readers. All PC game data is little-endian.
 namespace Gear {

@@ -1,4 +1,4 @@
-#include "Rabbids/UserInterface/Menus/Developer/debug_text.h"
+#include "Rabbids/UserInterface/Menus/debug_text.h"
 
 #include "Gear/Logging/DebugSwitches.h"
 

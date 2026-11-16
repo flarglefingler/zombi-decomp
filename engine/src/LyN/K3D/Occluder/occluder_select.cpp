@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Gear/Core/InlineVec.h"
+#include "Gear/InlineVec.h"
 #include "CRuntime/Qsort.h"
 
 namespace LyN::K3D {

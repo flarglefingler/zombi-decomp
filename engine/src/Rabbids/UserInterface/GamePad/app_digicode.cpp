@@ -1,4 +1,4 @@
-#include "Rabbids/UserInterface/GamePad/Digicode/APPDigicode.h"
+#include "Rabbids/UserInterface/GamePad/APPDigicode.h"
 
 #include "Rabbids/Camera/cam_base_camera.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
@@ -9,7 +9,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/UserInterface/StringStruct.h"
 
 namespace Rabbids {
 APPDigicode::APPDigicode(const reflx::View& values) : DRCApplication(values) {

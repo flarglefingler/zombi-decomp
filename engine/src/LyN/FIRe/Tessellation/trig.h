@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The fixed-point trigonometry FIRe's stroker uses (docs/formats/fire.md 8.7): angles in degrees
 // as 16.16, the tables built as the exe's are (0xD098C0: floor(2^31 sin(i / 4 degrees)), 0xD07290:

@@ -1,4 +1,4 @@
-#include "Sound/SLib/mix_files.h"
+#include "Sound/SLib/Mixer/mix_files.h"
 
 namespace LyN::Sound {
 

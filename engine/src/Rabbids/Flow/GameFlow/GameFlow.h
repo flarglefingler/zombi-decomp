@@ -3,7 +3,7 @@
 #include <string>
 
 #include "Abi/Handles.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Rabbids/Library/StateMachine.h"
 #include "Rabbids/Flow/key_by_mission.h"
 #include "Rabbids/Triggers/trigger.h"

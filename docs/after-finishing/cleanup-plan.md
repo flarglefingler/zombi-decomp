@@ -1074,3 +1074,18 @@ The ZD set: 163 names before, **162 after** (`ZD_DBGMB` removed on purpose, the 
 - **Test and inspection code does not go back into a class**: `Rabbids/Inspection/`, `Rabbids/TestSupport/` and the `Inspect` files beside a class (`VisibilityInspect.cpp`, `SoundWorldInspect.cpp`) are where a getter or dump goes; wave 4's `Library` and `Player` passes have no `Tools` to split.
 - **Where the print was, the comment names the OT row** (`// ... (OT-0580)`): a merge keeps it.
 - **A merged translation unit changes nothing in the log**: the fingerprint's callee-hash artefacts now include the files that include `Trace.h` (149 objects listed; a sample of 30 compiles to the same assembly).
+
+
+### Wave 4 (2026-11-17): the gamecode's merges: in progress (`Rabbids/Behaviours`: 4.1a and 4.1b)
+
+The brief: [merge-worklist.md](merge-worklist.md) section 4.1, a merge commit and a readability-rewrite commit per batch, each with the function-level fingerprint and the regress.
+
+#### Step 0: the relocations (one commit of renames)
+
+`cleanup_target_map.py moves relocate` gave 261 pairs; 260 were applied with `cleanup_move.py --via-temp --moves-file` (2,113 edits in 731 files: 1,153 `#include` lines in 669 files, 737 path mentions in CMake, scripts and the sound-audit tables, 171 in docs, 51 in comments); the 261st (`Library/Tools.cpp`) had already been split in wave 3b. Three things the review's relocation file did not say and the tree now does: the `Nmob/modifier.{h,cpp}` of `NavigationModifier` take the name `nmob_modifier` (the map's clash rule: `modifier` is the module's old `nav/modifier`, now `NavModifier`), the two wave-3 files `log_format_check.{h,cpp}` are `LogFormatCheck` (the lint wants a PascalCase target), and the CSV has `move` rows for the 21 files wave 3 added (`Inspection/`, `TestSupport/`, `Trace`, `PerfReport`, `VisibilityInspect`...), so `cleanup_target_map.py verify files` is clean (1,965 files, 0 differences, no relocation pending) and `lint` has no error (`Activation.cpp`, 1,254 lines since wave 3's trace sites, is a documented giant now). The relocations file holds its header only. Docs that named a folder the review folded away (`Rabbids/UserInterface/Inventory`, `Rabbids/Audio/Sound`...) point at the folder the files went to; the worklist lost its "(from `X`)" marks.
+
+Gates: full build in `engine/build-w4a`: 0 errors, 0 new warnings (the 26 unique of the start); `cleanup_fingerprint.py snapshot --like` with the ledger against the snapshot of the start (1,110 objects, 29,171 functions): `IDENTICAL`; comment preservation `--docs`: nothing lost; `cleanup_names.py validate` 0 errors (three folder rows of the review were `proposed` and are `applied` now) and the census check 21,574 names, 0 absent, 0 unexpected; `check_doc_paths.py`: 11 misses not in the baseline (15 at the start of the wave: the map review's future paths), none of them new; `tools/format.sh --check`, the include boundary, `debug_switches.py check`, the 41 tool tests (`MergeTool` and the by-function fingerprint test are new).
+
+#### Tooling of the wave
+
+`cleanup_fingerprint.py compare --by-function --scope TEXT` (the multiset of name-masked function hashes of a folder, listed as CHANGED, DISAPPEARED and APPEARED by name), `cleanup_asm_compare.py FILE --merged-from OLD...` (the assembly judge for a merged translation unit), `cleanup_merge.py` (the merge of a group): [facelift-tools.md](facelift-tools.md) sections 4 and 7.

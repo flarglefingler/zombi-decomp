@@ -12,23 +12,23 @@
 #include "BigFile/Archive.h"
 #include "Gear/Math/Math.h"
 #include "K3D/Curve.h"
-#include "Sound/Snk/kit.h"
-#include "Sound/SLib/AuxBus.h"
-#include "Sound/SLib/Category.h"
-#include "Sound/SLib/MicAngle.h"
-#include "Sound/SLib/MicroConfig.h"
-#include "Sound/SLib/mix_ducking.h"
-#include "Sound/SLib/mix_files.h"
-#include "Sound/SLib/mix_group_inserts.h"
-#include "Sound/SLib/SLibMixer.h"
-#include "Sound/SLib/pan.h"
-#include "Sound/SLib/Propagation.h"
-#include "Sound/SLib/Set.h"
-#include "Sound/SLib/SignalTracks.h"
-#include "Sound/SLib/Smp.h"
-#include "Sound/SLib/Smx.h"
+#include "Sound/kit.h"
+#include "Sound/SLib/Mixer/AuxBus.h"
+#include "Sound/SLib/Mixer/Category.h"
+#include "Sound/SLib/System/MicAngle.h"
+#include "Sound/SLib/System/MicroConfig.h"
+#include "Sound/SLib/Mixer/mix_ducking.h"
+#include "Sound/SLib/Mixer/mix_files.h"
+#include "Sound/SLib/Mixer/mix_group_inserts.h"
+#include "Sound/SLib/Mixer/SLibMixer.h"
+#include "Sound/SLib/Mixer/pan.h"
+#include "Sound/SLib/System/Propagation.h"
+#include "Sound/SLib/Resources/Set.h"
+#include "Sound/SLib/Resources/SignalTracks.h"
+#include "Sound/SLib/Resources/Smp.h"
+#include "Sound/SLib/Resources/Smx.h"
 #include "Sound/SLib/SLibStream.h"
-#include "Sound/SLib/Wave.h"
+#include "Sound/SLib/Resources/Wave.h"
 
 // The sound engine: LyN's SLib (DAT_00D9B7A4, 0x1878 bytes, created by 0x5C0700). It owns the
 // sound resources, the playing instances and the mixer. Callers play a resource by key (the
@@ -124,7 +124,7 @@ struct PlayParams {
 
     // SLib's play flag 0x20 (0x5C3860): the start request (0x5D5560(1)) isn't run by the play
     // (0x5D5500) but by the next update's (0x5C24E0), once the instance's start delay is over
-    // (startDelaySet). The music's instances (Sound/Snl/SnlModifier.h, the SNL's flags 0x22)
+    // (startDelaySet). The music's instances (Sound/SnlModifier.h, the SNL's flags 0x22)
     bool deferred = false;
 };
 
@@ -174,7 +174,7 @@ public:
     // vt+0x18(4)): an instance that plays nothing (0x5DB6E0, vtable 0xC8C750) for `duration`
     // seconds, its time counted by the frame time (0x5DB840), or until it's stopped with `loop`
     // (play flag 1: the instance's +0xC). The music's entries without a sound play one
-    // (Sound/Snl/SnlModifier.h)
+    // (Sound/SnlModifier.h)
     InstanceId playHole(f32 duration, bool loop, const PlayParams& params = {});
 
     void stop(InstanceId id);  // with the set's fade-out insert when it has one

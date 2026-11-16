@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "Gear/Math/Math.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // Where a sound kit's localizer (mu_LocalizerMode 3, 4 and 7) puts its sound: a place made of the localizer objects
 // the kit names, against the listener's micro. The kit player computes it when the sound starts (0x6E0D70) and after

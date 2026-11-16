@@ -1,4 +1,4 @@
-#include "Rabbids/Gameplay/MountedWeapon/MountedWeapon.h"
+#include "Rabbids/Gameplay/MountedWeapon.h"
 
 #include <algorithm>
 #include <cmath>

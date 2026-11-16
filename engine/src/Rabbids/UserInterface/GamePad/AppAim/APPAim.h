@@ -7,7 +7,7 @@
 
 #include "Gear/Math/Math.h"
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::APPAim (hash 0x7462D5A0, size 0x560, registration 0x101DD630, vtable 0x1033A360):

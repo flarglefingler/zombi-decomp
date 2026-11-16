@@ -1,9 +1,9 @@
-#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Player/Inventory.h"
 
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Math/Curves.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"
-#include "Rabbids/Gameplay/Props/PickableObject.h"
+#include "Rabbids/Gameplay/Loot/PickableObject.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"

@@ -3,8 +3,8 @@
 #include "Objects/GameObject.h"
 #include "Objects/modifier.h"
 #include "Skeleton/SkeletonModifier.h"
-#include "Sound/SLib/system.h"
-#include "Sound/SLib/SystemState.h"
+#include "Sound/SLib/System/system.h"
+#include "Sound/SLib/System/SystemState.h"
 
 // SLib's propagation update (0x5CD310, docs/formats/sound.md, Field cutoff and propagation): the probes' places taken, the
 // probes that step themselves stepped (or, following a leader, moved by it), the followers of a keyed probe given its place

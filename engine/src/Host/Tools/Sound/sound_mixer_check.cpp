@@ -9,9 +9,9 @@
 #include <array>
 #include <bit>
 
-#include "Sound/SLib/attenuation.h"
-#include "Sound/SLib/pan.h"
-#include "Sound/SLib/volume.h"
+#include "Sound/SLib/Mixer/attenuation.h"
+#include "Sound/SLib/Mixer/pan.h"
+#include "Sound/SLib/Mixer/volume.h"
 
 // Every scenario plays real snapshots and sets through snd::System, one update at a time, and compares what the mixer
 // holds with the number the exe's code gives (the address in the line). Each scenario names the gap it closes

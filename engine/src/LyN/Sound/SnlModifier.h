@@ -5,14 +5,14 @@
 #include "BigFile/Archive.h"
 #include "Gear/Math/Math.h"
 #include "Objects/modifier.h"
-#include "Sound/SLib/system.h"
-#include "Sound/Snl/Link.h"
+#include "Sound/SLib/System/system.h"
+#include "Sound/Link.h"
 
 // The music (SNL: component class 0x29, the .snl resource, tag "SNL" version 1; constructor
 // 0x762390, vtable 0xCA5070, load 0x819450; names from Just Dance 4's symbols, SNL_*.cpp). One
 // object has one: _kit_interne's Mng_Music.obj (Mng_Music.snl, naming ZombiU_Musics.sld). The
 // gamecode's rabbids::MusicManager starts its entries by name through snl::Interface
-// (Sound/Snl/SnlInterface.h); a change from one entry to the next follows the link's transition:
+// (Sound/SnlInterface.h); a change from one entry to the next follows the link's transition:
 // the current sound fades out, the next starts (and fades in) at their delays, a stinger plays
 // over it. Its sounds are ordinary SLib instances (the world's pause holds them, a world's reinit
 // ends them). docs/formats/sound.md, Music.

@@ -4,7 +4,7 @@
 #include <cstring>
 #include <iterator>
 
-#include "Rabbids/UserInterface/Dialogue/DialogManager.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Interfaces.h"
 

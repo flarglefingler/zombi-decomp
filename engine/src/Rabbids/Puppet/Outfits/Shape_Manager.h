@@ -12,7 +12,7 @@
 // registration 0x1027D410, size 0xF8, vtable 0x103475A0): an outfit's look. It picks the shape its
 // object's table (the TBL modifier, component 7) wears (TBL_SetShape) by weight, a variant of it and
 // its skin and textile sets, a head and an accessory (the characters manager's lists, rabbids/
-// Managers/enum_list_enum_manager.h), and shows or hides the outfit's parts by body part (m_Objects).
+// Puppet/Outfits/enum_list_enum_manager.h), and shows or hides the outfit's parts by body part (m_Objects).
 // docs/player.md, The first-person body; docs/gameplay/zombies.md 7.7.
 namespace Rabbids {
 

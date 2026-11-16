@@ -1,13 +1,13 @@
-#include "Rabbids/Weapons/AimingHelp/aiming_help_manager.h"
+#include "Rabbids/Weapons/aiming_help_manager.h"
 
 #include <algorithm>
 
 #include "Rabbids/Math/Curves.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Weapons/AimingHelp/AimingHelper.h"
+#include "Rabbids/Weapons/AimingHelper.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

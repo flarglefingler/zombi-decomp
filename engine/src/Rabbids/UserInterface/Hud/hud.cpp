@@ -10,7 +10,7 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/UserInterface/Hud/string_format.h"
-#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/UserInterface/StringStruct.h"
 
 namespace Rabbids {
 

@@ -1,4 +1,4 @@
-#include "MotionLibrary/Ccd/CcdPass.h"
+#include "MotionLibrary/Queries/CcdPass.h"
 
 #include <cmath>
 #include <cstdio>

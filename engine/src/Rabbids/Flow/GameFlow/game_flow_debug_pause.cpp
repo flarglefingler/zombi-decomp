@@ -4,7 +4,7 @@
 // Nothing in the shipped DLL posts event 0xE; ZD_DEBUG=menu does, from the window's F10.
 #include "Gear/Logging/DebugSwitches.h"
 #include "Rabbids/Flow/basic_global.h"
-#include "Rabbids/UserInterface/Menus/Developer/debug_input.h"
+#include "Rabbids/UserInterface/Menus/debug_input.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Library/Interfaces.h"
 

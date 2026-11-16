@@ -1,4 +1,4 @@
-#include "Sound/SLib/SignalTracks.h"
+#include "Sound/SLib/Resources/SignalTracks.h"
 
 namespace LyN::Sound {
 

@@ -1,10 +1,10 @@
-#include "Rabbids/Gameplay/Props/torch_light.h"
+#include "Rabbids/Player/torch_light.h"
 
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 namespace {

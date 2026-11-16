@@ -7,7 +7,7 @@
 #include "Abi/Handles.h"
 #include "Abi/Texts.h"
 #include "Rabbids/Reflection/Reflection.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 
 // rabbids::DialogManager (Mng_Dialog.obj in _kit_fixe; hash 0x5D2EB805, size 0x110, registration
 // 0x10299A40, constructor 0x10297EC0 setting DAT_1038EAFC, vtable 0x10349440: reset vt+0x10
@@ -100,7 +100,7 @@ private:
     // 0x10298BF0: the radio's static stopped and its end (item 2 of the bank) played
     void radioEnd();
 
-    // The subtitles (Rabbids/UserInterface/Dialogue/dialog_manager_subtitles.cpp)
+    // The subtitles (Rabbids/UserInterface/dialog_manager_subtitles.cpp)
     // 0x10298D60: shown on the HUD (0x1012ED30) when m_Subtitles_Display and player 0, and kept with
     // its time: the voice's × m_Subtitles_Overtime below m_Subtitles_Max_Duration, else plus
     // m_Long_Subtitles_Overtime

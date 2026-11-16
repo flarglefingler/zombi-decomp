@@ -4,13 +4,13 @@
 #include <initializer_list>
 #include <vector>
 
-#include "Rabbids/UserInterface/GamePad/Notebook/APPNotebook.h"
+#include "Rabbids/UserInterface/GamePad/APPNotebook.h"
 #include "Rabbids/UserInterface/Hud/HudDrc.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/UserInterface/StringStruct.h"
 
 namespace Rabbids {
 

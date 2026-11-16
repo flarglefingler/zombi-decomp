@@ -4,7 +4,7 @@
 #include <string_view>
 
 #include "Abi/Handles.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 namespace LyN::AiNative {
 class ClassRegistrator;

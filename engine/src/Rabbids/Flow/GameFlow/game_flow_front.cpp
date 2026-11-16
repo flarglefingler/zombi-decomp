@@ -1,7 +1,7 @@
 // The outgame front end's start screen and menu. The screen is the shipped
 // HUD_MENU FIRe movie, driven by the DLL's displayStartScreenEvent.
 
-#include "Rabbids/UserInterface/Dialogue/DialogManager.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 
 #include <string>
@@ -11,7 +11,7 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/UserInterface/StringStruct.h"
 
 namespace Rabbids {
 

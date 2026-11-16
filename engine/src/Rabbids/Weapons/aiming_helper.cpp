@@ -1,4 +1,4 @@
-#include "Rabbids/Weapons/AimingHelp/AimingHelper.h"
+#include "Rabbids/Weapons/AimingHelper.h"
 
 #include <bit>
 #include <cmath>
@@ -8,9 +8,9 @@
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Weapons/AimingHelp/aiming_help_manager.h"
+#include "Rabbids/Weapons/aiming_help_manager.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

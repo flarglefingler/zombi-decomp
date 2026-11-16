@@ -4,7 +4,7 @@
 
 #include "Gear/Logging/NanTrace.h"
 #include "MotionLibrary/body.h"
-#include "MotionLibrary/Ccd/CcdPass.h"
+#include "MotionLibrary/Queries/CcdPass.h"
 #include "MotionLibrary/Joints/constraint.h"
 #include "MotionLibrary/Collision/contact_record.h"
 #include "MotionLibrary/Entity.h"

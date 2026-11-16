@@ -6,7 +6,7 @@
 
 #include "BigFile/Archive.h"
 #include "Bink/BinkStream.h"
-#include "Sound/SLib/SLibMixer.h"
+#include "Sound/SLib/Mixer/SLibMixer.h"
 
 // The binkw32.dll calls the exe makes (Bink 1: BinkOpen, BinkDoFrame, BinkNextFrame, BinkWait,
 // BinkShouldSkip, BinkSetWillLoop, BinkPause, BinkClose; the sound tracks 0x6AED50 routes), over

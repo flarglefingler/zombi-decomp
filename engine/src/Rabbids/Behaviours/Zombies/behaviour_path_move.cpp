@@ -6,7 +6,7 @@
 #include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Math/Curves.h"
-#include "Rabbids/Managers/EnemyManager.h"
+#include "Rabbids/Zombies/EnemyManager.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Math/Vector.h"
 

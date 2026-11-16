@@ -11,7 +11,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Managers/ViewportManager.h"
+#include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Triggers/methods.h"
 
 namespace sharedLib::exec {

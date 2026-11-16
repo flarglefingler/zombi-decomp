@@ -3,7 +3,7 @@
 // and FIRe's page followed. docs/gameplay/game_manual.md.
 #include <cmath>
 
-#include "Rabbids/UserInterface/GamePad/GameManual/APPGameManual.h"
+#include "Rabbids/UserInterface/GamePad/APPGameManual.h"
 #include "Rabbids/UserInterface/Hud/fire_manager.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/Library/Interfaces.h"

@@ -1,8 +1,8 @@
-#include "Tools/Nav/nav_nmob_check.h"
+#include "Tools/nav_nmob_check.h"
 
 #include <cstdio>
 
-#include "NavigationModifier/Nmob/delayed_placement.h"
+#include "NavigationModifier/delayed_placement.h"
 
 namespace Host::Tools {
 

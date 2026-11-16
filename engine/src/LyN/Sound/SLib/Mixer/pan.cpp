@@ -1,9 +1,9 @@
-#include "Sound/SLib/pan.h"
+#include "Sound/SLib/Mixer/pan.h"
 
 #include <algorithm>
 #include <cmath>
 
-#include "Sound/SLib/volume.h"
+#include "Sound/SLib/Mixer/volume.h"
 
 namespace LyN::Sound {
 namespace {

@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cstdio>
 
-#include "Rabbids/UserInterface/Dialogue/DialogManager.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/UserInterface/Hud/hud_subtitle.h"
 #include "Rabbids/Library/Interfaces.h"

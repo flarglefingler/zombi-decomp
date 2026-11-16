@@ -1,4 +1,4 @@
-#include "Rabbids/Gameplay/Raven/GPE_Raven.h"
+#include "Rabbids/Gameplay/GPE_Raven.h"
 
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Library/Interfaces.h"

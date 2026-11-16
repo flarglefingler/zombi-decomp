@@ -4,7 +4,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-#include "Sound/SLib/Smx.h"
+#include "Sound/SLib/Resources/Smx.h"
 
 // The per-file levels and the excluded files of the scene-mix snapshots. SLib keeps, for the frame (the
 // tables are cleared by 0x5DF870):

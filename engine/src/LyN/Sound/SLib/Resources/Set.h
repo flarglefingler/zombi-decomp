@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "Resource/ResourceContainer.h"
-#include "Sound/SLib/volume.h"
+#include "Sound/SLib/Mixer/volume.h"
 
 // Sound sets (.set, tag SET_, versions 8..22; SLib type 3). Loader 0x5E9970 (the type-3
 // vtable 0xC8C4A0 + 0x18): u32 version, then {u16 tag; payload} until tag 0. Every tag read
@@ -32,7 +32,7 @@ struct FileDesc {
 
 // 3D volume insert (type 6, class at 0x5FBEE0; attenuation 0x5F3830). Per axis i: near,
 // mid, far distances; the gain curve is 0 mB up to near, log10 from near to mid, linear
-// from mid to far. See Sound/SLib/attenuation.h.
+// from mid to far. See Sound/SLib/Mixer/attenuation.h.
 struct Volume3d {
     u32 flags = 1;              // bit 0 spherical; bits 1..3 per-axis (box) falloff on that axis
     f32 range[3][3] = {};       // +0x20: [axis][near, mid, far]

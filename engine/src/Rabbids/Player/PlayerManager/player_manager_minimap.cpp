@@ -1,9 +1,9 @@
 // The players list's minimap lists: the objectives, dangers, area texts and sonar entries the
 // minimap draws, and the floors of the rabbids::NavGeometryGhosts (docs/gameplay/minimap.md 2).
-#include "Rabbids/Gameplay/MiniMap/minimap_area_text.h"
-#include "Rabbids/Gameplay/MiniMap/minimap_danger.h"
-#include "Rabbids/Gameplay/MiniMap/nav_geometry_ghost.h"
-#include "Rabbids/Gameplay/MiniMap/sonar_actor.h"
+#include "Rabbids/Gameplay/minimap_area_text.h"
+#include "Rabbids/Gameplay/minimap_danger.h"
+#include "Rabbids/Gameplay/nav_geometry_ghost.h"
+#include "Rabbids/Gameplay/sonar_actor.h"
 #include "Rabbids/Gameplay/Scanner/MiniMap_Objective.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Flow/flow_log.h"

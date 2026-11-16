@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // A diagnostic of ours, not the game's (docs/gameplay/loot.md 9, docs/engine.md debug variables):
 // ZD_LOOT_TRACE=1 prints to stdout, with the frame and the clocks, each step of a container's or

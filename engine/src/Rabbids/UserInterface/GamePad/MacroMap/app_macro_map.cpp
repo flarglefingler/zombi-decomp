@@ -9,7 +9,7 @@
 #include "Rabbids/UserInterface/Hud/string_format.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/UserInterface/StringStruct.h"
 
 namespace Rabbids {
 

@@ -3,7 +3,7 @@
 #include "Abi/SnlInterface.h"
 
 // The engine's snl::Interface (Abi/SnlInterface.h; the exe's snl::Implementation, vtable
-// 0xC8FFA4): the music's SNL modifier (Sound/Snl/SnlModifier.h) behind the handle. A handle that isn't
+// 0xC8FFA4): the music's SNL modifier (Sound/SnlModifier.h) behind the handle. A handle that isn't
 // an SNL modifier does nothing (the original would read another modifier's memory).
 namespace LyN::Sound {
 

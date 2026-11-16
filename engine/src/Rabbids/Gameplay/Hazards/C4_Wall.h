@@ -2,7 +2,7 @@
 
 #include "Abi/AiModel.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 
 namespace Rabbids {
 

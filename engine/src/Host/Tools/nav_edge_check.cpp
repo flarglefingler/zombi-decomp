@@ -1,4 +1,4 @@
-#include "Tools/Nav/nav_edge_check.h"
+#include "Tools/nav_edge_check.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Pilot/EdgeLinkGeometry.h"
 #include "Pilot/Geometry.h"
 

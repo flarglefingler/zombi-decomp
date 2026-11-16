@@ -11,7 +11,7 @@
 #include "Rabbids/Effects/MatAnimGroup.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Weapons/Weapon_Entity/Weapon_Entity.h"
 
 namespace Rabbids {

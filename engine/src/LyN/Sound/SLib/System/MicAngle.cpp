@@ -1,4 +1,4 @@
-#include "Sound/SLib/MicAngle.h"
+#include "Sound/SLib/System/MicAngle.h"
 
 #include <algorithm>
 #include <bit>

@@ -1,9 +1,9 @@
 #include <cstdio>
 
 #include "Rabbids/Flow/cheat_gate.h"
-#include "Rabbids/UserInterface/Menus/Developer/debug_input.h"
-#include "Rabbids/UserInterface/Menus/Developer/debug_text.h"
-#include "Rabbids/UserInterface/Menus/Developer/developer_menus.h"
+#include "Rabbids/UserInterface/Menus/debug_input.h"
+#include "Rabbids/UserInterface/Menus/debug_text.h"
+#include "Rabbids/UserInterface/Menus/developer_menus.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"

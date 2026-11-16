@@ -3,14 +3,14 @@
 #include <unordered_map>
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Resource/ResourceContainer.h"
 
 // The music's description (SNL_Link, the .sld resource, tag ".sld" version 6; its load callback
 // 0x81A1B0, SNL_Link::p_Callback_Load; names from Just Dance 4's symbols): the music's entries,
 // each a sound (a set) and an optional scene mix, known by a name (the music id the gamecode asks
 // for), and the transitions from one entry to another. The one shipped is ZombiU_Musics.sld
-// (C2D0197B: 103 entries, 42 transitions), which Mng_Music.snl names (Sound/Snl/SnlModifier.h).
+// (C2D0197B: 103 entries, 42 transitions), which Mng_Music.snl names (Sound/SnlModifier.h).
 // docs/formats/sound.md, Music.
 namespace LyN::Sound {
 

@@ -6,7 +6,7 @@
 #include <string>
 
 #include "BigFile/Archive.h"
-#include "Gear/Core/Bytes.h"
+#include "Gear/Bytes.h"
 
 namespace LyN::Script {
 namespace {

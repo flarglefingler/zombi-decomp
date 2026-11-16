@@ -4,8 +4,8 @@
 #include <memory>
 #include <vector>
 
-#include "Gear/Core/Types.h"
-#include "Sound/SLib/SLibMixer.h"
+#include "Gear/Types.h"
+#include "Sound/SLib/Mixer/SLibMixer.h"
 #include "Sound/SLib/Mixer/kernel.h"
 
 namespace LyN::Sound {

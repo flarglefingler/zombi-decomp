@@ -3,7 +3,7 @@
 #include <array>
 
 #include "Gear/Math/Math.h"
-#include "Sound/SLib/Set.h"
+#include "Sound/SLib/Resources/Set.h"
 
 namespace LyN::Sound {
 

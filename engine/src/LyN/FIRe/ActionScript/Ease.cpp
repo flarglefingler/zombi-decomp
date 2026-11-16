@@ -1,4 +1,4 @@
-#include "FIRe/ActionScript/Tween/Tweens.h"
+#include "FIRe/ActionScript/Tweens.h"
 
 namespace LyN::FIRe::ActionScript {
 namespace {

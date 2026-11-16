@@ -1,6 +1,6 @@
-#include "Rabbids/Gameplay/MiniMap/minimap_sector.h"
+#include "Rabbids/Gameplay/minimap_sector.h"
 
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

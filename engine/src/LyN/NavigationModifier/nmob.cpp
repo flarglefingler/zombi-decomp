@@ -1,4 +1,4 @@
-#include "NavigationModifier/Nmob/nmob.h"
+#include "NavigationModifier/nmob.h"
 
 namespace LyN::NavigationModifier {
 

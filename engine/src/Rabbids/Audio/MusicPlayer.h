@@ -10,7 +10,7 @@
 // constructor 0x10250440, vtable 0x10345460; 153 in the data, the levels' SND_Music_* objects): a
 // music the level asks for. While it applies, its two start tests (combined by m_Operator: 0 both,
 // 1 either) start a wait of music_Delai, after which the music manager is asked for music_ID with
-// its priorities (Rabbids/Audio/Music/MusicManager.h) and its execs run; with m_TestStop, its two stop
+// its priorities (Rabbids/Audio/MusicManager.h) and its execs run; with m_TestStop, its two stop
 // tests (m_OperatorStop) then ask the manager to stop. A trigger without a method counts as passed
 // for the "both" operators only. docs/formats/sound.md, Music.
 namespace Rabbids {

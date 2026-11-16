@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Overlay/TextRenderer.h"
 
 namespace LyN::BigFile {

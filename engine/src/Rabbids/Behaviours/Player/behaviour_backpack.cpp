@@ -3,7 +3,7 @@
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"

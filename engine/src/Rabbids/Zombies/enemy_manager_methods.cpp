@@ -2,7 +2,7 @@
 // the level scripts ask of the enemies (docs/gameplay/flow/scripts.md 2). Each thunk (0x102907E0...)
 // calls its body on the instance (+0x1C back to the class).
 
-#include "Rabbids/Managers/EnemyManager.h"
+#include "Rabbids/Zombies/EnemyManager.h"
 #include "Rabbids/Triggers/methods.h"
 
 namespace Rabbids {

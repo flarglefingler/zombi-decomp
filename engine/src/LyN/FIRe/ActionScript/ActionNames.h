@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The SWF specification's names of the actions (SWF 3-8, and Flash Lite's FSCommand2 0x2D), for
 // the trace and the errors

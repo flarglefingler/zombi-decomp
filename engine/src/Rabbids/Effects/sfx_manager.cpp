@@ -6,8 +6,8 @@
 #include "Rabbids/Effects/gore_log.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Effects/SFX_ParticuleAutoDestroy.h"
-#include "Rabbids/Audio/Sound/SoundManager.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Audio/SoundManager.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

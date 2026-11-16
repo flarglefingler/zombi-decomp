@@ -1,4 +1,4 @@
-#include "Sound/SLib/Reverb.h"
+#include "Sound/SLib/Mixer/Reverb.h"
 
 #include <algorithm>
 #include <cmath>

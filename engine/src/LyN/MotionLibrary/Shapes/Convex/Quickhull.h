@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "MotionLibrary/math.h"
 
 // Quickhull as MOTION's library builds a convex hull shape's triangles (0x8F5BC0, called by

@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "Abi/AiEngineInterface.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 namespace LyN::Objects {
 class Modifier;

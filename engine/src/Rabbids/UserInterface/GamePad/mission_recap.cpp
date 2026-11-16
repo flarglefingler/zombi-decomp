@@ -1,5 +1,5 @@
 // rabbids::MissionRecap: its elements, readiness, reset and on. docs/gameplay/mission_recap.md.
-#include "Rabbids/UserInterface/GamePad/MissionRecap/MissionRecap.h"
+#include "Rabbids/UserInterface/GamePad/MissionRecap.h"
 
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/HudDrc.h"

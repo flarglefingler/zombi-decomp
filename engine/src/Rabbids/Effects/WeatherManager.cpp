@@ -1,4 +1,4 @@
-#include "Rabbids/Managers/WeatherManager.h"
+#include "Rabbids/Effects/WeatherManager.h"
 
 #include <algorithm>
 #include <cmath>
@@ -8,14 +8,14 @@
 #include "Rabbids/Camera/cam_base_camera.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Managers/EnemyManager.h"
-#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Zombies/EnemyManager.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Player/HumanPuppetThird/HumanPuppetThird.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 namespace {

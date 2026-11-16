@@ -1,4 +1,4 @@
-#include "Rabbids/Flow/PlayerZombieSpawner.h"
+#include "Rabbids/Zombies/Spawning/PlayerZombieSpawner.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -12,13 +12,13 @@
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Managers/CharactersCyclingManager.h"
-#include "Rabbids/Managers/EntityManager.h"
-#include "Rabbids/Managers/score_manager.h"
-#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
+#include "Rabbids/Entity/EntityManager.h"
+#include "Rabbids/Flow/score_manager.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/Puppet.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

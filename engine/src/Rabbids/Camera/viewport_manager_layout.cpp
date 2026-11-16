@@ -4,7 +4,7 @@
 #include "Rabbids/Camera/cam_base_camera.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Managers/ViewportManager.h"
+#include "Rabbids/Camera/ViewportManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 

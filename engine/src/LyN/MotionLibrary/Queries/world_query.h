@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "MotionLibrary/math.h"
 #include "MotionLibrary/Queries/query_record.h"
 

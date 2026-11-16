@@ -7,7 +7,7 @@
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 #include "Rabbids/Math/Vector.h"
 
 namespace Rabbids {

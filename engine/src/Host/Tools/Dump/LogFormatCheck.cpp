@@ -1,4 +1,4 @@
-#include "log_format_check.h"
+#include "LogFormatCheck.h"
 
 #include <unistd.h>
 

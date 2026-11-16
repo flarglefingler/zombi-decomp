@@ -2,8 +2,8 @@
 
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Managers/EnemyManager.h"
-#include "Rabbids/Managers/WeatherManager.h"
+#include "Rabbids/Zombies/EnemyManager.h"
+#include "Rabbids/Effects/WeatherManager.h"
 
 namespace Rabbids {
 

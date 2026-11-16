@@ -1,6 +1,6 @@
 // sharedLib::TriggerTest's dialogue test (docs/gameplay/flow/dialogues.md 5).
 
-#include "Rabbids/UserInterface/Dialogue/DialogManager.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 #include "Rabbids/Triggers/TriggerTest.h"
 
 namespace sharedLib {

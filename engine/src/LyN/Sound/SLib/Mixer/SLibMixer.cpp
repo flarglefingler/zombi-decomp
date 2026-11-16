@@ -1,4 +1,4 @@
-#include "Sound/SLib/SLibMixer.h"
+#include "Sound/SLib/Mixer/SLibMixer.h"
 
 #include <algorithm>
 #include <cmath>

@@ -1,6 +1,6 @@
 #include "Texts/DialogTexts.h"
 
-#include "Gear/Core/Bytes.h"
+#include "Gear/Bytes.h"
 
 namespace LyN::Texts {
 

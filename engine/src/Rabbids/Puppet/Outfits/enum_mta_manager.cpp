@@ -1,6 +1,6 @@
-#include "Rabbids/Managers/enum_mta_manager.h"
+#include "Rabbids/Puppet/Outfits/enum_mta_manager.h"
 
-#include "Rabbids/Managers/CharactersCyclingManager.h"
+#include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 
 namespace Rabbids {
 

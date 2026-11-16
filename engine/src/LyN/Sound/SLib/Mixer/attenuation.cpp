@@ -1,4 +1,4 @@
-#include "Sound/SLib/attenuation.h"
+#include "Sound/SLib/Mixer/attenuation.h"
 
 #include <algorithm>
 #include <cmath>

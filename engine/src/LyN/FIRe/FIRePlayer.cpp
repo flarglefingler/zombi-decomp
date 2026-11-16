@@ -11,7 +11,7 @@
 #include "FIRe/ActionScript/ActionQueue.h"
 #include "FIRe/ActionScript/ExtendedEvents.h"
 #include "FIRe/ActionScript/Intervals.h"
-#include "FIRe/ActionScript/Tween/Tweens.h"
+#include "FIRe/ActionScript/Tweens.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 #include "FIRe/ActionScript/StageObject.h"
 #include "FIRe/ActionScript/TimelineScripts.h"

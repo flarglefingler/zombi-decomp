@@ -1,8 +1,8 @@
-#include "Sound/Snk/SnkInterface.h"
+#include "Sound/SnkInterface.h"
 
 #include "Objects/modifier.h"
-#include "Sound/Snk/kit_modifier.h"
-#include "Sound/SLib/system.h"
+#include "Sound/kit_modifier.h"
+#include "Sound/SLib/System/system.h"
 
 namespace LyN::Sound {
 

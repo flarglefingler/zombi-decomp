@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Resource/ResourceContainer.h"
 
 // The micros' configuration (`_Mic_Config.mic`, tag MIC_, SND_MicroConfig; reader 0x5EAC20, version 0x1008). A micro
@@ -11,7 +11,7 @@
 // listener axes, its flags, the physical output it is routed to, and its inserts: the only insert type the shipped file
 // has is the type 1, four curves of the angle and of the distance between the micro's forward axis and the source
 // (Curves_Mic_Vol, Curves_Mic_Filt, then two distance curves that are absent), which the sets' insert type 27 applies
-// (Sound/SLib/MicAngle.h).
+// (Sound/SLib/System/MicAngle.h).
 namespace LyN::Sound {
 
 struct MicroDef {

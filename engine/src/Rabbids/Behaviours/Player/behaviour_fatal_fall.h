@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Rabbids/Behaviours/Behaviour.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 
 // Player behavior 0x29, vtable 0x1031A764: the airborne fatal-fall fallback.
 namespace Rabbids {

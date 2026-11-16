@@ -1,14 +1,14 @@
-#include "Rabbids/Managers/EnemyManager.h"
+#include "Rabbids/Zombies/EnemyManager.h"
 
 #include <algorithm>
 #include <cstdio>
 
 #include "Rabbids/Entity/ActorDetector.h"
-#include "Rabbids/UserInterface/Menus/Developer/debug_text.h"
+#include "Rabbids/UserInterface/Menus/debug_text.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Managers/EntityManager.h"
+#include "Rabbids/Entity/EntityManager.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 #include "Rabbids/Library/Interfaces.h"

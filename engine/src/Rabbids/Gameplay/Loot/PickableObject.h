@@ -8,7 +8,7 @@
 #include "Rabbids/Entity/entity.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Triggers/trigger.h"
-#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/UserInterface/StringStruct.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::PickableObject (hash 0xFBF0AB1A, size 0x648, registration 0x1016A100, constructor

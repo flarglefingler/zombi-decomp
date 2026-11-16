@@ -1,4 +1,4 @@
-#include "Sound/Snl/SnlModifier.h"
+#include "Sound/SnlModifier.h"
 
 #include <cmath>
 
@@ -6,7 +6,7 @@
 #include "K3D/Curve.h"
 #include "K3D/light.h"  // readModifierHeader
 #include "Objects/GameObject.h"
-#include "Sound/SLib/modifier_owner.h"
+#include "Sound/SLib/System/modifier_owner.h"
 #include "World/Objects.h"
 
 namespace LyN::Sound {

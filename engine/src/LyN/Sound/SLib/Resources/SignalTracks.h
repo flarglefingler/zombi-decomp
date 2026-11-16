@@ -5,7 +5,7 @@
 #include <set>
 #include <utility>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // SLib's signal tracks (the manager `DAT_00D9C8F0`, 0x220 bytes made by 0x5D3570: 16 tracks of 0x20
 // bytes, each a map from a signal id to a use count, and a registry of the owners already counted).

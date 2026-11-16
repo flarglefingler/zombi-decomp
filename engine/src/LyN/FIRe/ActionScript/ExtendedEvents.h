@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // FIRe's ExtendedEvents (docs/formats/fire.md 3, 8.5): how the gamecode's events reach a movie.
 // `_global.ExtendedEvents` makes, on first use of a name (its `__resolve`), an event object with

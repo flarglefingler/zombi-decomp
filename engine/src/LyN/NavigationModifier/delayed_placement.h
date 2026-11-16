@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Gear/Math/Math.h"
-#include "NavigationModifier/Nmob/nmob.h"
+#include "NavigationModifier/nmob.h"
 
 namespace LyN::NavigationModifier {
 

@@ -1,8 +1,8 @@
 #include "Rabbids/Entity/entity.h"
 
 #include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Managers/EntityManager.h"
-#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Entity/EntityManager.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
 

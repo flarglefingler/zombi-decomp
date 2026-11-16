@@ -3,7 +3,7 @@
 #include <memory>
 #include <string>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // Our plain text over the finished frame (the status overlay's, and the text of the retail game's
 // developer menus, Host/DebugFeatures): a monospace system font (SF Mono, through AppKit and

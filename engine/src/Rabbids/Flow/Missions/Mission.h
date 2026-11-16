@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // The mission manager's data (docs/gameplay/flow/scripts.md 5.1): a mission and its objectives, as

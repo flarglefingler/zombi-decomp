@@ -3,7 +3,7 @@
 #include <vector>
 #include <string>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The file side of savegame::SaveInterface (exe global 0x1039A114). The DLL's save manager
 // queues named-file jobs through this interface; the host owns the filesystem and STMF envelope.

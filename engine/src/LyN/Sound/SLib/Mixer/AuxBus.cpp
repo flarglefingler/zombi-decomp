@@ -1,4 +1,4 @@
-#include "Sound/SLib/AuxBus.h"
+#include "Sound/SLib/Mixer/AuxBus.h"
 
 #include <algorithm>
 #include <bit>

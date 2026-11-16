@@ -6,7 +6,7 @@
 #include <set>
 #include <unistd.h>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "FIRe/ActionScript/ActionNames.h"
 #include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/ActionScriptObject.h"

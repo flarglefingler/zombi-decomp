@@ -6,7 +6,7 @@
 #include <vector>
 
 #include "Abi/Handles.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The HUD: what the gamecode shows on FIRe's HUD movie (HUD.feu, FIRe's player 4) for a game
 // player (the game manager's +0x508: 0xEC bytes, constructor 0x1012C9F0; no vtable or RTTI, so

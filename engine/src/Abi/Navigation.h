@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Gear/Math/Math.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // navigation::Interface: LyN's navigation over the Pilot middleware, as the DLL asks the registry
 // for it under that name (global 0x1039A0BC, rabbids_Library_start 0x1000C584; the exe's object

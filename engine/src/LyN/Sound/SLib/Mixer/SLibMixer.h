@@ -7,11 +7,11 @@
 #include <span>
 #include <vector>
 
-#include "Gear/Core/Types.h"
-#include "Sound/SLib/Echo.h"
+#include "Gear/Types.h"
+#include "Sound/SLib/Mixer/Echo.h"
 #include "Sound/SLib/Mixer/commands.h"
 #include "Sound/SLib/Mixer/stats.h"
-#include "Sound/SLib/Reverb.h"
+#include "Sound/SLib/Mixer/Reverb.h"
 
 // The software voice graph that replaces SLib's XAudio2 voices (0x5C1700 creates the XAudio2
 // 2.7 engine with a 48 kHz mastering voice). Voices are PCM sources, resampled to the output
@@ -78,7 +78,7 @@ public:
     void setReverbSend(VoiceId id, f32 gain);
     void setReverb(const ReverbSettings& settings);
 
-    // The second aux slot: its echo (Sound/SLib/Echo.h) and a voice's send to it
+    // The second aux slot: its echo (Sound/SLib/Mixer/Echo.h) and a voice's send to it
     void setEchoSend(VoiceId id, f32 gain);
     void setEcho(const EchoSettings& settings);
 

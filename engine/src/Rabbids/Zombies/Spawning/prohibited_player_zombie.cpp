@@ -1,4 +1,4 @@
-#include "Rabbids/Gameplay/Props/prohibited_player_zombie.h"
+#include "Rabbids/Zombies/Spawning/prohibited_player_zombie.h"
 
 #include "Rabbids/Managers/GameManager.h"
 

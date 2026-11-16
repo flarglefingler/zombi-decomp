@@ -2,7 +2,7 @@
 
 #include "Objects/GameObject.h"
 #include "Sound/SoundNatives.h"
-#include "Sound/Snk/kit_modifier.h"
+#include "Sound/kit_modifier.h"
 
 namespace LyN::Actions {
 

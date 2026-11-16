@@ -1,9 +1,9 @@
-#include "Sound/SLib/Wave.h"
+#include "Sound/SLib/Resources/Wave.h"
 
 #include <cstring>
 #include <fstream>
 
-#include "Gear/Core/Bytes.h"
+#include "Gear/Bytes.h"
 #include "Gear/Logging/Log.h"
 
 namespace LyN::Sound {

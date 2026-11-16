@@ -7,11 +7,11 @@
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Managers/ai_director.h"
+#include "Rabbids/Zombies/Horde/ai_director.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Managers/level_manager.h"
-#include "Rabbids/Managers/WeatherManager.h"
+#include "Rabbids/Flow/level_manager.h"
+#include "Rabbids/Effects/WeatherManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace Rabbids {

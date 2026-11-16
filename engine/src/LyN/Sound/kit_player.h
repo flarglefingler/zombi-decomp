@@ -8,8 +8,8 @@
 #include "Abi/Reflection.h"
 #include "Gear/Math/Math.h"
 #include "K3D/Visibility.h"
-#include "Sound/SLib/system.h"
-#include "Sound/Snk/kit.h"
+#include "Sound/SLib/System/system.h"
+#include "Sound/kit.h"
 #include "Zones/Zone.h"
 
 namespace LyN::Objects {
@@ -21,7 +21,7 @@ class Modifier;
 
 // A sound kit's player: the data at the kit component's +0x48 (created by the loader 0x80B8B0, reset by 0x813BE0)
 // that the per-frame update 0x6E0240 (the modifier's vt+0x38) steps. The scene's sound objects keep theirs in
-// snd::SoundWorld; a run-time object's kit modifier keeps its own (Sound/Snk/kit_modifier.h), stepped by its object's
+// snd::SoundWorld; a run-time object's kit modifier keeps its own (Sound/kit_modifier.h), stepped by its object's
 // apply at the object's turn, which is where the exe runs it.
 namespace LyN::Sound {
 
@@ -55,7 +55,7 @@ struct KitPlayer {
     LyN::Objects::GameObject* owner = nullptr;
 
     // Whose switch values its instances read (SLib's instance +0x14C): a run-time kit's is its modifier (what the
-    // gamecode's SND_SwitchSet names, Sound/SLib/modifier_owner.h), the scene's the player itself; 0: the player's address
+    // gamecode's SND_SwitchSet names, Sound/SLib/System/modifier_owner.h), the scene's the player itself; 0: the player's address
     Owner switchOwner = 0;
 
     // The scene's sound objects the gamecode doesn't run (no AI instance, so no engine object): the object pass's

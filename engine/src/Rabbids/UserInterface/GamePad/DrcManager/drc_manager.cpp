@@ -16,7 +16,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Managers/TutorialManager.h"
+#include "Rabbids/UserInterface/Hud/TutorialManager.h"
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"

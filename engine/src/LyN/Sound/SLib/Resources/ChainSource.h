@@ -4,7 +4,7 @@
 #include <memory>
 #include <mutex>
 
-#include "Sound/SLib/SLibMixer.h"
+#include "Sound/SLib/Mixer/SLibMixer.h"
 
 // The one voice of a set in play mode 2 or 3 (a chain, 0x5E2250 / 0x5E2BC0). SLib queues the whole
 // run of files and blanks (intro, loop region, outro) as buffers on a single XAudio2 voice (the file

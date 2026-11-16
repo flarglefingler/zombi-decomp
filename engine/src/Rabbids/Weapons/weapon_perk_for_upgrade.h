@@ -3,7 +3,7 @@
 #include <array>
 #include <string>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::WeaponPerkForUpdagrade (hash 0x7C578117, 0x98 bytes, registration 0x1005A850): a

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Objects/modifier.h"
-#include "Sound/SLib/system.h"
+#include "Sound/SLib/System/system.h"
 
 namespace LyN::Sound {
 

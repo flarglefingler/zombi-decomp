@@ -10,7 +10,7 @@
 // one). The actor's CanDo reads a slot (0x10255190); its starts accept a behaviour whose id has a
 // slot (0x10253F60, 0x10253DA0) and the resumable ones make theirs from the slot's factory
 // (0x1025D300). The player's (the global *(0x1036DC98), filled by 0x1000CF80) and the zombies'
-// (DAT_10366930, filled by 0x10090620: Rabbids/Behaviours/Zombies/ZombieBehaviourTable.cpp). docs/player.md,
+// (DAT_10366930, filled by 0x10090620: Rabbids/Behaviours/ZombieBehaviourTable.cpp). docs/player.md,
 // Behaviours; docs/gameplay/zombies.md 4.3.
 namespace Rabbids {
 
@@ -43,7 +43,7 @@ private:
 // The player's table (*(0x1036DC98), 0x1000CF80: 0x60 slots)
 const BehaviourTable& playerBehaviourTable();
 
-// The zombies' (DAT_10366930, 0x10090620; Rabbids/Behaviours/Zombies/ZombieBehaviourTable.cpp)
+// The zombies' (DAT_10366930, 0x10090620; Rabbids/Behaviours/ZombieBehaviourTable.cpp)
 const BehaviourTable& bunnyBehaviourTable();
 
 // The player's table's slot and factory (the player's own code)

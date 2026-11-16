@@ -1,9 +1,9 @@
-#include "Sound/SLib/Smx.h"
+#include "Sound/SLib/Resources/Smx.h"
 
 #include <cstring>
 #include <bit>
 
-#include "Gear/Core/Bytes.h"
+#include "Gear/Bytes.h"
 
 namespace LyN::Sound {
 

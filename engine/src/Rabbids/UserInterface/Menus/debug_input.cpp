@@ -1,4 +1,4 @@
-#include "Rabbids/UserInterface/Menus/Developer/debug_input.h"
+#include "Rabbids/UserInterface/Menus/debug_input.h"
 
 #include <array>
 

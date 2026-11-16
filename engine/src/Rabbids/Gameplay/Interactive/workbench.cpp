@@ -1,5 +1,5 @@
 // rabbids::GPE_Workbench: the workbench's interaction. docs/gameplay/workbench.md 3.
-#include "Rabbids/Gameplay/Props/workbench.h"
+#include "Rabbids/Gameplay/Interactive/workbench.h"
 
 #include "Rabbids/UserInterface/GamePad/Workbench/APPWorkbench.h"
 #include "Rabbids/Library/Interfaces.h"

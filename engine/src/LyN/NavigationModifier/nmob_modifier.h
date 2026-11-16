@@ -1,7 +1,7 @@
 #pragma once
 
-#include "NavigationModifier/Nmob/nmob.h"
-#include "NavigationModifier/Nmob/delayed_placement.h"
+#include "NavigationModifier/nmob.h"
+#include "NavigationModifier/delayed_placement.h"
 #include "Objects/modifier.h"
 
 namespace LyN::BigFile {

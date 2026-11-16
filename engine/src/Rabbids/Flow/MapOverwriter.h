@@ -2,7 +2,7 @@
 
 #include "Abi/AiModel.h"
 #include "Rabbids/Flow/key_by_mission.h"
-#include "Rabbids/Managers/level_manager.h"
+#include "Rabbids/Flow/level_manager.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // A world's own AI modifiers that set the session up for its map (docs/gameplay/flow/streaming.md 5):

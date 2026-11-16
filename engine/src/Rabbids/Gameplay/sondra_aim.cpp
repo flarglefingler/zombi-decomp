@@ -1,4 +1,4 @@
-#include "Rabbids/Audio/Sondra/Sondra.h"
+#include "Rabbids/Gameplay/Sondra.h"
 
 #include <algorithm>
 #include <string>

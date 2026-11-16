@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The local time as the DLL reads it from the C runtime (0x103019D0: _time64, _localtime64), which
 // the characters manager's reset reseeds the gamecode's random generator with (its tm_sec). The tools

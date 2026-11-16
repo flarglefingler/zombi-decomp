@@ -10,11 +10,11 @@
 #include "Abi/UserManager.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/Player/PadRumble.h"
-#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayerController/PlayerController.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 #include "Rabbids/Weapons/weapon_hits.h"
 #include "Rabbids/Reflection/Reflection.h"
 

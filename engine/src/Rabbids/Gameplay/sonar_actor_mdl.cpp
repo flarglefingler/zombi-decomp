@@ -1,4 +1,4 @@
-#include "Rabbids/Gameplay/MiniMap/sonar_actor_mdl.h"
+#include "Rabbids/Gameplay/sonar_actor_mdl.h"
 
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Triggers/methods.h"

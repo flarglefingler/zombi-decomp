@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // loading::Interface: the exe's level state loader as the gamecode sees it, the interface the DLL
 // asks the registry for under that name (its global 0x1039A0E4; the exe registers it at 0x609490,

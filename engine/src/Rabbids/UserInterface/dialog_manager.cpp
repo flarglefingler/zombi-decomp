@@ -1,4 +1,4 @@
-#include "Rabbids/UserInterface/Dialogue/DialogManager.h"
+#include "Rabbids/UserInterface/DialogManager.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -10,7 +10,7 @@
 #include "Rabbids/Flow/Missions/MissionManager.h"
 #include "Rabbids/Library/Random.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

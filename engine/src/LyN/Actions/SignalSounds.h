@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Actions/CurSignals.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 namespace LyN::Objects {
 class GameObject;

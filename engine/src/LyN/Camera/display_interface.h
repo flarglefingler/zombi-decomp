@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Abi/Display.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The engine's lynutils::DisplayInterface (Abi/Display.h): the views' display fields (Camera/View.h).
 // [I] What the renderer then does with them (the exe's render loop over its displays, 0x480830,

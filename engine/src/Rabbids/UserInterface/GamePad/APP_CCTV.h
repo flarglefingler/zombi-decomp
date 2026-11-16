@@ -5,7 +5,7 @@
 
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 
 namespace Rabbids {
 

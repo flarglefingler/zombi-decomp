@@ -3,8 +3,8 @@
 #include <vector>
 
 #include "Gear/Math/Random.h"
-#include "Gear/Core/Types.h"
-#include "Sound/SLib/Set.h"
+#include "Gear/Types.h"
+#include "Sound/SLib/Resources/Set.h"
 
 // SLib's random draws. Every one of them reads the engine's shared random table and moves its one
 // cursor on (DAT_00DB9360, DAT_00DBB360: core::randomTable), the same table and cursor the

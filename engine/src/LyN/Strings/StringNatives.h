@@ -2,7 +2,7 @@
 
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 namespace LyN::Script {
 class Registry;

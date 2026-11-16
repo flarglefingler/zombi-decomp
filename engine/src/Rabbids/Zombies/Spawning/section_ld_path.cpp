@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "Rabbids/Gameplay/Traversal/Section_LD.h"
+#include "Rabbids/Zombies/Spawning/Section_LD.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/Random.h"

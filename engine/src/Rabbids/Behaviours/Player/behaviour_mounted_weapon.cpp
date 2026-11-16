@@ -2,9 +2,9 @@
 
 #include "Rabbids/Camera/CAM_PlayableActorCamera.h"
 #include "Rabbids/UserInterface/GamePad/MountedWeapon/AppMountedWeapon.h"
-#include "Rabbids/Gameplay/MountedWeapon/MountedWeapon.h"
+#include "Rabbids/Gameplay/MountedWeapon.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Player/Inventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"

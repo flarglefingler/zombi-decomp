@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The scale a shape's mesh is built at (docs/formats/fire.md 8.7). The matrix is FIRe's, twips to
 // quarter pixels, its four elements in 16.16.

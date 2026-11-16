@@ -4,7 +4,7 @@
 
 #include "Abi/AiModel.h"
 #include "Abi/Handles.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 namespace Rabbids {

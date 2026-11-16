@@ -1,5 +1,5 @@
-#include "Sound/SLib/system.h"
-#include "Sound/SLib/SystemState.h"
+#include "Sound/SLib/System/system.h"
+#include "Sound/SLib/System/SystemState.h"
 
 namespace LyN::Sound {
 

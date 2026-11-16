@@ -4,7 +4,7 @@
 #include "FIRe/ActionScript/Builtins/Builtins.h"
 #include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
-#include "FIRe/ActionScript/Tween/Tweens.h"
+#include "FIRe/ActionScript/Tweens.h"
 
 namespace LyN::FIRe::ActionScript {
 

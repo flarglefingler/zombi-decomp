@@ -80,7 +80,7 @@
 #include "Navigation/Implementation.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
-#include "Gear/Core/Perf.h"
+#include "Gear/Perf.h"
 #include "DebugFeatures/DebugFeatures.h"  // the retail game's own developer features (ZD_DEBUG)
 #include "Overlay/StatusOverlay.h"  // ZD_OVERLAY: build, frame rate, level and player text over the frame
 #include "Dynamics/Dyn.h"
@@ -104,7 +104,7 @@
 #include "Render/FramePool.h"
 #include "Render/Renderer.h"
 #include "Sound/SoundWorld.h"
-#include "Sound/PropagationWorld.h"
+#include "Sound/SLib/System/PropagationWorld.h"
 #include "App/bundle.h"
 #include "App/data_folder.h"
 #include "App/Viewer.h"
@@ -2109,7 +2109,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         LyN::Sound::System* system = soundSystem.get();
         if (frontEndPlay.empty()) {  // (--front-end-play pulls the audio itself, below)
             // The mixer's calls from the game thread queue, and its blocks on the audio thread take the queue
-            // (Sound/SLib/SLibMixer.h); a run with no device keeps the mixer's own-thread calls
+            // (Sound/SLib/Mixer/SLibMixer.h); a run with no device keeps the mixer's own-thread calls
             system->mixer().setRenderOnAudioThread(true);
             audio = Host::Platform::AudioOutput::open(system->outputRate(),
                                                       [system](f32* out, u32 n) { system->render(out, n); });
@@ -2129,7 +2129,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     }
 
     // The player's objects outlive the sound system (playState is declared first) and the music's
-    // SNL modifier destroys its instances when its object goes (Sound/Snl/SnlModifier.h): they forget
+    // SNL modifier destroys its instances when its object goes (Sound/SnlModifier.h): they forget
     // the system before it's destroyed
     struct SoundDetach {
         Play& play;

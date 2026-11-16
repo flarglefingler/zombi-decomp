@@ -1,4 +1,4 @@
-#include "Rabbids/Managers/EntityManager.h"
+#include "Rabbids/Entity/EntityManager.h"
 
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Entity/entity.h"

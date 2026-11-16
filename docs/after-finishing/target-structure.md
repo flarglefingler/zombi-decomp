@@ -527,7 +527,7 @@ The format ([lyn-log-codes.md](lyn-log-codes.md) section 1): `[Tag]SEV####: text
 | SNF | ERR | 1006 | `Global SNF is not enabled on WORLD !n` | 0xCA2BB4 | 0x7383D4, 0x737E1D | `LyN/Sound/Snf` (world.cpp:798 today) |
 | Loading | ERR | 0006 | `SwapRef file $k%08X can't be found in project` | 0xD0F920 | 0xB88368 | `LyN/World` loading, `Rabbids/Flow/Loading` |
 | GRP | ERR | 5029 | `GRP modifier $k%08X contains a hole.` | 0xCABE38 | 0x7E0FD4 | `LyN/Objects/Group` |
-| Sound | ERR | 6000 | `XAudio2 Init() has failed. Check your DirectX version !` | 0xC8A220 | 0x5C195D | `Host/Platform/MacOS` (analog) |
+| Sound | ERR | 6000 | `XAudio2 Init() has failed. Check your DirectX version !` | 0xC8A220 | 0x5C195D | `Host/Platform` (analog) |
 | Sound | ERR | 6001 | `XAudio2 failed to create mastering voice !` | 0xC8A1E4 | 0x5C196B | same |
 | Sound | ERR | 6002 | `XAudio2 failed to get device details !` | 0xC8A1AC | 0x5C1964 | same |
 | Sound | ERR | 6017 | `XAudio2 failed to find audio device !` | 0xC6242C | 0x45BC6D, 0x5C1972 | same |
@@ -706,7 +706,7 @@ I checked every other LyN module against its README and the headers' class comme
 
 **Glued things cut apart** (rule 2): `Gameplay/Props/Stations` held a checkpoint, a no-respawn zone, a resource spawner and a workbench (four files, four families); `Weapon_Entity_Hits` held a crosshair, the shot's rays and a registered class (`Weapon_Entity_Disposable`, now its own file); `WeaponData` held records and the upgrade tables; `CameraModifier` held the display interface; `RenderList` held the display viewport; `PlayerManagerMiniMap` held the cinematic list (now `PlayerManagerLists`, with the items seen); `Host/Tools/Play/Listings` held the motion and the navigation listings.
 
-**Folders**: new `Puppet/Outfits`, `SLib/Resources`, `SLib/System` (the third of three sub-folders that take `SLib`'s 32 files: `Mixer/` existed); folded into their parent: `Audio/Music`, `Audio/Sound`, `Audio/Sondra`, `Gameplay/Props`, `Gameplay/MiniMap`, `MountedWeapon`, `Mover`, `Raven`, `UserInterface/Inventory`, `UserInterface/Dialogue`, `Menus/Developer`, six one-app folders of `GamePad`, `Weapons/AimingHelp`, `Gear/Core`, `Sound/Snk`, `Sound/Snl`, `MotionLibrary/Ccd`, `NavigationModifier/Nmob`, `FIRe/ActionScript/Tween`, `Host/Platform/MacOS` and the four one-tool folders of `Host/Tools`.
+**Folders**: new `Puppet/Outfits`, `SLib/Resources`, `SLib/System` (the third of three sub-folders that take `SLib`'s 32 files: `Mixer/` existed); folded into their parent: `Audio/Music`, `Audio/Sound`, `Audio/Sondra`, `Gameplay/Props`, `Gameplay/MiniMap`, `MountedWeapon`, `Mover`, `Raven`, `UserInterface/Inventory`, `UserInterface/Dialogue`, `Menus/Developer`, six one-app folders of `GamePad`, `Weapons/AimingHelp`, `Gear/Core`, `Sound/Snk`, `Sound/Snl`, `MotionLibrary/Ccd`, `NavigationModifier/Nmob`, `FIRe/ActionScript/Tween`, `Host/Platform` and the four one-tool folders of `Host/Tools`.
 
 **snake_case leftovers.** Every `new_path` was checked: the 23 names with an underscore (46 files) are all registered classes (22 by `kClassName`; `BaseEnemy_Puppet` is registered abstract). What was wrong: `Weapon_Entity_Hits` and `Weapon_Entity_Reload` (topic files, now `WeaponEntityShots`, `WeaponEntityHolder`, `WeaponEntityReload`) and eight CMake modules (`app_icon.cmake`...). The 1,023 files with an underscore in the tree today are the files that wait for their merge (and the registered classes); no target has one.
 

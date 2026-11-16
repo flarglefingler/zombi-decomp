@@ -1,5 +1,5 @@
 // rabbids::APPGameManual: its pages, their acquiring and the profile's part. docs/gameplay/game_manual.md.
-#include "Rabbids/UserInterface/GamePad/GameManual/APPGameManual.h"
+#include "Rabbids/UserInterface/GamePad/APPGameManual.h"
 
 #include <cstdio>
 

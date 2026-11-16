@@ -470,7 +470,7 @@ What the inventory reads and writes of the player's state (`rabbids_save::Player
 
 [V] The inventory/loadout, wheel and quick slots, pickups and loot popup,
 backpack screen, drag/drop and quest-item paths are implemented in
-`Rabbids/UserInterface/Inventory/` and `rabbids/drc/app_inventory*.cpp`. §§2–10 specify the
+`Rabbids/Player/Inventory.cpp` and `rabbids/drc/app_inventory*.cpp`. §§2–10 specify the
 original's rules and addresses; [loot.md](loot.md) covers corpse containers
 and [flow/saves.md](flow/saves.md) persistence.
 

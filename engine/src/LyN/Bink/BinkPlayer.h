@@ -4,7 +4,7 @@
 
 #include "BigFile/Archive.h"
 #include "Bink/Binkw32.h"
-#include "Sound/SLib/SLibMixer.h"
+#include "Sound/SLib/Mixer/SLibMixer.h"
 
 namespace LyN::Bink {
 

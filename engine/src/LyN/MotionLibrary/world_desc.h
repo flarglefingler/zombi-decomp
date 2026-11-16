@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "MotionLibrary/math.h"
 
 // The world description (0x8E3EC0, 0x48 bytes, vtable 0xCB2978; docs/formats/motion_library.md 2.2).

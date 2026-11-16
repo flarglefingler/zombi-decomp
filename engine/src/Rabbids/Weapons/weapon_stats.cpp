@@ -6,8 +6,8 @@
 #include <cstdio>
 
 #include "Rabbids/Player/PlayerManager/player_manager.h"
-#include "Rabbids/Library/StringStruct.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

@@ -1,4 +1,4 @@
-#include "Sound/SLib/Set.h"
+#include "Sound/SLib/Resources/Set.h"
 
 #include <algorithm>
 

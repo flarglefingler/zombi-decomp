@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::MissionRecap (hash 0xDDB1F074, size 0x190, registration 0x1020FB80, constructor

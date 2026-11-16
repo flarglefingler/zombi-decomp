@@ -7,7 +7,7 @@
 
 #include "Rabbids/Behaviours/Player/behaviour_weapon_switch.h"
 #include "Rabbids/Math/Curves.h"
-#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Player/Inventory.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"

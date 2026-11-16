@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // A body's overlaps as the library lists them (0x878AB0 -> 0x8E5030 -> 0x9039A0, 0x10 bytes each;
 // docs/formats/motion_library.md 8.5): one per overlap record in its ring, from the head, which

@@ -37,14 +37,14 @@
 #include "BigFile/Archive.h"
 #include "Gear/Logging/Log.h"
 #include "NavigationModifier/NavModifier.h"
-#include "NavigationModifier/Nmob/nmob.h"
+#include "NavigationModifier/nmob.h"
 #include "Navigation/EditorImplementation.h"
 #include "Navigation/Implementation.h"
 #include "Navigation/Path.h"
 #include "Pilot/NavMeshManager.h"
 #include "World/WorldGroup.h"
-#include "Tools/Nav/nav_edge_check.h"
-#include "Tools/Nav/nav_nmob_check.h"
+#include "Tools/nav_edge_check.h"
+#include "Tools/nav_nmob_check.h"
 
 namespace {
 

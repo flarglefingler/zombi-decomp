@@ -8,7 +8,7 @@
 #include "Rabbids/Gameplay/Traversal/ladder.h"
 #include "Rabbids/Gameplay/Hazards/mine_trap.h"
 #include "Rabbids/Gameplay/Hazards/C4_Wall.h"
-#include "Rabbids/Gameplay/MountedWeapon/MountedWeapon.h"
+#include "Rabbids/Gameplay/MountedWeapon.h"
 #include "Rabbids/Gameplay/Hazards/Destructible.h"
 #include "Rabbids/Weapons/Projectiles/Effect_Explosion.h"
 #include <cstdio>
@@ -17,7 +17,7 @@
 #include <string>
 #include "Abi/Inspection.h"
 #include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/UserInterface/Menus/Developer/debug_text.h"
+#include "Rabbids/UserInterface/Menus/debug_text.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 
 namespace Rabbids::Inspection {

@@ -1,4 +1,4 @@
-#include "Sound/SLib/ChainSource.h"
+#include "Sound/SLib/Resources/ChainSource.h"
 
 #include <algorithm>
 #include <cstring>

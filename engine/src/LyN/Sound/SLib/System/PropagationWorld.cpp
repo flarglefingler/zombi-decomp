@@ -1,4 +1,4 @@
-#include "Sound/PropagationWorld.h"
+#include "Sound/SLib/System/PropagationWorld.h"
 
 #include "Gear/Logging/Log.h"
 #include "Motion/MotionSetup/MotionSetupModifier.h"

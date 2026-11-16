@@ -8,7 +8,7 @@
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 #include "Rabbids/UserInterface/GamePad/DRCApplication.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::MiniMap (hash 0xFC747EA2, 0x448 bytes, registration 0x101EE9D0 over

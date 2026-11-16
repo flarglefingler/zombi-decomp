@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // How the engine starts the gamecode library (docs/recon.md, Engine <-> gamecode contract). The
 // exe loads each AI library (0x61F240, "Loading dynamic libraries [ai::Manager::LoadContext::

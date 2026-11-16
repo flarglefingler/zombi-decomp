@@ -1,18 +1,18 @@
-#include "Rabbids/Managers/CharactersCyclingManager.h"
+#include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
 
 #include "Gear/Logging/Log.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Managers/enum_list_enum_manager.h"
-#include "Rabbids/Managers/enum_object_manager.h"
+#include "Rabbids/Puppet/Outfits/enum_list_enum_manager.h"
+#include "Rabbids/Puppet/Outfits/enum_object_manager.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/LocalTime.h"
 #include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Library/Random.h"
-#include "Rabbids/Managers/Shape_Manager.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

@@ -5,7 +5,7 @@
 #include "FIRe/Draw.h"
 #include "FIRe/FIRePlayer.h"
 #include "Strings/StringSystem.h"
-#include "K3D/display_viewport.h"
+#include "Camera/display_viewport.h"
 #include "K3D/natives.h"
 #include "K3D/render_list.h"
 
@@ -22,7 +22,7 @@
 #include <sstream>
 #include <unordered_set>
 
-#include "Gear/Core/Perf.h"
+#include "Gear/Perf.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Trace.h"
 

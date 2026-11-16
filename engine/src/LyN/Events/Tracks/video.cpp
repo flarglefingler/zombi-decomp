@@ -5,7 +5,7 @@
 #include "Bink/BinkPlayer.h"
 #include "Events/EventModifier.h"
 #include "Objects/GameObject.h"
-#include "Sound/SLib/system.h"
+#include "Sound/SLib/System/system.h"
 #include "World/Objects.h"
 
 namespace LyN::Events {

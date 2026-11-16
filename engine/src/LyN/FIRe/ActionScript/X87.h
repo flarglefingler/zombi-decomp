@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The x87 floating-point unit's arithmetic, in software, for the places where FIRe computes in
 // the FPU's 80-bit registers (docs/formats/fire.md 8.11). ZOMBI.exe is a 32-bit x86 program, and

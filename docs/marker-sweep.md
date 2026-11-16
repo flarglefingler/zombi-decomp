@@ -243,7 +243,7 @@ Each cluster merges rows that name the same piece; `OT-` numbers are in `docs/op
 #### A-21. Host side: loader tables, manager reset order, boot quad, console cheats (removed), kit worlds
 
 - **Rows:** OT-0170, OT-0190, OT-0191, OT-0192, OT-0207 (S 3, M 1, L 1)
-- **Where:** Host/Tools (player_session, player_session_level), host/devconsole (removed 2026-11-14), Rabbids/Inspection and Rabbids/TestSupport (was Library/Tools.cpp), boot_sequence
+- **Where:** Host/Tools (player_session, player_session_level), host/devconsole (removed 2026-11-14), Rabbids/Inspection and Rabbids/TestSupport (was Library/Tools/Tools.cpp), boot_sequence
 - **Visible or audible?** none in play (tools and load ordering); OT-0207 is the console's `god` / `notarget`: `god` is the DLL's m_CheatMode_God (Universe +0x106B, 0x101242B0), `notarget` has no DLL counterpart.
 - **Start from:** 0x610FD0 / 0x601880 / 0x102E0D30 (manager reset and camera unregistration at the commit); 0x480D90 / 0x48DB00 (the launch screen quad; 0x48E770 already traced for STR); the kit worlds' remaining objects (OT-0170: the jingle's sequencer `SND_Seq_ActivateUpgradeWeapon` was not seen to evaluate its tests headless).
 
@@ -490,7 +490,7 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 | `LyN/Pilot/EdgeLinkBuilder.cpp:286, PathfinderCorners.cpp:220` | segment navlink edge mode 1/2, hinge frame 0x41B160 isn't transcribed | B: OT-0474, OT-0576 (0x401EE0 sets mode 0) |
 | `LyN/Actions/Tree/NodeMix.cpp:23, Tree.cpp:46` | ACT mix mode by the lead 0x77F600 / node types layer, speed mix aren't implemented | B: OT-0579, OT-0581 (0 nodes of those types in 1,695 .act) |
 | `LyN/EdgeAnimation/Blend.cpp:21, EdgeAnimation.cpp:34` | edgeAnim: a path isn't implemented / bit-packed channels throw | B: OT-0580 (census: 0) |
-| `LyN/Sound/Snl/SnlModifier.cpp:145` | music: transition mode stop %u isn't mirrored: changed at once | B: OT-0565, OT-0567, OT-0587, OT-0591 (none of 42 transitions) |
+| `LyN/Sound/SnlModifier.cpp:145` | music: transition mode stop %u isn't mirrored: changed at once | B: OT-0565, OT-0567, OT-0587, OT-0591 (none of 42 transitions) |
 | `LyN/Dynamics/Dyn.cpp:46, 673, 816` | DYN flag 2, box/ellipsoid shapes, off-axis contact turn aren't implemented | B: OT-0051, OT-0052, OT-0471, OT-0477, OT-0478 (11 .dyn files, all sphere) |
 | `LyN/K3D/light_modifier.cpp:19` | light modifier parameter isn't implemented | B: OT-0502 (no shipped user) |
 | `LyN/K3D/MaterialAnimation/material_anim_layer.cpp:29` | matanim: GetFloat / SetFloat of the UV mapper's parameters isn't mirrored | A: OT-0087 (A-15) |

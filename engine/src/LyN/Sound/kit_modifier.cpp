@@ -1,4 +1,4 @@
-#include "Sound/Snk/kit_modifier.h"
+#include "Sound/kit_modifier.h"
 
 #include "Gear/Logging/Log.h"
 #include "Objects/GameObject.h"

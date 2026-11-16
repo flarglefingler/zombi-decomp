@@ -2,7 +2,7 @@
 #include <cmath>
 
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Weapons/AimingHelp/AimingHelper.h"
+#include "Rabbids/Weapons/AimingHelper.h"
 #include "Rabbids/Math/Vector.h"
 
 namespace Rabbids {

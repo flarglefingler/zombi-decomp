@@ -3,7 +3,7 @@
 #include "Abi/SnkInterface.h"
 
 // The engine's snk::Interface (Abi/SnkInterface.h; the exe's snk::Implementation): the banks of a
-// run-time object's sound kits (Sound/Snk/kit_modifier.h), loaded through the sound system.
+// run-time object's sound kits (Sound/kit_modifier.h), loaded through the sound system.
 namespace LyN::Sound {
 
 class System;

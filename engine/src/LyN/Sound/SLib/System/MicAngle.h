@@ -4,13 +4,13 @@
 #include <vector>
 
 #include "Gear/Math/Math.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "K3D/Curve.h"
-#include "Sound/SLib/volume.h"
+#include "Sound/SLib/Mixer/volume.h"
 
 // The sets' insert type 27 (resource class 0xC8D990, instance class 0xC8D9A0, update 0x5F6450): the micros' angle
 // insert. Every update of a set instance that has it, for each micro in the set's micro mask that has an angle insert
-// (the micro config's type 1, Sound/SLib/MicroConfig.h), it measures the angle between the micro's forward axis and the
+// (the micro config's type 1, Sound/SLib/System/MicroConfig.h), it measures the angle between the micro's forward axis and the
 // direction to the source, and the distance, and from the micro's curves gives the instance a level on that micro
 // (Curves_Mic_Vol over the angle: 0 dB in front, -12 dB behind, plus the distance curve when there is one) and a
 // low-pass cutoff (Curves_Mic_Filt over the angle: 20 kHz in front, 5 kHz behind), the cutoffs of the micros averaged

@@ -2,7 +2,7 @@
 
 #include <array>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // rabbids::APPMacroMap's constant tables, which its constructor (0x10212E90) fills: each level's scroll
 // (+0x1458) and the travel's navigation between the levels by the stick's direction (+0x8C8). Private to

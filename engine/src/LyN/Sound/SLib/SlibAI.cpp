@@ -6,8 +6,8 @@
 #include "Gear/Logging/Trace.h"
 #include "Objects/GameObject.h"
 #include "Objects/modifier.h"
-#include "Sound/SLib/modifier_owner.h"
-#include "Sound/SLib/Smp.h"
+#include "Sound/SLib/System/modifier_owner.h"
+#include "Sound/SLib/Resources/Smp.h"
 
 namespace LyN::Sound {
 

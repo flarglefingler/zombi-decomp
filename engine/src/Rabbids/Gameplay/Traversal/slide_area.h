@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Rabbids/Gameplay/Interactive/InteractiveTemplate.h"
-#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/UserInterface/StringStruct.h"
 
 // rabbids::SlideArea (hash 0xAE0C2B0A, size 0x150, registration 0x1017C0F0, constructor
 // 0x1017B4A0, vtable 0x10334148; PFB_GPE_SlideArea*.obj, 31 in the game): where the player slides

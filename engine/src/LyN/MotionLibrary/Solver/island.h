@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "MotionLibrary/math.h"
 
 // An island (0x8FB540, 0x64 bytes; docs/formats/motion_library.md 3, 6): bodies joined by contacts

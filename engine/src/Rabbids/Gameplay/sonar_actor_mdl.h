@@ -1,12 +1,12 @@
 #pragma once
 
 #include "Abi/AiModel.h"
-#include "Rabbids/Gameplay/MiniMap/sonar_actor.h"
+#include "Rabbids/Gameplay/sonar_actor.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::SonarActorMdl (hash 0x307F8C2F, 0x58 bytes, registration 0x101F1570 over 0x615C5E7A,
 // factory 0x101F1540, vtable 0x1033C528): an object the minimap's sonar finds, by its sonar entry
-// (+0x30, Rabbids/Gameplay/MiniMap/sonar_actor.h) registered while it's applied. No object of the PC
+// (+0x30, Rabbids/Gameplay/sonar_actor.h) registered while it's applied. No object of the PC
 // data carries one [V: no .ai names its class]; the zombies' actors embed their own entry.
 // docs/gameplay/minimap.md 4.
 namespace Rabbids {

@@ -351,7 +351,7 @@ engine/src/lyn/fire/as/action_names.cpp,engine/src/LyN/FIRe/ActionScript/ActionN
 engine/src/lyn/fire/as/action_names.h,engine/src/LyN/FIRe/ActionScript/ActionNames.h,move,,LyN::FIRe::ActionScript,
 engine/src/lyn/fire/as/action_queue.cpp,engine/src/LyN/FIRe/ActionScript/ActionQueue.cpp,move,,LyN::FIRe::ActionScript,
 engine/src/lyn/fire/as/action_queue.h,engine/src/LyN/FIRe/ActionScript/ActionQueue.h,move,,LyN::FIRe::ActionScript,
-engine/src/lyn/fire/as/activation.cpp,engine/src/LyN/FIRe/ActionScript/Activation.cpp,move,,LyN::FIRe::ActionScript,
+engine/src/lyn/fire/as/activation.cpp,engine/src/LyN/FIRe/ActionScript/Activation.cpp,move,,LyN::FIRe::ActionScript,documented giant (1,254 lines since wave 3's trace sites; one class)
 engine/src/lyn/fire/as/activation.h,engine/src/LyN/FIRe/ActionScript/Activation.h,move,,LyN::FIRe::ActionScript,
 engine/src/lyn/fire/as/arithmetic.cpp,engine/src/LyN/FIRe/ActionScript/Value.cpp,merge-into,FIRe/ActionScript/Value,LyN::FIRe::ActionScript,merge 3/4; file=Arithmetic.cpp
 engine/src/lyn/fire/as/arithmetic.h,engine/src/LyN/FIRe/ActionScript/Value.h,merge-into,FIRe/ActionScript/Value,LyN::FIRe::ActionScript,merge 3/4; file=Arithmetic.h
@@ -1899,7 +1899,7 @@ engine/src/rabbids/state_machine.cpp,engine/src/Rabbids/Library/StateMachine.cpp
 engine/src/rabbids/state_machine.h,engine/src/Rabbids/Library/StateMachine.h,move,,Rabbids,
 engine/src/rabbids/string_struct.cpp,engine/src/Rabbids/UserInterface/DialogManager.cpp,merge-into,UserInterface/DialogManager,Rabbids,merge 6/6; file=StringStruct.cpp
 engine/src/rabbids/string_struct.h,engine/src/Rabbids/UserInterface/DialogManager.h,merge-into,UserInterface/DialogManager,Rabbids,merge 6/6; file=StringStruct.h
-engine/src/rabbids/tools.cpp,engine/src/Rabbids/Inspection/Tools.cpp,split,,Rabbids,wave 3b: the export in Inspection/Tools.cpp and the class in Inspection/Tools.h; the members by concern in Inspection/*Inspection.cpp and TestSupport/*TestSupport.cpp
+engine/src/rabbids/tools.cpp,engine/src/Rabbids/Inspection/Tools.cpp,move,,Rabbids,"wave 3b: the export; the class is Inspection/Tools.h, the members by concern are in Inspection/*Inspection.cpp and TestSupport/*TestSupport.cpp"
 engine/src/rabbids/tuning.h,engine/src/Rabbids/Reflection/Reflection.h,merge-into,Reflection/Reflection,Rabbids,merge 2/2; file=Tuning.h
 engine/src/rabbids/vector.h,engine/src/Rabbids/Math/Vector.h,move,,Rabbids,
 engine/src/rabbids/vfx/character_vfx.cpp,engine/src/Rabbids/Effects/CharacterVFX.cpp,merge-into,Effects/CharacterVFX,Rabbids,merge 1/5
@@ -1954,3 +1954,24 @@ engine/src/rabbids/weapons/weapon_stats.cpp,engine/src/Rabbids/Weapons/WeaponUpg
 engine/src/rabbids/weapons/weapon_stats.h,engine/src/Rabbids/Weapons/WeaponUpgrades.h,merge-into,Weapons/WeaponUpgrades,Rabbids,merge 2/4
 engine/src/rabbids/player/playable_actor/playable_actor.h,engine/src/Rabbids/Player/PlayableActor/PlayableActorState.h,split,,Rabbids,"1,238 lines: the class interface and the state records it owns split in two (wave 4)"
 engine/src/rabbids/player/player_manager.h,engine/src/Rabbids/Player/PlayerManager/PlayerManagerState.h,split,,Rabbids,"989 lines, 16 types: the manager and its record types split in two (wave 4)"
+engine/src/Gear/Core/PerfReport.cpp,engine/src/Gear/Core/PerfReport.cpp,move,,Gear,new in wave 3 (the diagnostics layer)
+engine/src/Gear/Logging/DebugSwitchTable.cpp,engine/src/Gear/Logging/DebugSwitchTable.cpp,move,,Gear,new in wave 3 (the diagnostics layer)
+engine/src/Gear/Logging/Trace.cpp,engine/src/Gear/Logging/Trace.cpp,move,,Gear,new in wave 3 (the diagnostics layer)
+engine/src/Gear/Logging/Trace.h,engine/src/Gear/Logging/Trace.h,move,,Gear,new in wave 3 (the diagnostics layer)
+engine/src/Host/Tools/Dump/LogFormatCheck.cpp,engine/src/Host/Tools/Dump/LogFormatCheck.cpp,move,,Host::Tools,new in wave 3 (the diagnostics layer)
+engine/src/Host/Tools/Dump/LogFormatCheck.h,engine/src/Host/Tools/Dump/LogFormatCheck.h,move,,Host::Tools,new in wave 3 (the diagnostics layer)
+engine/src/LyN/K3D/VisibilityInspect.cpp,engine/src/LyN/K3D/VisibilityInspect.cpp,move,,LyN::K3D,new in wave 3 (the diagnostics layer)
+engine/src/LyN/Sound/SoundWorldInspect.cpp,engine/src/LyN/Sound/SoundWorldInspect.cpp,move,,LyN::Sound,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/DoorInspection.cpp,engine/src/Rabbids/Inspection/DoorInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/EffectInspection.cpp,engine/src/Rabbids/Inspection/EffectInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/FlowInspection.cpp,engine/src/Rabbids/Inspection/FlowInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/InterfaceInspection.cpp,engine/src/Rabbids/Inspection/InterfaceInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/LootInspection.cpp,engine/src/Rabbids/Inspection/LootInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/ObjectInspection.cpp,engine/src/Rabbids/Inspection/ObjectInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/PlayerInspection.cpp,engine/src/Rabbids/Inspection/PlayerInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/Tools.h,engine/src/Rabbids/Inspection/Tools.h,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/Inspection/ZombieInspection.cpp,engine/src/Rabbids/Inspection/ZombieInspection.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/TestSupport/FlowTestSupport.cpp,engine/src/Rabbids/TestSupport/FlowTestSupport.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/TestSupport/InterfaceTestSupport.cpp,engine/src/Rabbids/TestSupport/InterfaceTestSupport.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/TestSupport/PlayerTestSupport.cpp,engine/src/Rabbids/TestSupport/PlayerTestSupport.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)
+engine/src/Rabbids/TestSupport/ZombieTestSupport.cpp,engine/src/Rabbids/TestSupport/ZombieTestSupport.cpp,move,,Rabbids,new in wave 3 (the diagnostics layer)

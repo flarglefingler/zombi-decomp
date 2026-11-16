@@ -5,7 +5,7 @@
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Managers/score_manager.h"
+#include "Rabbids/Flow/score_manager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace Rabbids {

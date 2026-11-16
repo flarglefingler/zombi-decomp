@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstdio>
 
-#include "Rabbids/UserInterface/GamePad/Notebook/APPNotebook.h"
+#include "Rabbids/UserInterface/GamePad/APPNotebook.h"
 #include "Rabbids/UserInterface/Hud/fire_manager.h"
 #include "Rabbids/UserInterface/Hud/hud_element.h"
 #include "Rabbids/Library/Interfaces.h"

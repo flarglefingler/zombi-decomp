@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // A .mtn constraint at run time (the object 0x7C3F10 reads, 0x2C bytes; docs/formats/motion.md 1e,
 // 4.6): its info (+0x28, Motion/MotionSetup/File.h), the modifier it belongs to (+0xC) and its base body's

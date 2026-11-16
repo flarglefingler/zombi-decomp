@@ -1,5 +1,5 @@
 // rabbids::RessourcesManager: the resources put on the maps. docs/gameplay/loot.md 8.
-#include "Rabbids/Managers/RessourcesManager.h"
+#include "Rabbids/Gameplay/Loot/RessourcesManager.h"
 
 #include <cmath>
 
@@ -11,12 +11,12 @@
 #include "Rabbids/UserInterface/Menus/MainMenu/menu_list.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Gameplay/Props/hub_cctv.h"
+#include "Rabbids/Gameplay/Loot/hub_cctv.h"
 #include "Rabbids/Gameplay/Loot/ai_interactive_object_callback.h"
-#include "Rabbids/Gameplay/Props/ressource_spawner.h"
+#include "Rabbids/Gameplay/Loot/ressource_spawner.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/UserInterface/Inventory/Inventory.h"
+#include "Rabbids/Player/Inventory.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"

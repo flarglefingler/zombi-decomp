@@ -3,7 +3,7 @@
 // docs/gameplay/mission_recap.md.
 #include <cmath>
 
-#include "Rabbids/UserInterface/GamePad/MissionRecap/MissionRecap.h"
+#include "Rabbids/UserInterface/GamePad/MissionRecap.h"
 #include "Rabbids/Flow/Universe.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/Hud/HudDrc.h"

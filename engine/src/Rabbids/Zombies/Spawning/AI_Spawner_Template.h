@@ -82,7 +82,7 @@ public:
         tuning_.items.push_back(item);
     }
 
-    // Tools only (ZOMBI --headless --zombies, Rabbids/Library/Tools.cpp): the spawners alive, in the order they
+    // Tools only (ZOMBI --headless --zombies, Rabbids/Library/Tools/Tools.cpp): the spawners alive, in the order they
     // were made. The DLL keeps no such list.
     static const std::vector<AI_Spawner_Template*>& allInstances();
 

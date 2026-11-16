@@ -5,7 +5,7 @@
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/Actor.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Managers/EntityManager.h"
+#include "Rabbids/Entity/EntityManager.h"
 
 namespace Rabbids {
 

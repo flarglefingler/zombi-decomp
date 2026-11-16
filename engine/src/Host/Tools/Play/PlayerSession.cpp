@@ -12,7 +12,7 @@
 #include "CollisionObject/COB.h"
 #include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Log.h"
-#include "Gear/Core/Perf.h"
+#include "Gear/Perf.h"
 #include "MotionLibrary/Entity.h"
 #include "Motion/physics_body.h"
 #include "Motion/physics_entity.h"
@@ -24,7 +24,7 @@
 #include "Input/Input.h"
 #include "FIRe/FIRePlayer.h"
 #include "Math/matrix.h"
-#include "NavigationModifier/Nmob/modifier.h"
+#include "NavigationModifier/nmob_modifier.h"
 #include "Objects/GameObject.h"
 #include "Objects/ObjectNatives.h"
 #include "Objects/Object.h"
@@ -316,7 +316,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
     if (!loadKitObject(requireKey(library, "Mng_Sound.obj"))) LOG_WARN("player: no sound manager");
 
     // The music manager (Mng_Music.obj, in _kit_interne, [I] by name), whose SNL modifier is the
-    // music (Sound/Snl/SnlModifier.h), and the kit's own music player, SND_Music_AllMap.obj (the
+    // music (Sound/SnlModifier.h), and the kit's own music player, SND_Music_AllMap.obj (the
     // silence, music 0 at priority 1, asked for once each world's reinit)
     if (!loadKitObject(requireKey(library, "Mng_Music.obj"))) LOG_WARN("player: no music manager");
     if (!loadKitObject(requireKey(library, "SND_Music_AllMap.obj"))) LOG_WARN("player: no kit music player");
@@ -487,7 +487,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
     if (!loadKitObject(requireKey(library, "Mng_Level.obj"))) LOG_WARN("player: no level manager");
 
     // The AI director (AIDirector.obj, in _kit_interne, [I] by name): the AI manager's init runs its
-    // start, which reseeds the seeded generator (Rabbids/Managers/ai_director.h, T87 (6))
+    // start, which reseeds the seeded generator (Rabbids/Zombies/Horde/ai_director.h, T87 (6))
     if (!loadKitObject(requireKey(library, "AIDirector.obj"))) LOG_WARN("player: no AI director");
 
     // _kit_interne's first-update dead-survivor spawner (0x10237C10). The host loads

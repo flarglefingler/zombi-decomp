@@ -9,11 +9,11 @@
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
-#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Effects/MatAnimGroup.h"
-#include "Rabbids/Gameplay/MiniMap/nav_geometry_ghost.h"
+#include "Rabbids/Gameplay/nav_geometry_ghost.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 
 namespace Rabbids {

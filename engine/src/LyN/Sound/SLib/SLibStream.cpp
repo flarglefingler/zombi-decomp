@@ -5,7 +5,7 @@
 #include <cstring>
 
 #include "Gear/Logging/Log.h"
-#include "Gear/Core/ThreadQos.h"
+#include "Gear/ThreadQos.h"
 
 namespace LyN::Sound {
 

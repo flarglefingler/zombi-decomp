@@ -1,7 +1,7 @@
-#include "Rabbids/UserInterface/Menus/Developer/developer_menus.h"
+#include "Rabbids/UserInterface/Menus/developer_menus.h"
 
-#include "Rabbids/UserInterface/Menus/Developer/debug_input.h"
-#include "Rabbids/UserInterface/Menus/Developer/debug_text.h"
+#include "Rabbids/UserInterface/Menus/debug_input.h"
+#include "Rabbids/UserInterface/Menus/debug_text.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"

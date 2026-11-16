@@ -1,4 +1,4 @@
-#include "Rabbids/Gameplay/MiniMap/minimap_area_text.h"
+#include "Rabbids/Gameplay/minimap_area_text.h"
 
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
@@ -7,7 +7,7 @@
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

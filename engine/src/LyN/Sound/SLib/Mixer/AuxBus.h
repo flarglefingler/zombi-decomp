@@ -6,9 +6,9 @@
 #include <unordered_map>
 
 #include "K3D/Curve.h"
-#include "Sound/SLib/Echo.h"
-#include "Sound/SLib/Reverb.h"
-#include "Sound/SLib/Smx.h"
+#include "Sound/SLib/Mixer/Echo.h"
+#include "Sound/SLib/Mixer/Reverb.h"
+#include "Sound/SLib/Resources/Smx.h"
 
 namespace LyN::Sound {
 

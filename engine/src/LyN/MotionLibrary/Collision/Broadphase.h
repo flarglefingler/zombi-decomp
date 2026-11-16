@@ -3,7 +3,7 @@
 #include <utility>
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The broadphase ("Dynamic tree multi-threaded broad phase", 0x8E2610, vtable 0xCB2900;
 // docs/formats/motion_library.md 8.3): the bodies' proxies, the pairs whose boxes overlap and pass

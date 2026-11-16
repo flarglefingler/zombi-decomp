@@ -4,7 +4,7 @@
 
 #include "Rabbids/Math/Curves.h"
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

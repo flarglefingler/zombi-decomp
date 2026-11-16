@@ -5,7 +5,7 @@
 
 #include "Abi/AiModel.h"
 #include "Abi/Handles.h"
-#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::CharactersCyclingManager (MNG_CharactersCycling.obj's AI, in the kit world _kit_interne;

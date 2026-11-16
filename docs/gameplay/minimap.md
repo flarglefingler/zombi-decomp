@@ -133,7 +133,7 @@ The game manager's list (`+0x4D8`, `0x1C` bytes: the object, the kind, −1, a t
 
 **A CCTV camera's analysis** (`0x101DFB80`): with the scanner's `m_Display_CCTV_Camera_Arrow` and its hub not analysed, a marker 9 of the camera pointing at its hub (or `m_FakeCCTVCameraHub`), with their floors; then, its hub's cameras all known, the hub's objective on the minimap (`0x101DF500`). The hub's analysis takes the cameras' markers of it out (`0x10289280`).
 
-**Out of the list**: a door opening (`0x10155140`), a pickup used (`0x10169B50`), a zombie's puppet's end (`0x10085E60`), a container closed emptied (`0x101E0720`: its pickable retired, a zombie's marker out); the animals' (`rabbids::GPE_Raven`, `0x101813D0`, `0x10181440`, `0x10181620`: implemented in `Rabbids/Gameplay/Raven/`) and a C4 wall's (`rabbids::C4_Wall`, `0x10183C90`, which retires its marker and danger on explosion; implemented in `Rabbids/Gameplay/Hazards/C4_Wall.cpp`).
+**Out of the list**: a door opening (`0x10155140`), a pickup used (`0x10169B50`), a zombie's puppet's end (`0x10085E60`), a container closed emptied (`0x101E0720`: its pickable retired, a zombie's marker out); the animals' (`rabbids::GPE_Raven`, `0x101813D0`, `0x10181440`, `0x10181620`: implemented in `Rabbids/Gameplay/`) and a C4 wall's (`rabbids::C4_Wall`, `0x10183C90`, which retires its marker and danger on explosion; implemented in `Rabbids/Gameplay/Hazards/C4_Wall.cpp`).
 
 ## 6. The scripts [V]
 

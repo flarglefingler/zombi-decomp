@@ -1,4 +1,4 @@
-#include "Sound/SLib/Category.h"
+#include "Sound/SLib/Mixer/Category.h"
 
 #include <functional>
 

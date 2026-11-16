@@ -2,7 +2,7 @@
 
 #include <utility>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Rabbids/Library/Interfaces.h"
 
 // The C runtime's rand() and the two standard algorithms the DLL's resources manager runs on its

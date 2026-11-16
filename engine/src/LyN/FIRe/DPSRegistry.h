@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // FIRe's registry of display objects by their _fireDPSId (docs/formats/fire.md 3, 8.5): a movie
 // instance's entries (its +0x10C count, +0x110 pairs of the name's hash and the entry, 0xAC3610).

@@ -1,6 +1,6 @@
-#include "Rabbids/Gameplay/Props/cctv_office.h"
+#include "Rabbids/Gameplay/Interactive/cctv_office.h"
 
-#include "Rabbids/UserInterface/GamePad/Cctv/APP_CCTV.h"
+#include "Rabbids/UserInterface/GamePad/APP_CCTV.h"
 #include "Rabbids/UserInterface/Hud/Hud.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Library/Interfaces.h"

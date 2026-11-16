@@ -3,7 +3,7 @@
 #include <functional>
 #include <memory>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 namespace Host::Render {
 class Renderer;

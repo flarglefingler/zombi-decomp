@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "EdgeAnimation/signal.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // The signals an action kit component's anims crossed (the component's +0x10A4, a hash of list
 // id -> the crossed signals; JD4 calls the component's ACT::ClearSignals and its lists of

@@ -1,4 +1,4 @@
-#include "Rabbids/Managers/interest_manager.h"
+#include "Rabbids/Zombies/interest_manager.h"
 
 #include <cmath>
 #include <cstdio>
@@ -7,7 +7,7 @@
 #include "Rabbids/Entity/ActorDetector.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Managers/ai_manager.h"
-#include "Rabbids/Managers/interest_point.h"
+#include "Rabbids/Zombies/interest_point.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Random.h"

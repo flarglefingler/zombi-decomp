@@ -1,15 +1,15 @@
-#include "Rabbids/Managers/Shape_Manager.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
 
-#include "Rabbids/Managers/CharactersCyclingManager.h"
-#include "Rabbids/Managers/enum_color_manager.h"
-#include "Rabbids/Managers/enum_mta_manager.h"
-#include "Rabbids/Managers/enum_object_manager.h"
-#include "Rabbids/Managers/enum_skin_set_manager.h"
-#include "Rabbids/Managers/enum_textile_set_manager.h"
+#include "Rabbids/Puppet/Outfits/CharactersCyclingManager.h"
+#include "Rabbids/Puppet/Outfits/enum_color_manager.h"
+#include "Rabbids/Puppet/Outfits/enum_mta_manager.h"
+#include "Rabbids/Puppet/Outfits/enum_object_manager.h"
+#include "Rabbids/Puppet/Outfits/enum_skin_set_manager.h"
+#include "Rabbids/Puppet/Outfits/enum_textile_set_manager.h"
 #include "Rabbids/Managers/material_association_manager.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Library/Random.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

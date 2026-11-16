@@ -1,10 +1,10 @@
-#include "Rabbids/UserInterface/GamePad/Cctv/APP_CCTV.h"
+#include "Rabbids/UserInterface/GamePad/APP_CCTV.h"
 
 #include <algorithm>
 #include <cmath>
 
 #include "Rabbids/UserInterface/GamePad/AppAim/APPAim.h"
-#include "Rabbids/UserInterface/GamePad/Notebook/APPNotebook.h"
+#include "Rabbids/UserInterface/GamePad/APPNotebook.h"
 #include "Rabbids/Flow/Missions/MissionManager.h"
 
 #include "Rabbids/UserInterface/GamePad/MacroMap/APPMacroMap.h"
@@ -14,10 +14,10 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/GameManager.h"
-#include "Rabbids/Managers/RessourcesManager.h"
+#include "Rabbids/Gameplay/Loot/RessourcesManager.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/UserInterface/StringStruct.h"
 
 namespace Rabbids {
 

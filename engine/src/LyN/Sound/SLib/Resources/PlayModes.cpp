@@ -1,9 +1,9 @@
 #include <algorithm>
 #include <cmath>
 
-#include "Sound/SLib/RandomDraws.h"
-#include "Sound/SLib/system.h"
-#include "Sound/SLib/SystemState.h"
+#include "Sound/SLib/Resources/RandomDraws.h"
+#include "Sound/SLib/System/system.h"
+#include "Sound/SLib/System/SystemState.h"
 
 // A set's play modes 2, 3, 5 and 6, the ones that play several of its files one after another (the
 // set instance's start 0x5C7980 dispatches on the mode; its update 0x5C87A0 and stop 0x5C85F0 do too).

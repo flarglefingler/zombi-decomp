@@ -4,8 +4,8 @@
 // switch a group on or off by region, set or read one of its parameters (0x1027B550, 0x1027B490,
 // 0x1027AB70), which the puppets forward (0x102742D0, 0x102742F0, 0x10274290).
 #include "Rabbids/Library/Interfaces.h"
-#include "Rabbids/Managers/Shape_Manager.h"
-#include "Rabbids/Managers/WeatherManager.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
+#include "Rabbids/Effects/WeatherManager.h"
 
 namespace Rabbids {
 

@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "Abi/AiModel.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 #include "Rabbids/Reflection/Reflection.h"
 
 // rabbids::SynchronizedBlink (hash 0xB09DF778, size 0xE0, registration 0x1024C1B0, constructor

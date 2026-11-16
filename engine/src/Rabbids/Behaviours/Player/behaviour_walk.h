@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Rabbids/Behaviours/Behaviour.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 
 // Behaviour 0x18 (vtable 0x1031A4C0, 0x20 bytes, constructor 0x1000CD80; prio 3, channels 3,
 // blocked 2): the walk. The controller's walk state starts it (resumable); it commands the move and

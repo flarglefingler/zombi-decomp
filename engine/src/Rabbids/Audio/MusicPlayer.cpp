@@ -1,7 +1,7 @@
-#include "Rabbids/Audio/Music/MusicPlayer.h"
+#include "Rabbids/Audio/MusicPlayer.h"
 
-#include "Rabbids/Audio/Music/MusicManager.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Audio/MusicManager.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

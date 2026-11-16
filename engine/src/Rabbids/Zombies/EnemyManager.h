@@ -51,7 +51,7 @@ public:
     static EnemyManager* instance();
 
     // 0x10293ED0: the class's script methods registered (vt+0x28), those mirrored
-    // (Rabbids/Managers/enemy_manager_methods.cpp)
+    // (Rabbids/Zombies/enemy_manager_methods.cpp)
     static void methodsRegister();
 
     // 0x10291350: an actor's object registered when its rabbids::Actor's m_type (+0x54) isn't −1:

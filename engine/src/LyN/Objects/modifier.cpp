@@ -1,6 +1,6 @@
 #include "Objects/modifier.h"
 
-#include "Gear/Core/InlineVec.h"
+#include "Gear/InlineVec.h"
 
 namespace LyN::Objects {
 

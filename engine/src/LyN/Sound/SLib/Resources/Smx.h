@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "Resource/ResourceContainer.h"
-#include "Sound/SLib/volume.h"
+#include "Sound/SLib/Mixer/volume.h"
 
 // Scene mixes (.smx, tag SMX_, version 0x100B; SLib type 5). Loader 0x5EA460: u16 group
 // count, u16 version, then u32 tags until -1. The project's default mix, _Smx_Config.smx

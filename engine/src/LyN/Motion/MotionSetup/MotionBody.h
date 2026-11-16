@@ -3,7 +3,7 @@
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
 #include "Motion/MotionSetup/File.h"
-#include "Sound/SLib/Smp.h"
+#include "Sound/SLib/Resources/Smp.h"
 
 // A .mtn body at run time (0x73C050, vtable 0xCA2E84 and its type's: static 0xCA2EA0, dynamic
 // 0xCA2EBC, the zones 0xCA2ED8 / 0xCA2EF4 / 0xCA2F10; docs/formats/motion.md 1c, 4.3): its data,

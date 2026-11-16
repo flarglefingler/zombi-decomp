@@ -1,4 +1,4 @@
-#include "Rabbids/Audio/Sound/snd_distance_player.h"
+#include "Rabbids/Audio/snd_distance_player.h"
 
 #include <cmath>
 

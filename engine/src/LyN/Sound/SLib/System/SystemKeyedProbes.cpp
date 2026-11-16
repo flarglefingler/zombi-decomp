@@ -1,8 +1,8 @@
 #include <algorithm>
 
 #include "Objects/GameObject.h"
-#include "Sound/SLib/system.h"
-#include "Sound/SLib/SystemState.h"
+#include "Sound/SLib/System/system.h"
+#include "Sound/SLib/System/SystemState.h"
 
 // SLib's propagation: the keyed probes (docs/formats/sound.md, Field cutoff and propagation, "The keyed probes"). A sound
 // that follows an object (slib::ai's InstanceOwnerSet, every kit's start: the instance's vt+0x2C -> 0x5D01C0) does not

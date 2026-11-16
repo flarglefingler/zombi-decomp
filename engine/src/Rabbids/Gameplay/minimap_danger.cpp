@@ -1,9 +1,9 @@
-#include "Rabbids/Gameplay/MiniMap/minimap_danger.h"
+#include "Rabbids/Gameplay/minimap_danger.h"
 
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

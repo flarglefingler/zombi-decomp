@@ -1,11 +1,11 @@
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Save/SaveManager/SaveRecordNodes.h"
 
-#include "Rabbids/UserInterface/GamePad/GameManual/APPGameManual.h"
-#include "Rabbids/UserInterface/GamePad/Notebook/APPNotebook.h"
+#include "Rabbids/UserInterface/GamePad/APPGameManual.h"
+#include "Rabbids/UserInterface/GamePad/APPNotebook.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Managers/RessourcesManager.h"
+#include "Rabbids/Gameplay/Loot/RessourcesManager.h"
 
 #include <cstdio>
 #include <cstdlib>

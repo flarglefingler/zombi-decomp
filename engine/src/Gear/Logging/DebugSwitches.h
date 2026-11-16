@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // Every ZD_* environment variable the engine reads is declared once, in DebugSwitchTable.cpp (its name, how the value
 // is read, what it does): `ZOMBI --list-switches` prints that table and docs/debug_switches.md is generated from it

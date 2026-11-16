@@ -1,12 +1,12 @@
 #pragma once
 
-#include "Rabbids/Library/StringStruct.h"
+#include "Rabbids/UserInterface/StringStruct.h"
 #include <memory>
 #include <vector>
 
 #include "Rabbids/Entity/ActorDetector.h"
 #include "Rabbids/Zombies/Spawning/ZombiTunning.h"
-#include "Rabbids/Gameplay/MiniMap/sonar_actor.h"
+#include "Rabbids/Gameplay/sonar_actor.h"
 
 // rabbids::BunnyActor (Zombie_Actor.obj's AI, Zombie_Actor.reflx; hash 0xDDE20F06, size 0xEF8,
 // registration 0x1009BF30, constructor 0x100933C0, vtable 0x10324760; base rabbids::ActorDetector):

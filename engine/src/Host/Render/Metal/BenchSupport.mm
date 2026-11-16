@@ -10,7 +10,7 @@
 #include <mutex>
 #include <set>
 
-#include "Gear/Core/Perf.h"
+#include "Gear/Perf.h"
 #include "Render/Metal/renderer_impl.h"
 #include "Render/Renderer.h"
 

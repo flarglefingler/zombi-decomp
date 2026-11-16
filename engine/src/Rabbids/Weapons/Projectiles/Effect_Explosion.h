@@ -4,7 +4,7 @@
 
 #include "Abi/Inspection.h"
 #include "Rabbids/Weapons/Projectiles/effect_zone.h"
-#include "Rabbids/Audio/Sound/sound_kit_player.h"
+#include "Rabbids/Audio/sound_kit_player.h"
 
 // rabbids::Effect_Explosion (hash 0xAFDED677, size 0x298, registration 0x10042610, constructor
 // 0x1003E600, vtable 0x1031E480; base rabbids::Effect_Zone): a zone effect by

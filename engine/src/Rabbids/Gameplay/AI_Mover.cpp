@@ -1,4 +1,4 @@
-#include "Rabbids/Gameplay/Mover/AI_Mover.h"
+#include "Rabbids/Gameplay/AI_Mover.h"
 
 #include <algorithm>
 #include <cmath>
@@ -10,7 +10,7 @@
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/Reflection/Tuning.h"
 #include "Gear/Logging/Trace.h"
 
 namespace Rabbids {

@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "Gear/Math/Math.h"
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 
 // A node of an action tree (ACT_Node; base constructor 0x77A0D0; docs/formats/animation.md 3.2).
 // The virtuals are the exe's vtable slots. Nodes belong to their tree (Actions/Tree/Tree.h), which makes

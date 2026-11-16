@@ -1,4 +1,4 @@
-#include "Rabbids/Managers/TutorialManager.h"
+#include "Rabbids/UserInterface/Hud/TutorialManager.h"
 
 #include "Rabbids/Save/SaveManager/save_manager.h"
 #include "Rabbids/Flow/Universe.h"
@@ -11,8 +11,8 @@
 #include "Rabbids/UserInterface/Hud/string_format.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Triggers/methods.h"
-#include "Rabbids/Library/StringStruct.h"
-#include "Rabbids/Library/Tuning.h"
+#include "Rabbids/UserInterface/StringStruct.h"
+#include "Rabbids/Reflection/Tuning.h"
 
 namespace Rabbids {
 

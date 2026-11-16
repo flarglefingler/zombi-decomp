@@ -4,7 +4,7 @@
 #include <optional>
 #include <vector>
 
-#include "Gear/Core/Types.h"
+#include "Gear/Types.h"
 #include "Events/TrackList.h"
 
 namespace LyN::Events {
