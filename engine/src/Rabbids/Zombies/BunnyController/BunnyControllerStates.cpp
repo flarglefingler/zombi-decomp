@@ -1193,7 +1193,8 @@ void BunnyController::grabExit() {
 void BunnyController::unmirroredEnter(i32 state) {
     // The wolf trap's states 0x16 and 0x17 (their behaviours aren't mirrored): the wolf trap's own paf
     // (rabbids::AI_WolfTrap) is what brings a zombie to them, and no object of the data is one (OT-0686,
-    // tools/check_data_census.py, dead classes). The grab states' actions are all mirrored (OT-1227)
+    // tools/check_data_census.py, dead classes). The grab states' actions are all mirrored (OT-1227); state 0x1F
+    // has no event (OT-0685, T40)
     static_cast<void>(state);
 }
 
