@@ -102,18 +102,18 @@ private:
     void cap(OBJRef* ref);
     bool destroyAfterMaxDisplay_ = true;  // +0x30
     i32 maximumDisplay_ = 20;             // +0x34
-    WeaponSFX generic_;    // +0x38 m_GenericSFX
-    WeaponSFX pistol_;     // +0x1A0 m_PistolSFX
-    WeaponSFX shotgun_;    // +0x308 m_ShotgunSFX
-    WeaponSFX melee_;      // +0x470 m_MeleeSFX
-    WeaponSFX foot_;       // +0x5D8 m_FootSFX
-    WeaponSFX optimized_;  // +0x740 m_ImpactOptimized
+    WeaponSFX m_GenericSFX;    // +0x38 m_GenericSFX
+    WeaponSFX m_PistolSFX;     // +0x1A0 m_PistolSFX
+    WeaponSFX m_ShotgunSFX;    // +0x308 m_ShotgunSFX
+    WeaponSFX m_MeleeSFX;      // +0x470 m_MeleeSFX
+    WeaponSFX m_FootSFX;       // +0x5D8 m_FootSFX
+    WeaponSFX m_ImpactOptimized;  // +0x740 m_ImpactOptimized
     struct Template {
         i32 type = 0;   // m_SFXType
         u32 object = 0; // m_SFXObject
     };
 
-    std::vector<Template> templates_;  // +0x8A8 m_SFXTemplates
+    std::vector<Template> m_SFXTemplates;  // +0x8A8 m_SFXTemplates
     i32 count_ = 0;                  // +0x8B8
     std::vector<OBJRef*> list_;   // +0x8BC
     SoundKitPlayer sounds_;       // +0x8D8

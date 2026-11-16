@@ -18,9 +18,9 @@ Weapon_Puppet::Weapon_Puppet(const reflx::View& values) {
     Tuning t(values, kClassName);
     attachType_ = t.i("m_Weapon_AttachType");
     haveLastShootAnimation_ = t.b("m_HaveLastShootAnimation");
-    muzzleFlashTemplate_ = t.key("m_VFX_MuzzleFlash");
-    cartridgeVfxTemplate_ = t.key("m_Cartridge_VFX_Template");
-    cartridgeDelay_ = t.f("m_Cartridge_DelayBeforeEjecting");
+    m_VFX_MuzzleFlash = t.key("m_VFX_MuzzleFlash");
+    m_Cartridge_VFX_Template = t.key("m_Cartridge_VFX_Template");
+    m_Cartridge_DelayBeforeEjecting = t.f("m_Cartridge_DelayBeforeEjecting");
     ejectRight_ = t.key("VFX_Ejection_Right_Shotgun");
     ejectLeft_ = t.key("VFX_Ejection_Left_Shotgun");
     for (size_t i = 0; i < values.arraySize("m_VFX_Idle"); i++) {
@@ -79,9 +79,9 @@ void Weapon_Puppet::update(f32 dt) {
 
 void Weapon_Puppet::muzzleFlash(u32 muzzleBone, i32 weaponType) {
     // 0x1005EFA0: a copy at the type table's second bone, facing along the puppet's gun.
-    if (!muzzleFlashTemplate_) return;
+    if (!m_VFX_MuzzleFlash) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    OBJ* tpl = g_ai_EngineInterface->objectGet(muzzleFlashTemplate_);
+    OBJ* tpl = g_ai_EngineInterface->objectGet(m_VFX_MuzzleFlash);
     if (!tpl) return;
     core::Vec3 pos = object->posGet();
     if (skeleton_) ai.SKL_GlobalTranslationGet(skeleton_, i64(i32(muzzleBone)), &pos);
@@ -105,9 +105,9 @@ void Weapon_Puppet::muzzleFlash(u32 muzzleBone, i32 weaponType) {
 
 void Weapon_Puppet::casingEject(u32 ejectBone, i32 weaponType) {
     // 0x1005D7C0 / 0x1005D430: the effect is loose, at the table's first (...fxEject) bone.
-    if (!cartridgeVfxTemplate_) return;
+    if (!m_Cartridge_VFX_Template) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    OBJ* tpl = g_ai_EngineInterface->objectGet(cartridgeVfxTemplate_);
+    OBJ* tpl = g_ai_EngineInterface->objectGet(m_Cartridge_VFX_Template);
     if (!tpl) return;
     core::Vec3 pos = object->posGet();
     if (skeleton_) ai.SKL_GlobalTranslationGet(skeleton_, i64(i32(ejectBone)), &pos);

@@ -74,10 +74,10 @@ private:
     void stateSet(State s);
 
     // The class's fields (0x10120670; class defaults 46D02661)
-    f32 timeToStart_ = 0.5f;    // +0x30 m_TimeToStart
-    f32 lifeTime_ = 0;          // +0x34 m_LifeTime
-    f32 decayTime_ = 0;         // +0x38 m_DecayTime
-    i32 sfxType_ = -1;          // +0x3C m_SfxType
+    f32 m_TimeToStart = 0.5f;    // +0x30 m_TimeToStart
+    f32 m_LifeTime = 0;          // +0x34 m_LifeTime
+    f32 m_DecayTime = 0;         // +0x38 m_DecayTime
+    i32 m_SfxType = -1;          // +0x3C m_SfxType
 
     // +0x40 m_ProjectedTexture (rabbids::ProjectedTexture, 0x10120500)
     struct ProjectedTexture {
@@ -88,8 +88,8 @@ private:
         f32 zDepth = 10.0f;       // +0x10 m_zDepth
         core::Vec3 offsetLocal{0, 0, 0.1f};  // +0x14 m_offsetLocal
     } projected_;
-    bool canBeDestroyed_ = true;    // +0x60 m_CanBeDestroyed
-    bool destroyAfterLife_ = true;  // +0x64 m_DestroyAfterLife
+    bool m_CanBeDestroyed = true;    // +0x60 m_CanBeDestroyed
+    bool m_DestroyAfterLife = true;  // +0x64 m_DestroyAfterLife
 
     bool retired_ = false;          // +0x65
     SoundKitPlayer sounds_;      // +0x68

@@ -22,7 +22,7 @@ class Puppet;
 class CharacterVFX {
 public:
     // +0xF8 m_BloodMouth_BoneId (the zombie puppet's +0x6CC: the spit leaves the mouth there)
-    u32 mouthBone() const { return bloodMouthBone_; }
+    u32 mouthBone() const { return m_BloodMouth_BoneId; }
 
     // The spitter's smoke (character_vfx_specials.cpp; docs/gameplay/zombie_types.md 5.4).
     // 0x1026A210 (the take): m_Spitter_SFXTemplate_Body on m_BoneId_Default once (+0x1FC, not
@@ -82,10 +82,10 @@ public:
 
     void explodingDeath(f32 time);
     void deathShaderUpdate(f32 dt);
-    f32 timeJamDeathShader() const { return timeJamDeathShader_; }  // +0x168 (the puppet's +0x73C)
+    f32 timeJamDeathShader() const { return m_TimeJamDeathShader; }  // +0x168 (the puppet's +0x73C)
 
     // +0x2D: the take's m_bCanGetDismembered off for a jammer (her puppet's +0x601)
-    void canDismemberSet(bool on) { canDismember_ = on; }
+    void canDismemberSet(bool on) { m_bCanGetDismembered = on; }
 
     // 0x10264C00 and the fields of 0x1026BB30. The constructor takes one value of the gamecode's
     // random table (+0x33C = (value + 1) × 0.4: the first period of the rain's check, 0x1026AF90,
@@ -97,7 +97,7 @@ public:
     void init(Puppet* puppet);
 
     // The rabbids::BunnyPuppet's vt+0x1A8 (0x10086A60): m_VisualId_Normal (+0) = 100
-    void visualNormalSet(i32 id) { visualNormal_ = id; }
+    void visualNormalSet(i32 id) { m_VisualId_Normal = id; }
 
     // 0x10269930: every effect destroyed (the head's stages, the hits', the splashes', the mouth's,
     // the stuck projectiles', the cut limbs'), the cut and stuck sets emptied, the decay ended, every
@@ -176,8 +176,8 @@ public:
     size_t stuckProjectileCount() const { return stuckProjectiles_.size(); }
     OBJ* stuckProjectileObject(size_t i) const;
 
-    bool canDismember() const { return canDismember_; }  // +0x2D
-    u32 headBone() const { return boneHead_; }           // +0x28
+    bool canDismember() const { return m_bCanGetDismembered; }  // +0x2D
+    u32 headBone() const { return m_BoneId_Head; }           // +0x28
 
 private:
     // 0x102678D0: once (+0x1BA, not after the head off), m_HalfHeadshot_SFXTemplate on the bone
@@ -237,7 +237,7 @@ private:
     void hook(const char* what);
 
     // The reflected fields (0x1026BB30)
-    i32 visualNormal_ = -1;      // +0: m_VisualId_Normal
+    i32 m_VisualId_Normal = -1;      // +0: m_VisualId_Normal
     u32 normalDecay_ = 0, ashesDecay_ = 0; // +0x10C, +0x88: decay templates
     u32 decayTemplate_ = 0; // +0x1EC: current decay descriptor's template
     OBJRef* decayFx_ = nullptr; // +0x274
@@ -250,13 +250,13 @@ private:
     OBJRef* burnLightFx_ = nullptr; // +0x218
     OBJRef* burnArmFx_[2] = {}; // +0x21C, +0x220
     SoundInstanceList burnSound_{{0}, 0}; // +0x238
-    u32 boneDefault_ = 0;        // +0x20: m_BoneId_Default
-    u32 explodingDeath_ = 0;     // +0x150: m_JammerExplodingDeath_SFXTemplate
-    u32 magnetic_ = 0;           // +0x160: m_JammerMagnetic_SFXTemplate
-    f32 timeJamDeathShader_ = 0; // +0x168: m_TimeJamDeathShader
-    u32 ghostTpl_ = 0;           // +0x16C: m_JammerTeleport_PuppetTemplate
-    u32 ghostSfxTpl_ = 0;        // +0x174: m_JammerTeleport_PuppetSFXTemplate
-    u32 teleportSfxTpl_ = 0;     // +0x17C: m_JammerTeleport_SFXTemplate
+    u32 m_BoneId_Default = 0;        // +0x20: m_BoneId_Default
+    u32 m_JammerExplodingDeath_SFXTemplate = 0;     // +0x150: m_JammerExplodingDeath_SFXTemplate
+    u32 m_JammerMagnetic_SFXTemplate = 0;           // +0x160: m_JammerMagnetic_SFXTemplate
+    f32 m_TimeJamDeathShader = 0; // +0x168: m_TimeJamDeathShader
+    u32 m_JammerTeleport_PuppetTemplate = 0;           // +0x16C: m_JammerTeleport_PuppetTemplate
+    u32 m_JammerTeleport_PuppetSFXTemplate = 0;        // +0x174: m_JammerTeleport_PuppetSFXTemplate
+    u32 m_JammerTeleport_SFXTemplate = 0;     // +0x17C: m_JammerTeleport_SFXTemplate
     SoundInstanceList jammerHum_{{0}, 0};  // +0x224 (0x1000D3F0(0, 0))
     f32 deathShaderClock_ = -1;  // +0x31C: the Death channel's clock, −1 off
     f32 deathShaderTime_ = 0;    // +0x320
@@ -264,41 +264,41 @@ private:
     i64 magneticLink_ = -1;             // +0x328
     OBJRef* ghostRef_ = nullptr;     // +0x32C
     OBJRef* ghostSfxRef_ = nullptr;  // +0x330
-    u32 screamerTpl_ = 0;        // +0x60: m_Screamer_SFXTemplate
-    u32 screamTpl_ = 0;          // +0x68: m_Screamer_ScreamSFXTemplate
+    u32 m_Screamer_SFXTemplate = 0;        // +0x60: m_Screamer_SFXTemplate
+    u32 m_Screamer_ScreamSFXTemplate = 0;          // +0x68: m_Screamer_ScreamSFXTemplate
     OBJRef* screamBurstFx_ = nullptr;  // +0x1F4
     OBJRef* screamerAuraFx_ = nullptr; // +0x1F8
-    u32 superBody_ = 0;          // +0x40: m_SuperZombie_SFXTemplate_Body
-    u32 superArm_ = 0;           // +0x48: m_SuperZombie_SFXTemplate_Arm
+    u32 m_SuperZombie_SFXTemplate_Body = 0;          // +0x40: m_SuperZombie_SFXTemplate_Body
+    u32 m_SuperZombie_SFXTemplate_Arm = 0;           // +0x48: m_SuperZombie_SFXTemplate_Arm
     bool super_ = false;         // +0x1B5
     OBJRef* superBodyFx_ = nullptr;     // +0x208
     OBJRef* superArmFx_[2] = {};        // +0x20C, +0x210
-    u32 spitterBody_ = 0;        // +0x50: m_Spitter_SFXTemplate_Body
-    u32 spitterArm_ = 0;         // +0x58: m_Spitter_SFXTemplate_Arm
+    u32 m_Spitter_SFXTemplate_Body = 0;        // +0x50: m_Spitter_SFXTemplate_Body
+    u32 m_Spitter_SFXTemplate_Arm = 0;         // +0x58: m_Spitter_SFXTemplate_Arm
     bool spitter_ = false;       // +0x1B4
     OBJRef* spitterBodyFx_ = nullptr;     // +0x1FC
     OBJRef* spitterArmFx_[2] = {};        // +0x200, +0x204
-    u32 boneHead_ = 0;           // +0x28: m_BoneId_Head
-    u32 shoulderRain_ = 0;       // +0x140: m_ShoulderRain_SFXTemplate
-    u32 headRain_ = 0;           // +0x148: m_HeadRain_SFXTemplate
-    u32 headCurtain_ = 0;        // +0x184: m_HeadUnderWaterCurtain_SFXTemplate
-    u32 shoulderCurtain_ = 0;    // +0x18C: m_ShoulderUnderWaterCurtain_SFXTemplate
-    bool canGetHoles_ = false;   // +0x2C: m_bCanGetHoles
-    bool canDismember_ = true;   // +0x2D: m_bCanGetDismembered (the constructor's 1)
-    std::vector<HitEntry> hits_;  // +0x30: m_Hit_SFXTemplates
-    u32 headshot_ = 0, headshotJapan_ = 0;  // +0xB0, +0xB8: m_Headshot_SFXTemplate(_JAPAN)
-    u32 halfHeadshot_ = 0, halfHeadshotJapan_ = 0;  // +0xC0, +0xC8: m_HalfHeadshot_SFXTemplate(_JAPAN)
-    u32 bloodspurt_ = 0;         // +0xD0: m_Headshot_Bloodspurt_SFXTemplate
-    u32 explodedTpl_ = 0;        // +0xD8: m_Exploded_SFXTemplate
-    u32 bloodSplash_ = 0;        // +0xE0: m_BloodSplash_SFXTemplate
-    u32 bloodPuddle_ = 0;        // +0xE8: m_BloodPuddle_SFXTemplate
-    u32 bloodMouth_ = 0;         // +0xF0: m_BloodMouth_SFXTemplate
-    u32 bloodMouthBone_ = 0;     // +0xF8: m_BloodMouth_BoneId
-    f32 spreadTimerMin_ = 0, spreadTimerMax_ = 0;  // +0x104, +0x108: m_BloodMouthSpread_TimerMin / Max
-    std::vector<Dismemberment> dismemberment_;  // +0x114: m_Dismemberment_Templates
-    f32 pendulumProbability_ = 0;  // +0x124: m_Pendulum_Probability
-    u32 finishHim_ = 0, finishHimJapan_ = 0;  // +0x128, +0x130: m_FinishHim_SFXTemplate(_JAPAN)
-    std::vector<u32> projectedTextures_;  // +0x194: m_ProjectedTexture (the wounds' textures)
+    u32 m_BoneId_Head = 0;           // +0x28: m_BoneId_Head
+    u32 m_ShoulderRain_SFXTemplate = 0;       // +0x140: m_ShoulderRain_SFXTemplate
+    u32 m_HeadRain_SFXTemplate = 0;           // +0x148: m_HeadRain_SFXTemplate
+    u32 m_HeadUnderWaterCurtain_SFXTemplate = 0;        // +0x184: m_HeadUnderWaterCurtain_SFXTemplate
+    u32 m_ShoulderUnderWaterCurtain_SFXTemplate = 0;    // +0x18C: m_ShoulderUnderWaterCurtain_SFXTemplate
+    bool m_bCanGetHoles = false;   // +0x2C: m_bCanGetHoles
+    bool m_bCanGetDismembered = true;   // +0x2D: m_bCanGetDismembered (the constructor's 1)
+    std::vector<HitEntry> m_Hit_SFXTemplates;  // +0x30: m_Hit_SFXTemplates
+    u32 m_Headshot_SFXTemplate = 0, headshotJapan_ = 0;  // +0xB0, +0xB8: m_Headshot_SFXTemplate(_JAPAN)
+    u32 m_HalfHeadshot_SFXTemplate = 0, halfHeadshotJapan_ = 0;  // +0xC0, +0xC8: m_HalfHeadshot_SFXTemplate(_JAPAN)
+    u32 m_Headshot_Bloodspurt_SFXTemplate = 0;         // +0xD0: m_Headshot_Bloodspurt_SFXTemplate
+    u32 m_Exploded_SFXTemplate = 0;        // +0xD8: m_Exploded_SFXTemplate
+    u32 m_BloodSplash_SFXTemplate = 0;        // +0xE0: m_BloodSplash_SFXTemplate
+    u32 m_BloodPuddle_SFXTemplate = 0;        // +0xE8: m_BloodPuddle_SFXTemplate
+    u32 m_BloodMouth_SFXTemplate = 0;         // +0xF0: m_BloodMouth_SFXTemplate
+    u32 m_BloodMouth_BoneId = 0;     // +0xF8: m_BloodMouth_BoneId
+    f32 m_BloodMouthSpread_TimerMin = 0, spreadTimerMax_ = 0;  // +0x104, +0x108: m_BloodMouthSpread_TimerMin / Max
+    std::vector<Dismemberment> m_Dismemberment_Templates;  // +0x114: m_Dismemberment_Templates
+    f32 m_Pendulum_Probability = 0;  // +0x124: m_Pendulum_Probability
+    u32 m_FinishHim_SFXTemplate = 0, finishHimJapan_ = 0;  // +0x128, +0x130: m_FinishHim_SFXTemplate(_JAPAN)
+    std::vector<u32> m_ProjectedTexture;  // +0x194: m_ProjectedTexture (the wounds' textures)
 
     // The run-time state
     Puppet* puppet_ = nullptr;   // +0x358

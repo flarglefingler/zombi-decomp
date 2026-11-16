@@ -23,14 +23,14 @@ Weapon_Entity_HandToHand::Weapon_Entity_HandToHand(const reflx::View& values)
     : Weapon_Entity(values.base("rabbids::Weapon_Entity"), kClassName) {
     // 0x10065740 (the sphere cast's and the debug fields aren't read: the sphere sweep isn't mirrored)
     Tuning t(values, kClassName);
-    pafMaxTargets_ = t.i("m_Paf_MaxTargets");
-    effectPafImpulse_ = t.f("m_Effect_PafImpulse");
-    capsuleRadius_ = t.f("m_CapsuleCast_Radius");
-    capsuleLength_ = t.f("m_CapsuleCast_Length");
+    m_Paf_MaxTargets = t.i("m_Paf_MaxTargets");
+    m_Effect_PafImpulse = t.f("m_Effect_PafImpulse");
+    m_CapsuleCast_Radius = t.f("m_CapsuleCast_Radius");
+    m_CapsuleCast_Length = t.f("m_CapsuleCast_Length");
     for (size_t i = 0; i < 2 && i < values.arraySize("m_Strain_AnimSpeedRatioCurve"); i++)
-        strainSpeed_[i] = curveGet(values.keyElement("m_Strain_AnimSpeedRatioCurve", i).value_or(0));
-    strainStamina_ = curveGet(t.key("m_Strain_AnimStaminaFactorCurve"));
-    attackPush_ = AttackType(values.structField("m_Attack_Push"));
+        m_Strain_AnimSpeedRatioCurve[i] = curveGet(values.keyElement("m_Strain_AnimSpeedRatioCurve", i).value_or(0));
+    m_Strain_AnimStaminaFactorCurve = curveGet(t.key("m_Strain_AnimStaminaFactorCurve"));
+    m_Attack_Push = AttackType(values.structField("m_Attack_Push"));
 }
 
 void Weapon_Entity_HandToHand::init() {
@@ -89,7 +89,7 @@ void Weapon_Entity_HandToHand::attachTo(Puppet* holder) {
 
 const AttackType& Weapon_Entity_HandToHand::attack(i32 index) const {
     // 0x10065EE0
-    if (index == 1) return attackPush_;
+    if (index == 1) return m_Attack_Push;
     return Weapon_Entity::attack(index);
 }
 
@@ -128,11 +128,12 @@ f32 Weapon_Entity_HandToHand::actionSpeed(i32 action, f32 ratio, f32 strain) {
         k = 1;
     else
         return -1.0f;
-    MathCurve* c = strainSpeed_[k];
+    MathCurve* c = m_Strain_AnimSpeedRatioCurve[k];
     if (!c) return -1.0f;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const f32 s = ai.MTH_FloatCurve(c, ratio);
-    if (strainStamina_) return ai.MTH_FloatCurve(strainStamina_, strain) * (s - 1.0f) + 1.0f;
+    if (m_Strain_AnimStaminaFactorCurve)
+        return ai.MTH_FloatCurve(m_Strain_AnimStaminaFactorCurve, strain) * (s - 1.0f) + 1.0f;
 
     return (s - 1.0f) * strain + 1.0f;
 }
@@ -164,7 +165,7 @@ bool Weapon_Entity_HandToHand::pafSend(const WeaponPafRecord& record) {
         // material, the weapon's type +0x278; docs/gameplay/gore.md 6.2)
         if (missAllowed_) {
             if (SFXManager* sfx = SFXManager::instance())
-                sfx->impact(nullptr, record.position, record.normal, i32(record.material), weaponType_);
+                sfx->impact(nullptr, record.position, record.normal, i32(record.material), m_WeaponType);
             missAllowed_ = false;
         }
 
@@ -208,8 +209,8 @@ bool Weapon_Entity_HandToHand::pafSend(const WeaponPafRecord& record) {
     // 0x10010780: the projectile type, the owner's sight (its object's vt+0x2C), the damage, the
     // primary attack's impulse (+0x1E0), the owner, where, the weapon type
     const core::Vec3 dir = owner_ ? owner_->object->sightGet() : core::Vec3{};
-    pafMessageSend(mdf, projectileType_, dir, damage, attackPrimary_.physicsImpulse, owner_, record.position,
-                   weaponType_, 0, 0, part, nullptr);
+    pafMessageSend(mdf, m_Projectile_Type, dir, damage, attackPrimary_.physicsImpulse, owner_, record.position,
+                   m_WeaponType, 0, 0, part, nullptr);
 
     return true;
 }

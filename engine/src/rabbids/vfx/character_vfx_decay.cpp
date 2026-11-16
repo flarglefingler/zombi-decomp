@@ -78,7 +78,7 @@ void CharacterVFX::decayStart() {
     const auto& ai = *g_AIFunctionTable;
     if (skeleton_) {
         core::Mat4 matrix;
-        ai.SKL_GlobalGet(skeleton_, i64(u64(boneDefault_)), &matrix);
+        ai.SKL_GlobalGet(skeleton_, i64(u64(m_BoneId_Default)), &matrix);
         const int axis = std::fabs(matrix.m[6]) < std::fabs(matrix.m[2]) ? 4 : 0;
         core::Vec3 rows[3];
         frameRows({matrix.m[axis], matrix.m[axis + 1], matrix.m[axis + 2]}, {0, 0, 1}, rows);

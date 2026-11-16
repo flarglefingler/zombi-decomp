@@ -46,7 +46,7 @@ void CharacterVFX::jammerLookSet(bool on, bool sound) {
         puppet_->channelSet(0x15, true, 0x7F);
         puppet_->channelSet(0x16, true, 0x30);
         if (magneticLink_ == -1)
-            if (OBJ* model = templateObject(magnetic_))
+            if (OBJ* model = templateObject(m_JammerMagnetic_SFXTemplate))
                 if (OBJ* o = ai.OBJ_Duplicate(model)) {
                     ai.OBJ_ControlRenderSet(o, 1);
                     ai.OBJ_ControlApplySet(o, 1);
@@ -79,7 +79,7 @@ void CharacterVFX::ghostMake(core::Vec3 dir) {
     // effects' frame, shown and applied (the first's reference +0x330). (Their MOTION bodies' vt+0x40:
     // [I] as the effects', nothing here)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    OBJ* model = templateObject(ghostTpl_);
+    OBJ* model = templateObject(m_JammerTeleport_PuppetTemplate);
     OBJ* ghost = model ? ai.OBJ_Duplicate(model) : nullptr;
 
     if (!ghost) return;
@@ -90,10 +90,10 @@ void CharacterVFX::ghostMake(core::Vec3 dir) {
     ghost->controlRenderSet(true);  // vt+0x74(1)
     ai.OBJ_ControlApplySet(ghost, 1);  // vt+0x6C(1)
     ghostRef_ = ai.OBJ_ObjRefGet(ghost);
-    OBJ* trailModel = templateObject(ghostSfxTpl_);
+    OBJ* trailModel = templateObject(m_JammerTeleport_PuppetSFXTemplate);
     if (!trailModel) return;
     OBJ* trail = ai.OBJ_Duplicate(trailModel);
-    OBJ* flashModel = templateObject(teleportSfxTpl_);
+    OBJ* flashModel = templateObject(m_JammerTeleport_SFXTemplate);
     OBJ* flash = flashModel ? ai.OBJ_Duplicate(flashModel) : nullptr;
 
     if (!trail || !flash) return;  // [I] (the DLL goes on with them)
@@ -137,7 +137,7 @@ void CharacterVFX::teleportFlash() {
     // destroyable)
     core::Mat4 m;
     puppet_->object->matrixGetM44(&m);
-    puppet_->effectSpawn(teleportSfxTpl_, 0, &m, true);
+    puppet_->effectSpawn(m_JammerTeleport_SFXTemplate, 0, &m, true);
 }
 
 void CharacterVFX::explodingDeath(f32 time) {
@@ -148,7 +148,7 @@ void CharacterVFX::explodingDeath(f32 time) {
     deathShaderTime_ = time;
     deathShaderClock_ = 0.0f;
     puppet_->channelSet(0x17, true, 0x7F);
-    OBJ* model = templateObject(explodingDeath_);
+    OBJ* model = templateObject(m_JammerExplodingDeath_SFXTemplate);
     OBJ* o = model ? ai.OBJ_Duplicate(model) : nullptr;
     if (!o) return;
     ai.OBJ_ControlRenderSet(o, 1);

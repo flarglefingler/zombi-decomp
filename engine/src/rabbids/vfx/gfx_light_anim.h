@@ -54,7 +54,7 @@ private:
     SoundInstanceList sound_;        // +0x130
     SoundKitPlayer sounds_;          // +0x144
     f32 duration_ = -1;                 // +0x1AC (0x1013B950)
-    std::vector<FxEmitters> fx_;        // +0xF4 m_FXs
+    std::vector<FxEmitters> m_FXs;        // +0xF4 m_FXs
     std::vector<u32> lightTemplates_;   // +0x38
     std::vector<OBJRef*> copies_;    // +0x110
     std::vector<MDF*> lights_;       // +0x188

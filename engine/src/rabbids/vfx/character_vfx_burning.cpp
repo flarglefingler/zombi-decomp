@@ -22,8 +22,8 @@ void CharacterVFX::burnStart() {
     puppet_->channelSet(0xB, false, 0x7F);
     puppet_->channelSet(0xD, false, 0x7F);
     puppet_->channelSet(0xC, true, 0x7F);
-    burnBodyFx_ = puppet_->effectSpawn(burnBody_, boneDefault_, nullptr, false);
-    burnLightFx_ = puppet_->effectSpawn(burnLight_, boneDefault_, nullptr, false);
+    burnBodyFx_ = puppet_->effectSpawn(burnBody_, m_BoneId_Default, nullptr, false);
+    burnLightFx_ = puppet_->effectSpawn(burnLight_, m_BoneId_Default, nullptr, false);
     puppet_->playSound(100, burnSound_, -1, -1, 0);
 }
 

@@ -31,8 +31,8 @@ private:
     void target(core::Vec3 offset, f32 impulse);
 
     // The reflected fields (0x1003CBA0)
-    f32 lifeTimeMax_ = 0;  // +0xE0 m_BulletImpact_LifeTimeMax
-    f32 shootImpulse_ = 0; // +0xE4 m_Effect_ShootImpulse (overwritten by the impulse applied)
+    f32 m_BulletImpact_LifeTimeMax = 0;  // +0xE0 m_BulletImpact_LifeTimeMax
+    f32 m_Effect_ShootImpulse = 0; // +0xE4 m_Effect_ShootImpulse (overwritten by the impulse applied)
 
     // State
     f32 life_ = 0;         // +0xE8

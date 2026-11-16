@@ -12,12 +12,12 @@ Effect_Base::Effect_Base(const reflx::View& values, const char* className) {
     // The fields 0x1003BED0 registers.
     (void)className;
     Tuning t(values, kClassName);
-    sfxTemplate_ = t.key("m_EffectBase_SFX_Template");
-    orientationFromProjectile_ = t.b("m_Effect_OrientationPositionFromProjectile");
-    effectTypeWithBase_ = t.i("m_EffectType_WithBase");
+    m_EffectBase_SFX_Template = t.key("m_EffectBase_SFX_Template");
+    m_Effect_OrientationPositionFromProjectile = t.b("m_Effect_OrientationPositionFromProjectile");
+    m_EffectType_WithBase = t.i("m_EffectType_WithBase");
     for (size_t i = 0; i < values.arraySize("m_EffectsType"); ++i) {
         Tuning e(values.element("m_EffectsType", i), "rabbids::Effect_Type");
-        effectTypes_.push_back({u32(e.i("m_EffectType_Type")), e.key("m_EffectType_SFX"), e.f("m_EffectType_Damage")});
+        m_EffectsType.push_back({u32(e.i("m_EffectType_Type")), e.key("m_EffectType_SFX"), e.f("m_EffectType_Damage")});
     }
 
     for (size_t i = 0, n = values.arraySize("m_ListStimulus_Effect"); i < n; i++) {
@@ -28,7 +28,7 @@ Effect_Base::Effect_Base(const reflx::View& values, const char* className) {
         st.radius = s.f("m_Stimuli_Radius");
         st.priority = s.i("m_Stimuli_Prio");
         st.pathfindRadius = s.f("m_Stimuli_PathfindRadius");
-        stimuli_.push_back(st);
+        m_ListStimulus_Effect.push_back(st);
     }
 }
 
@@ -57,7 +57,7 @@ void Effect_Base::applyBase(core::Vec3 offset, const WeaponPafRecord& record, bo
             ai.OBJ_ControlRenderSet(projectile, 0);
         }
 
-        if (orientationFromProjectile_) {
+        if (m_Effect_OrientationPositionFromProjectile) {
             core::Mat4 m;
             projectile->matrixGetM44(&m);  // vt+0x3C
             object->matrixSetM44(&m);      // vt+0x40
@@ -76,7 +76,7 @@ void Effect_Base::applyBase(core::Vec3 offset, const WeaponPafRecord& record, bo
 
     // m_ListStimulus_Effect: each emitted at its position (0x10295490: not following, no emitter)
     if (InterestManager* im = InterestManager::instance())
-        for (const Stimulus& s : stimuli_)
+        for (const Stimulus& s : m_ListStimulus_Effect)
             im->emit(object->posGet(), s.timer, s.radius, s.pathfindRadius, s.priority, false, nullptr, u32(s.type),
                      nullptr);
     record_ = record;  // 0x1003BDE0
@@ -86,19 +86,19 @@ void Effect_Base::applyBase(core::Vec3 offset, const WeaponPafRecord& record, bo
 void Effect_Base::effectsApply(u32* type, f32* damage) const {
     // 0x1003B9E0: the zero check happens once, before iterating the entries.
     if (*damage == 0.0f) return;
-    if (effectTypeWithBase_ == 0) {
-        for (const auto& effect : effectTypes_) {
+    if (m_EffectType_WithBase == 0) {
+        for (const auto& effect : m_EffectsType) {
             *type |= effect.type;
             *damage += effect.damage;
         }
-    } else if (effectTypeWithBase_ == 2)
+    } else if (m_EffectType_WithBase == 2)
         *damage = 0.0f;
 }
 
 void Effect_Base::effectsMake() {
     // 0x1003BBE0: type 0 copies the base; type 2 copies each other effect model.
     const auto& ai = *g_AIFunctionTable;
-    OBJ* base = sfxTemplate_ ? g_ai_EngineInterface->objectGet(sfxTemplate_) : nullptr;
+    OBJ* base = m_EffectBase_SFX_Template ? g_ai_EngineInterface->objectGet(m_EffectBase_SFX_Template) : nullptr;
     auto copy = [&](OBJ* model) -> OBJ* {
         if (!model) return nullptr;
         OBJ* result = ai.OBJ_Duplicate(model);
@@ -110,10 +110,10 @@ void Effect_Base::effectsMake() {
         ai.OBJ_ControlRenderSet(result, 1);
         return result;
     };
-    if (effectTypeWithBase_ == 0 && base)
+    if (m_EffectType_WithBase == 0 && base)
         sfxCopy_ = copy(base);
-    else if (effectTypeWithBase_ == 2) {
-        for (const auto& effect : effectTypes_) {
+    else if (m_EffectType_WithBase == 2) {
+        for (const auto& effect : m_EffectsType) {
             OBJ* model = effect.sfx ? g_ai_EngineInterface->objectGet(effect.sfx) : nullptr;
             if (model && model != base) copy(model);
         }

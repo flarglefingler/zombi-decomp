@@ -62,8 +62,8 @@ protected:
     void effectsApply(u32* type, f32* damage) const;
 
     // The reflected fields (0x1003BED0)
-    u32 sfxTemplate_ = 0;               // +0x30 m_EffectBase_SFX_Template
-    bool orientationFromProjectile_ = false;  // +0x4C m_Effect_OrientationPositionFromProjectile
+    u32 m_EffectBase_SFX_Template = 0;               // +0x30 m_EffectBase_SFX_Template
+    bool m_Effect_OrientationPositionFromProjectile = false;  // +0x4C m_Effect_OrientationPositionFromProjectile
     struct Stimulus {                   // rabbids::InterestPoint_Stimuli (0x14 bytes)
         i32 type = 0;
         f32 timer = 0, radius = 0;
@@ -71,15 +71,15 @@ protected:
         f32 pathfindRadius = 0;
     };
 
-    std::vector<Stimulus> stimuli_;     // +0x50 m_ListStimulus_Effect
-    i32 effectTypeWithBase_ = 0;        // +0x38 m_EffectType_WithBase
+    std::vector<Stimulus> m_ListStimulus_Effect;     // +0x50 m_ListStimulus_Effect
+    i32 m_EffectType_WithBase = 0;        // +0x38 m_EffectType_WithBase
     struct EffectType {
         u32 type;
         u32 sfx;
         f32 damage;
     }; // rabbids::Effect_Type, 0x10 bytes
 
-    std::vector<EffectType> effectTypes_; // +0x3C m_EffectsType
+    std::vector<EffectType> m_EffectsType; // +0x3C m_EffectsType
 
     // State
     i32 weaponType_ = 0;                // +0x60

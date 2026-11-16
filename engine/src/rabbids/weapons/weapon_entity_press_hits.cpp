@@ -70,8 +70,9 @@ void Weapon_Entity::dispersion(core::Vec3 point, core::Vec3& dir, core::Vec3 up)
     // `dir` by a draw × 2π
 #pragma clang fp contract(off)
     (void)point;
-    const f32 k =
-        precisionAutomatic_ ? g_AIFunctionTable->MTH_FloatCurve(precisionAutomatic_, automaticPrecisionX_) : 1.0f;
+    const f32 k = m_Precision_Automatic_ShootContinue
+                      ? g_AIFunctionTable->MTH_FloatCurve(m_Precision_Automatic_ShootContinue, automaticPrecisionX_)
+                      : 1.0f;
     openingAngle_ = (moving_ ? openingAngleMove_ : openingAngleIdle_) * k;
     const core::Vec3 first = dir;
     const f32 a = openingAngle_ * 0.017453292f;
@@ -125,7 +126,7 @@ void Weapon_Entity::pressHits(i32 index, WeaponHits& hits) {
     const GMatManager* gmat = GMatManager::instance();
     bool entityHit = false;  // the statistics' (local_5)
 
-    for (u32 projectile = 0; projectile < projectileCountByShot_; projectile++) {
+    for (u32 projectile = 0; projectile < m_ProjectileCount_ByShot; projectile++) {
         core::Vec3 d = dir;
 
         // A pellet with its own offset (m_Dispersion_Offset; the shotguns'): its x and y each drawn
@@ -133,16 +134,16 @@ void Weapon_Entity::pressHits(i32 index, WeaponHits& hits) {
         // (m_Dispersion_Factor_WithPerk, +0x2B0, for types 0x10, 2, 0xF with the precision perk:
         // +0x430 can be had and +0x434 on; or any type with the upgrade forced, +0x3D4: 0x10057B37),
         // normalised twice (through the origin and back, as the DLL does)
-        if (projectile < dispersionOffsets_.size()) {
-            const core::Vec3& off = dispersionOffsets_[projectile];
-            const f32 h = dispersionHitPointOffset_;
+        if (projectile < m_Dispersion_Offset.size()) {
+            const core::Vec3& off = m_Dispersion_Offset[projectile];
+            const f32 h = m_Dispersion_HitPoint_Offset;
             const f32 x0 = off.x - h, y0 = off.y - h;
             const f32 fx = ((off.x + h) - x0) * g_zd_RandomTable.next() + x0;
             const f32 fy = ((off.y + h) - y0) * g_zd_RandomTable.next() + y0;
-            const WeaponPerkForUpdagrade::Entry& precision = perks_.perks[WeaponPerkForUpdagrade::kPrecision];
-            const bool pellets = weaponType_ == 0x10 || weaponType_ == 2 || weaponType_ == 0xF;
-            const bool perk = (pellets && precision.canHave != 0 && precision.onWeapon) || perks_.forceUpgrade;
-            const f32 k = perk ? dispersionFactorPerk_ : dispersionFactor_;
+            const WeaponPerkForUpdagrade::Entry& precision = m_MyWeaponPerk.perks[WeaponPerkForUpdagrade::kPrecision];
+            const bool pellets = m_WeaponType == 0x10 || m_WeaponType == 2 || m_WeaponType == 0xF;
+            const bool perk = (pellets && precision.canHave != 0 && precision.onWeapon) || m_MyWeaponPerk.forceUpgrade;
+            const f32 k = perk ? m_Dispersion_Factor_WithPerk : m_Dispersion_Factor;
             const f32 vx = dir.x + r.x * fx * k + u.x * fy * k;
             const f32 vy = dir.y + r.y * fx * k + u.y * fy * k;
             const f32 vz = dir.z + r.z * fx * k + u.z * fy * k;

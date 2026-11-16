@@ -109,13 +109,13 @@ private:
     bool lineOfSight(core::Vec3 from, core::Vec3 to, Entity& entity, u32 mask) const;
 
     // The reflected fields (0x10068670)
-    i32 pafMaxTargets_ = 0;          // +0x6C0 m_Paf_MaxTargets (the sphere sweep's)
-    f32 effectPafImpulse_ = 0;       // +0x6C4 m_Effect_PafImpulse
-    f32 capsuleRadius_ = 0;          // +0x6D8 m_CapsuleCast_Radius
-    f32 capsuleLength_ = 0;          // +0x6DC m_CapsuleCast_Length
-    MathCurve* strainSpeed_[2] = {};  // +0x6E0 m_Strain_AnimSpeedRatioCurve
-    MathCurve* strainStamina_ = nullptr;  // +0x6F0 m_Strain_AnimStaminaFactorCurve
-    AttackType attackPush_;          // +0x6F8 m_Attack_Push
+    i32 m_Paf_MaxTargets = 0;          // +0x6C0 m_Paf_MaxTargets (the sphere sweep's)
+    f32 m_Effect_PafImpulse = 0;       // +0x6C4 m_Effect_PafImpulse
+    f32 m_CapsuleCast_Radius = 0;          // +0x6D8 m_CapsuleCast_Radius
+    f32 m_CapsuleCast_Length = 0;          // +0x6DC m_CapsuleCast_Length
+    MathCurve* m_Strain_AnimSpeedRatioCurve[2] = {};  // +0x6E0 m_Strain_AnimSpeedRatioCurve
+    MathCurve* m_Strain_AnimStaminaFactorCurve = nullptr;  // +0x6F0 m_Strain_AnimStaminaFactorCurve
+    AttackType m_Attack_Push;          // +0x6F8 m_Attack_Push
 
     // State
     MDF* zone_ = nullptr;         // +0x740: the zone (class 0x13)

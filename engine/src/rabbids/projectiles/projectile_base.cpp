@@ -32,10 +32,10 @@ Projectile_Base::Projectile_Base(const reflx::View& values, const char* classNam
     // The fields 0x10045C80 registers; only the hand-thrown class consumes the impact list.
     (void)className;
     Tuning t(values, kClassName);
-    speedByLifeTime_ = curveGet(t.key("m_ProjectileSpeed_ByLifeTime"));
-    visual_ = t.key("m_ProjectileVisual");
-    desactivateAtSpawnEffect_ = t.b("m_AutomaticDesactivateAtSpawnEffect");
-    autoDeleteByEffect_ = t.b("m_AutoDeleteByEffect");
+    m_ProjectileSpeed_ByLifeTime = curveGet(t.key("m_ProjectileSpeed_ByLifeTime"));
+    m_ProjectileVisual = t.key("m_ProjectileVisual");
+    m_AutomaticDesactivateAtSpawnEffect = t.b("m_AutomaticDesactivateAtSpawnEffect");
+    m_AutoDeleteByEffect = t.b("m_AutoDeleteByEffect");
     for (size_t i = 0; i < values.arraySize("m_ListStimulus_Impact"); i++) {
         Tuning s(values.element("m_ListStimulus_Impact", i), "rabbids::InterestPoint_Stimuli");
         impactStimuli_.push_back({s.i("m_Stimili_Type"), s.f("m_Stimuli_Timer"), s.f("m_Stimuli_Radius"),
@@ -95,9 +95,9 @@ void Projectile_Base::launch(Weapon_Entity& weapon, const WeaponPafRecord& recor
     // weapon's constructor and copy write it)
     weapon.object->matrixGetM44(&weaponMatrix_);  // +0x150: the entity object's vt+0x3C
     life_ = 0.0f;                      // +0x110
-    if (speedByLifeTime_) {
-        lifeMax_ = ai.MTH_FloatCurveMaxXGet(speedByLifeTime_);    // +0x10C
-        speed_ = ai.MTH_FloatCurve(speedByLifeTime_, life_);       // +0x108
+    if (m_ProjectileSpeed_ByLifeTime) {
+        lifeMax_ = ai.MTH_FloatCurveMaxXGet(m_ProjectileSpeed_ByLifeTime);    // +0x10C
+        speed_ = ai.MTH_FloatCurve(m_ProjectileSpeed_ByLifeTime, life_);       // +0x108
     }
 
     dir_ = launchDir_;
@@ -144,9 +144,9 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
     start_ = {matrix.m[12], matrix.m[13], matrix.m[14]};  // +0x12C
     weaponMatrix_ = matrix;              // +0x150
     life_ = 0.0f;                        // +0x110
-    if (speedByLifeTime_) {
-        lifeMax_ = ai.MTH_FloatCurveMaxXGet(speedByLifeTime_);  // +0x10C
-        speed_ = ai.MTH_FloatCurve(speedByLifeTime_, life_);     // +0x108
+    if (m_ProjectileSpeed_ByLifeTime) {
+        lifeMax_ = ai.MTH_FloatCurveMaxXGet(m_ProjectileSpeed_ByLifeTime);  // +0x10C
+        speed_ = ai.MTH_FloatCurve(m_ProjectileSpeed_ByLifeTime, life_);     // +0x108
     }
 
     dir_ = launchDir_;
@@ -281,7 +281,7 @@ void Projectile_Base::impactEffectSpawn() {
                 offset = {o.x - record_.position.x, o.y - record_.position.y, o.z - record_.position.z};
             }
 
-            e->apply(offset, record_, autoDeleteByEffect_, owner_, weaponType_, object, 0, true);  // vt+0x58
+            e->apply(offset, record_, m_AutoDeleteByEffect, owner_, weaponType_, object, 0, true);  // vt+0x58
             e->effectStart();  // vt+0x7C
         }
 
@@ -309,7 +309,7 @@ void Projectile_Base::flightEnter() {
     // reference kept), applied and rendered; the sound kit (class 0x16, +0x94) and its helper's
     // play of its item 1, tracked until impact.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (OBJ* tpl = visual_ ? g_ai_EngineInterface->objectGet(visual_) : nullptr) {
+    if (OBJ* tpl = m_ProjectileVisual ? g_ai_EngineInterface->objectGet(m_ProjectileVisual) : nullptr) {
         const core::Vec3 p = object->posGet();
         visualObject_ = ai.OBJ_DuplicatePosSet(tpl, &p);
         ai.OBJ_ControlApplySet(visualObject_, 1);
@@ -328,7 +328,7 @@ void Projectile_Base::flightUpdate(f32 dt) {
     // (0x100144C0); the visual (+0x68's copy) at the projectile (its vt+0x1C)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     life_ = dt + life_;
-    speed_ = ai.MTH_FloatCurve(speedByLifeTime_, life_);
+    speed_ = ai.MTH_FloatCurve(m_ProjectileSpeed_ByLifeTime, life_);
     if (0.0f < lifeMax_ && lifeMax_ < life_) machine_.post(kFlight);
     if (visualObject_) {
         const core::Vec3 p = object->posGet();

@@ -229,7 +229,7 @@ public:
     // (0x100EC380) and the slave puppet's (0x100725C0)
     void unboundSet(bool on) {
         if (unbound_ == on) return;
-        unbound_ = forceNoDyn_ = onZ_ = on;
+        unbound_ = m_bSteering_ForceNoDYN = onZ_ = on;
     }
 
     bool unbound() const { return unbound_; }
@@ -277,15 +277,15 @@ private:
     f32 maxStep_ = 0, maxFloorAngleDeg_ = 0;
     MathCurve* slopeGravity_ = nullptr;
     core::Vec3 gravity_;                    // DYN_GRAVITY
-    bool forceNoDyn_ = false;               // m_bSteering_ForceNoDYN (+0x1A9)
+    bool m_bSteering_ForceNoDYN = false;               // m_bSteering_ForceNoDYN (+0x1A9)
     bool unbound_ = false;                  // +0x22C: unboundSet's
     bool noGravityHold_ = false;            // +0x1B4: gravity and the feet sphere off (the reset's push)
-    bool sightImmediate_ = false;           // m_bSight_ForceImmediate (+0x1AA)
-    bool useBezier_ = false;                // m_bSteering_UseBezier (+0x1AB)
-    MathCurve* bezierCurrent_ = nullptr;      // m_BezierTangentCurrentPointCurve (+0x12C)
-    MathCurve* bezierDestination_ = nullptr;  // m_BezierTangentDestinationPointCurve (+0x134)
-    MathCurve* forwardSpeedCurve_ = nullptr;  // m_ForwardSpeedCurve (+0x13C)
-    MathCurve* strafeSpeedCurve_ = nullptr;   // m_StrafeSpeedCurve (+0x144)
+    bool m_bSight_ForceImmediate = false;           // m_bSight_ForceImmediate (+0x1AA)
+    bool m_bSteering_UseBezier = false;                // m_bSteering_UseBezier (+0x1AB)
+    MathCurve* m_BezierTangentCurrentPointCurve = nullptr;      // m_BezierTangentCurrentPointCurve (+0x12C)
+    MathCurve* m_BezierTangentDestinationPointCurve = nullptr;  // m_BezierTangentDestinationPointCurve (+0x134)
+    MathCurve* m_ForwardSpeedCurve = nullptr;  // m_ForwardSpeedCurve (+0x13C)
+    MathCurve* m_StrafeSpeedCurve = nullptr;   // m_StrafeSpeedCurve (+0x144)
     f32 successDistance_ = 0;               // STEERING_SUCCESS_DISTANCE (+0x154)
     f32 correctionCoeff_ = 0;               // ERROR_CORRECTION_COEFF (+0x158)
     f32 correctionSpeedMin_ = 0;            // ERROR_CORRECTION_SPEED_MIN (+0x15C)

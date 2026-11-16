@@ -53,12 +53,12 @@ private:
         std::vector<Layer> layers;
     };
 
-    f32 timerBlink_ = 0;            // +0x30 m_Timer_Blink: the curve's length in seconds
-    bool timerLoop_ = false;        // +0x34 m_Timer_Loop
-    MathCurve* curve_ = nullptr;  // +0x38 m_Curve_Blink (none: the update does nothing)
+    f32 m_Timer_Blink = 0;            // +0x30 m_Timer_Blink: the curve's length in seconds
+    bool m_Timer_Loop = false;        // +0x34 m_Timer_Loop
+    MathCurve* m_Curve_Blink = nullptr;  // +0x38 m_Curve_Blink (none: the update does nothing)
     std::vector<Light> lights_;     // +0x40
     std::vector<Matanim> matanims_; // +0x50
-    std::vector<u32> lenses_;       // +0x60 m_Lens_Object
+    std::vector<u32> m_Lens_Object;       // +0x60 m_Lens_Object
 
     f32 time_ = 0;                  // +0x70
     f32 last_ = 0;                  // +0x78: the value of the last near-0 crossing (item 1)

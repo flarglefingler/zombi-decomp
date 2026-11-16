@@ -40,8 +40,8 @@ void Effect_Explosion::state7Enter() {
             ai.OBJ_ControlApplySet(copy, 1);
             return ai.OBJ_ObjRefGet(copy);
         };
-        falling_ = spawn(vfxFalling_);
-        glass_ = spawn(vfxExploGlasse_);
+        falling_ = spawn(m_VFX_Falling);
+        glass_ = spawn(m_VFX_ExploGlasse);
         auto& phys = *g_physics_Interface;
         struct Query {
             physics::Ray* ray;

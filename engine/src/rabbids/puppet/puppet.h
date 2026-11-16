@@ -445,7 +445,7 @@ public:
     bool ragdollAllowed() const;
 
     // +0x44 m_bAuthorizeRagdoll cleared by the jammer's and the stuck zombie's tuning (0x100994A0)
-    void ragdollAuthorizeSet(bool on) { authorizeRagdoll_ = on; }
+    void ragdollAuthorizeSet(bool on) { m_bAuthorizeRagdoll = on; }
 
     // 0x10275F30 (every movement step, the corpses' switch): with the object applied (OBJ_IsApply),
     // the ragdoll's (MOTION 1) bodies in mode 0 or 2 (vt+0x14C) counted: +0x280 some, +0x282 all;
@@ -588,9 +588,9 @@ protected:
     SoundInstanceList stepSounds_{{-1}, -1};  // +0x1A0: untracked, the footsteps' and landing's
     std::vector<SoundInstanceList> signalSounds_;  // +0x1D0: the stop-on-out signals' sounds
     i32 lastMaterial_ = -1;             // +0x1F4: the surface the footsteps last read
-    u32 footstepNormal_ = 0;            // +0x48 m_Footstep_Normal_SFXTemplate
-    u32 footstepWater_ = 0;             // +0x50 m_Footstep_Water_SFXTemplate
-    MathCurve* footstepCurve_ = nullptr;  // +0x60 m_Footstep_ProbabilityCurve
+    u32 m_Footstep_Normal_SFXTemplate = 0;            // +0x48 m_Footstep_Normal_SFXTemplate
+    u32 m_Footstep_Water_SFXTemplate = 0;             // +0x50 m_Footstep_Water_SFXTemplate
+    MathCurve* m_Footstep_ProbabilityCurve = nullptr;  // +0x60 m_Footstep_ProbabilityCurve
 
     // State
     f32 groundTimer_ = 0;   // +0x234: 0.1 s while the DYN reports ground, then counts down (0x10272690)
@@ -619,8 +619,8 @@ protected:
 
     // The weapon (the registration 0x10276CF0's fields, read by the kinds that hold weapons)
     void weaponFieldsRead(const reflx::View& puppetBase);
-    u32 attachBones_[3] = {u32(-1), u32(-1), u32(-1)};  // +0x30 m_Weapon_AttachmentBoneIndexes
-    f32 debugScale_ = 1, debugWeaponScale_ = 1;  // +0x3C m_Debug_Scale, +0x40 m_Debug_WeaponScale
+    u32 m_Weapon_AttachmentBoneIndexes[3] = {u32(-1), u32(-1), u32(-1)};  // +0x30 m_Weapon_AttachmentBoneIndexes
+    f32 m_Debug_Scale = 1, debugWeaponScale_ = 1;  // +0x3C m_Debug_Scale, +0x40 m_Debug_WeaponScale
     Weapon_Entity* weapon_ = nullptr;  // +0x27C
     i64 weaponLink_ = -1;  // +0x278: the weapon's table link
     bool kitMergeRequested_ = false;  // +0x2A8
@@ -629,8 +629,8 @@ protected:
 
     // The ragdoll (puppet_ragdoll.cpp)
     void ragdollFieldRead(const reflx::View& puppetBase);
-    bool authorizeRagdoll_ = false;  // +0x44 m_bAuthorizeRagdoll
-    bool authorizeForcefield_ = false;  // +0x45 m_bAuthorizeForcefield
+    bool m_bAuthorizeRagdoll = false;  // +0x44 m_bAuthorizeRagdoll
+    bool m_bAuthorizeForcefield = false;  // +0x45 m_bAuthorizeForcefield
     bool ragdollSome_ = false;  // +0x280: some ragdoll body limp or powered (0x10275F30)
     bool ragdollIdle_ = true;  // +0x281: those bodies asleep or disabled (0x10275F30; the
 

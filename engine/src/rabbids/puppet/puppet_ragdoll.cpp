@@ -22,8 +22,8 @@ constexpr i64 kMotion = 0x44;  // the MOTION component's class
 
 void Puppet::ragdollFieldRead(const reflx::View& puppetBase) {
     // The registration 0x10276CF0's m_bAuthorizeRagdoll (+0x44)
-    authorizeRagdoll_ = puppetBase.boolField("m_bAuthorizeRagdoll").value_or(false);
-    authorizeForcefield_ = puppetBase.boolField("m_bAuthorizeForcefield").value_or(false);  // +0x45
+    m_bAuthorizeRagdoll = puppetBase.boolField("m_bAuthorizeRagdoll").value_or(false);
+    m_bAuthorizeForcefield = puppetBase.boolField("m_bAuthorizeForcefield").value_or(false);  // +0x45
 }
 
 bool Puppet::atRest() const {
@@ -89,7 +89,7 @@ void Puppet::ragdollBodies(ZombieState& out) const {
 
 void Puppet::repulsiveZonesUpdate() {
     // 0x10276F90
-    const bool on = !ragdollFull_ && authorizeForcefield_;
+    const bool on = !ragdollFull_ && m_bAuthorizeForcefield;
     MDF* motion = g_AIFunctionTable->OBJ_MDFGet(object, kMotion, 0);
     if (!motion) return;
     physics::Entity* e = g_physics_Interface->entityGet(motion);
@@ -134,7 +134,7 @@ core::Vec3 Puppet::ragdollSight(u32 body, f32 up, f32 down, f32 side) const {
 
 bool Puppet::ragdollAllowed() const {
     // 0x10276530: the AI manager's enemies (DAT_1038D7B4 +0x54) read without a check
-    if (!authorizeRagdoll_) return false;
+    if (!m_bAuthorizeRagdoll) return false;
     if (ragdollSome_ || ragdollUsed_) return true;
     const EnemyManager* m = EnemyManager::instance();
 

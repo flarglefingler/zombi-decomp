@@ -18,14 +18,15 @@ namespace rabbids {
 Effect_BulletImpact::Effect_BulletImpact(const reflx::View& values)
     : Effect_Base(values.base("rabbids::Effect_Base"), kClassName) {
     Tuning t(values, kClassName);
-    lifeTimeMax_ = t.f("m_BulletImpact_LifeTimeMax");
-    shootImpulse_ = t.f("m_Effect_ShootImpulse");
+    m_BulletImpact_LifeTimeMax = t.f("m_BulletImpact_LifeTimeMax");
+    m_Effect_ShootImpulse = t.f("m_Effect_ShootImpulse");
 }
 
 void Effect_BulletImpact::update(f32 dt) {
     // 0x10251910 -> vt+0x4C (0x1003C290): destroyed once its life time is past
     // m_BulletImpact_LifeTimeMax (strictly); then the life time + dt
-    if (lifeTimeMax_ <= life_ && life_ != lifeTimeMax_) g_AIFunctionTable->OBJ_DestroyRequest(object);
+    if (m_BulletImpact_LifeTimeMax <= life_ && life_ != m_BulletImpact_LifeTimeMax)
+        g_AIFunctionTable->OBJ_DestroyRequest(object);
     life_ = dt + life_;
 }
 
@@ -140,7 +141,7 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
     if (body && !body->staticIs() && !(record_.entity && dynamic_cast<const BunnyActor*>(record_.entity))) {
         const f32 k = 1.0f / std::sqrt((offset.y * offset.y + offset.x * offset.x) + offset.z * offset.z);
         const core::Vec3 j{(offset.x * k) * impulse, (offset.y * k) * impulse, (offset.z * k) * impulse};
-        shootImpulse_ = impulse;
+        m_Effect_ShootImpulse = impulse;
         body->impulseApplyAt(&j, &pos, true, true, true);
     }
 

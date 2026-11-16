@@ -51,7 +51,7 @@ void CharacterVFX::hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 typ
     (void)damage;  // (the hole's, 0x10267F70)
     if (decaying_ || !enabled_) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    for (const HitEntry& h : hits_) {
+    for (const HitEntry& h : m_Hit_SFXTemplates) {
         if (h.weapon != weaponType) continue;  // (no break: the bat's two entries both play)
         u32 t = h.sfxTemplate;
         if ((type & 0x200) && loaded(h.sfxTemplateFire)) t = h.sfxTemplateFire;
@@ -73,7 +73,7 @@ void CharacterVFX::hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 typ
         const f32 size = lcg() * ((h.holeSizeMax - h.holeSizeMin) * 7.629453e-06f) + h.holeSizeMin;
 
         // 0x10267F70: queued for MATANIM_AddHole (empty on PC, gore.md 7.3) only with m_bCanGetHoles
-        if (0.0f < size && canGetHoles_) hook("hole 0x10267F70");
+        if (0.0f < size && m_bCanGetHoles) hook("hole 0x10267F70");
     }
 
     // The wound on the hit bone: its region and size (0x10116070 for the spine)
@@ -112,9 +112,9 @@ void CharacterVFX::hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 typ
     d.nearPlane = -1.0f;
     d.origin = bonePos;
     d.direction = dir;
-    const i32 n = i32(projectedTextures_.size());
+    const i32 n = i32(m_ProjectedTexture.size());
     const i32 pick = i32(g_zd_Random.step()) % (n < 0 ? -n : n);
-    d.texture = projectedTextures_[size_t(pick)];
+    d.texture = m_ProjectedTexture[size_t(pick)];
 
     // 0x10271400(region, channel, desc, rank, 1): the Shape_Manager's projection on the material
     // channel's entries of the region (0x10279FF0: MATANIM_AddProjDesc, gore.md 7.2)
@@ -138,7 +138,7 @@ void CharacterVFX::hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 typ
 void CharacterVFX::splash(core::Vec3 pos, core::Vec3 dir, bool tilted) {
     // 0x102657C0
 #pragma clang fp contract(off)
-    if (!loaded(bloodSplash_) || decaying_ || !enabled_) return;
+    if (!loaded(m_BloodSplash_SFXTemplate) || decaying_ || !enabled_) return;
     physics::Interface& phys = *g_physics_Interface;
     physics::QueryParams* params = phys.queryParamsNew();  // vt+0xF4
     physics::Ray* ray = phys.rayNew();                      // vt+0xBC
@@ -157,7 +157,7 @@ void CharacterVFX::splash(core::Vec3 pos, core::Vec3 dir, bool tilted) {
         core::Vec3 rows[3];
         frameZY(v, {0, 1, 0}, rows);  // 0x102FF9F0 with DAT_1035C0DC
         const core::Mat4 m = placed(rows, h->position);
-        splashFx_.push_back(puppet_->effectSpawn(bloodSplash_, 0, &m, true));  // +0x2B0
+        splashFx_.push_back(puppet_->effectSpawn(m_BloodSplash_SFXTemplate, 0, &m, true));  // +0x2B0
     }
 
     // (0x1003C1F0: the query's objects released)
@@ -182,7 +182,7 @@ void CharacterVFX::puddle() {
     physics::Ray* ray = phys.rayNew();
     core::Vec3 pos{0, 0, 0};  // DAT_1039A3B0, then m_BoneId_Default's on the skeleton (+0x1A8)
 
-    ai.SKL_GlobalTranslationGet(skeleton_, i64(u64(boneDefault_)), &pos);
+    ai.SKL_GlobalTranslationGet(skeleton_, i64(u64(m_BoneId_Default)), &pos);
     const core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
     const core::Vec3 delta{up.x * -0.5f, up.y * -0.5f, up.z * -0.5f};
     ray->set(&pos, &delta);
@@ -201,7 +201,7 @@ void CharacterVFX::puddle() {
         // 0x710970)
         frameZY(h->normal, puppet_->object->sightGet(), rows);
         const core::Mat4 m = placed(rows, {h->position.x, h->position.y, h->position.z + 0.01f});
-        puddleFx_ = puppet_->effectSpawn(bloodPuddle_, 0, &m, false);  // 0x102728D0(+0xE8, 0, m, 0)
+        puddleFx_ = puppet_->effectSpawn(m_BloodPuddle_SFXTemplate, 0, &m, false);  // 0x102728D0(+0xE8, 0, m, 0)
     }
 
     // 0x1003C1F0: the query's objects released

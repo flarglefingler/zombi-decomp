@@ -24,56 +24,56 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     specialTimer_ = (g_zd_RandomTable.next() + 1.0f) * 0.4f;  // +0x33C
 
     // The registration's fields (0x1026BB30) over the defaults
-    visualNormal_ = v.i32Field("m_VisualId_Normal").value_or(-1);
+    m_VisualId_Normal = v.i32Field("m_VisualId_Normal").value_or(-1);
     normalDecay_ = v.keyField("m_Normal_Decay_SFXTemplate").value_or(0);
     ashesDecay_ = v.keyField("m_Burning_Decay_SFXTemplate").value_or(0);
     burnBody_ = v.keyField("m_Burning_SFXTemplate").value_or(0);
     burnLight_ = v.keyField("m_Burning_LightTemplate").value_or(0);
     burnArm_ = v.keyField("m_BurningArm_SFXTemplate").value_or(0);
-    boneDefault_ = v.u32Field("m_BoneId_Default").value_or(0);
-    boneHead_ = v.u32Field("m_BoneId_Head").value_or(0);
-    explodingDeath_ = v.keyField("m_JammerExplodingDeath_SFXTemplate").value_or(0);
-    magnetic_ = v.keyField("m_JammerMagnetic_SFXTemplate").value_or(0);
-    timeJamDeathShader_ = v.f32Field("m_TimeJamDeathShader").value_or(0.0f);
-    ghostTpl_ = v.keyField("m_JammerTeleport_PuppetTemplate").value_or(0);
-    ghostSfxTpl_ = v.keyField("m_JammerTeleport_PuppetSFXTemplate").value_or(0);
-    teleportSfxTpl_ = v.keyField("m_JammerTeleport_SFXTemplate").value_or(0);
-    screamerTpl_ = v.keyField("m_Screamer_SFXTemplate").value_or(0);
-    screamTpl_ = v.keyField("m_Screamer_ScreamSFXTemplate").value_or(0);
-    superBody_ = v.keyField("m_SuperZombie_SFXTemplate_Body").value_or(0);
-    superArm_ = v.keyField("m_SuperZombie_SFXTemplate_Arm").value_or(0);
-    spitterBody_ = v.keyField("m_Spitter_SFXTemplate_Body").value_or(0);
-    spitterArm_ = v.keyField("m_Spitter_SFXTemplate_Arm").value_or(0);
-    shoulderRain_ = v.keyField("m_ShoulderRain_SFXTemplate").value_or(0);
-    headRain_ = v.keyField("m_HeadRain_SFXTemplate").value_or(0);
+    m_BoneId_Default = v.u32Field("m_BoneId_Default").value_or(0);
+    m_BoneId_Head = v.u32Field("m_BoneId_Head").value_or(0);
+    m_JammerExplodingDeath_SFXTemplate = v.keyField("m_JammerExplodingDeath_SFXTemplate").value_or(0);
+    m_JammerMagnetic_SFXTemplate = v.keyField("m_JammerMagnetic_SFXTemplate").value_or(0);
+    m_TimeJamDeathShader = v.f32Field("m_TimeJamDeathShader").value_or(0.0f);
+    m_JammerTeleport_PuppetTemplate = v.keyField("m_JammerTeleport_PuppetTemplate").value_or(0);
+    m_JammerTeleport_PuppetSFXTemplate = v.keyField("m_JammerTeleport_PuppetSFXTemplate").value_or(0);
+    m_JammerTeleport_SFXTemplate = v.keyField("m_JammerTeleport_SFXTemplate").value_or(0);
+    m_Screamer_SFXTemplate = v.keyField("m_Screamer_SFXTemplate").value_or(0);
+    m_Screamer_ScreamSFXTemplate = v.keyField("m_Screamer_ScreamSFXTemplate").value_or(0);
+    m_SuperZombie_SFXTemplate_Body = v.keyField("m_SuperZombie_SFXTemplate_Body").value_or(0);
+    m_SuperZombie_SFXTemplate_Arm = v.keyField("m_SuperZombie_SFXTemplate_Arm").value_or(0);
+    m_Spitter_SFXTemplate_Body = v.keyField("m_Spitter_SFXTemplate_Body").value_or(0);
+    m_Spitter_SFXTemplate_Arm = v.keyField("m_Spitter_SFXTemplate_Arm").value_or(0);
+    m_ShoulderRain_SFXTemplate = v.keyField("m_ShoulderRain_SFXTemplate").value_or(0);
+    m_HeadRain_SFXTemplate = v.keyField("m_HeadRain_SFXTemplate").value_or(0);
 
-    headCurtain_ = v.keyField("m_HeadUnderWaterCurtain_SFXTemplate").value_or(0);
-    shoulderCurtain_ = v.keyField("m_ShoulderUnderWaterCurtain_SFXTemplate").value_or(0);
-    canGetHoles_ = v.boolField("m_bCanGetHoles").value_or(false);
-    canDismember_ = v.boolField("m_bCanGetDismembered").value_or(true);
+    m_HeadUnderWaterCurtain_SFXTemplate = v.keyField("m_HeadUnderWaterCurtain_SFXTemplate").value_or(0);
+    m_ShoulderUnderWaterCurtain_SFXTemplate = v.keyField("m_ShoulderUnderWaterCurtain_SFXTemplate").value_or(0);
+    m_bCanGetHoles = v.boolField("m_bCanGetHoles").value_or(false);
+    m_bCanGetDismembered = v.boolField("m_bCanGetDismembered").value_or(true);
     for (size_t i = 0; i < v.arraySize("m_Hit_SFXTemplates"); i++)
-        hits_.push_back(HitEntry::read(v.element("m_Hit_SFXTemplates", i)));
-    headshot_ = v.keyField("m_Headshot_SFXTemplate").value_or(0);
+        m_Hit_SFXTemplates.push_back(HitEntry::read(v.element("m_Hit_SFXTemplates", i)));
+    m_Headshot_SFXTemplate = v.keyField("m_Headshot_SFXTemplate").value_or(0);
     headshotJapan_ = v.keyField("m_Headshot_SFXTemplate_JAPAN").value_or(0);
-    halfHeadshot_ = v.keyField("m_HalfHeadshot_SFXTemplate").value_or(0);
+    m_HalfHeadshot_SFXTemplate = v.keyField("m_HalfHeadshot_SFXTemplate").value_or(0);
     halfHeadshotJapan_ = v.keyField("m_HalfHeadshot_SFXTemplate_JAPAN").value_or(0);
-    bloodspurt_ = v.keyField("m_Headshot_Bloodspurt_SFXTemplate").value_or(0);
-    explodedTpl_ = v.keyField("m_Exploded_SFXTemplate").value_or(0);
-    bloodSplash_ = v.keyField("m_BloodSplash_SFXTemplate").value_or(0);
-    bloodPuddle_ = v.keyField("m_BloodPuddle_SFXTemplate").value_or(0);
-    bloodMouth_ = v.keyField("m_BloodMouth_SFXTemplate").value_or(0);
-    bloodMouthBone_ = v.u32Field("m_BloodMouth_BoneId").value_or(0);
-    spreadTimerMin_ = v.f32Field("m_BloodMouthSpread_TimerMin").value_or(0.0f);
+    m_Headshot_Bloodspurt_SFXTemplate = v.keyField("m_Headshot_Bloodspurt_SFXTemplate").value_or(0);
+    m_Exploded_SFXTemplate = v.keyField("m_Exploded_SFXTemplate").value_or(0);
+    m_BloodSplash_SFXTemplate = v.keyField("m_BloodSplash_SFXTemplate").value_or(0);
+    m_BloodPuddle_SFXTemplate = v.keyField("m_BloodPuddle_SFXTemplate").value_or(0);
+    m_BloodMouth_SFXTemplate = v.keyField("m_BloodMouth_SFXTemplate").value_or(0);
+    m_BloodMouth_BoneId = v.u32Field("m_BloodMouth_BoneId").value_or(0);
+    m_BloodMouthSpread_TimerMin = v.f32Field("m_BloodMouthSpread_TimerMin").value_or(0.0f);
     spreadTimerMax_ = v.f32Field("m_BloodMouthSpread_TimerMax").value_or(0.0f);
     for (size_t i = 0; i < v.arraySize("m_Dismemberment_Templates"); i++)
-        dismemberment_.push_back(Dismemberment::read(v.element("m_Dismemberment_Templates", i)));
-    pendulumProbability_ = v.f32Field("m_Pendulum_Probability").value_or(0.0f);
-    finishHim_ = v.keyField("m_FinishHim_SFXTemplate").value_or(0);
+        m_Dismemberment_Templates.push_back(Dismemberment::read(v.element("m_Dismemberment_Templates", i)));
+    m_Pendulum_Probability = v.f32Field("m_Pendulum_Probability").value_or(0.0f);
+    m_FinishHim_SFXTemplate = v.keyField("m_FinishHim_SFXTemplate").value_or(0);
     finishHimJapan_ = v.keyField("m_FinishHim_SFXTemplate_JAPAN").value_or(0);
 
     // (each element an ai::TextureRef: its m_key, the .tex)
     for (size_t i = 0; i < v.arraySize("m_ProjectedTexture"); i++)
-        projectedTextures_.push_back(v.element("m_ProjectedTexture", i).keyField("m_key").value_or(0));
+        m_ProjectedTexture.push_back(v.element("m_ProjectedTexture", i).keyField("m_key").value_or(0));
 }
 
 void CharacterVFX::init(Puppet* puppet) {
@@ -138,15 +138,19 @@ OBJRef* CharacterVFX::curtainFxSpawn(u32 key, u32 bone, i32& link, bool reverse)
 
 void CharacterVFX::curtainSpawn() {
     // 0x1026A360
-    if (shoulderCurtain_ && g_ai_EngineInterface->objectGet(shoulderCurtain_)) {
+    if (m_ShoulderUnderWaterCurtain_SFXTemplate &&
+        g_ai_EngineInterface->objectGet(m_ShoulderUnderWaterCurtain_SFXTemplate)) {
         if (curtainLinks_[0] == -1)
-            curtainFx_[0] = curtainFxSpawn(shoulderCurtain_, 0xF60647E5u, curtainLinks_[0], true);
+            curtainFx_[0] =
+                curtainFxSpawn(m_ShoulderUnderWaterCurtain_SFXTemplate, 0xF60647E5u, curtainLinks_[0], true);
         if (curtainLinks_[1] == -1)
-            curtainFx_[1] = curtainFxSpawn(shoulderCurtain_, 0x2D4660A8u, curtainLinks_[1], false);
+            curtainFx_[1] =
+                curtainFxSpawn(m_ShoulderUnderWaterCurtain_SFXTemplate, 0x2D4660A8u, curtainLinks_[1], false);
     }
 
-    if (headCurtain_ && g_ai_EngineInterface->objectGet(headCurtain_) && curtainLinks_[2] == -1)
-        curtainFx_[2] = curtainFxSpawn(headCurtain_, 0x07C159A2u, curtainLinks_[2], false);
+    if (m_HeadUnderWaterCurtain_SFXTemplate && g_ai_EngineInterface->objectGet(m_HeadUnderWaterCurtain_SFXTemplate) &&
+        curtainLinks_[2] == -1)
+        curtainFx_[2] = curtainFxSpawn(m_HeadUnderWaterCurtain_SFXTemplate, 0x07C159A2u, curtainLinks_[2], false);
     curtainOn_ = true;
 }
 
@@ -207,15 +211,17 @@ void CharacterVFX::rainSet(bool on, i32 channel) {
         return;
     }
 
-    if (shoulderRain_) {
-        if (rainLinks_[1] == -1) rainShoulder_[1] = rainFxSpawn(shoulderRain_, 0xF60647E5u, rainLinks_[1], true);
-        if (rainLinks_[0] == -1) rainShoulder_[0] = rainFxSpawn(shoulderRain_, 0x2D4660A8u, rainLinks_[0], false);
+    if (m_ShoulderRain_SFXTemplate) {
+        if (rainLinks_[1] == -1)
+            rainShoulder_[1] = rainFxSpawn(m_ShoulderRain_SFXTemplate, 0xF60647E5u, rainLinks_[1], true);
+        if (rainLinks_[0] == -1)
+            rainShoulder_[0] = rainFxSpawn(m_ShoulderRain_SFXTemplate, 0x2D4660A8u, rainLinks_[0], false);
         rainFxPhase(rainShoulder_[1], channel == 1, channel == 2);
         rainFxPhase(rainShoulder_[0], channel == 1, channel == 2);
     }
 
-    if (headRain_) {
-        if (rainLinks_[2] == -1) rainHead_ = rainFxSpawn(headRain_, 0x07C159A2u, rainLinks_[2], false);
+    if (m_HeadRain_SFXTemplate) {
+        if (rainLinks_[2] == -1) rainHead_ = rainFxSpawn(m_HeadRain_SFXTemplate, 0x07C159A2u, rainLinks_[2], false);
         rainFxPhase(rainHead_, channel == 1, channel == 2);
     }
 }
@@ -333,7 +339,7 @@ void CharacterVFX::clear(bool start) {
     }
 
     if (start) {
-        if (MDF* m = ai.OBJ_MDFGetByID(o, kVisual, visualNormal_)) ai.MDF_ControlRenderSet(m, 1);
+        if (MDF* m = ai.OBJ_MDFGetByID(o, kVisual, m_VisualId_Normal)) ai.MDF_ControlRenderSet(m, 1);
         enabled_ = true;
         mouthStart();
     }
@@ -475,10 +481,11 @@ void CharacterVFX::mouthStart() {
     // 0x10265430
     if (mouthOn_ || decaying_ || !enabled_ || boneCut(kHead)) return;
     mouthOn_ = true;
-    mouthFx_ = puppet_->effectSpawn(bloodMouth_, bloodMouthBone_, nullptr, false);
+    mouthFx_ = puppet_->effectSpawn(m_BloodMouth_SFXTemplate, m_BloodMouth_BoneId, nullptr, false);
     Puppet::effectActiveSet(mouthSpreadFx_, false);  // 0x10272890(+0x268, 0)
     spreadTimer_ = 0;
-    mouthTimer_ = (spreadTimerMax_ - spreadTimerMin_) * g_zd_RandomTable.next() + spreadTimerMin_;
+    mouthTimer_ =
+        (spreadTimerMax_ - m_BloodMouthSpread_TimerMin) * g_zd_RandomTable.next() + m_BloodMouthSpread_TimerMin;
 }
 
 void CharacterVFX::mouthUpdate(f32 dt) {
@@ -497,7 +504,7 @@ void CharacterVFX::mouthUpdate(f32 dt) {
             if (t == 0.0f) {
                 const f32 r = g_zd_RandomTable.next();
                 spreadTimer_ = 1.0f;
-                mouthTimer_ = (spreadTimerMax_ - spreadTimerMin_) * r + spreadTimerMin_;
+                mouthTimer_ = (spreadTimerMax_ - m_BloodMouthSpread_TimerMin) * r + m_BloodMouthSpread_TimerMin;
             }
         }
     }

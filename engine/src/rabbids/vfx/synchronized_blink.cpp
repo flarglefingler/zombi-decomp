@@ -18,9 +18,9 @@ OBJ* referenced(u32 key) { return key ? g_ai_EngineInterface->levelObjectGet(key
 SynchronizedBlink::SynchronizedBlink(const reflx::View& values) {
     // 0x1024C1B0: the reflected fields +0x30..+0x60
     const Tuning t(values, kClassName);
-    timerBlink_ = t.f("m_Timer_Blink");
-    timerLoop_ = t.b("m_Timer_Loop");
-    curve_ = curveGet(t.key("m_Curve_Blink"));
+    m_Timer_Blink = t.f("m_Timer_Blink");
+    m_Timer_Loop = t.b("m_Timer_Loop");
+    m_Curve_Blink = curveGet(t.key("m_Curve_Blink"));
     for (size_t i = 0, n = values.arraySize("m_Struct_Light"); i < n; i++) {
         const reflx::View e = values.element("m_Struct_Light", i);
         lights_.push_back({e.keyField("m_Light_Object").value_or(0), e.f32Field("m_Light_InitValue").value_or(0)});
@@ -38,7 +38,7 @@ SynchronizedBlink::SynchronizedBlink(const reflx::View& values) {
     }
 
     for (size_t i = 0, n = values.arraySize("m_Lens_Object"); i < n; i++)
-        lenses_.push_back(values.keyElement("m_Lens_Object", i).value_or(0));
+        m_Lens_Object.push_back(values.keyElement("m_Lens_Object", i).value_or(0));
 }
 
 void SynchronizedBlink::start() {
@@ -60,7 +60,7 @@ void SynchronizedBlink::start() {
                 l.initAlpha = ai.MATANIM_GetFloat(inst, 0, 0x10006);
     }
 
-    for (u32 key : lenses_)
+    for (u32 key : m_Lens_Object)
         if (OBJ* o = referenced(key))
             if (MDF* lens = ai.OBJ_MDFGet(o, 0x53, 0)) ai.MDF_Setf(lens, 1, 0, 0.0f);
 }
@@ -69,9 +69,9 @@ void SynchronizedBlink::blinkUpdate(f32 dt) {
     // 0x1024B810: the clock is tested before it runs, so a loop's last frame past the length only
     // rewinds it (the values stay as they were for that frame)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (!curve_) return;
-    if (timerBlink_ < time_) {
-        if (timerLoop_)
+    if (!m_Curve_Blink) return;
+    if (m_Timer_Blink < time_) {
+        if (m_Timer_Loop)
             time_ = 0;
         else
             ai.MDF_ControlApplySet(modifier, 0);
@@ -80,8 +80,8 @@ void SynchronizedBlink::blinkUpdate(f32 dt) {
     }
 
     time_ += dt;
-    f32 ratio = time_ / timerBlink_;
-    const f32 v = ai.MTH_FloatCurve(curve_, ratio);  // 0x10011490
+    f32 ratio = time_ / m_Timer_Blink;
+    const f32 v = ai.MTH_FloatCurve(m_Curve_Blink, ratio);  // 0x10011490
     played_ = false;
     for (const Light& l : lights_) {
         OBJ* o = referenced(l.object);
@@ -116,7 +116,7 @@ void SynchronizedBlink::blinkUpdate(f32 dt) {
                 ai.MATANIM_SetFloat(inst, 0, 0x10006, l.initAlpha * v);
     }
 
-    for (u32 key : lenses_)
+    for (u32 key : m_Lens_Object)
         if (OBJ* o = referenced(key))
             if (MDF* lens = ai.OBJ_MDFGet(o, 0x53, 0)) ai.MDF_Setf(lens, 1, 0, v);
     if (!above_) {

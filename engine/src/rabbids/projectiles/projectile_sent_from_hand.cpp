@@ -21,20 +21,20 @@ Projectile_SentFromHand::Projectile_SentFromHand(const reflx::View& values)
     : Projectile_Throwing(values.base("rabbids::Projectile_Throwing"), kClassName) {
     // 0x10049600, the fields 0x1004AAC0 registers
     Tuning t(values, kClassName);
-    idleFxTemplate_ = t.key("m_IdleFx_Template");
-    idleFxOffset_ = t.v("m_IdleFx_offset");
-    trajectoryCurve_ = t.key("m_Trajectory_Curve");
-    angularBanking_ = t.f("m_AngularVelocity_AxePercentBanking");
-    angularSpeed_ = t.f("m_AngularVelocity_Speed");
-    collReaction_ = t.i("m_CollReaction");
-    collReactTimer_ = t.f("m_CollReact_TimerBeforeEffect");
-    linearDamping_ = t.f("m_LinearDamping");
-    angularDamping_ = t.f("m_AngularDamping");
-    deadIfShooting_ = t.b("m_DeadIfShooting");
-    effectKey_ = t.key("m_Effect");
-    soundImpactDelay_ = t.f("m_SoundImpact_DelayBetweenTwoPlay");
-    soundImpactMinSpeed_ = t.f("m_SoundImpact_MinSpeedbyLinearVelocity");
-    soundRollMinSpeed_ = t.f("m_SoundRoll_MinSpeedbyAngularVelocity");
+    m_IdleFx_Template = t.key("m_IdleFx_Template");
+    m_IdleFx_offset = t.v("m_IdleFx_offset");
+    m_Trajectory_Curve = t.key("m_Trajectory_Curve");
+    m_AngularVelocity_AxePercentBanking = t.f("m_AngularVelocity_AxePercentBanking");
+    m_AngularVelocity_Speed = t.f("m_AngularVelocity_Speed");
+    m_CollReaction = t.i("m_CollReaction");
+    m_CollReact_TimerBeforeEffect = t.f("m_CollReact_TimerBeforeEffect");
+    m_LinearDamping = t.f("m_LinearDamping");
+    m_AngularDamping = t.f("m_AngularDamping");
+    m_DeadIfShooting = t.b("m_DeadIfShooting");
+    m_Effect = t.key("m_Effect");
+    m_SoundImpact_DelayBetweenTwoPlay = t.f("m_SoundImpact_DelayBetweenTwoPlay");
+    m_SoundImpact_MinSpeedbyLinearVelocity = t.f("m_SoundImpact_MinSpeedbyLinearVelocity");
+    m_SoundRoll_MinSpeedbyAngularVelocity = t.f("m_SoundRoll_MinSpeedbyAngularVelocity");
 }
 
 Projectile_SentFromHand::~Projectile_SentFromHand() {
@@ -50,7 +50,7 @@ void Projectile_SentFromHand::reset() {
     collTimer_ = 0.0f;                   // +0x320
     startPosition_ = object->posGet();  // +0x304
     ai.OBJ_CustomBitsSet(object, 4, 0);
-    if (deadIfShooting_ && !listening_) {
+    if (m_DeadIfShooting && !listening_) {
         if (MDF* m = ai.OBJ_MdfByRankGet(object, 0)) {
             pafListenerAdd(m, this, &projectileIsPaffed);  // 0x100106E0, "ProjectileIsPaffed_CB"
             listening_ = true;
@@ -62,17 +62,17 @@ void Projectile_SentFromHand::init() {
     // 0x1004A7D0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     touchedObject_ = nullptr;  // +0x344
-    if (OBJ* e = effectKey_ ? g_ai_EngineInterface->objectGet(effectKey_) : nullptr) effect_ = e;  // 0x1002F9A0
+    if (OBJ* e = m_Effect ? g_ai_EngineInterface->objectGet(m_Effect) : nullptr) effect_ = e;  // 0x1002F9A0
     motion_ = ai.OBJ_MDFGet(object, 0x44, 0);  // +0x334
     if (motion_) entity_ = g_physics_Interface->entityGet(motion_);  // +0x340
 
     // (+0x33C: the interest manager, InterestManager::instance())
     soundTimer_ = 0.0f;  // +0x2F8
     if (ai.OBJ_IsDuplicated(object) != 0) {
-        if (OBJ* tpl = idleFxTemplate_ ? g_ai_EngineInterface->objectGet(idleFxTemplate_) : nullptr) {
+        if (OBJ* tpl = m_IdleFx_Template ? g_ai_EngineInterface->objectGet(m_IdleFx_Template) : nullptr) {
             core::Vec3 p = object->posGet();
             idleFx_ = ai.OBJ_DuplicatePosSet(tpl, &p);
-            p = {idleFxOffset_.x + p.x, idleFxOffset_.y + p.y, idleFxOffset_.z + p.z};
+            p = {m_IdleFx_offset.x + p.x, m_IdleFx_offset.y + p.y, m_IdleFx_offset.z + p.z};
             idleFx_->posSet(&p);  // vt+0x1C
             ai.OBJ_HieSetFather(idleFx_, object);
             ai.OBJ_ControlRenderSet(idleFx_, 1);
@@ -106,12 +106,12 @@ void Projectile_SentFromHand::flightEnter() {
 
     // The spin: normalize(banking × m_AngularVelocity_AxePercentBanking − X) × m_AngularVelocity_Speed
     const core::Vec3 bk = object->bankingGet();
-    const f32 k = angularBanking_;
+    const f32 k = m_AngularVelocity_AxePercentBanking;
     const f32 by = bk.y * k, bz = bk.z * k;
     const core::Vec3 x = object->xAxisGet();
     const f32 wx = -x.x + bk.x * k, wy = -x.y + by, wz = -x.z + bz;
     const f32 inv = 1.0f / std::sqrt(wy * wy + wx * wx + wz * wz);
-    const f32 s = angularSpeed_;
+    const f32 s = m_AngularVelocity_Speed;
     const core::Vec3 w{inv * wx * s, inv * wy * s, inv * wz * s};
 
     b->angularVelocitySet(&w, true);  // vt+0x28(.., 1)
@@ -152,15 +152,15 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
         boxCentre_ = c;  // +0x328
     }
 
-    if (collReaction_ == 1) {
+    if (m_CollReaction == 1) {
         collTimer_ = collTimer_ + dt;
-        if (collReactTimer_ <= collTimer_) impact = true;
-    } else if (collReaction_ == 0) {
+        if (m_CollReact_TimerBeforeEffect <= collTimer_) impact = true;
+    } else if (m_CollReaction == 0) {
         if (touched_) {
             impact = true;
             touchedObject_ = last;  // +0x344
         }
-    } else if (collReaction_ == 2) {
+    } else if (m_CollReaction == 2) {
         core::Vec3 v;
         b->linearVelocityGet(&v);
         impact = std::fabs(v.x * v.x + v.y * v.y + v.z * v.z) <= 0.15f;
@@ -169,8 +169,8 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
     bool moved = false;  // local_5
     if (touched_) {
         if (!damped_) {
-            b->angularDampingSet(angularDamping_);  // vt+0x70
-            b->linearDampingSet(linearDamping_);  // vt+0x68
+            b->angularDampingSet(m_AngularDamping);  // vt+0x70
+            b->linearDampingSet(m_LinearDamping);  // vt+0x68
             damped_ = true;
         }
 
@@ -184,8 +184,9 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
             }
         core::Vec3 v;
         b->linearVelocityGet(&v);
-        if (soundImpactMinSpeed_ * soundImpactMinSpeed_ < v.x * v.x + v.y * v.y + v.z * v.z &&
-            soundImpactDelay_ <= soundTimer_ && !rollPlaying_) {
+        if (m_SoundImpact_MinSpeedbyLinearVelocity * m_SoundImpact_MinSpeedbyLinearVelocity <
+                v.x * v.x + v.y * v.y + v.z * v.z &&
+            m_SoundImpact_DelayBetweenTwoPlay <= soundTimer_ && !rollPlaying_) {
             sounds_.play(impacts_, 9, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);  // (silent: no bank)
             soundTimer_ = 0.0f;
             impactPlayed_ = true;
@@ -194,7 +195,7 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
         moved = true;
     }
 
-    if (soundImpactDelay_ <= soundTimer_) impactPlayed_ = false;
+    if (m_SoundImpact_DelayBetweenTwoPlay <= soundTimer_) impactPlayed_ = false;
     soundTimer_ = soundTimer_ + dt;
     core::Vec3 v;
     b->linearVelocityGet(&v);
@@ -202,7 +203,7 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
     core::Vec3 w;
     b->angularVelocityGet(&w);  // vt+0x2C
     const f32 w2 = w.x * w.x + w.y * w.y + w.z * w.z;
-    const f32 min2 = soundRollMinSpeed_ * soundRollMinSpeed_;
+    const f32 min2 = m_SoundRoll_MinSpeedbyAngularVelocity * m_SoundRoll_MinSpeedbyAngularVelocity;
     if (!rolling_ || !moved || rollPlaying_ || w2 <= min2 || impactPlayed_) {
         if (w2 <= min2) {
             soundListStop(roll_);  // 0x1003A440

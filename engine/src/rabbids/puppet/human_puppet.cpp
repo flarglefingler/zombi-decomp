@@ -55,10 +55,10 @@ void HumanPuppet::interactionFrameAdjust(core::Mat4& frame, i32 action, i32 loot
 
 void HumanPuppet::humanFieldsRead(const reflx::View& humanBase) {
     Tuning t(humanBase, "rabbids::HumanPuppet");
-    slaveTemplate_ = t.key("m_SlavePuppetTemplate");
-    backpackTemplate_ = t.key("m_BackpackTemplate");
-    syringeTemplate_ = t.key("m_SyringeTemplate");
-    hammerTemplate_ = t.key("m_HammerTemplate");
+    m_SlavePuppetTemplate = t.key("m_SlavePuppetTemplate");
+    m_BackpackTemplate = t.key("m_BackpackTemplate");
+    m_SyringeTemplate = t.key("m_SyringeTemplate");
+    m_HammerTemplate = t.key("m_HammerTemplate");
 }
 
 void HumanPuppet::humanInit() {
@@ -67,7 +67,7 @@ void HumanPuppet::humanInit() {
     ai.OBJ_ControlSet(object, 0x40000, 0);
     if (ai.OBJ_IsDuplicated(object) == 0) return;
     ai::EngineInterface& engine = *g_ai_EngineInterface;
-    if (OBJ* slave = engine.objectGet(slaveTemplate_)) {
+    if (OBJ* slave = engine.objectGet(m_SlavePuppetTemplate)) {
         // The slave puppet (none in the survivors' data): copied at the object's position, applied
         // and rendered right after it, its puppet the other one, of kind 2. [I] Its vt+0xDC(1)
         // (0x10072530: the slave's DYN and steering flags) isn't mirrored: never reached
@@ -83,13 +83,13 @@ void HumanPuppet::humanInit() {
     }
 
     // The campaign's copies (the game flags' bit 6 clear: [I] the versus modes aren't mirrored, T18)
-    if (OBJ* t = engine.objectGet(backpackTemplate_)) backpack_ = ai.OBJ_Duplicate(t);
-    if (OBJ* t = engine.objectGet(syringeTemplate_)) {
+    if (OBJ* t = engine.objectGet(m_BackpackTemplate)) backpack_ = ai.OBJ_Duplicate(t);
+    if (OBJ* t = engine.objectGet(m_SyringeTemplate)) {
         syringe_ = ai.OBJ_Duplicate(t);
         if (syringe_) syringe_->controlRenderSet(false);  // vt+0x74(0)
     }
 
-    if (OBJ* t = engine.objectGet(hammerTemplate_)) {
+    if (OBJ* t = engine.objectGet(m_HammerTemplate)) {
         hammer_ = ai.OBJ_Duplicate(t);
         if (hammer_) hammer_->controlRenderSet(false);
     }

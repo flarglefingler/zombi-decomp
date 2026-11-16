@@ -8,7 +8,8 @@ namespace rabbids {
 
 void CharacterVFX::spitterSmokeStart() {
     // 0x1026A210
-    if (!spitterBodyFx_ && puppet_) spitterBodyFx_ = puppet_->effectSpawn(spitterBody_, boneDefault_, nullptr, false);
+    if (!spitterBodyFx_ && puppet_)
+        spitterBodyFx_ = puppet_->effectSpawn(m_Spitter_SFXTemplate_Body, m_BoneId_Default, nullptr, false);
     spitter_ = true;
 }
 
@@ -25,7 +26,7 @@ void CharacterVFX::spitterArms() {
     for (int i = 0; i < 2; i++) {
         OBJRef*& fx = spitterArmFx_[i];
         if (spitter_ && !boneCut(kForearms[i])) {
-            if (!fx && puppet_) fx = puppet_->effectSpawn(spitterArm_, kForearms[i], nullptr, false);
+            if (!fx && puppet_) fx = puppet_->effectSpawn(m_Spitter_SFXTemplate_Arm, kForearms[i], nullptr, false);
         } else if (fx) {
             Puppet::effectDestroy(fx);
         }
@@ -36,7 +37,8 @@ void CharacterVFX::superLookStart() {
     // 0x1026AA30
     if (!puppet_) return;
     puppet_->channelSet(0x3D, true, 0x30);  // 0x102742D0
-    if (!superBodyFx_) superBodyFx_ = puppet_->effectSpawn(superBody_, boneDefault_, nullptr, false);
+    if (!superBodyFx_)
+        superBodyFx_ = puppet_->effectSpawn(m_SuperZombie_SFXTemplate_Body, m_BoneId_Default, nullptr, false);
     super_ = true;
 }
 
@@ -53,7 +55,7 @@ void CharacterVFX::superArms() {
     for (int i = 0; i < 2; i++) {
         OBJRef*& fx = superArmFx_[i];
         if (super_ && !boneCut(kForearms[i])) {
-            if (!fx && puppet_) fx = puppet_->effectSpawn(superArm_, kForearms[i], nullptr, false);
+            if (!fx && puppet_) fx = puppet_->effectSpawn(m_SuperZombie_SFXTemplate_Arm, kForearms[i], nullptr, false);
         } else if (fx) {
             Puppet::effectDestroy(fx);
         }

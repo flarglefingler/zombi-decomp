@@ -14,7 +14,8 @@ constexpr u32 kSpine2 = 0x1630ABF4;
 
 void CharacterVFX::screamerAuraStart() {
     // 0x10269D50
-    if (!screamerAuraFx_ && puppet_) screamerAuraFx_ = puppet_->effectSpawn(screamerTpl_, kSpine2, nullptr, false);
+    if (!screamerAuraFx_ && puppet_)
+        screamerAuraFx_ = puppet_->effectSpawn(m_Screamer_SFXTemplate, kSpine2, nullptr, false);
 }
 
 void CharacterVFX::screamerAuraStop() {
@@ -26,7 +27,7 @@ void CharacterVFX::screamerAuraStop() {
 void CharacterVFX::screamBurstStart() {
     // 0x10269CC0: not while the last one still lives
     if (screamBurstFx_ && g_AIFunctionTable->SCR_ObjRefResolve(screamBurstFx_)) return;
-    if (puppet_) screamBurstFx_ = puppet_->effectSpawn(screamTpl_, kSpine2, nullptr, true);
+    if (puppet_) screamBurstFx_ = puppet_->effectSpawn(m_Screamer_ScreamSFXTemplate, kSpine2, nullptr, true);
 }
 
 void CharacterVFX::screamBurstStop() {

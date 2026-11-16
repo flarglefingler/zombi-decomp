@@ -15,8 +15,8 @@ Projectile_Ray::Projectile_Ray(const reflx::View& values, const char* className)
     : Projectile_Base(values.base("rabbids::Projectile_Base"), className) {
     // The fields 0x1004D190 registers
     Tuning t(values, kClassName);
-    trailTemplate_ = t.key("m_Trail_Sfx_Template");
-    timerPenetrating_ = t.f("m_TimerPenetratingNextImpactBeforeDead");
+    m_Trail_Sfx_Template = t.key("m_Trail_Sfx_Template");
+    m_TimerPenetratingNextImpactBeforeDead = t.f("m_TimerPenetratingNextImpactBeforeDead");
 }
 
 void Projectile_Ray::launchEnter() {
@@ -25,10 +25,10 @@ void Projectile_Ray::launchEnter() {
     machine_.dispatch(kLaunch);  // 0x100144F0(6)
     timer_ = 0.0f;               // +0x23C
     timer234_ = 0.0f;            // +0x234
-    speed_ = ai.MTH_FloatCurve(speedByLifeTime_, life_);
+    speed_ = ai.MTH_FloatCurve(m_ProjectileSpeed_ByLifeTime, life_);
     const core::Vec3 banking = object->bankingGet();
     object->sightBankingSet(&dir_, &banking);
-    if (OBJ* tpl = trailTemplate_ ? g_ai_EngineInterface->objectGet(trailTemplate_) : nullptr) {
+    if (OBJ* tpl = m_Trail_Sfx_Template ? g_ai_EngineInterface->objectGet(m_Trail_Sfx_Template) : nullptr) {
         const core::Vec3 p = object->posGet();
         trail_ = ai.OBJ_DuplicatePosSet(tpl, &p);
 
@@ -59,7 +59,7 @@ void Projectile_Ray::flightUpdate(f32 dt) {
         reached = distanceMax_ * distanceMax_ < travelled2_ || record_.distance * record_.distance < travelled2_;
     }
 
-    if (reached && (record_.order == 0 || f32(u32(record_.order)) * timerPenetrating_ <= timer_)) {
+    if (reached && (record_.order == 0 || f32(u32(record_.order)) * m_TimerPenetratingNextImpactBeforeDead <= timer_)) {
         eventRecord({true, object, q, dir_, speed_, life_, record_.order});
         machine_.dispatch(kFlight);  // 0x100144F0(7)
     }
@@ -100,8 +100,8 @@ void Projectile_Ray::impact() {
     // +0x74 from the template's instance (0x10043F50 of +0x104): [I] a template read on demand has
     // no instance (T37 (11)); its constructor's 0 (0x1003B609), which nothing else writes
     fx->pafFlag2C = 0;
-    fx->apply({pos.x - start_.x, pos.y - start_.y, pos.z - start_.z}, record_, autoDeleteByEffect_, owner_, weaponType_,
-              object, 0, true);  // vt+0x58
+    fx->apply({pos.x - start_.x, pos.y - start_.y, pos.z - start_.z}, record_, m_AutoDeleteByEffect, owner_,
+              weaponType_, object, 0, true);  // vt+0x58
 }
 
 void Projectile_Ray::end() {

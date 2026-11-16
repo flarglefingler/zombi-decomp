@@ -68,7 +68,7 @@ public:
     void rearm(bool random, bool apply);
 
     bool allComplete() const { return allComplete_; }                      // +0x40 m_AllSequencesComplete
-    const std::vector<Sequence>& sequences() const { return sequences_; }  // +0x30
+    const std::vector<Sequence>& sequences() const { return m_Sequences; }  // +0x30
 
 private:
     // 0x10248A00: how many activation triggers with a method return non-zero; AND (0): every one (an
@@ -81,13 +81,13 @@ private:
     void saveRecord();                      // 0x101C0190 -> 0x10248D30
     void bypassRun(const Sequence::Bypass& b);  // 0x1024E330
 
-    std::vector<Sequence> sequences_;     // +0x30 m_Sequences
+    std::vector<Sequence> m_Sequences;     // +0x30 m_Sequences
     bool allComplete_ = false;            // +0x40
-    bool reinit_ = false;                 // +0x41 m_Reinit
-    bool deactivateObject_ = false;       // +0x42 m_DeactivateObjectWhenComplete
-    bool save_ = false;                   // +0x43 m_Save
+    bool m_Reinit = false;                 // +0x41 m_Reinit
+    bool m_DeactivateObjectWhenComplete = false;       // +0x42 m_DeactivateObjectWhenComplete
+    bool m_Save = false;                   // +0x43 m_Save
     bool saveOnChange_ = false;           // +0x78
-    Sequence::Bypass skip_;               // +0x44 m_SkipActivate / +0x54 m_SkipDeactivate / +0x64 m_SkipTriggers
+    Sequence::Bypass m_SkipActivate;  // +0x44 m_SkipActivate / +0x54 m_SkipDeactivate / +0x64 m_SkipTriggers
 };
 
 }  // namespace rabbids

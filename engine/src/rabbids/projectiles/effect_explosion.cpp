@@ -53,18 +53,18 @@ Effect_Explosion::Effect_Explosion(const reflx::View& values)
     // 0x1003E600 (the paf's type +0x68 = 0x1000), the fields 0x10042610 registers.
     pafType_ = 0x1000;
     Tuning t(values, kClassName);
-    vfxFalling_ = t.key("m_VFX_Falling");
-    vfxExploGlasse_ = t.key("m_VFX_ExploGlasse");
-    waitBeforeExplode_ = t.f("m_Explosion_WaitBeforeExplode");
-    fromGPE_ = t.b("m_Explosion_FromGPE");
-    fromSpitter_ = t.b("m_Explosion_FromSpitter");
-    fromExplosiveZombie_ = t.b("m_Explosion_FromExposiveZombie");
-    generateAoEPhysic_ = t.i("m_GenerateAoEPhysic");
-    forceImpulsionMaximum_ = t.f("m_ForceImpulsionMaximum");
-    radiusImpulsionMax_ = t.f("m_RadiusImpulsionMax");
-    detection_ = t.i("m_Explosion_Detection");
-    zoneType_ = t.i("m_Explosion_ZoneEffect_Type");
-    speedDeployement_ = t.f("m_Explosion_SpeedDeployement");
+    m_VFX_Falling = t.key("m_VFX_Falling");
+    m_VFX_ExploGlasse = t.key("m_VFX_ExploGlasse");
+    m_Explosion_WaitBeforeExplode = t.f("m_Explosion_WaitBeforeExplode");
+    m_Explosion_FromGPE = t.b("m_Explosion_FromGPE");
+    m_Explosion_FromSpitter = t.b("m_Explosion_FromSpitter");
+    m_Explosion_FromExposiveZombie = t.b("m_Explosion_FromExposiveZombie");
+    m_GenerateAoEPhysic = t.i("m_GenerateAoEPhysic");
+    m_ForceImpulsionMaximum = t.f("m_ForceImpulsionMaximum");
+    m_RadiusImpulsionMax = t.f("m_RadiusImpulsionMax");
+    m_Explosion_Detection = t.i("m_Explosion_Detection");
+    m_Explosion_ZoneEffect_Type = t.i("m_Explosion_ZoneEffect_Type");
+    m_Explosion_SpeedDeployement = t.f("m_Explosion_SpeedDeployement");
     auto timer = [&](const char* name) {
         Timer r;
         Tuning s(values.structField(name), "rabbids::EffectZone_Timer");
@@ -77,14 +77,14 @@ Effect_Explosion::Effect_Explosion(const reflx::View& values)
 
     for (size_t i = 0, n = values.arraySize("m_ShakeCams"); i < n; ++i) {
         Tuning entry(values.element("m_ShakeCams", i), "Effect_Explosion.m_ShakeCams");
-        shakeCams_.push_back({entry.f("m_radius"), entry.i("m_shake")});
+        m_ShakeCams.push_back({entry.f("m_radius"), entry.i("m_shake")});
     }
 
-    persistant_ = timer("m_ExploDuration_PersistantDuration");
-    eachPaf_ = timer("m_ExploDuration_TimerEachPaf");
+    m_ExploDuration_PersistantDuration = timer("m_ExploDuration_PersistantDuration");
+    m_ExploDuration_TimerEachPaf = timer("m_ExploDuration_TimerEachPaf");
     for (size_t i = 0, n = values.arraySize("m_ListSfxZonePersistante"); i < n; i++) {
         Tuning e(values.element("m_ListSfxZonePersistante", i), "rabbids::SfxZonePersistante");
-        persistants_.push_back({e.v("m_Offset"), e.b("m_OrientionZObject"), e.key("m_Sfx")});
+        m_ListSfxZonePersistante.push_back({e.v("m_Offset"), e.b("m_OrientionZObject"), e.key("m_Sfx")});
     }
 }
 
@@ -109,20 +109,20 @@ void Effect_Explosion::reset() {
     oneShots_ = {{-1}, -1};         // +0x1EC, 0x10039B10: untracked
 
     // R: the larger reach of the player's curve and the zombies'
-    const f32 pcMax = damageByDistancePC_ ? ai.MTH_FloatCurveMaxXGet(damageByDistancePC_) : 0.0f;
-    f32 r = damageByDistance_ ? ai.MTH_FloatCurveMaxXGet(damageByDistance_) : 0.0f;
+    const f32 pcMax = m_Zone_DamageByDistancePC ? ai.MTH_FloatCurveMaxXGet(m_Zone_DamageByDistancePC) : 0.0f;
+    f32 r = m_Zone_DamageByDistance ? ai.MTH_FloatCurveMaxXGet(m_Zone_DamageByDistance) : 0.0f;
     if (r <= pcMax) r = pcMax;
     radius_ = r;
-    radiusImpulse_ = radiusImpulsionMax_ == -1.0f ? r * 0.5f * 2.5f : radiusImpulsionMax_;  // +0x24C
+    radiusImpulse_ = m_RadiusImpulsionMax == -1.0f ? r * 0.5f * 2.5f : m_RadiusImpulsionMax;  // +0x24C
 
     // The zone's size: R for an explosion, 0.1 otherwise
-    const core::Vec3 size = zoneType_ == 1 ? core::Vec3{r, r, r} : core::Vec3{0.1f, 0.1f, 0.1f};
+    const core::Vec3 size = m_Explosion_ZoneEffect_Type == 1 ? core::Vec3{r, r, r} : core::Vec3{0.1f, 0.1f, 0.1f};
     if (zone_) ai.ZDE_SizeSet(zone_, &size);
 }
 
 void Effect_Explosion::effectStart() {
     // 0x100414A0
-    wait_ = waitBeforeExplode_;
+    wait_ = m_Explosion_WaitBeforeExplode;
     if (0.0f < wait_) {
         waiting_ = true;
         machine_.post(6);
@@ -145,24 +145,25 @@ void Effect_Explosion::tick(f32 dt) {
 
 void Effect_Explosion::timersUpdate(f32 dt) {
     // 0x100414F0
-    if (persistant_.start) persistant_.current = dt + persistant_.current;
-    if (!eachPaf_.start) return;
+    if (m_ExploDuration_PersistantDuration.start)
+        m_ExploDuration_PersistantDuration.current = dt + m_ExploDuration_PersistantDuration.current;
+    if (!m_ExploDuration_TimerEachPaf.start) return;
     for (size_t i = 0; i < cooling_.size();) {
         cooling_[i].time = cooling_[i].time + dt;
-        if (cooling_[i].time <= eachPaf_.duration) {
+        if (cooling_[i].time <= m_ExploDuration_TimerEachPaf.duration) {
             i++;
         } else {
             cooling_.erase(cooling_.begin() + i64(i));
         }
     }
 
-    eachPaf_.current = eachPaf_.current + dt;
+    m_ExploDuration_TimerEachPaf.current = m_ExploDuration_TimerEachPaf.current + dt;
 }
 
 void Effect_Explosion::effectsMake() {
     // 0x100413E0
 #pragma clang fp contract(off)
-    if (!fromExplosiveZombie_) waterTest();
+    if (!m_Explosion_FromExposiveZombie) waterTest();
     Effect_Base::effectsMake();  // 0x1003BBE0
     if (onWater_ && weaponType_ != 0x52 && weaponType_ != 0x55 && sfxCopy_) {
         const core::Vec3 p{waterSurface_.x + kUp.x * 0.025f, waterSurface_.y + kUp.y * 0.025f,
@@ -231,7 +232,7 @@ void Effect_Explosion::waterTest() {
                 waterSurface_ = water->position;
 
                 // The base effect: a water splash (+0x30)
-                sfxTemplate_ = m == 0x14 ? 0x4B9000ACu : 0x4BD038BCu;
+                m_EffectBase_SFX_Template = m == 0x14 ? 0x4B9000ACu : 0x4BD038BCu;
             }
         }
     }
@@ -281,14 +282,14 @@ void Effect_Explosion::state8Enter() {
     const core::Vec3 pp = player && player->object ? player->object->posGet() : core::Vec3{};
     const core::Vec3 d{zp.x - pp.x, zp.y - pp.y, zp.z - pp.z};
 
-    if (zoneType_ == 2) {
+    if (m_Explosion_ZoneEffect_Type == 2) {
         // The loop (item 5), the timers, the persistent effects
         sounds_.play(loop_, 5, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
-        eachPaf_.current = eachPaf_.duration;  // +0x174 = +0x16C
-        persistant_.start = true;
-        persistant_.current = 0.0f;
-        eachPaf_.start = true;
-        for (const Persistant& e : persistants_) {
+        m_ExploDuration_TimerEachPaf.current = m_ExploDuration_TimerEachPaf.duration;  // +0x174 = +0x16C
+        m_ExploDuration_PersistantDuration.start = true;
+        m_ExploDuration_PersistantDuration.current = 0.0f;
+        m_ExploDuration_TimerEachPaf.start = true;
+        for (const Persistant& e : m_ListSfxZonePersistante) {
             OBJ* tpl = e.sfx ? g_ai_EngineInterface->objectGet(e.sfx) : nullptr;
             if (!tpl) continue;
             OBJ* copy;
@@ -318,14 +319,14 @@ void Effect_Explosion::state8Enter() {
             if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(copy)) fx->directionSet(dir);
             if (GFX_LightAnim* light = instanceOf<GFX_LightAnim>(copy)) {
                 light->directionSet(dir);
-                light->durationSet(persistant_.duration);  // 0x1003F3A0
+                light->durationSet(m_ExploDuration_PersistantDuration.duration);  // 0x1003F3A0
             }
 
             copies_.push_back(copy);
         }
     }
 
-    if (!orientationFromProjectile_) {
+    if (!m_Effect_OrientationPositionFromProjectile) {
         if (!onWater_) {
             groundSnap();  // 0x10040E50
         } else if (sfxCopy_) {
@@ -335,7 +336,7 @@ void Effect_Explosion::state8Enter() {
     }
 
     const f32 dist2 = d.y * d.y + d.x * d.x + d.z * d.z;
-    if (!onWater_ || fromGPE_) {
+    if (!onWater_ || m_Explosion_FromGPE) {
         sounds_.play(oneShots_, dist2 <= 81.0f ? 3 : 4, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
     } else {
         if (AIManager* manager = AIManager::instance())
@@ -345,13 +346,14 @@ void Effect_Explosion::state8Enter() {
     // The player within R and its health above the player's curve there: item 6 on the player
     if (dist2 < radius_ * radius_ && player) {
         const f32 dist = std::sqrt(dist2);
-        const f32 dmg = curveWithin(damageByDistancePC_, dist);
+        const f32 dmg = curveWithin(m_Zone_DamageByDistancePC, dist);
         if (0.0f < player->health() - dmg)
             sounds_.play(oneShots_, 6, player->object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
     }
 
     // 0x1003F3A0: the exploding zombie's weapon type is -1, so it does not enter this path.
-    if (generateAoEPhysic_ && (fromGPE_ || weaponType_ == 0x51 || weaponType_ == 0x12F) && !fromSpitter_)
+    if (m_GenerateAoEPhysic && (m_Explosion_FromGPE || weaponType_ == 0x51 || weaponType_ == 0x12F) &&
+        !m_Explosion_FromSpitter)
         physicsImpulse();
 }
 
@@ -383,10 +385,10 @@ void Effect_Explosion::physicsImpulse() {
 
         if (ratio < 0.0f) clamped = 0.0f;
         if (1.0f - ratio < 0.0f) clamped = 1.0f;
-        const f32 y = inverse * d.y * forceImpulsionMaximum_;
+        const f32 y = inverse * d.y * m_ForceImpulsionMaximum;
         const f32 scale = 1.0f - clamped * 0.3f;
-        const core::Vec3 impulse{scale * inverse * d.x * forceImpulsionMaximum_, scale * y,
-                                 scale * inverse * d.z * forceImpulsionMaximum_};
+        const core::Vec3 impulse{scale * inverse * d.x * m_ForceImpulsionMaximum, scale * y,
+                                 scale * inverse * d.z * m_ForceImpulsionMaximum};
 
         body->impulseApply(&impulse, true, true);
     }
@@ -399,21 +401,22 @@ void Effect_Explosion::physicsImpulse() {
 void Effect_Explosion::state8Update(f32 dt) {
     // 0x1003EE70
 #pragma clang fp contract(off)
-    if (zoneType_ == 1) {
+    if (m_Explosion_ZoneEffect_Type == 1) {
         pafPass();
     } else {
-        if (zoneType_ != 2) return;
+        if (m_Explosion_ZoneEffect_Type != 2) return;
         deployTime_ = dt + deployTime_;
-        const f32 t = speedDeployement_ * deployTime_;
-        if (0.0f < speedDeployement_ && zoneCurrent_ < radius_) {
+        const f32 t = m_Explosion_SpeedDeployement * deployTime_;
+        if (0.0f < m_Explosion_SpeedDeployement && zoneCurrent_ < radius_) {
             const f32 s = radius_ - t < 0.0f ? radius_ : t;
             zoneCurrent_ = s;
             const core::Vec3 size{s, s, s};
             if (zone_) g_AIFunctionTable->ZDE_SizeSet(zone_, &size);
         }
 
-        if (persistant_.current < persistant_.duration) {
-            if (!matAnim_ && weaponType_ == 0x55 && persistant_.duration * 0.5f <= persistant_.current) {
+        if (m_ExploDuration_PersistantDuration.current < m_ExploDuration_PersistantDuration.duration) {
+            if (!matAnim_ && weaponType_ == 0x55 &&
+                m_ExploDuration_PersistantDuration.duration * 0.5f <= m_ExploDuration_PersistantDuration.current) {
                 // 0x1003EE70: enable layer 1 on material 0 once halfway through the flare's life.
                 matAnim_ = true;
                 const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -428,8 +431,8 @@ void Effect_Explosion::state8Update(f32 dt) {
     }
 
     machine_.post(8);
-    persistant_.start = false;
-    eachPaf_.start = false;
+    m_ExploDuration_PersistantDuration.start = false;
+    m_ExploDuration_TimerEachPaf.start = false;
     cooling_.clear();
 }
 
@@ -580,12 +583,12 @@ void Effect_Explosion::pafPass() {
         const core::Vec3 p = o->posGet();
         const core::Vec3 zp = object->posGet();
         const f32 hd = std::sqrt((zp.y - p.y) * (zp.y - p.y) + (zp.x - p.x) * (zp.x - p.x));
-        f32 dmg = curveWithin(isPlayer ? damageByDistancePC_ : damageByDistance_, hd);
+        f32 dmg = curveWithin(isPlayer ? m_Zone_DamageByDistancePC : m_Zone_DamageByDistance, hd);
 
         // (the game flags' RTS bit 6 and a turret's curve: [I] not taken, no RTS mode)
-        if (fromSpitter_) {
+        if (m_Explosion_FromSpitter) {
             type = 0x10002;
-        } else if (fromGPE_ || weaponType_ == 0x52) {
+        } else if (m_Explosion_FromGPE || weaponType_ == 0x52) {
             type = shakePending_ ? 0x1004 : 0x200;
         } else if (weaponType_ == 0x51) {
             type = 0x1001;
@@ -602,7 +605,7 @@ void Effect_Explosion::pafPass() {
     }
 
     // 0x10041610 / 0x102DB610: valid players, smallest radius containing the actor (3D).
-    if (shakePending_ && !shakeCams_.empty()) {
+    if (shakePending_ && !m_ShakeCams.empty()) {
         PlayerManager* pm = PlayerManager::instance();
         for (i32 i = 0; pm && i < 4; ++i) {
             Player* slot = pm->slot(i);
@@ -612,7 +615,7 @@ void Effect_Explosion::pafPass() {
             const f32 dist2 = d.y * d.y + d.x * d.x + d.z * d.z;
             const ShakeCam* pick = nullptr;
 
-            for (const ShakeCam& entry : shakeCams_)
+            for (const ShakeCam& entry : m_ShakeCams)
                 if (dist2 <= entry.radius * entry.radius && (!pick || entry.radius < pick->radius)) pick = &entry;
             if (pick) actor->shakeAdd(pick->action, 0x16, -2.0f, true);
         }
@@ -630,7 +633,7 @@ void Effect_Explosion::stateGet(ExplosionState* out) const {
     out->falling = falling != nullptr;
     out->fallingPosition = falling ? falling->posGet() : core::Vec3{};
     out->zoneSize = zoneCurrent_;
-    out->life = persistant_.current;
+    out->life = m_ExploDuration_PersistantDuration.current;
     out->copies = i32(copies_.size());
 }
 

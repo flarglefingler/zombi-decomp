@@ -209,10 +209,10 @@ protected:
     void humanSignals();
 
     int gait_ = 0;  // +0x2B0
-    u32 slaveTemplate_ = 0;     // +0x2B8 m_SlavePuppetTemplate
-    u32 backpackTemplate_ = 0;  // +0x2C0 m_BackpackTemplate (GPE_BackPack.obj)
-    u32 syringeTemplate_ = 0;   // +0x2C8 m_SyringeTemplate
-    u32 hammerTemplate_ = 0;    // +0x2D0 m_HammerTemplate
+    u32 m_SlavePuppetTemplate = 0;     // +0x2B8 m_SlavePuppetTemplate
+    u32 m_BackpackTemplate = 0;  // +0x2C0 m_BackpackTemplate (GPE_BackPack.obj)
+    u32 m_SyringeTemplate = 0;   // +0x2C8 m_SyringeTemplate
+    u32 m_HammerTemplate = 0;    // +0x2D0 m_HammerTemplate
     OBJ* slave_ = nullptr;       // +0x2D8: the other puppet's object
     HumanPuppet* other_ = nullptr;  // +0x2DC
     OBJ* backpack_ = nullptr;    // +0x2E0

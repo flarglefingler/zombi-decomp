@@ -41,7 +41,7 @@ constexpr Stump kStumps[] = {
 void CharacterVFX::cut(u32 part) {
     // 0x102663C0
 #pragma clang fp contract(off)
-    if (!canDismember_ || boneCut(part)) return;
+    if (!m_bCanGetDismembered || boneCut(part)) return;
     const Stump* s = nullptr;
     for (const Stump& x : kStumps)
         if (x.part == part) s = &x;
@@ -91,7 +91,7 @@ void CharacterVFX::cut(u32 part) {
 
     // The candidates: every entry flagged for this limb, the pendulums apart
     std::vector<u32> stumps, pendulums;
-    for (const Dismemberment& d : dismemberment_) {
+    for (const Dismemberment& d : m_Dismemberment_Templates) {
         const bool mine = (d.leftLeg && s->bone == kLeftUpLeg) || (d.rightLeg && s->bone == kRightUpLeg) ||
                           (d.leftArm && s->bone == kLeftArm) || (d.rightArm && s->bone == kRightArm);
         if (!mine) continue;
@@ -108,7 +108,7 @@ void CharacterVFX::cut(u32 part) {
     }
 
     // Half the time (a table draw against m_Pendulum_Probability) a pendulum too
-    if (!kJapan && !pendulums.empty() && g_zd_RandomTable.next() <= pendulumProbability_) {
+    if (!kJapan && !pendulums.empty() && g_zd_RandomTable.next() <= m_Pendulum_Probability) {
         const i32 i = randomRange(0, i32(pendulums.size()));
         cutFx_.push_back(puppet_->effectSpawn(pendulums[size_t(i)], s->bone, &m, false));
     }
@@ -118,7 +118,8 @@ void CharacterVFX::halfHead(u32 bone) {
     // 0x102678D0
     if (halfHeadShown_ || headOff_ || decaying_ || !enabled_) return;
     halfHeadShown_ = true;
-    halfHeadFx_ = puppet_->effectSpawn(kJapan ? halfHeadshotJapan_ : halfHeadshot_, bone, nullptr, false);  // +0x25C
+    halfHeadFx_ =
+        puppet_->effectSpawn(kJapan ? halfHeadshotJapan_ : m_HalfHeadshot_SFXTemplate, bone, nullptr, false);  // +0x25C
 }
 
 void CharacterVFX::headOff(u32 bone) {
@@ -131,8 +132,9 @@ void CharacterVFX::headOff(u32 bone) {
         Puppet::effectDestroy(halfHeadFx_);
     }
 
-    headshotFx_ = puppet_->effectSpawn(kJapan ? headshotJapan_ : headshot_, bone, nullptr, false);  // +0x254
-    bloodspurtFx_ = puppet_->effectSpawn(bloodspurt_, bone, nullptr, false);                         // +0x258
+    headshotFx_ =
+        puppet_->effectSpawn(kJapan ? headshotJapan_ : m_Headshot_SFXTemplate, bone, nullptr, false);  // +0x254
+    bloodspurtFx_ = puppet_->effectSpawn(m_Headshot_Bloodspurt_SFXTemplate, bone, nullptr, false);  // +0x258
 }
 
 void CharacterVFX::headSmash() {
@@ -165,7 +167,8 @@ void CharacterVFX::headSmash() {
     m.m[12] = neck.m[12];
     m.m[13] = neck.m[13];
     m.m[14] = neck.m[14];
-    headSmashFx_ = puppet_->effectSpawn(kJapan ? finishHimJapan_ : finishHim_, kNeck, &m, false);  // +0x260
+    headSmashFx_ =
+        puppet_->effectSpawn(kJapan ? finishHimJapan_ : m_FinishHim_SFXTemplate, kNeck, &m, false);  // +0x260
 }
 
 u32 CharacterVFX::explode(i32 limbs, bool head) {
@@ -173,7 +176,7 @@ u32 CharacterVFX::explode(i32 limbs, bool head) {
     u32 bone = kSpine;
     if (exploded_ || decaying_ || !enabled_) return bone;
     exploded_ = true;
-    explodedFx_ = puppet_->effectSpawn(explodedTpl_, boneDefault_, nullptr, false);  // +0x270, 0x102728D0
+    explodedFx_ = puppet_->effectSpawn(m_Exploded_SFXTemplate, m_BoneId_Default, nullptr, false);  // +0x270, 0x102728D0
 
     // The parts it may cut: the head (with `head`), the forearms, the legs; `limbs` times, one of
     // those left drawn (the generator modulo their count), cut, and replaced by the last. The bone

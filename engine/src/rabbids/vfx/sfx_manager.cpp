@@ -15,21 +15,21 @@ SFXManager::SFXManager(const reflx::View& values) {
     const Tuning t(values, kClassName);
     destroyAfterMaxDisplay_ = t.b("m_DecalImpact_DestroyAfterMaxDisplay");
     maximumDisplay_ = t.i("m_DecalImpact_MaximumDisplay");
-    generic_ = tableRead(values.structField("m_GenericSFX"));
-    pistol_ = tableRead(values.structField("m_PistolSFX"));
-    shotgun_ = tableRead(values.structField("m_ShotgunSFX"));
-    melee_ = tableRead(values.structField("m_MeleeSFX"));
-    foot_ = tableRead(values.structField("m_FootSFX"));
-    optimized_ = tableRead(values.structField("m_ImpactOptimized"));
+    m_GenericSFX = tableRead(values.structField("m_GenericSFX"));
+    m_PistolSFX = tableRead(values.structField("m_PistolSFX"));
+    m_ShotgunSFX = tableRead(values.structField("m_ShotgunSFX"));
+    m_MeleeSFX = tableRead(values.structField("m_MeleeSFX"));
+    m_FootSFX = tableRead(values.structField("m_FootSFX"));
+    m_ImpactOptimized = tableRead(values.structField("m_ImpactOptimized"));
     for (size_t i = 0, n = values.arraySize("m_SFXTemplates"); i < n; i++) {
         const Tuning e(values.element("m_SFXTemplates", i), "rabbids::SFXManager::SFXTemplate");
-        templates_.push_back({e.i("m_SFXType"), e.key("m_SFXObject")});
+        m_SFXTemplates.push_back({e.i("m_SFXType"), e.key("m_SFXObject")});
     }
 }
 
 u32 SFXManager::templateGet(i32 type) const {
     // 0x1028E7A0
-    for (const Template& t : templates_)
+    for (const Template& t : m_SFXTemplates)
         if (t.type == type) return t.object;
     return 0;
 }
@@ -72,8 +72,8 @@ void SFXManager::managerReset() {
     // (the reference and its +4)
     auto loaded = [](u32 key) { return key != 0 && g_ai_EngineInterface->objectGet(key) != nullptr; };
     for (size_t i = 0; i < 44; i++) {
-        if (!loaded(pistol_.byMat[i])) pistol_.byMat[i] = generic_.byMat[i];
-        if (!loaded(shotgun_.byMat[i])) shotgun_.byMat[i] = generic_.byMat[i];
+        if (!loaded(m_PistolSFX.byMat[i])) m_PistolSFX.byMat[i] = m_GenericSFX.byMat[i];
+        if (!loaded(m_ShotgunSFX.byMat[i])) m_ShotgunSFX.byMat[i] = m_GenericSFX.byMat[i];
     }
 }
 
@@ -146,14 +146,14 @@ u32 SFXManager::lookup(const WeaponSFX& table, i32 material) const {
     if (loaded(table.byMat[size_t(material)])) return table.byMat[size_t(material)];
     if (loaded(table.byDefault)) return table.byDefault;
 
-    return loaded(generic_.byDefault) ? generic_.byDefault : 0;
+    return loaded(m_GenericSFX.byDefault) ? m_GenericSFX.byDefault : 0;
 }
 
 void SFXManager::impact(OBJ* object, core::Vec3 position, core::Vec3 normal, i32 material, i32 weaponType) {
     // 0x1028E1F0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (object && (ai.OBJ_CustomBitsGet(object) & 0x40000000)) return;
-    const WeaponSFX* table = &generic_;
+    const WeaponSFX* table = &m_GenericSFX;
     bool melee = false;
 
     switch (weaponType) {
@@ -162,32 +162,32 @@ void SFXManager::impact(OBJ* object, core::Vec3 position, core::Vec3 normal, i32
         case 0xE:
         case 0x11:
         case 0x12:
-            table = &pistol_;
+            table = &m_PistolSFX;
             break;
         case 2:
         case 0xF:
         case 0x10:
-            table = &shotgun_;
+            table = &m_ShotgunSFX;
             break;
         case 4:
-            table = &pistol_;
+            table = &m_PistolSFX;
             break;
         case 6:
         case 8:
         case 0x15:
         case 0x16:
-            table = &melee_;
+            table = &m_MeleeSFX;
             melee = true;
             break;
         case 9:
-            table = &foot_;
+            table = &m_FootSFX;
             break;
         case 0xA:
         case 0xB:
         case 0xC:
         case 0x13:
         case 0x14:
-            table = &optimized_;
+            table = &m_ImpactOptimized;
             break;
         default:
             break;

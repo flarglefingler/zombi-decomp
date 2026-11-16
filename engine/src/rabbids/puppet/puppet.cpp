@@ -433,8 +433,8 @@ f32 Puppet::actionDuration(i32 action) const {
 void Puppet::weaponFieldsRead(const reflx::View& v) {
     // 0x10276CF0's m_Weapon_AttachmentBoneIndexes (3 bone hashes), m_Debug_Scale, m_Debug_WeaponScale
     for (size_t i = 0; i < 3 && i < v.arraySize("m_Weapon_AttachmentBoneIndexes"); i++)
-        attachBones_[i] = v.keyElement("m_Weapon_AttachmentBoneIndexes", i).value_or(u32(-1));
-    debugScale_ = v.f32Field("m_Debug_Scale").value_or(1.0f);
+        m_Weapon_AttachmentBoneIndexes[i] = v.keyElement("m_Weapon_AttachmentBoneIndexes", i).value_or(u32(-1));
+    m_Debug_Scale = v.f32Field("m_Debug_Scale").value_or(1.0f);
     debugWeaponScale_ = v.f32Field("m_Debug_WeaponScale").value_or(1.0f);
 }
 
@@ -458,14 +458,14 @@ void Puppet::weaponSet(Weapon_Entity* w) {
     }
 
     const i32 index = w->attachIndex();  // 0x10053460
-    const u32 bone = 0 <= index && index < 3 ? attachBones_[index] : u32(-1);
+    const u32 bone = 0 <= index && index < 3 ? m_Weapon_AttachmentBoneIndexes[index] : u32(-1);
     Puppet* wp = w->puppet() ? w->puppet()->puppetOfKind(kind_) : nullptr;  // vt+0x94(+0x288)
 
     if (wp && ai.SKL_BoneExists(skeleton_, bone) != 0) {
         weaponLink_ = ai.TBL_LinkCreate(table_, bone, wp->object);
 
         // FUN_103004A0 on the identity (DAT_1035C090): a uniform scale
-        const f32 s = debugWeaponScale_ / debugScale_;
+        const f32 s = debugWeaponScale_ / m_Debug_Scale;
         core::Mat4 offset = core::Mat4::identity();
         offset.m[0] = offset.m[5] = offset.m[10] = s;
         ai.TBL_LinkOffsetSet(table_, weaponLink_, &offset);

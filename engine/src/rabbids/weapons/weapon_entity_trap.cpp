@@ -41,7 +41,7 @@ void Weapon_Entity::trapPlace() {
             // 0x10051DD0: copy at the hit, keep its sight while turning its banking to the
             // normal, apply/render and parent it to the hit object. The function returns 1
             // even without a projectile template/copy; the caller still counts the shot.
-            OBJ* model = projectileObj_ ? g_ai_EngineInterface->objectGet(projectileObj_) : nullptr;
+            OBJ* model = m_Projectile_Obj ? g_ai_EngineInterface->objectGet(m_Projectile_Obj) : nullptr;
             OBJ* copy = model ? ai.OBJ_DuplicatePosSet(model, &pos) : nullptr;
             placedTrap_ = copy ? ai.OBJ_ObjRefGet(copy) : nullptr;
             if (copy) {

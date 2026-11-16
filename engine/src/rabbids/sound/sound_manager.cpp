@@ -11,7 +11,7 @@ namespace rabbids {
 
 SoundManager::SoundManager(const reflx::View& values) {
     const Tuning t(values, kClassName);
-    weaponSwitchVarId_ = i32(t.u("m_Sound_WeaponSwitch_VarId"));
+    m_Sound_WeaponSwitch_VarId = i32(t.u("m_Sound_WeaponSwitch_VarId"));
     const char* objects[kImpactCount] = {"m_Sound_ImpactBullet", "m_Sound_ImpactMelee", "m_Sound_ImpactTurret",
                                          "m_Sound_ImpactBoot", "m_Sound_ImpactArrow"};
     for (int i = 0; i < kImpactCount; i++) impactObjects_[i] = t.key(objects[i]);
@@ -21,7 +21,7 @@ SoundManager::SoundManager(const reflx::View& values) {
 
 i32 SoundManager::weaponSwitchValue(core::Vec3 point) const {
     // 0x102A46C0 (its +0x30 read as a byte)
-    switch (weaponSwitchVarId_ & 0xFF) {
+    switch (m_Sound_WeaponSwitch_VarId & 0xFF) {
         case 1:
             return 1;
         case 2:

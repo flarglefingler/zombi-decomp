@@ -37,7 +37,7 @@ GFX_LightAnim::GFX_LightAnim(const reflx::View& values) {
             fx.emitters.push_back({id, curveGet(emitter.keyField("m_FrequencyCurve").value_or(0)), 0.0f});
         }
 
-        fx_.push_back(std::move(fx));
+        m_FXs.push_back(std::move(fx));
     }
 
     const size_t count = values.arraySize("m_Lights_Objects");
@@ -161,7 +161,7 @@ bool GFX_LightAnim::fxUpdate(f32 dt, bool start) {
     // 0x1013BDA0 visits the same live references after the light curves.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     bool finished = true;
-    for (FxEmitters& fx : fx_) {
+    for (FxEmitters& fx : m_FXs) {
         OBJ* target = nullptr;
         if (start) {
             if (fx.objectKey) target = g_ai_EngineInterface->levelObjectGet(fx.objectKey);

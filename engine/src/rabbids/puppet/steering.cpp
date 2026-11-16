@@ -104,7 +104,7 @@ void Steering::load(const reflx::View& s) {
     sightAccel_ = t.f("SIGHT_ACCEL_MAX");
     sightDecel_ = t.f("SIGHT_DECEL_MAX");
     sightSpeedMax_ = t.f("SIGHT_SPEED_MAX");
-    sightImmediate_ = t.b("m_bSight_ForceImmediate");
+    m_bSight_ForceImmediate = t.b("m_bSight_ForceImmediate");
     frictionGround_ = t.v("Cv_DYNAMIC_FrictionGround");
 
     minSpeed_ = t.f("Cf_DYNAMIC_MinSpeed");
@@ -113,12 +113,12 @@ void Steering::load(const reflx::View& s) {
     maxFloorAngleDeg_ = t.f("Cf_DYNAMIC_MaxFloorAngleDegree");
     slopeGravity_ = curveGet(s.keyField("SlopeGravityCurve").value_or(0));
     gravity_ = t.v("DYN_GRAVITY");
-    forceNoDyn_ = t.b("m_bSteering_ForceNoDYN");
-    useBezier_ = t.b("m_bSteering_UseBezier");
-    bezierCurrent_ = curveGet(s.keyField("m_BezierTangentCurrentPointCurve").value_or(0));
-    bezierDestination_ = curveGet(s.keyField("m_BezierTangentDestinationPointCurve").value_or(0));
-    forwardSpeedCurve_ = curveGet(s.keyField("m_ForwardSpeedCurve").value_or(0));
-    strafeSpeedCurve_ = curveGet(s.keyField("m_StrafeSpeedCurve").value_or(0));
+    m_bSteering_ForceNoDYN = t.b("m_bSteering_ForceNoDYN");
+    m_bSteering_UseBezier = t.b("m_bSteering_UseBezier");
+    m_BezierTangentCurrentPointCurve = curveGet(s.keyField("m_BezierTangentCurrentPointCurve").value_or(0));
+    m_BezierTangentDestinationPointCurve = curveGet(s.keyField("m_BezierTangentDestinationPointCurve").value_or(0));
+    m_ForwardSpeedCurve = curveGet(s.keyField("m_ForwardSpeedCurve").value_or(0));
+    m_StrafeSpeedCurve = curveGet(s.keyField("m_StrafeSpeedCurve").value_or(0));
     successDistance_ = t.f("STEERING_SUCCESS_DISTANCE");
     correctionCoeff_ = t.f("ERROR_CORRECTION_COEFF");
     correctionSpeedMin_ = t.f("ERROR_CORRECTION_SPEED_MIN");
@@ -292,14 +292,16 @@ void Steering::bezier(SteeringTarget& t, core::Vec3 pos, f32 dt, f32 dist, core:
     f32 tc = dist * 0.5f;
     if (2.0f - tc < 0.0f) tc = 2.0f;
     f32 td = tc;
-    if (bezierCurrent_) tc = g_AIFunctionTable->MTH_FloatCurve(bezierCurrent_, dist);
-    if (forwardSpeedCurve_) {
+    if (m_BezierTangentCurrentPointCurve)
+        tc = g_AIFunctionTable->MTH_FloatCurve(m_BezierTangentCurrentPointCurve, dist);
+    if (m_ForwardSpeedCurve) {
         const f32 dot = dirTo.y * face.y + dirTo.x * face.x + face.z * dirTo.z;
-        tc = g_AIFunctionTable->MTH_FloatCurve(forwardSpeedCurve_, dot) * tc;
+        tc = g_AIFunctionTable->MTH_FloatCurve(m_ForwardSpeedCurve, dot) * tc;
     }
 
     if (0.0f < disturbance_) tc = 0.0f;
-    if (bezierDestination_) td = g_AIFunctionTable->MTH_FloatCurve(bezierDestination_, dist);
+    if (m_BezierTangentDestinationPointCurve)
+        td = g_AIFunctionTable->MTH_FloatCurve(m_BezierTangentDestinationPointCurve, dist);
     const core::Vec3 p1{p0.x + start.x * tc, p0.y + start.y * tc, start.z * tc + p0.z};
     const core::Vec3 p2{p3.x - sight.x * td, p3.y - sight.y * td, p3.z - td * sight.z};
 
@@ -449,7 +451,7 @@ void Steering::measure(f32 dt) {
     // FUN_10280C60. The velocity is the DYN's, unless the steering runs without one (+0x1A9) or a
     // control bit moves the object itself (+0x1AC).
     core::Vec3 v;
-    const bool dynOn = !forceNoDyn_ && controlBits == 0;
+    const bool dynOn = !m_bSteering_ForceNoDYN && controlBits == 0;
     if (!dynOn)
         v = dir_ * speed_;
     else
@@ -536,7 +538,7 @@ void Steering::goTo(SteeringTarget& target, core::Vec3 pos, f32 dt) {
     core::Vec3 dirTo = 0.0001f < dist ? d * (1.0f / dist) : curDir;
 
     // m_bSteering_UseBezier (off for the player) bends dirTo beyond 0.3 × the maximum speed
-    if (useBezier_ && maxSpeed() * 0.3f < dist) bezier(target, pos, dt, dist, dirTo);
+    if (m_bSteering_UseBezier && maxSpeed() * 0.3f < dist) bezier(target, pos, dt, dist, dirTo);
 
     core::Vec3 nv;
     if (distBrake <= dist || core::dot(dirTo, curDir) < -0.0001f) {
@@ -596,11 +598,11 @@ void Steering::clampToMaxSpeed() {
     f32 s = speed_;
     if (0.0001f < std::fabs(s)) {
         f32 m = maxSpeed();
-        if (strafeSpeedCurve_) {
+        if (m_StrafeSpeedCurve) {
 #pragma clang fp contract(off)
             const core::Vec3 f = facing();
             const f32 dot = dir_.y * f.y + f.x * dir_.x + dir_.z * f.z;
-            m = g_AIFunctionTable->MTH_FloatCurve(strafeSpeedCurve_, dot) * m;
+            m = g_AIFunctionTable->MTH_FloatCurve(m_StrafeSpeedCurve, dot) * m;
         }
 
         if (m - s < 0.0f) s = m;
@@ -679,7 +681,7 @@ void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bi
     const f32 yaw = wrapAngle(f32(std::atan2(double(-l.x), double(l.y))));
     core::Vec3 out;  // the new sight in the body's frame
 
-    if (!sightImmediate_ && !target.sightExact) {
+    if (!m_bSight_ForceImmediate && !target.sightExact) {
         // Each angle at a rate that accelerates (SIGHT_ACCEL_MAX), brakes (SIGHT_DECEL_MAX) to
         // stop on the target, up to the maximum (FUN_1027E180)
         const f32 brakeK = 0.5f / (sightScale_ * sightDecel_);
@@ -845,7 +847,7 @@ void Steering::applyToDyn(MDF* dyn, f32 dt, OBJ* object, f32 groundTimer, u32 bi
     // The DYN applies unless m_bSteering_ForceNoDYN or a control bit (+0x1AC) or the actor may not
     // think: then the object moves by the velocity over TIME's dt itself (its vt+0x1C), without
     // collision or gravity
-    const bool dynOn = !forceNoDyn_ && controlBits == 0 && think;
+    const bool dynOn = !m_bSteering_ForceNoDYN && controlBits == 0 && think;
     ai.MDF_ControlApplySet(dyn, dynOn ? 1 : 0);
     if (!dynOn) {
         const f32 t = ai.TIME_GetDT();

@@ -45,8 +45,8 @@ protected:
     void impact();
 
     // The reflected fields (0x1004D190)
-    u32 trailTemplate_ = 0;          // +0x228 m_Trail_Sfx_Template (an object's key)
-    f32 timerPenetrating_ = 0;       // +0x230 m_TimerPenetratingNextImpactBeforeDead
+    u32 m_Trail_Sfx_Template = 0;          // +0x228 m_Trail_Sfx_Template (an object's key)
+    f32 m_TimerPenetratingNextImpactBeforeDead = 0;       // +0x230 m_TimerPenetratingNextImpactBeforeDead
 
     // State
     f32 timer234_ = 0;               // +0x234

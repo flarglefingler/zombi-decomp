@@ -93,7 +93,7 @@ void Weapon_Entity_HandToHand::animalHit(OBJ* animal, const physics::CastHit& hi
     MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(animal, 0);
     const f32 kAnimalDamage = 100.0f;  // 0x42C80000
 
-    pafMessageSend(target, 0, reversed, kAnimalDamage, attackPrimary_.physicsImpulse, this, hit.position, weaponType_,
+    pafMessageSend(target, 0, reversed, kAnimalDamage, attackPrimary_.physicsImpulse, this, hit.position, m_WeaponType,
                    0, 0, DamageInfoBodyPart{}, nullptr);
 }
 
@@ -124,7 +124,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(WeaponHits& hits) {
             // The swing's tangent at the tip (ĉ × Z): the walls' impulse direction
             const core::Vec3 w{z.z * inv * c.y - z.y * inv * c.z, z.x * inv * c.z - z.z * inv * c.x,
                                z.y * inv * c.x - z.x * inv * c.y};
-            const f32 l2 = capsuleLength_ * 2.0f;
+            const f32 l2 = m_CapsuleCast_Length * 2.0f;
             const core::Vec3 tip = add(t, mul(z, l2)), tipPrev = add(tp, mul(zp, l2));
             core::Vec3 d = sub(tip, tipPrev);
             const f32 dist = len(d);
@@ -134,14 +134,14 @@ bool Weapon_Entity_HandToHand::capsuleHits(WeaponHits& hits) {
             f = mul(f, 1.0f / len(f));
             core::Vec3 fx, fy, fz;
             frameOf(d, f, fx, fy, fz);
-            const core::Vec3 centre = sub(add(tip, mul(fy, capsuleLength_)), mul(fz, dist));
+            const core::Vec3 centre = sub(add(tip, mul(fy, m_CapsuleCast_Length)), mul(fz, dist));
             physics::Interface& phys = *g_physics_Interface;
 
             // 0x10065710: the query's params and the capsule; its setter vt+0xC
             physics::QueryParams* params = phys.queryParamsNew();
             physics::CapsuleSweep* capsule = phys.capsuleSweepNew();
-            capsule->set(&fy, capsuleRadius_, capsuleLength_, &centre, &fz, dist);
-            lastSweep_ = {true, fy, centre, fz, capsuleRadius_, capsuleLength_, dist, 0};
+            capsule->set(&fy, m_CapsuleCast_Radius, m_CapsuleCast_Length, &centre, &fz, dist);
+            lastSweep_ = {true, fy, centre, fz, m_CapsuleCast_Radius, m_CapsuleCast_Length, dist, 0};
             params->ignoreObject(puppet_->object);
             if (holder_ && holder_->puppet()) {
                 if (Puppet* p = holder_->puppet()->puppetOfKind(1)) params->ignoreObject(p->object);
@@ -187,8 +187,8 @@ bool Weapon_Entity_HandToHand::capsuleHits(WeaponHits& hits) {
                     if (body && !body->staticIs() &&
                         !(std::fabs(w.x) <= 1e-07f && std::fabs(w.y) <= 1e-07f && std::fabs(w.z) <= 1e-07f)) {
                         const f32 k = 1.0f / std::sqrt(w.y * w.y + w.x * w.x);
-                        const core::Vec3 j{(k * w.x) * effectPafImpulse_, (k * w.y) * effectPafImpulse_,
-                                           (k * 0.0f) * effectPafImpulse_};
+                        const core::Vec3 j{(k * w.x) * m_Effect_PafImpulse, (k * w.y) * m_Effect_PafImpulse,
+                                           (k * 0.0f) * m_Effect_PafImpulse};
 
                         body->impulseApply(&j, true, true);
                     }
@@ -323,7 +323,7 @@ bool Weapon_Entity_HandToHand::pushHits(WeaponHits& hits) {
             hits.push_back(hit);
             physics::Body* body = h->bodyGet();
             if (body && !body->staticIs()) {
-                const core::Vec3 j{y2.x * effectPafImpulse_, y2.y * effectPafImpulse_, y2.z * effectPafImpulse_};
+                const core::Vec3 j{y2.x * m_Effect_PafImpulse, y2.y * m_Effect_PafImpulse, y2.z * m_Effect_PafImpulse};
                 const core::Vec3 at = h->position;
                 body->impulseApplyAt(&j, &at, true, true, true);
             }

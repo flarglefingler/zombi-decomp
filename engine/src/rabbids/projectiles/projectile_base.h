@@ -78,8 +78,8 @@ public:
     Entity* owner() const { return owner_; }              // +0x190
     f32 travelled2() const { return travelled2_; }        // +0x144: the distance flown, squared
     core::Vec3 startPoint() const { return start_; }           // +0x12C
-    bool autoDeleteByEffect() const { return autoDeleteByEffect_; }  // +0x71 m_AutoDeleteByEffect
-    bool desactivateAtSpawnEffect() const { return desactivateAtSpawnEffect_; }  // +0x70
+    bool autoDeleteByEffect() const { return m_AutoDeleteByEffect; }  // +0x71 m_AutoDeleteByEffect
+    bool desactivateAtSpawnEffect() const { return m_AutomaticDesactivateAtSpawnEffect; }  // +0x70
 
     // vt+0x84: the projectile ends without an impact effect (the effect's destructor calls it on a
     // rabbids::Projectile_Ray, 0x1003B810)
@@ -130,10 +130,10 @@ protected:
     static void eventRecord(const Event& e);
 
     // The reflected fields (0x10045C80)
-    MathCurve* speedByLifeTime_ = nullptr;  // +0x60 m_ProjectileSpeed_ByLifeTime
-    u32 visual_ = 0;                              // +0x68 m_ProjectileVisual (an object's key)
-    bool desactivateAtSpawnEffect_ = false;       // +0x70 m_AutomaticDesactivateAtSpawnEffect
-    bool autoDeleteByEffect_ = false;             // +0x71 m_AutoDeleteByEffect
+    MathCurve* m_ProjectileSpeed_ByLifeTime = nullptr;  // +0x60 m_ProjectileSpeed_ByLifeTime
+    u32 m_ProjectileVisual = 0;                              // +0x68 m_ProjectileVisual (an object's key)
+    bool m_AutomaticDesactivateAtSpawnEffect = false;       // +0x70 m_AutomaticDesactivateAtSpawnEffect
+    bool m_AutoDeleteByEffect = false;             // +0x71 m_AutoDeleteByEffect
     struct ImpactStimulus {
         i32 type = 0;
         f32 timer = 0;

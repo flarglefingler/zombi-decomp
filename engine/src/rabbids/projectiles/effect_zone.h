@@ -21,7 +21,7 @@ public:
 
     // vt+0x10 (0x1003D9D0): the machine started (0x100143D0, into state 6), then vt+0x5C
     void reset() override;
-    MathCurve* playerDamageCurve() const { return damageByDistancePC_; }
+    MathCurve* playerDamageCurve() const { return m_Zone_DamageByDistancePC; }
 
     // vt+0x1C (0x10251910): vt+0x48 (nothing), vt+0x4C, vt+0x50 (nothing)
     void update(f32 dt) override { tick(dt); }
@@ -48,9 +48,9 @@ protected:
     void destroy();
 
     // The reflected fields (0x1003DAF0)
-    MathCurve* damageByDistance_ = nullptr;        // +0xE0 m_Zone_DamageByDistance
-    MathCurve* damageByDistancePC_ = nullptr;      // +0xE8 m_Zone_DamageByDistancePC
-    MathCurve* damageByDistanceTurret_ = nullptr;  // +0xF0 m_Zone_DamageByDistanceTurret
+    MathCurve* m_Zone_DamageByDistance = nullptr;        // +0xE0 m_Zone_DamageByDistance
+    MathCurve* m_Zone_DamageByDistancePC = nullptr;      // +0xE8 m_Zone_DamageByDistancePC
+    MathCurve* m_Zone_DamageByDistanceTurret = nullptr;  // +0xF0 m_Zone_DamageByDistanceTurret
 
     // State
     MDF* zone_ = nullptr;   // +0xF8

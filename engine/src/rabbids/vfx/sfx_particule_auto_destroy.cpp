@@ -25,10 +25,10 @@ void beforeDestroy(ai::Model* model) {
 
 SFX_ParticuleAutoDestroy::SFX_ParticuleAutoDestroy(const reflx::View& values) {
     const Tuning t(values, kClassName);
-    timeToStart_ = t.f("m_TimeToStart");
-    lifeTime_ = t.f("m_LifeTime");
-    decayTime_ = t.f("m_DecayTime");
-    sfxType_ = t.i("m_SfxType");
+    m_TimeToStart = t.f("m_TimeToStart");
+    m_LifeTime = t.f("m_LifeTime");
+    m_DecayTime = t.f("m_DecayTime");
+    m_SfxType = t.i("m_SfxType");
     const reflx::View projected = values.structField("m_ProjectedTexture");
     const Tuning p(projected, "rabbids::ProjectedTexture");
     projected_.debug = p.b("m_Debug");
@@ -37,8 +37,8 @@ SFX_ParticuleAutoDestroy::SFX_ParticuleAutoDestroy(const reflx::View& values) {
     projected_.scaleMax = p.f("m_scaleMax");
     projected_.zDepth = p.f("m_zDepth");
     projected_.offsetLocal = p.v("m_offsetLocal");
-    canBeDestroyed_ = t.i("m_CanBeDestroyed") != 0;
-    destroyAfterLife_ = t.b("m_DestroyAfterLife");
+    m_CanBeDestroyed = t.i("m_CanBeDestroyed") != 0;
+    m_DestroyAfterLife = t.b("m_DestroyAfterLife");
 }
 
 void SFX_ParticuleAutoDestroy::init() {
@@ -52,10 +52,10 @@ void SFX_ParticuleAutoDestroy::start() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i64 count = ai.OBJ_MdfCountGetByType(object, kParticles);
     for (i64 i = 0; i < count; i++) systems_.push_back(ai.OBJ_MDFGet(object, kParticles, i));
-    if (sfxType_ != -1) {
+    if (m_SfxType != -1) {
         // 0x10039F00 on the helper (+0x68) before its init below: the helper has no kit yet and
         // nothing plays (known-bugs.md #62)
-        const i32 item = sfxType_ == 100 ? 0x1E : sfxType_ == 0x65 ? 0x1F : 0;
+        const i32 item = m_SfxType == 100 ? 0x1E : m_SfxType == 0x65 ? 0x1F : 0;
         sounds_.play(startSound_, item, object, 0, false, 0xFFFFFFFF, -1, -1, 0);
     }
 
@@ -64,7 +64,7 @@ void SFX_ParticuleAutoDestroy::start() {
         stateSet(kEnding);
     } else {
         stateSet(kWaiting);
-        timer_ = std::max(timeToStart_, 0.0f);
+        timer_ = std::max(m_TimeToStart, 0.0f);
     }
 
     sounds_.init(object);           // 0x10039B30
@@ -83,13 +83,13 @@ void SFX_ParticuleAutoDestroy::autoDestroyUpdate(f32 dt) {
     timer_ = std::max(timer_ - dt, 0.0f);
     if (state_ == kWaiting && timer_ == 0.0f) {
         stateSet(kAlive);
-        timer_ = std::max(lifeTime_, 0.0f);
+        timer_ = std::max(m_LifeTime, 0.0f);
     }
 
-    if (state_ == kAlive && canBeDestroyed_) {
+    if (state_ == kAlive && m_CanBeDestroyed) {
         // Its life out (or none): every listed system stopped once (with a life), then dead
         bool dead = true;
-        if (!(lifeTime_ <= 0.0f)) {
+        if (!(m_LifeTime <= 0.0f)) {
             dead = false;
             if (timer_ == 0.0f) {
                 canBeDestroyedSet(true, true);
@@ -100,7 +100,7 @@ void SFX_ParticuleAutoDestroy::autoDestroyUpdate(f32 dt) {
         for (size_t i = 0; i < systems_.size() && dead; i++) dead = ai.PAR_AreAllSubFXDead(systems_[i]) != 0;
         if (dead) {
             stateSet(kDecaying);
-            timer_ = std::max(decayTime_, 0.0f);
+            timer_ = std::max(m_DecayTime, 0.0f);
         }
     }
 
@@ -108,15 +108,15 @@ void SFX_ParticuleAutoDestroy::autoDestroyUpdate(f32 dt) {
         // An impact's (m_DestroyAfterLife 0) decay waits, while the SFX manager (the AI manager's
         // +0x4C) has m_DecalImpact_DestroyAfterMaxDisplay set, until the manager retires it (+0x65):
         // held at its start meanwhile
-        const SFXManager* sfx = !destroyAfterLife_ ? SFXManager::instance() : nullptr;
+        const SFXManager* sfx = !m_DestroyAfterLife ? SFXManager::instance() : nullptr;
         const bool hold = sfx && sfx->decalImpactDestroyAfterMaxDisplay();
         if (hold && !retired_) {
-            timer_ = std::max(decayTime_, 0.0f);
+            timer_ = std::max(m_DecayTime, 0.0f);
         } else if (timer_ == 0.0f) {
             stateSet(kEnding);
         } else if (projector_ >= 0) {
             // the projector's alpha (Interface vt+0x28)
-            const f32 alpha = timer_ / decayTime_;
+            const f32 alpha = timer_ / m_DecayTime;
             g_Interface->alphaSet(projector_, alpha);
             GoreEvent e;  // (tools)
             e.kind = GoreEvent::kProjectorAlpha;
@@ -148,7 +148,7 @@ void SFX_ParticuleAutoDestroy::autoDestroyUpdate(f32 dt) {
 
 void SFX_ParticuleAutoDestroy::canBeDestroyedSet(bool canBeDestroyed, bool stop) {
     // 0x1011FDF0
-    canBeDestroyed_ = canBeDestroyed;
+    m_CanBeDestroyed = canBeDestroyed;
     if (!stop) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     for (MDF* par : systems_) {

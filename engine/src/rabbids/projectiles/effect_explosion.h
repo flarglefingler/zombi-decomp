@@ -80,18 +80,18 @@ private:
     void pafPass();
 
     // The reflected fields (0x10042610)
-    u32 vfxFalling_ = 0;            // +0x130 m_VFX_Falling
-    u32 vfxExploGlasse_ = 0;        // +0x138 m_VFX_ExploGlasse
-    f32 waitBeforeExplode_ = 0;     // +0x140 m_Explosion_WaitBeforeExplode
-    bool fromGPE_ = false;          // +0x144 m_Explosion_FromGPE
-    bool fromSpitter_ = false;      // +0x145 m_Explosion_FromSpitter
-    bool fromExplosiveZombie_ = false;  // +0x146 m_Explosion_FromExposiveZombie
-    i32 generateAoEPhysic_ = 0;     // +0x148 m_GenerateAoEPhysic
-    f32 forceImpulsionMaximum_ = 0; // +0x14C m_ForceImpulsionMaximum
-    f32 radiusImpulsionMax_ = 0;    // +0x150 m_RadiusImpulsionMax
-    i32 detection_ = 0;             // +0x154 m_Explosion_Detection
-    i32 zoneType_ = 0;              // +0x158 m_Explosion_ZoneEffect_Type
-    f32 speedDeployement_ = 0;      // +0x15C m_Explosion_SpeedDeployement
+    u32 m_VFX_Falling = 0;            // +0x130 m_VFX_Falling
+    u32 m_VFX_ExploGlasse = 0;        // +0x138 m_VFX_ExploGlasse
+    f32 m_Explosion_WaitBeforeExplode = 0;     // +0x140 m_Explosion_WaitBeforeExplode
+    bool m_Explosion_FromGPE = false;          // +0x144 m_Explosion_FromGPE
+    bool m_Explosion_FromSpitter = false;      // +0x145 m_Explosion_FromSpitter
+    bool m_Explosion_FromExposiveZombie = false;  // +0x146 m_Explosion_FromExposiveZombie
+    i32 m_GenerateAoEPhysic = 0;     // +0x148 m_GenerateAoEPhysic
+    f32 m_ForceImpulsionMaximum = 0; // +0x14C m_ForceImpulsionMaximum
+    f32 m_RadiusImpulsionMax = 0;    // +0x150 m_RadiusImpulsionMax
+    i32 m_Explosion_Detection = 0;             // +0x154 m_Explosion_Detection
+    i32 m_Explosion_ZoneEffect_Type = 0;              // +0x158 m_Explosion_ZoneEffect_Type
+    f32 m_Explosion_SpeedDeployement = 0;      // +0x15C m_Explosion_SpeedDeployement
 
     // rabbids::EffectZone_Timer {m_EffectZone_Duration, m_EffectZone_Start, m_EffectZone_CurrentTimer}
     struct Timer {
@@ -100,8 +100,8 @@ private:
         f32 current = 0;
     };
 
-    Timer persistant_;              // +0x160 m_ExploDuration_PersistantDuration
-    Timer eachPaf_;                 // +0x16C m_ExploDuration_TimerEachPaf
+    Timer m_ExploDuration_PersistantDuration;              // +0x160 m_ExploDuration_PersistantDuration
+    Timer m_ExploDuration_TimerEachPaf;                 // +0x16C m_ExploDuration_TimerEachPaf
 
     // rabbids::SfxZonePersistante (0x18 bytes)
     struct Persistant {
@@ -110,13 +110,13 @@ private:
         u32 sfx = 0;                // m_Sfx
     };
 
-    std::vector<Persistant> persistants_;  // +0x178 m_ListSfxZonePersistante
+    std::vector<Persistant> m_ListSfxZonePersistante;  // +0x178 m_ListSfxZonePersistante
     struct ShakeCam {
         f32 radius;
         i32 action;
     };
 
-    std::vector<ShakeCam> shakeCams_;  // +0x188 m_ShakeCams
+    std::vector<ShakeCam> m_ShakeCams;  // +0x188 m_ShakeCams
 
     // State
     struct Cooling {

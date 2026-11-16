@@ -232,12 +232,12 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
     // (0x102DB110) against a draw of the generator, the effect made (0x102728D0) when the draw is
     // at most that: at `pos` (the ground ray's hit), the axes the identity's (DAT_1035C090), no
     // bone, can be destroyed
-    const u32 fx = (m < 0x12 || (0x13 < m && m != 0x16)) ? footstepNormal_ : footstepWater_;
+    const u32 fx = (m < 0x12 || (0x13 < m && m != 0x16)) ? m_Footstep_Normal_SFXTemplate : m_Footstep_Water_SFXTemplate;
     bool spawn = fx != 0 && g_ai_EngineInterface->objectGet(fx) != nullptr;
-    if (spawn && footstepCurve_) {
+    if (spawn && m_Footstep_ProbabilityCurve) {
         f32 distance = 0.0f;
         if (PlayerManager* players = PlayerManager::instance()) players->nearestPlayer(object->posGet(), &distance);
-        const f32 p = g_AIFunctionTable->MTH_FloatCurve(footstepCurve_, distance);
+        const f32 p = g_AIFunctionTable->MTH_FloatCurve(m_Footstep_ProbabilityCurve, distance);
         spawn = f32(i32(g_zd_Random.step())) * 7.629453e-06f <= p;
     }
 
@@ -251,9 +251,9 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
 }
 
 void Puppet::footstepEffectLoad(const reflx::View& puppet) {
-    footstepNormal_ = puppet.keyField("m_Footstep_Normal_SFXTemplate").value_or(0);
-    footstepWater_ = puppet.keyField("m_Footstep_Water_SFXTemplate").value_or(0);
-    footstepCurve_ = curveGet(puppet.keyField("m_Footstep_ProbabilityCurve").value_or(0));
+    m_Footstep_Normal_SFXTemplate = puppet.keyField("m_Footstep_Normal_SFXTemplate").value_or(0);
+    m_Footstep_Water_SFXTemplate = puppet.keyField("m_Footstep_Water_SFXTemplate").value_or(0);
+    m_Footstep_ProbabilityCurve = curveGet(puppet.keyField("m_Footstep_ProbabilityCurve").value_or(0));
 }
 
 }  // namespace rabbids

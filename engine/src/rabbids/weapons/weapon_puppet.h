@@ -104,7 +104,7 @@ public:
     void muzzleFlash(u32 muzzleBone, i32 weaponType);
     void casingEject(u32 ejectBone, i32 weaponType);
     void casingStop();
-    f32 casingDelay() const { return cartridgeDelay_; }  // +0x308
+    f32 casingDelay() const { return m_Cartridge_DelayBeforeEjecting; }  // +0x308
 
     // --- The double-barrelled shotgun's shells (weapon_puppet_cartridges.cpp; firearms.md 6.7) ---
     // Four copies of W02_Cartridge_DBS.obj (5AD069FC), each on a bone of its skeleton (W02_DBS.skn)
@@ -156,9 +156,9 @@ private:
     Weapon_Puppet* other_ = nullptr;  // +0x35C
     i32 attachType_ = -1;          // +0x330
     bool haveLastShootAnimation_ = false;  // +0x32C
-    u32 muzzleFlashTemplate_ = 0;   // +0x314 m_VFX_MuzzleFlash
-    u32 cartridgeVfxTemplate_ = 0;  // +0x30C m_Cartridge_VFX_Template
-    f32 cartridgeDelay_ = 0;        // +0x308 m_Cartridge_DelayBeforeEjecting
+    u32 m_VFX_MuzzleFlash = 0;   // +0x314 m_VFX_MuzzleFlash
+    u32 m_Cartridge_VFX_Template = 0;  // +0x30C m_Cartridge_VFX_Template
+    f32 m_Cartridge_DelayBeforeEjecting = 0;        // +0x308 m_Cartridge_DelayBeforeEjecting
     OBJRef* ejectedCasing_ = nullptr;  // +0x368, last casing particle effect
     MDF* visual_ = nullptr;     // +0x354: the first visual (class 3)
     u32 ejectRight_ = 0;           // +0x340 VFX_Ejection_Right_Shotgun (an object's key)

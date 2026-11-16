@@ -10,9 +10,9 @@ Effect_Zone::Effect_Zone(const reflx::View& values, const char* className)
     : Effect_Base(values.base("rabbids::Effect_Base"), className) {
     // The fields 0x1003DAF0 registers
     Tuning t(values, kClassName);
-    damageByDistance_ = curveGet(t.key("m_Zone_DamageByDistance"));
-    damageByDistancePC_ = curveGet(t.key("m_Zone_DamageByDistancePC"));
-    damageByDistanceTurret_ = curveGet(t.key("m_Zone_DamageByDistanceTurret"));
+    m_Zone_DamageByDistance = curveGet(t.key("m_Zone_DamageByDistance"));
+    m_Zone_DamageByDistancePC = curveGet(t.key("m_Zone_DamageByDistancePC"));
+    m_Zone_DamageByDistanceTurret = curveGet(t.key("m_Zone_DamageByDistanceTurret"));
 
     // vt+0xC (0x1003D6E0 -> 0x1003D6F0): the machine. [I] Where the engine calls vt+0xC isn't
     // traced: here, at the instance's creation (as Projectile_Base's). The thunks reach the

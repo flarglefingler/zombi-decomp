@@ -12,8 +12,8 @@ Projectile_Arrow::Projectile_Arrow(const reflx::View& values)
     : Projectile_Ray(values.base("rabbids::Projectile_Ray"), kClassName) {
     // 0x1004C020 registers the fields; Projectile_Arrow.obj overrides the 15 s default to 120 s.
     Tuning t(values, kClassName);
-    destroyAfterImpact_ = t.f("m_Timer_BeforeDestroyAfterImpact");
-    breakAtZombie_ = t.b("m_Break_AtZombiImpact");
+    m_Timer_BeforeDestroyAfterImpact = t.f("m_Timer_BeforeDestroyAfterImpact");
+    m_Break_AtZombiImpact = t.b("m_Break_AtZombiImpact");
 }
 
 void Projectile_Arrow::flightUpdate(f32 dt) {

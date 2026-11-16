@@ -24,7 +24,7 @@ ActivatorEvent::ActivatorEvent(const reflx::View& values)
     : startTests_(triggersRead(values, "m_Start_TriggerTest")), startExec_(triggersRead(values, "m_Start_TriggerExec")),
       stopExec_(triggersRead(values, "m_Stop_TriggerExec")) {
     startFade_ = FadeParams::read(values.structField("m_Start_Fade"));
-    stopFade_ = FadeParams::read(values.structField("m_Stop_Fade"));
+    m_Start_Fade = FadeParams::read(values.structField("m_Stop_Fade"));
 
     // 0x1014EA50 registers the fields at their original offsets.
     kind_ = values.i32Field("m_Kind").value_or(0);
@@ -86,7 +86,7 @@ void ActivatorEvent::machineBuild() {
     machine_.stateAdd(6, 4, [this](f32) { sessionEnter(); }, [this](f32) { sessionExit(); });
     machine_.stateAdd(7, 6, [this](f32) { fadeEnter(startFade_); }, [this](f32) { fadeExit(); });
     machine_.stateAdd(8, 6, [this](f32) { eventEnter(); }, [this](f32) { eventExit(); });
-    machine_.stateAdd(9, 6, [this](f32) { fadeEnter(stopFade_); }, [this](f32) { fadeExit(); });
+    machine_.stateAdd(9, 6, [this](f32) { fadeEnter(m_Start_Fade); }, [this](f32) { fadeExit(); });
     machine_.transitionAdd(5, 6, StateMachine::kTick, [this] { return startTest(); });
     machine_.transitionAdd(6, 5, 6);
     machine_.transitionAdd(7, 8, StateMachine::kTick, [this] { return fadeGuard(); });

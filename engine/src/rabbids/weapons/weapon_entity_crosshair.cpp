@@ -108,7 +108,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
         }
     } else {
         crosshairAlpha_ = 1.0f;
-        if (aiming_ && (weaponType_ == 6 || weaponType_ == 0x16 || weaponType_ == 0x15))
+        if (aiming_ && (m_WeaponType == 6 || m_WeaponType == 0x16 || m_WeaponType == 0x15))
             if (Crosshair* c = hud->crosshair()) c->alphaSet(1.0f);
     }
 
@@ -134,7 +134,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
     if (!c) return;
     if (!kFlag12) {
         c->visibleSet(true);
-        c->positionSet(crosshairX_, crosshairY_);
+        c->positionSet(m_Crosshair_RatioScreenPosition_X, crosshairY_);
     }
 
     // 0x10052220 -> 0x102AABF0(7): while the sniper application is in its shown phase
@@ -180,7 +180,7 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
         // Toward the maximum by m_Crosshair_Dispersion_SpeedBlendUp(ratio) a frame; toward the
         // minimum by m_Crosshair_Dispersion_SpeedBlendDown when that's 0, the ratio is 0, or the
         // ratio fell by more than 0.01 with the stick under 0.1
-        const f32 k = g_AIFunctionTable->MTH_FloatCurve(crosshairBlendUp_, ratio);  // 0x10011490
+        const f32 k = g_AIFunctionTable->MTH_FloatCurve(m_Crosshair_Dispersion_SpeedBlendUp, ratio);  // 0x10011490
         const f32 d = ratio - crosshairRatio_;
         core::Vec3 stick{};
         const bool read = stickRead(owner_, stick);
@@ -188,7 +188,8 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
             -0.01f > d && read && 0.1f > std::sqrt(stick.x * stick.x + stick.y * stick.y + stick.z * stick.z);
 
         if (!(1e-07f < std::fabs(k)) || !(1e-07f < std::fabs(ratio)) || still)
-            crosshairFrame_ = (f32(crosshairFrameMin_) - crosshairFrame_) * crosshairBlendDown_ + crosshairFrame_;
+            crosshairFrame_ =
+                (f32(crosshairFrameMin_) - crosshairFrame_) * m_Crosshair_Dispersion_SpeedBlendDown + crosshairFrame_;
         else
             crosshairFrame_ = (f32(crosshairFrameMax_) - crosshairFrame_) * k + crosshairFrame_;
     }
@@ -213,7 +214,7 @@ void Weapon_Entity::aimingSet(bool on) {
         return;
     }
 
-    hud->crosshairIndexSet(u32(crosshairId_));
+    hud->crosshairIndexSet(u32(m_Crosshair_Id));
     crosshairFrame_ = f32(crosshairFrameMin_);
     if (Crosshair* c = hud->crosshair()) c->visibleSet(false);
 }

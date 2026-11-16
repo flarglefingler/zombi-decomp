@@ -111,7 +111,7 @@ public:
     virtual Weapon_Entity* handToHand() { return nullptr; }
 
     // +0x286, m_DRC_HaveAimApplication (0x1005AD70); both the Crossbow and Remington 770 set it.
-    bool drcHaveAimApplication() const { return drcHaveAimApplication_; }
+    bool drcHaveAimApplication() const { return m_DRC_HaveAimApplication; }
 
     // 0x100552C0: scope entry saves both opening angles and sets them to zero; scope exit
     // restores them. The scoped shot therefore has no idle or moving dispersion cone.
@@ -290,11 +290,11 @@ public:
 
     // 0x100545C0: the weapon can have the perk (m_<perk>_CanHave); any other index true
     bool perkCanHave(u32 perk) const {
-        return perk < WeaponPerkForUpdagrade::kPerks ? perks_.perks[perk].canHave != 0 : true;
+        return perk < WeaponPerkForUpdagrade::kPerks ? m_MyWeaponPerk.perks[perk].canHave != 0 : true;
     }
 
     // 0x10054CB0: the perk counts (WeaponPerkForUpdagrade::counts)
-    bool perkCounts(u32 perk) const { return perks_.counts(perk); }
+    bool perkCounts(u32 perk) const { return m_MyWeaponPerk.counts(perk); }
 
     // 0x10054F80: the perks' pass, the runtime values from the data by the perks: with the fire power
     // perk (can be had, and on or forced) the attack's damage (+0x1D4) m_Damage_Normal_Perk and the
@@ -307,7 +307,7 @@ public:
     // (+0x286) whether it can have the scope; without the silencer to have nor the upgrade forced,
     // the shot's stimuli (+0x694) m_ListStimulus_AtShoot, else none
     void perksPass();
-    const WeaponPerkForUpdagrade& perks() const { return perks_; }  // +0x3D4 m_MyWeaponPerk
+    const WeaponPerkForUpdagrade& perks() const { return m_MyWeaponPerk; }  // +0x3D4 m_MyWeaponPerk
 
     // The primary attack's m_Firing_AnimationSpeed (+0x1B8), the shot's animation speed with the
     // firing speed perk (0x1025E4C0)
@@ -324,28 +324,30 @@ public:
     // 0x10053510: an item or weapon type's ammunition item (the guns' rounds, the melee weapons and
     // the throwables themselves; −1 none); 0x10053500: the weapon's (m_WeaponType's)
     static i32 ammunitionOf(i32 type);
-    i32 ammunitionType() const { return ammunitionOf(weaponType_); }
-    i32 reserveCapacity() const { return reserveCapacity_; }  // +0x25C m_Projectile_ReserveCapacity
-    i32 weaponType() const { return weaponType_; }       // +0x278 m_WeaponType (6 the bat, 9 the boots)
-    u32 projectileType() const { return projectileType_; }  // +0x264 m_Projectile_Type (the paf type)
-    bool computePafOnShoot() const { return computePafOnShoot_; }  // +0x280
-    bool haveShootSignal() const { return haveShootSignal_; }      // +0x285 m_SignalAnimation_HaveShootSignal
+    i32 ammunitionType() const { return ammunitionOf(m_WeaponType); }
+    i32 reserveCapacity() const { return m_Projectile_ReserveCapacity; }  // +0x25C m_Projectile_ReserveCapacity
+    i32 weaponType() const { return m_WeaponType; }       // +0x278 m_WeaponType (6 the bat, 9 the boots)
+    u32 projectileType() const { return m_Projectile_Type; }  // +0x264 m_Projectile_Type (the paf type)
+    bool computePafOnShoot() const { return m_ComputePafOnShoot; }  // +0x280
+    bool haveShootSignal() const {
+        return m_SignalAnimation_HaveShootSignal;
+    }      // +0x285 m_SignalAnimation_HaveShootSignal
     i32 handlingCategory() const { return handlingCategory_; }     // +0x5A4
 
     // The handling's fields, which the player's aim (0x100DC1F0) and its first-person puppet's IK
     // (0x10076760, 0x10078E90, 0x10079530) and SetWeapon (0x1007B350) read
-    f32 ikRotationCoef(bool aiming) const { return aiming ? ikRotationCoefAiming_ : ikRotationCoefDefault_; }
-    f32 ikStrafeCoef(bool aiming) const { return aiming ? ikStrafeCoefAiming_ : ikStrafeCoefDefault_; }
-    MathCurve* aimInCurve() const { return aimInCurve_; }
-    MathCurve* aimOutCurve() const { return aimOutCurve_; }
+    f32 ikRotationCoef(bool aiming) const { return aiming ? ikRotationCoefAiming_ : m_IKRotationCoef_; }
+    f32 ikStrafeCoef(bool aiming) const { return aiming ? ikStrafeCoefAiming_ : m_IKStrafeCoef_; }
+    MathCurve* aimInCurve() const { return m_AimInCurve; }
+    MathCurve* aimOutCurve() const { return m_AimOutCurve; }
 
     // +0x35C + level × 0x10 (the IK doesn't check the level: 0..4 from 0x1019ABE0)
-    const WeaponHandlingUpgrade& handlingUpgrade(u32 level) const { return handlingUpgrade_[level < 5 ? level : 4]; }
-    MathCurve* recoilVerticalOffset() const { return recoilVerticalOffset_; }
-    MathCurve* recoilGauge() const { return recoilGauge_; }
-    MathCurve* recoilVerticalAnim() const { return recoilVerticalAnim_; }
-    MathCurve* recoilVerticalAnimGaugeFactor() const { return recoilVerticalAnimGaugeFactor_; }
-    MathCurve* recoilVerticalRestoreSpeed() const { return recoilVerticalRestoreSpeed_; }
+    const WeaponHandlingUpgrade& handlingUpgrade(u32 level) const { return m_HandlingUpgrade[level < 5 ? level : 4]; }
+    MathCurve* recoilVerticalOffset() const { return m_Recoil_VerticalOffsetCurve; }
+    MathCurve* recoilGauge() const { return m_Recoil_GaugeCurve; }
+    MathCurve* recoilVerticalAnim() const { return m_Recoil_VerticalAnimCurve; }
+    MathCurve* recoilVerticalAnimGaugeFactor() const { return m_Recoil_VerticalAnimGaugeFactor; }
+    MathCurve* recoilVerticalRestoreSpeed() const { return m_Recoil_VerticalRestoreSpeedCurve; }
 
     // --- The reload (weapon_entity_reload.cpp; docs/gameplay/firearms.md 6) ---
     i32 reserve() const;         // 0x100533F0: the rounds left to load, −1 for an endless clip
@@ -365,8 +367,8 @@ public:
     // weapon puppet's 3 Reload (13 at an expert level; 4 ReloadEnd with `end`) at that speed when
     // it has it (the sound global 15 too), made +0x47C
     void reloadRound(f32 length, f32 speed, bool end);
-    bool reloadOneByOne() const { return reloadOneByOne_; }                            // +0x28C
-    bool reloadBlankShotBeforeForced() const { return reloadBlankShotBeforeForced_; }  // +0x28D
+    bool reloadOneByOne() const { return m_Reload_OneByOne; }                            // +0x28C
+    bool reloadBlankShotBeforeForced() const { return m_Reload_BlankShotBeforeForced; }  // +0x28D
     AttackType& currentAttack();  // +0x570, which the reload's start writes
     void readyAgain() { machine_.dispatch(9); }        // vt+0x160 (0x10051160)
     void machineDispatch(i32 event) { machine_.dispatch(event); }  // 0x100144F0 on its machine (+0x480)
@@ -496,82 +498,83 @@ protected:
     static void pressRecord(const Press& press);  // (tools)
 
     // The reflected fields this code reads (0x1005AD70)
-    MathCurve* headShotProba_ = nullptr;  // +0x1A8 m_HeadShot_Proba
+    MathCurve* m_HeadShot_Proba = nullptr;  // +0x1A8 m_HeadShot_Proba
     AttackType attackPrimary_;                  // +0x1B0 m_Attack_Primary
     PadRumbleDescriptor rumbleShoot_, rumbleReload_, rumblePaf_;  // +0x308/324/340
     i32 clipCapacity_ = 0;                      // +0x4B0: the clip's capacity (the data's until the init)
-    u32 projectileType_ = 0;                    // +0x264 m_Projectile_Type
-    i32 weaponType_ = 0;                        // +0x278 m_WeaponType
-    i32 attachType_ = 0;                        // +0x27C m_Weapon_AttachType
-    bool computePafOnShoot_ = false;            // +0x280 m_ComputePafOnShoot
-    bool haveReloadAfterShoot_ = false;         // +0x283 m_HaveReload_AfterShoot
-    bool haveShootSignal_ = false;              // +0x285 m_SignalAnimation_HaveShootSignal
-    bool drcHaveAimApplication_ = false;        // +0x286 m_DRC_HaveAimApplication
+    u32 m_Projectile_Type = 0;                    // +0x264 m_Projectile_Type
+    i32 m_WeaponType = 0;                        // +0x278 m_WeaponType
+    i32 m_Weapon_AttachType = 0;                        // +0x27C m_Weapon_AttachType
+    bool m_ComputePafOnShoot = false;            // +0x280 m_ComputePafOnShoot
+    bool m_HaveReload_AfterShoot = false;         // +0x283 m_HaveReload_AfterShoot
+    bool m_SignalAnimation_HaveShootSignal = false;              // +0x285 m_SignalAnimation_HaveShootSignal
+    bool m_DRC_HaveAimApplication = false;        // +0x286 m_DRC_HaveAimApplication
     f32 aimRotationCoef_ = 1, aimMoveCoef_ = 1; // +0x2E8, +0x2EC
-    MathCurve* footkickSpeedCurve_ = nullptr;  // +0x300 m_Footkick_AnimSpeedRatioCurve
+    MathCurve* m_Footkick_AnimSpeedRatioCurve = nullptr;  // +0x300 m_Footkick_AnimSpeedRatioCurve
 
     // The handling's (0x1005AD70)
-    f32 ikRotationCoefDefault_ = 1, ikRotationCoefAiming_ = 1;  // +0x2C8, +0x2CC m_IKRotationCoef_*
-    f32 ikStrafeCoefDefault_ = 1, ikStrafeCoefAiming_ = 1;      // +0x2D0, +0x2D4 m_IKStrafeCoef_*
-    MathCurve* aimInCurve_ = nullptr;                     // +0x2D8 m_AimInCurve
-    MathCurve* aimOutCurve_ = nullptr;                    // +0x2E0 m_AimOutCurve
-    std::array<WeaponHandlingUpgrade, 5> handlingUpgrade_;  // +0x35C m_HandlingUpgrade
-    MathCurve* recoilVerticalOffset_ = nullptr;           // +0x3AC m_Recoil_VerticalOffsetCurve
-    MathCurve* recoilGauge_ = nullptr;                    // +0x3B4 m_Recoil_GaugeCurve
-    MathCurve* recoilVerticalAnim_ = nullptr;             // +0x3BC m_Recoil_VerticalAnimCurve
-    MathCurve* recoilVerticalAnimGaugeFactor_ = nullptr;  // +0x3C4 m_Recoil_VerticalAnimGaugeFactor
-    MathCurve* recoilVerticalRestoreSpeed_ = nullptr;     // +0x3CC m_Recoil_VerticalRestoreSpeedCurve
+    f32 m_IKRotationCoef_ = 1, ikRotationCoefAiming_ = 1;  // +0x2C8, +0x2CC m_IKRotationCoef_*
+    f32 m_IKStrafeCoef_ = 1, ikStrafeCoefAiming_ = 1;      // +0x2D0, +0x2D4 m_IKStrafeCoef_*
+    MathCurve* m_AimInCurve = nullptr;                     // +0x2D8 m_AimInCurve
+    MathCurve* m_AimOutCurve = nullptr;                    // +0x2E0 m_AimOutCurve
+    std::array<WeaponHandlingUpgrade, 5> m_HandlingUpgrade;  // +0x35C m_HandlingUpgrade
+    MathCurve* m_Recoil_VerticalOffsetCurve = nullptr;           // +0x3AC m_Recoil_VerticalOffsetCurve
+    MathCurve* m_Recoil_GaugeCurve = nullptr;                    // +0x3B4 m_Recoil_GaugeCurve
+    MathCurve* m_Recoil_VerticalAnimCurve = nullptr;             // +0x3BC m_Recoil_VerticalAnimCurve
+    MathCurve* m_Recoil_VerticalAnimGaugeFactor = nullptr;  // +0x3C4 m_Recoil_VerticalAnimGaugeFactor
+    MathCurve* m_Recoil_VerticalRestoreSpeedCurve = nullptr;     // +0x3CC m_Recoil_VerticalRestoreSpeedCurve
 
     // The fire-arms' (0x1005AD70)
-    u32 projectileObj_ = 0;                     // +0x244 m_Projectile_Obj (an object's key)
-    u32 effectObj_ = 0;                         // +0x24C m_Effect_Obj
-    u8 projectileCountByShot_ = 0;              // +0x268 m_ProjectileCount_ByShot
-    f32 penetratingPowerData_ = 0;              // +0x270 m_Projectile_PenetratingPower
-    bool haveAutoReloadAllowed_ = false;        // +0x281 m_HaveAutoReload_Allowed
-    i32 reserveCapacity_ = -1;                  // +0x25C m_Projectile_ReserveCapacity (−1: an infinite reserve)
-    f32 reloadPercentWarning_ = 0.3f;           // +0x288 m_Reload_PercentRemainingForWarning
-    bool reloadOneByOne_ = false;               // +0x28C m_Reload_OneByOne
-    bool reloadBlankShotBeforeForced_ = false;  // +0x28D m_Reload_BlankShotBeforeForced
+    u32 m_Projectile_Obj = 0;                     // +0x244 m_Projectile_Obj (an object's key)
+    u32 m_Effect_Obj = 0;                         // +0x24C m_Effect_Obj
+    u8 m_ProjectileCount_ByShot = 0;              // +0x268 m_ProjectileCount_ByShot
+    f32 m_Projectile_PenetratingPower = 0;              // +0x270 m_Projectile_PenetratingPower
+    bool m_HaveAutoReload_Allowed = false;        // +0x281 m_HaveAutoReload_Allowed
+    i32 m_Projectile_ReserveCapacity = -1;  // +0x25C m_Projectile_ReserveCapacity (−1: an infinite reserve)
+    f32 m_Reload_PercentRemainingForWarning = 0.3f;  // +0x288 m_Reload_PercentRemainingForWarning
+    bool m_Reload_OneByOne = false;  // +0x28C m_Reload_OneByOne
+    bool m_Reload_BlankShotBeforeForced = false;  // +0x28D m_Reload_BlankShotBeforeForced
 
     // The reload's state (weapon_entity_reload.cpp)
-    bool reloadTransferred_ = false;            // +0x4BA: the rounds moved
-    bool reloadTransferNow_ = false;            // +0x4BB: the arms' list 1010 asked for them
-    i32 reloadCount_ = 0;                       // +0x4C4: the one-by-one reload's rounds
-    bool reloadRoundIn_ = false;                // +0x4CC: this cycle's round went in
-    f32 reloadTimer_ = 0;                       // +0x618
+    bool reloadTransferred_ = false;  // +0x4BA: the rounds moved
+    bool reloadTransferNow_ = false;  // +0x4BB: the arms' list 1010 asked for them
+    i32 reloadCount_ = 0;  // +0x4C4: the one-by-one reload's rounds
+    bool reloadRoundIn_ = false;  // +0x4CC: this cycle's round went in
+    f32 reloadTimer_ = 0;  // +0x618
 
     // The special reload's (type 0xF)
-    i32 reloadBothBarrels_ = 0;                 // +0x6AC: 1 both barrels, 0 one
-    bool reloadBarrelRoundIn_ = false;          // +0x6B0: this barrel's round went in
-    bool reloadFromAim_ = false;                // +0x6B1: begun from the aim (the arms' 76)
-    f32 reloadEjectTimer_ = 0;                  // +0x6B4: the begin's time, −1 once ejected
-    f32 openingAngleIdleData_ = 0;              // +0x290 m_Prescision_OpeningAngle_Idle (degrees)
-    f32 openingAngleMoveData_ = 0;              // +0x298 m_Prescision_OpeningAngle_Move
-    MathCurve* precisionAutomatic_ = nullptr;  // +0x2A0 m_Precision_Automatic_ShootContinue
-    f32 dispersionHitPointOffset_ = 0;          // +0x2A8 m_Dispersion_HitPoint_Offset
-    f32 dispersionFactor_ = 0;                  // +0x2AC m_Dispersion_Factor
-    std::vector<core::Vec3> dispersionOffsets_; // +0x2B4 m_Dispersion_Offset (the pellets')
+    i32 reloadBothBarrels_ = 0;  // +0x6AC: 1 both barrels, 0 one
+    bool reloadBarrelRoundIn_ = false;  // +0x6B0: this barrel's round went in
+    bool reloadFromAim_ = false;  // +0x6B1: begun from the aim (the arms' 76)
+    f32 reloadEjectTimer_ = 0;  // +0x6B4: the begin's time, −1 once ejected
+    f32 m_Prescision_OpeningAngle_Idle = 0;  // +0x290 m_Prescision_OpeningAngle_Idle (degrees)
+    f32 m_Prescision_OpeningAngle_Move = 0;  // +0x298 m_Prescision_OpeningAngle_Move
+    MathCurve* m_Precision_Automatic_ShootContinue = nullptr;  // +0x2A0 m_Precision_Automatic_ShootContinue
+    f32 m_Dispersion_HitPoint_Offset = 0;  // +0x2A8 m_Dispersion_HitPoint_Offset
+    f32 m_Dispersion_Factor = 0;  // +0x2AC m_Dispersion_Factor
+    std::vector<core::Vec3> m_Dispersion_Offset;  // +0x2B4 m_Dispersion_Offset (the pellets')
 
     // The crosshair's (the bat: crosshair 0 at (0.5, 0.5), frames 1..100, blend down 0.4, up
     // crv_Crosshair_BlendUpBySpeedPercentPlayer)
-    f32 crosshairX_ = 0, crosshairY_ = 0;       // +0x1F8, +0x1FC m_Crosshair_RatioScreenPosition_X / _Y
-    i32 crosshairId_ = 0;                       // +0x200 m_Crosshair_Id: the HUD's crosshair while aiming
-    i32 crosshairFrameScaleMin_ = 0;            // +0x224 m_Crosshair_FrameScaleMin
-    i32 crosshairFrameScaleMax_ = 0;            // +0x228 m_Crosshair_FrameScaleMax
-    f32 crosshairBlendDown_ = 0;                // +0x238 m_Crosshair_Dispersion_SpeedBlendDown
-    MathCurve* crosshairBlendUp_ = nullptr;  // +0x23C m_Crosshair_Dispersion_SpeedBlendUp
-    std::vector<Stimulus> stimuliAtShoot_;   // +0x46C m_ListStimulus_AtShoot (position unused)
+    f32 m_Crosshair_RatioScreenPosition_X = 0,
+        crosshairY_ = 0;  // +0x1F8, +0x1FC m_Crosshair_RatioScreenPosition_X / _Y
+    i32 m_Crosshair_Id = 0;  // +0x200 m_Crosshair_Id: the HUD's crosshair while aiming
+    i32 crosshairFrameScaleMin_ = 0;  // +0x224 m_Crosshair_FrameScaleMin
+    i32 crosshairFrameScaleMax_ = 0;  // +0x228 m_Crosshair_FrameScaleMax
+    f32 m_Crosshair_Dispersion_SpeedBlendDown = 0;  // +0x238 m_Crosshair_Dispersion_SpeedBlendDown
+    MathCurve* m_Crosshair_Dispersion_SpeedBlendUp = nullptr;  // +0x23C m_Crosshair_Dispersion_SpeedBlendUp
+    std::vector<Stimulus> m_ListStimulus_AtShoot;  // +0x46C m_ListStimulus_AtShoot (position unused)
 
     // The perks' (0x1005AD70; weapon_entity_perks.cpp)
-    i32 clipCapacityData_ = 0;                  // +0x254 m_Projectile_ClipCapacity
-    i32 clipCapacityPerkData_ = 0;              // +0x258 m_Projectile_ClipCapacity_Perk
-    f32 penetratingPowerPerkData_ = 0;          // +0x274 m_Projectile_PenetratingPowerPerk
-    f32 openingAngleIdlePerkData_ = 0;          // +0x294 m_Prescision_OpeningAngle_Idle_Perk
-    f32 openingAngleMovePerkData_ = 0;          // +0x29C m_Prescision_OpeningAngle_Move_Perk
-    f32 dispersionFactorPerk_ = 0;              // +0x2B0 m_Dispersion_Factor_WithPerk
-    i32 crosshairFrameScaleMinPerk_ = 0;        // +0x22C m_Crosshair_FrameScaleMin_WithPerk
-    i32 crosshairFrameScaleMaxPerk_ = 0;        // +0x230 m_Crosshair_FrameScaleMax_WithPerk
-    WeaponPerkForUpdagrade perks_;              // +0x3D4 m_MyWeaponPerk
+    i32 m_Projectile_ClipCapacity = 0;  // +0x254 m_Projectile_ClipCapacity
+    i32 m_Projectile_ClipCapacity_Perk = 0;  // +0x258 m_Projectile_ClipCapacity_Perk
+    f32 m_Projectile_PenetratingPowerPerk = 0;  // +0x274 m_Projectile_PenetratingPowerPerk
+    f32 m_Prescision_OpeningAngle_Idle_Perk = 0;  // +0x294 m_Prescision_OpeningAngle_Idle_Perk
+    f32 m_Prescision_OpeningAngle_Move_Perk = 0;  // +0x29C m_Prescision_OpeningAngle_Move_Perk
+    f32 m_Dispersion_Factor_WithPerk = 0;  // +0x2B0 m_Dispersion_Factor_WithPerk
+    i32 m_Crosshair_FrameScaleMin_WithPerk = 0;  // +0x22C m_Crosshair_FrameScaleMin_WithPerk
+    i32 m_Crosshair_FrameScaleMax_WithPerk = 0;  // +0x230 m_Crosshair_FrameScaleMax_WithPerk
+    WeaponPerkForUpdagrade m_MyWeaponPerk;  // +0x3D4 m_MyWeaponPerk
     std::vector<Stimulus> stimuliAtShootNow_;  // +0x694: the shot's stimuli (the init's copy, the silencer's none)
 
     // State

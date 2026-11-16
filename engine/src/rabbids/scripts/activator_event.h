@@ -85,7 +85,7 @@ private:
     bool displayCinematicInterface_ = true, displayBackpackInCine_ = true;
     bool reinitAtEnd_ = false, save_ = false, userCanSkip_ = false;
     bool active_ = false, playing_ = false, over_ = false;
-    FadeParams startFade_, stopFade_;      // m_Start_Fade (+0x5C), m_Stop_Fade (+0x6C)
+    FadeParams startFade_, m_Start_Fade;      // m_Start_Fade (+0x5C), m_Stop_Fade (+0x6C)
     const FadeParams* fadeRunning_ = nullptr;  // +0xF8
 };
 
