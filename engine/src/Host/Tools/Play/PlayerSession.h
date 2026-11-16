@@ -703,7 +703,7 @@ private:
     std::vector<std::unique_ptr<LyN::Motion::Modifier>> levelMotion_;  // setLevelMotion's
     std::vector<u32> levelMotionWorlds_;  // each one's world
     LyN::AiNative::ClassRegistrator classes_;
-    reflx::IdentifiableServices identifiableServices_{classes_};
+    LyN::Reflection::IdentifiableServices identifiableServices_{classes_};
     LyN::BootEnvironment::Implementation bootEnvironment_;
     LyN::AiNative::Msvcr110 msvcr110_;  // the C runtime's rand() the gamecode shares with the engine (T335)
     LyN::UserManager::UserManager users_;

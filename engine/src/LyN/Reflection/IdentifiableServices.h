@@ -6,19 +6,19 @@ namespace LyN::AiNative {
 class ClassRegistrator;
 }
 
-namespace reflx {
+namespace LyN::Reflection {
 
-class IdentifiableServices final : public IdentifiableServicesInterface {
+class IdentifiableServices final : public ::reflx::IdentifiableServicesInterface {
 public:
     explicit IdentifiableServices(const LyN::AiNative::ClassRegistrator& classes) : classes_(classes) {}
-    Node construct(u32 classHash) const override;
-    std::vector<u8> write(const Node& value, u32 classHash, u32 kind, u8 mask) const override;
-    void read(const std::vector<u8>& stream, Node& value, u8 mask) const override;
+    ::reflx::Node construct(u32 classHash) const override;
+    std::vector<u8> write(const ::reflx::Node& value, u32 classHash, u32 kind, u8 mask) const override;
+    void read(const std::vector<u8>& stream, ::reflx::Node& value, u8 mask) const override;
 
 private:
-    Node writeClass(const Node& value, u32 classHash, u32 kind, u8 mask) const;
-    void readClass(const Node& source, Node& target, u8 mask) const;
+    ::reflx::Node writeClass(const ::reflx::Node& value, u32 classHash, u32 kind, u8 mask) const;
+    void readClass(const ::reflx::Node& source, ::reflx::Node& target, u8 mask) const;
     const LyN::AiNative::ClassRegistrator& classes_;
 };
 
-}  // namespace reflx
+}  // namespace LyN::Reflection

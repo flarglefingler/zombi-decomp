@@ -7,11 +7,11 @@
 #include "Gear/Logging/Log.h"
 #include "Reflection/NodeStream.h"
 
-namespace reflx {
+namespace LyN::Reflection {
 namespace {
 
-const Node* field(const Node& value, u32 hash) {
-    for (const Node& child : value.children)
+const ::reflx::Node* field(const ::reflx::Node& value, u32 hash) {
+    for (const ::reflx::Node& child : value.children)
         if (child.hash == hash && !child.isBaseClass()) return &child;
     return nullptr;
 }
@@ -39,7 +39,7 @@ u32 scalarSize(u32 type) {
     }
 }
 
-void resizeArray(Node& node, size_t count, size_t stride) {
+void resizeArray(::reflx::Node& node, size_t count, size_t stride) {
     node.elementSize = stride;
     node.value.resize(count * stride);
     node.elements.resize(count);
@@ -53,7 +53,7 @@ bool included(u32 descriptor, u8 mask) {
     return (attributes == 0 && (mask & 1)) || (attributes & mask);
 }
 
-std::vector<u8> stringBytes(const Node& value) {
+std::vector<u8> stringBytes(const ::reflx::Node& value) {
     // 0x707FE0 / 0x707540: length includes the terminator, even for a null string.
     const size_t stride = value.type == 0x34 ? 2 : 1;
     size_t units = 0;
@@ -74,10 +74,10 @@ std::vector<u8> stringBytes(const Node& value) {
 }
 }  // namespace
 
-Node IdentifiableServices::construct(u32 classHash) const {
+::reflx::Node IdentifiableServices::construct(u32 classHash) const {
     const auto* record = classes_.record(classHash);
     if (!record) throw Gear::LoadError(Gear::format("reflection: unregistered record %08X", classHash));
-    Node value;
+    ::reflx::Node value;
     value.hash = classHash;
     value.type = 0x20;
     value.flags = 4;
@@ -85,7 +85,7 @@ Node IdentifiableServices::construct(u32 classHash) const {
 
     // 0xBB2570: zero storage before invoking a newly allocated element's constructor.
     for (const auto& descriptor : record->fields) {
-        Node child;
+        ::reflx::Node child;
         child.hash = descriptor.hash;
         child.type = descriptor.type & 0xFF;
         child.flags = (descriptor.type >> 8) & 0xFF;
@@ -114,23 +114,23 @@ Node IdentifiableServices::construct(u32 classHash) const {
     return value;
 }
 
-Node IdentifiableServices::writeClass(const Node& value, u32 classHash, u32 kind, u8 mask) const {
+::reflx::Node IdentifiableServices::writeClass(const ::reflx::Node& value, u32 classHash, u32 kind, u8 mask) const {
     const auto* record = classes_.record(classHash);
     if (!record) throw Gear::LoadError(Gear::format("reflection: unregistered record %08X", classHash));
-    Node output;
+    ::reflx::Node output;
     output.hash = classHash;
     output.type = 0x20;
     output.flags = u8(kind << 2);
     output.attributes = 0;
-    const Node constructed = construct(classHash);
+    const ::reflx::Node constructed = construct(classHash);
 
     // 0xBB34A0 walks the descriptor list, which registration prepends to.
     for (auto it = record->fields.rbegin(); it != record->fields.rend(); ++it) {
         const auto& descriptor = *it;
         if (!included(descriptor.type, mask)) continue;
-        const Node* source = field(value, descriptor.hash);
+        const ::reflx::Node* source = field(value, descriptor.hash);
         if (!source) source = field(constructed, descriptor.hash);
-        Node outputField = *source;
+        ::reflx::Node outputField = *source;
         outputField.type = descriptor.type & 0xFF;
         outputField.flags = (descriptor.type >> 8) & 0xFF;
         outputField.attributes = descriptor.type >> 16;
@@ -139,12 +139,12 @@ Node IdentifiableServices::writeClass(const Node& value, u32 classHash, u32 kind
             if (outputField.isArray()) {
                 const size_t count = descriptor.fixedCount ? descriptor.fixedCount : source->children.size();
                 for (size_t i = 0; i < count; ++i) {
-                    const Node element =
+                    const ::reflx::Node element =
                         i < source->children.size() ? source->children[i] : construct(descriptor.classHash);
                     outputField.children.push_back(writeClass(element, descriptor.classHash, 1, mask));
                 }
             } else {
-                const Node element =
+                const ::reflx::Node element =
                     source->children.empty() ? construct(descriptor.classHash) : source->children.front();
                 outputField.children.push_back(writeClass(element, descriptor.classHash, 1, mask));
             }
@@ -167,15 +167,15 @@ Node IdentifiableServices::writeClass(const Node& value, u32 classHash, u32 kind
     return output;
 }
 
-std::vector<u8> IdentifiableServices::write(const Node& value, u32 classHash, u32 kind, u8 mask) const {
+std::vector<u8> IdentifiableServices::write(const ::reflx::Node& value, u32 classHash, u32 kind, u8 mask) const {
     return streamWrite(writeClass(value, classHash, kind, mask));
 }
 
-void IdentifiableServices::readClass(const Node& source, Node& target, u8 mask) const {
+void IdentifiableServices::readClass(const ::reflx::Node& source, ::reflx::Node& target, u8 mask) const {
     // 0xBB14C0 skips unknown classes and fields. Existing values survive absent fields.
     const auto* record = classes_.record(source.hash);
     if (!record || source.hash != target.hash) return;
-    for (const Node& input : source.children) {
+    for (const ::reflx::Node& input : source.children) {
         const u32 descriptor = u32(input.type) | (u32(input.flags) << 8) | (u32(input.attributes) << 16);
         if (!included(descriptor, mask)) continue;
         const auto found = std::find_if(record->fields.begin(), record->fields.end(),
@@ -183,7 +183,7 @@ void IdentifiableServices::readClass(const Node& source, Node& target, u8 mask) 
         if (found == record->fields.end()) continue;
         const auto& definition = *found;
         auto output = std::find_if(target.children.begin(), target.children.end(),
-                                   [&](const Node& n) { return n.hash == input.hash; });
+                                   [&](const ::reflx::Node& n) { return n.hash == input.hash; });
 
         if (output == target.children.end()) throw Gear::LoadError("reflection: unconstructed record");
         const u32 kind = (descriptor >> 10) & 0x3FF;
@@ -230,10 +230,10 @@ void IdentifiableServices::readClass(const Node& source, Node& target, u8 mask) 
     }
 }
 
-void IdentifiableServices::read(const std::vector<u8>& stream, Node& value, u8 mask) const {
-    const Node source = streamRead(stream);
+void IdentifiableServices::read(const std::vector<u8>& stream, ::reflx::Node& value, u8 mask) const {
+    const ::reflx::Node source = streamRead(stream);
     if (!value.hash) value = construct(source.hash);
     readClass(source, value, mask);
 }
 
-}  // namespace reflx
+}  // namespace LyN::Reflection

@@ -5,14 +5,14 @@
 #include "Gear/Core/Bytes.h"
 #include "Gear/Logging/Log.h"
 
-namespace reflx {
+namespace LyN::Reflection {
 namespace {
 
 void put(std::vector<u8>& bytes, u32 value) {
     for (u32 b = 0; b < 4; ++b) bytes.push_back(u8(value >> (b * 8)));
 }
 
-void write(std::vector<u8>& bytes, const Node& node) {
+void write(std::vector<u8>& bytes, const ::reflx::Node& node) {
     const bool container = node.isStruct() || node.isArray();
     std::vector<u8> body;
     if (node.isArray()) {
@@ -24,7 +24,7 @@ void write(std::vector<u8>& bytes, const Node& node) {
         if (node.children.empty()) body.insert(body.end(), node.value.begin(), node.value.end());
     }
 
-    for (const Node& child : node.children) write(body, child);
+    for (const ::reflx::Node& child : node.children) write(body, child);
     put(bytes, node.hash);
     put(bytes, u32(node.type) | (u32(node.flags) << 8) | (u32(node.attributes) << 16));
     put(bytes, container ? 0x80000000u | u32(body.size()) : u32(node.value.size()));
@@ -36,9 +36,9 @@ void write(std::vector<u8>& bytes, const Node& node) {
     }
 }
 
-Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
+::reflx::Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
     if (depth > 128 || bytes.size() - cursor < 12) throw Gear::LoadError("reflection: invalid node header");
-    Node node;
+    ::reflx::Node node;
     node.hash = Gear::readU32(bytes.data() + cursor);
     node.type = bytes[cursor + 4];
     node.flags = bytes[cursor + 5];
@@ -97,17 +97,17 @@ Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
 }
 }  // namespace
 
-std::vector<u8> streamWrite(const Node& root) {
+std::vector<u8> streamWrite(const ::reflx::Node& root) {
     std::vector<u8> bytes;
     write(bytes, root);
     return bytes;
 }
 
-Node streamRead(std::span<const u8> data) {
+::reflx::Node streamRead(std::span<const u8> data) {
     size_t cursor = 0;
-    Node root = read(data, cursor, 0);
+    ::reflx::Node root = read(data, cursor, 0);
     if (cursor != data.size()) throw Gear::LoadError("reflection: trailing stream bytes");
     return root;
 }
 
-}  // namespace reflx
+}  // namespace LyN::Reflection
