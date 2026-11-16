@@ -210,7 +210,7 @@ def check_same_session_rebirths(folder):
     # Skin set 11 (the police survivor's dark head, material 05D1904B over the lower-body 05D1904C) is
     # a draw of the same sets: a change in the gamecode's draws before this life (Round 3's) moved this
     # run's onto it. The exe colours the arms of a skin set whose head
-    # material is 11 with the police RGBA whatever the skin colour (0x1027A0C0, shape_manager.cpp), so
+    # material is 11 with the police RGBA whatever the skin colour (0x1027A0C0, Shape_ManagerMerged.cpp), so
     # the arms' and the body's tints agree only for the other skins (below)
     if head_material and head_material[1] == "05D1904B":
         assert "skin 11/" in trader, trader

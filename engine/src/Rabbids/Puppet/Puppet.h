@@ -1,3 +1,9 @@
+// Puppet.h: rabbids::Puppet, the body an actor drives (the class comment below has the details). Its fields are the
+// DLL's layout (0x2B0 bytes, offsets in the comments), so the order of the members is not ours to change. The member
+// functions are in Puppet.cpp (the actor, categories, sounds, weapon, placement), PuppetEffects.cpp (the effects and
+// the water) and PuppetRagdoll.cpp (the signals and the ragdoll). The subclasses (HumanPuppetFPS, the survivors',
+// BunnyPuppet, BaseEnemy_Puppet, Weapon_Puppet) override the virtual ones. docs/player.md, Objects and frame order.
+
 #pragma once
 
 #include <utility>
@@ -96,7 +102,7 @@ public:
     // MagicBox) with a uniform scale m_Debug_WeaponScale / m_Debug_Scale (TBL_LinkCreate,
     // TBL_LinkOffsetSet), and held (vt+0x12C(this)). [I] The weapon's vt+0xA0 with vt+0x154(−1)
     // (the viewports' masks) isn't mirrored.
-    virtual void weaponSet(Weapon_Entity* weapon);
+    virtual void weaponSet(Weapon_Entity* newWeapon);
     Weapon_Entity* weapon() const { return weapon_; }
 
     // vt+0x198 (0x1005D350): the kit merge asked for (+0x2A8), which the next update does
@@ -105,7 +111,8 @@ public:
     // 0x10273FC0: pafs don't touch it: +0x260 set (0x102713F0 ors flags in; [I] its callers aren't
     // traced, 0 here), the game flow's sequences running (0x10288D60, [I] none), or signal list 1014
     // live now
-    bool pafImmune() const { return pafFlags_ != 0 || signalNow(0x3F6); }
+    static constexpr i64 kPafImmuneSignalList = 0x3F6;  // list 1014
+    bool pafImmune() const { return pafFlags_ != 0 || signalNow(kPafImmuneSignalList); }
 
     // vt+0x140 (0x10273790): plays the kit action its generic-action map gives `generic` for the
     // category (+0x130, its parents +0x134), through vt+0x128 without the variation pick
@@ -120,7 +127,7 @@ public:
 
     // --- The category (+0x130) and its tree (+0x134) ---
     // FUN_102720B0: the category is `c`, or one of its ancestors in the tree is
-    bool category(i32 c) const;
+    bool category(i32 categoryId) const;
     i32 categoryCurrent() const { return category_; }
 
     // vt+0x120 (Puppet 0x10272100: the category set as it is; BunnyPuppet 0x100865C0 picks a
@@ -167,7 +174,7 @@ public:
     // (OBJ_OldPosGet, OBJ_PosSetCut and vt+0x1C), or placed with the block's +0x51 (OBJ_PosSetCut);
     // the object's MOTION bodies moved (OBJ_MDFGet class 0x44 -> physics vt+0x2C -> vt+0x40: not
     // mirrored); the target (+0x68) the block
-    void placeObject(const SteeringTarget& cmd);
+    void placeObject(const SteeringTarget& command);
 
     // FUN_10272BF0: the steering follows the target (else it slows down, 0x102808F0): category
     // 0, 4, 5 or 3, and with a playable actor (vt+0xAC -> vt+0x12C), an action asked for with b1
@@ -240,12 +247,12 @@ public:
 
     // 0x10273E30: a bone's world matrix (SKL_GlobalGet on the skeleton) when the skeleton has it, else
     // the object's matrix (its vt+0x3C)
-    void boneMatrixGet(u32 bone, Gear::Mat4* m) const;
+    void boneMatrixGet(u32 bone, Gear::Mat4* out) const;
 
     // An object the DYN doesn't collide with (0x10272350: DYN_UnColAdd, kept in +0x254) / again
     // (0x102724B0)
-    void unColAdd(OBJ* o);
-    void unColRemove(OBJ* o);
+    void unColAdd(OBJ* uncollided);
+    void unColRemove(OBJ* uncollided);
 
     // 0x102725E0: every one taken out of the DYN (DYN_UnColRemove) and the list emptied
     void unColClear();
@@ -262,7 +269,7 @@ public:
 
     // 0x10272150: `o` linked to the bone of its table (TBL_LinkCreate), at `offset` from it when
     // given (TBL_LinkOffsetSet); the link's serial, -1 without a table (the backpack's bag, the hammer)
-    i32 boneLink(OBJ* o, u32 bone, const Gear::Mat4* offset);
+    i32 boneLink(OBJ* linked, u32 bone, const Gear::Mat4* offset);
 
     // 0x102722D0: the link undone when the table still has it (TBL_LinkExists, TBL_LinkDestroy), -1
     void boneUnlink(i32& link);
@@ -344,7 +351,7 @@ public:
     // m_Footstep_Water_SFXTemplate +0x50, m_Footstep_ProbabilityCurve +0x60; null for the player)
     void footstepEffectLoad(const reflx::View& puppet);
 
-    // 0x102728D0 (puppet_effects.cpp): an effect object, a copy of the template (OBJ_Duplicate) with
+    // 0x102728D0 (PuppetEffects.cpp): an effect object, a copy of the template (OBJ_Duplicate) with
     // its "can be destroyed" (an SFX_ParticuleAutoDestroy's), at `matrix` (else at the puppet's
     // object) or, with a bone, linked to the puppet's table on the bone with the matrix's offset from
     // it; applied and rendered, its MOTION bodies activated. Its reference (OBJ_ObjRefGet), null
@@ -409,7 +416,7 @@ public:
     bool hitSignal() const { return hitSignal_; }
     bool signal1008() const { return signal1008_; }
 
-    // --- The water (Rabbids/Puppet/puppet_water.cpp; docs/gameplay/water.md 3) ---
+    // --- The water (Rabbids/Puppet/PuppetEffects.cpp; docs/gameplay/water.md 3) ---
     // 0x102754D0: the water ray (2 m down from 2 m above the object, mask 0x40000: the floating
     // zones' boxes) sets the depth, the surface and the material, then the ripple, splash and sounds
     // (waterUpdate). The player's runs at the object pass's end (0x1007B6D0), a zombie's after the
@@ -438,7 +445,7 @@ public:
     // 0x10273F60: in deep water (+0x28D), or in water deeper than 1.2 m
     bool inDeepWater() const { return deepWater_ || (inWater_ && !(waterDepth() <= 1.2f)); }
 
-    // --- The ragdoll (Rabbids/Puppet/puppet_ragdoll.cpp; docs/gameplay/melee.md 5.3, docs/formats/
+    // --- The ragdoll (Rabbids/Puppet/PuppetRagdoll.cpp; docs/gameplay/melee.md 5.3, docs/formats/
     // motion.md 5.3) ---
     // 0x10276530: a ragdoll may run: m_bAuthorizeRagdoll (+0x44), and one runs already (+0x280,
     // +0x284) or the enemy manager's awake ragdolls (+0x298) are under its cap (+0x29C)
@@ -517,7 +524,7 @@ public:
     virtual void rumbleSignal(i32 id) { (void)id; }
 
     // vt+0x80 (0x10275160, from the actor's AfterPhysics_CB, 0x1025B140): vt+0x54 (the animation's
-    // signals: Puppet 0x10271420, puppet_signals.cpp), then 0x10275000 (the signal sounds that
+    // signals: Puppet 0x10271420, PuppetRagdoll.cpp), then 0x10275000 (the signal sounds that
     // ended forgotten), then vt+0x7C (nothing for the puppets here).
     void afterPhysics(f32 dt);
 
@@ -535,11 +542,11 @@ protected:
     // children (0x10271E30 with the random flag +4)
     std::vector<u8> categoryRandom_, categoryHasChildren_;
 
-    // vt+0x54: the animation's signals (Puppet 0x10271420, puppet_signals.cpp); the first-person
+    // vt+0x54: the animation's signals (Puppet 0x10271420, PuppetRagdoll.cpp); the first-person
     // puppet's 0x10074860 adds its lower body's
     virtual void signals() { signalsPlay(); }
 
-    // Puppet 0x10271420's sound lists (puppet_signals.cpp): 2000, the sounds, and 1002, the
+    // Puppet 0x10271420's sound lists (PuppetRagdoll.cpp): 2000, the sounds, and 1002, the
     // footsteps
     void signalsPlay();
 
@@ -618,7 +625,7 @@ protected:
     u32 viewportMask_ = 0xFFFF;  // +0x230
 
     // The weapon (the registration 0x10276CF0's fields, read by the kinds that hold weapons)
-    void weaponFieldsRead(const reflx::View& puppetBase);
+    void weaponFieldsRead(const reflx::View& view);
     u32 m_Weapon_AttachmentBoneIndexes[3] = {u32(-1), u32(-1), u32(-1)};  // +0x30 m_Weapon_AttachmentBoneIndexes
     f32 m_Debug_Scale = 1, debugWeaponScale_ = 1;  // +0x3C m_Debug_Scale, +0x40 m_Debug_WeaponScale
     Weapon_Entity* weapon_ = nullptr;  // +0x27C
@@ -627,14 +634,12 @@ protected:
     bool hitSignal_ = false;  // +0x144
     bool signal1008_ = false;  // +0x145
 
-    // The ragdoll (puppet_ragdoll.cpp)
+    // The ragdoll (PuppetRagdoll.cpp)
     void ragdollFieldRead(const reflx::View& puppetBase);
     bool m_bAuthorizeRagdoll = false;  // +0x44 m_bAuthorizeRagdoll
     bool m_bAuthorizeForcefield = false;  // +0x45 m_bAuthorizeForcefield
     bool ragdollSome_ = false;  // +0x280: some ragdoll body limp or powered (0x10275F30)
-    bool ragdollIdle_ = true;  // +0x281: those bodies asleep or disabled (0x10275F30; the
-
-    // constructor 0x102708B0's 1)
+    bool ragdollIdle_ = true;  // +0x281: those bodies asleep or disabled (0x10275F30; the constructor 0x102708B0's 1)
     bool ragdollFull_ = false;  // +0x282: all of them (0x10275F30); list 1007 ignored
     bool ragdoll283_ = false;  // +0x283
     bool ragdollUsed_ = false;  // +0x284

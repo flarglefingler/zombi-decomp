@@ -835,7 +835,7 @@ Fields: `m_NavLink_Type` (`+0x30`), `m_NavLink_IsUniDirectional` (`+0x34`), `m_N
 
 **In the path**: the actor offers its link types with each request (vt+`0xF0` `0x10255110`, the OR of its list `+0x284`: a zombie's 1, 2, 4, 8, `0x40`, `0x80` and `0x200`, with `0x10` and `0x20` only for an evolved or super zombie, `0x100975C0`) and its area mask (vt+`0xF4`, `0xFF`); Pilot searches the links of those types ([../formats/nav.md](../formats/nav.md) 3.7), a one-way link from its first end to its second only. A link is two points: its near end, a link point carrying the `Crossable_Gen`'s client id (6.1), and its far end, a plain point.
 
-**Crossing** (the path behaviours `0x11` go-to and `0x1D` chase, their base `0x100A68F0`; `Rabbids/Behaviours/Zombies/behaviour_path_move_links.cpp`):
+**Crossing** (the path behaviours `0x11` go-to and `0x1D` chase, their base `0x100A68F0`; `Rabbids/Behaviours/Zombies/ZombiePathMoveLinks.cpp`):
 
 ```
 advance (0x100A7E40), leaving the current point:

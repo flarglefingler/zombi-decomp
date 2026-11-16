@@ -12,7 +12,7 @@ What every field of `rabbids::BunnyActor` (`0xDDE20F06`, size `0xEF8`, registrat
 
 | Range | What | Where in ours |
 |---|---|---|
-| `0x000..0x360` | `Entity`, `Actor` | `Rabbids/Entity/entity.h`, `Actor.h` |
+| `0x000..0x360` | `Entity`, `Actor` | `Rabbids/Entity/Entity.h`, `Actor.h` |
 | `0x360..0x468` | `ActorDetector` (type, distances, memory slots, the attacker, the stimulus) | `Rabbids/Entity/ActorDetector.h` |
 | `0x468..0xC98` | the reflected fields (3.) | `BunnyActor.h`, `ZombiTunning.h` |
 | `0x660..0x8D0`, `0x8D0..0xB40` | the finishing blow's and the serum's `InteractiveCallback` (0x270 bytes each), embedded | `Gameplay/Interactive/InteractiveCallback.h` |

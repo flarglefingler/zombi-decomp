@@ -6,7 +6,7 @@
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Zombies/Spawning/ZombiTunning.h"
 #include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Flow/flow_log.h"
 #include "Rabbids/Flow/GameFlow/GameFlow.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"

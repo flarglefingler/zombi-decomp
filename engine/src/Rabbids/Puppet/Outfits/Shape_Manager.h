@@ -12,9 +12,12 @@
 // registration 0x1027D410, size 0xF8, vtable 0x103475A0): an outfit's look. It picks the shape its
 // object's table (the TBL modifier, component 7) wears (TBL_SetShape) by weight, a variant of it and
 // its skin and textile sets, a head and an accessory (the characters manager's lists, rabbids/
-// Puppet/Outfits/enum_list_enum_manager.h), and shows or hides the outfit's parts by body part (m_Objects).
+// Puppet/Outfits/EnumManagers.h), and shows or hides the outfit's parts by body part (m_Objects).
 // docs/player.md, The first-person body; docs/gameplay/zombies.md 7.7.
 namespace Rabbids {
+
+class CharactersCyclingManager;
+class EnumObjectManager;
 
 class Shape_Manager final : public ai::Model {
 public:
@@ -55,7 +58,7 @@ public:
     // 0x1027B0D0(data, 0) -> 0x1026DE50: a spawn data's values (a DNA's chosen ones, 0x1026E7C0)
     // into +0x58..+0x98, without the picks (the player's survivor's puppets, SetupPuppets; the
     // previous survivor's zombie, 0x102BD4A0)
-    void spawnDataSet(const SpawnData& d) { spawn_ = d; }
+    void spawnDataSet(const SpawnData& data) { spawn_ = data; }
 
     // 0x1027B930 -> 0x1026DF60 copies the preview's resolved fields into the DNA.
     const SpawnData& spawnDataGet() const { return spawn_; }
@@ -149,7 +152,7 @@ public:
     // the puppet (+0xAC) taken from the given object only while it holds no live one
     void drawMasksSet(bool on, bool shapes, OBJ* puppet);
 
-    // The material animation channels (shape_manager_channels.cpp; docs/gameplay/gore.md 7.1): the
+    // The material animation channels (Shape_Manager.cpp; docs/gameplay/gore.md 7.1): the
     // map (+0xA4, a std::map by group: the node's +0x14 its state, +0x1C its entries of 0x20 bytes)
     // of every level of every entry of the first visual of the puppet's table's shape objects (their
     // region, 0x1027A8C0), of its head (+0xC0) and of its accessory (+0xE4) (region 1), keyed by the
@@ -260,6 +263,19 @@ private:
     // 0x1027A9A0 then 0x1027AA10(definition, subEnum): the m_SubIndex of the first m_SubTab entry
     // with that m_SubEnum, -1 without one (or without the definition)
     i32 partSub(i32 bodyPart, i32 subEnum) const;
+
+    // The steps of puppetSetup (0x10278FD0), in its order: the garments' colours and materials; the head
+    // object (the first-person skin colours, or the third-person head with its skin set, skin colour,
+    // accessory and hat); the head's link to the table
+    void garmentsApply(const CharactersCyclingManager* characters);
+    void headObjectMake(MDF* table, i32 kind, bool accessories, const CharactersCyclingManager* characters);
+    void firstPersonSkinApply(const CharactersCyclingManager* characters);
+    void thirdPersonHeadMake(MDF* table, i32 kind, bool accessories, const CharactersCyclingManager* characters,
+                             EnumObjectManager* heads, OBJ* headTemplate);
+    void headSkinApply(i32 kind, const CharactersCyclingManager* characters, EnumObjectManager* heads);
+    void headAccessoryMake(MDF* table, bool accessories, const CharactersCyclingManager* characters,
+                           EnumObjectManager* heads);
+    void headLinkMake(OBJ* other, MDF* table, i32 kind);
 
     i32 m_HeadsListId = 0;  // +0x30 m_HeadsListId
     std::vector<ObjectDefinition> objects_;

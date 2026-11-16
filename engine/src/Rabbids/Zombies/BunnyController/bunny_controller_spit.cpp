@@ -1,8 +1,8 @@
 // The zombie's brain's spitter parts (Rabbids/Zombies/BunnyController/BunnyController.h; docs/gameplay/
 // zombie_types.md 5.2): the engage state's spit branch and state 0x1D.
 
-#include "Rabbids/Behaviours/Zombies/behaviour_generic_action.h"
-#include "Rabbids/Behaviours/Zombies/behaviour_spit.h"
+#include "Rabbids/Behaviours/Zombies/ZombieActions.h"
+#include "Rabbids/Behaviours/Zombies/ZombieSpecials.h"
 #include "Rabbids/Behaviours/Behaviour.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Zombies/BunnyController/BunnyController.h"

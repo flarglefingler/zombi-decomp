@@ -158,6 +158,10 @@ Batches (about 50 sources each, cut between groups): **4.1a** (45 sources: `Beha
 
 **Status (2026-11-17): 4.1a and 4.1b are done** (merge commit and rewrite commit each; [cleanup-plan.md](cleanup-plan.md) section 12, "Wave 4"): `Behaviour`, `ActionBehaviours`, `DeathBehaviours`, `HitBehaviours`, `PlayerArms`, `PlayerInteraction`, `PlayerTraversal` (4.1a) and `PlayerPosture`, `PlayerMovement`, `PlayerShooting`, `PlayerWeapons`, `PlayerHit` (4.1b) are merged and rewritten. **`PlayerPaired` is two files, not one**: `PlayerPaired` (the paired player) and `PlayerFinishHim` (the finishing blow), because the two are built with different `-ffp-contract=off` handling and the header inline functions inside `BehaviourFinishHim::update` would change in one flagged file (facelift-tools.md, "Wave 4 notes"). For 4.1c and 4.1d: `tools/cleanup_merge.py` merges a group (it reports a mixed-flag group, a clash and a missing source), `BehaviourId` in `Behaviour.h` has an enumerator for every class of the zombies' table (replace the literal in each `id()` and in the tables' `generic<>` / `prepare<>` arguments where the class is known), and [rewrite-brief.md](rewrite-brief.md) is the brief the rewrite agents worked from.
 
+**Status (4.1c merged and rewritten, 2026-11-17)**: the zombies' files are merged and rewritten ([cleanup-plan.md](cleanup-plan.md) section 12, "4.1c"). Three differences from the table: `ZombieGrabs` is two files, `ZombieGrabs` (the grab-bite and the paired bunny: both were on CMake's `-ffp-contract=off` list) and `ZombieEnvironmentGrabs` (the crouch-area and ladder grabs and the finish-him freeze: neither was), because the header's inline functions inside the unflagged half cannot keep their contraction in a flagged unit; `ZombieActions` is off the flag list (it compiles to the same instructions without it); `ZombiePathMove` is the follower and `ZombiePathMoveLinks` its navigation links (988 lines merged, over the soft cap of 900). The rewrite cut `BehaviourHitReaction::enter`, `BehaviourPathMove::command` and `follow`; `BehaviourGrab::update` stays whole (its cut made the compiler inline three functions away); `BehaviourId` has an enumerator for every slot of the zombies' table now.
+
+**Status (4.1d merged and rewritten, 2026-11-17)**: `Entity`, `Puppet` and `Puppet/Outfits` are merged and rewritten (cleanup-plan.md section 12, "4.1d"). Three merges (`Actor`, `Entity.h`, `Shape_Manager`) went through a temporary name because the target differs from a source only by case (facelift-tools.md, "Wave 4 notes", item 10). `Puppet::waterUpdate` and `Puppet::signalsPlay` were not cut (protected members, `Puppet.h` frozen); `HumanPuppet`, `PuppetActions`, `SoftCol` and `Steering` are not in the table and are not rewritten.
+
 Groups (the folder is the target's folder; a file that only moves is not listed):
 
 `Rabbids/Behaviours/`
@@ -189,37 +193,39 @@ Groups (the folder is the target's folder; a file that only moves is not listed)
 |---|---|---|---|
 | `ZombieHitReactions` | 753 | `behaviour_burn` 113; `behaviour_hit_explosion` 55; `behaviour_hit_reaction` 452; `behaviour_hit_reaction_ragdoll` 105; `behaviour_hit_reaction_down` 28 |  |
 | `ZombiePursuit` | 636 | `behaviour_chase` 98; `behaviour_move_and_play` 129; `behaviour_prepare_attack` 290; `behaviour_scripted_move` 119 |  |
-| `ZombieActions` | 407 | `behaviour_delayed_action` 69; `behaviour_fall` 50; `behaviour_generic_action` 106; `behaviour_play_action` 108; `behaviour_wait_upright` 47; `behaviour_play_generic` 27 |  |
-| `ZombieGrabs` | 1053 | `behaviour_environment_grab` 439; `behaviour_finish_him_freeze` 78; `behaviour_grab` 473; `behaviour_paired_bunny` 63 |  |
-| `ZombiePathMove` | 1109 | `behaviour_path_move` 677; `behaviour_path_move_links` 311; `ZombiePathMove` 121 | pair split by name (`ZombiePathMove.h` / `behaviour_path_move.cpp`); 988 lines in one file |
+| `ZombieActions` | 407 | `behaviour_delayed_action` 69; `behaviour_fall` 50; `behaviour_generic_action` 106; `behaviour_play_action` 108; `behaviour_wait_upright` 47; `behaviour_play_generic` 27 | done: off the flag list (4.1c) |
+| `ZombieGrabs` | 614 | `behaviour_grab` 473; `behaviour_paired_bunny` 63 | done: the flagged half (merged 4.1c) |
+| `ZombieEnvironmentGrabs` | 524 | `behaviour_environment_grab` 439; `behaviour_finish_him_freeze` 78 | done: the unflagged half (merged 4.1c) |
+| `ZombiePathMove` | 798 | `behaviour_path_move` 677; `ZombiePathMove` 121 | done: renamed (4.1c) |
+| `ZombiePathMoveLinks` | 311 | `behaviour_path_move_links` 311 | done: split off, its class header is `ZombiePathMove.h` (4.1c) |
 | `ZombieSpecials` | 862 | `behaviour_punch` 208; `behaviour_scream` 221; `behaviour_spit` 182; `behaviour_teleport` 251 |  |
 
 `Rabbids/Entity/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `Actor` | 824 | `actor` 266; `actor_ground_material` 111; `Actor` 447 | pair split by name (`Actor.h` / `actor.cpp`); hub: header included by 41 files |
-| `ActorDamage` | 530 | `actor_burn` 15; `actor_corpse` 68; `actor_damage` 392; `actor_fall` 55 |  |
-| `ActorDetector` | 758 | `actor_detector` 217; `actor_detector_perception` 326; `ActorDetector` 215 | pair split by name (`ActorDetector.h` / `actor_detector.cpp`) |
-| `Entity` | 605 | `Entity` 338; `entity` 244; `entity_handle` 23 | pair split by name (`entity.h` / `Entity.cpp`) |
+| `Actor` | 824 | `actor` 266; `actor_ground_material` 111; `Actor` 447 | done (4.1d): the source's old name differed from the header's only by case, so the merge went through a temporary name; hub: header included by 41 files |
+| `ActorDamage` | 530 | `actor_burn` 15; `actor_corpse` 68; `actor_damage` 392; `actor_fall` 55 | done (4.1d) |
+| `ActorDetector` | 758 | `actor_detector` 217; `actor_detector_perception` 326; `ActorDetector` 215 | done (4.1d) |
+| `Entity` | 605 | `Entity` 338; `entity` 244; `entity_handle` 23 | done (4.1d): the header is `Entity` with the handle first (the entity uses it), the source stays `Entity.cpp` |
 | `EntityManager` | 298 | `EntityManager` 298 |  |
 
 `Rabbids/Puppet/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
-| `ActionMaps` | 210 | `hit_action_map` 65; `generic_action_map` 145 |  |
+| `ActionMaps` | 210 | `hit_action_map` 65; `generic_action_map` 145 | done (4.1d) |
 | `Puppet` | 1152 | `Puppet` 1152 | hub: header included by 67 files |
-| `PuppetEffects` | 357 | `puppet_effects` 151; `puppet_water` 206 |  |
-| `PuppetRagdoll` | 382 | `puppet_ragdoll` 198; `puppet_signals` 184 |  |
+| `PuppetEffects` | 357 | `puppet_effects` 151; `puppet_water` 206 | done (4.1d) |
+| `PuppetRagdoll` | 382 | `puppet_ragdoll` 198; `puppet_signals` 184 | done (4.1d) |
 
 `Rabbids/Puppet/Outfits/`
 
 | target | lines | sources (lines) | notes |
 |---|---|---|---|
 | `CharactersCyclingManager` | 579 | `CharactersCyclingManager` 579 |  |
-| `EnumManagers` | 558 | `enum_color_manager` 52; `enum_list_enum_manager` 116; `enum_mta_manager` 86; `enum_object_manager` 161; `enum_skin_set_manager` 71; `enum_textile_set_manager` 72 |  |
-| `Shape_Manager` | 1051 | `shape_manager` 542; `shape_manager_channels` 193; `Shape_Manager` 316 | pair split by name (`Shape_Manager.h` / `shape_manager.cpp`) |
+| `EnumManagers` | 558 | `enum_color_manager` 52; `enum_list_enum_manager` 116; `enum_mta_manager` 86; `enum_object_manager` 161; `enum_skin_set_manager` 71; `enum_textile_set_manager` 72 | done (4.1d) |
+| `Shape_Manager` | 1051 | `shape_manager` 542; `shape_manager_channels` 193; `Shape_Manager` 316 | done (4.1d): through a temporary name too |
 
 ### 4.2 Zombies
 

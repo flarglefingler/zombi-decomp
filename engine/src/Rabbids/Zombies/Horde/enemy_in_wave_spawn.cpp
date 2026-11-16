@@ -5,7 +5,7 @@
 #include "Rabbids/Zombies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Zombies/Horde/EnemyInWave.h"
 #include "Rabbids/Library/ClassRegistration.h"
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Math/Matrix.h"
 #include "Rabbids/Library/Random.h"

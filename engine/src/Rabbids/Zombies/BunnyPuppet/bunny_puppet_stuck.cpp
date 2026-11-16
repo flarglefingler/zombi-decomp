@@ -2,7 +2,7 @@
 // docs/gameplay/zombie_types.md 10.
 
 #include "Rabbids/Zombies/BunnyPuppet/BunnyPuppet.h"
-#include "Rabbids/Puppet/generic_action_map.h"
+#include "Rabbids/Puppet/ActionMaps.h"
 
 namespace Rabbids {
 

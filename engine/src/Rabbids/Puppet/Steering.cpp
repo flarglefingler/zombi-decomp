@@ -4,7 +4,7 @@
 
 #include "Gear/Logging/Log.h"
 #include "Rabbids/Math/Curves.h"
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Puppet/Puppet.h"

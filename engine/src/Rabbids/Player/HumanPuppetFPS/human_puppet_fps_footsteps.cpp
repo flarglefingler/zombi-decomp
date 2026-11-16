@@ -4,7 +4,7 @@
 #include <cmath>
 
 #include "Rabbids/Math/Curves.h"
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Managers/gmat_manager.h"
 #include "Rabbids/Effects/WeatherManager.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"

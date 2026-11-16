@@ -95,3 +95,7 @@ de23ec9198e73b24567fbb55717643b106fb56c8
 23f5e5580d8ac2653a680e550b4c6cc1a6ae3c4a
 # wave 4.1b: the readability rewrite of the player behaviours
 e4bb087a40dfaf23af7107a0b4d91d488f57072c
+# wave 4.1c: the readability rewrite of the zombies behaviours
+e27af4e0a5c51ddc627d978ce984b4accfac82d7
+# wave 4.1d: the readability rewrite of the entities, puppets and outfits managers
+b8c9112ace3ee7e45ae90826a5a24b5a8fe01719

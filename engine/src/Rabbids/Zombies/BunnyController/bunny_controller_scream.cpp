@@ -1,7 +1,7 @@
 // BunnyController's screamer state (0x1E) and a sleeper's waking by his scream.
 // docs/gameplay/zombie_types.md 9.2, 9.3.
 
-#include "Rabbids/Behaviours/Zombies/behaviour_scream.h"
+#include "Rabbids/Behaviours/Zombies/ZombieSpecials.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Zombies/BunnyController/BunnyController.h"
 #include "Rabbids/Entity/EntityCommand.h"

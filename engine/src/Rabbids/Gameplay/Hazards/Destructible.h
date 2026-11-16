@@ -3,7 +3,7 @@
 #include <functional>
 
 #include "Abi/Inspection.h"
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Triggers/trigger.h"
 #include "Rabbids/Audio/sound_kit_player.h"

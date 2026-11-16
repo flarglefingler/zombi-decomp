@@ -10,7 +10,7 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Flow/score_manager.h"
-#include "Rabbids/Puppet/Outfits/enum_object_manager.h"
+#include "Rabbids/Puppet/Outfits/EnumManagers.h"
 #include "Rabbids/Player/HumanPuppetFPS/HumanPuppetFPS.h"
 #include "Rabbids/Flow/Loading/LoadingManager.h"
 #include "Rabbids/Save/SaveManager/save_manager.h"

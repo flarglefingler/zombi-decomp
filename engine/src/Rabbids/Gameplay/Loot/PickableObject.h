@@ -5,7 +5,7 @@
 
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Gameplay/Interactive/InteractiveCallback.h"
 #include "Rabbids/Triggers/trigger.h"
 #include "Rabbids/UserInterface/StringStruct.h"

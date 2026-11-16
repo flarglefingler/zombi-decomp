@@ -1,4 +1,4 @@
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/EntityManager.h"
@@ -6,7 +6,27 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
 
+// rabbids::Entity, the base of the gamecode's entities (the doors and the actors): its construction from the reflected
+// fields, its life cycle (reset, init, start), its frame (update, the active state, the move command resolved into
+// its puppet), its placement and spawn, and its follow of the puppet after the physics. The header holds the class
+// and EntityHandle (Was: entity.h, entity_handle.h); this file kept its name when the wave 4 merge ran.
+// docs/player.md, The actor's behaviours; docs/gameplay/zombies.md 2; docs/gpe/doors.md 3.
+
 namespace Rabbids {
+
+namespace {
+
+// The follow mode (+0x1A4, Entity::followMode): 0 the entity follows the puppet's move and the command steers it
+constexpr i32 kFollowModePuppet = 2;  // the entity takes the puppet's position and axes, exactly (0x1025B140)
+
+// [I] named by its use at 0x1025CA20: the one mode, besides 2, in which the start does not place the puppet at the
+// entity
+constexpr i32 kFollowModeNoPlacement = 3;
+
+// 0x1025B790: a puppet farther than 0.5 m (squared here) from its entity is placed back at it, in follow mode 0
+constexpr f32 kPuppetResyncDistanceSquared = 0.25f;
+
+}  // namespace
 
 Entity::Entity(const reflx::View& values, const char*) {
     // 0x1025AEA0 (m_circleSelectionScale and m_NetPosition aren't read by what's mirrored)
@@ -26,17 +46,19 @@ void Entity::reset() {
     // ApplyOff_CB with 0x15FFFF
     g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackBeforeDestroyRequested, modifier, &callbackBeforeDestroy);
     g_ai_EngineInterface->callbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
+
     if (active_) {
         active_ = false;
         deactivated();  // vt+0xBC
     }
 
-    followMode_ = 0;               // vt+0xD4 (0x1006D420)
-    puppet_ = nullptr;             // +0xBC
-    handle_ = {};                  // +0x198 / +0x19C: the null handle (DAT_1035AD88 / 8C)
-    const i64 r = rank();  // vt+0xC4
-    g_AIFunctionTable->OBJ_ApplyRankSet(object, r);
-    g_AIFunctionTable->OBJ_RenderRankSet(object, r);
+    followMode_ = 0;    // vt+0xD4 (0x1006D420)
+    puppet_ = nullptr;  // +0xBC
+    handle_ = {};       // +0x198 / +0x19C: the null handle (DAT_1035AD88 / 8C)
+
+    const i64 applyRank = rank();  // vt+0xC4
+    g_AIFunctionTable->OBJ_ApplyRankSet(object, applyRank);
+    g_AIFunctionTable->OBJ_RenderRankSet(object, applyRank);
 }
 
 void Entity::init() {
@@ -44,16 +66,18 @@ void Entity::init() {
     // actor's, 8AD00A0B in Zombie_Actor.reflx, isn't in the data: the spawn links the zombie's
     // puppet after, 0x1025C7C0; the weapons' are their first-person puppets)
     puppetFromTemplate();
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (ai.OBJ_IsApply(object) != 0) {
+
+    const ai::AIFunctionTable& functions = *g_AIFunctionTable;
+    if (functions.OBJ_IsApply(object) != 0) {
         // Out of the world until it's spawned: not applied, rendered unless it's a copy (vt+0x54)
-        controlSet(false, ai.OBJ_IsDuplicated(object) == 0);
+        controlSet(false, functions.OBJ_IsDuplicated(object) == 0);
 
         // The entity manager (the AI manager's +0x58, rabbids::EntityManager) queues its spawn
         // (0x102A70E0: itself, once, with the callback 0x1025C2F0), which places it where it is,
         // applied and rendered, on the manager's next update. (Without a manager, or on a network's
         // client, 0x102D5830: none.)
-        if (EntityManager* m = EntityManager::instance()) m->request(this, false, 1, this, &spawnCallback, 0, false);
+        if (EntityManager* manager = EntityManager::instance())
+            manager->request(this, false, 1, this, &spawnCallback, 0, false);
     }
 
     sounds_.init(object);  // +0x78 (0x10039B30)
@@ -62,38 +86,41 @@ void Entity::init() {
 void Entity::puppetFromTemplate() {
     // 0x1025BB10: the template's rabbids::Puppet (0x10140E70: the object's first AI instance of
     // class 0x83535F61)
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const ai::AIFunctionTable& functions = *g_AIFunctionTable;
     Puppet* fromTemplate = nullptr;
     OBJ* model = m_aiPuppetObject ? g_ai_EngineInterface->objectGet(m_aiPuppetObject) : nullptr;
 
     if (model) fromTemplate = instanceOf<Puppet>(model);
-    const bool copy = !(ai.OBJ_IsDuplicated(object) == 0 && handle_.ref == nullptr && handle_.entity == nullptr);
+
+    const bool copy = !(functions.OBJ_IsDuplicated(object) == 0 && handle_.ref == nullptr && handle_.entity == nullptr);
 
     // [I] A template the engine reads on demand (a kit world's object, as the weapons' puppets in
     // _kit_PC_weapons: the kit worlds aren't loaded, docs/deviations.md T10) has no instance of its
     // class: for a copy, the copy's instance tells whether it's a puppet (docs/deviations.md T37)
-    Puppet* p = nullptr;
+    Puppet* newPuppet = nullptr;
     if (!fromTemplate && copy && model) {
-        p = instanceOf<Puppet>(ai.OBJ_Duplicate(model));
-        if (!p) m_aiPuppetObject = 0;
+        newPuppet = instanceOf<Puppet>(functions.OBJ_Duplicate(model));
+        if (!newPuppet) m_aiPuppetObject = 0;
     } else {
         if (!fromTemplate) m_aiPuppetObject = 0;  // (the reference released)
+
         if (fromTemplate) {
             if (!copy) {
                 // The level's own entity: the template's puppet itself, unless another entity has it
-                p = fromTemplate;
-                if (p->entity() && p->entity() != this) p = nullptr;
+                newPuppet = fromTemplate;
+                if (newPuppet->entity() && newPuppet->entity() != this) newPuppet = nullptr;
             } else {
                 // A copy: a copy of the template's object
-                p = instanceOf<Puppet>(ai.OBJ_Duplicate(model));
+                newPuppet = instanceOf<Puppet>(functions.OBJ_Duplicate(model));
             }
         }
     }
 
     Puppet* old = puppet_;
     if (old) old->setActor(nullptr);  // 0x10274B00(0)
-    puppet_ = p;
-    if (p) p->setActor(this);
+
+    puppet_ = newPuppet;
+    if (newPuppet) newPuppet->setActor(this);
 
     // vt+0xC8 with the old one (0x1025C2D0 -> vt+0xA0, the puppet's vt+0x150; the actors'
     // 0x10255460, Callback_Paf)
@@ -104,14 +131,15 @@ EntityHandle Entity::handle() {
     // 0x10259B20: made the first time (0x102A7070: the entity manager keeps the object's
     // reference with the entity)
     if (!handle_.ref && !handle_.entity) handle_ = {g_AIFunctionTable->OBJ_ObjRefGet(object), this};
+
     return handle_;
 }
 
 void Entity::spawnCallback(ai::Model* owner, Entity*, Entity*, i32) {
     // 0x1025C2F0: the object's position and sight (vt+0x18, +0x2C), then (no network replica, +0x18)
     // vt+0x58 with apply and render
-    Entity& e = *static_cast<Entity*>(owner);
-    e.spawn(e.object->posGet(), e.object->sightGet(), true, true);
+    Entity& entity = *static_cast<Entity*>(owner);
+    entity.spawn(entity.object->posGet(), entity.object->sightGet(), true, true);
 }
 
 void Entity::start() {
@@ -120,12 +148,15 @@ void Entity::start() {
     // but 3 the puppet is placed at the entity (vt+0xB0(1, 0, 1))
     afterPhysicsHook();
     if (!puppet_) return;
-    if (followMode_ == 2) {
-        const Gear::Vec3 p = puppet_->object->posGet();
-        object->posSet(&p);
-        const Gear::Vec3 banking = puppet_->object->bankingGet(), sight = puppet_->object->sightGet();
+
+    if (followMode_ == kFollowModePuppet) {
+        const Gear::Vec3 puppetPosition = puppet_->object->posGet();
+        object->posSet(&puppetPosition);
+
+        const Gear::Vec3 banking = puppet_->object->bankingGet();
+        const Gear::Vec3 sight = puppet_->object->sightGet();
         object->sightBankingSet(&sight, &banking);
-    } else if (followMode_ != 3) {
+    } else if (followMode_ != kFollowModeNoPlacement) {
         puppetPlace(true, false, true);
     }
 }
@@ -146,17 +177,18 @@ void Entity::entityUpdate(f32) {
 
     if (puppet_ && followMode_ == 0) {
         const Gear::Vec3 delta = object->posGet() - puppet_->object->posGet();
-        if (Gear::dot(delta, delta) > 0.25f) puppetPlace(true, false, true);
+        if (Gear::dot(delta, delta) > kPuppetResyncDistanceSquared) puppetPlace(true, false, true);
     }
 }
 
 void Entity::activeUpdate() {
     // 0x1025B980
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const bool a = ai.OBJ_IsApply(object) != 0 && ai.MDF_IsApply(modifier) != 0;
-    if (active_ == a) return;
-    active_ = a;
-    if (a)
+    const ai::AIFunctionTable& functions = *g_AIFunctionTable;
+    const bool applies = functions.OBJ_IsApply(object) != 0 && functions.MDF_IsApply(modifier) != 0;
+    if (active_ == applies) return;
+
+    active_ = applies;
+    if (applies)
         activated();
     else
         deactivated();
@@ -165,8 +197,10 @@ void Entity::activeUpdate() {
 void Entity::puppetSet(Puppet* puppet) {
     // 0x1025C7C0 / 0x1025C780: the old one's actor cleared, the new one's set, vt+0xC8 with the old
     if (!puppet) return;
+
     Puppet* old = puppet_;
     if (old) old->setActor(nullptr);
+
     puppet_ = puppet;
     puppet_->setActor(this);
     puppetChanged(old);
@@ -181,6 +215,7 @@ void Entity::controlSet(bool apply, bool render) {
     // 0x1025B820
     g_AIFunctionTable->OBJ_ControlApplySet(object, apply ? 1 : 0);
     g_AIFunctionTable->OBJ_ControlRenderSet(object, render ? 1 : 0);
+
     if (puppet_) puppet_->controlSet(apply, render);  // vt+0x84
 }
 
@@ -190,7 +225,9 @@ void Entity::spawn(Gear::Vec3 position, Gear::Vec3 sight, bool apply, bool rende
     const Gear::Vec3 banking = object->bankingGet();
     object->posSet(&position);
     object->sightBankingSet(&sight, &banking);
+
     if (puppet_) puppetPlace(true, false, true);
+
     lookReset(true);
     controlSet(apply, render);
 }
@@ -200,8 +237,10 @@ void Entity::placeAt(Gear::Vec3 position, Gear::Vec3 sight, Gear::Vec3 banking, 
     // 0x1025C8C0
     object->posSet(&position);                  // vt+0x1C
     object->sightBankingSet(&sight, &banking);  // vt+0x30
-    if (puppet_) puppetPlace(full, still, cut);    // vt+0xB0
-    lookReset(look);                               // vt+0x60
+
+    if (puppet_) puppetPlace(full, still, cut);  // vt+0xB0
+
+    lookReset(look);  // vt+0x60
 }
 
 void Entity::puppetAt(bool full, bool still, bool cut) {
@@ -209,13 +248,14 @@ void Entity::puppetAt(bool full, bool still, bool cut) {
     // (vt+0x18, +0x2C, +0x34), the look left (0, 1, 0), the speed and the cruise speed the entity's
     // vt+0x6C (0x100539F0: the puppet's vt+0xAC, +0x264) or 0 when `still`, placed rather than moved
     // with `cut` (+0x51), given to the puppet (vt+0xD8)
-    SteeringTarget t;
-    t.pos = object->posGet();
-    t.dir = object->sightGet();
-    t.up = object->bankingGet();
-    t.speed = t.cruiseSpeed = still ? 0.0f : speed();
-    t.f51 = cut;
-    puppet_->place(t);
+    SteeringTarget target;
+    target.pos = object->posGet();
+    target.dir = object->sightGet();
+    target.up = object->bankingGet();
+    target.speed = target.cruiseSpeed = still ? 0.0f : speed();
+    target.f51 = cut;
+    puppet_->place(target);
+
     lastPuppetPos_ = puppet_->position();  // +0x188
     if (full) puppet_->categorySet(puppet_->categoryDefault());  // vt+0x120(vt+0x124())
 }
@@ -232,12 +272,15 @@ void Entity::callbackAfterPhysics(ai::Model* entity) {
 void Entity::afterPhysics(f32 dt) {
     // 0x1025B140. Follow mode (+0x1A4) 2, on a ladder: the puppet's position (vt+0x1C) and its
     // object's sight and banking (vt+0x2C, vt+0x34), exactly.
-    if (followMode_ == 2 && puppet_) {
-        const Gear::Vec3 p = puppet_->position();
-        object->posSet(&p);
-        Gear::Mat4 m;
-        puppet_->object->matrixGetM44(&m);
-        const Gear::Vec3 sight{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, banking{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
+    if (followMode_ == kFollowModePuppet && puppet_) {
+        const Gear::Vec3 puppetPosition = puppet_->position();
+        object->posSet(&puppetPosition);
+
+        Gear::Mat4 puppetMatrix;
+        puppet_->object->matrixGetM44(&puppetMatrix);
+
+        const Gear::Vec3 sight{puppetMatrix.at(0, 1), puppetMatrix.at(1, 1), puppetMatrix.at(2, 1)};
+        const Gear::Vec3 banking{puppetMatrix.at(0, 2), puppetMatrix.at(1, 2), puppetMatrix.at(2, 2)};
         object->sightBankingSet(&sight, &banking);
     }
 
@@ -245,23 +288,29 @@ void Entity::afterPhysics(f32 dt) {
     // error correction (+0xC0, 0x1027F6C0), and takes the puppet's sight (vt+0xE8 -> its object's
     // vt+0x2C) and banking (vt+0xEC -> vt+0x34).
     if (followMode_ == 0 && puppet_) {
-        const Gear::Vec3 p = puppet_->position();
-        const Gear::Vec3 c = puppet_->steeringCorrection();
-        const Gear::Vec3 d{(p.x - lastPuppetPos_.x) - c.x, (p.y - lastPuppetPos_.y) - c.y,
-                           (p.z - lastPuppetPos_.z) - c.z};
-        const Gear::Vec3 a = object->posGet();
-        const Gear::Vec3 to{a.x + d.x, a.y + d.y, a.z + d.z};
+        const Gear::Vec3 puppetPosition = puppet_->position();
+        const Gear::Vec3 correction = puppet_->steeringCorrection();
+        const Gear::Vec3 moved{(puppetPosition.x - lastPuppetPos_.x) - correction.x,
+                               (puppetPosition.y - lastPuppetPos_.y) - correction.y,
+                               (puppetPosition.z - lastPuppetPos_.z) - correction.z};
+        const Gear::Vec3 entityPosition = object->posGet();
+        const Gear::Vec3 newPosition{entityPosition.x + moved.x, entityPosition.y + moved.y,
+                                     entityPosition.z + moved.z};
 
-        object->posSet(&to);  // vt+0x1C
-        Gear::Mat4 m;
-        puppet_->object->matrixGetM44(&m);
-        const Gear::Vec3 sight{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, banking{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
+        object->posSet(&newPosition);  // vt+0x1C
+
+        Gear::Mat4 puppetMatrix;
+        puppet_->object->matrixGetM44(&puppetMatrix);
+
+        const Gear::Vec3 sight{puppetMatrix.at(0, 1), puppetMatrix.at(1, 1), puppetMatrix.at(2, 1)};
+        const Gear::Vec3 banking{puppetMatrix.at(0, 2), puppetMatrix.at(1, 2), puppetMatrix.at(2, 2)};
         object->sightBankingSet(&sight, &banking);  // vt+0x30
     }
 
     // (+0x18's check, a network replica's, isn't mirrored: none.) In mode 0 the position is kept at
     // +0x68 (and its sector at +0x64 the first time, 0x1009FB80: not kept), for the AI's perception
     if (followMode_ == 0) position_ = object->posGet();
+
     if (puppet_) {
         lastPuppetPos_ = puppet_->position();  // +0x188
         puppet_->afterPhysics(dt);             // vt+0x80
@@ -292,46 +341,52 @@ void Entity::commandResolve() {
     // 0x1025B300: with the follow mode (+0x1A4) 0; 2 (a ladder) pushes nothing, 1 places the
     // puppet at the actor (vt+0xB0(1, 0, 1): no mode-1 user here)
     if (!puppet_ || followMode_ != 0) return;
-    CommandContext ctx;
-    ctx.maxSpeed = maxSpeed();  // vt+0x64
-    Gear::Mat4 m;
-    object->matrixGetM44(&m);
-    ctx.look = puppet_->look();             // the puppet's vt+0xFC
-    ctx.sight = {m.m[4], m.m[5], m.m[6]};   // vt+0x2C
-    ctx.position = object->posGet();     // vt+0x18
-    ctx.eye = eye();                        // vt+0x5C
-    ctx.up = {m.m[8], m.m[9], m.m[10]};     // vt+0x34
-    ctx.puppetPos = lastPuppetPos_;         // +0x188
-    ctx.i14C = command_.look.type;          // +0x14C: the command's look type, before its resolve
-    puppet_->targetSet(entityCommandResolve(command_, ctx));  // vt+0x110
+
+    CommandContext context;
+    context.maxSpeed = maxSpeed();  // vt+0x64
+
+    Gear::Mat4 entityMatrix;
+    object->matrixGetM44(&entityMatrix);
+
+    context.look = puppet_->look();                                              // the puppet's vt+0xFC
+    context.sight = {entityMatrix.m[4], entityMatrix.m[5], entityMatrix.m[6]};   // vt+0x2C
+    context.position = object->posGet();                                         // vt+0x18
+    context.eye = eye();                                                         // vt+0x5C
+    context.up = {entityMatrix.m[8], entityMatrix.m[9], entityMatrix.m[10]};     // vt+0x34
+    context.puppetPos = lastPuppetPos_;                                          // +0x188
+    context.i14C = command_.look.type;  // +0x14C: the command's look type, before its resolve
+    puppet_->targetSet(entityCommandResolve(command_, context));  // vt+0x110
 }
 
 void Entity::callbackApplyOff(ai::Model* instance) {
     // 0x1025AD80 -> 0x1025B8E0: active, it is not any more (vt+0xBC: an actor's paf record taken out)
-    Entity& e = *static_cast<Entity*>(instance);
-    if (!e.active_) return;
-    e.active_ = false;
-    e.deactivated();
+    Entity& entity = *static_cast<Entity*>(instance);
+    if (!entity.active_) return;
+
+    entity.active_ = false;
+    entity.deactivated();
 }
 
 void Entity::callbackBeforeDestroy(ai::Model* instance) {
     // 0x1025B930
-    Entity& e = *static_cast<Entity*>(instance);
-    g_ai_EngineInterface->worldCallbacksRemove(e.modifier);  // vt+0x58 (0x6059A0)
-    e.controlSet(false, false);                                  // vt+0x54
-    e.teardown();                                                // vt+0xB4
+    Entity& entity = *static_cast<Entity*>(instance);
+    g_ai_EngineInterface->worldCallbacksRemove(entity.modifier);  // vt+0x58 (0x6059A0)
+    entity.controlSet(false, false);                              // vt+0x54
+    entity.teardown();                                            // vt+0xB4
 }
 
 void Entity::puppetRelease() {
     // 0x1025C270
     if (!puppet_) return;
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+
+    const ai::AIFunctionTable& functions = *g_AIFunctionTable;
 
     // 0x100717C0, 0x1027AF40
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(puppet_->object)) shapes->release();
-    puppet_->stop();            // vt+0x68
+
+    puppet_->stop();             // vt+0x68
     puppet_->setActor(nullptr);  // 0x10274B00(0)
-    ai.OBJ_DestroyRequest(puppet_->object);
+    functions.OBJ_DestroyRequest(puppet_->object);
     puppet_ = nullptr;
 }
 

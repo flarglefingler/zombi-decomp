@@ -5,7 +5,7 @@
 
 #include "Gear/Math/Math.h"
 #include "Rabbids/Weapons/attack_type.h"
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Library/StateMachine.h"
 #include "Rabbids/Weapons/weapon_handling_upgrade.h"
 #include "Rabbids/Weapons/weapon_hits.h"

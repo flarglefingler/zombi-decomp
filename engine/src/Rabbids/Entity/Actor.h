@@ -5,7 +5,7 @@
 
 #include "Rabbids/Behaviours/BehaviourManager.h"
 #include "Rabbids/Behaviours/Behaviour.h"
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 
 // rabbids::Actor (hash 0xF3DCCF95, size 0x378, registration 0x10256C30, constructor 0x10256C10;
@@ -15,11 +15,13 @@
 // the behaviours; the player's is Rabbids/Player/PlayerController/PlayerController.h), the behaviour manager (+0x320) and
 // its table (+0x324), the fall's reference height (+0x304) and the damage: the pafs it receives
 // (Rabbids/Weapons/DamageInfo.h), queued and dispatched by its update, and the combo meter its hits are graded
-// with (actor_damage.cpp). Its reflected fields are the damage's (the headshot, the combo, the
+// with (ActorDamage.cpp). Its reflected fields are the damage's (the headshot, the combo, the
 // explosions, the burn), the death's (m_DeathDuration, m_DecayDuration, m_KeepCadaver) and the
 // path finding's (m_PathFindLayer, m_PathFindRecomputeCoef): what's mirrored reads them where it
 // uses them. docs/player.md, The actor's behaviours; docs/gameplay/zombies.md 2.1;
 // docs/gameplay/melee.md 5.
+// The source is in Actor.cpp (the behaviours, the health, the path tests, the ground
+// material check) and ActorDamage.cpp (the damage). Was: actor.h / actor.cpp, actor_ground_material.cpp.
 namespace Rabbids {
 
 // What a hit's enter hands the actor's reaction (vt+0x140) and gets back (0x10260650's locals):
@@ -82,13 +84,13 @@ public:
     // vt+0x114 (0x1006D5A0): dead, the health or the head's at 0 (the player's: 0x100E2810)
     virtual bool dead() const { return healthOf(false) == 0.0f || healthOf(true) == 0.0f; }
 
-    // --- The corpse (actor_corpse.cpp; docs/formats/motion.md 5.3, docs/gameplay/zombies.md 5.9) ---
+    // --- The corpse (ActorDamage.cpp; docs/formats/motion.md 5.3, docs/gameplay/zombies.md 5.9) ---
     // +0x2F4: the time dead, 0 at the death's start, counted by the update while vt+0x188
     f32 timeDead() const { return timeDead_; }
 
     // vt+0x170 (0x1006D3B0): m_DeathDuration (+0x228)
     f32 deathDuration() const { return m_DeathDuration; }
-    void deathDurationSet(f32 d) { m_DeathDuration = d; }  // (the jammer's finished death: 0)
+    void deathDurationSet(f32 duration) { m_DeathDuration = duration; }  // (the jammer's finished death: 0)
 
     // vt+0x184 (0x10254C80: true; BunnyActor's 0x10095CC0): the death's time may run
     virtual bool deathClockOn() const { return true; }
@@ -140,20 +142,20 @@ public:
     bool canDo(i32 id, bool force) const;
     bool isRunning(i32 id) const { return behaviours_.isRunning(id); }             // 0x1025DA10
 
-    // 0x10253F60: `b` started, not resumable (its actor set, vt+0x30); deleted, `h` null, without a
+    // 0x10253F60: `behaviour` started, not resumable (its actor set, vt+0x30); deleted, `handle` null, without a
     // table slot
-    void startDirect(BehaviourHandle& h, std::unique_ptr<Behaviour> b);
+    void startDirect(BehaviourHandle& handle, std::unique_ptr<Behaviour> behaviour);
 
     // 0x10253DA0: a behaviour of `id` started resumable. The caller's object goes through its
     // serialize into a fresh one from the table's factory (none of the player's carry data that
     // way), so it's made from the table here.
-    void startResumable(BehaviourHandle& h, i32 id);
+    void startResumable(BehaviourHandle& handle, i32 id);
 
     // 0x10253DA0 with a configured behaviour (the brain's): serialized (vt+4) into a fresh one of
     // its id from the table's factory. The classes' serializes carry what their configuration sets
     // (the action, generic, sound and flags, the duration and mode, the command, the variant), and
-    // their constructors the rest, so `b` itself is scheduled here; dropped without a slot.
-    void startResumable(BehaviourHandle& h, std::unique_ptr<Behaviour> b);
+    // their constructors the rest, so `behaviour` itself is scheduled here; dropped without a slot.
+    void startResumable(BehaviourHandle& handle, std::unique_ptr<Behaviour> behaviour);
 
     // --- Where it is (the path following's and the interactions' tests) ---
     // vt+0xE8 (0x10256320): the actor's and the puppet's positions within `tolerance` of `pos`,
@@ -188,9 +190,9 @@ public:
     bool crossing(bool both) const { return crossing_[0] && (!both || crossing_[1]); }
 
     // 0x102559D0: +0x2C6 and +0x2C7
-    void crossingSet(bool a, bool b) {
-        crossing_[0] = a;
-        crossing_[1] = b;
+    void crossingSet(bool first, bool second) {
+        crossing_[0] = first;
+        crossing_[1] = second;
     }
 
     // vt+0x70 (0x10053A50): the puppet's velocity (its vt+0xB0); zero without one
@@ -214,7 +216,7 @@ public:
     void puppetPlace(bool full, bool still, bool cut) override;
     f32 fallReference() const { return fallReference_; }  // +0x304
 
-    // --- Damage (actor_damage.cpp; docs/gameplay/melee.md 5) ---
+    // --- Damage (ActorDamage.cpp; docs/gameplay/melee.md 5) ---
     // vt+0x110 (0x10254000): a paf queued for the next update (+0x34C): with damage over 0.0001
     // its direction and position weighted by it; one of the same type already queued this frame
     // takes its sums (direction, damage, impulse, position) and its first record instead
@@ -242,10 +244,10 @@ public:
 
     // vt+0x140: the reaction a hit plays (the player's 0x100DF5C0: generic 0x80000, no sound; the
     // zombie's 0x10096850)
-    virtual void hitAction(const DamageInfo& paf, HitReaction& r) {
+    virtual void hitAction(const DamageInfo& paf, HitReaction& reaction) {
         (void)paf;
-        r.generic = -1;
-        r.sound = -1;
+        reaction.generic = -1;
+        reaction.sound = -1;
     }
 
     // vt+0x144: the generic action a dead hit turns into (the player's 0x100F69D0: -1; the
@@ -285,7 +287,7 @@ public:
     f32 legFallProbability() const { return m_DamageHitLegFallProbability; }  // +0x1D0 m_DamageHitLegFallProbability
     u32 killedBy() const { return killedBy_; }                       // +0x358
 
-    // The explosions' (actor_damage.cpp; docs/gameplay/zombie_types.md 6.4). 0x10254B90: thrown
+    // The explosions' (ActorDamage.cpp; docs/gameplay/zombie_types.md 6.4). 0x10254B90: thrown
     // (killed) when `damage` passes a draw of the table between m_DamageExplosion_
     // EjectionThresholdMin and Max; 0x10254A90: the limbs it cuts, `damage` over a draw between
     // m_DamageExplosion_DismemberedLimbThresholdMin and Max, rounded half away from 0 (none for a
@@ -318,7 +320,7 @@ protected:
     // instances (OT-1225, B); falls follow in fallUpdate
     void actorUpdate(f32 dt);
 
-    // 0x10255B50 (actor_ground_material.cpp, docs/gameplay/zombies.md 5.10): with m_GMat_Check
+    // 0x10255B50 (Actor.cpp, docs/gameplay/zombies.md 5.10): with m_GMat_Check
     // (+0x274), the game material above, under and against the actor sampled on their own timers
     // (+0x2A4, +0x2A0, +0x2A8) and, for one with a damage record (the GMatManager's m_Materials), the
     // damage to this kind of actor (+0x2AC) sent as a paf of type 0x4000 (0x10254FF0)
@@ -352,9 +354,9 @@ protected:
 
     // The special zombies' tuning (BunnyActor 0x100994A0, docs/gameplay/zombie_types.md): the
     // headshot multiplier (+0x1C0) and the jammer's combo thresholds ×3 (+0x1D4..+0x1DC)
-    void headshotMultiplierSet(f32 m) { m_Damage_HeadshotMultiplier = m; }
-    void comboThresholdsScale(f32 k) {
-        for (f32& t : comboThreshold_) t = t * k;
+    void headshotMultiplierSet(f32 multiplier) { m_Damage_HeadshotMultiplier = multiplier; }
+    void comboThresholdsScale(f32 factor) {
+        for (f32& threshold : comboThreshold_) threshold = threshold * factor;
     }
 
     BehaviourManager behaviours_;  // +0x320

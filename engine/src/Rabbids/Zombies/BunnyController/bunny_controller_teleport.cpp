@@ -1,7 +1,7 @@
 // BunnyController's radar jammer states: the teleport (0x1C) and the re-attack after it (state
 // 0x11's update). docs/gameplay/zombie_types.md 8.2.
 
-#include "Rabbids/Behaviours/Zombies/behaviour_teleport.h"
+#include "Rabbids/Behaviours/Zombies/ZombieSpecials.h"
 #include "Rabbids/Zombies/BaseEnemy_Puppet.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Zombies/BunnyController/BunnyController.h"

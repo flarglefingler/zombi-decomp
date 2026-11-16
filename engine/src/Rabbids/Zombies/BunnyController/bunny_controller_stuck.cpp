@@ -4,7 +4,7 @@
 #include <cmath>
 
 #include "Rabbids/Behaviours/Behaviour.h"
-#include "Rabbids/Behaviours/Zombies/behaviour_generic_action.h"
+#include "Rabbids/Behaviours/Zombies/ZombieActions.h"
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
 #include "Rabbids/Zombies/BunnyController/BunnyController.h"
 #include "Rabbids/UserInterface/GamePad/AppInventory/AppInventory.h"

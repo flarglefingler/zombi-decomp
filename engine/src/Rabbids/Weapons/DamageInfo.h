@@ -5,7 +5,7 @@
 #include "Abi/AiModel.h"
 #include "Abi/Handles.h"
 #include "Gear/Math/Math.h"
-#include "Rabbids/Entity/entity_handle.h"
+#include "Rabbids/Entity/Entity.h"
 
 // The paf: the gamecode's damage message (0x58 bytes, constructor 0x10010500). Whoever hurts an
 // object sends one to the object's rank-0 modifier (0x10010780): every listener registered for

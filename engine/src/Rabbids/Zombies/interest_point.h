@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 
 // rabbids::InterestPoint (hash 0xDD155AE9, size 0x1C8, registration 0x10297050, vtable 0x103491F8; base
 // rabbids::Entity): a place a roaming zombie may be drawn to and wait at, 76 in the data (Buckingham

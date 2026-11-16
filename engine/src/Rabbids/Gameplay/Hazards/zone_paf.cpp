@@ -4,7 +4,7 @@
 
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Math/Curves.h"
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Weapons/DamageInfo.h"
 #include "Rabbids/Puppet/Puppet.h"

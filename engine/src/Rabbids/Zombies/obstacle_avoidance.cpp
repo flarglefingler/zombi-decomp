@@ -5,7 +5,7 @@
 
 #include "Rabbids/Math/Curves.h"
 #include "Rabbids/Zombies/EnemyManager.h"
-#include "Rabbids/Entity/entity.h"
+#include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Reflection/Tuning.h"

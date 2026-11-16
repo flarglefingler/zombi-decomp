@@ -6,7 +6,7 @@
 
 #include "Rabbids/Effects/character_vfx.h"
 #include "Rabbids/Zombies/compass_rose.h"
-#include "Rabbids/Puppet/hit_action_map.h"
+#include "Rabbids/Puppet/ActionMaps.h"
 #include "Rabbids/Zombies/obstacle_avoidance.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Puppet/SoftCol.h"
@@ -93,11 +93,11 @@ public:
     bool blocked(bool walls, bool actors, bool strict) const;
 
     // --- The hit reactions (docs/gameplay/melee.md 5.3) ---
-    // 0x100CEEF0: the hit map's (+0x94C, Rabbids/Puppet/hit_action_map.h) generic action for the key,
+    // 0x100CEEF0: the hit map's (+0x94C, Rabbids/Puppet/ActionMaps.h) generic action for the key,
     // 0x80000 without one
     i32 hitGeneric(const HitKey& key) const;
 
-    // 0x100CEF30 (the not-upright wait's enter, Rabbids/Behaviours/Zombies/behaviour_wait_upright.h): lying (category
+    // 0x100CEF30 (the not-upright wait's enter, Rabbids/Behaviours/Zombies/ZombieActions.h): lying (category
     // 2), the lying category the body's pose gives (0x10276320 on the ragdoll's body 5, ±0.707:
     // 1 → 0x17, 3 → 0x12, 4 → 0x13, 5 → 0x15, 6 → 0x14, else 2; vt+0x120); whether it crawls
     // (vt+0x124 is 4)
