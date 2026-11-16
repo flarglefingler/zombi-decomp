@@ -421,6 +421,9 @@ Unchanged: the gamecode reaches the engine only through the AI function table an
 
 ### 4.8 The final convention list (normative from 2026-11-14)
 
+> **REVISION 2026-11-15:** the target tree, the namespaces (N1 becomes `LyN::<Module>` for the engine, one `Rabbids` for the gamecode, the exe's own spellings in `Abi`), the PascalCase folder names (N9, N10), the merge plan and the wave plan for the waves not yet done are in [target-structure.md](target-structure.md) and its CSV. Where this section and that one differ, that one wins; wave 2's order is now ABI slots, symbols, folders and files, namespaces, and waves 3 to 5 are diagnostics (with the logging layer), the gamecode merged, the engine merged.
+
+
 This is what the code is brought to, by the waves; nothing in it is new relative to 4.1 to 4.7 above, which stay the detail. A reviewer or a rename-map row cites the rule by its letter.
 
 | rule | text |
@@ -613,6 +616,8 @@ One CSV, `docs/names.csv` (committed, it is also the names register):
 Built in wave 0 (2026-11-14; [facelift-tools.md](facelift-tools.md) documents each, `tools/test_cleanup_tools.py` tests them): the rename map's generator and validator (`tools/cleanup_names.py`, `docs/names.csv`), the clangd rename applier (`tools/cleanup_rename.py`), the file mover (`tools/cleanup_move.py`), the object-code fingerprint (`tools/cleanup_fingerprint.py`), the doc link and path checker (`tools/check_doc_paths.py`) and the output-format extractor and checker (`tools/cleanup_output_contract.py`, `output-contract.md`). They were exercised end to end on the `rabbids/music/` folder.
 
 ## 8. The wave plan
+
+> **REVISED 2026-11-15:** waves 0, 1 and 1b are done as described; for wave 2 onwards the plan is [target-structure.md](target-structure.md) section 12 (wave plan v2). The table below is kept as the original estimate.
 
 Rules: waves run one after another with one writer at a time (a rename touches everything; a parallel branch would conflict on every file). Within a wave, areas are done in sequence by one agent at a time, each ending in a commit that builds and passes its checks. A session here is one long agent run (about 5,000 to 8,000 lines read and rewritten, or one mechanical batch with its verification); the estimates are for the whole facelift: 40 to 50 sessions. Before wave 0 starts, finish and merge every open fidelity branch (the post chain and the rest); nothing else may be in flight during waves 1 and 2.
 

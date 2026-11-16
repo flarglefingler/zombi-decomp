@@ -63,7 +63,7 @@ ABBREVIATIONS = {  # conventions: section 4.2 (a new name should spell these out
     "cfg": "config", "cb": "callback", "dt": "deltaTime", "pm": "playerManager", "gm": "gameManager"}
 FILE_EXT = r"(?:h|hpp|cpp|mm|inl)"
 CONVENTION = {  # kind -> (regex, what)
-    "namespace": (r"[a-z][a-z0-9]*", "a lowercase module tag"),
+    "namespace": (r"[a-z][a-z0-9]*|[A-Z][A-Za-z0-9]*", "a lowercase tag (the exe's own spelling) or a PascalCase module (target-structure.md: LyN::World)"),
     "type": (r"[A-Z][A-Za-z0-9]*", "PascalCase"),
     "function": (r"[a-z][A-Za-z0-9]*", "camelCase"),
     "method": (r"[a-z][A-Za-z0-9]*", "camelCase"),
