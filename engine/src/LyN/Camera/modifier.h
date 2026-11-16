@@ -6,7 +6,7 @@
 #include "BigFile/Archive.h"
 #include "Objects/modifier.h"
 
-namespace cam {
+namespace LyN::Camera {
 
 // Camera component class 0x34 (ZOMBI.exe 0x767AA0, vtable 0xCA55A0).
 class Modifier final : public obj::Modifier {
@@ -30,4 +30,4 @@ private:
     f32 ratio_ = 1;        // runtime +0xB4
 };
 
-}  // namespace cam
+}  // namespace LyN::Camera

@@ -2,7 +2,7 @@
 
 #include "Camera/View.h"
 
-namespace cam {
+namespace LyN::Camera {
 
 void DisplayInterface::viewDisplaySet(u32 view, u32 value, u32 mask) {
     // 0x6D8FE0: a view below 4 (0x615560)
@@ -29,4 +29,4 @@ size_t windowView() {
     return 0;
 }
 
-}  // namespace cam
+}  // namespace LyN::Camera

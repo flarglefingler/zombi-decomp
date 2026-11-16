@@ -139,7 +139,7 @@ void PhysicsBody::applyBuoyancy(f32 h) {
     // The water line: the zone's top, waving within 20 m of view 0's camera (the world's +0x7618
     // +0x60, 0x615580): a cosine of the distance from the zone's centre less the wave's speed × the
     // physics time (+0x18, 0x645680), over a wavelength of speed × period, × the half amplitude
-    const cam::View* view = cam::view(0);
+    const LyN::Camera::View* view = LyN::Camera::view(0);
     const Vec3 eye = view ? Vec3{view->matrix.at(0, 3), view->matrix.at(1, 3), view->matrix.at(2, 3)} : Vec3{};
     const bool near = 20.0f > distance(eye, c);
     f32 wave = 0.0f;

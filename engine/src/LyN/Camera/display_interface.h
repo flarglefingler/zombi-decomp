@@ -7,7 +7,7 @@
 // [I] What the renderer then does with them (the exe's render loop over its displays, 0x480830,
 // the GamePad's buffer 0x4772B0, the PC window) is the renderer's trace; windowView() stands in for
 // it (docs/deviations.md T82).
-namespace cam {
+namespace LyN::Camera {
 
 class DisplayInterface final : public lynutils::DisplayInterface {
 public:
@@ -56,4 +56,4 @@ private:
 // exe's PC composition (docs/deviations.md T82)
 size_t windowView();
 
-}  // namespace cam
+}  // namespace LyN::Camera

@@ -17,8 +17,8 @@ constexpr u32 kViewportMask = 0xFFFF;
 
 std::vector<ShapeSpriteGen::View> generatorViews() {
     std::vector<ShapeSpriteGen::View> views;
-    for (size_t i = 0; i < cam::kViewCount && views.size() < 4; i++) {
-        const cam::View* v = cam::view(i);
+    for (size_t i = 0; i < LyN::Camera::kViewCount && views.size() < 4; i++) {
+        const LyN::Camera::View* v = LyN::Camera::view(i);
         if (!v || (v->flags & 0x80) || (v->flags & 0x1800)) continue;
 
         // The camera object's matrix (our columns X, Y, Z, T): the render view's third row is its

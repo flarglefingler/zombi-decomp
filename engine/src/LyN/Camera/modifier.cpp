@@ -3,7 +3,7 @@
 #include "Objects/modifier_header.h"
 #include "Resource/ResourceContainer.h"
 
-namespace cam {
+namespace LyN::Camera {
 
 std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 fileKey, u32 objectKey) {
     auto bytes = library.read(fileKey);
@@ -24,4 +24,4 @@ std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u
     return std::make_unique<Modifier>(fileKey, objectKey, flags, focal, ratio);
 }
 
-}  // namespace cam
+}  // namespace LyN::Camera

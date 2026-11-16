@@ -1611,8 +1611,8 @@ int headlessMain(int argc, char** argv) {
             if (frontEndViewEvery && frame % frontEndViewEvery == 0) {
                 // The window's view (cam::windowView) as the views manager left it: whether a camera
                 // owns it, its position and sight
-                const i32 w = cam::windowView();
-                if (const cam::View* view = cam::view(u32(w)))
+                const i32 w = LyN::Camera::windowView();
+                if (const LyN::Camera::View* view = LyN::Camera::view(u32(w)))
                     std::printf("front view frame %u view %d camera %d position %.3f %.3f %.3f sight %.3f %.3f %.3f\n",
                                 frame, w, int(view->hasCamera), view->matrix.at(0, 3), view->matrix.at(1, 3),
                                 view->matrix.at(2, 3), view->matrix.at(0, 1), view->matrix.at(1, 1),
@@ -1622,7 +1622,7 @@ int headlessMain(int argc, char** argv) {
             }
 
             if (frontEndIdleProbe && (frame == 260 || frame == 320 || frame == 380 || frame == 440)) {
-                if (const cam::View* view = cam::view(0))
+                if (const LyN::Camera::View* view = LyN::Camera::view(0))
                     std::printf("front idle camera frame %u position %.4f %.4f %.4f sight %.4f %.4f %.4f\n", frame,
                                 view->matrix.at(0, 3), view->matrix.at(1, 3), view->matrix.at(2, 3),
                                 view->matrix.at(0, 1), view->matrix.at(1, 1), view->matrix.at(2, 1));
@@ -2272,7 +2272,7 @@ int headlessMain(int argc, char** argv) {
         if (!displaysLog) return;
         std::string line;
         for (u32 v = 0; v < 4; v++) {
-            const cam::View* view = cam::view(v);
+            const LyN::Camera::View* view = LyN::Camera::view(v);
             if (!view || (view->flags & 0x80) || (view->flags & 0x1800)) continue;
             line += Gear::format(" %u (%.4f %.4f %.4f %.4f) camera %d", v, view->rect[0], view->rect[1], view->rect[2],
                                  view->rect[3], int(view->hasCamera));
@@ -2364,7 +2364,7 @@ int headlessMain(int argc, char** argv) {
 
     auto print = [&](u32 frame) {
         if (!player.puppetObject()) {  // the session's player gone (back to the front end): the window's view
-            const cam::View* view = cam::view(u32(cam::windowView()));
+            const LyN::Camera::View* view = LyN::Camera::view(u32(LyN::Camera::windowView()));
             if (view)
                 std::printf("%6u %7.3f no player, view camera %d %.3f %.3f %.3f sight %.3f %.3f %.3f\n", frame,
                             frame * dt, int(view->hasCamera), view->matrix.at(0, 3), view->matrix.at(1, 3),

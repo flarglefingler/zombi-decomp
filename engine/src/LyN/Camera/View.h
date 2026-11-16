@@ -6,7 +6,7 @@
 // The engine's viewports (CAM_View*: the exe's 0x615560 gives one by index; the gamecode's camera
 // manager updates viewports 0..3, 0x102E0A60 / 0x102E0C10). What the renderer's view is made of:
 // the camera object's matrix and the vertical field of view.
-namespace cam {
+namespace LyN::Camera {
 
 constexpr size_t kViewCount = 4;
 
@@ -70,4 +70,4 @@ void CAM_View2Dto3D(i64 viewport, const Gear::Vec3* in, Gear::Vec3* out);
 // camera at 2^31), from ±0x7F7FFFF8; true when a corner is on screen (x and y within 0..1, in front)
 bool View3Dto2DRect(i64 viewport, Gear::Vec3 lo, Gear::Vec3 hi, const Gear::Mat4& m, Gear::Vec3* min, Gear::Vec3* max);
 
-}  // namespace cam
+}  // namespace LyN::Camera

@@ -702,7 +702,7 @@ private:
     bootEnvironment::Implementation bootEnvironment_;
     ai::Msvcr110 msvcr110_;  // the C runtime's rand() the gamecode shares with the engine (T335)
     lyn::UserManager users_;
-    cam::DisplayInterface displays_;  // lynutils::DisplayInterface: the views' displays
+    LyN::Camera::DisplayInterface displays_;  // lynutils::DisplayInterface: the views' displays
 
     // K3D's render parameters: before the objects, whose worlds' blocks register with it
     k3d::RenderParamsManager renderParams_;

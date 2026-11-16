@@ -959,7 +959,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // clock (DAT_00D93A58)
     // with the view's camera for the volumes' weights (0x6ACED0: the render view's +0xB8)
     const auto cameraOf = [](u32 v) {
-        const Gear::Mat4& m = cam::view(v)->matrix;
+        const Gear::Mat4& m = LyN::Camera::view(v)->matrix;
         return Gear::Vec3{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
     };
 
@@ -968,7 +968,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // The later display entries' views (0x63C260 -> 0x607270 for each CAM view making one: without its
     // flag 0x80), the minimap's picture in picture's
     for (u32 v = 1; v < 4; v++)
-        if (const cam::View* view = cam::view(v); view && !(view->flags & 0x80))
+        if (const LyN::Camera::View* view = LyN::Camera::view(v); view && !(view->flags & 0x80))
             renderParams_.viewUpdate(v, time_::TIME_Get(), cameraOf(v));
     objects_.flush();
 
@@ -976,7 +976,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // 0x538420): after the flush, with the frame's dt
     // 0x5431E0 takes the third column of the PC camera-world matrix. The game camera's
     // +Y axis is its look direction, so that column is the backward axis in our view.
-    const Gear::Mat4& camera = cam::view(0)->matrix;
+    const Gear::Mat4& camera = LyN::Camera::view(0)->matrix;
     {
         Gear::perf::Scope scope(Gear::perf::kRenderUpdate);
         objects_.renderUpdate(dt, {-camera.m[4], -camera.m[5], -camera.m[6]});
@@ -1280,8 +1280,8 @@ bool PlayerSession::eventActivate(const LyN::BigFile::Library& library, const st
     return true;
 }
 
-const Gear::Mat4& PlayerSession::viewMatrix() const { return cam::view(0)->matrix; }
-f32 PlayerSession::fovY() const { return cam::view(0)->focal; }
+const Gear::Mat4& PlayerSession::viewMatrix() const { return LyN::Camera::view(0)->matrix; }
+f32 PlayerSession::fovY() const { return LyN::Camera::view(0)->focal; }
 
 const Gear::Mat4& PlayerSession::puppetMatrix() const { return gameObject(tools_->playerObjectsGet().puppet)->matrix; }
 

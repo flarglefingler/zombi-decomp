@@ -7,7 +7,7 @@
 #include "Script/Evaluator.h"
 #include "Script/Registry.h"
 
-namespace cam {
+namespace LyN::Camera {
 namespace {
 
 using scr::Evaluator;
@@ -80,4 +80,4 @@ void scrRegister(scr::Registry& r) {
     });
 }
 
-}  // namespace cam
+}  // namespace LyN::Camera

@@ -376,7 +376,7 @@ i64 OBJ_BVView3Dto2DRect(OBJ* object, i64 viewport, Gear::Vec3* min, Gear::Vec3*
     Gear::Vec3 lo{-0.2f, -0.2f, -0.2f}, hi{0.2f, 0.2f, 0.2f};
     if (o->volume) o->volume->box(lo, hi);
 
-    return cam::View3Dto2DRect(viewport, lo, hi, o->matrix, min, max) ? 1 : 0;
+    return LyN::Camera::View3Dto2DRect(viewport, lo, hi, o->matrix, min, max) ? 1 : 0;
 }
 
 void OBJ_BankingSet(OBJ* object, const Gear::Vec3* banking, const Gear::Vec3* sight) {

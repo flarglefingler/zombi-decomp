@@ -49,17 +49,17 @@ AIFunctionTable build() {
     t.ACT_NodeRatioSet = LyN::Actions::ACT_NodeRatioSet;
     t.ACT_TreeClear = LyN::Actions::ACT_TreeClear;
     t.ACT_TreeGet = LyN::Actions::ACT_TreeGet;
-    t.CAM_View2Dto3D = cam::CAM_View2Dto3D;
-    t.CAM_View3Dto2D = cam::CAM_View3Dto2D;
-    t.CAM_ViewFlagsSet = cam::CAM_ViewFlagsSet;
-    t.CAM_ViewFocalSet = cam::CAM_ViewFocalSet;
-    t.CAM_ViewMatrixSet = cam::CAM_ViewMatrixSet;
-    t.CAM_ViewPosGet = cam::CAM_ViewPosGet;
-    t.CAM_ViewBankingGet = cam::CAM_ViewBankingGet;
-    t.CAM_ViewHorizonGet = cam::CAM_ViewHorizonGet;
-    t.CAM_ViewSightGet = cam::CAM_ViewSightGet;
+    t.CAM_View2Dto3D = LyN::Camera::CAM_View2Dto3D;
+    t.CAM_View3Dto2D = LyN::Camera::CAM_View3Dto2D;
+    t.CAM_ViewFlagsSet = LyN::Camera::CAM_ViewFlagsSet;
+    t.CAM_ViewFocalSet = LyN::Camera::CAM_ViewFocalSet;
+    t.CAM_ViewMatrixSet = LyN::Camera::CAM_ViewMatrixSet;
+    t.CAM_ViewPosGet = LyN::Camera::CAM_ViewPosGet;
+    t.CAM_ViewBankingGet = LyN::Camera::CAM_ViewBankingGet;
+    t.CAM_ViewHorizonGet = LyN::Camera::CAM_ViewHorizonGet;
+    t.CAM_ViewSightGet = LyN::Camera::CAM_ViewSightGet;
 
-    t.CAM_ViewRectSet = cam::CAM_ViewRectSet;
+    t.CAM_ViewRectSet = LyN::Camera::CAM_ViewRectSet;
     t.K3D_RatioSet = k3d::K3D_RatioSet;
     t.K3D_ClearUncoveredScreenSet = k3d::K3D_ClearUncoveredScreenSet;
     t.K3D_LodOffsetSet = k3d::K3D_LodOffsetSet;

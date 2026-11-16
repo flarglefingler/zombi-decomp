@@ -229,7 +229,7 @@ std::unique_ptr<fire::Player> makeFirePlayer(const LyN::BigFile::Library& librar
 // kept for the title and captures.
 render::Camera playerCamera(const tools::PlayerSession& player, u32 display = 0) {
     render::Camera c;
-    const cam::View* v = cam::view(display);
+    const LyN::Camera::View* v = LyN::Camera::view(display);
 
     // A cinematic camera can own TV view 0 even when no playable actor exists
     // (CineCAM in the outgame world). CAM_ViewMatrixSet receives that camera's
@@ -251,8 +251,8 @@ render::Camera playerCamera(const tools::PlayerSession& player, u32 display = 0)
 // inspects the engine's view N as it is; one the manager gave no camera (the GamePad's on PC) shows
 // the window's view instead.
 u32 pcPlayerView(u32 captureDisplay) {
-    if (captureDisplay == 0) return u32(cam::windowView());
-    const cam::View* v = cam::view(captureDisplay);
+    if (captureDisplay == 0) return u32(LyN::Camera::windowView());
+    const LyN::Camera::View* v = LyN::Camera::view(captureDisplay);
     if (v && v->hasCamera) return captureDisplay;
     static bool warned = false;
     if (!warned)
@@ -260,7 +260,7 @@ u32 pcPlayerView(u32 captureDisplay) {
                  captureDisplay);
     warned = true;
 
-    return u32(cam::windowView());
+    return u32(LyN::Camera::windowView());
 }
 
 render::Camera pcPlayerCamera(const tools::PlayerSession& player, u32 captureDisplay = 0) {
@@ -281,7 +281,7 @@ std::vector<render::Renderer::Display> pcPlayerDisplays(tools::PlayerSession& pl
     std::vector<render::Renderer::Display> out;
     if (captureDisplay != 0) return out;
     for (u32 v = 1; v < 4; v++) {
-        const cam::View* view = cam::view(v);
+        const LyN::Camera::View* view = LyN::Camera::view(v);
         if (!view || (view->flags & 0x80) || (view->flags & 0x1800)) continue;
         render::Renderer::Display d;
         for (int i = 0; i < 4; i++) d.rect[i] = view->rect[i];
@@ -311,7 +311,7 @@ std::vector<render::Renderer::Display> pcPlayerDisplays(tools::PlayerSession& pl
 // 0x101D8090 clears view 0 on the first-person puppet; 0x101D6100 enables it on the iron-sight
 // model; the minimap's floors (rabbids::NavGeometryGhost) take 0x20 off for the TV's
 std::pair<u32, u32> pcPlayerViewMasks(u32 captureDisplay = 0) {
-    const cam::View* view = cam::view(pcPlayerView(captureDisplay));
+    const LyN::Camera::View* view = LyN::Camera::view(pcPlayerView(captureDisplay));
     const u32 required = view && view->displayFlags ? view->displayFlags : 1u << pcPlayerView(captureDisplay);
     const u32 excluded = view ? view->displayFlags2 : 0;
 
@@ -637,7 +637,8 @@ public:
                     // No player, but the views manager gave the window's view a camera (the front end after
                     // the pause's QUIT: the outgame's, 0x102E0C10): the window shows it, as the retail
                     // boot's does; without one the last view stays
-                    if (const cam::View* v = cam::view(u32(cam::windowView())); v && v->hasCamera)
+                    if (const LyN::Camera::View* v = LyN::Camera::view(u32(LyN::Camera::windowView()));
+                        v && v->hasCamera)
                         camera_ = pcPlayerCamera(*play_.player);
                 }
 

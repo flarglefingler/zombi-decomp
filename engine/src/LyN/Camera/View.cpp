@@ -4,7 +4,7 @@
 #include <bit>
 #include <cmath>
 
-namespace cam {
+namespace LyN::Camera {
 
 namespace {
 View g_views[kViewCount];
@@ -199,4 +199,4 @@ bool View3Dto2DRect(i64 viewport, Gear::Vec3 lo, Gear::Vec3 hi, const Gear::Mat4
     return shown != 0;
 }
 
-}  // namespace cam
+}  // namespace LyN::Camera
