@@ -16,6 +16,7 @@
 #include "MotionLibrary/Shapes/shape_capsule.h"
 #include "MotionLibrary/Shapes/shape_sphere.h"
 #include "MotionLibrary/world.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::MotionLibrary {
 
@@ -96,7 +97,7 @@ void CcdPass::run() {
             // 0x90E4F0: each contact with another body makes a constraint, in the entity's list
             // when both bodies are of one entity, else in the world's
             const std::vector<ContactHit> hits = runContactQuery(world_, q);
-            static const bool trace = std::getenv("ZD_CCD_TRACE") != nullptr;  // debug: each constraint made
+            static const bool trace = Gear::switchGet("ZD_CCD_TRACE") != nullptr;  // debug: each constraint made
             if (trace && hits.size() >= q.maxHits / 2)
                 std::fprintf(stderr, "ccd %s: a query of %zu hits (the limit is %u)\n", body->entity()->name().c_str(),
                              hits.size(), q.maxHits);

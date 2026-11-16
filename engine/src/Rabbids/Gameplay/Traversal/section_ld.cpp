@@ -7,6 +7,7 @@
 #include "Rabbids/Managers/ai_director.h"
 #include "Rabbids/Managers/ai_manager.h"
 #include "Rabbids/Library/Tuning.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Rabbids {
 
@@ -15,7 +16,7 @@ namespace {
 // Tools: ZD_SECTION_TRACE=1 prints each section's start, its path and what the path switched, to stdout
 // (tools/check_section_ld.py, docs/engine.md)
 bool trace() {
-    static const bool on = std::getenv("ZD_SECTION_TRACE") != nullptr;
+    static const bool on = Gear::switchGet("ZD_SECTION_TRACE") != nullptr;
     return on;
 }
 

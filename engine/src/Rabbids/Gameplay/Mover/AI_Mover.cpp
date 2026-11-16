@@ -11,6 +11,7 @@
 #include "Rabbids/Math/Vector.h"
 #include "Rabbids/Triggers/methods.h"
 #include "Rabbids/Library/Tuning.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Rabbids {
 
@@ -66,7 +67,7 @@ OBJ* AI_Mover::resolve(const MovingObject& item) const {
 void AI_Mover::trace(const char* event, const MovingObject* item) const {
     // Tools: ZD_MOVER_TRACE=<text> prints, to stderr, the events of the movers whose object's key (8 hex digits)
     // contains <text> ("1" or "all": every mover): "mover KEY t=<clock> event [object N: ...]"
-    static const char* filter = std::getenv("ZD_MOVER_TRACE");
+    static const char* filter = Gear::switchGet("ZD_MOVER_TRACE");
     if (!filter) return;
     char key[16];
     std::snprintf(key, sizeof(key), "%08X", object->saveKeyGet());

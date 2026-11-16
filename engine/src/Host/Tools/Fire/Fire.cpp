@@ -82,6 +82,7 @@
 #include "Tools/Fire/fire_number.h"
 #include "Tools/Fire/fire_ramp.h"
 #include "Tools/Fire/fire_tess.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace {
 
@@ -458,7 +459,7 @@ class PrintDevice : public LyN::FIRe::RenderDevice {
 public:
     PrintDevice(u32 w, u32 h) : w_(w), h_(h) {
         // ZD_FIRE_DISPLAY=WxH: the display the stage is fitted to (the game's is 800 x 450, 0x4C1620), not the stage's size
-        if (const char* v = std::getenv("ZD_FIRE_DISPLAY")) {
+        if (const char* v = Gear::switchGet("ZD_FIRE_DISPLAY")) {
             unsigned dw = 0, dh = 0;
             if (std::sscanf(v, "%ux%u", &dw, &dh) == 2) w_ = dw, h_ = dh;
         }

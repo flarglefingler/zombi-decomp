@@ -6,6 +6,7 @@
 #include <unordered_map>
 
 #include "K3D/render_list.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {
 
@@ -235,8 +236,8 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
 
         std::vector<Entry> sorted;
         sorted.reserve(entries.size());
-        static const bool collectionOrder =
-            std::getenv("ZD_LIST_COLLECTION_ORDER") && std::strchr(std::getenv("ZD_LIST_COLLECTION_ORDER"), 'f');
+        static const bool collectionOrder = Gear::switchGet("ZD_LIST_COLLECTION_ORDER") &&
+                                            std::strchr(Gear::switchGet("ZD_LIST_COLLECTION_ORDER"), 'f');
 
         // diagnostic: this engine's old order, a stable sort of the draws by ZList and exact depth
         if (collectionOrder) {
@@ -251,7 +252,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
     }
 
     if (entries.empty() && !shaftsThisFrame) return;
-    static const bool logForward = std::getenv("ZD_LOG_FORWARD") != nullptr;
+    static const bool logForward = Gear::switchGet("ZD_LOG_FORWARD") != nullptr;
     if (logForward) {  // the sorted transparency list, in draw order (diagnostic)
         LOG_INFO("forward list: %zu entries, in draw order (zList, view depth of the bounding centre)", entries.size());
         auto nameOf = [this](u32 key) { return library ? library->nameOf(key) : std::string(); };

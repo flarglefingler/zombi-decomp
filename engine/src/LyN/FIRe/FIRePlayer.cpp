@@ -19,6 +19,7 @@
 #include "FIRe/Draw.h"
 #include "FIRe/DisplayList/TextField.h"
 #include "Resource/ResourceContainer.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::FIRe {
 
@@ -235,7 +236,7 @@ bool Player::callMethod(const std::string& path, const std::vector<std::string>&
 // the display list's script objects
 void Player::collectGarbage() {
     if (!runtime_) return;
-    static const bool always = std::getenv("ZD_FIRE_GC") != nullptr;
+    static const bool always = Gear::switchGet("ZD_FIRE_GC") != nullptr;
     if (!always && runtime_->heap().size() < std::max<size_t>(heapAfterCollect_ * 2, 8192)) return;
     std::function<void(ActionScript::Tracer&, DisplayObject&)> mark = [&](ActionScript::Tracer& t, DisplayObject& d) {
         t.mark(d.scriptObject());

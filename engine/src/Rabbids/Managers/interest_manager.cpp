@@ -11,6 +11,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Library/Random.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Rabbids {
 
@@ -118,7 +119,7 @@ void InterestManager::emit(Gear::Vec3 position, f32 life, f32 radius, f32 pathRa
                 return;
     }
 
-    static const bool trace = std::getenv("ZD_INTEREST_TRACE") != nullptr;  // tools: each stimulus added
+    static const bool trace = Gear::switchGet("ZD_INTEREST_TRACE") != nullptr;  // tools: each stimulus added
     if (trace)
         std::fprintf(stderr,
                      "interest type 0x%X at %.3f,%.3f,%.3f life %.2f radius %.2f path %.2f priority %d follow %d\n",

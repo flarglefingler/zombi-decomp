@@ -5,6 +5,7 @@
 
 #include "FIRe/ActionScript/StageObject.h"
 #include "FIRe/DPSRegistry.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::FIRe {
 
@@ -14,7 +15,7 @@ namespace LyN::FIRe {
 // LockRing.update) shows the child where the first goto left it. [I] The script's _alpha locks the colour
 // transform only; ZD_FIRE_ALPHA_LOCKS_PLACEMENT=1 gives the exe's rule back.
 void DisplayObject::markAlphaScripted() {
-    static const bool exeRule = std::getenv("ZD_FIRE_ALPHA_LOCKS_PLACEMENT") != nullptr;
+    static const bool exeRule = Gear::switchGet("ZD_FIRE_ALPHA_LOCKS_PLACEMENT") != nullptr;
     if (exeRule)
         scripted_ = true;
     else

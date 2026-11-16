@@ -18,6 +18,7 @@
 #include <cstdlib>
 
 #include "Gear/Core/Types.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Platform::Sdl {
 
@@ -36,7 +37,7 @@ class MouseDiag {
 public:
     static bool enabled() {
         static const bool on = [] {
-            const char* v = std::getenv("ZD_MOUSE_LOG");
+            const char* v = Gear::switchGet("ZD_MOUSE_LOG");
             return v && *v && *v != '0';
         }();
 

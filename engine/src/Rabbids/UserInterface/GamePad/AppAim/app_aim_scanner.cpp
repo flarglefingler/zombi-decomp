@@ -23,6 +23,7 @@
 #include "Rabbids/Player/PlayableActor/playable_actor.h"
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/HumanPuppet.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Rabbids {
 
@@ -397,7 +398,7 @@ void APPAim::scannerClosing() {
 
         // Deviation 12: clear the same corpse channels opening enabled. Visible retail parity
         // remains open (#216); this switch restores the DLL's live-list-only close exactly.
-        const char* pcCorpses = std::getenv("ZD_PC_SCANNER_CORPSES");
+        const char* pcCorpses = Gear::switchGet("ZD_PC_SCANNER_CORPSES");
         const bool dllCloseOnly = pcCorpses && std::strcmp(pcCorpses, "1") == 0;
         em->deadActorsAppend(zombies);
         const size_t deadEnd = zombies.size();

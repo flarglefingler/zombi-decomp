@@ -11,6 +11,7 @@
 #include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/ActionScriptObject.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::FIRe::ActionScript {
 
@@ -22,7 +23,7 @@ namespace {
 struct Writer {
     Coverage c;
     Writer() {
-        if (const char* path = std::getenv("ZD_FIRE_COVERAGE")) {
+        if (const char* path = Gear::switchGet("ZD_FIRE_COVERAGE")) {
             c.enabled = true;
             file = path;  // %p: the process id, for the runs of a suite
             const size_t at = file.find("%p");

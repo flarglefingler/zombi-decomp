@@ -20,6 +20,7 @@
 #include "Motion/physics_entity.h"
 #include "Motion/physics_world.h"
 #include "Math/matrix.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Tools {
 
@@ -37,7 +38,7 @@ u32 points(const LyN::MotionLibrary::Body& b) {
 void row(const char* name, const LyN::MotionLibrary::RigidBody& b) {
     const LyN::MotionLibrary::Transform& t = b.transform();
     std::printf(" | %s z %.6f vz %.6f state %u pts %u", name, t.t.z, b.linearVelocity.z, b.sleepState(), points(b));
-    if (std::getenv("ZD_DROP_DEBUG"))
+    if (Gear::switchGet("ZD_DROP_DEBUG"))
         std::printf(" v (%.4f %.4f) w (%.4f %.4f %.4f) timer %.3f flags %02X thr %.2f %.2f %.2f", b.linearVelocity.x,
                     b.linearVelocity.y, b.angularVelocity.x, b.angularVelocity.y, b.angularVelocity.z, b.sleepTimer,
                     b.flags6E, b.sleepThresholds[0], b.sleepThresholds[1], b.sleepThresholds[2]);

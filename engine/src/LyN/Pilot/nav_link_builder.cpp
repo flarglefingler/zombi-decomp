@@ -10,6 +10,7 @@
 #include "Pilot/EdgeLinkBuilder.h"
 #include "Pilot/nav_link_id.h"
 #include "Pilot/NavMeshManager.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::Pilot {
 
@@ -23,7 +24,7 @@ bool NavMeshManager::linkAdd(const NavLinkDesc& desc, bool allowNear) {
 
         // (ZD_NAV_NO_SEGMENT_LINKS, a diagnostic: the segment links left out, to compare a path or a
         // sound with and without them)
-        if (std::getenv("ZD_NAV_NO_SEGMENT_LINKS")) return false;
+        if (Gear::switchGet("ZD_NAV_NO_SEGMENT_LINKS")) return false;
         if (!EdgeLinkBuilder(*this).build(desc, &made)) return false;
         for (auto& link : made) links_->add(std::move(link));  // 0x41C150 (a refusal isn't reported)
 

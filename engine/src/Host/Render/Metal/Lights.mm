@@ -1,6 +1,7 @@
 // The lights: the scene's light list and the run-time objects' light items, tiled light culling,
 // the forward light pick and the environment lights with their run-time captures.
 #include "Render/Metal/renderer_impl.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {
 
@@ -370,7 +371,7 @@ ForwardLights Renderer::Impl::pickForwardLights(Gear::Vec3 center, f32 radius, u
         }
     }
 
-    if (std::getenv("ZD_LOG_FORWARD_FULL") && (overflowSpots || overflowOmnis)) {
+    if (Gear::switchGet("ZD_LOG_FORWARD_FULL") && (overflowSpots || overflowOmnis)) {
         static int n = 0;
         if (n++ < 400)
             LOG_INFO("forward pick full, draw centre %.1f %.1f %.1f: omni %u (+%u), spot %u (+%u)", center.x, center.y,
@@ -453,7 +454,7 @@ void Renderer::Impl::addLight(const LyN::K3D::SceneLight& sl, const LyN::K3D::Li
     GpuLight g = makeLight(l, sl.position, sl.direction);
     const f32 farR = std::max(l.nearRadius + 0.0001f, l.farRadius);
     if (l.type == LyN::K3D::LightType::Spot && (l.flags & LyN::K3D::LightFlags::kCastShadows) &&
-        !std::getenv("ZD_NO_SHADOWS")) {
+        !Gear::switchGet("ZD_NO_SHADOWS")) {
         auto axis = [&](int r) {
             return Gear::normalize(
                 Gear::Vec3{sl.transform.m[r * 4], sl.transform.m[r * 4 + 1], sl.transform.m[r * 4 + 2]});
@@ -664,7 +665,8 @@ void Renderer::Impl::setLights(const LyN::K3D::Scene& scene, LyN::K3D::Assets& a
              "%zu not drawn yet",
              lights.size(), deferred, forward, shadowJobs.size(), envLights.size(), captured, dark, darkKept.size(),
              skipped);
-    if (std::getenv("ZD_LOG_LIGHT_KINDS")) {  // T221: the .lig's +0x91 of the level's lights, and of the shadowed ones
+    if (Gear::switchGet(
+            "ZD_LOG_LIGHT_KINDS")) {  // T221: the .lig's +0x91 of the level's lights, and of the shadowed ones
         size_t kinds[256] = {}, shadowed[256] = {};
         for (const LyN::K3D::SceneLight& sl : scene.lights) {
             kinds[sl.light->b91]++;

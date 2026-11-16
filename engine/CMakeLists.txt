@@ -14,7 +14,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 
 # The base code both sides compile in (the DLL imports only system DLLs, so LyN's base code is
 # linked into it as well): types, byte readers, math, logging, the random table.
-add_library(zd_core STATIC src/Gear/Logging/Log.cpp src/Gear/Math/Random.cpp src/Gear/Logging/Fatal.cpp src/Gear/Logging/DebugSwitches.cpp)
+add_library(zd_core STATIC src/Gear/Logging/Log.cpp src/Gear/Math/Random.cpp src/Gear/Logging/Fatal.cpp src/Gear/Logging/DebugSwitches.cpp src/Gear/Logging/DebugSwitchTable.cpp src/Gear/Logging/Trace.cpp)
 
 # The gamecode's include root: only src/Abi, src/Gear and src/Rabbids (its reflection reader
 # is src/Rabbids/Reflection), so the gamecode can't include an engine or host module
@@ -1186,7 +1186,7 @@ add_dependencies(zd_play rabbids)
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
 add_executable(zd_dump src/Host/Tools/Dump/Dump.cpp src/Host/Tools/Dump/edge_weights_check.cpp src/Host/Tools/Dump/world_natives_check.cpp src/Host/Tools/Dump/item_spans_check.cpp src/Host/Tools/Dump/save_stream_check.cpp src/Host/Tools/Dump/particle_follow_check.cpp
-  src/Host/Tools/Dump/str_timed_check.cpp src/Host/Tools/Dump/render_sort_check.cpp src/Host/Tools/Dump/occluder_check.cpp src/Host/Tools/Dump/particle_volume_check.cpp src/Host/Tools/Dump/view_pointer_check.cpp)
+  src/Host/Tools/Dump/str_timed_check.cpp src/Host/Tools/Dump/log_format_check.cpp src/Host/Tools/Dump/render_sort_check.cpp src/Host/Tools/Dump/occluder_check.cpp src/Host/Tools/Dump/particle_volume_check.cpp src/Host/Tools/Dump/view_pointer_check.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
 add_executable(zd_scene src/Host/Tools/Scene/Scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)

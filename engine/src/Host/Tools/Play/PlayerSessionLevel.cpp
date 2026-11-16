@@ -15,6 +15,7 @@
 #include "AiNative/AiNativeModifier.h"
 #include "Tools/Play/PlayerSession.h"
 #include "World/WorldGroup.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Tools {
 
@@ -108,7 +109,7 @@ bool PlayerSession::levelPrepReady(u32 state) {
             preparedLevel_->state = state;
         }
 
-        if (std::getenv("ZD_LOAD_PROFILE"))
+        if (Gear::switchGet("ZD_LOAD_PROFILE"))
             LOG_INFO("ZD_LOAD_PROFILE %s: worker scene+collision %.1f ms, renderer warm %d",
                      objects_.library().nameOf(state).c_str(), preparedLevel_->elapsedMs,
                      int(bool(levelPrepared_) && bool(preparedLevel_->scene)));
@@ -323,7 +324,7 @@ bool PlayerSession::levelSwap(u32 state) {
     if (levelChanged_) levelChanged_(*levelScenes_.back(), *levelCollisions_.back());
     keepNewest(levelScenes_);
     keepNewest(levelCollisions_);
-    if (std::getenv("ZD_LOAD_PROFILE"))
+    if (Gear::switchGet("ZD_LOAD_PROFILE"))
         LOG_INFO("ZD_LOAD_PROFILE %s: total %.1f ms; drop %.1f, scene %.1f, collision %.1f, nav %.1f, "
                  "motion %.1f, objects %.1f, modifiers+callback %.1f",
                  library.nameOf(state).c_str(), mark(), dropMs, sceneMs - dropMs, collisionMs - sceneMs,
@@ -401,7 +402,7 @@ bool PlayerSession::levelSwapStep() {
     PendingSwap& p = *pendingSwap_;
     const auto begun = std::chrono::steady_clock::now();
     const LyN::BigFile::Library& library = objects_.library();
-    const bool profile = std::getenv("ZD_LOAD_PROFILE") != nullptr;
+    const bool profile = Gear::switchGet("ZD_LOAD_PROFILE") != nullptr;
 
     auto withinBudget = [&] {
         return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count() < 5.0;
@@ -451,7 +452,7 @@ bool PlayerSession::levelSwapStep() {
                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - callbackStart).count();
             keepNewest(levelScenes_);
             keepNewest(levelCollisions_);
-            if (std::getenv("ZD_LOAD_PROFILE"))
+            if (Gear::switchGet("ZD_LOAD_PROFILE"))
                 LOG_INFO("ZD_LOAD_PROFILE %s: commit %u slices, max init slice %.1f ms, host callback %.1f ms",
                          library.nameOf(p.state).c_str(), p.steps + 1, p.maxStepMs, callbackMs);
             pendingSwap_.reset();

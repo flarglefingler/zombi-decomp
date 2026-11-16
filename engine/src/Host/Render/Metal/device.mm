@@ -1,5 +1,6 @@
 // The device side: shader libraries, pipelines, depth states, samplers and render targets.
 #include "Render/Metal/renderer_impl.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {
 
@@ -144,7 +145,7 @@ id<MTLRenderPipelineState> Renderer::Impl::makeSfxPipeline(id<MTLFunction> vs, i
 }
 
 Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(dev), shaderDir(shaderDir) {
-    debug.profile = std::getenv("ZD_PROFILE") != nullptr;
+    debug.profile = Gear::switchGet("ZD_PROFILE") != nullptr;
     if (debug.profile) {
         profilerStore = GpuProfiler::create(device);
         profiler = profilerStore.get();
@@ -154,42 +155,42 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     queue = [device newCommandQueue];
 
     // The switches read every frame (DebugSettings), first from the environment
-    if (const char* v = std::getenv("ZD_DEBUG_VIEW")) debug.debugView = u32(std::atoi(v));
-    if (const char* v = std::getenv("ZD_SECTION_Z")) debug.sectionCut = f32(std::atof(v));
-    debug.toneMap = std::getenv("ZD_TONEMAP") != nullptr;
-    debug.noBloom = std::getenv("ZD_NO_BLOOM") != nullptr;
-    debug.lightCulling = std::getenv("ZD_NO_LIGHT_CULL") == nullptr;
-    debug.frustumCulling = std::getenv("ZD_NO_FRUSTUM_CULL") == nullptr;
-    debug.sectors = std::getenv("ZD_NO_SECTORS") == nullptr;
-    debug.occluders = std::getenv("ZD_NO_OCCLUDERS") == nullptr;
-    debug.viewDistances = std::getenv("ZD_NO_VIEW_DISTANCE") == nullptr;
-    debug.logSectors = std::getenv("ZD_LOG_SECTORS") != nullptr;
-    debug.logFlareVolumes = std::getenv("ZD_LOG_FLARE_VOLUMES") != nullptr;
-    if (const char* v = std::getenv("ZD_LOG_ITEMS")) debug.logItems = *v ? v : "1";
-    if (const char* v = std::getenv("ZD_SMOG_SCALE")) debug.smogScale = f32(std::atof(v));
-    debug.noSfx = std::getenv("ZD_NO_SFX") != nullptr;
-    debug.noParticles = std::getenv("ZD_NO_PARTICLES") != nullptr;
-    debug.noRefraction = std::getenv("ZD_NO_REFRACTION") != nullptr;
-    debug.noRemanence = std::getenv("ZD_NO_REMANENCE") != nullptr;
-    debug.noVignetteBlend = std::getenv("ZD_NO_VIGNETTE_BLEND") != nullptr;
-    if (const char* v = std::getenv("ZD_SHOW_COLLISION")) debug.collision = u32(std::max(0, std::atoi(v)));
-    if (const char* v = std::getenv("ZD_SHOW_NAVMESH")) {
+    if (const char* v = Gear::switchGet("ZD_DEBUG_VIEW")) debug.debugView = u32(std::atoi(v));
+    if (const char* v = Gear::switchGet("ZD_SECTION_Z")) debug.sectionCut = f32(std::atof(v));
+    debug.toneMap = Gear::switchGet("ZD_TONEMAP") != nullptr;
+    debug.noBloom = Gear::switchGet("ZD_NO_BLOOM") != nullptr;
+    debug.lightCulling = Gear::switchGet("ZD_NO_LIGHT_CULL") == nullptr;
+    debug.frustumCulling = Gear::switchGet("ZD_NO_FRUSTUM_CULL") == nullptr;
+    debug.sectors = Gear::switchGet("ZD_NO_SECTORS") == nullptr;
+    debug.occluders = Gear::switchGet("ZD_NO_OCCLUDERS") == nullptr;
+    debug.viewDistances = Gear::switchGet("ZD_NO_VIEW_DISTANCE") == nullptr;
+    debug.logSectors = Gear::switchGet("ZD_LOG_SECTORS") != nullptr;
+    debug.logFlareVolumes = Gear::switchGet("ZD_LOG_FLARE_VOLUMES") != nullptr;
+    if (const char* v = Gear::switchGet("ZD_LOG_ITEMS")) debug.logItems = *v ? v : "1";
+    if (const char* v = Gear::switchGet("ZD_SMOG_SCALE")) debug.smogScale = f32(std::atof(v));
+    debug.noSfx = Gear::switchGet("ZD_NO_SFX") != nullptr;
+    debug.noParticles = Gear::switchGet("ZD_NO_PARTICLES") != nullptr;
+    debug.noRefraction = Gear::switchGet("ZD_NO_REFRACTION") != nullptr;
+    debug.noRemanence = Gear::switchGet("ZD_NO_REMANENCE") != nullptr;
+    debug.noVignetteBlend = Gear::switchGet("ZD_NO_VIGNETTE_BLEND") != nullptr;
+    if (const char* v = Gear::switchGet("ZD_SHOW_COLLISION")) debug.collision = u32(std::max(0, std::atoi(v)));
+    if (const char* v = Gear::switchGet("ZD_SHOW_NAVMESH")) {
         debug.navMesh = true;
         debug.navLayer = u32(std::max(0, std::atoi(v)));
     }
 
-    if (const char* v = std::getenv("ZD_NAVMESH_DEPTH")) debug.navDepthTest = std::atoi(v) != 0;
+    if (const char* v = Gear::switchGet("ZD_NAVMESH_DEPTH")) debug.navDepthTest = std::atoi(v) != 0;
 
     // Read at the level's load
-    srgbAllGammaTextures = std::getenv("ZD_SRGB_COLOR_MAPS") != nullptr;
-    firstLayerOnly = std::getenv("ZD_FIRST_LAYER") != nullptr;
-    envCapture = std::getenv("ZD_NO_ENV_CAPTURE") == nullptr;
+    srgbAllGammaTextures = Gear::switchGet("ZD_SRGB_COLOR_MAPS") != nullptr;
+    firstLayerOnly = Gear::switchGet("ZD_FIRST_LAYER") != nullptr;
+    envCapture = Gear::switchGet("ZD_NO_ENV_CAPTURE") == nullptr;
 
     // the retired deviation #1: the Wii U look, off by default
-    if (std::getenv("ZD_RESTORE_VIGNETTE")) options.restoreVignette = true;
-    if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
-    if (std::getenv("ZD_RESTORE_LENS_DIRT")) options.restoreLensDirt = true;  // an enhancement, not the PC look
-    if (const char* v = std::getenv("ZD_LENS_DIRT_STRENGTH")) options.lensDirtStrength = f32(std::atof(v));
+    if (Gear::switchGet("ZD_RESTORE_VIGNETTE")) options.restoreVignette = true;
+    if (Gear::switchGet("ZD_PC_NORMALS")) options.normalMaps = false;
+    if (Gear::switchGet("ZD_RESTORE_LENS_DIRT")) options.restoreLensDirt = true;  // an enhancement, not the PC look
+    if (const char* v = Gear::switchGet("ZD_LENS_DIRT_STRENGTH")) options.lensDirtStrength = f32(std::atof(v));
 
     MTLVertexDescriptor* vd = [MTLVertexDescriptor vertexDescriptor];
     const NSUInteger offsets[6] = {offsetof(LyN::K3D::Vertex, position), offsetof(LyN::K3D::Vertex, normal),

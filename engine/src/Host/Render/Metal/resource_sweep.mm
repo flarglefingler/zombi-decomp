@@ -17,6 +17,7 @@
 #include "Render/Metal/renderer_impl.h"
 
 #include <CoreFoundation/CoreFoundation.h>
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {
 
@@ -124,7 +125,7 @@ void Renderer::Impl::sweepRun() {
 
     sweepCandidates = {};
     const size_t assetsDropped = assets ? assets->dropUnused() : 0;
-    if (std::getenv("ZD_LOAD_PROFILE"))
+    if (Gear::switchGet("ZD_LOAD_PROFILE"))
         LOG_INFO("ZD_LOAD_PROFILE renderer sweep: %zu materials, %zu meshes, %zu skinned meshes, %zu textures and %zu "
                  "cached files let go; %zu materials, %zu meshes, %zu textures left",
                  materialsDropped, meshesDropped, skinnedDropped, texturesDropped, assetsDropped, materials.size(),

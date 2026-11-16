@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Gear::perf {
 
@@ -55,7 +56,7 @@ inline constexpr std::array<const char*, kCount> names = {
     "present commit", "audio mixer",    "state to renderer", "particles"};
 
 inline bool enabled() {
-    static const bool on = std::getenv("ZD_CPU_PROFILE") != nullptr;
+    static const bool on = Gear::switchGet("ZD_CPU_PROFILE") != nullptr;
     return on;
 }
 

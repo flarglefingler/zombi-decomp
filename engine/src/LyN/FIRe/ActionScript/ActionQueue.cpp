@@ -7,11 +7,12 @@
 #include "FIRe/ActionScript/Function.h"
 #include "FIRe/ActionScript/ActionScriptRuntime.h"
 #include "FIRe/ActionScript/StageObject.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::FIRe::ActionScript {
 
 bool ActionQueue::flash8Buckets() {
-    static const bool on = std::getenv("ZD_FIRE_QUEUE_BUCKETS") != nullptr;
+    static const bool on = Gear::switchGet("ZD_FIRE_QUEUE_BUCKETS") != nullptr;
     return on;
 }
 

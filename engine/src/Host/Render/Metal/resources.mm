@@ -1,6 +1,7 @@
 // Uploads: textures, meshes and materials (the layers' GPU forms: BasicRabbids, SplashRabbids,
 // K3D_material_Refraction, SkyMat, CrackDirt).
 #include "Render/Metal/renderer_impl.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {
 
@@ -677,7 +678,7 @@ void Renderer::Impl::setupSky(GpuMaterial& gm, const LyN::K3D::MaterialLayer& l,
     const bool back = std::fabs(s.colorBack[0] - 1) > 0.01f || std::fabs(s.colorBack[1] - 1) > 0.01f ||
                       std::fabs(s.colorBack[2] - 1) > 0.01f;
     if (back && s.backEnable) gm.skyFlags |= 0x40;
-    if (std::getenv("ZD_LOG_SKY"))
+    if (Gear::switchGet("ZD_LOG_SKY"))
         LOG_INFO("sky material: flags %X, layer 0 texture %08X (%s)", gm.skyFlags, s.textures[0],
                  gm.skyLayers[0] ? "loaded" : "none");
 }

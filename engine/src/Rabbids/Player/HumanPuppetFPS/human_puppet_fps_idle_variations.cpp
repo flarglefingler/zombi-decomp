@@ -9,6 +9,7 @@
 #include <cstdlib>
 
 #include "Rabbids/Library/Random.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Rabbids {
 
@@ -21,7 +22,7 @@ constexpr f32 kShortestDelay = 0.001f; // [0x10320588]: a forced launch's delay 
 // rides on a fixed run of draws (a shot's spread, which zombie spawns, a roamer's timings) set it,
 // as they were recorded before the variations were mirrored (docs/engine.md, Debug variables).
 bool idleVariationsDisabled() {
-    static const bool off = std::getenv("ZD_NO_IDLE_VARIATIONS") != nullptr;
+    static const bool off = Gear::switchGet("ZD_NO_IDLE_VARIATIONS") != nullptr;
     return off;
 }
 }  // namespace

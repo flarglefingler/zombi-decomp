@@ -18,6 +18,7 @@
 #include "Sound/Snk/kit_localizer.h"
 #include "Sound/Snk/kit_modifier.h"
 #include "Zones/ZoneModifier.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::Sound {
 
@@ -171,7 +172,7 @@ void SoundWorld::kitApplyChanged(KitModifier& modifier, bool applies, bool flag)
 }
 
 void SoundWorld::kitApplyChanged(Emitter& e, bool applies, bool flag) {
-    if (std::getenv("ZD_SND_LOG"))
+    if (Gear::switchGet("ZD_SND_LOG"))
         LOG_INFO("sound: %s %s (flag %d)", e.name.c_str(), applies ? "applies" : "unapplies", flag ? 1 : 0);
     if (applies) {
         // 0x75EFC0: the control and ordinary activation bits of the kit player.
@@ -233,7 +234,7 @@ void SoundWorld::kitApply(KitModifier& modifier, f32 dt) {
     if (sceneKit(object) && sceneKit(object->key(), modifier.fileKey())) return;
     if (!modifier.player()) {
         modifier.playerSet(kitPlayerMake(modifier));
-        if (std::getenv("ZD_SND_LOG"))
+        if (Gear::switchGet("ZD_SND_LOG"))
             LOG_INFO("sound: %s's kit steps (mode %u)", modifier.player()->name.c_str(), modifier.kit().mode());
     }
 
@@ -639,8 +640,9 @@ void SoundWorld::playKit(Emitter& e) {
             if (placed) localizerApply(e, id);
             if (e.kit.localizerMode == 1) zoneOffsetApply(e, id);
             e.instances.push_back(id);
-            if (std::getenv("ZD_SND_LOG")) LOG_INFO("sound: %s plays %s", e.name.c_str(), system_.describe(id).c_str());
-        } else if (std::getenv("ZD_SND_LOG")) {
+            if (Gear::switchGet("ZD_SND_LOG"))
+                LOG_INFO("sound: %s plays %s", e.name.c_str(), system_.describe(id).c_str());
+        } else if (Gear::switchGet("ZD_SND_LOG")) {
             LOG_INFO("sound: %s plays nothing (%s, type %u)", e.name.c_str(), system_.library().nameOf(key).c_str(),
                      type);
         }
@@ -1106,7 +1108,7 @@ void SoundWorld::scanBinds() const {
                             }
                         }
                     }
-                if (jumps && std::getenv("ZD_SCAN_BINDS_VERBOSE")) {
+                if (jumps && Gear::switchGet("ZD_SCAN_BINDS_VERBOSE")) {
                     for (size_t k = 0; k < s->vects.size(); k++)
                         std::printf("    p%zu %.3f %.3f %.3f\n", k, s->vects[k].x, s->vects[k].y, s->vects[k].z);
                     for (size_t k = 0; k < s->depths.size(); k++) std::printf("    depth%zu %.3f\n", k, s->depths[k]);

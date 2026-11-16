@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Rabbids {
 
@@ -20,7 +21,7 @@ namespace {
 // it goes to or comes from (GF+0xA8), so a door that comes up in another state than the player left it can
 // be traced to a record missing in a map or written under another one (docs/gpe/doors.md 11.4)
 bool doorSaveTrace() {
-    static const bool on = std::getenv("ZD_DOOR_SAVE_TRACE") != nullptr;
+    static const bool on = Gear::switchGet("ZD_DOOR_SAVE_TRACE") != nullptr;
     return on;
 }
 }  // namespace

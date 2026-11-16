@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "Rabbids/Library/Interfaces.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Rabbids::loot_trace {
 
@@ -24,7 +25,7 @@ f64 wallSeconds() {
 
 bool on() {
     static const bool enabled = [] {
-        const char* v = std::getenv("ZD_LOOT_TRACE");
+        const char* v = Gear::switchGet("ZD_LOOT_TRACE");
         return v && *v && std::strcmp(v, "0") != 0;
     }();
 

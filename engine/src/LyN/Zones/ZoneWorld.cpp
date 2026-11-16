@@ -11,6 +11,7 @@
 #include "Objects/GameObject.h"
 #include "World/QueryFilters.h"
 #include "Zones/ZoneModifier.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::Zones {
 
@@ -20,7 +21,7 @@ namespace {
 // (the body is where the last pre-frame left it) and the pairs the library's step left for it, per report
 // {state, the other's object key}. For tools/check_zone_pairs.py
 void trace(const Modifier& zone, const LyN::Motion::PhysicsBody& body) {
-    static const char* filter = std::getenv("ZD_ZONE_TRACE");
+    static const char* filter = Gear::switchGet("ZD_ZONE_TRACE");
     if (!filter || !zone.owner()) return;
     char key[16];
     std::snprintf(key, sizeof key, "%08X", zone.owner()->key());

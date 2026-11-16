@@ -6,6 +6,7 @@
 #include "Sound/Snf/AreaRay.h"
 #include "Sound/Snf/BindShape.h"
 #include "Sound/Snf/FieldRuntime.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 // A sound field's layers, per frame (docs/formats/sound.md, Sound fields, Runtime): the listener
 // into the field (0x6DC9D0), what it is over (0x737E90 / 0x6DF5F0), the layer's change of area or bind
@@ -47,7 +48,7 @@ System::InstanceId playBed(System& system, SoundWorld::Field& f, u32 layer, int 
     params.deferred = true;  // 0x6DF3A0: SLib's vt+4 with the flag 0x20, the start waits for the next update (SA-035)
     const System::InstanceId id = system.play(item.key, item.type, params);
     if (id) system.volumeAdd(id, kMute);
-    if (id && std::getenv("ZD_SND_LOG")) LOG_INFO("sound: area %d plays %s", area, system.describe(id).c_str());
+    if (id && Gear::switchGet("ZD_SND_LOG")) LOG_INFO("sound: area %d plays %s", area, system.describe(id).c_str());
 
     return id;
 }

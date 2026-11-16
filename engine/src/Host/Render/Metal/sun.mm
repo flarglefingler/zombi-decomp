@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {
 
@@ -86,7 +87,7 @@ void Renderer::Impl::pickSun(const Camera& cam) {
     // buffer only for a sun with cascades (pt_Sun +0). [I] pt_Sun +3 = 1 (a sun without cascades,
     // 0x4B3BF0's zeroed constants and 0x4B5230's other define) isn't mirrored: no shipped sun has it.
     sun.shadowed = (sun.light.flags & LyN::K3D::LightFlags::kCastShadows) && l.sunCascades != 0 && l.sunMode != 1 &&
-                   !std::getenv("ZD_NO_SHADOWS");
+                   !Gear::switchGet("ZD_NO_SHADOWS");
     sun.consts.flags[2] = sun.shadowed ? 1u : 0u;
 }
 
@@ -172,7 +173,7 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
         c.texOffset[0] = (W * 0.5f + 0.0f) * invW;
         c.texOffset[1] = (W * 0.5f + f32(c.viewportY)) * invH;
         c.sizeThreshold = (split[i + 1] - split[i]) * l.sunThresholdFarCulling * maxDist;
-        if (std::getenv("ZD_LOG_SUN_CULL"))
+        if (Gear::switchGet("ZD_LOG_SUN_CULL"))
             LOG_INFO("sun cascade %u: casters under view distance %.2f left out (f_ThresholdFarCulling %.3f)", i,
                      c.sizeThreshold / objectDistanceScale, l.sunThresholdFarCulling);
         c.view = view;

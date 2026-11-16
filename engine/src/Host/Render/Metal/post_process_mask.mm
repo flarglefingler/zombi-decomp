@@ -6,6 +6,7 @@
 // the colour remap and the desaturation (COLOREMAP_USE_MASK), g for the box blur, b for the fullscreen colour
 // (FULLSCREENCOLOR_USE_MASK). docs/formats/postprocess.md (PostProcessMask), material.md (PostProcessMask).
 #include "Render/Metal/renderer_impl.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {
 
@@ -88,7 +89,7 @@ bool Renderer::Impl::encodePostProcessMask(id<MTLCommandBuffer> cb, FrameUniform
         }
     }
 
-    if (std::getenv("ZD_LOG_VIEW"))
+    if (Gear::switchGet("ZD_LOG_VIEW"))
         LOG_INFO(
             "post-process mask: %zu items, view bits %02X, defaults remap %.2f box blur %.2f fullscreen %.2f (flags %u), "
             "effects read it %04X, left out %04X",

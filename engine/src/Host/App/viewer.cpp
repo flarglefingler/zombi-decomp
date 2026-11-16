@@ -191,16 +191,16 @@ std::unique_ptr<LyN::FIRe::Player> makeFirePlayer(const LyN::BigFile::Library& l
         if (!bytes) throw Gear::LoadError("not in the archives");
         std::shared_ptr<const LyN::FIRe::Movie> movie =
             LyN::FIRe::Movie::fromResource(LyN::Resource::Resource(std::move(*bytes)));
-        const char* run = std::getenv("ZD_FIRE_RUN");
-        const bool scripts = run || std::getenv("ZD_FIRE_SCRIPTS");
+        const char* run = Gear::switchGet("ZD_FIRE_RUN");
+        const bool scripts = run || Gear::switchGet("ZD_FIRE_SCRIPTS");
         auto player = std::make_unique<LyN::FIRe::Player>(movie, library, "English", scripts);
 
         if (run) player->useEngineClock(true);  // the steps run at once: getTimer follows the frames
         player->root().gotoFrame(frame - 1);
-        if (const char* t = std::getenv("ZD_FIRE_ADVANCE"))  // at 60 engine frames a second
+        if (const char* t = Gear::switchGet("ZD_FIRE_ADVANCE"))  // at 60 engine frames a second
             for (f32 s = 0, end = f32(std::atof(t)); s + 1e-6f < end; s += 1.0f / 60.0f) player->advance(1.0f / 60.0f);
         if (run) LyN::FIRe::runDebugSteps(*player, run);
-        if (const char* path = std::getenv("ZD_FIRE_SOLO")) {
+        if (const char* path = Gear::switchGet("ZD_FIRE_SOLO")) {
             // along the path, every other child hidden
             LyN::FIRe::MovieClip* clip = &player->root();
             std::string rest = path;
@@ -216,7 +216,7 @@ std::unique_ptr<LyN::FIRe::Player> makeFirePlayer(const LyN::BigFile::Library& l
             }
         }
 
-        if (const char* set = std::getenv("ZD_FIRE_SET")) LyN::FIRe::applyElementSettings(player->root(), set);
+        if (const char* set = Gear::switchGet("ZD_FIRE_SET")) LyN::FIRe::applyElementSettings(player->root(), set);
         LOG_INFO("ZD_FIRE: %s (%08X), frame %u", library.nameOf(key).c_str(), key, frame);
         return player;
     } catch (const std::exception& e) {
@@ -808,7 +808,7 @@ public:
         // asks for it (0x10004500, while the keyboard input's +0x428 is set: not while a GamePad
         // application such as the backpack is open, nor while the world is paused). [I] The host
         // holds the mouse (SDL's relative mode) for those frames (docs/deviations.md T126, T155)
-        return playing_ && play_.player && cursorHeld_ && !std::getenv("ZD_NO_MOUSE_CAPTURE");
+        return playing_ && play_.player && cursorHeld_ && !Gear::switchGet("ZD_NO_MOUSE_CAPTURE");
     }
 
     // The view the frame renders, and whether it's the player's (the status overlay reads them)
@@ -936,7 +936,8 @@ private:
         }
     }
 
-    f32 captureAt_ = std::getenv("ZD_CAPTURE") ? f32(std::atof(std::getenv("ZD_CAPTURE"))) : -1.0f, runTime_ = 0;
+    f32 captureAt_ = Gear::switchGet("ZD_CAPTURE") ? f32(std::atof(Gear::switchGet("ZD_CAPTURE"))) : -1.0f,
+        runTime_ = 0;
     u32 captureLeft_ = 0;
     bool captureHeld_ = false;
     std::string captureDir_;
@@ -965,7 +966,7 @@ private:
 
 int viewerMain(int argc, char** argv, const char* windowTitle) {
     // The benchmark runs' memory attribution (Host/App/bench_stats.h): the large blocks that stay, by call stack
-    if (std::getenv("ZD_BENCH_LARGE")) Host::App::Bench::startLargeTracking();
+    if (Gear::switchGet("ZD_BENCH_LARGE")) Host::App::Bench::startLargeTracking();
     Host::Overlay::StatusOverlay statusOverlay;  // ZD_OVERLAY: text over the frame, off without it
     Host::DebugFeatures::DebugFeatures debugFeatures;  // ZD_DEBUG: prints which features are on
 
@@ -1497,7 +1498,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     // The collision objects: what the player walks on (play mode), and with ZD_SHOW_COLLISION drawn
     // over the frame (debug.mm)
     LyN::CollisionObject::World collision = LyN::CollisionObject::buildWorld(library, scene.collisionObjects);
-    if (std::getenv("ZD_SHOW_COLLISION")) renderer.setCollision(&collision);
+    if (Gear::switchGet("ZD_SHOW_COLLISION")) renderer.setCollision(&collision);
 
     // ZD_SHOW_NAVMESH=<layer>: the level state's navigation (its worlds' .nav world modifiers, as
     // the world load registers them: NavigationModifier/NavModifier.h) drawn over the frame, and with
@@ -1507,12 +1508,12 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     LyN::Navigation::EditorImplementation navEditor(navigation);
     std::vector<std::unique_ptr<LyN::NavigationModifier::Modifier>> navModifiers;
 
-    if (const char* layerText = std::getenv("ZD_SHOW_NAVMESH")) {
+    if (const char* layerText = Gear::switchGet("ZD_SHOW_NAVMESH")) {
         for (u32 w : worlds)
             for (auto& m : LyN::NavigationModifier::Modifier::loadWorld(library, w, navEditor))
                 navModifiers.push_back(std::move(m));
         std::vector<Gear::Vec3> pathPoints;
-        if (const char* spec = std::getenv("ZD_NAV_PATH")) {
+        if (const char* spec = Gear::switchGet("ZD_NAV_PATH")) {
             navigation::PathRequest req;
             if (std::sscanf(spec, "%f,%f,%f:%f,%f,%f", &req.start.x, &req.start.y, &req.start.z, &req.dest.x,
                             &req.dest.y, &req.dest.z) == 6) {
@@ -1534,7 +1535,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     }
 
     std::unique_ptr<LyN::FIRe::Player> hud;
-    if (const char* spec = std::getenv("ZD_FIRE")) hud = makeFirePlayer(library, spec);
+    if (const char* spec = Gear::switchGet("ZD_FIRE")) hud = makeFirePlayer(library, spec);
     if (hud) renderer.setFire({hud.get()});
 
     Host::Render::Camera camera;
@@ -1628,8 +1629,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             renderer.setParticles(&particles, assets);
         });
 
-        if (!std::getenv("ZD_NO_SCENE_PREWARM") &&
-            (screenshot.empty() || std::getenv("ZD_ASYNC_LOADING") || frontEndPlayAsync))
+        if (!Gear::switchGet("ZD_NO_SCENE_PREWARM") &&
+            (screenshot.empty() || Gear::switchGet("ZD_ASYNC_LOADING") || frontEndPlayAsync))
             playState.player->setLevelPrepared([&](const LyN::K3D::Scene& s, u64 generation) {
                 return renderer.prepareSceneResources(s, assets, generation);
             });
@@ -1638,7 +1639,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     }
 
     if (playInput.empty())
-        if (const char* s = std::getenv("ZD_PLAY_INPUT")) playInput = s;
+        if (const char* s = Gear::switchGet("ZD_PLAY_INPUT")) playInput = s;
     playState.scripted = !playInput.empty();
     debugFeatures.attach(&renderer, [&playState] { return playState.player.get(); });
 
@@ -1730,7 +1731,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         }
 
         LOG_INFO("ran %.1f s of game time: %zu particles", runFor, particles.particleCount());
-        if (std::getenv("ZD_LIST_PARTICLES")) {  // every running system and its emitters
+        if (Gear::switchGet("ZD_LIST_PARTICLES")) {  // every running system and its emitters
             for (const LyN::Particles::ParticleSystem& s : particles.systems()) {
                 LOG_INFO("%s (%s) at %.1f %.1f %.1f", library.nameOf(s.objectKey).c_str(),
                          library.nameOf(s.parKey).c_str(), s.position.x, s.position.y, s.position.z);
@@ -1774,7 +1775,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             // The session until play (--play-zplace / --play-zapply before its first frame, --play-give at play)
             if (!startSession(playState, camera)) return 1;
             const f32 dt = 1.0f / 60.0f;
-            const bool log = std::getenv("ZD_PLAY_LOG") != nullptr;
+            const bool log = Gear::switchGet("ZD_PLAY_LOG") != nullptr;
 
             // The input frame by frame
             std::vector<const LyN::Input::Input*> inputs;
@@ -1929,7 +1930,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                 renderer.setTextureProjectors(player.textureProjectors());
                 renderer.setRenderParams(player.renderParams());
                 renderer.setObjectPlacements(placementsNow);
-                if (std::getenv("ZD_HIDE_GAME_HUD")) {
+                if (Gear::switchGet("ZD_HIDE_GAME_HUD")) {
                     renderer.setFire({});  // inspect the third-person puppet and corpse
                     renderer.setDisplays({});
                 } else if (!hud) {
@@ -2062,13 +2063,13 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             }
 
             // ZD_PATH_SYNC=1 waits for each frame instead, to compare
-            if (std::getenv("ZD_PATH_SYNC")) {
+            if (Gear::switchGet("ZD_PATH_SYNC")) {
                 for (size_t i = 0; i < cams.size(); i++)
                     if (!renderer.renderToPng(cams[i], width, height, paths[i], 1)) return 1;
             } else {
                 // the game clocks run at 60 frames per second between frames, like the live window
                 // (ZD_PATH_FROZEN=1 keeps them still)
-                const bool frozen = std::getenv("ZD_PATH_FROZEN") != nullptr;
+                const bool frozen = Gear::switchGet("ZD_PATH_FROZEN") != nullptr;
                 auto tick = [&](size_t i) {
                     if (frozen || i == 0) return;
                     renderer.advance(1.0f / 60.0f);
@@ -2094,7 +2095,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     std::unique_ptr<LyN::Sound::SoundWorld> soundWorld;
     std::unique_ptr<Host::Platform::AudioOutput> audio;
 
-    if (!std::getenv("ZD_NO_SOUND")) {
+    if (!Gear::switchGet("ZD_NO_SOUND")) {
         // --front-end-play pulls the audio itself (below): its waves load on the frame's own thread
         // (render() flushes the streamer) as the headless mode's do, not on the streaming thread, whose
         // pace decides when a voice's wave is ready, so when it ends (docs/engine.md, Headless
@@ -2108,7 +2109,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         }
 
         soundWorld = std::make_unique<LyN::Sound::SoundWorld>(*soundSystem, scene);
-        if (std::getenv("ZD_SND_LIST")) soundWorld->list();
+        if (Gear::switchGet("ZD_SND_LIST")) soundWorld->list();
         LyN::Sound::System* system = soundSystem.get();
         if (frontEndPlay.empty()) {  // (--front-end-play pulls the audio itself, below)
             // The mixer's calls from the game thread queue, and its blocks on the audio thread take the queue
@@ -2151,8 +2152,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             statusOverlay.setLevel(library.nameOf(playState.player->levelState()));
 
             // The debug displays keep what they were made of: point them at the committed world
-            if (std::getenv("ZD_SHOW_COLLISION")) renderer.setCollision(&c);
-            if (std::getenv("ZD_SHOW_NAVMESH")) {
+            if (Gear::switchGet("ZD_SHOW_COLLISION")) renderer.setCollision(&c);
+            if (Gear::switchGet("ZD_SHOW_NAVMESH")) {
                 renderer.setNavMesh(nullptr, {});
                 renderer.setNavMesh(&playState.player->navigation().meshes(), {});
             }
@@ -2436,7 +2437,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         return ok ? 0 : 1;
     }
 
-    viewer.setHud(hud.get(), std::getenv("ZD_FIRE_PLAY") != nullptr);
+    viewer.setHud(hud.get(), Gear::switchGet("ZD_FIRE_PLAY") != nullptr);
     viewer.setStatusOverlay(&statusOverlay);
     statusOverlay.setStatus([&viewer] { return viewer.status(); });
     return Host::Platform::run(windowTitle, width, height, device, viewer);

@@ -6,6 +6,8 @@
 //   ZOMBI --headless [<Data dir> | --data <Data dir>] [options]
 //       the player without a window (Tools/Play/player.cpp), its numbers printed, for the regression
 //       checks
+//   ZOMBI --list-switches
+//       the table of the ZD_* environment variables (Gear/Logging/DebugSwitchTable.cpp), then exit
 //
 // Without a Data folder on the command line, both look for one (App/data_folder.h); only the
 // plain boot ever opens a picker.
@@ -17,6 +19,7 @@
 
 #include "App/data_folder.h"
 #include "App/Viewer.h"
+#include "Gear/Logging/DebugSwitches.h"
 #include "Gear/Logging/Fatal.h"
 #include "Tools/Play/PlayerTool.h"
 
@@ -58,6 +61,12 @@ int runHeadless(int argc, char** argv) {
 }  // namespace
 
 int main(int argc, char** argv) {
+    for (int i = 1; i < argc; i++)
+        if (!std::strcmp(argv[i], "--list-switches")) {
+            Gear::debugSwitchesPrint(stdout);
+            return 0;
+        }
+
     const bool headless = argc > 1 && std::strcmp(argv[1], "--headless") == 0;
     if (headless) return runHeadless(argc, argv);
 

@@ -22,6 +22,7 @@
 #include <cstdlib>
 
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {
 
@@ -61,7 +62,7 @@ const GpuMesh* Renderer::Impl::uploadSkinnedMesh(u32 key, const LyN::K3D::Render
 // The frame's draws of the visual items. cameraDepthFactor: the camera's +0x120 (the settings'
 // camera block +0xDC, 0x4A0C50), for the depth range of the items whose .vii has none.
 void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
-    const bool profileVisuals = std::getenv("ZD_CPU_PROFILE") != nullptr;
+    const bool profileVisuals = Gear::switchGet("ZD_CPU_PROFILE") != nullptr;
     auto logSlow = [&](const char* stage, u32 key, const std::chrono::steady_clock::time_point& start) {
         if (!profileVisuals) return;
         const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();

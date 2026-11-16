@@ -11,6 +11,7 @@
 #include "CollisionObject/Reaper.h"
 #include "Gear/Logging/Log.h"
 #include "Math/Wml.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::Dynamics {
 
@@ -630,7 +631,7 @@ void Dyn::collideShapeWithCob(u32 j, u32& colFlags) {
     const Vec3 hi = {sweep_.mid.x + sweep_.half, sweep_.mid.y + sweep_.half, sweep_.mid.z + sweep_.half};  // 0x7BA230
     const Vec3 lo = {sweep_.mid.x - sweep_.half, sweep_.mid.y - sweep_.half, sweep_.mid.z - sweep_.half};
     const LyN::CollisionObject::Geometry& g = *inst.geometry;
-    static const bool brute = std::getenv("ZD_DYN_BRUTE") != nullptr;  // debugging: skip the octree
+    static const bool brute = Gear::switchGet("ZD_DYN_BRUTE") != nullptr;  // debugging: skip the octree
 
     if (g.octree.nodes.empty() || brute) {
         for (u32 e = 0; e < g.elements.size(); e++) {

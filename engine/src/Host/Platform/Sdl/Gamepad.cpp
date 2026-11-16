@@ -3,6 +3,7 @@
 #include <cstdlib>
 
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Platform::Sdl {
 
@@ -64,7 +65,7 @@ bool same(const XInputPad& a, const XInputPad& b) {
 
 }  // namespace
 
-Gamepads::Gamepads() : log_(std::getenv("ZD_PAD_LOG") != nullptr) {}
+Gamepads::Gamepads() : log_(Gear::switchGet("ZD_PAD_LOG") != nullptr) {}
 
 Gamepads::~Gamepads() {
     for (SDL_Gamepad*& g : slots_)

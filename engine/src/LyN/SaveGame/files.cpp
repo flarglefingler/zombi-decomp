@@ -8,6 +8,7 @@
 
 #include "Gear/Core/Bytes.h"
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::SaveGame {
 
@@ -29,7 +30,7 @@ bool validName(std::string_view name) {
 }  // namespace
 
 SaveImplementation::SaveImplementation() {
-    if (const char* override = std::getenv("ZD_SAVE_DIR")) {
+    if (const char* override = Gear::switchGet("ZD_SAVE_DIR")) {
         directory_ = override;
     } else if (const char* home = std::getenv("HOME")) {
         directory_ = std::filesystem::path(home) / "Library/Application Support/zdecomp/saves";

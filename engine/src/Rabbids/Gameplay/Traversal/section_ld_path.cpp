@@ -8,6 +8,7 @@
 #include "Rabbids/Library/Interfaces.h"
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Library/Random.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Rabbids {
 
@@ -15,7 +16,7 @@ namespace {
 
 // Tools: ZD_SECTION_TRACE=1 (section_ld.cpp)
 bool trace() {
-    static const bool on = std::getenv("ZD_SECTION_TRACE") != nullptr;
+    static const bool on = Gear::switchGet("ZD_SECTION_TRACE") != nullptr;
     return on;
 }
 

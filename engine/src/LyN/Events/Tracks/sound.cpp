@@ -10,6 +10,7 @@
 #include "Objects/GameObject.h"
 #include "Sound/SLib/system.h"
 #include "World/Objects.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::Events {
 
@@ -60,7 +61,7 @@ void SoundTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
         slotCue_ = mark;
 
         // (Tools: with ZD_SND_LOG, as the level's emitters', Sound/SoundWorld.cpp)
-        if (instance_ && std::getenv("ZD_SND_LOG"))
+        if (instance_ && Gear::switchGet("ZD_SND_LOG"))
             LOG_INFO("sound: event %08X track %zu plays %s", event.owner()->key(), track,
                      sound->describe(instance_).c_str());
     }

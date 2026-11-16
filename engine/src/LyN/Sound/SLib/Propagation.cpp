@@ -9,6 +9,7 @@
 #include "Abi/Physics.h"
 #include "Gear/Logging/Log.h"
 #include "Sound/SLib/volume.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::Sound {
 namespace {
@@ -86,7 +87,7 @@ bool Propagation::rayBlocked(Gear::Vec3 from, Gear::Vec3 to) const {
     auto* result = physics_->castRayWorld(2, physics_->worldGet(0), ray, 1, params);
     physics_->queriesRun(2);  // 0x5CD421, after queued propagation rays
     const bool blocked = result && result->countGet() != 0;  // 0x5CE674: hit count only
-    if (std::getenv("ZD_PROP_TRACE")) {
+    if (Gear::switchGet("ZD_PROP_TRACE")) {
         if (blocked) {
             const physics::CastHit* hit = result->hitGet(0);
             LOG_INFO("prop ray %.3f %.3f %.3f -> %.3f %.3f %.3f hit %.3f %.3f %.3f", from.x, from.y, from.z, to.x, to.y,
@@ -421,7 +422,7 @@ void Propagation::step(Probe& p, Gear::Vec3 listener, f32 dt, std::vector<Probe*
                                       (p.target.z - p.source.z) * near + p.source.z};
 
             perceive(p.perceived, point, p.source, p.listener);
-            if (std::getenv("ZD_PROP_TRACE"))
+            if (Gear::switchGet("ZD_PROP_TRACE"))
                 LOG_INFO(
                     "prop cycle result %u listener %.2f,%.2f,%.2f source %.2f,%.2f,%.2f target %.2f,%.2f,%.2f perceived %.2f,%.2f,%.2f",
                     p.result, p.listener.x, p.listener.y, p.listener.z, p.source.x, p.source.y, p.source.z, p.target.x,

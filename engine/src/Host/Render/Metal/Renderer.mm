@@ -23,6 +23,7 @@
 #include <unordered_set>
 
 #include "Gear/Core/Perf.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 // Frame structure, after the game's deferred renderer:
 //   1. shadow maps for shadow-casting spot lights (static scene: rendered once) and the view's sun's cascades
@@ -48,7 +49,7 @@ Gear::Mat4 Camera::view() const {
 }
 
 void Renderer::Impl::setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& assets) {
-    const bool profileLoad = std::getenv("ZD_LOAD_PROFILE") != nullptr;
+    const bool profileLoad = Gear::switchGet("ZD_LOAD_PROFILE") != nullptr;
     const auto sceneStart = profileLoad ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     auto loadMs = [&] {
         return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - sceneStart).count();
@@ -108,7 +109,7 @@ void Renderer::Impl::setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& as
         g.castsShadow = (inst.drawMask & 0x400000) != 0;
         const i32 id = i32(lodGroups.size());
         lodGroups.push_back(g);
-        if (std::getenv("ZD_LIST_LODS")) {  // debug: every LOD set's instance
+        if (Gear::switchGet("ZD_LIST_LODS")) {  // debug: every LOD set's instance
             std::string levels;
             for (int i = 0; i < 6; i++)
                 if (g.levels[i])
@@ -172,7 +173,8 @@ void Renderer::Impl::setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& as
     if (profileLoad)
         LOG_INFO("ZD_LOAD_PROFILE renderer setScene: draws %.1f ms, lights %.1f, settings %.1f, flares %.1f", drawMs,
                  lightMs - drawMs, settingsMs - lightMs, loadMs() - settingsMs);
-    if (std::getenv("ZD_LIST_SHADOW_CASTERS")) {  // debug: the forward and SplashRabbids casters in each spot's frustum
+    if (Gear::switchGet(
+            "ZD_LIST_SHADOW_CASTERS")) {  // debug: the forward and SplashRabbids casters in each spot's frustum
         auto inFrustum = [](const Gear::Mat4& vp, Gear::Vec3 c) {
             const Gear::Vec3 p = vp.transformPoint(c);
             const f32 w = vp.at(3, 0) * c.x + vp.at(3, 1) * c.y + vp.at(3, 2) * c.z + vp.at(3, 3);
@@ -202,7 +204,7 @@ void Renderer::Impl::setScene(const LyN::K3D::Scene& scene, LyN::K3D::Assets& as
         warmKitMaterials.clear();
         for (u32 viiKey : scene.kitVisuals) warmKitVisual(viiKey, assets);
         for (size_t at = 0; at < warmKitMaterials.size(); at++) warmMaterial(warmKitMaterials[at], assets, true);
-        if (std::getenv("ZD_LOAD_PROFILE"))
+        if (Gear::switchGet("ZD_LOAD_PROFILE"))
             LOG_INFO("ZD_LOAD_PROFILE renderer kit visuals: %zu visuals, %zu materials", scene.kitVisuals.size(),
                      warmKitMaterials.size());
         warmKitMaterials.clear();
@@ -290,7 +292,7 @@ bool Renderer::Impl::prepareSceneResources(const LyN::K3D::Scene& scene, LyN::K3
         } else if (!prepareFirePipelines()) {
             // (a FIRe pipeline made here, not at the first draw that needs it: the HUD's, the first state's)
         } else {
-            if (std::getenv("ZD_LOAD_PROFILE"))
+            if (Gear::switchGet("ZD_LOAD_PROFILE"))
                 LOG_INFO(
                     "ZD_LOAD_PROFILE renderer prewarm: %zu meshes, %zu lightmaps, %zu materials, "
                     "%zu slices, max %.1f ms",
@@ -659,7 +661,7 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
             if (shadowsDirty) renderShadowMaps(cb, stats);
         }
 
-        if (const char* path = std::getenv("ZD_SHADOW_HASH")) hashShadowMaps(cb, path);
+        if (const char* path = Gear::switchGet("ZD_SHADOW_HASH")) hashShadowMaps(cb, path);
     }
 
     // The camera's clip planes, every frame from the settings (0x4B5FB0 -> 0x4A0910): the far
@@ -1140,8 +1142,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
 
         std::vector<GEntry> sorted;
         sorted.reserve(gEntries.size());
-        static const bool collectionOrder =
-            std::getenv("ZD_LIST_COLLECTION_ORDER") && std::strchr(std::getenv("ZD_LIST_COLLECTION_ORDER"), 'g');
+        static const bool collectionOrder = Gear::switchGet("ZD_LIST_COLLECTION_ORDER") &&
+                                            std::strchr(Gear::switchGet("ZD_LIST_COLLECTION_ORDER"), 'g');
         if (!collectionOrder) {  // (the diagnostic keeps the draws as collected, this engine's old order)
             for (u32 g : LyN::K3D::renderListSort(keys))
                 for (size_t i : items[g]) sorted.push_back(gEntries[i]);
@@ -1275,7 +1277,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     // runs with the switch on and samples the AOResult it never made: the device's fallback
     // texture, Internal/White (0x4ACD10 -> device +0x5C, 0x4818C0). ZD_AO_LYNGAME=1 computes it
     // as the engine's "LyNGame" project would (diagnostic).
-    static const bool lynGameProject = std::getenv("ZD_AO_LYNGAME") != nullptr;
+    static const bool lynGameProject = Gear::switchGet("ZD_AO_LYNGAME") != nullptr;
     const bool aoComputed = vs.ao && lynGameProject && !capture;
     if (aoComputed) encodeAmbientOcclusion(cb, cam, fu, w, h);
 
@@ -1320,7 +1322,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
 
     // Volumetric shafts (0x4AEF60 -> 0x4C8510, blur 0x4C80D0): into the quarter-size shaft
     // target, composited after the transparent draws
-    shaftsThisFrame = !shaftJobs.empty() && shadowMaps && std::getenv("ZD_NO_SHAFTS") == nullptr;
+    shaftsThisFrame = !shaftJobs.empty() && shadowMaps && Gear::switchGet("ZD_NO_SHAFTS") == nullptr;
     if (shaftsThisFrame) {
         MTLRenderPassDescriptor* sp = [MTLRenderPassDescriptor renderPassDescriptor];
         sp.colorAttachments[0].texture = shaftRT;
@@ -1556,12 +1558,12 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
     [cb commit];
     [cb waitUntilCompleted];
     if (cb.error) LOG_ERROR("frame failed: %s", cb.error.localizedDescription.UTF8String);
-    if (const char* v = std::getenv("ZD_PICK")) {
+    if (const char* v = Gear::switchGet("ZD_PICK")) {
         u32 px = 0, py = 0;
         if (std::sscanf(v, "%u,%u", &px, &py) == 2 && px < w && py < h) pickWithMeshParticles(cam, w, h, px, py);
     }
 
-    if (std::getenv("ZD_LOG_FLARES")) {  // each flare's visibility after the last frame
+    if (Gear::switchGet("ZD_LOG_FLARES")) {  // each flare's visibility after the last frame
         const f32* v = static_cast<const f32*>(flareVisibility.contents);
         for (size_t i = 0; i < flares.size(); i++) {
             const GpuLensFlare& g = flares[i];
@@ -1576,9 +1578,9 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
         }
     }
 
-    if (const char* prefix = std::getenv("ZD_ENV_DUMP")) dumpEnvCaptures(prefix);
-    if (const char* spec = std::getenv("ZD_SHADOW_DUMP")) dumpShadowMaps(spec);
-    if (std::getenv("ZD_LIST_LODS")) {  // the levels the last frame drew
+    if (const char* prefix = Gear::switchGet("ZD_ENV_DUMP")) dumpEnvCaptures(prefix);
+    if (const char* spec = Gear::switchGet("ZD_SHADOW_DUMP")) dumpShadowMaps(spec);
+    if (Gear::switchGet("ZD_LIST_LODS")) {  // the levels the last frame drew
         updateLods(cam.position, cam.fovY);
         for (size_t i = 0; i < lodGroups.size(); i++) {
             const LodGroup& g = lodGroups[i];

@@ -14,6 +14,7 @@
 #include "Objects/Object.h"
 #include "World/WorldGroup.h"
 #include "World/World.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::K3D {
 
@@ -483,9 +484,9 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
     // lights that scripts show. ZD_SHOW_HIDDEN=1 draws them anyway; ZD_HIDE=text[,text...] hides
     // the objects whose name contains one of the texts, and their children (a debugging aid, e.g.
     // to look through a closed door).
-    const bool showHidden = std::getenv("ZD_SHOW_HIDDEN") != nullptr;
+    const bool showHidden = Gear::switchGet("ZD_SHOW_HIDDEN") != nullptr;
     std::vector<std::string> hideNames;
-    if (const char* h = std::getenv("ZD_HIDE")) {
+    if (const char* h = Gear::switchGet("ZD_HIDE")) {
         std::string list = h;
         for (size_t pos = 0; pos <= list.size();) {
             size_t end = list.find(',', pos);
@@ -693,7 +694,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivit
                 const bool byBox = placed.hasVolume && !placed.byCenter;
                 if (placed.outside && !hiddenAtLoad)
                     scene.sectorless.push_back({objectKey, byBox ? placed.box.center : placed.point, sectors});
-                static const char* findText = std::getenv("ZD_FIND");  // how the object was placed
+                static const char* findText = Gear::switchGet("ZD_FIND");  // how the object was placed
                 if (!hiddenAtLoad && findText && lib.nameOf(objectKey).find(findText) != std::string::npos) {
                     std::string ex, list;
                     for (u16 e : o.sectoExceptions) ex += Gear::format("%s%+d", ex.empty() ? "" : ",", int(i16(e)));

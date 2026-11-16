@@ -6,6 +6,7 @@
 #include <cstdlib>
 
 #include "Gear/Logging/Log.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::K3D {
 
@@ -895,7 +896,7 @@ void SectorSystem::print() const {
         for (const Sector::Link& l : s.portals) {
             const Portal& pt = portals_[l.portal];
             std::printf("           portal %-28s -> %u", pt.name.c_str(), l.sector);
-            if (std::getenv("ZD_SECTORS_VERTICES")) {  // the portal's polygon
+            if (Gear::switchGet("ZD_SECTORS_VERTICES")) {  // the portal's polygon
                 for (const Gear::Vec3& v : pt.vertices) std::printf(" (%.2f %.2f %.2f)", v.x, v.y, v.z);
             }
 

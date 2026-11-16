@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "MotionLibrary/Shapes/ShapesShape.h"
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace LyN::MotionLibrary {
 
@@ -33,13 +34,13 @@ constexpr u32 kMaxSteps = 1024;
 bool finite(V4 v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z) && std::isfinite(v.w); }
 
 bool guarded() {
-    static const bool on = std::getenv("ZD_MPR_UNGUARDED") == nullptr;
+    static const bool on = Gear::switchGet("ZD_MPR_UNGUARDED") == nullptr;
     return on;
 }
 
 struct Stats {
     std::atomic<u32> portal{0}, refine{0};
-    bool on = std::getenv("ZD_MPR_STATS") != nullptr;
+    bool on = Gear::switchGet("ZD_MPR_STATS") != nullptr;
     ~Stats() {
         if (on)
             std::fprintf(stderr, "mpr-stats: most portal steps %u, most refinement steps %u\n", portal.load(),

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include "Gear/Logging/DebugSwitches.h"
 
 namespace Host::Render {
 
@@ -266,7 +267,7 @@ u64 Renderer::Impl::shadowSfxHash(const SfxCaster& c) const {
 // ZD_SHADOW_HASH compares.)
 // ZD_SHADOW_REDRAW_ALL=1 turns the rule off (every map redraws while a run-time caster exists, the old rule).
 void Renderer::Impl::updateShadowRedraws() {
-    static const bool all = std::getenv("ZD_SHADOW_REDRAW_ALL") != nullptr;
+    static const bool all = Gear::switchGet("ZD_SHADOW_REDRAW_ALL") != nullptr;
     itemShadowSolidHash.resize(itemShadowSolid.size());
     itemShadowMaskedHash.resize(itemShadowMasked.size());
     for (size_t i = 0; i < itemShadowSolid.size(); i++) itemShadowSolidHash[i] = shadowItemHash(itemShadowSolid[i]);
