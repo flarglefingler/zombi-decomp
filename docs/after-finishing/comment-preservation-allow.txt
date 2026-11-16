@@ -40,3 +40,6 @@ address 0x00080028 1
 address 0x0008002A 1
 address 0x01000032 1
 address 0xFFFFFFFF 1
+
+# wave 4.2b, the merge of the horde's files: the spawn point's busy bit was a constant in two parts; one copy stays (the same value, the same comment)
+address 0x20000000 1

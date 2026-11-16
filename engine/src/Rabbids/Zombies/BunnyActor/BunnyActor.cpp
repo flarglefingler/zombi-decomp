@@ -997,8 +997,8 @@ void BunnyActor::smellSoundUpdate() {
 #pragma clang fp contract(off)
 
 // rabbids::BunnyActor's stuck zombie (docs/gameplay/zombie_types.md 10): the take's flag and type.
-// Its brain is the controller's state 9 (bunny_controller_stuck.cpp), its maps the puppet's
-// (bunny_puppet_stuck.cpp).
+// Its brain is the controller's state 9 (BunnyController.cpp), its maps the puppet's
+// (BunnyPuppet.cpp).
 void BunnyActor::stuckSet(bool on, i32 type) {
     // 0x10099340: +0xE78 and +0xE74 set for every zombie; a stuck one walks (speed category 1,
     // +0x46C) without rage (+0xE40), and its body (vt+0xA4) has no ragdoll (+0x44) and its type's

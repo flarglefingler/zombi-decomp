@@ -7,6 +7,16 @@
 #include "Rabbids/Managers/GameManager.h"
 #include "Rabbids/Player/PadRumble.h"
 #include "Rabbids/Library/Random.h"
+#include "Rabbids/Puppet/ActionMaps.h"
+#include "Rabbids/Math/Matrix.h"
+#include "Rabbids/Effects/sfx_manager.h"
+#include "Rabbids/Library/ClassRegistration.h"
+#include "Rabbids/Puppet/Outfits/Shape_Manager.h"
+
+// BunnyPuppet (source): see the part below (the special types are in BunnyPuppetSpecials.cpp).
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   bunny_puppet.cpp                   (no class of its own)
 
 namespace Rabbids {
 
@@ -15,7 +25,6 @@ void BunnyPuppet::effectsReset(bool start) {
     effects_.visualNormalSet(100);
     BaseEnemy_Puppet::effectsReset(start);
 }
-
 
 namespace {
 constexpr i64 kSkeleton = 6, kZde = 0x13;

@@ -4,7 +4,7 @@
 #include <cstdio>
 
 #include "Rabbids/Zombies/BunnyActor/BunnyActor.h"
-#include "Rabbids/Zombies/Spawning/ZombiTunning.h"
+#include "Rabbids/Zombies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Library/ClassRegistration.h"
 #include "Rabbids/Entity/Entity.h"
 #include "Rabbids/Flow/flow_log.h"
@@ -19,6 +19,13 @@
 #include "Rabbids/Player/PlayerManager/player_manager.h"
 #include "Rabbids/Puppet/Puppet.h"
 #include "Rabbids/Reflection/Tuning.h"
+#include "Rabbids/Managers/GameManager.h"
+
+// PlayerZombieSpawner (source): see the parts below.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   PlayerZombieSpawner.cpp            (no class of its own)
+//   prohibited_player_zombie.cpp       (no class of its own)
 
 namespace Rabbids {
 
@@ -176,6 +183,16 @@ void PlayerZombieSpawner::ready(Entity* entity) {
     std::snprintf(log.text, sizeof(log.text), "death: player zombie spawned at %.3f %.3f %.3f, fake %d, loot %zu",
                   record->position.x, record->position.y, record->position.z, record->fake ? 1 : 0, loot.size());
     flowLogAdd(log);
+}
+
+ProhibitedPlayerZombie::~ProhibitedPlayerZombie() {
+    // 0x1018D810: with a game manager, the object taken out of its list
+    if (GameManager* game = GameManager::instance()) game->prohibitedZoneRemove(object);
+}
+
+void ProhibitedPlayerZombie::init() {
+    // 0x1018D870
+    if (GameManager* game = GameManager::instance()) game->prohibitedZoneAdd(object);
 }
 
 }  // namespace Rabbids

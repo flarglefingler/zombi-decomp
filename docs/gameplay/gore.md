@@ -204,7 +204,7 @@ The headshot kill also silences the zombie: the puppet's `0x10274FB0(0)` clears 
 
 ### 4.3 Hats
 
-On the first `gore` headshot the puppet's `0x1008CA20` (once, `P+0xACA`) duplicates the outfit's hat (body part `0x40` of the `Shape_Manager`, `TBL_DuplicateShapeObj`) where it's worn, as a physics object (its `.mtn`'s dynamic body) pushed at the hit's point along the hit's direction raised by 1.5 up, × `m_HatEjection_ImpulsionFactor` (`P+0xA4C`, 20), its collisions with the zombie's own bodies switched off, and hides the worn one [V; mirrored: `Zombies/BunnyPuppet/bunny_puppet_helmet.cpp`, the details in [zombie_types.md](zombie_types.md) 4.4, where the armored zombie's helmet goes the same way with a sound]. The thrown hat stays in the level. Its contact sounds are its `.mtn`'s, MOTION's.
+On the first `gore` headshot the puppet's `0x1008CA20` (once, `P+0xACA`) duplicates the outfit's hat (body part `0x40` of the `Shape_Manager`, `TBL_DuplicateShapeObj`) where it's worn, as a physics object (its `.mtn`'s dynamic body) pushed at the hit's point along the hit's direction raised by 1.5 up, × `m_HatEjection_ImpulsionFactor` (`P+0xA4C`, 20), its collisions with the zombie's own bodies switched off, and hides the worn one [V; mirrored: `Zombies/BunnyPuppet/BunnyPuppet.cpp`, the details in [zombie_types.md](zombie_types.md) 4.4, where the armored zombie's helmet goes the same way with a sound]. The thrown hat stays in the level. Its contact sounds are its `.mtn`'s, MOTION's.
 
 ### 4.4 The cut bones
 

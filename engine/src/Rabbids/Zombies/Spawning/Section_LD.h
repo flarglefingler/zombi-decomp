@@ -23,7 +23,7 @@
 //
 // The dataset id the paths are chosen by is the AI director's (rabbids::AIDirector::datasetId: m_Mission_Forced2
 // of the highest-priority MapOverwriter, whose init gives it to the director).
-// Its one method, `Test_Section_LD_PathChosen` (0x10246BE0 -> 0x102471B0, section_ld_methods.cpp): the trigger's
+// Its one method, `Test_Section_LD_PathChosen` (0x10246BE0 -> 0x102471B0, Section_LD.cpp): the trigger's
 // first int equal to +0x4C. No trigger of the data names it (tools/level_scripts.py --methods) and the registration
 // gives its parameter struct no class or field name (the record's third word is 0), so the test reads the first
 // field of whatever struct the trigger carries.

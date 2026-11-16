@@ -49,7 +49,7 @@ public:
     // vt+0xC (0x100B22E0): the point forgotten (+0x6C, +0x70, the detector's roaming point)
     void pointForget();
 
-    // The finishing blow's (Rabbids/Zombies/BunnyController/bunny_controller_finish_him.cpp; docs/gameplay/melee.md 6):
+    // The finishing blow's (Rabbids/Zombies/BunnyController/BunnyController.cpp; docs/gameplay/melee.md 6):
     // 0x10096320, its begin: the handle's behaviour killed (0x10097990 with 1) and let go, event 9
     // (state 8, the freeze); 0x100990E0, its end: the same with 0, event 0x12 (the active state)
     void finishHimFreeze();
@@ -142,20 +142,20 @@ private:
     void grabStart();           // 0x100B0510: the transition 0x13 -> 0x14's action
     void grabEnter();           // 0x14: 0x100B7C60
 
-    // 0x1D, the spitter's spit (bunny_controller_spit.cpp): 0x100B8A30, 0x100B5EE0 (no exit)
+    // 0x1D, the spitter's spit (BunnyController.cpp): 0x100B8A30, 0x100B5EE0 (no exit)
     void spitEnter();
     void spitUpdate();
 
-    // 0x1C, the radar jammer's teleport (bunny_controller_teleport.cpp): 0x100B7DD0, 0x100B5430
+    // 0x1C, the radar jammer's teleport (BunnyController.cpp): 0x100B7DD0, 0x100B5430
     void teleportEnter();
     void teleportUpdate();
 
-    // 0x1E, the screamer's scream (bunny_controller_scream.cpp): 0x100B87C0, 0x100B68F0, 0x100B5820
+    // 0x1E, the screamer's scream (BunnyController.cpp): 0x100B87C0, 0x100B68F0, 0x100B5820
     void screamEnter();
     void screamExit();
     void screamUpdate();
 
-    // 9, the stuck zombie's (bunny_controller_stuck.cpp): 0x100B8D70, 0x100B6A50, 0x100B6080
+    // 9, the stuck zombie's (BunnyController.cpp): 0x100B8D70, 0x100B6A50, 0x100B6080
     void stuckEnter();
     void stuckExit();
     void stuckUpdate();
@@ -174,7 +174,7 @@ private:
     // 0x100B2AC0 / 0x100B2BB0: the grabber's / puncher's slot taken or given back
     void slotSet(bool grabber, bool on);
     void unmirroredEnter(i32 state);  // the wolf trap's states 0x16 / 0x17, whose behaviours aren't mirrored
-    void finishHimEnter();      // 8: 0x100B7BA0 (Rabbids/Zombies/BunnyController/bunny_controller_finish_him.cpp)
+    void finishHimEnter();      // 8: 0x100B7BA0 (Rabbids/Zombies/BunnyController/BunnyController.cpp)
 
     BunnyActor& actor_;              // +4, +0x48
     StateMachine machine_;        // +8

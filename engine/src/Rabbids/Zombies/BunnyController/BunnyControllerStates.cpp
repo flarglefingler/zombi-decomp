@@ -167,7 +167,7 @@ void BunnyController::activeEnterExit() {
 }
 
 void BunnyController::activeUpdate(f32 dt) {
-    // 0x100B4590 (bunny_controller_teleport.cpp)
+    // 0x100B4590 (BunnyController.cpp)
     reattackUpdate(dt);
 }
 
@@ -559,7 +559,7 @@ void BunnyController::engageDecide() {
             if (player) player->enemyAttackFeedback(actor_);
         }
 
-        // The spitter (0x100B38FC, bunny_controller_spit.cpp)
+        // The spitter (0x100B38FC, BunnyController.cpp)
         if (engageSpit(tgt, d, crawling, hitOk)) return;
         if (canGrab) {
             if (player && hitOk && tryEnvironmentGrab(*player, crawling)) return;

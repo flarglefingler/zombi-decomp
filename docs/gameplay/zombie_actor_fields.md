@@ -14,7 +14,7 @@ What every field of `rabbids::BunnyActor` (`0xDDE20F06`, size `0xEF8`, registrat
 |---|---|---|
 | `0x000..0x360` | `Entity`, `Actor` | `Rabbids/Entity/Entity.h`, `Actor.h` |
 | `0x360..0x468` | `ActorDetector` (type, distances, memory slots, the attacker, the stimulus) | `Rabbids/Entity/ActorDetector.h` |
-| `0x468..0xC98` | the reflected fields (3.) | `BunnyActor.h`, `ZombiTunning.h` |
+| `0x468..0xC98` | the reflected fields (3.) | `BunnyActor.h`, `AI_Spawner_Template.h` |
 | `0x660..0x8D0`, `0x8D0..0xB40` | the finishing blow's and the serum's `InteractiveCallback` (0x270 bytes each), embedded | `Gameplay/Interactive/InteractiveCallback.h` |
 | `0xC98..0xEF8` | the runtime fields (5.) | `BunnyActor.h` |
 
@@ -25,11 +25,11 @@ The 146 fields the registration lists, by offset. **mirrored**: ours reads it by
 | Offset | Field | Status | Ours / what reads it |
 |---|---|---|---|
 | `0x468` | `m_displayDebugAttack` | data only here | A debug-draw switch of the attack boxes. Read by `0x1009FDF0` (`0x100A0277`; the attack base's default hit, below), `0x100AE7F0` (`0x100AE952`) and the generic enemies' attacks (`0x100BB785..0x100BC9D3`); no zombie code. Shipped 0. |
-| `0x46C` | `m_SpeedCategory` | mirrored | read by name in `BunnyActor.cpp`, `ZombiTunning.cpp` |
+| `0x46C` | `m_SpeedCategory` | mirrored | read by name in `BunnyActor.cpp`, `AI_Spawner_Template.cpp` |
 | `0x470` | `m_V1ToV2Limit` | unreachable | Speed limits read only by the generic enemies' behaviours `0x100C4C90`, `0x100C5AD0`, `0x100C75D0` (`0x100C4D21`, `0x100C5B62`, `0x100C7669`; vtables `0x103272A4..0x103275F4`) of a closed family: the vtables' only references are constructors in `0x100C3000..0x100C9000`, and none of the zombies' 42 factories makes one. Shipped 1. |
 | `0x474` | `m_V2ToV3Limit` | unreachable | As `m_V1ToV2Limit`, at `0x100C4CC2`, `0x100C5B03`, `0x100C760A`. Shipped 3. |
-| `0x478` | `m_RadarJammer_Enabled` | mirrored | read by name in `BunnyActor.cpp`, `ZombiTunning.cpp` |
-| `0x47C` | `m_JammerType` | mirrored | read by name in `ZombiTunning.cpp` |
+| `0x478` | `m_RadarJammer_Enabled` | mirrored | read by name in `BunnyActor.cpp`, `AI_Spawner_Template.cpp` |
+| `0x47C` | `m_JammerType` | mirrored | read by name in `AI_Spawner_Template.cpp` |
 | `0x480` | `m_RadarJammer_Radius` | mirrored | Replaced by the tuning's `m_JamRadius` at the take (`m_RadarJammer_Radius`, `BunnyActorSpecials.cpp`); read at `0x100982E0`. |
 | `0x484` | `m_JammerDamageBeforeTeleport` | mirrored | read by name in `BunnyActorSpecials.cpp` |
 | `0x488` | `m_JammerTimeBeforeReappearing` | mirrored | read by name in `BunnyActorSpecials.cpp` |
@@ -57,7 +57,7 @@ The 146 fields the registration lists, by offset. **mirrored**: ours reads it by
 | `0x4EC` | `m_Armored_CanGrab` | mirrored | read by name in `BunnyActorSpecials.cpp` |
 | `0x4F0` | `m_Armored_HeadShotDamageMaxBeforeRemoveHelmet` | mirrored | read by name in `BunnyActor.cpp` |
 | `0x4F4` | `m_Armored_HeadShotDamage` | mirrored | read by name in `BunnyActor.cpp` |
-| `0x4F8` | `m_Armored` | mirrored | read by name in `BunnyActor.cpp`, `ZombiTunning.cpp` |
+| `0x4F8` | `m_Armored` | mirrored | read by name in `BunnyActor.cpp`, `AI_Spawner_Template.cpp` |
 | `0x4FC` | `m_Armored_Health` | mirrored | read by name in `BunnyActorSpecials.cpp` |
 | `0x500` | `m_Armored_HeadShot` | mirrored | read by name in `BunnyActorSpecials.cpp` |
 | `0x504` | `m_Armored_DamageFirstattack_Punch` | mirrored | read by name in `BunnyActorSpecials.cpp` |
@@ -152,7 +152,7 @@ The 146 fields the registration lists, by offset. **mirrored**: ours reads it by
 | `0xC00` | `m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Survivor` | mirrored | read by name in `BunnyActor.cpp` |
 | `0xC04` | `m_TimeToExitFromWolfTrap` | unreachable | Read by `0x100B8BA0` (`0x100B8BB1`, the wolf-trap state's enter) and the generic enemies; the wolf trap needs a `rabbids::AI_WolfTrap` object (`A+0xE45`, set by `0x100A12D0`), of which the data has none. Shipped 5. |
 | `0xC08` | `m_Melee_HitCombo_PercentLife` | mirrored | read by name in `BunnyActor.cpp` |
-| `0xC10` | `m_RoamingRadius` | mirrored | read by name in `BunnyActor.cpp`, `ZombiTunning.cpp` |
+| `0xC10` | `m_RoamingRadius` | mirrored | read by name in `BunnyActor.cpp`, `AI_Spawner_Template.cpp` |
 | `0xC14` | `m_RoamingRadiusAfterAttack` | mirrored | read by name in `BunnyActor.cpp` |
 | `0xC18` | `m_DisplayRoamingRadius` | no reader | A debug switch; no access in the DLL's zombie code. Shipped 0. |
 | `0xC1C` | `m_RoamingCenter` | mirrored | read by name in `BunnyActor.cpp` |
@@ -210,7 +210,7 @@ The 146 fields the registration lists, by offset. **mirrored**: ours reads it by
 | `0xD24..0xD27` | super zombie, evolved, explosive, exploded | the reset clears the four with one word | mirrored |
 | `0xD28` | the explosive's zone copy |  | mirrored |
 | `0xD2C..0xD2E` | first attack, lethal punch, doctor |  | mirrored |
-| `0xD30..0xE3C` | the spawner's tuning copy (`ZombiTunning`, 0x10C bytes) | `0x10094350` copies, `0x100994A0` reads | mirrored (`tuning_`, offsets in `ZombiTunning.h`) |
+| `0xD30..0xE3C` | the spawner's tuning copy (`ZombiTunning`, 0x10C bytes) | `0x10094350` copies, `0x100994A0` reads | mirrored (`tuning_`, offsets in `AI_Spawner_Template.h`) |
 | `0xE40..0xE44` | rage, in the rage radius |  | mirrored |
 | `0xE45` | the wolf trap's flag | set by `0x100A12D0`, read by the hub (`0x100B4A05`) | unreachable: no `AI_WolfTrap` object |
 | `0xE46` | a byte the start clears | written by `0x1009B4D0`, read by no code of the DLL | dead |

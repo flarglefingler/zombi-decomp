@@ -4,8 +4,98 @@
 
 #include "Abi/AiModel.h"
 #include "Abi/Handles.h"
-#include "Rabbids/Zombies/Spawning/ZombiTunning.h"
 #include "Rabbids/Reflection/Reflection.h"
+#include "Gear/Math/Math.h"
+#include "Rabbids/Triggers/trigger.h"
+
+// AI_Spawner_Template (header): AI_Spawner_Template, ZombiTunning.
+// Folded together in wave 4 from the files below (docs/after-finishing/target-structure.csv); each part keeps its
+// own comments, addresses and markers:
+//   AI_Spawner_Template.h              AI_Spawner_Template
+//   ZombiTunning.h                     ZombiTunning
+
+namespace Rabbids {
+
+class BunnyActor;
+class Entity;
+
+// rabbids::AI_Spawner_Template::ZombiTunning (registration 0x1023EBD0, 0x10C bytes): a spawner's
+// zombie, its zombi_type (+0x34), which the spawn reads (0x1023CF20) and the zombie takes
+// (rabbids::BunnyActor 0x100994A0, which copies it to its +0xD30). The offsets are the struct's.
+// docs/gameplay/zombies.md 3.1.
+struct ZombiTunning {
+    // 0x1023EA20: rabbids::AI_Spawner_Template::SpanwerScriptedPhases (0xA0 bytes).
+    struct ScriptedPhase {
+        u32 destination = 0;
+        i32 stance = -1;
+        i32 animation = -1;
+        bool checkAtDestination = false;
+        ai::Trigger trigger;
+        bool cutAnimOnHit = false;
+        bool ragdoll = false;
+    };
+
+    i32 speedCategory = 0;          // +0x00 m_SpeedCategory
+    bool radarJammer = false;       // +0x04 m_RadarJammer_Enabled (an int)
+    i32 jammerType = 3;             // +0x08 m_JammerType
+    f32 jamRadius = 0;              // +0x0C m_JamRadius
+    std::vector<u32> jammerTeleportPoints;  // +0x10 m_JammerTeleportPoints (objects' keys)
+    bool jammerNeedBooh = false;    // +0x20 m_Jammer_NeedBooh
+    f32 sleeperWakeDistance = 0;    // +0x24 m_sleeper_distance_reveil
+    f32 roamingRadius = 0;          // +0x28 m_RoamingRadius
+    i32 stance = 0;                 // +0x2C Stance
+    i32 animation = -1;             // +0x30 Animation
+    bool ragdoll = false;           // +0x34 m_Ragdoll
+    i32 scriptedPhase = 0;          // +0x38 m_ScriptedPhase
+    std::vector<ScriptedPhase> scriptedPhases;  // +0x3C m_SciptedPhasesList
+    i32 scriptedPhaseMode = 0;      // +0x4C m_ScriptedPhaseMode (the zombie's +0xD7C: the phases loop)
+    i32 omniscient = 0;             // +0x50 Omniscient
+    u32 perceptionCapacity = 0;     // +0x54 m_PerceptionCapacity (overwritten by the ready callback)
+    bool stimulusVision = true;     // +0x58 m_Stimulus_vision
+    bool stimulusAudition = true;   // +0x59 m_Stimulus_Audition
+    bool stimulusSmell = true;      // +0x5A m_Stimulus_Smell
+    bool stimulusFlashLight = true; // +0x5B m_Stimulus_FlashLight
+    bool stimulusLastKnown = true;  // +0x5C m_Stimulus_LastKnownPosition
+
+    // (the special types: docs/gameplay/zombie_types.md; the flags are ints, tested != 0)
+    bool spitter = false;           // +0x60 m_Spitter
+    bool explosif = false;          // +0x64 m_Explosif
+    bool tank = false;              // +0x68 m_Tank
+    i32 weakPoint = 0;              // +0x6C m_WeakPoint
+    bool armored = false;           // +0x70 m_Armored
+    bool armoredWithHelmet = true;  // +0x74 m_Armored_WithHelmet
+    bool evolved = false;           // +0x78 m_Evolved
+    bool superZombie = false;       // +0x7C m_SuperZombie
+    bool stuckZombie = false;       // +0x80 m_StuckZombie
+    i32 stuckType = 0;              // +0x84 m_StuckZombie_Type
+    bool screamer = false;          // +0x88 m_Screamer
+    std::vector<u32> screamerList;  // +0x8C m_ScreamerListToSpawn (spawner objects' keys)
+    u32 screamerMax = 6;            // +0x9C m_Screamer_MaxNbZombie
+    bool doctor = false;            // +0xA0 m_bIsDoctor
+    u32 constraint = 0;             // +0xA4 m_Constraint (an object's key)
+    f32 constraintLength = 1;       // +0xAC m_ConstraintLength
+    bool ignoreSecto = false;       // +0xB0 m_IgnoreSecto
+    bool keepCadaver = false;       // +0xB1 m_KeepCadaver
+    u32 door = 0;                   // +0xB4 m_Door
+    u32 zombiActor = 0;             // +0xBC m_ZombiActor (an object's key)
+    i32 zombieType = 0;             // +0xC4 m_ZombieType: 0 a family's, 1 a special
+    i32 outfit = 0;                 // +0xC8 m_Template (its m_value: 0 any)
+    std::vector<i32> familySet;     // +0xD0 m_FamilySet
+    i32 specialType = 4;            // +0xE0 m_ZombieSpecialType
+    i32 itemPolicy = 0;             // +0xE4 m_ItemPolicy
+    struct Item {
+        i32 type = 0;
+        i32 quantity = 0;
+    };
+
+    std::vector<Item> items;        // +0xE8 m_Items (rabbids::...::ItemData: m_Type, m_Quantity)
+    i32 virucidePolicy = 0;         // +0xF8 m_VirucidePolicy
+    bool removeFromMusicSystem = false;  // +0xFC
+    Gear::Vec3 offset;              // +0x100 m_Offset
+
+    // Read from the spawner's zombi_type struct (its instance over the class defaults)
+    static ZombiTunning read(const reflx::View& v);
+};
 
 // rabbids::AI_Spawner_Template (hash 0x1AB0B55D, size 0x180, registration 0x1023DEF0, constructor
 // 0x1023C600, vtable 0x103434C8; 1,304 in the data): a zombie's spawn. While its object applies it
@@ -13,11 +103,6 @@
 // zombie, the entity manager places it on its next update, 0x1023D390), at most one spawner a frame
 // across the level (the entity manager's lock). Scripts start the others by applying their object.
 // docs/gameplay/zombies.md 3.1.
-namespace Rabbids {
-
-class BunnyActor;
-class Entity;
-
 class AI_Spawner_Template final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::AI_Spawner_Template";
@@ -26,7 +111,7 @@ public:
     ~AI_Spawner_Template() override;
 
     // vt+0x10 (0x1023DD80): status −1, no zombie, the timer 0, the door's position 0; a copy doesn't
-    // save (m_Save 0). (BeforeDestroy_CB on its AI modifier, 0xDFFFF: hooked, ai_spawner_template.cpp.)
+    // save (m_Save 0). (BeforeDestroy_CB on its AI modifier, 0xDFFFF: hooked, AI_Spawner_Template.cpp.)
     void reset() override;
 
     // vt+0x14 (0x1023DC60): its object's reference (+0x158); with m_Save and the save's
@@ -86,12 +171,12 @@ public:
     // were made. The DLL keeps no such list.
     static const std::vector<AI_Spawner_Template*>& allInstances();
 
-    // 0x1023DEF0's methods (vt+0x28; Rabbids/Zombies/Spawning/ai_spawner_template_methods.cpp): of its fourteen,
+    // 0x1023DEF0's methods (vt+0x28; Rabbids/Zombies/Spawning/AI_Spawner_Template.cpp): of its fourteen,
     // all but BeforeDestroy_CB and CB_SpawnedObjDestroyed (the death and destruction delegates are
     // wired separately: docs/deviations.md T84)
     static void methodsRegister();
 
-    // The methods' bodies (ai_spawner_template_methods.cpp)
+    // The methods' bodies (AI_Spawner_Template.cpp)
     // 0x1023CA30: its live zombie's perception (vt+0x150: the omniscience mode for a duration), or
     // kept for its next one (+0x178, +0x170, +0x174)
     void perceptionChange(i32 mode, f32 duration);

@@ -33,7 +33,7 @@ public:
     // vt+0x14 (0x1008E180): the BaseEnemy_Puppet's init (with the zombies' generic-action map, the
     // tree of one action node playing action 0), the skeleton (+0x1FC), the ZDE of id 4 (+0xA60),
     // vt+0x18C(1) (the effects started: their visual id, the category 0, the blood mouth), the
-    // anti-penetration bones' lists (bunny_puppet_anti_penetration.cpp)
+    // anti-penetration bones' lists (BunnyPuppetActions.cpp)
     void init() override;
 
     // vt+0x18 (0x1008DEB0): the target at its position, the callbacks (Callback_AfterAnim_Update on
@@ -82,7 +82,7 @@ public:
     // other ids nothing
     void effectSignal(i32 id) override;
 
-    // vt+0x58 (0x10086280, bunny_puppet_effects.cpp): list 4000's ids, the SFX manager's templates
+    // vt+0x58 (0x10086280, BunnyPuppet.cpp): list 4000's ids, the SFX manager's templates
     // of that type (0x1028E7A0) spawned (0x102728D0, can be destroyed): 0x6A at the Head's matrix,
     // linked to it; 0x6B on the chin (+0x6CC); 0x70 on the chin turned π about its Z (the
     // spitter's mouth burst); 0x6C the jammer's ([I] not mirrored: the jammer's package)
@@ -99,7 +99,7 @@ public:
     Gear::Vec3 penetrationReach() const { return penetrationReach_; }
     Gear::Vec3 penetrationShift() const { return penetrationShift_; }
 
-    // --- The hat and the armored zombie's helmet (bunny_puppet_helmet.cpp; docs/gameplay/
+    // --- The hat and the armored zombie's helmet (BunnyPuppet.cpp; docs/gameplay/
     // zombie_types.md 4) ---
     // 0x1008CA20(dir, pos, sound): the hat comes off once (+0xACA): the worn part of body part 0x40
     // (the armored body's helmet, an outfit's hat), when rendered, copied from the table
@@ -118,16 +118,16 @@ public:
     // the kick's reaction 0x80025 its action 105 (HIT_KICK_FRONT_HEAVY_CRS)
     void armoredMapSet();
 
-    // 0x10087170 (bunny_puppet_super.cpp): the super zombie's generic map: the global map 3, made
+    // 0x10087170 (BunnyPuppet.cpp): the super zombie's generic map: the global map 3, made
     // once from map 0 with its rush in Rage, RageA and RageB; RageC cut out of the category tree
     // when the map is made (known-bugs.md #95)
     void superMapSet();
 
-    // 0x10086BF0 (bunny_puppet_jammer.cpp): the radar jammer's generic map: the global map 2, made
+    // 0x10086BF0 (BunnyPuppet.cpp): the radar jammer's generic map: the global map 2, made
     // once from map 0 with her actions; every time, Rage's children cut out of the category tree
     void jammerMapSet();
 
-    // The stuck zombie's generic maps (bunny_puppet_stuck.cpp): each made once from map 0 with its
+    // The stuck zombie's generic maps (BunnyPuppet.cpp): each made once from map 0 with its
     // lying actions in category 0. 0x10086AE0: type 1's, the global map 4 (under a counter, the
     // wake a "booh"); 0x10086F50: type 2's, map 6 (under a shutter); 0x10087060: type 3's, map 5
     // (under a counter, the wake a getting up)
@@ -195,7 +195,7 @@ private:
     // (0x10269930(0)), the user-manager listener removed
     static void callbackBeforeDestroy(ai::Model* puppet);
 
-    // 0x1008CD50 (bunny_puppet_anti_penetration.cpp, docs/deviations.md T309): the hips moved off a
+    // 0x1008CD50 (BunnyPuppetActions.cpp, docs/deviations.md T309): the hips moved off a
     // keyframed body the limbs lean into. The bones' lists (0x1008E180), the cast and its smoothed
     // state are released with the puppet
     void antiPenetration(f32 dt);

@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "Rabbids/Entity/ActorDetector.h"
-#include "Rabbids/Zombies/Spawning/ZombiTunning.h"
+#include "Rabbids/Zombies/Spawning/AI_Spawner_Template.h"
 #include "Rabbids/Gameplay/sonar_actor.h"
 
 // rabbids::BunnyActor (Zombie_Actor.obj's AI, Zombie_Actor.reflx; hash 0xDDE20F06, size 0xEF8,
@@ -83,7 +83,7 @@ public:
     // vt+0x18 (0x1009B4D0)
     void start() override;
 
-    // 0x100994A0: the spawner's tuning (Rabbids/Zombies/Spawning/ZombiTunning.h)
+    // 0x100994A0: the spawner's tuning (Rabbids/Zombies/Spawning/AI_Spawner_Template.h)
     void tuningTake(const ZombiTunning& tuning);
 
     // +0xEDC m_ItemPolicy (0x1023CF20)

@@ -95,7 +95,7 @@ private:
     OBJ* point(size_t i) const;
     size_t pointCount() const;
 
-    // 0x10172780 (enemy_in_wave_filter.cpp): filter 2's indices rebuilt from the list-0 points that lie
+    // 0x10172780 (EnemyInWave.cpp): filter 2's indices rebuilt from the list-0 points that lie
     // between the search radii (squared distances from player 0's actor, else player 1's) and are
     // out of the player's view (past m_ViewDetection_OpeningAngleDegree_Max of the camera's sight) or
     // inside it with both rays from the camera (to the point, and along the sight for the distance

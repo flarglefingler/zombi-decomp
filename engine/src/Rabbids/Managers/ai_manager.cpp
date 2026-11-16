@@ -2,7 +2,7 @@
 #include "Rabbids/Weapons/aiming_help_manager.h"
 
 #include "Rabbids/Flow/Universe.h"
-#include "Rabbids/Zombies/Horde/ai_director.h"
+#include "Rabbids/Zombies/Horde/AI_Horde.h"
 #include "Rabbids/UserInterface/GamePad/DrcManager/DRCManager.h"
 #include "Rabbids/Managers/AchievementManager.h"
 #include "Rabbids/Zombies/EnemyManager.h"

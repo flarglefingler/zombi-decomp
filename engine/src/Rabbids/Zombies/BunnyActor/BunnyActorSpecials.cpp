@@ -585,7 +585,7 @@ void BunnyActor::screamerUpdate(f32 dt) {
 }
 
 bool BunnyActor::sleeperWake() {
-    // 0x100963E0 (its brain's part: bunny_controller_scream.cpp)
+    // 0x100963E0 (its brain's part: BunnyController.cpp)
     return controller_ && controller_->sleeperWake();
 }
 
