@@ -6,7 +6,7 @@
 #include "Gear/Logging/Log.h"
 #include "Resource/ResourceContainer.h"
 
-namespace ai {
+namespace LyN::AiNative {
 
 Config configRead(const LyN::BigFile::Library& library) {
     for (const auto& archive : library.archives())
@@ -38,4 +38,4 @@ Config configRead(const LyN::BigFile::Library& library) {
     throw Gear::LoadError("no default.cfg");
 }
 
-}  // namespace ai
+}  // namespace LyN::AiNative

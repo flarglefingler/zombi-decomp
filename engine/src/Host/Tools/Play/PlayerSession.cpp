@@ -137,7 +137,7 @@ PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::Collisio
     }
 
     LyN::Sound::nativesSet(&slibAi_, &snk_);
-    library_ = std::make_unique<ai::Library>("librabbids.dylib", registry_);
+    library_ = std::make_unique<LyN::AiNative::Library>("librabbids.dylib", registry_);
     const auto toolsGet = reinterpret_cast<RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet));
     tools_ = toolsGet ? toolsGet() : nullptr;
     if (!tools_) throw Gear::LoadError("librabbids.dylib: no tools interface");
@@ -171,7 +171,7 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
             try {
                 const LyN::World::World world = LyN::World::parse(w, LyN::Resource::Resource(*bytes));
                 for (u32 o : world.objectKeys) {
-                    if (!ai::findComponent(library, o, "rabbids::SoundBankObject")) continue;
+                    if (!LyN::AiNative::findComponent(library, o, "rabbids::SoundBankObject")) continue;
                     requested.insert(o);
                 }
             } catch (const std::exception& e) {
@@ -208,7 +208,7 @@ void PlayerSession::startSession(const Gear::Mat4* start) {
     // The AI universe (the boot's config processing, 0x6005A0 -> 0x61E020, before the level state's
     // load): made, initialised (its game flow's machine started), applied first in every object pass
     if (!universe_) {
-        universe_ = std::make_unique<ai::Universe>(library, objects_);
+        universe_ = std::make_unique<LyN::AiNative::Universe>(library, objects_);
         objects_.setUniverse(&universe_->modifier());
         universe_->init();
 
@@ -533,7 +533,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
         const LyN::World::World world =
             LyN::World::parse(worldKey, LyN::Resource::Resource(readFile(library, worldKey)));
         for (u32 key : world.objectKeys)
-            if (ai::findComponent(library, key, "rabbids::ActivatorEvent")) loadKitObject(key);
+            if (LyN::AiNative::findComponent(library, key, "rabbids::ActivatorEvent")) loadKitObject(key);
     }
 
     // The level's objects, added first, then initialised by the walk (wor::Objects::levelLoadBegin:
@@ -567,7 +567,7 @@ void PlayerSession::startFrontEnd() {
     if (universe_) return;
     loading_.setBootState(0);
     const LyN::BigFile::Library& library = objects_.library();
-    universe_ = std::make_unique<ai::Universe>(library, objects_);
+    universe_ = std::make_unique<LyN::AiNative::Universe>(library, objects_);
     objects_.setUniverse(&universe_->modifier());
     universe_->init();
 }
@@ -668,9 +668,9 @@ void PlayerSession::zombieKitsLoad(u32 state) {
             const LyN::World::World world =
                 LyN::World::parse(worldKey, LyN::Resource::Resource(readFile(library, worldKey)));
             for (u32 key : world.objectKeys) {
-                std::optional<ai::Component> component;
+                std::optional<LyN::AiNative::Component> component;
                 try {
-                    component = ai::findComponent(library, key);
+                    component = LyN::AiNative::findComponent(library, key);
                 } catch (const std::exception&) {
                     continue;
                 }
@@ -707,9 +707,9 @@ size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_lis
     try {
         const LyN::World::World world = LyN::World::parse(key, LyN::Resource::Resource(readFile(library, key)));
         for (u32 o : world.objectKeys) {
-            std::optional<ai::Component> c;
+            std::optional<LyN::AiNative::Component> c;
             try {
-                c = ai::findComponent(library, o);
+                c = LyN::AiNative::findComponent(library, o);
             } catch (const std::exception&) {
                 continue;
             }

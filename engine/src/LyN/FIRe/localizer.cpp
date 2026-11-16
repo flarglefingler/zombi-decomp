@@ -11,12 +11,12 @@ namespace LyN::FIRe {
 Localizer::Localizer() = default;
 Localizer::~Localizer() = default;
 
-void Localizer::create(const ai::ClassRegistrator& classes, const LyN::BigFile::Library& library) {
+void Localizer::create(const LyN::AiNative::ClassRegistrator& classes, const LyN::BigFile::Library& library) {
     try {
-        const std::string name = ai::configRead(library).library + "::FireLocalizer";  // 0x61E310
+        const std::string name = LyN::AiNative::configRead(library).library + "::FireLocalizer";  // 0x61E310
         const reflx::CreateFn create = classes.find(name);
         if (!create) throw Gear::LoadError(Gear::format("no class %s", name.c_str()));
-        const ai::ReflectionFiles files(library, name);
+        const LyN::AiNative::ReflectionFiles files(library, name);
         model_.reset(create(&files.instance(), files.defaults()));
     } catch (const std::exception& e) {
         LOG_WARN("FIRe localizer: %s", e.what());

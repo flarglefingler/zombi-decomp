@@ -6,8 +6,8 @@
 // the engine implements, at its ABI index; the rest null. The natives live with their modules
 // (Actions/ActionNatives.h, Dynamics/DynamicsNatives.h, Skeleton/SkeletonNatives.h, Objects/ObjectNatives.h, Math/float_curve.h, Camera/View.h, Input/Input.h,
 // Time/Time.h); this is the one place they're registered.
-namespace ai {
+namespace LyN::AiNative {
 
-const AIFunctionTable& functionTable();
+const ::ai::AIFunctionTable& functionTable();
 
-}  // namespace ai
+}  // namespace LyN::AiNative

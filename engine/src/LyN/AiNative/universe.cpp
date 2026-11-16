@@ -6,7 +6,7 @@
 #include "Gear/Logging/Log.h"
 #include "World/Objects.h"
 
-namespace ai {
+namespace LyN::AiNative {
 
 Universe::Universe(const LyN::BigFile::Library& library, const LyN::World::Objects& world) {
     // 0x61E020: "<library>::Universe" (strcat_s with "::Universe"); 0x61E650 -> 0x61E910 loads the
@@ -30,4 +30,4 @@ void Universe::init() {
     modifier_->reinitInit();
 }
 
-}  // namespace ai
+}  // namespace LyN::AiNative

@@ -8,7 +8,7 @@
 #include "Abi/AiModel.h"
 #include "BigFile/Archive.h"
 
-namespace ai {
+namespace LyN::AiNative {
 class ClassRegistrator;
 }
 
@@ -28,7 +28,7 @@ public:
     // "<AI_LibrariesList's first>::FireLocalizer" (0x61E310) made on an AI modifier (0x708130,
     // 0x7081F0) with its class's defaults. [I] The engine makes the FIRe manager by name at the
     // session's start (T35); this follows the gamecode's start. Logs and keeps none on failure.
-    void create(const ai::ClassRegistrator& classes, const LyN::BigFile::Library& library);
+    void create(const LyN::AiNative::ClassRegistrator& classes, const LyN::BigFile::Library& library);
 
     // 0x7103D0's lookup: the text of the reference (the first argument), none without one
     std::optional<std::string> localize(const std::vector<std::string>& args) const;

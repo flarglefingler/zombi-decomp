@@ -49,13 +49,13 @@ OBJ* SCR_ObjRefResolve(OBJRef* ref) { return LyN::Objects::GameObject::resolve(r
 
 void mainActorsClear() { g_mainActors = {}; }
 
-i32 SCR_CallAINativeOperation(LyN::Objects::GameObject& object, const ai::ClassRegistrator& classes,
+i32 SCR_CallAINativeOperation(LyN::Objects::GameObject& object, const LyN::AiNative::ClassRegistrator& classes,
                               std::string_view name, std::span<u8> stock) {
     if (stock.size() != 0x8c) return -1;
     const u32 operation = methodHash(name);
     for (const auto& item : object.modifiers()) {
-        if (item->type() != ai::kComponent) continue;
-        const auto* modifier = dynamic_cast<const ai::Modifier*>(item.get());
+        if (item->type() != LyN::AiNative::kComponent) continue;
+        const auto* modifier = dynamic_cast<const LyN::AiNative::Modifier*>(item.get());
         if (!modifier || !modifier->model()) continue;
         const u32 classHash = methodHash(modifier->component().className);
         const reflx::Method* method = classes.method(classHash, operation);

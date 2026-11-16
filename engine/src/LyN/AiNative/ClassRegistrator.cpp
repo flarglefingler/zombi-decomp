@@ -1,6 +1,6 @@
 #include "AiNative/ClassRegistrator.h"
 
-namespace ai {
+namespace LyN::AiNative {
 
 void ClassRegistrator::recordRegister(const reflx::RecordDescriptor& record) {
     records_.insert_or_assign(record.hash, record);
@@ -38,4 +38,4 @@ reflx::CreateFn ClassRegistrator::find(std::string_view name) const {
     return it == byName_.end() ? nullptr : it->second;
 }
 
-}  // namespace ai
+}  // namespace LyN::AiNative

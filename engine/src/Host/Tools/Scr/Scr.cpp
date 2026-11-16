@@ -762,7 +762,7 @@ int main(int argc, char** argv) {
 
         // Use a shipped two-AI object to exercise 0x6688B0's class-69 search and raw-stock
         // method ABI. The method itself is a probe, not a claim that the gamecode's body runs.
-        ai::ClassRegistrator classes;
+        LyN::AiNative::ClassRegistrator classes;
         classes.classRegister(
             0x71DDC7CAu, "sharedLib::TriggerTest",
             [](const reflx::Resource*, const reflx::Resource*) -> ai::Model* { return new ai::Model; });
@@ -868,7 +868,7 @@ int main(int argc, char** argv) {
         // MDF_ControlApplySet / RenderSet on a handle, and on ultramdf's packed reference to the
         // selected object's first AI modifier (0x66E140: type 69 << 17, ordinal 0, bit 0)
         const auto modifierHandle =
-            runOnWorld(env, {word(ai::kComponent), word(0), object(0x60006592u), {0x3AADFFFF}}).value;
+            runOnWorld(env, {word(LyN::AiNative::kComponent), word(0), object(0x60006592u), {0x3AADFFFF}}).value;
         auto control = [&](std::vector<u32> selection, u32 native, bool on) {
             return runOnWorld(env, {selection, word(on ? 1 : 0), {native}}).result.status ==
                    LyN::Script::EvalResult::kReturned;
@@ -876,13 +876,13 @@ int main(int argc, char** argv) {
 
         LyN::Objects::GameObject* probeObject = world.loadedObject(0x60006592u);
         if (!probeObject) throw std::runtime_error("SCR native probe object vanished");
-        MDF* aiModifier = LyN::Objects::OBJ_MDFGet(probeObject, ai::kComponent, 0);
+        MDF* aiModifier = LyN::Objects::OBJ_MDFGet(probeObject, LyN::AiNative::kComponent, 0);
         if (!modifierHandle || !*modifierHandle || (*modifierHandle & 1u) || !aiModifier ||
             !control(modifier(*modifierHandle), 0x3A9AFFFF, false) || LyN::Objects::MDF_IsApply(aiModifier) ||
             !control(modifier(*modifierHandle), 0x3A9BFFFF, true))
             throw std::runtime_error("SCR 32-bit modifier handle check failed");
         std::vector<u32> packed = object(0x60006592u);
-        const std::vector<u32> packedModifier = modifier(1u | (0u << 1) | (ai::kComponent << 17));
+        const std::vector<u32> packedModifier = modifier(1u | (0u << 1) | (LyN::AiNative::kComponent << 17));
         packed.insert(packed.end(), packedModifier.begin(), packedModifier.end());
         if (!control(packed, 0x3A9AFFFF, true) || !LyN::Objects::MDF_IsApply(aiModifier))
             throw std::runtime_error("SCR packed modifier reference check failed");

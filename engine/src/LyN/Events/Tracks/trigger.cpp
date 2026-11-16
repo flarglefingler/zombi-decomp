@@ -35,7 +35,7 @@ void TriggerTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fra
 
     if (size >= 16 && pos <= data.size() && size <= data.size() - pos &&
         std::memcmp(data.data() + pos, "KUHC", 4) == 0) {
-        const ai::ClassRegistrator& classes = event.owner()->world().classes();
+        const LyN::AiNative::ClassRegistrator& classes = event.owner()->world().classes();
         i32 result = -2;
         if (ref.type == 22) {
             result = classes.eventTriggerRun(data.data() + pos, size, event.owner());

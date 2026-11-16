@@ -6,7 +6,7 @@
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
 
-namespace ai {
+namespace LyN::AiNative {
 
 Modifier::Modifier(Component component, u32 fileKey, u32 objectKey)
     : LyN::Objects::Modifier(kComponent, fileKey, objectKey), component_(std::move(component)) {
@@ -26,12 +26,12 @@ std::unique_ptr<LyN::Objects::Modifier> Modifier::copy() const { return std::mak
 void Modifier::renderChanged(bool render) {
     // 0x7030C0
     stateChange(1);
-    callbacksRun(render ? kCallbackRenderOn : kCallbackRenderOff);
+    callbacksRun(render ? ::ai::kCallbackRenderOn : ::ai::kCallbackRenderOff);
 }
 
 void Modifier::applyChanged(bool applies, bool) {
     // 0x703080
-    callbacksRun(applies ? kCallbackApplyOn : kCallbackApplyOff);
+    callbacksRun(applies ? ::ai::kCallbackApplyOn : ::ai::kCallbackApplyOff);
 }
 
 void Modifier::enterWorld() {
@@ -42,7 +42,7 @@ void Modifier::instantiate(const LyN::World::Objects& world) {
     if (model_ || component_.className.empty()) return;
     const reflx::CreateFn create = world.classes().find(component_.className);
     if (!create) return;
-    Model* m = nullptr;
+    ::ai::Model* m = nullptr;
     try {
         const ReflectionFiles files(world.library(), component_.reflxKey, component_.className);
         m = create(&files.instance(), files.defaults());
@@ -127,4 +127,4 @@ void Modifier::apply(f32 dt) {
     model_->update(dt);
 }
 
-}  // namespace ai
+}  // namespace LyN::AiNative

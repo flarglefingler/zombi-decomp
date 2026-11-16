@@ -10,17 +10,17 @@ class WorldCallbacks;
 // The engine's ai::EngineInterface (the exe's ai::Engine, Abi/AiEngineInterface.h): the AI
 // function table (AiNative/function_table.h), the AI modifiers' instances and callbacks, and the
 // stand-ins that resolve the gamecode's reflection references (curves and model objects by key).
-namespace ai {
+namespace LyN::AiNative {
 
-class Engine final : public EngineInterface {
+class Engine final : public ::ai::EngineInterface {
 public:
     Engine(LyN::World::Objects& objects, LyN::World::WorldCallbacks& callbacks);
 
-    const AIFunctionTable* functionTableGet() override;
-    Model* modelGet(MDF* aiModifier) override;
-    void callbackAdd(MDF* modifier, u32 id, MDF* aiModifier, ModifierCallback callback) override;
-    void callbackRemove(MDF* modifier, u32 id, MDF* aiModifier, ModifierCallback callback) override;
-    void worldCallbackAdd(MDF* aiModifier, u32 list, u32 event, ModifierCallback callback) override;
+    const ::ai::AIFunctionTable* functionTableGet() override;
+    ::ai::Model* modelGet(MDF* aiModifier) override;
+    void callbackAdd(MDF* modifier, u32 id, MDF* aiModifier, ::ai::ModifierCallback callback) override;
+    void callbackRemove(MDF* modifier, u32 id, MDF* aiModifier, ::ai::ModifierCallback callback) override;
+    void worldCallbackAdd(MDF* aiModifier, u32 list, u32 event, ::ai::ModifierCallback callback) override;
     void worldCallbacksRemove(MDF* aiModifier) override;
     const char* versionGet() override { return "----"; }  // 0x6DAB80: PTR_DAT_00D32904 -> 0xC77D54
     bool applicationActive() override;  // 0x6DB3B0 -> 0x462E70
@@ -40,4 +40,4 @@ private:
     LyN::World::WorldCallbacks& callbacks_;
 };
 
-}  // namespace ai
+}  // namespace LyN::AiNative

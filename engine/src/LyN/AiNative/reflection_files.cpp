@@ -6,7 +6,7 @@
 #include "Gear/Logging/Log.h"
 #include "Resource/ResourceContainer.h"
 
-namespace ai {
+namespace LyN::AiNative {
 
 struct ReflectionFiles::File {
     explicit File(LyN::Resource::Resource r) : resource(std::move(r)) {
@@ -57,4 +57,4 @@ ReflectionFiles::~ReflectionFiles() = default;
 const reflx::Resource& ReflectionFiles::instance() const { return instance_->view; }
 const reflx::Resource* ReflectionFiles::defaults() const { return defaults_ ? &defaults_->view : nullptr; }
 
-}  // namespace ai
+}  // namespace LyN::AiNative

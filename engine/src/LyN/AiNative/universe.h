@@ -17,7 +17,7 @@ class Objects;
 // instance's vt+0x10) and vt+0xCC ([I] its vt+0x14, the gamecode's init); the world's frame applies
 // it first in the object pass (0x601010 -> 0x61DDA0, wor::Objects::setUniverse).
 // docs/gameplay/flow/campaign.md 1.
-namespace ai {
+namespace LyN::AiNative {
 
 class Universe {
 public:
@@ -34,4 +34,4 @@ private:
     std::unique_ptr<Modifier> modifier_;
 };
 
-}  // namespace ai
+}  // namespace LyN::AiNative

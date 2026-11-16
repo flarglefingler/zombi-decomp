@@ -43,7 +43,7 @@ int saveStreamCheck() {
     try {
         // Synthetic records isolate the EXE's compatibility rules without game data.
         // The descriptors are the same scalar/fixed/vector/string kinds as the saves.
-        ai::ClassRegistrator classes;
+        LyN::AiNative::ClassRegistrator classes;
         classes.recordRegister(
             {"element", 2, {{"number", 21, 0x00200406, 0, 0}}, [](Node& node) { set(field(node, 21), 0xFFFFFFFF); }});
         classes.recordRegister({"record",

@@ -27,12 +27,12 @@
 #include "World/WorldNatives.h"
 #include "Zones/ZoneNatives.h"
 
-namespace ai {
+namespace LyN::AiNative {
 
 namespace {
 
-AIFunctionTable build() {
-    AIFunctionTable t{};  // every slot null
+::ai::AIFunctionTable build() {
+    ::ai::AIFunctionTable t{};  // every slot null
     t.ACT_CurMBMoveGet = LyN::Actions::ACT_CurMBMoveGet;
     t.ACT_CurMBRotGet = LyN::Actions::ACT_CurMBRotGet;
     t.ACT_CurSet = LyN::Actions::ACT_CurSet;
@@ -335,9 +335,9 @@ AIFunctionTable build() {
 
 }  // namespace
 
-const AIFunctionTable& functionTable() {
-    static const AIFunctionTable table = build();
+const ::ai::AIFunctionTable& functionTable() {
+    static const ::ai::AIFunctionTable table = build();
     return table;
 }
 
-}  // namespace ai
+}  // namespace LyN::AiNative

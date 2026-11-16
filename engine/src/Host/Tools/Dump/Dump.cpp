@@ -488,7 +488,7 @@ int printReflection(const LyN::BigFile::Library& lib, int argc, char** argv) {
         return 1;
     }
 
-    const ai::ReflectionFiles files(lib, key, argv[1]);
+    const LyN::AiNative::ReflectionFiles files(lib, key, argv[1]);
     const reflx::Reflected r(files.instance(), files.defaults());
     for (int i = 2; i < argc; i++) {
         std::string path = argv[i];

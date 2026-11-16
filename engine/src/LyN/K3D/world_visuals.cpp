@@ -92,7 +92,7 @@ std::vector<u32> worldVisuals(const LyN::BigFile::Library& library, const std::v
             }
 
             if (depth >= kMaxDepth) return;
-            const auto component = ai::findComponent(library, key);
+            const auto component = LyN::AiNative::findComponent(library, key);
             auto reflx = component && component->reflxKey ? library.read(component->reflxKey) : std::nullopt;
             if (!reflx) return;
             const LyN::Resource::Resource values(std::move(*reflx));

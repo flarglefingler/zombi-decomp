@@ -702,10 +702,10 @@ private:
     LyN::Motion::Physics motion_;
     std::vector<std::unique_ptr<LyN::Motion::Modifier>> levelMotion_;  // setLevelMotion's
     std::vector<u32> levelMotionWorlds_;  // each one's world
-    ai::ClassRegistrator classes_;
+    LyN::AiNative::ClassRegistrator classes_;
     reflx::IdentifiableServices identifiableServices_{classes_};
     bootEnvironment::Implementation bootEnvironment_;
-    ai::Msvcr110 msvcr110_;  // the C runtime's rand() the gamecode shares with the engine (T335)
+    LyN::AiNative::Msvcr110 msvcr110_;  // the C runtime's rand() the gamecode shares with the engine (T335)
     LyN::UserManager::UserManager users_;
     LyN::Camera::DisplayInterface displays_;  // lynutils::DisplayInterface: the views' displays
 
@@ -715,7 +715,7 @@ private:
     LyN::World::Loading loading_;  // loading::Interface
     bool deterministicSaveJobs_ = false;
     savegame::SaveImplementation saves_;  // savegame::SaveInterface, outside the repository
-    std::unique_ptr<ai::Universe> universe_;
+    std::unique_ptr<LyN::AiNative::Universe> universe_;
     u32 state_ = 0;
     std::vector<u32> stateWorlds_;
     std::vector<u32> levelWorlds_;
@@ -820,10 +820,10 @@ private:
     std::vector<std::unique_ptr<LyN::NavigationModifier::Modifier>> navModifiers_;
     std::vector<u32> navWorlds_;  // each navigation modifier's world
     LyN::World::WorldCallbacks callbacks_;
-    ai::Engine engine_;
+    LyN::AiNative::Engine engine_;
     io::PadInterface pads_;
-    ai::InterfaceRegistryImplementation registry_;
-    std::unique_ptr<ai::Library> library_;
+    LyN::AiNative::InterfaceRegistryImplementation registry_;
+    std::unique_ptr<LyN::AiNative::Library> library_;
     RabbidsTools* tools_ = nullptr;
 
     // FIRe's localizer (the FIR modifier's) with the gamecode's FireLocalizer: after the library, so

@@ -17,7 +17,7 @@ class Objects;
 // defaults, initialises it once the object is complete, and updates it in the object pass. A
 // model object's AI modifier has no instance; its copies get their own. A class the gamecode
 // doesn't implement yet leaves the modifier without an instance.
-namespace ai {
+namespace LyN::AiNative {
 
 constexpr u32 kComponent = 69;
 
@@ -33,7 +33,7 @@ public:
     static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 aiKey, u32 objectKey);
 
     const Component& component() const { return component_; }
-    Model* model() const override { return model_.get(); }
+    ::ai::Model* model() const override { return model_.get(); }
 
     void enterWorld() override;
 
@@ -67,10 +67,10 @@ public:
 
 private:
     Component component_;
-    std::unique_ptr<Model> model_;
+    std::unique_ptr<::ai::Model> model_;
     bool initialised_ = false;
     bool initPending_ = false;
     bool started_ = false;  // vt+0x18 called (the modifier's flag 0x10000000 cleared)
 };
 
-}  // namespace ai
+}  // namespace LyN::AiNative

@@ -8,7 +8,7 @@
 // whose classes the exe names "<library>::Universe" (0x61E020) and "<library>::FireLocalizer"
 // (0x61E310), and AI_UniverseData, the universe's values. default.cfg is read by name (it isn't
 // referenced by key: Sound/SLib/SLibSystem.cpp does the same).
-namespace ai {
+namespace LyN::AiNative {
 
 struct Config {
     std::string library;
@@ -18,4 +18,4 @@ struct Config {
 // Throws core::LoadError without default.cfg.
 Config configRead(const LyN::BigFile::Library& library);
 
-}  // namespace ai
+}  // namespace LyN::AiNative

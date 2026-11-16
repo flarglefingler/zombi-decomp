@@ -9,30 +9,30 @@
 #include "World/Objects.h"
 #include "World/WorldCallbacks.h"
 
-namespace ai {
+namespace LyN::AiNative {
 
 Engine::Engine(LyN::World::Objects& objects, LyN::World::WorldCallbacks& callbacks)
     : objects_(objects), callbacks_(callbacks) {}
 
-const AIFunctionTable* Engine::functionTableGet() { return &functionTable(); }
+const ::ai::AIFunctionTable* Engine::functionTableGet() { return &functionTable(); }
 
-Model* Engine::modelGet(MDF* aiModifier) {
+::ai::Model* Engine::modelGet(MDF* aiModifier) {
     if (!objects_.modifierHandleLive(aiModifier)) return nullptr;
     LyN::Objects::Modifier* m = LyN::Objects::Modifier::from(aiModifier);
     return m ? m->model() : nullptr;
 }
 
-void Engine::callbackAdd(MDF* modifier, u32 id, MDF* aiModifier, ModifierCallback callback) {
+void Engine::callbackAdd(MDF* modifier, u32 id, MDF* aiModifier, ::ai::ModifierCallback callback) {
     if (modifier && aiModifier && callback)
         LyN::Objects::Modifier::from(modifier)->callbackAdd(id, LyN::Objects::Modifier::from(aiModifier), callback);
 }
 
-void Engine::callbackRemove(MDF* modifier, u32 id, MDF* aiModifier, ModifierCallback callback) {
+void Engine::callbackRemove(MDF* modifier, u32 id, MDF* aiModifier, ::ai::ModifierCallback callback) {
     if (objects_.modifierHandleLive(modifier))
         LyN::Objects::Modifier::from(modifier)->callbackRemove(id, LyN::Objects::Modifier::from(aiModifier), callback);
 }
 
-void Engine::worldCallbackAdd(MDF* aiModifier, u32 list, u32 event, ModifierCallback callback) {
+void Engine::worldCallbackAdd(MDF* aiModifier, u32 list, u32 event, ::ai::ModifierCallback callback) {
     // 0x6DA230 -> 0x60C860 on the world
     callbacks_.add(LyN::Objects::Modifier::from(aiModifier), list, event, callback);
 }
@@ -96,4 +96,4 @@ OBJ* Engine::objectGetByName(const char* name) {
     return objects_.model(key);
 }
 
-}  // namespace ai
+}  // namespace LyN::AiNative

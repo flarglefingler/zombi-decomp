@@ -18,7 +18,7 @@
 #include "Objects/GameObject.h"
 #include "World/ObjectLists.h"
 
-namespace ai {
+namespace LyN::AiNative {
 class ClassRegistrator;
 }
 namespace LyN::CollisionObject {
@@ -55,11 +55,11 @@ class ObjectsCheck;
 class Objects {
 public:
     // classes: the gamecode's classes, which the AI modifiers instantiate.
-    Objects(const LyN::BigFile::Library& library, const ai::ClassRegistrator& classes);
+    Objects(const LyN::BigFile::Library& library, const LyN::AiNative::ClassRegistrator& classes);
     ~Objects();
 
     const LyN::BigFile::Library& library() const { return library_; }
-    const ai::ClassRegistrator& classes() const { return classes_; }
+    const LyN::AiNative::ClassRegistrator& classes() const { return classes_; }
     void setNavigationEditor(navigation::EditorImplementation* editor) { navigationEditor_ = editor; }
     navigation::EditorImplementation* navigationEditor() const { return navigationEditor_; }
     void setEventSound(LyN::Sound::System* sound) { eventSound_ = sound; }
@@ -404,7 +404,7 @@ public:
     // The .crv curves the scripts and the gamecode name by key, each loaded once and shared: the
     // SCR's MTH_FloatCurve natives (which set a curve's marker in it, 0x64F790) and the gamecode's
     // reflection curves (ai::Engine::curveGet)
-    ai::Curves& curves() { return curves_; }
+    LyN::AiNative::Curves& curves() { return curves_; }
 
     // [I] The seed of the next run-time particle system's emitters (a counter: the game's particles
     // draw the engine's shared LCG, which isn't mirrored; docs/formats/vfx.md)
@@ -478,8 +478,8 @@ private:
     const LyN::BigFile::Library& library_;
     navigation::EditorImplementation* navigationEditor_ = nullptr;
     LyN::Sound::System* eventSound_ = nullptr;
-    const ai::ClassRegistrator& classes_;
-    ai::Curves curves_;
+    const LyN::AiNative::ClassRegistrator& classes_;
+    LyN::AiNative::Curves curves_;
 
     // (before the objects: their render instances take their messages out of it when they go)
     LyN::K3D::MatAnimCommands matAnimCommands_;

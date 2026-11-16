@@ -3,7 +3,7 @@
 #include "Gear/Logging/Log.h"
 #include "Objects/Object.h"
 
-namespace ai {
+namespace LyN::AiNative {
 
 namespace {
 std::vector<u8> readFile(const LyN::BigFile::Library& library, u32 key) {
@@ -45,4 +45,4 @@ std::optional<Component> findComponent(const LyN::BigFile::Library& library, u32
     return std::nullopt;
 }
 
-}  // namespace ai
+}  // namespace LyN::AiNative

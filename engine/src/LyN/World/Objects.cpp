@@ -62,7 +62,7 @@ i32 modifierId(const LyN::BigFile::Library& library, u32 key) {
 }
 }  // namespace
 
-Objects::Objects(const LyN::BigFile::Library& library, const ai::ClassRegistrator& classes)
+Objects::Objects(const LyN::BigFile::Library& library, const LyN::AiNative::ClassRegistrator& classes)
     : library_(library), classes_(classes), curves_(library) {}
 
 Objects::~Objects() {
@@ -250,12 +250,12 @@ std::unique_ptr<LyN::Objects::GameObject> Objects::read(u32 key, bool inWorld) {
                 }
 
                 break;
-            case ai::kComponent:
+            case LyN::AiNative::kComponent:
                 try {
-                    o->modifierAdd(ai::Modifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::AiNative::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
-                    o->modifierAdd(std::make_unique<ai::Modifier>(ai::Component{}, ref.key, key));
+                    o->modifierAdd(std::make_unique<LyN::AiNative::Modifier>(LyN::AiNative::Component{}, ref.key, key));
                 }
 
                 break;
@@ -638,8 +638,8 @@ size_t Objects::loadLevel(const std::vector<LyN::K3D::SceneAiObject>& objects) {
             auto bytes = library_.read(so.objectKey);
             if (!bytes) continue;
             const LyN::Objects::Object file = LyN::Objects::parse(LyN::Resource::Resource(std::move(*bytes)));
-            for (const LyN::Resource::Ref* ref : file.components(ai::kComponent))
-                if (classes_.find(ai::readComponent(library_, ref->key).className)) registered = true;
+            for (const LyN::Resource::Ref* ref : file.components(LyN::AiNative::kComponent))
+                if (classes_.find(LyN::AiNative::readComponent(library_, ref->key).className)) registered = true;
         } catch (const std::exception& e) {
             LOG_WARN("object %08X (%s): %s", so.objectKey, library_.nameOf(so.objectKey).c_str(), e.what());
             continue;
@@ -1118,7 +1118,7 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnl
                 if (!(LyN::Objects::readModifierHeader(r).flags & 1)) continue;
                 std::unique_ptr<LyN::Objects::Modifier> modifier;
                 if (r.tag() == "AI") {
-                    auto ai = ai::Modifier::load(library_, m.key, worldKey);
+                    auto ai = LyN::AiNative::Modifier::load(library_, m.key, worldKey);
                     ai->instantiate(*this);
                     modifier = std::move(ai);
                 } else {

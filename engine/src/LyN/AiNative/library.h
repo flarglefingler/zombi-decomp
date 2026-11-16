@@ -8,7 +8,7 @@
 // library next to the executable (librabbids.dylib for Rabbids.win32.f.dll; in ZOMBI.app, the
 // bundle's Contents/Frameworks), whose rabbids_Library_start is called with the engine's interface
 // registry. It stays loaded for the process's life.
-namespace ai {
+namespace LyN::AiNative {
 
 class Library {
 public:
@@ -22,4 +22,4 @@ private:
     void* handle_ = nullptr;
 };
 
-}  // namespace ai
+}  // namespace LyN::AiNative

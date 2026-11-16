@@ -13,7 +13,7 @@
 namespace tools {
 
 int kitTriggerCensus(const LyN::BigFile::Library& library, PlayerSession& session) {
-    const ai::ClassRegistrator& classes = session.objects().classes();
+    const LyN::AiNative::ClassRegistrator& classes = session.objects().classes();
     struct Row {
         u32 stocks = 0;
         std::set<u32> kits;

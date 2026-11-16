@@ -8,7 +8,7 @@
 // The engine's interface registry (Abi/Library.h): the interfaces an AI library can ask for by
 // name when it starts ("ai::EngineInterface", "physics::Interface",
 // "reflx::ClassRegistratorInterface").
-namespace ai {
+namespace LyN::AiNative {
 
 class InterfaceRegistryImplementation final : public InterfaceRegistry {
 public:
@@ -19,4 +19,4 @@ private:
     std::unordered_map<std::string, void*> interfaces_;
 };
 
-}  // namespace ai
+}  // namespace LyN::AiNative

@@ -8,7 +8,7 @@
 
 // The engine's class registry (the exe's reflx::ClassRegistrator), which the gamecode registers
 // its classes with at start (Abi/Reflection.h) and the AI modifiers create instances through.
-namespace ai {
+namespace LyN::AiNative {
 
 class ClassRegistrator final : public reflx::ClassRegistratorInterface {
 public:
@@ -62,4 +62,4 @@ private:
     std::unordered_map<u32, reflx::RecordDescriptor> records_;
 };
 
-}  // namespace ai
+}  // namespace LyN::AiNative

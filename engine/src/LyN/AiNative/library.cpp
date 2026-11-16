@@ -6,7 +6,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace ai {
+namespace LyN::AiNative {
 
 namespace {
 // The folder of the executable this engine is linked into.
@@ -45,4 +45,4 @@ Library::Library(const std::string& fileName, InterfaceRegistry& registry) {
 
 void* Library::symbol(const char* name) const { return dlsym(handle_, name); }
 
-}  // namespace ai
+}  // namespace LyN::AiNative

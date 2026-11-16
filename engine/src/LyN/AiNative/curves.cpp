@@ -3,7 +3,7 @@
 #include "Gear/Logging/Log.h"
 #include "Resource/ResourceContainer.h"
 
-namespace ai {
+namespace LyN::AiNative {
 
 const LyN::K3D::Curve* Curves::get(u32 key) {
     if (!key) return nullptr;
@@ -21,4 +21,4 @@ const LyN::K3D::Curve* Curves::get(u32 key) {
     return cache_.emplace(key, std::move(curve)).first->second.get();
 }
 
-}  // namespace ai
+}  // namespace LyN::AiNative

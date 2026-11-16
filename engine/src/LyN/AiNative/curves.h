@@ -10,7 +10,7 @@
 // world's, wor::Objects::curves): for ai::EngineInterface::curveGet (a stand-in for the engine
 // resolving a .reflx's curve fields when it applies it), which the gamecode evaluates with
 // MTH_FloatCurve (Math/float_curve.h), and for the SCR's curve natives (Math/MathNatives.h).
-namespace ai {
+namespace LyN::AiNative {
 
 class Curves {
 public:
@@ -25,4 +25,4 @@ private:
     std::unordered_map<u32, std::unique_ptr<LyN::K3D::Curve>> cache_;
 };
 
-}  // namespace ai
+}  // namespace LyN::AiNative

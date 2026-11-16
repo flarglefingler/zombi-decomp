@@ -10,7 +10,7 @@
 // the .rflxi named after the class (rabbids::PlayableActor -> rabbids_PlayableActor.rflxi; [I]:
 // how the engine finds a class's defaults isn't traced). The engine loads them and hands their
 // data sections and reference tables to the gamecode's reader (Abi/Reflection.h, src/Rabbids/Reflection).
-namespace ai {
+namespace LyN::AiNative {
 
 class ReflectionFiles {
 public:
@@ -31,4 +31,4 @@ private:
     std::unique_ptr<File> instance_, defaults_;
 };
 
-}  // namespace ai
+}  // namespace LyN::AiNative
