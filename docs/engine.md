@@ -242,25 +242,31 @@ commits one (the synchronous host path only), for the memory loops of the perfor
 
 ```
 src/
-  abi/            the engine / gamecode boundary, header-only, included by both sides
-  gear/           the base code both binaries compile in
-  lyn/            ZOMBI.exe's LyN: one folder per LyN module, flat (the system grouping below is ours)
-                    act (tree/)  ai  ani  big  bink  boot_environment  cam  cob  crt  dyn  edgeanim  eve (tracks/)
-                    fire (swf/ display_list/ as/)  io  k3d (material_anim/ visual/)  lyn  mot (shapes/ collision/
-                    solver/ joints/)  motion (mtn/)  mth  nav  navigation  net  obj  physics  pilot  rdp  reflx  res
-                    savegame  scr  skl  snd (slib/ snk/ snf/)  str  tbl  time  txt  vfx  wor  zde
-  rabbids/        Rabbids.win32.f.dll, the gamecode: the rabbids:: classes: entity/ puppet/ player/ bunny/
-                    behaviours/ weapons/ projectiles/ gpe/ hud/ managers/ sound/ vfx/ flow/ scripts/ missions/
-    reflx/          the gamecode's reflection reader
-  host/           what stands in for the exe's Windows and Direct3D layer, and our programs
-    app/  platform/  render/  tools/  overlay/  debugfeatures/
+  Abi/            the engine / gamecode boundary, header-only, included by both sides
+  Gear/           the base code both binaries compile in (namespace Gear)
+  LyN/            ZOMBI.exe's LyN: one PascalCase folder per LyN module, flat (the system grouping below is ours); namespace LyN::<Module>
+                    Actions (Tree/)  AiNative  Animation  BigFile  Bink  BootEnvironment  Camera  CollisionObject  CRuntime
+                    Dynamics  EdgeAnimation  Events (Tracks/)  FIRe (Swf/ DisplayList/ ActionScript/ Tessellation/)  Input
+                    K3D (MaterialAnimation/ Visual/ Occluder/ GpuSprite/)  Math  Motion (MotionSetup/)
+                    MotionLibrary (Shapes/ Collision/ Solver/ Joints/ Queries/ Ccd/)  Navigation  NavigationModifier  NodeNetwork
+                    Objects  Particles  Physics  Pilot  Reflection  RenderParams  Resource  SaveGame  Script  Skeleton
+                    Sound (SLib/ Snk/ Snf/ Snl/)  Strings  Tables  Texts  Time  UserManager  World  Zones
+  Rabbids/        Rabbids.win32.f.dll, the gamecode in 18 families, one flat namespace Rabbids:
+                    Audio  Behaviours  Camera  Effects  Entity  Flow  Gameplay  Library  Managers  Math  Player  Puppet
+                    Reflection (the gamecode's reflection reader)  Save  Triggers  UserInterface  Weapons  Zombies
+  Host/           what stands in for the exe's Windows and Direct3D layer, and our programs; namespace Host::<Area>
+                    App  DebugFeatures  Overlay  Platform  Render  Tools (one folder per executable)
 ```
 
-The modules used to sit in system folders (`engine/<system>/<module>`); LyN's own tree is flat by module, so wave 1 of the facelift flattened them. The old grouping, still how the directory table below is ordered: ai (`ai`); animation (`act ani anim edge eve skl`; `anim` and `edge` are one folder, `edgeanim`, since the second commit of wave 1); base (`boot_environment crt io lyn mth time`); data (`big reflx res savegame txt`); graphics (`cam k3d rdp vfx`); navigation (`nav navigation net pilot`); physics (`cob dyn mot motion physics zde`); sound (`snd`); ui (`fire str`); video (`bink`); world (`obj scr tbl wor`).
+Every folder named above has a `README.md` (what it is, the original's name for it, the LyN tag, the namespace, the folder before). The names are the map of [after-finishing/target-structure.md](after-finishing/target-structure.md); the files in them keep their old snake_case names where the map merges or splits them (waves 4 and 5).
 
-`gear` sits beside `abi`, not among the engine's modules, because both binaries link it (the DLL links LyN's base code in too); `reflx` is the gamecode's, never linked into the engine.
+The modules used to sit in system folders (`engine/<system>/<module>`); LyN's own tree is flat by module, so wave 1 of the facelift flattened them, and wave 2c gave them their full-word PascalCase names. The old grouping, still how the directory table below is ordered: ai (`AiNative`); animation (`Actions Animation EdgeAnimation Events Skeleton`); base (`BootEnvironment CRuntime Input UserManager Math Time`); data (`BigFile Reflection Resource SaveGame Texts`); graphics (`Camera K3D RenderParams Particles`); navigation (`NavigationModifier Navigation NodeNetwork Pilot`); physics (`CollisionObject Dynamics MotionLibrary Motion Physics Zones`); sound (`Sound`); ui (`FIRe Strings`); video (`Bink`); world (`Objects Script Tables World`).
 
-**Includes** are module-relative: `#include "MotionLibrary/body.h"`, `#include "Rabbids/Entity/Actor.h"`. The include roots are `src` (for `abi/` and `gear/`), `src/LyN` (LyN's modules) and `src/Host`; a module's name is unique across them, so a path names one file. The engine's targets don't get `src/Host`, and the gamecode's only root is `build/gamecode_include` (The gamecode library below).
+`Gear` sits beside `Abi`, not among the engine's modules, because both binaries link it (the DLL links LyN's base code in too); `Rabbids/Reflection` is the gamecode's, never linked into the engine.
+
+**Namespaces** mirror the folders: `LyN::<Module>` (`LyN::World`, `LyN::MotionLibrary`; a sub-folder's namespace is a nested one where the code had one: `LyN::FIRe::ActionScript`, `LyN::FIRe::Tessellation`), `Gear` (was `core`), `Host::<Area>` (`Host::Tools`), and one flat `Rabbids` for the gamecode. The exe's own namespaces stay in `Abi` as the exe spells them (`ai::`, `FIRe::`, `reflx::`, `physics::`, `navigation::`, `savegame::`, `bootEnvironment::`, `io::`, `loading::`, `slib::`, `snf::`, `snk::`, `snl::`, `TeXTs::`): the engine's own types of those services moved into the module's namespace (`ai::Engine` became `LyN::AiNative::Engine`), the Abi's did not move, and where engine code names one of them it writes `::ai::Model`. The old spellings, for the docs that still cite them (most of the docs name the exe's own names): `act` `LyN::Actions`, `ani` `Animation`, `big` `BigFile`, `cam` `Camera`, `cob` `CollisionObject`, `crt` `CRuntime`, `dyn` `Dynamics`, `edge` and `anim` `EdgeAnimation`, `eve` `Events`, `fire` `FIRe`, `io` `Input`, `k3d` `K3D`, `lyn` `UserManager`, `mot` `MotionLibrary`, `motion` `Motion`, `mth` `Math`, `nav` `NavigationModifier`, `net` `NodeNetwork`, `obj` `Objects`, `pilot` `Pilot`, `rdp` `RenderParams`, `reflx` (the engine's) `Reflection`, `res` `Resource`, `scr` `Script`, `skl` `Skeleton`, `snd` `Sound`, `str` `Strings`, `tbl` `Tables`, `time_` `Time`, `txt` `Texts`, `vfx` `Particles`, `wor` `World`, `zde` `Zones` (all under `LyN::`), `core` `Gear`, `rabbids` `Rabbids`, `tools render platform app overlay debugfeatures` `Host::<Area>`.
+
+**Includes** are module-relative: `#include "MotionLibrary/Body.h"`, `#include "Rabbids/Entity/Actor.h"`. The include roots are `src` (for `Abi/` and `Gear/`), `src/LyN` (LyN's modules) and `src/Host`; a module's name is unique across them, so a path names one file. The engine's targets don't get `src/Host`, and the gamecode's only root is `build/gamecode_include` (The gamecode library below).
 
 | Directory | What | LyN equivalent |
 |---|---|---|
@@ -316,7 +322,7 @@ Inside a module, the files of one class split over several files, or a family of
 
 | Folder | What |
 |---|---|
-| `rabbids/` | the library: its start (`library.cpp`), the interfaces it keeps, the classes' registration, `Tuning`, the tools' export; the DLL's helpers every class uses (random numbers, matrices, vectors, curves, the local time, the state machine, the material animations' groups), the paf, the game flow, `StringStruct` |
+| `Rabbids/Library/` | the library: its start (`library.cpp`), the interfaces it keeps, the classes' registration, `Tuning`, the tools' export; the DLL's helpers every class uses (random numbers, matrices, vectors, curves, the local time, the state machine, the material animations' groups), the paf, the game flow, `StringStruct` |
 | `Rabbids/Entity/` | `Entity` (the base of the actors, the doors and the weapons; its move command and handle) and the actors' bases `Actor` and `ActorDetector` |
 | `Rabbids/Puppet/` | `Puppet` (its actions, effects, ragdoll and signals), `HumanPuppet`, and the puppets' `GenericActionMap`, `Steering` and `sharedLib::SoftCol` |
 | `Rabbids/Player/` | the player: `HumanPuppetFPS`, the `PlayableActor`'s controller, `PlayerManager`, `CAM_PlayableActorCamera`; `playable_actor/`: `PlayableActor` |
@@ -334,7 +340,7 @@ Inside a module, the files of one class split over several files, or a family of
 | `Actions/Tree/` | the action tree and its nodes (action, item, anim, mix, blend), one file each |
 | `K3D/MaterialAnimation/` | MATANIM: material animation instances, their layers and projector, the render list's commands, the `MATANIM_*` natives |
 | `K3D/Visual/` | VIS: the visual (`.geo` / `.lod`), its skin, the visual modifier (and its material animations), the `VIS_*` natives |
-| `mot/` | the world and its description, entities, bodies, rigid bodies and their contacts, materials, the library's maths (`v4`, `math`, `rotation`) |
+| `MotionLibrary/` | the world and its description, entities, bodies, rigid bodies and their contacts, materials, the library's maths (`v4`, `math`, `rotation`) |
 | `MotionLibrary/Shapes/` | sphere, box, capsule, convex hull, triangle mesh and its shared data ([formats/motion_library.md](formats/motion_library.md) 8.1) |
 | `MotionLibrary/Shapes/Convex/` | the convex hull's construction: quickhull, its polytope, face planes, mass properties and support map (8.1) |
 | `MotionLibrary/Collision/` | the pair filter, the broadphase and the narrowphase: its dispatcher, the pair routines and triangle tests (the convex polytopes' SAT and clipping, the box–segment GJK, MPR), the patch filter, the records and manifolds, the zones' overlap records and tests (8.2-8.5) |
@@ -342,10 +348,10 @@ Inside a module, the files of one class split over several files, or a family of
 | `MotionLibrary/Joints/` | the constraint base and the joints (point-to-point, hinge, spherical), the cone and their rows (5) |
 | `MotionLibrary/Queries/` | the queries on the world (9): the record and its filter, each shape's ray cast and any-hit test (`ray_sphere`, `ray_box`, `ray_capsule`, `ray_hull`, `ray_mesh`, with `ray_near`), the sweeps (`conservative_advance`, `sweep_convex`, `sweep_shapes`, `sweep_mesh`), and the world's casts (`world_query`, `world_sweeps`: the candidates, each body's test, the sorted hits) |
 | `Motion/MotionSetup/` | MTN: the `.mtn` file and the modifier with its run-time objects (`MotionBody`, `MtnConstraint`, `MtnEffector`; [formats/motion.md](formats/motion.md) 1, 4.5); the manager, its worlds, entities, body wrappers, shapes, joints and contacts stay in `motion/` |
-| `snd/` | SND: the natives and the sound world; `slib/`: LyN's SLib (waves, sets, multi-players, scene mixes, attenuation, volumes, the mixer (`mixer/`: its voice, kernels, command queue and statistics), streaming, the system, `slib::ai`); `snk/`: the sound kits, their modifier and `snk::Interface`; `snf/`: the sound fields, their bind shapes and `snf::Interface` |
+| `Sound/` | SND: the natives and the sound world; `SLib/`: LyN's SLib (waves, sets, multi-players, scene mixes, attenuation, volumes, the mixer (`Mixer/`: its voice, kernels, command queue and statistics), streaming, the system, `slib::ai`); `Snk/`: the sound kits, their modifier and `snk::Interface`; `Snf/`: the sound fields, their bind shapes and `snf::Interface` |
 | `FIRe/Swf/` | the SWF records and the tags the movies are made of (shapes, morph shapes, DefineEditText, PlaceObject) |
 | `FIRe/DisplayList/` | the display list: `DisplayObject`, `MovieClip`, `TextField` |
-| `FIRe/ActionScript/` | the movies' ActionScript; `builtins/`: its built-in classes |
+| `FIRe/ActionScript/` | the movies' ActionScript; `Builtins/`: its built-in classes |
 
 Rules:
 - Everything but `Host/Render`, `Host/Platform` and the overlay's drawing (`Host/Overlay`'s `.mm` files) is plain C++ with no Apple frameworks.
@@ -364,7 +370,7 @@ ZOMBI is `ZOMBI.exe` plus `Rabbids.win32.f.dll`, which reaches the engine only t
 | `zd_reflx` (static) | `src/Rabbids/Reflection`: the gamecode's reflection reader | `zd_core` |
 | `zd_engine` (static) | `src/LyN`, the engine, without the gamecode or reflection; its include roots are `src` and `src/LyN` | `zd_core` |
 | `rabbids` (shared, `librabbids.dylib`) | `src/Rabbids`, the gamecode; its include root is `build/gamecode_include` (links to `src/Abi`, `src/Gear`, `src/Rabbids/Reflection`, `src/Rabbids` only), and it exports `rabbids_Library_start` and the tools' `rabbidsToolsGet`, nothing else | `zd_reflx`, `zd_core` |
-| `zd_play` (static) | `src/Host/Tools/player_session`, `input_script`: the player for the tools | `zd_engine` |
+| `zd_play` (static) | `src/Host/Tools/Play/PlayerSession`, `InputScript`: the player for the tools | `zd_engine` |
 
 ZOMBI's headless mode and window link `zd_play`, never the gamecode: at start-up `tools::PlayerSession` loads `librabbids.dylib` from ZOMBI.app's `Contents/Frameworks` (a bundle's executable; any other executable's own folder) with `dlopen` (`ai::Library`, the exe's `0x61F240`) and calls `rabbids_Library_start` with the engine's interface registry (the viewer carries on without play mode if it can't); the player is made when play starts. The start takes `ai::EngineInterface` (`ai::Engine`), `physics::Interface` (`physics::Queries`), `reflx::ClassRegistratorInterface` (`ai::ClassRegistrator`), `LyNUserManagerInterface` (`lyn::UserManager`), `slib::ai` (`snd::SlibAi`) `snk::Interface` (`snd::SnkInterface`) and `snf::Interface` (`snd::SnfInterface`, over the sound world the tools hand it: `PlayerSession::setSoundWorld`) `navigation::Interface` (`navigation::Implementation`, over the level state's navmeshes: `PlayerSession::loadNavigation`), `TeXTs::DialogSDK` (`txt::DialogSdk`) and `FIRe::FIRe_Interface` (`fire::Interface` over the session's `fire::Manager`, made from `FireGlobalMng.fir`) into the DLL's globals (`Rabbids/Library/Interfaces.h`: `g_AIFunctionTable`, `g_ai_EngineInterface`, … as `tools/ghidra` names them), gets the function table, and registers its classes.
 
@@ -376,7 +382,7 @@ ZOMBI's headless mode and window link `zd_play`, never the gamecode: at start-up
 - **Objects' lights.** An object's light components are light modifiers (`k3d::LightModifier`) the gamecode drives with `MDF_Getf` / `MDF_Setf` / `MDF_Seti`; they register their items while the object renders (vt+`0x74`), and follow its matrix when its changes are flushed. The tools hand the registered items to the renderer every frame (`PlayerSession::lightItems` → `Renderer::setLightItems`; [formats/lighting.md](formats/lighting.md), Lights of run-time objects).
 - **The frame** (`tools::PlayerSession::frame`): TIME's dt and clock, the IO input, the game flow's in-game update (its HUD part, `zd_GameUpdate`: the HUD's update, which sends its events), the object pass (`wor::Objects::pass`, `0x601010`: every object by apply rank, each rank's list read as it grows, so an object made during the pass at its maker's rank or a later one applies in the same pass (`0x6108D0`: a thrown slime ball, a bullet), each modifier in list order followed by its after-apply callbacks, then the user manager's listeners of the pass's end, `0x4632E0`), the old-transform pass (`0x610BE0`), the world's callbacks of event 1 (`wor::WorldCallbacks`, `0x6056B0(1)`, after the physics step: the actor's `AfterPhysics_CB`, hooked through `ai::EngineInterface` vt+`0x4C`), the render pass over the objects' modifiers (vt+`0x3C`, `0x63B910`: the action kits drop the signals that ended), the flush of the objects' changes (`0x610AE0`), the render's update of the objects' registered items (the run-time particle systems' steps, `0x538420`; [I] every registered one, `wor::Objects::renderUpdate`), then FIRe's players' advance (the render's HUD step, `0x4C1050` → `0x62A9A0`); the renderer draws `PlayerSession::fireDrawn(0)` after the post chain (`0x62A6D0`). [player.md](player.md), Objects and frame order, has the player's.
 - **Tools only** (deviations.md #7): `rabbidsToolsGet` (`Abi/Inspection.h`) makes, spawns and teleports the player and starts and updates the game flow's HUD part for the tools (standing in for the game flow, deviations.md T10) and gives them the gamecode's state; the engine side (the puppet's matrix and DYN, viewport 0) is read from the engine's objects.
-- **The boundary is checked**: `tools/regress.sh` fails if a file under `src/Rabbids` (its folders and `reflx/` included) includes anything but `abi/`, `gear/`, `rabbids/` or a system header, or a file under `src/Abi` anything but `abi/` or `gear/`; and the build gives the gamecode no other include root.
+- **The boundary is checked**: `tools/regress.sh` fails if a file under `src/Rabbids` (its folders and `Reflection/` included) includes anything but `Abi/`, `Gear/`, `Rabbids/` or a system header, or a file under `src/Abi` anything but `Abi/` or `Gear/`; and the build gives the gamecode no other include root.
 
 ## Verified against the Python tools
 

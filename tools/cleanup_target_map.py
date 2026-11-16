@@ -1440,6 +1440,7 @@ def verify_cmd(level, csv_path):
     rows = read_map(csv_path)
     dirs, final = map_destinations(rows)
     tree = set(subprocess.check_output(["git", "ls-files", SRC], text=True, cwd=REPO).split("\n")) - {""}
+    tree = {p for p in tree if not p.endswith("/README.md")}  # the READMEs of step 6 are not source files of the map
     want = set()
     for old in dirs:
         if level == "top":

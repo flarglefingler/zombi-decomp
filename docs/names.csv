@@ -1,37 +1,58 @@
 kind,scope,old_name,new_name,old_file,new_file,original_name,source,evidence,reason,status
-namespace,,act,Actions,,,,invented,nested in LyN:: (LyN::Actions); folder LyN/Actions,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,ani,Animation,,,,invented,nested in LyN:: (LyN::Animation); folder LyN/Animation,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,big,BigFile,,,,invented,nested in LyN:: (LyN::BigFile); folder LyN/BigFile,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,bink,Bink,,,,invented,nested in LyN:: (LyN::Bink); folder LyN/Bink,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,cam,Camera,,,,invented,nested in LyN:: (LyN::Camera); folder LyN/Camera,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,cob,CollisionObject,,,,invented,nested in LyN:: (LyN::CollisionObject); folder LyN/CollisionObject,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,core,Gear,,,Gear,lyn-jd4,the exe's paths: extern/gear/inc/gear/core,N10: core/ became gear/ in wave 1; target-structure.md 2: namespace Gear,proposed
-namespace,,crt,CRuntime,,,,invented,nested in LyN:: (LyN::CRuntime); folder LyN/CRuntime,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,dyn,Dynamics,,,,invented,nested in LyN:: (LyN::Dynamics); folder LyN/Dynamics,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,edge,EdgeAnimation,,,,invented,nested in LyN:: (LyN::EdgeAnimation); merges with anim,target-structure.md 2,proposed
-namespace,,eve,Events,,,,invented,nested in LyN:: (LyN::Events); folder LyN/Events,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,k3d,K3D,,,,invented,nested in LyN:: (LyN::K3D); folder LyN/K3D,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,lyn,UserManager,,,,invented,nested in LyN:: (LyN::UserManager); folder LyN/UserManager,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,mot,MotionLibrary,,,,invented,nested in LyN:: (LyN::MotionLibrary); folder LyN/MotionLibrary,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,motion,Motion,,,,invented,nested in LyN:: (LyN::Motion); folder LyN/Motion,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,mth,Math,,,,invented,nested in LyN:: (LyN::Math); folder LyN/Math,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,nav,NavigationModifier,,,,invented,nested in LyN:: (LyN::NavigationModifier); folder LyN/NavigationModifier,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,net,NodeNetwork,,,,invented,nested in LyN:: (LyN::NodeNetwork); folder LyN/NodeNetwork,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,obj,Objects,,,,invented,nested in LyN:: (LyN::Objects); folder LyN/Objects,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,pilot,Pilot,,,,invented,nested in LyN:: (LyN::Pilot); folder LyN/Pilot,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,rabbids,Rabbids,,,,invented,the DLL registers rabbids::X: registry strings do not change,target-structure.md 2: one flat Rabbids namespace for the gamecode,proposed
-namespace,,rdp,RenderParams,,,,invented,nested in LyN:: (LyN::RenderParams); folder LyN/RenderParams,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,res,Resource,,,,invented,nested in LyN:: (LyN::Resource); folder LyN/Resource,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,scr,Script,,,,invented,nested in LyN:: (LyN::Script); folder LyN/Script,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,skl,Skeleton,,,,invented,nested in LyN:: (LyN::Skeleton); folder LyN/Skeleton,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,snd,Sound,,,,invented,nested in LyN:: (LyN::Sound); folder LyN/Sound,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,str,Strings,,,,invented,nested in LyN:: (LyN::Strings); folder LyN/Strings,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,tbl,Tables,,,,invented,nested in LyN:: (LyN::Tables); folder LyN/Tables,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,time_,Time,,,,invented,nested in LyN:: (LyN::Time); folder LyN/Time,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,txt,Texts,,,,invented,nested in LyN:: (LyN::Texts); folder LyN/Texts,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,vfx,Particles,,,,invented,nested in LyN:: (LyN::Particles); folder LyN/Particles,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,wor,World,,,,invented,nested in LyN:: (LyN::World); folder LyN/World,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
-namespace,,zde,Zones,,,,invented,nested in LyN:: (LyN::Zones); folder LyN/Zones,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,proposed
+namespace,,act,Actions,,,,invented,nested in LyN:: (LyN::Actions); folder LyN/Actions,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,ai,AiNative,,,,invented,"the engine's types of the ai:: services (LyN::AiNative); the Abi keeps ai:: (types moved, the Abi's half is not renamed)",target-structure.md 3.1: the engine's half of a namespace the Abi shares moves into LyN::<Module>; the Abi keeps the exe's spelling,applied
+namespace,,ani,Animation,,,,invented,nested in LyN:: (LyN::Animation); folder LyN/Animation,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,anim,EdgeAnimation,,,,invented,merges with edge: both are LyN::EdgeAnimation,target-structure.md 3.1: LyN::<Module>,applied
+namespace,,app,App,,,,invented,nested in Host:: (Host::App); folder Host/App,target-structure.md 3.1: Host::<Area>,applied
+namespace,,big,BigFile,,,,invented,nested in LyN:: (LyN::BigFile); folder LyN/BigFile,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,bink,Bink,,,,invented,nested in LyN:: (LyN::Bink); folder LyN/Bink,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,bootEnvironment,BootEnvironment,,,,invented,"the engine's types of the bootEnvironment:: services (LyN::BootEnvironment); the Abi keeps bootEnvironment:: (types moved, the Abi's half is not renamed)",target-structure.md 3.1: the engine's half of a namespace the Abi shares moves into LyN::<Module>; the Abi keeps the exe's spelling,applied
+namespace,,cam,Camera,,,,invented,nested in LyN:: (LyN::Camera); folder LyN/Camera,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,cob,CollisionObject,,,,invented,nested in LyN:: (LyN::CollisionObject); folder LyN/CollisionObject,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,core,Gear,,,Gear,lyn-jd4,the exe's paths: extern/gear/inc/gear/core,N10: core/ became gear/ in wave 1; target-structure.md 2: namespace Gear,applied
+namespace,,crt,CRuntime,,,,invented,nested in LyN:: (LyN::CRuntime); folder LyN/CRuntime,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,debugfeatures,DebugFeatures,,,,invented,nested in Host:: (Host::DebugFeatures); folder Host/DebugFeatures,target-structure.md 3.1: Host::<Area>,applied
+namespace,,dyn,Dynamics,,,,invented,nested in LyN:: (LyN::Dynamics); folder LyN/Dynamics,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,edge,EdgeAnimation,,,,invented,nested in LyN:: (LyN::EdgeAnimation); merges with anim,target-structure.md 2,applied
+namespace,,eve,Events,,,,invented,nested in LyN:: (LyN::Events); folder LyN/Events,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,io,Input,,,,invented,"the engine's types of the io:: services (LyN::Input); the Abi keeps io:: (types moved, the Abi's half is not renamed)",target-structure.md 3.1: the engine's half of a namespace the Abi shares moves into LyN::<Module>; the Abi keeps the exe's spelling,applied
+namespace,,k3d,K3D,,,,invented,nested in LyN:: (LyN::K3D); folder LyN/K3D,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,lyn,UserManager,,,,invented,nested in LyN:: (LyN::UserManager); folder LyN/UserManager,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,mot,MotionLibrary,,,,invented,nested in LyN:: (LyN::MotionLibrary); folder LyN/MotionLibrary,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,motion,Motion,,,,invented,nested in LyN:: (LyN::Motion); folder LyN/Motion,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,mth,Math,,,,invented,nested in LyN:: (LyN::Math); folder LyN/Math,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,nav,NavigationModifier,,,,invented,nested in LyN:: (LyN::NavigationModifier); folder LyN/NavigationModifier,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,navigation,Navigation,,,,invented,"the engine's types of the navigation:: services (LyN::Navigation); the Abi keeps navigation:: (types moved, the Abi's half is not renamed)",target-structure.md 3.1: the engine's half of a namespace the Abi shares moves into LyN::<Module>; the Abi keeps the exe's spelling,applied
+namespace,,net,NodeNetwork,,,,invented,nested in LyN:: (LyN::NodeNetwork); folder LyN/NodeNetwork,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,obj,Objects,,,,invented,nested in LyN:: (LyN::Objects); folder LyN/Objects,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,overlay,Overlay,,,,invented,nested in Host:: (Host::Overlay); folder Host/Overlay,target-structure.md 3.1: Host::<Area>,applied
+namespace,,physics,Physics,,,,invented,"the engine's types of the physics:: services (LyN::Physics); the Abi keeps physics:: (types moved, the Abi's half is not renamed)",target-structure.md 3.1: the engine's half of a namespace the Abi shares moves into LyN::<Module>; the Abi keeps the exe's spelling,applied
+namespace,,pilot,Pilot,,,,invented,nested in LyN:: (LyN::Pilot); folder LyN/Pilot,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,platform,Platform,,,,invented,nested in Host:: (Host::Platform); folder Host/Platform,target-structure.md 3.1: Host::<Area>,applied
+namespace,,rabbids,Rabbids,,,,invented,the DLL registers rabbids::X: registry strings do not change,target-structure.md 2: one flat Rabbids namespace for the gamecode,applied
+namespace,,rdp,RenderParams,,,,invented,nested in LyN:: (LyN::RenderParams); folder LyN/RenderParams,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,reflx,Reflection,,,,invented,"the engine's types of the reflx:: services (LyN::Reflection); the Abi keeps reflx:: (types moved, the Abi's half is not renamed)",target-structure.md 3.1: the engine's half of a namespace the Abi shares moves into LyN::<Module>; the Abi keeps the exe's spelling,applied
+namespace,,render,Render,,,,invented,nested in Host:: (Host::Render); folder Host/Render,target-structure.md 3.1: Host::<Area>,applied
+namespace,,res,Resource,,,,invented,nested in LyN:: (LyN::Resource); folder LyN/Resource,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,savegame,SaveGame,,,,invented,"the engine's types of the savegame:: services (LyN::SaveGame); the Abi keeps savegame:: (types moved, the Abi's half is not renamed)",target-structure.md 3.1: the engine's half of a namespace the Abi shares moves into LyN::<Module>; the Abi keeps the exe's spelling,applied
+namespace,,scr,Script,,,,invented,nested in LyN:: (LyN::Script); folder LyN/Script,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,skl,Skeleton,,,,invented,nested in LyN:: (LyN::Skeleton); folder LyN/Skeleton,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,snd,Sound,,,,invented,nested in LyN:: (LyN::Sound); folder LyN/Sound,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,str,Strings,,,,invented,nested in LyN:: (LyN::Strings); folder LyN/Strings,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,tbl,Tables,,,,invented,nested in LyN:: (LyN::Tables); folder LyN/Tables,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,time_,Time,,,,invented,nested in LyN:: (LyN::Time); folder LyN/Time,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,tools,Tools,,,,invented,nested in Host:: (Host::Tools); folder Host/Tools,target-structure.md 3.1: Host::<Area>,applied
+namespace,,txt,Texts,,,,invented,nested in LyN:: (LyN::Texts); folder LyN/Texts,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,vfx,Particles,,,,invented,nested in LyN:: (LyN::Particles); folder LyN/Particles,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,wor,World,,,,invented,nested in LyN:: (LyN::World); folder LyN/World,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,,zde,Zones,,,,invented,nested in LyN:: (LyN::Zones); folder LyN/Zones,target-structure.md 2: namespaces mirror the folders in PascalCase; the exe's own spellings in abi/ stay,applied
+namespace,app,bench,Bench,,,,invented,a sub-namespace of app; sub-folder of the same name,target-structure.md 3.1: PascalCase like the folder it mirrors,applied
+namespace,fire,as,ActionScript,,,,invented,a sub-namespace of fire; sub-folder of the same name,target-structure.md 3.1: PascalCase like the folder it mirrors,applied
+namespace,fire,tess,Tessellation,,,,invented,a sub-namespace of fire; sub-folder of the same name,target-structure.md 3.1: PascalCase like the folder it mirrors,applied
+namespace,mot,gjk,Gjk,,,,invented,a sub-namespace of mot; sub-folder of the same name,target-structure.md 3.1: PascalCase like the folder it mirrors,applied
+namespace,mth,wml,Wml,,,,invented,a sub-namespace of mth; sub-folder of the same name,target-structure.md 3.1: PascalCase like the folder it mirrors,applied
+namespace,platform,sdl,Sdl,,,,invented,a sub-namespace of platform; sub-folder of the same name,target-structure.md 3.1: PascalCase like the folder it mirrors,applied
+namespace,snd,bindgeo,Bindgeo,,,,invented,a sub-namespace of snd; sub-folder of the same name,target-structure.md 3.1: PascalCase like the folder it mirrors,applied
 type,,zd_AimSnapCase,AimSnapCase,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,,zd_BulletInfo,BulletInfo,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied
 type,,zd_C4State,C4State,engine/src/abi/tools.h,,,invented,,"D1: the zd_ prefix goes; the name is ours, not the game's",applied

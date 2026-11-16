@@ -197,7 +197,7 @@ def dead_code(fs, groups):
     occ_prod = collections.Counter()
     defs = collections.defaultdict(list)
     for r, f in fs.items():
-        d = cm.analyse(os.path.join(cm.SRC, r), r)
+        d = cm.analyse(cm.real_path(r), r)
         infos[r] = d
         occ.update(d["idents"])
         if not r.startswith("host/"):

@@ -487,7 +487,7 @@ These 16 rows say 'not censused', 'unverified' or 'census needed' in their own e
 | `Rabbids/Player/PlayableActor/playable_actor.cpp:51` | the move CalibrationCurve (FUN_100E3290) isn't implemented | B: OT-0238 (all 0); the rest of the pad look is A-23 |
 | `LyN/Pilot/EdgeLinkBuilder.cpp:286, PathfinderCorners.cpp:220` | segment navlink edge mode 1/2, hinge frame 0x41B160 isn't transcribed | B: OT-0474, OT-0576 (0x401EE0 sets mode 0) |
 | `LyN/Actions/Tree/NodeMix.cpp:23, Tree.cpp:46` | ACT mix mode by the lead 0x77F600 / node types layer, speed mix aren't implemented | B: OT-0579, OT-0581 (0 nodes of those types in 1,695 .act) |
-| `LyN/EdgeAnimation/Blend.cpp:21, animation.cpp:34` | edgeAnim: a path isn't implemented / bit-packed channels throw | B: OT-0580 (census: 0) |
+| `LyN/EdgeAnimation/Blend.cpp:21, EdgeAnimation.cpp:34` | edgeAnim: a path isn't implemented / bit-packed channels throw | B: OT-0580 (census: 0) |
 | `LyN/Sound/Snl/SnlModifier.cpp:145` | music: transition mode stop %u isn't mirrored: changed at once | B: OT-0565, OT-0567, OT-0587, OT-0591 (none of 42 transitions) |
 | `LyN/Dynamics/Dyn.cpp:46, 673, 816` | DYN flag 2, box/ellipsoid shapes, off-axis contact turn aren't implemented | B: OT-0051, OT-0052, OT-0471, OT-0477, OT-0478 (11 .dyn files, all sphere) |
 | `LyN/K3D/light_modifier.cpp:19` | light modifier parameter isn't implemented | B: OT-0502 (no shipped user) |
@@ -712,7 +712,7 @@ Rows only partly stale (keep the rest as A): OT-0164 (its 'sorts each mesh parti
 
 | Row | Where | What the comment or text says, and the fact | State |
 |---|---|---|---|
-| OT-0952 | `engine/src/LyN/Particles/ParticleSystemDefinition.h:52-53` | `globalColor` / `globalSize` still say `(use not traced)`; they are used (particles.cpp:130-131, :198, :912-915, modifier.cpp:107) | **fixed 2026-11-14**: `par.h` says what the fields do (the draw, 0x492859; the quad generators' scale, 0x4E6D60) |
+| OT-0952 | `engine/src/LyN/Particles/ParticleSystemDefinition.h:52-53` | `globalColor` / `globalSize` still say `(use not traced)`; they are used (particles.cpp:130-131, :198, :912-915, modifier.cpp:107) | **fixed 2026-11-14**: `ParticleSystemDefinition.h` says what the fields do (the draw, 0x492859; the quad generators' scale, 0x4E6D60) |
 | OT-1014 | `engine/src/LyN/Skeleton/SkeletonModifier.cpp:298-299, modifier.h:82, :90` | '+0x65 ... [I] read by the job, not mirrored': `Modifier::prepare()` reads it (0x637560) | **fixed 2026-11-14**: the three comments say `prepare()` reads +0x65 |
 | OT-1057 | `engine/src/Rabbids/Zombies/BunnyActor/bunny_actor.cpp:157-158` | 'only the tuning's armoured zombie sets them, 0x100994A0, [I] not mirrored': `armouredTake` sets them (bunny_actor_specials.cpp:71-73) | **fixed 2026-11-13 (L8)**: the comment is the reset's full list now |
 | OT-1058 | `engine/src/Rabbids/Zombies/BunnyActor/BunnyActor.h:22-23, bunny_actor.cpp:272-273` | 'Its loot and serum callbacks and the auto-injector aren't mirrored' and 'the loot's callback ... isn't mirrored': mirrored (bunny_actor_loot.cpp, bunny_actor_virucide.cpp, serum_->beforeDestroy at bunny_actor.cpp:181) | **fixed 2026-11-13 (L8)**: `BunnyActor.h` and `bunny_actor.cpp` say what is mirrored |

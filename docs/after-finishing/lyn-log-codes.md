@@ -1,6 +1,6 @@
 # LyN's coded log lines
 
-What LyN prints when it complains, and how the lines are built. This is a reference for a future logging layer (cleanup-plan wave 3, `gear/` diagnostics) and for naming; it is not behaviour the game needs today. Names and structure only, from strings the original builds carry ([ps4-names.md](ps4-names.md) section 8 has the licensing note).
+What LyN prints when it complains, and how the lines are built. This is a reference for a future logging layer (cleanup-plan wave 3, `Gear/` diagnostics) and for naming; it is not behaviour the game needs today. Names and structure only, from strings the original builds carry ([ps4-names.md](ps4-names.md) section 8 has the licensing note).
 
 Evidence levels: **[V]** read in a build's string pool, **[I]** inferred from several such lines.
 

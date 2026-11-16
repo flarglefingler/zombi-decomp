@@ -1,6 +1,6 @@
 # The target structure: where every file, name and print goes
 
-Written 2026-11-15 as the design step between [cleanup-plan.md](cleanup-plan.md) (the audit and the first waves, 0 to 1b done) and wave 2. The user's brief: the code was lazily grouped (too many small files that could be merged, odd names, code that reads too literally), and they want an organised codebase with some familiarity, not age for the sake of matching. This document is the decision and the map; **no source file was changed**. What is committed with it:
+Written 2026-11-15 as the design step between [cleanup-plan.md](cleanup-plan.md) (the audit and the first waves, 0 to 1b done) and wave 2. The user's brief: the code was lazily grouped (too many small files that could be merged, odd names, code that reads too literally), and they want an organised codebase with some familiarity, not age for the sake of matching. This document is the decision and the map; **no source file was changed** when it was written. (Status 2026-11-16: waves 2c and 2d are done, the `move` rows are applied and the tree has the folders, file names and namespaces of this document; the `merge-into` and `split` rows wait for waves 4 and 5: [cleanup-plan.md](cleanup-plan.md), section 12.) What is committed with it:
 
 | file | what |
 |---|---|

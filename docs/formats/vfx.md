@@ -10,7 +10,7 @@
 
 Particles are simulated on the CPU, once per frame per emitter, into a pool of 0x130-byte particles (at most 1,000, 255 for mesh particles). The CPU builds one quad per particle and draws them with the sprite's material, a SplashRabbids layer almost always ([material.md](material.md#splashrabbids-class-data-version-18-shipped)), in the transparency list, or in the G-buffer for blend mode 0.
 
-Parsers: `engine/src/LyN/Particles/ParticleSystemDefinition.cpp` and `pam.cpp`. Every shipped file reads exactly to its end: 763 `.par` (2,147 elements) and 1,142 `.pam` (`zd_dump --check-vfx`).
+Parsers: `engine/src/LyN/Particles/ParticleSystemDefinition.cpp` and `ParticleEmitterDefinition.cpp`. Every shipped file reads exactly to its end: 763 `.par` (2,147 elements) and 1,142 `.pam` (`zd_dump --check-vfx`).
 
 Roles 18 and 22 on VFX objects aren't components: they're the editor links `mh_Prefab_Grp` / `mh_Prefab_OriginalObj`. Role 4 is a prefab group ([world.md](world.md)); role 69 an `.ai` gamecode instance; role 86 a `.ssg` shape sprite generator (the rain's surface splashes: [gpu_sprite.md](gpu_sprite.md)). Weapon trails (`.trl`) belong to animations.
 

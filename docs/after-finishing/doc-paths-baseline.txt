@@ -85,7 +85,7 @@ path	docs/engine.md	host/devconsole
 path	docs/engine.md	macos/audio.cpp
 path	docs/engine.md	rabbids/SfxMat.fx
 path	docs/engine.md	rabbids/basic.fx
-path	docs/engine.md	src/host/tools/player_session
+path	docs/engine.md	src/Host/Tools/Play/PlayerSession
 path	docs/engine.md	tools/gmat_census
 path	docs/engine.md	tools/motion_chain
 path	docs/engine.md	tools/motion_drop
