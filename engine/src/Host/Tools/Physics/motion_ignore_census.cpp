@@ -25,8 +25,8 @@ const char* bodyName(u32 t) {
 // The query mask 0x724BB0 gives a body's box query: 0x1000, and 0x20000 as well when one of its shapes is
 // in group 12 or 1 (the shape wrapper's vt+0x38: the group's highest bit; the ragdoll swap 4 <-> 5 doesn't
 // reach them)
-u64 queryMaskOf(const motion::Body& b) {
-    for (const motion::Shape& s : b.shapes)
+u64 queryMaskOf(const LyN::Motion::Body& b) {
+    for (const LyN::Motion::Shape& s : b.shapes)
         if (s.collisionGroup == 12 || s.collisionGroup == 1) return 0x21000;
     return 0x1000;
 }
@@ -54,18 +54,18 @@ int motionIgnoreCensus(const LyN::BigFile::Library& lib) {
         for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".mtn") != 0) continue;
             if (!seen.insert(e.key).second) continue;
-            motion::File f;
+            LyN::Motion::File f;
             try {
-                f = motion::parseFile(res::Resource(archive->read(e)));
+                f = LyN::Motion::parseFile(res::Resource(archive->read(e)));
             } catch (const Gear::LoadError&) {
                 continue;
             }
 
             filesAll++;
             bool any = false;
-            for (const motion::Body& b : f.bodies) {
-                for (const motion::Shape& s : b.shapes) {
-                    const u64 q = motion::queryFlags(s);
+            for (const LyN::Motion::Body& b : f.bodies) {
+                for (const LyN::Motion::Shape& s : b.shapes) {
+                    const u64 q = LyN::Motion::queryFlags(s);
                     char key[96];
                     std::snprintf(key, sizeof key, "%-9s group %2u", bodyName(b.type), s.collisionGroup);
                     if (q & 0x1000) found1000[key]++;

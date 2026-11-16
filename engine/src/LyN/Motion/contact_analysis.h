@@ -10,7 +10,7 @@
 // 4.7): the averaged velocity of its listed bodies, whether they touch something (with a
 // persistence), move (with a hysteresis) or hit (a jump of the average above a threshold), as
 // state bits the gamecode reads (entity vt+0x7C); the impact and slide sounds they play.
-namespace motion {
+namespace LyN::Motion {
 
 class PhysicsEntity;
 
@@ -41,4 +41,4 @@ struct ContactAnalysis {
     void playSounds(PhysicsEntity& entity);
 };
 
-}  // namespace motion
+}  // namespace LyN::Motion

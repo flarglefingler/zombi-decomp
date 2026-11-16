@@ -3,7 +3,7 @@
 #include "Motion/physics.h"
 #include "Motion/physics_body.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 BodyBoxQuery::BodyBoxQuery() {
     // 0x723750: the params (vt+0xF4) and the box shape (vt+0xEC) from the manager's interface
@@ -94,4 +94,4 @@ PhysicsBody* BodyBoxQuery::hitBody(u32 i) const {
     return h ? dynamic_cast<PhysicsBody*>(h->bodyGet()) : nullptr;
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

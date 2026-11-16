@@ -8,14 +8,14 @@ namespace snd {
 
 PropagationWorld::PropagationWorld(const LyN::BigFile::Library& library, const LyN::K3D::Scene& scene,
                                    const std::vector<u32>& worlds) {
-    previous_ = motion::Physics::instance();
-    motion::Physics::setInstance(&physics_);
+    previous_ = LyN::Motion::Physics::instance();
+    LyN::Motion::Physics::setInstance(&physics_);
     physics_.queries = &queries_;
     for (u32 w : worlds)
         for (auto& m : nav::Modifier::loadWorld(library, w, editor_)) nav_.push_back(std::move(m));
     for (const LyN::K3D::SceneMotionObject& o : scene.motionObjects) {
         try {
-            bodies_.push_back(motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform));
+            bodies_.push_back(LyN::Motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform));
         } catch (const Gear::LoadError& e) {
             LOG_WARN("sound motion: %08X: %s", o.mtnKey, e.what());
         }
@@ -25,7 +25,7 @@ PropagationWorld::PropagationWorld(const LyN::BigFile::Library& library, const L
 PropagationWorld::~PropagationWorld() {
     bodies_.clear();
     nav_.clear();
-    motion::Physics::setInstance(previous_);
+    LyN::Motion::Physics::setInstance(previous_);
 }
 
 }  // namespace snd

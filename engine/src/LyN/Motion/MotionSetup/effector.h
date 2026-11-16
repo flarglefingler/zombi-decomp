@@ -7,7 +7,7 @@
 // switches its modifier's bodies to its configurations at once, or when its timer runs out, or when
 // one of its contact bodies touches something; pending, it's in its world's list (+0xBC), which the
 // post-frame updates last to first.
-namespace motion {
+namespace LyN::Motion {
 
 class Modifier;
 class MotionBody;
@@ -54,4 +54,4 @@ private:
 // 1/|duration| per second
 void applyConfiguration(const Configuration& c, MotionBody& body);
 
-}  // namespace motion
+}  // namespace LyN::Motion

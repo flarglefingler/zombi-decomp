@@ -13,7 +13,7 @@
 #include "Motion/physics_shape.h"
 #include "Resource/ResourceContainer.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 namespace {
 
@@ -112,4 +112,4 @@ std::shared_ptr<const std::vector<u32>> loadSurfaceSounds(const LyN::BigFile::Li
     return list;
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

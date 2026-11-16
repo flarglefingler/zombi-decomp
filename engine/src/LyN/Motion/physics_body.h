@@ -20,7 +20,7 @@ class Body;
 class RigidBody;
 }  // namespace LyN::MotionLibrary
 
-namespace motion {
+namespace LyN::Motion {
 
 class Joint;
 class MotionBody;
@@ -437,4 +437,4 @@ private:
     std::vector<OverlapReport> overlapReports_;   // +0x68
 };
 
-}  // namespace motion
+}  // namespace LyN::Motion

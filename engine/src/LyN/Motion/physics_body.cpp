@@ -21,7 +21,7 @@
 #include "Math/vec_angle.h"
 #include "Objects/GameObject.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 namespace {
 
@@ -679,4 +679,4 @@ void PhysicsBody::worldCenterOfMassGet(Gear::Vec3* out) const {
             ((m.m[2] * c.x + m.m[6] * c.y) + m.m[10] * c.z) + m.m[14]};
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

@@ -12,7 +12,7 @@
 namespace LyN::BigFile {
 class Library;
 }
-namespace motion {
+namespace LyN::Motion {
 class Modifier;
 }
 namespace nav {
@@ -32,12 +32,12 @@ public:
     navigation::Interface& navigation() { return navigation_; }
 
 private:
-    motion::Physics physics_;
+    LyN::Motion::Physics physics_;
     physics::Queries queries_;
     navigation::Implementation navigation_;
     navigation::EditorImplementation editor_{navigation_};
-    motion::Physics* previous_ = nullptr;
-    std::vector<std::unique_ptr<motion::Modifier>> bodies_;
+    LyN::Motion::Physics* previous_ = nullptr;
+    std::vector<std::unique_ptr<LyN::Motion::Modifier>> bodies_;
     std::vector<std::unique_ptr<nav::Modifier>> nav_;
 };
 }  // namespace snd

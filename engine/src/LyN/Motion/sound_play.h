@@ -6,7 +6,7 @@
 // MOTION's sound play (0x72ED60; docs/formats/motion.md 4.7, 4.8): what the contact sounds
 // (0x72FCF0) and the floating zones' falls into water (0x79BB30) play through SLib's interface
 // (DAT_00DF81FC).
-namespace motion {
+namespace LyN::Motion {
 
 class Modifier;
 
@@ -16,4 +16,4 @@ class Modifier;
 // the instance, 0 without a sound or SLib
 i32 soundPlay(const SLibSound* sound, u32 surface, OBJ* object, Modifier& modifier);
 
-}  // namespace motion
+}  // namespace LyN::Motion

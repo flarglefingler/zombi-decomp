@@ -4510,8 +4510,8 @@ int headlessMain(int argc, char** argv) {
                 if (frame == u32(std::lround(c.start / dt)))
                     for (const ZombieState& z : player.zombies()) {
                         if (!z.puppet || z.status != 0 || !zombieShown(z)) continue;
-                        auto* m = dynamic_cast<motion::Modifier*>(
-                            obj::GameObject::from(z.puppet)->modifier(motion::kComponent, 1));
+                        auto* m = dynamic_cast<LyN::Motion::Modifier*>(
+                            obj::GameObject::from(z.puppet)->modifier(LyN::Motion::kComponent, 1));
                         if (!m || !m->entity()) continue;
                         m->entity()->command(c.id, c.value);
                         std::printf("%6u %7.3f zcmd %s %s 0x%X %.3f\n", frame, frame * dt, objName(z.spawner).c_str(),

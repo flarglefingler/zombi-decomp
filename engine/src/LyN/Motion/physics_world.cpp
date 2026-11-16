@@ -9,7 +9,7 @@
 #include "Motion/physics_body.h"
 #include "Motion/physics_entity.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 PhysicsWorld::PhysicsWorld(std::string name) : library_(std::move(name)) {
     // 0x7311B0 -> 0x7302E0 (+0xEC 2, +0xF0 0.02, +0xFC 3), then the gravity (vt+0x28)
@@ -272,4 +272,4 @@ void PhysicsWorld::postFrame_(f32 dt) {
         if (i < extraction.size()) extraction[i]->extractPeriodically(dt);
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

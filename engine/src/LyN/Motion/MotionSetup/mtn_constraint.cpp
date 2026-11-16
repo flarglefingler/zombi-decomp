@@ -15,7 +15,7 @@
 #include "Objects/GameObject.h"
 #include "World/Objects.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 namespace {
 
@@ -149,4 +149,4 @@ void MtnConstraint::createJoint() {
     base->entity().updateLists();  // 0x72F9A0
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

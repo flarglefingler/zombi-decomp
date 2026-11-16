@@ -16,7 +16,7 @@ namespace obj {
 class GameObject;
 }
 
-namespace motion {
+namespace LyN::Motion {
 
 class Modifier;
 class PhysicsBody;
@@ -129,4 +129,4 @@ private:
     snd::Bank::Item floatingSound_{};           // +0xF8 (as the key and type it was loaded from)
 };
 
-}  // namespace motion
+}  // namespace LyN::Motion

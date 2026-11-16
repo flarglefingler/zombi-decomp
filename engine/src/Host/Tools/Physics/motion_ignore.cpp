@@ -21,13 +21,13 @@ namespace {
 // shape's (the box query's mask, 0x1000, or 0x20000 with a shape in group 12 or 1, picks the
 // shapes that share one of them); `ignore` is the wrapper's flag 0x2000 (the .mtn flag 0x800)
 struct Prop {
-    std::unique_ptr<motion::PhysicsEntity> entity;
-    motion::PhysicsBody* body = nullptr;
+    std::unique_ptr<LyN::Motion::PhysicsEntity> entity;
+    LyN::Motion::PhysicsBody* body = nullptr;
 };
 
 Prop makeProp(const char* name, Gear::Vec3 half, Gear::Vec3 at, bool ignore, u64 queryFlags) {
     Prop p;
-    p.entity = std::make_unique<motion::PhysicsEntity>(name, 0);
+    p.entity = std::make_unique<LyN::Motion::PhysicsEntity>(name, 0);
     auto library = std::make_unique<LyN::MotionLibrary::RigidBody>();
     const u32 entry =
         library->addShape(std::make_unique<LyN::MotionLibrary::ShapeBox>(half), LyN::MotionLibrary::Transform{});
@@ -36,7 +36,7 @@ Prop makeProp(const char* name, Gear::Vec3 half, Gear::Vec3 at, bool ignore, u64
     t.t = at;
     library->setTransform(t);
     p.body = &p.entity->addBody(std::move(library));
-    p.body->shapes().push_back(std::make_unique<motion::PhysicsShape>(*p.body, entry, nullptr));
+    p.body->shapes().push_back(std::make_unique<LyN::Motion::PhysicsShape>(*p.body, entry, nullptr));
     p.body->shapes().back()->setQueryFlags(queryFlags);
     p.body->setIgnoreOverlapOnUnkeyframe(ignore);
     p.entity->addToWorld();
@@ -54,11 +54,11 @@ void expect(const char* what, bool ok) {
 }  // namespace
 
 int motionIgnoreCheck() {
-    motion::Physics physics;
+    LyN::Motion::Physics physics;
     physics::Queries queries;
     physics.queries = &queries;
-    motion::Physics::setInstance(&physics);
-    motion::PhysicsWorld& world = physics.world(0);
+    LyN::Motion::Physics::setInstance(&physics);
+    LyN::Motion::PhysicsWorld& world = physics.world(0);
     world.library().setGravity({0, 0, 0});
     const f32 dt = 1.0f / 60.0f;
     const Gear::Vec3 half{0.5f, 0.5f, 0.5f}, small{0.4f, 0.4f, 0.4f};
@@ -143,7 +143,7 @@ int motionIgnoreCheck() {
         expect("a body with a shape in group 12 asks for it too", world.disabledPairs().size() == 1);
     }
 
-    motion::Physics::setInstance(nullptr);
+    LyN::Motion::Physics::setInstance(nullptr);
     return failures ? 1 : 0;
 }
 

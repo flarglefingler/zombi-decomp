@@ -82,11 +82,11 @@ void Modifier::physicsCreate() {
     // (0x724F00 -> 0x8801F0, the wrapper 0x7237B0), made keyframed (vt+0xFC(1)) and a phantom (0x878C80(1)), with
     // the overlap reports on (0x79BAC0(1)), the flag 0x80 off (0x79B8B0(0): whose only other effect, for the entity's
     // vt+8, 0x608520, is empty). Then the shape the file's type asks (0x75EC10)
-    motion::Physics* physics = motion::Physics::instance();
+    LyN::Motion::Physics* physics = LyN::Motion::Physics::instance();
     if (entity_ || !physics) return;
-    entity_ = std::make_unique<motion::PhysicsEntity>(std::string(), 1);
+    entity_ = std::make_unique<LyN::Motion::PhysicsEntity>(std::string(), 1);
     entity_->zone = this;
-    motion::PhysicsBody& body = entity_->addBody(std::make_unique<LyN::MotionLibrary::RigidBody>());
+    LyN::Motion::PhysicsBody& body = entity_->addBody(std::make_unique<LyN::MotionLibrary::RigidBody>());
     body.setKeyframed(true);
     body.library().proxy.flags |= LyN::MotionLibrary::Proxy::Phantom;
     body.flags |= 0x40;
@@ -100,7 +100,7 @@ void Modifier::shapeCreate() {
     // the identity, with the body's density when it isn't static (0x87B210); then it is fitted (0x75E6E0) and put in
     // its collision group (0x75E5D0)
     if (!entity_ || zone_.shape == shapeMade_) return;
-    motion::PhysicsBody& body = entity_->body(0);
+    LyN::Motion::PhysicsBody& body = entity_->body(0);
     std::unique_ptr<LyN::MotionLibrary::Shape> shape;
     if (zone_.shape == 0) {
         shape = std::make_unique<LyN::MotionLibrary::ShapeSphere>(zone_.radius);
@@ -115,7 +115,7 @@ void Modifier::shapeCreate() {
         const u32 entry = body.library().addShape(std::move(shape), LyN::MotionLibrary::Transform());
         if (density != 0.0f)
             if (LyN::MotionLibrary::RigidBody* r = body.rigid()) r->setShapeDensity(entry, density * 1000.0f);
-        body.shapes().push_back(std::make_unique<motion::PhysicsShape>(body, entry, nullptr));
+        body.shapes().push_back(std::make_unique<LyN::Motion::PhysicsShape>(body, entry, nullptr));
     }
 
     shapeMade_ = zone_.shape;
@@ -129,7 +129,7 @@ void Modifier::shapePlace() {
     // changed: the half extents (max − min) · 0.5 and the transform at (centre + half) + min; the data fitted to
     // is then kept (+0x68)
     if (!entity_ || entity_->body(0).shapes().empty()) return;
-    motion::PhysicsShape& shape = *entity_->body(0).shapes().front();
+    LyN::Motion::PhysicsShape& shape = *entity_->body(0).shapes().front();
     const std::array<f32, 9> now = dataOf(zone_);
     auto differs = [&](size_t from, size_t to) {
         for (size_t i = from; i < to; i++)
@@ -168,7 +168,7 @@ void Modifier::groupApply() {
     // 1 → 8, 2 → 9, 3 → 10, 4 → 17 (any other 8) with its rules from the table, and the group's bit as the
     // query flags (0x100, 0x200, 0x400, 0x8000); the layer then kept
     if (!entity_ || entity_->body(0).shapes().empty() || zone_.layer == layerApplied_) return;
-    motion::PhysicsShape& shape = *entity_->body(0).shapes().front();
+    LyN::Motion::PhysicsShape& shape = *entity_->body(0).shapes().front();
     const u32 group = collisionGroup();
     u64 bit = 0x100;
 
@@ -266,7 +266,7 @@ bool Modifier::overlapPos(Gear::Vec3 point) const {
     // 0x775D90: the zone active (0x775DE0: its body in its world, vt+0x14) and body 0's shape wrapper (0x75D330:
     // the entity's first body when it has shapes, its first shape) asked (vt+0x94)
     if (!active() || !entity_ || !entity_->inWorld()) return false;
-    motion::PhysicsBody& body = entity_->body(0);
+    LyN::Motion::PhysicsBody& body = entity_->body(0);
     if (body.shapes().empty()) return false;
 
     return body.shapes().front()->containsPoint(point);

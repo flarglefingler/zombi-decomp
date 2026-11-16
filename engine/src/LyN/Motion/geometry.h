@@ -17,7 +17,7 @@ class MeshData;
 // (MotionLibrary/Shapes/mesh_data.h); and its triangles' game-material ids (the geo's +0x8C, layer 0, read by
 // 0x511E00: 0 when the file has none). Loaded once per key; null (logged once) when the .geo can't
 // be read.
-namespace motion {
+namespace LyN::Motion {
 
 struct MeshGeometry {
     std::shared_ptr<const LyN::MotionLibrary::MeshData> data;
@@ -34,4 +34,4 @@ struct MeshGeometry {
 std::shared_ptr<const MeshGeometry> loadMeshGeometry(const LyN::BigFile::Library& library, u32 geoKey);
 std::shared_ptr<const LyN::MotionLibrary::MeshData> loadMeshData(const LyN::BigFile::Library& library, u32 geoKey);
 
-}  // namespace motion
+}  // namespace LyN::Motion

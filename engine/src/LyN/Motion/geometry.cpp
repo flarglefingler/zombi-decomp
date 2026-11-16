@@ -8,7 +8,7 @@
 #include "MotionLibrary/Shapes/mesh_data.h"
 #include "Resource/ResourceContainer.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 std::shared_ptr<const MeshGeometry> loadMeshGeometry(const LyN::BigFile::Library& library, u32 geoKey) {
     static std::unordered_map<u32, std::shared_ptr<const MeshGeometry>> cache;
@@ -54,4 +54,4 @@ std::shared_ptr<const LyN::MotionLibrary::MeshData> loadMeshData(const LyN::BigF
     return g ? g->data : nullptr;
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

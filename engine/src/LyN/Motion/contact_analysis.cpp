@@ -10,7 +10,7 @@
 #include "Objects/GameObject.h"
 #include "Sound/SLib/SlibAI.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 namespace {
 
@@ -116,4 +116,4 @@ void ContactAnalysis::playSounds(PhysicsEntity& entity) {
     }
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

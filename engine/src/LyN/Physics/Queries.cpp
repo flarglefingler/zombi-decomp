@@ -123,9 +123,9 @@ struct Queries::Params final : QueryParams {
         // 0x732740: each of the object's MOTION components' (class 0x44, by rank) entity (+0x40),
         // whose library entity (+8) the commit's filter holds (0x733D30 -> 0x735340)
         const obj::GameObject& o = *obj::GameObject::from(object);
-        for (size_t i = 0; i < o.modifierCount(motion::kComponent); i++)
-            if (const auto* m = dynamic_cast<const motion::Modifier*>(o.modifier(motion::kComponent, i)))
-                if (motion::PhysicsEntity* e = m->entity()) entities.push_back(&e->library());
+        for (size_t i = 0; i < o.modifierCount(LyN::Motion::kComponent); i++)
+            if (const auto* m = dynamic_cast<const LyN::Motion::Modifier*>(o.modifier(LyN::Motion::kComponent, i)))
+                if (LyN::Motion::PhysicsEntity* e = m->entity()) entities.push_back(&e->library());
     }
 
     void queryMaskSet(u32 low, u32 high) override { mask = u64(low) | (u64(high) << 32); }
@@ -133,7 +133,7 @@ struct Queries::Params final : QueryParams {
     void reset() override {
         // 0x647690
         flags = 0;
-        mask = motion::kDefaultQueryMask;
+        mask = LyN::Motion::kDefaultQueryMask;
         all = 0;
         ignored.clear();
         ignoredObjects.clear();
@@ -145,7 +145,7 @@ struct Queries::Params final : QueryParams {
     std::vector<const OBJ*> ignoredObjects;
     std::vector<const LyN::MotionLibrary::Entity*> entities;
     u32 flags = 0;                         // +0x08
-    u64 mask = motion::kDefaultQueryMask;  // +0x10 (0x6400A0)
+    u64 mask = LyN::Motion::kDefaultQueryMask;  // +0x10 (0x6400A0)
     u64 all = 0;                           // +0x18
 };
 
@@ -163,7 +163,7 @@ struct Queries::Hit final : CastHit {
     bool bodyStaticGet() const override { return body && body->isStatic(); }
     bool bodyKeyframedGet() const override { return body && body->keyframed(); }
     Body* bodyGet() const override { return body; }
-    motion::PhysicsBody* body = nullptr;
+    LyN::Motion::PhysicsBody* body = nullptr;
     u32 material = 0;
     u32 gameMaterial = 0;
     OBJ* object = nullptr;
@@ -175,7 +175,7 @@ struct Queries::Hit final : CastHit {
 // collision has nothing to switch.
 struct Queries::BodyImplementation final : Body {
     // [I] Static when the .mtn body is (nothing simulated)
-    bool staticIs() const override { return modifier->file().bodies[index].type == motion::Body::kStatic; }
+    bool staticIs() const override { return modifier->file().bodies[index].type == LyN::Motion::Body::kStatic; }
     void collisionSet(bool) override {}
     void queryFlagsSet(u64) override {} // Query-only fallback has no library shapes.
     void positionGet(Gear::Vec3* out) const override {
@@ -187,7 +187,7 @@ struct Queries::BodyImplementation final : Body {
 
         const Gear::Mat4& m = o->matrix;
         *out = {m.m[12], m.m[13], m.m[14]};
-        const motion::Body& b = modifier->file().bodies[index];
+        const LyN::Motion::Body& b = modifier->file().bodies[index];
         auto* skeleton = static_cast<skl::Modifier*>(o->modifier(skl::kComponent, 0));
         if (b.linkedEntityType != 1 || !skeleton || skeleton->skeleton().find(b.boneChannel) < 0) return;
         const Gear::Mat4 w = mth::mul(skeleton->bone(b.boneChannel), m);
@@ -211,7 +211,7 @@ struct Queries::BodyImplementation final : Body {
         }
 
         *out = o->matrix;
-        const motion::Body& b = modifier->file().bodies[index];
+        const LyN::Motion::Body& b = modifier->file().bodies[index];
         auto* skeleton = static_cast<skl::Modifier*>(o->modifier(skl::kComponent, 0));
         if (b.linkedEntityType != 1 || !skeleton || skeleton->skeleton().find(b.boneChannel) < 0) return;
         *out = mth::mul(skeleton->bone(b.boneChannel), o->matrix);
@@ -244,7 +244,7 @@ struct Queries::BodyImplementation final : Body {
     bool isRepulsiveZone() const override { return false; }
     u32 moveModeGet() const override { return 1; }
     Body* floatingZoneGet() const override { return nullptr; }
-    const motion::Modifier* modifier = nullptr;
+    const LyN::Motion::Modifier* modifier = nullptr;
     size_t index = 0;
 };
 
@@ -268,29 +268,29 @@ Joint* Queries::pointToPointCreate(const char*, Body* a, Body* b, const Gear::Ve
                                    const Gear::Vec3* anchorB) {
     // 0x643C40 -> 0x72B1E0 (the name only the library's debug name). [I] Between MOTION's bodies
     // only: the stand-ins' (no MOTION run) get none
-    auto* x = dynamic_cast<motion::PhysicsBody*>(a);
-    auto* y = dynamic_cast<motion::PhysicsBody*>(b);
+    auto* x = dynamic_cast<LyN::Motion::PhysicsBody*>(a);
+    auto* y = dynamic_cast<LyN::Motion::PhysicsBody*>(b);
     if (!x || !y) return nullptr;
 
-    return motion::Joint::pointToPoint(*x, *y, *anchorA, *anchorB).release();
+    return LyN::Motion::Joint::pointToPoint(*x, *y, *anchorA, *anchorB).release();
 }
 
 void Queries::jointRelease(Joint* joint) {
     // 0x6445E0 -> 0x72B540: the wrapper's destructor (0x72AC30)
-    delete static_cast<motion::Joint*>(joint);
+    delete static_cast<LyN::Motion::Joint*>(joint);
 }
 
 u32 Queries::ragdollMaxCountGet() const {
     // 0x645530: DAT_00D32700 (the manager's option, 5; the exe's /RagdollMaxCount:n sets it, or 0 without
     // a number: 0x5FEA10; ZD_EXE_FLAGS="/RagdollMaxCount:n")
     if (const i32 flag = Gear::debugExeFlag("ragdollmaxcount"); flag != -2) return flag >= 0 ? u32(flag) : 0;
-    const motion::Physics* p = motion::Physics::instance();
+    const LyN::Motion::Physics* p = LyN::Motion::Physics::instance();
 
     return p ? p->ragdollMaxCount : 0;
 }
 
 Entity* Queries::entityGet(MDF* m) {
-    const auto* motion = m ? dynamic_cast<const motion::Modifier*>(obj::Modifier::from(m)) : nullptr;
+    const auto* motion = m ? dynamic_cast<const LyN::Motion::Modifier*>(obj::Modifier::from(m)) : nullptr;
     if (!motion) return nullptr;
 
     // 0x645300: the modifier's entity (+0x40) when it has made one (MOTION runs)
@@ -375,7 +375,7 @@ bool Queries::ballisticVelocityGet(f32 v, Gear::Vec3 from, Gear::Vec3 to, f32 g,
 void Queries::worldGravityGet(World* world, Gear::Vec3* out) {
     // The world's vt+0x2C (0x7312E0 -> 0x877B60): the library world's description's. [I] Without
     // the manager (the tools that don't run MOTION), the engine's (0, 0, −20) (0x877B90)
-    motion::Physics* p = motion::Physics::instance();
+    LyN::Motion::Physics* p = LyN::Motion::Physics::instance();
     if (p && world && u32(world->index) < p->worldCount()) {
         *out = p->world(u32(world->index)).library().desc().gravity;
         return;
@@ -386,9 +386,9 @@ void Queries::worldGravityGet(World* world, Gear::Vec3* out) {
 
 void Queries::worldCollisionsOff(World* world, Entity* a, Entity* b, bool flag) {
     // The world's vt+0xC (0x730950). [I] Nothing without the manager (no bodies to keep apart)
-    motion::Physics* p = motion::Physics::instance();
-    auto* ea = dynamic_cast<motion::PhysicsEntity*>(a);
-    auto* eb = dynamic_cast<motion::PhysicsEntity*>(b);
+    LyN::Motion::Physics* p = LyN::Motion::Physics::instance();
+    auto* ea = dynamic_cast<LyN::Motion::PhysicsEntity*>(a);
+    auto* eb = dynamic_cast<LyN::Motion::PhysicsEntity*>(b);
 
     if (!p || !world || u32(world->index) >= p->worldCount() || !ea || !eb) return;
     p->world(u32(world->index)).disablePairs(*ea, *eb, flag);
@@ -396,9 +396,9 @@ void Queries::worldCollisionsOff(World* world, Entity* a, Entity* b, bool flag) 
 
 void Queries::worldBodyCollisionsOff(World* world, Body* a, Entity* b, bool flag) {
     // The world's vt+0x10 (0x7308E0). [I] Nothing without the manager
-    motion::Physics* p = motion::Physics::instance();
-    auto* ba = dynamic_cast<motion::PhysicsBody*>(a);
-    auto* eb = dynamic_cast<motion::PhysicsEntity*>(b);
+    LyN::Motion::Physics* p = LyN::Motion::Physics::instance();
+    auto* ba = dynamic_cast<LyN::Motion::PhysicsBody*>(a);
+    auto* eb = dynamic_cast<LyN::Motion::PhysicsEntity*>(b);
 
     if (!p || !world || u32(world->index) >= p->worldCount() || !ba || !eb) return;
     p->world(u32(world->index)).disablePairs(*ba, *eb, flag);
@@ -513,7 +513,7 @@ Result* Queries::overlapBoxBodies(i32 context, Body* const* bodies, u32 bodyCoun
     c.halfExtents = b.halfExtents;
     c.maxHits = maxHits;
     for (u32 i = 0; i < bodyCount; i++)
-        if (auto* wrapper = dynamic_cast<motion::PhysicsBody*>(bodies[i])) c.bodies.push_back(&wrapper->library());
+        if (auto* wrapper = dynamic_cast<LyN::Motion::PhysicsBody*>(bodies[i])) c.bodies.push_back(&wrapper->library());
     filterOf(static_cast<Params*>(params), c.mask, c.all, c.flags, c.entities);
     c.result = result;
     queued_.push_back(std::move(c));
@@ -548,7 +548,7 @@ Result* Queries::castCapsuleSweepWorld(i32 context, World* world, CapsuleSweep* 
     return result;
 }
 
-OBJ* Queries::levelObjectOf(const motion::Modifier& m) {
+OBJ* Queries::levelObjectOf(const LyN::Motion::Modifier& m) {
     if (!objects_) return nullptr;
     const u32 key = m.objectKey();
 
@@ -571,7 +571,7 @@ void Queries::libraryCast(const Cast& c) {
     // in discovery order); each library hit into
     // the engine's (0x7348A0): its entity (+4), body wrapper (+8), shape wrapper (+0xC), entry
     // (+0x10), triangle (+0x14), position, normal and distance
-    motion::Physics* p = motion::Physics::instance();
+    LyN::Motion::Physics* p = LyN::Motion::Physics::instance();
     const bool bodyList = c.kind == Cast::kOverlapBoxBodies;
     if (!p || (!bodyList && (!c.world || u32(c.world->index) >= p->worldCount()))) return;
     const LyN::MotionLibrary::World& world = p->world(bodyList ? 0u : u32(c.world->index)).library();
@@ -602,7 +602,7 @@ void Queries::libraryCast(const Cast& c) {
             maxHits, f);
     c.result->hit = r.hit;
     for (const LyN::MotionLibrary::QueryHit& q : r.hits) {
-        auto* body = static_cast<motion::PhysicsBody*>(q.body->userData);
+        auto* body = static_cast<LyN::Motion::PhysicsBody*>(q.body->userData);
         Hit h;
         h.position = q.position;
         h.normal = q.normal;
@@ -612,25 +612,25 @@ void Queries::libraryCast(const Cast& c) {
     }
 }
 
-void Queries::libraryHitSet(Hit& h, motion::PhysicsBody& body, u32 entry, u32 triangle) {
+void Queries::libraryHitSet(Hit& h, LyN::Motion::PhysicsBody& body, u32 entry, u32 triangle) {
     h.body = &body;
 
     // hit vt+0xC (0x7347D0 -> 0x645540) and vt+0x10 (0x7346F0 -> 0x645210)
-    h.material = motion::hitSurface(body, entry, triangle);
-    h.gameMaterial = motion::hitGameMaterial(body, entry, triangle);
+    h.material = LyN::Motion::hitSurface(body, entry, triangle);
+    h.gameMaterial = LyN::Motion::hitGameMaterial(body, entry, triangle);
 
     // vt+0x14 (0x734760): the entity's MTN modifier's object (+0x20); a level MOTION component the
     // engine's world doesn't run has none [I]: the level object the world runs, else a stand-in of
     // it (docs/deviations.md T22)
-    const motion::Modifier* m = body.entity().owner;
+    const LyN::Motion::Modifier* m = body.entity().owner;
     h.object = m && m->owner() ? const_cast<obj::GameObject*>(m->owner()) : (m ? levelObjectOf(*m) : nullptr);
 
     // The entity's vt+0xC (0x72DE40 -> 0x7510C0): its modifier's rank among its object's MTNs; the
     // body wrapper's vt+8 (0x725990): its index in its entity
     u8 rank = 0;
     if (m && m->owner())
-        for (size_t i = 0; i < m->owner()->modifierCount(motion::kComponent); i++)
-            if (m->owner()->modifier(motion::kComponent, i) == m) rank = u8(i);
+        for (size_t i = 0; i < m->owner()->modifierCount(LyN::Motion::kComponent); i++)
+            if (m->owner()->modifier(LyN::Motion::kComponent, i) == m) rank = u8(i);
     h.kind = rank;
     h.part = u8(body.index());
 }

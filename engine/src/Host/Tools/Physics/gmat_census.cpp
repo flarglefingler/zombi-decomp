@@ -63,20 +63,20 @@ void gmatCensus(const LyN::BigFile::Library& lib, const LyN::CollisionObject::Wo
     std::map<u32, size_t> mtnTotal, mtnHit;
     size_t mtnObjects = 0;
     for (const LyN::K3D::SceneMotionObject& o : objects) {
-        std::unique_ptr<motion::Modifier> m;
+        std::unique_ptr<LyN::Motion::Modifier> m;
         try {
-            m = motion::Modifier::load(lib, o.mtnKey, o.objectKey);
+            m = LyN::Motion::Modifier::load(lib, o.mtnKey, o.objectKey);
         } catch (const Gear::LoadError& e) {
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, lib.nameOf(o.objectKey).c_str(), e.what());
             continue;
         }
 
         std::map<u32, size_t> n, hit;
-        for (const motion::Body& b : m->file().bodies) {
-            for (const motion::Shape& s : b.shapes) {
-                const bool meets = (motion::queryFlags(s) & kGroundRayMask) != 0;
-                if (s.type == motion::Shape::kMesh) {
-                    const std::shared_ptr<const motion::MeshGeometry> g = m->meshGeometry(s.geoKey);
+        for (const LyN::Motion::Body& b : m->file().bodies) {
+            for (const LyN::Motion::Shape& s : b.shapes) {
+                const bool meets = (LyN::Motion::queryFlags(s) & kGroundRayMask) != 0;
+                if (s.type == LyN::Motion::Shape::kMesh) {
+                    const std::shared_ptr<const LyN::Motion::MeshGeometry> g = m->meshGeometry(s.geoKey);
                     if (!g) continue;
                     for (const auto& element : g->materialIds) {
                         for (u16 id : element) {

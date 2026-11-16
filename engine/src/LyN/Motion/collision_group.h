@@ -2,7 +2,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 struct Shape;
 
@@ -24,4 +24,4 @@ u64 collisionRules(const Shape& shape);
 
 constexpr u64 kDefaultQueryMask = 0x52801;
 
-}  // namespace motion
+}  // namespace LyN::Motion

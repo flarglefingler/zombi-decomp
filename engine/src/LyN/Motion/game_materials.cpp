@@ -6,7 +6,7 @@
 #include "Gear/Logging/Log.h"
 #include "Resource/ResourceContainer.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 const LyN::MotionLibrary::Material* GameMaterials::find(u32 id) const {
     const LyN::CollisionObject::GameMaterial& m = LyN::CollisionObject::findMaterial(&list, id);
@@ -41,4 +41,4 @@ std::shared_ptr<const GameMaterials> loadGameMaterials(const LyN::BigFile::Libra
     return out;
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

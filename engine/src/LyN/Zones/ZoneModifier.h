@@ -14,7 +14,7 @@
 // 0x75CA50) and not a navmesh zone (0x75E3B0). The world's pre-frame carries the body to the object's
 // transform (0x75E4E0), the library's step pairs it with the other zones' bodies and the gamecode's
 // ZDE_* natives (Zones/ZoneNatives.h) read those pairs (Zones/ZoneWorld.h).
-namespace motion {
+namespace LyN::Motion {
 class PhysicsEntity;
 }
 
@@ -91,7 +91,7 @@ public:
 
     // The zone's physics entity (0x75CC90, +0x40): null without a physics manager (the tools that don't run
     // MOTION) or before its object enters the world
-    motion::PhysicsEntity* entity() const { return entity_.get(); }
+    LyN::Motion::PhysicsEntity* entity() const { return entity_.get(); }
 
     // 0x75E4E0 (the Zde world's pre-frame, entity vt+8): the body carried to the object's transform when it
     // changed since the last time
@@ -111,7 +111,7 @@ private:
     Zone zone_;
     u8 flags_ = 1;
     u32 customBits_ = 0;
-    std::unique_ptr<motion::PhysicsEntity> entity_;  // +0x40
+    std::unique_ptr<LyN::Motion::PhysicsEntity> entity_;  // +0x40
     u8 shapeMade_ = 0xFF;    // +0x33: the shape type the body's shape was made for
     u8 layerApplied_ = 0;    // +0x31: the layer its group was last set for
 

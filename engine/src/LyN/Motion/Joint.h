@@ -16,7 +16,7 @@ struct Constraint;
 // and strength (+0x18), a hinge's motor mode (+0x1C) and strength (+0x20). The strength s in
 // [0, 1] becomes the library's maximum impulse rate 10^(6·s) − 1 (0x72AC60); a strength of 0
 // turns the motor off (0x72B900, 0x72B970).
-namespace motion {
+namespace LyN::Motion {
 
 class PhysicsBody;
 struct MtnConstraint;
@@ -87,4 +87,4 @@ private:
 // 0x72AC60: 10^(6·clamp(s, 0, 1)) − 1 (__libm_sse2_powf)
 f32 motorGain(f32 strength);
 
-}  // namespace motion
+}  // namespace LyN::Motion

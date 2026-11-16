@@ -8,7 +8,7 @@
 #include "Objects/GameObject.h"
 
 // A door zone's frame (0x79ECB0; docs/formats/motion.md 4.8), in the exe's scalar order.
-namespace motion {
+namespace LyN::Motion {
 
 namespace {
 
@@ -78,4 +78,4 @@ void PhysicsBody::updateDoorZone(f32 dt) {
     }
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

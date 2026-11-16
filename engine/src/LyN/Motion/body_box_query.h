@@ -10,7 +10,7 @@
 // its collision on or leaves keyframed asks of the bodies it overlaps (0x726080,
 // PhysicsBody::ignoreOverlappedBodies) and what the disabled pairs' re-test asks (0x72A600,
 // PhysicsBody::enableWhenApart).
-namespace motion {
+namespace LyN::Motion {
 
 class PhysicsBody;
 
@@ -55,4 +55,4 @@ private:
     physics::Result* result_ = nullptr;         // +8
 };
 
-}  // namespace motion
+}  // namespace LyN::Motion

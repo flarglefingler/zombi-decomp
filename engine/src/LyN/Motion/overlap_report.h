@@ -7,7 +7,7 @@
 // the bodies began to overlap, 1 they still do, 2 they've parted; 3 the zone's body was
 // deactivated, 0x799F00), its body and the other (+8, +0xC: the library bodies' wrappers, 0xA78BE0).
 // The post-frame remakes a zone's reports (0x799780), which the repulsive zones read (0x79D7D0).
-namespace motion {
+namespace LyN::Motion {
 
 class PhysicsBody;
 
@@ -17,4 +17,4 @@ struct OverlapReport {
     PhysicsBody* other = nullptr;
 };
 
-}  // namespace motion
+}  // namespace LyN::Motion

@@ -4,7 +4,7 @@
 #include "Motion/physics.h"
 #include "Sound/SLib/SlibAI.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 i32 soundPlay(const SLibSound* sound, u32 surface, OBJ* object, Modifier& modifier) {
     // 0x72ED60
@@ -20,4 +20,4 @@ i32 soundPlay(const SLibSound* sound, u32 surface, OBJ* object, Modifier& modifi
     return h;
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

@@ -2,7 +2,7 @@
 
 #include "Motion/physics_world.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 namespace {
 
@@ -48,4 +48,4 @@ void Physics::update(f32 frameDt) {
     time_ = time_ + dt;
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

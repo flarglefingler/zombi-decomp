@@ -363,7 +363,7 @@ public:
     const navigation::Implementation& navigation() const { return navigation_; }
 
     // MOTION's manager, its worlds and the run-time objects' entities in them (tools)
-    const motion::Physics& motion() const { return motion_; }
+    const LyN::Motion::Physics& motion() const { return motion_; }
 
     // [I] The level's MOTION components whose objects the engine's world doesn't run (the scene's,
     // docs/deviations.md T22, T51 (1)): those whose bodies are all static and whose object has no
@@ -699,8 +699,8 @@ private:
 
     // MOTION's manager (Motion/physics.h): before the objects, whose MOTION modifiers' entities
     // are in its worlds
-    motion::Physics motion_;
-    std::vector<std::unique_ptr<motion::Modifier>> levelMotion_;  // setLevelMotion's
+    LyN::Motion::Physics motion_;
+    std::vector<std::unique_ptr<LyN::Motion::Modifier>> levelMotion_;  // setLevelMotion's
     std::vector<u32> levelMotionWorlds_;  // each one's world
     ai::ClassRegistrator classes_;
     reflx::IdentifiableServices identifiableServices_{classes_};

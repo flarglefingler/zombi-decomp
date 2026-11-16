@@ -17,7 +17,7 @@ class Library;
 // sound material (+0x14) for another shape; the game material (hit vt+0x10 0x7346F0 -> 0x645210)
 // is a mesh shape's triangle's layer-0 id in the .geo's per-triangle game materials (+0x8C,
 // 0x645280: 0 without them), the shape's own (+0x10) for another.
-namespace motion {
+namespace LyN::Motion {
 
 class PhysicsBody;
 
@@ -32,4 +32,4 @@ u32 hitGameMaterial(PhysicsBody& body, u32 entry, u32 triangle);
 // slot or a material not read), loaded once per key; null when the .mat can't be read
 std::shared_ptr<const std::vector<u32>> loadSurfaceSounds(const LyN::BigFile::Library& library, u32 matKey);
 
-}  // namespace motion
+}  // namespace LyN::Motion

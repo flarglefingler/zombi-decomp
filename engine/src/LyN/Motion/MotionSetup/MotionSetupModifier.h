@@ -22,7 +22,7 @@ class Modifier;
 // its own physics side: its entity (+0x40), its bodies (+0x34, Motion/MotionSetup/MotionBody.h), made when it
 // enters the world (AfterLoading 0x7C8150) and put in the world at its object's init (0x7506C0),
 // when the physics manager exists (Motion/physics.h).
-namespace motion {
+namespace LyN::Motion {
 
 class MotionBody;
 struct MtnConstraint;
@@ -138,4 +138,4 @@ private:
     skl::Modifier* skeleton_ = nullptr;
 };
 
-}  // namespace motion
+}  // namespace LyN::Motion

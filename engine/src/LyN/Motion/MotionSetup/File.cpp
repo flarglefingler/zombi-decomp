@@ -3,7 +3,7 @@
 #include "Gear/Logging/Log.h"
 #include "Objects/modifier_header.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 Gear::Mat4 Shape::transform() const {
     return Gear::Mat4::fromRowAxes(transformInBody, {transformInBody[12], transformInBody[13], transformInBody[14]});
@@ -287,4 +287,4 @@ File parseFile(const res::Resource& resource) {
     return f;
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

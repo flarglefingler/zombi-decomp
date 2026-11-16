@@ -81,7 +81,7 @@ std::string keyName(const LyN::BigFile::Library& lib, u32 key) {
 
 void printVec(const char* label, Gear::Vec3 v) { std::printf("%s (%.6g, %.6g, %.6g)", label, v.x, v.y, v.z); }
 
-void printFile(const LyN::BigFile::Library& lib, const motion::File& f) {
+void printFile(const LyN::BigFile::Library& lib, const LyN::Motion::File& f) {
     std::printf("header flags %#x id %u, gml %s, mat %s\n", f.headerFlags, f.id, keyName(lib, f.gmlKey).c_str(),
                 keyName(lib, f.matKey).c_str());
     std::printf("contact analysis %u, bodies [", f.contactAnalyze);
@@ -98,7 +98,7 @@ void printFile(const LyN::BigFile::Library& lib, const motion::File& f) {
     std::printf("%zu bodies\n", f.bodies.size());
 
     for (size_t i = 0; i < f.bodies.size(); i++) {
-        const motion::Body& b = f.bodies[i];
+        const LyN::Motion::Body& b = f.bodies[i];
         std::printf("  body %zu: %s, flags %#x, linked %u bone %08X parent %d children [", i, bodyType(b.type), b.flags,
                     b.linkedEntityType, b.boneChannel, b.parentBodyIndex);
         for (size_t c = 0; c < b.children.size(); c++) std::printf("%s%u", c ? " " : "", b.children[c]);
@@ -121,16 +121,16 @@ void printFile(const LyN::BigFile::Library& lib, const motion::File& f) {
         if (b.floating)
             std::printf("    floating: density %.6g, %zu visual, %zu sound effects\n", b.floating->density,
                         b.floating->visualFx.size(), b.floating->soundFx.size());
-        for (const motion::Shape& s : b.shapes) {
+        for (const LyN::Motion::Shape& s : b.shapes) {
             std::printf("    %s gm %d snd %u", shapeType(s.type), i32(s.gameMaterialId), s.soundMaterialId);
             switch (s.type) {
-                case motion::Shape::kSphere:
+                case LyN::Motion::Shape::kSphere:
                     std::printf(" r %.6g", s.radius);
                     break;
-                case motion::Shape::kBox:
+                case LyN::Motion::Shape::kBox:
                     printVec(" he", s.halfExtents);
                     break;
-                case motion::Shape::kCapsule:
+                case LyN::Motion::Shape::kCapsule:
                     std::printf(" r %.6g hl %.6g", s.radius, s.halfLength);
                     break;
                 default:
@@ -148,7 +148,7 @@ void printFile(const LyN::BigFile::Library& lib, const motion::File& f) {
     }
 
     std::printf("%zu constraints\n", f.constraints.size());
-    for (const motion::Constraint& c : f.constraints) {
+    for (const LyN::Motion::Constraint& c : f.constraints) {
         std::printf("  %s %u -> %u (owner %s, rank %u)", constraintType(c.type), c.baseBodyIndex, c.attachedBodyIndex,
                     keyName(lib, c.ownerKey).c_str(), c.attachedModifierRank);
         printVec(" anchor base", c.anchorOnBase);
@@ -158,22 +158,22 @@ void printFile(const LyN::BigFile::Library& lib, const motion::File& f) {
         printVec(" attached", c.axisOnAttached);
         printVec(" secondary base", c.secondaryOnBase);
         printVec(" attached", c.secondaryOnAttached);
-        if (c.type == motion::Constraint::kHinge)
+        if (c.type == LyN::Motion::Constraint::kHinge)
             std::printf("\n    limits %.6g .. %.6g (use %u)", c.minLimit, c.maxLimit, c.useLimits);
-        if (c.type == motion::Constraint::kSpherical)
+        if (c.type == LyN::Motion::Constraint::kSpherical)
             std::printf("\n    cones %.6g / %.6g, twist %.6g (use %u)", c.coneLimit1, c.coneLimit2, c.twistLimit,
                         c.useTwistLimit);
         std::printf("\n");
     }
 
     std::printf("%zu effectors\n", f.effectors.size());
-    for (const motion::Effector& e : f.effectors) {
+    for (const LyN::Motion::Effector& e : f.effectors) {
         std::printf("  effector %u: spawn %u, extract %u, timer %u (random %u), contact %u [", e.id, e.canBeUsedAtSpawn,
                     e.extractBonesAfterApply, e.applyOnTimer, e.applyOnTimerRandomDeadline, e.applyOnContact);
         for (size_t i = 0; i < e.applyOnContactBodies.size(); i++)
             std::printf("%s%u", i ? " " : "", e.applyOnContactBodies[i]);
         std::printf("]\n");
-        for (const motion::Configuration& c : e.configurations) {
+        for (const LyN::Motion::Configuration& c : e.configurations) {
             std::printf("    bodies [");
             for (size_t i = 0; i < c.bodies.size(); i++) std::printf("%s%u", i ? " " : "", c.bodies[i]);
             std::printf(
@@ -185,7 +185,7 @@ void printFile(const LyN::BigFile::Library& lib, const motion::File& f) {
     }
 }
 
-void printBody(const LyN::BigFile::Library& lib, motion::PhysicsBody& w, u32 objectKey) {
+void printBody(const LyN::BigFile::Library& lib, LyN::Motion::PhysicsBody& w, u32 objectKey) {
     LyN::MotionLibrary::Body& b = w.library();
     std::printf("  body %u", w.index());
     if (objectKey) std::printf(" of %s", lib.nameOf(objectKey).c_str());
@@ -235,20 +235,20 @@ int motionCheck(const LyN::BigFile::Library& lib) {
             entries++;
             if (!seen.insert(e.key).second) continue;
             try {
-                const motion::File f = motion::parseFile(res::Resource(archive->read(e)));
+                const LyN::Motion::File f = LyN::Motion::parseFile(res::Resource(archive->read(e)));
                 files++;
                 exact += f.trailingBytes == 0;
                 if (f.trailingBytes) std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), f.trailingBytes);
-                for (const motion::Body& b : f.bodies) {
+                for (const LyN::Motion::Body& b : f.bodies) {
                     counts[std::string("body ") + bodyType(b.type)]++;
                     if (b.flags & 0x1000) counts["body flag 0x1000 (edge-edge axes)"]++;
-                    for (const motion::Shape& s : b.shapes) {
+                    for (const LyN::Motion::Shape& s : b.shapes) {
                         counts[std::string("shape ") + shapeType(s.type)]++;
                         if (b.type == 1) counts[std::string("shape ") + shapeType(s.type) + " on a dynamic body"]++;
                     }
                 }
 
-                for (const motion::Constraint& c : f.constraints)
+                for (const LyN::Motion::Constraint& c : f.constraints)
                     counts[std::string("constraint ") + constraintType(c.type)]++;
                 counts["effectors"] += f.effectors.size();
                 if (!f.constraints.empty()) counts["files with constraints"]++;
@@ -272,13 +272,13 @@ void motionHulls(const LyN::BigFile::Library& lib) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".mtn") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             try {
-                const motion::File f = motion::parseFile(res::Resource(archive->read(e)));
+                const LyN::Motion::File f = LyN::Motion::parseFile(res::Resource(archive->read(e)));
                 for (size_t bi = 0; bi < f.bodies.size(); bi++) {
                     for (size_t si = 0; si < f.bodies[bi].shapes.size(); si++) {
-                        const motion::Shape& s = f.bodies[bi].shapes[si];
-                        if (s.type != motion::Shape::kHull) continue;
+                        const LyN::Motion::Shape& s = f.bodies[bi].shapes[si];
+                        if (s.type != LyN::Motion::Shape::kHull) continue;
                         const std::shared_ptr<const LyN::MotionLibrary::MeshData> mesh =
-                            motion::loadMeshData(lib, s.geoKey);
+                            LyN::Motion::loadMeshData(lib, s.geoKey);
                         if (!mesh) continue;
                         std::printf("hull %08X %zu %zu %zu", e.key, bi, si, mesh->points().size());
                         for (const Gear::Vec3& p : mesh->points())
@@ -294,36 +294,36 @@ void motionHulls(const LyN::BigFile::Library& lib) {
 
 void motionListFile(const LyN::BigFile::Library& lib, u32 key) {
     std::printf("%s\n", keyName(lib, key).c_str());
-    std::unique_ptr<motion::Modifier> m;
-    motion::Physics physics;
-    motion::Physics* previous = motion::Physics::instance();
+    std::unique_ptr<LyN::Motion::Modifier> m;
+    LyN::Motion::Physics physics;
+    LyN::Motion::Physics* previous = LyN::Motion::Physics::instance();
 
-    motion::Physics::setInstance(&physics);
+    LyN::Motion::Physics::setInstance(&physics);
     try {
-        m = motion::Modifier::level(lib, key, 0, Gear::Mat4::identity());
+        m = LyN::Motion::Modifier::level(lib, key, 0, Gear::Mat4::identity());
     } catch (const Gear::LoadError& e) {
         std::printf("  error: %s\n", e.what());
-        motion::Physics::setInstance(previous);
+        LyN::Motion::Physics::setInstance(previous);
         return;
     }
 
     printFile(lib, m->file());
     std::printf("as made (at the identity, in world 0):\n");
-    motion::PhysicsEntity* entity = m->entity();
+    LyN::Motion::PhysicsEntity* entity = m->entity();
     for (size_t i = 0; entity && i < entity->bodyCount(); i++) printBody(lib, entity->body(i), 0);
     m.reset();
-    motion::Physics::setInstance(previous);
+    LyN::Motion::Physics::setInstance(previous);
 }
 
 void motionListLevel(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::SceneMotionObject>& objects,
                      const std::string& filter) {
-    motion::Physics physics;
-    motion::Physics* previous = motion::Physics::instance();
-    motion::Physics::setInstance(&physics);
-    std::vector<std::unique_ptr<motion::Modifier>> modifiers;
+    LyN::Motion::Physics physics;
+    LyN::Motion::Physics* previous = LyN::Motion::Physics::instance();
+    LyN::Motion::Physics::setInstance(&physics);
+    std::vector<std::unique_ptr<LyN::Motion::Modifier>> modifiers;
     for (const LyN::K3D::SceneMotionObject& o : objects) {
         try {
-            modifiers.push_back(motion::Modifier::level(lib, o.mtnKey, o.objectKey, o.transform));
+            modifiers.push_back(LyN::Motion::Modifier::level(lib, o.mtnKey, o.objectKey, o.transform));
         } catch (const Gear::LoadError& e) {
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, lib.nameOf(o.objectKey).c_str(), e.what());
         }
@@ -340,7 +340,7 @@ void motionListLevel(const LyN::BigFile::Library& lib, const std::vector<LyN::K3
     }
 
     modifiers.clear();
-    motion::Physics::setInstance(previous);
+    LyN::Motion::Physics::setInstance(previous);
 }
 
 void motionRows(const LyN::BigFile::Library& lib, const wor::Objects& objects, u32 frame, f32 time,
@@ -349,12 +349,12 @@ void motionRows(const LyN::BigFile::Library& lib, const wor::Objects& objects, u
         const std::string name = lib.nameOf(o->key());
         if (!filter.empty() && name.find(filter) == std::string::npos) continue;
         if (only && std::find(only->begin(), only->end(), o.get()) == only->end()) continue;
-        for (size_t mi = 0; mi < o->modifierCount(motion::kComponent); mi++) {
-            auto* m = dynamic_cast<motion::Modifier*>(o->modifier(motion::kComponent, mi));
+        for (size_t mi = 0; mi < o->modifierCount(LyN::Motion::kComponent); mi++) {
+            auto* m = dynamic_cast<LyN::Motion::Modifier*>(o->modifier(LyN::Motion::kComponent, mi));
             if (!m || !m->entity()) continue;
             for (size_t i = 0; i < m->entity()->bodyCount() && i < m->bodyCount(); i++) {
-                motion::PhysicsBody& w = m->entity()->body(i);
-                const motion::Body& data = m->body(i).data();
+                LyN::Motion::PhysicsBody& w = m->entity()->body(i);
+                const LyN::Motion::Body& data = m->body(i).data();
                 const Gear::Mat4 bm = w.matrix();
                 std::string bone;
 
@@ -389,8 +389,8 @@ void motionRows(const LyN::BigFile::Library& lib, const wor::Objects& objects, u
 
                 // Its contact reports: the other body's object, the shapes, the separation and normal
                 for (size_t k = 0; k < w.contactCount(); k++) {
-                    const motion::ContactReport& r = w.contact(k);
-                    const motion::Modifier* om = r.other ? r.other->entity().owner : nullptr;
+                    const LyN::Motion::ContactReport& r = w.contact(k);
+                    const LyN::Motion::Modifier* om = r.other ? r.other->entity().owner : nullptr;
                     const obj::GameObject* oo = om ? om->owner() : nullptr;
                     u32 otherType = 0, otherGroup = 0;
 
@@ -415,23 +415,23 @@ void motionRows(const LyN::BigFile::Library& lib, const wor::Objects& objects, u
 
 void motionSupport(const LyN::BigFile::Library& lib, const wor::Objects& objects, u32 frame, f32 time,
                    const std::string& filter) {
-    motion::Physics* physics = motion::Physics::instance();
+    LyN::Motion::Physics* physics = LyN::Motion::Physics::instance();
     if (!physics || physics->worldCount() == 0) return;
     const LyN::MotionLibrary::World& world = physics->world(0).library();
     auto nameOf = [&](const LyN::MotionLibrary::Body* b) -> std::string {
-        auto* w = b ? static_cast<motion::PhysicsBody*>(b->userData) : nullptr;
-        const motion::Modifier* m = w ? w->entity().owner : nullptr;
+        auto* w = b ? static_cast<LyN::Motion::PhysicsBody*>(b->userData) : nullptr;
+        const LyN::Motion::Modifier* m = w ? w->entity().owner : nullptr;
         if (!m) return "-";
         return lib.nameOf(m->owner() ? m->owner()->key() : m->objectKey());
     };
     for (const auto& o : objects.all()) {
         const std::string name = lib.nameOf(o->key());
         if (!filter.empty() && name.find(filter) == std::string::npos) continue;
-        for (size_t mi = 0; mi < o->modifierCount(motion::kComponent); mi++) {
-            auto* m = dynamic_cast<motion::Modifier*>(o->modifier(motion::kComponent, mi));
+        for (size_t mi = 0; mi < o->modifierCount(LyN::Motion::kComponent); mi++) {
+            auto* m = dynamic_cast<LyN::Motion::Modifier*>(o->modifier(LyN::Motion::kComponent, mi));
             if (!m || !m->entity()) continue;
             for (size_t i = 0; i < m->entity()->bodyCount(); i++) {
-                motion::PhysicsBody& w = m->entity()->body(i);
+                LyN::Motion::PhysicsBody& w = m->entity()->body(i);
                 const LyN::MotionLibrary::Body& b = w.library();
                 if (b.isStatic() || w.keyframed() || (b.proxy.flags & LyN::MotionLibrary::Proxy::Phantom) ||
                     !w.enabled())

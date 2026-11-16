@@ -2,7 +2,7 @@
 
 #include "Motion/MotionSetup/File.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 u64 groupQueryFlags(u32 group) {
     // 0x647340 (group 14: 0; groups past 19: none)
@@ -33,4 +33,4 @@ u64 queryFlags(const Shape& s) {
     return (s.queryFlags & kFileBits) | (groupQueryFlags(s.collisionGroup) & ~kFileBits);
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

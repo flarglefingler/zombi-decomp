@@ -12,7 +12,7 @@
 #include "Skeleton/SkeletonModifier.h"
 
 // A repulsive zone's frame (0x79D7D0; docs/formats/motion.md 4.8), in the exe's scalar order.
-namespace motion {
+namespace LyN::Motion {
 
 namespace {
 
@@ -169,4 +169,4 @@ void PhysicsBody::updateRepulsiveZone() {
     shapes_[0]->setCapsuleHalfLength(half);  // vt+0xA0
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

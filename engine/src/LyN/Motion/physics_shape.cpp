@@ -9,7 +9,7 @@
 #include "Motion/collision_group.h"
 #include "Motion/physics_body.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 namespace {
 
@@ -135,4 +135,4 @@ void PhysicsShape::setFlag10(bool on) {
     body_.library().updateCcd();
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

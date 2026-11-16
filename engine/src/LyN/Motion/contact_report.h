@@ -14,7 +14,7 @@ namespace LyN::MotionLibrary {
 struct BodyContact;
 }
 
-namespace motion {
+namespace LyN::Motion {
 
 class PhysicsBody;
 
@@ -44,4 +44,4 @@ struct ContactReport final : public physics::Contact {
     OBJ* otherObjectGet() const override;
 };
 
-}  // namespace motion
+}  // namespace LyN::Motion

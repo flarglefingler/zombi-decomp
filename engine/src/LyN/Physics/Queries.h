@@ -6,10 +6,10 @@
 
 #include "Abi/Physics.h"
 
-namespace motion {
+namespace LyN::Motion {
 class Modifier;
 class PhysicsBody;
-}  // namespace motion
+}  // namespace LyN::Motion
 namespace obj {
 class GameObject;
 }
@@ -97,7 +97,7 @@ private:
     struct Cast;
     struct BodyImplementation;
     struct EntityImplementation;
-    std::map<const motion::Modifier*, std::unique_ptr<EntityImplementation>> entities_;
+    std::map<const LyN::Motion::Modifier*, std::unique_ptr<EntityImplementation>> entities_;
 
     // A cast's hits: the library's ray, sphere or capsule sweep against the world's bodies
     // (MotionLibrary/Queries/world_query.h), nearest first, at most maxHits
@@ -105,13 +105,13 @@ private:
 
     // A library hit on `body`'s shape entry `entry` (at `triangle`) into the engine's (0x7348A0):
     // its body, surface, game material, object, body kind and part
-    void libraryHitSet(Hit& h, motion::PhysicsBody& body, u32 entry, u32 triangle);
+    void libraryHitSet(Hit& h, LyN::Motion::PhysicsBody& body, u32 entry, u32 triangle);
 
     // [I] The object a hit on a level MOTION component the engine's world doesn't run gives
     // (vt+0x14, its modifier's +0x20): the level object the world runs when there's one, else a
     // stand-in of it (its key and the scene's transform, no components), made once, which nothing
     // applies or draws (docs/deviations.md T22)
-    OBJ* levelObjectOf(const motion::Modifier& m);
+    OBJ* levelObjectOf(const LyN::Motion::Modifier& m);
     std::map<u32, std::unique_ptr<obj::GameObject>> levelObjectsByKey_;
     wor::Objects* objects_ = nullptr;
     std::vector<Cast> queued_;

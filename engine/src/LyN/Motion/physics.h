@@ -19,7 +19,7 @@ namespace snd {
 class SlibAi;
 }
 
-namespace motion {
+namespace LyN::Motion {
 
 class PhysicsWorld;
 
@@ -72,4 +72,4 @@ private:
     f32 maxDt_ = 0.06666667f;      // +0x1C (0x3D888889)
 };
 
-}  // namespace motion
+}  // namespace LyN::Motion

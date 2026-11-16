@@ -11,7 +11,7 @@
 #include "Motion/physics_body.h"
 #include "Motion/physics_entity.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 LyN::MotionLibrary::Constraint& Joint::addLibrary(PhysicsBody& base, PhysicsBody& attached,
                                                   std::unique_ptr<LyN::MotionLibrary::Constraint> j) {
@@ -119,4 +119,4 @@ void Joint::setStrength(f32 s) {
     }
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

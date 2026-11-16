@@ -41,15 +41,17 @@ struct Seen {
     bool detects = true;
 };
 
-bool moves(const Seen& s) { return s.bodyType == motion::Body::kDynamic || s.bodyType == motion::Body::kKeyframed; }
+bool moves(const Seen& s) {
+    return s.bodyType == LyN::Motion::Body::kDynamic || s.bodyType == LyN::Motion::Body::kKeyframed;
+}
 
 // 0x914970: neither of two static or keyframed bodies pairs, and a zone pairs with anything; here only
 // the solid bodies (types 0..2) are compared. 0x88B750: the groups' rules.
 bool mayPair(const Seen& a, const Seen& b) {
-    if (a.bodyType > motion::Body::kKeyframed || b.bodyType > motion::Body::kKeyframed) return false;
+    if (a.bodyType > LyN::Motion::Body::kKeyframed || b.bodyType > LyN::Motion::Body::kKeyframed) return false;
     if (!a.detects || !b.detects) return false;
-    const bool aStaticLike = a.bodyType != motion::Body::kDynamic;
-    const bool bStaticLike = b.bodyType != motion::Body::kDynamic;
+    const bool aStaticLike = a.bodyType != LyN::Motion::Body::kDynamic;
+    const bool bStaticLike = b.bodyType != LyN::Motion::Body::kDynamic;
     if (aStaticLike && bStaticLike) return false;
 
     return (a.rules & (1ull << b.group)) || (b.rules & (1ull << a.group));
@@ -68,14 +70,14 @@ int motionCensus(const LyN::BigFile::Library& lib) {
         for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".mtn") != 0) continue;
             if (!seen.insert(e.key).second) continue;
-            motion::File f;
+            LyN::Motion::File f;
             try {
-                f = motion::parseFile(res::Resource(archive->read(e)));
+                f = LyN::Motion::parseFile(res::Resource(archive->read(e)));
             } catch (const Gear::LoadError&) {
                 continue;
             }
 
-            for (const motion::Body& b : f.bodies) {
+            for (const LyN::Motion::Body& b : f.bodies) {
                 // The body flags whose meaning isn't decoded (docs/formats/motion.md 9, 2): 0x2, 0x1000, and
                 // any bit beyond the documented ones (0x1, 0x4, 0x8, 0x20, 0x40, 0x80, 0x400, 0x800, 0x2000)
                 if (b.flags & 0x2) counts["body flag 0x2 (wrapper flag 4)"]++;
@@ -83,34 +85,34 @@ int motionCensus(const LyN::BigFile::Library& lib) {
                 if (b.flags & ~0x3CEFu) counts["body flag outside the documented ones and 0x2, 0x1000"]++;
                 if (b.flags & 0x2) flagFiles["0x2"].insert(e.name);
                 if (b.flags & 0x1000) flagFiles["0x1000"].insert(e.name);
-                for (const motion::Shape& s : b.shapes) {
+                for (const LyN::Motion::Shape& s : b.shapes) {
                     Seen x;
                     x.file = e.name;
                     x.bodyType = b.type;
                     x.shapeType = s.type;
                     x.group = s.collisionGroup;
-                    x.rules = motion::collisionRules(s);
+                    x.rules = LyN::Motion::collisionRules(s);
                     x.localGroup = s.localGroup;
                     x.localRules = s.localRules;
                     x.ccd = (s.flags & 4) != 0;
                     x.detects = !(s.flags & 1);
                     all.push_back(x);
-                    if (x.ccd && b.type != motion::Body::kStatic && s.type <= motion::Shape::kCapsule) {
+                    if (x.ccd && b.type != LyN::Motion::Body::kStatic && s.type <= LyN::Motion::Shape::kCapsule) {
                         counts[std::string("CCD shape (flag 0x4 -> entry 0x10): ") + bodyName(b.type) + " " +
                                shapeName(s.type)]++;
                         ccdFiles[std::string(bodyName(b.type)) + " " + shapeName(s.type)].insert(e.name);
                     }
 
-                    if (b.type == motion::Body::kDynamic || b.type == motion::Body::kKeyframed)
+                    if (b.type == LyN::Motion::Body::kDynamic || b.type == LyN::Motion::Body::kKeyframed)
                         counts[std::string("moving ") + shapeName(s.type) + " (" + bodyName(b.type) + ")"]++;
 
                     // the group swap 4 <-> 5 (0x7A0320) of a body that is keyframed at creation and
                     // dynamic later; the files' own group is the first
-                    if (b.type == motion::Body::kKeyframed && s.collisionGroup == 5) {
+                    if (b.type == LyN::Motion::Body::kKeyframed && s.collisionGroup == 5) {
                         Seen y = x;
-                        y.bodyType = motion::Body::kDynamic;
+                        y.bodyType = LyN::Motion::Body::kDynamic;
                         y.group = 4;
-                        y.rules = motion::groupRules(4);
+                        y.rules = LyN::Motion::groupRules(4);
                         all.push_back(y);
                     }
                 }
@@ -150,7 +152,7 @@ int motionCensus(const LyN::BigFile::Library& lib) {
 
     std::map<Class, std::pair<size_t, std::string>> classes;
     for (const Seen& s : all) {
-        if (s.shapeType != motion::Shape::kSphere && s.shapeType != motion::Shape::kCapsule) continue;
+        if (s.shapeType != LyN::Motion::Shape::kSphere && s.shapeType != LyN::Motion::Shape::kCapsule) continue;
         auto& c = classes[{s.bodyType, s.shapeType, s.group, s.rules}];
         c.first++;
         if (c.second.empty()) c.second = s.file;
@@ -193,9 +195,10 @@ int motionCensus(const LyN::BigFile::Library& lib) {
     // zone's kind and shape type, the mesh's body kind and group, when the groups' rules let them meet
     std::map<std::string, std::pair<size_t, std::string>> zoneMeshes;
     for (const Seen& z : all) {
-        if (z.bodyType < motion::Body::kFloating || !z.detects) continue;
+        if (z.bodyType < LyN::Motion::Body::kFloating || !z.detects) continue;
         for (const Seen& m : all) {
-            if (m.shapeType != motion::Shape::kMesh || !m.detects || m.bodyType >= motion::Body::kFloating) continue;
+            if (m.shapeType != LyN::Motion::Shape::kMesh || !m.detects || m.bodyType >= LyN::Motion::Body::kFloating)
+                continue;
             if (!((z.rules & (1ull << m.group)) || (m.rules & (1ull << z.group)))) continue;
             char key[160];
             std::snprintf(key, sizeof key, "%s zone %s vs %s mesh g%u", bodyName(z.bodyType), shapeName(z.shapeType),

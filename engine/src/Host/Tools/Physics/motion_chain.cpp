@@ -82,10 +82,10 @@ LyN::MotionLibrary::V4 direction(const LyN::MotionLibrary::Body& b, LyN::MotionL
 
 // Each joint's anchor gap and limits, measured as its setup does (the swing's ellipse error, the
 // twist about A's axis, the hinge's angle)
-Diagnosis diagnose(motion::Modifier& m, bool print) {
+Diagnosis diagnose(LyN::Motion::Modifier& m, bool print) {
     Diagnosis d;
     for (size_t i = 0; i < m.constraintCount(); i++) {
-        motion::Joint* j = m.constraint(i).joint.get();
+        LyN::Motion::Joint* j = m.constraint(i).joint.get();
         if (!j) continue;
         const LyN::MotionLibrary::Constraint& c = j->library();
         const LyN::MotionLibrary::Body& a = *c.bodyA;
@@ -145,28 +145,28 @@ Diagnosis diagnose(motion::Modifier& m, bool print) {
 
 void motionChain(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::SceneMotionObject>& objects, u32 key,
                  Gear::Vec3 drop, int frames, f32 dt, bool powered) {
-    motion::Physics physics;
-    motion::Physics* previous = motion::Physics::instance();
-    motion::Physics::setInstance(&physics);
-    std::vector<std::unique_ptr<motion::Modifier>> modifiers;
+    LyN::Motion::Physics physics;
+    LyN::Motion::Physics* previous = LyN::Motion::Physics::instance();
+    LyN::Motion::Physics::setInstance(&physics);
+    std::vector<std::unique_ptr<LyN::Motion::Modifier>> modifiers;
     for (const LyN::K3D::SceneMotionObject& o : objects) {
         try {
-            modifiers.push_back(motion::Modifier::level(lib, o.mtnKey, o.objectKey, o.transform));
+            modifiers.push_back(LyN::Motion::Modifier::level(lib, o.mtnKey, o.objectKey, o.transform));
         } catch (const Gear::LoadError& e) {
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, lib.nameOf(o.objectKey).c_str(), e.what());
         }
     }
 
-    std::unique_ptr<motion::Modifier> ragdoll = motion::Modifier::level(lib, key, 0, Gear::Mat4{});
-    motion::PhysicsEntity& entity = *ragdoll->entity();
-    const motion::File& file = ragdoll->file();
+    std::unique_ptr<LyN::Motion::Modifier> ragdoll = LyN::Motion::Modifier::level(lib, key, 0, Gear::Mat4{});
+    LyN::Motion::PhysicsEntity& entity = *ragdoll->entity();
+    const LyN::Motion::File& file = ragdoll->file();
 
     // The bind pose from the joints' frames, parents first (the file's order has them so)
     const size_t n = entity.bodyCount();
     std::vector<R3> rot(n, R3{{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}});
     std::vector<Gear::Vec3> pos(n, Gear::Vec3{0, 0, 0});
 
-    for (const motion::Constraint& c : file.constraints) {
+    for (const LyN::Motion::Constraint& c : file.constraints) {
         const u32 b = c.baseBodyIndex, a = c.attachedBodyIndex;
 
         // F_a·R_a = F_b·R_b: R_a = F_aᵀ·F_b·R_b; the anchors meet
@@ -179,7 +179,7 @@ void motionChain(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::S
     for (const Gear::Vec3& p : pos) lowest = std::min(lowest, p.z);
     const Gear::Vec3 lift{drop.x, drop.y, drop.z + 1.0f - lowest};
     for (size_t i = 0; i < n; i++) {
-        motion::PhysicsBody& b = entity.body(i);
+        LyN::Motion::PhysicsBody& b = entity.body(i);
         b.setMoveMode(powered && i != 0 ? 2 : (powered ? 1 : 0));
         b.setMatrix(matrixOf(rot[i], add(pos[i], lift)));
         b.setLinearVelocity({0, 0, 0}, true);
@@ -190,7 +190,7 @@ void motionChain(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::S
         // The motors' targets: the bind pose's relative rotations (a hinge's angle there, a spherical
         // joint's relative rotation as its setup forms it, mulBA(RB⁻¹, RA))
         for (size_t i = 0; i < ragdoll->constraintCount(); i++) {
-            motion::Joint* j = ragdoll->constraint(i).joint.get();
+            LyN::Motion::Joint* j = ragdoll->constraint(i).joint.get();
             if (!j) continue;
             const LyN::MotionLibrary::Constraint& c = j->library();
             if (c.type() == LyN::MotionLibrary::Constraint::kHinge) {
@@ -244,7 +244,7 @@ void motionChain(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::S
     diagnose(*ragdoll, true);
     ragdoll.reset();
     modifiers.clear();
-    motion::Physics::setInstance(previous);
+    LyN::Motion::Physics::setInstance(previous);
 }
 
 }  // namespace tools

@@ -11,7 +11,7 @@
 // docs/formats/motion.md 3): the library's world, its step mode and the lists its frame walks.
 // The manager (Motion/physics.h) makes two: "Physics Main World" (the .mtn entities) and "Physics
 // Zde World" (the .zde zones: Zones/ZoneModifier.h).
-namespace motion {
+namespace LyN::Motion {
 
 class PhysicsBody;
 class PhysicsEntity;
@@ -139,4 +139,4 @@ bool PhysicsWorld::listRemove(std::vector<T*>& list, T* p) {
     return false;
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

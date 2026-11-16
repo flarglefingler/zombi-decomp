@@ -24,7 +24,7 @@
 #include "Skeleton/SkeletonModifier.h"
 #include "World/Objects.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 void MotionBody::create(PhysicsEntity& entity) {
     // A floating zone's effects first (its vt+0x18, 0x73CEB0, which 0x7C8150 runs before 0x750C90)
@@ -535,4 +535,4 @@ void MotionBody::setMotorStrength(f32 s) {
     if (c->joint) c->joint->setStrength(s);
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

@@ -47,13 +47,13 @@ void row(const char* name, const LyN::MotionLibrary::RigidBody& b) {
 
 void motionDrop(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::SceneMotionObject>& objects, u32 key,
                 Gear::Vec3 drop, int frames, f32 dt) {
-    motion::Physics physics;
-    motion::Physics* previous = motion::Physics::instance();
-    motion::Physics::setInstance(&physics);
-    std::vector<std::unique_ptr<motion::Modifier>> modifiers;
+    LyN::Motion::Physics physics;
+    LyN::Motion::Physics* previous = LyN::Motion::Physics::instance();
+    LyN::Motion::Physics::setInstance(&physics);
+    std::vector<std::unique_ptr<LyN::Motion::Modifier>> modifiers;
     for (const LyN::K3D::SceneMotionObject& o : objects) {
         try {
-            modifiers.push_back(motion::Modifier::level(lib, o.mtnKey, o.objectKey, o.transform));
+            modifiers.push_back(LyN::Motion::Modifier::level(lib, o.mtnKey, o.objectKey, o.transform));
         } catch (const Gear::LoadError& e) {
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, lib.nameOf(o.objectKey).c_str(), e.what());
         }
@@ -62,25 +62,25 @@ void motionDrop(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::Sc
     // The ragdoll's file twice as a level component at the identity, the hips (0) of the first and
     // the right thigh (1) of the second kept (the others disabled: so their joints stay out of the
     // islands, the two bodies apart), made physical and placed
-    std::unique_ptr<motion::Modifier> ragdoll = motion::Modifier::level(lib, key, 0, Gear::Mat4{});
-    std::unique_ptr<motion::Modifier> second = motion::Modifier::level(lib, key, 0, Gear::Mat4{});
-    motion::PhysicsEntity& entity = *ragdoll->entity();
-    motion::PhysicsEntity& other = *second->entity();
+    std::unique_ptr<LyN::Motion::Modifier> ragdoll = LyN::Motion::Modifier::level(lib, key, 0, Gear::Mat4{});
+    std::unique_ptr<LyN::Motion::Modifier> second = LyN::Motion::Modifier::level(lib, key, 0, Gear::Mat4{});
+    LyN::Motion::PhysicsEntity& entity = *ragdoll->entity();
+    LyN::Motion::PhysicsEntity& other = *second->entity();
 
     for (size_t i = 0; i < entity.bodyCount(); i++) {
         if (i != 0) entity.body(i).setEnabled(false);
         if (i != 1) other.body(i).setEnabled(false);
     }
 
-    motion::PhysicsBody& hips = entity.body(0);
-    motion::PhysicsBody& thigh = other.body(1);
-    for (motion::PhysicsBody* b : {&hips, &thigh}) b->setKeyframed(false);
+    LyN::Motion::PhysicsBody& hips = entity.body(0);
+    LyN::Motion::PhysicsBody& thigh = other.body(1);
+    for (LyN::Motion::PhysicsBody* b : {&hips, &thigh}) b->setKeyframed(false);
     Gear::Mat4 at;
     at.m[12] = drop.x, at.m[13] = drop.y, at.m[14] = drop.z + 1.0f;
     hips.setMatrix(at);
     at.m[12] = drop.x + 1.0f;
     thigh.setMatrix(at);
-    for (motion::PhysicsBody* b : {&hips, &thigh}) {
+    for (LyN::Motion::PhysicsBody* b : {&hips, &thigh}) {
         b->setLinearVelocity({0, 0, 0}, true);
         b->setAngularVelocity({0, 0, 0}, true);
     }
@@ -110,7 +110,7 @@ void motionDrop(const LyN::BigFile::Library& lib, const std::vector<LyN::K3D::Sc
     second.reset();
     ragdoll.reset();
     modifiers.clear();
-    motion::Physics::setInstance(previous);
+    LyN::Motion::Physics::setInstance(previous);
 }
 
 }  // namespace tools

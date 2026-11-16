@@ -10,7 +10,7 @@
 #include "Motion/physics_body.h"
 #include "Motion/physics_world.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 PhysicsEntity::PhysicsEntity(std::string name, u32 worldIndex) : library_(std::move(name)), worldIndex_(worldIndex) {}
 
@@ -156,4 +156,4 @@ void PhysicsEntity::addAnalysedBody(u32 index) {
     if (index < bodies_.size()) bodies_[index]->setContactReports(true);
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

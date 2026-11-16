@@ -386,9 +386,9 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                 }
 
                 break;
-            case motion::kComponent:
+            case LyN::Motion::kComponent:
                 try {
-                    o->modifierAdd(motion::Modifier::load(library_, ref.key, key));
+                    o->modifierAdd(LyN::Motion::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));

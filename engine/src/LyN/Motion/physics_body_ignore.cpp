@@ -7,7 +7,7 @@
 // The body wrapper's two halves of the pairs it ignores (docs/formats/motion.md 4.2): ignoring the
 // bodies its box overlaps when its collision comes on (0x726080), and taking them back once they're
 // apart (0x72A600).
-namespace motion {
+namespace LyN::Motion {
 
 void PhysicsBody::ignoreOverlappedBodies() {
     // 0x726080: only a body with the .mtn flag 0x800 (the wrapper's 0x2000: the ragdolls' bodies, the
@@ -45,4 +45,4 @@ void PhysicsBody::enableWhenApart(PhysicsBody& other) {
     entity_.managerWorld().enablePair(*this, other, true);
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

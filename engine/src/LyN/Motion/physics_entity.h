@@ -22,7 +22,7 @@ namespace zde {
 class Modifier;
 }
 
-namespace motion {
+namespace LyN::Motion {
 
 class Modifier;
 class PhysicsBody;
@@ -129,4 +129,4 @@ private:
     std::vector<std::unique_ptr<PhysicsBody>> bodies_;
 };
 
-}  // namespace motion
+}  // namespace LyN::Motion

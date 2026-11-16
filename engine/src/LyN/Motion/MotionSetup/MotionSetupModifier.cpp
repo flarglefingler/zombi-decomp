@@ -21,7 +21,7 @@
 #include "Resource/ResourceContainer.h"
 #include "Skeleton/SkeletonModifier.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const File> file, const LyN::BigFile::Library* library)
     : obj::Modifier(kComponent, fileKey, objectKey), file_(std::move(file)), library_(library) {}
@@ -295,4 +295,4 @@ std::shared_ptr<const std::vector<u32>> Modifier::surfaceSounds() const {
     return loadSurfaceSounds(*library_, file_->matKey);
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

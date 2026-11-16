@@ -10,7 +10,7 @@
 #include "Motion/physics_entity.h"
 #include "Motion/physics_world.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 namespace {
 
@@ -111,4 +111,4 @@ void applyConfiguration(const Configuration& c, MotionBody& body) {
         body.startMotorEvolution(1.0f / std::fabs(c.evolutionDuration), c.evolutionMotorsStrengthGoal);  // 0x73F570
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

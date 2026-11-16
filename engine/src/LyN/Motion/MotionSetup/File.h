@@ -10,7 +10,7 @@
 // role 68; loader 0x7C8320; docs/formats/motion.md 1), read in full: the contact analysis and its
 // sounds, the bodies with their shapes and zone tails, the constraints and the effectors. Only
 // version 56 ships, so only its layout is read (the loaders' older branches aren't).
-namespace motion {
+namespace LyN::Motion {
 
 constexpr u32 kComponent = 0x44;  // role 68
 
@@ -212,4 +212,4 @@ struct File {
 // Reads the whole file. Throws core::LoadError.
 File parseFile(const res::Resource& resource);
 
-}  // namespace motion
+}  // namespace LyN::Motion

@@ -9,7 +9,7 @@
 #include "Motion/physics_entity.h"
 #include "Objects/GameObject.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 ContactReport ContactReport::from(const LyN::MotionLibrary::BodyContact& c) {
     // 0x7A0990: each body's wrapper (the library body's +0x14)
@@ -62,4 +62,4 @@ OBJ* ContactReport::otherObjectGet() const {
     return m ? m->owner() : nullptr;
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

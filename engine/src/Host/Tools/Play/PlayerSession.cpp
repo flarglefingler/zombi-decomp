@@ -75,7 +75,7 @@ const obj::GameObject* gameObject(OBJ* o) { return o ? obj::GameObject::from(o) 
 PlayerSession::PlayerSession(const LyN::BigFile::Library& library, LyN::CollisionObject::World* collision,
                              bool fireEngineClock)
     : objects_(library, classes_), texts_(library), engine_(objects_, callbacks_) {
-    motion::Physics::setInstance(&motion_);  // DAT_00D327E8, which the MTN modifiers make their entities in
+    LyN::Motion::Physics::setInstance(&motion_);  // DAT_00D327E8, which the MTN modifiers make their entities in
     motion_.queries = &physics_;  // the manager is also physics::Interface in the exe
     motion_.sound = &slibAi_;     // DAT_00DF81FC: MOTION's contact sounds
     objects_.setCollision(collision);
@@ -741,7 +741,7 @@ void PlayerSession::setLevelMotion(const LyN::BigFile::Library& library,
         try {
             const auto motionStart =
                 profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
-            std::unique_ptr<motion::Modifier> probe = motion::Modifier::load(library, o.mtnKey, o.objectKey);
+            std::unique_ptr<LyN::Motion::Modifier> probe = LyN::Motion::Modifier::load(library, o.mtnKey, o.objectKey);
 
             if (profile) {
                 const double ms =
@@ -750,8 +750,8 @@ void PlayerSession::setLevelMotion(const LyN::BigFile::Library& library,
             }
 
             bool allStatic = !probe->file().bodies.empty();
-            for (const motion::Body& b : probe->file().bodies)
-                if (b.type != motion::Body::kStatic) allStatic = false;
+            for (const LyN::Motion::Body& b : probe->file().bodies)
+                if (b.type != LyN::Motion::Body::kStatic) allStatic = false;
             if (!allStatic) {
                 // A prop: its object taken in by startSession (as the scene placed it), once
                 if (probe->file().bodies.empty()) continue;
@@ -775,7 +775,7 @@ void PlayerSession::setLevelMotion(const LyN::BigFile::Library& library,
 
             const auto levelStart =
                 profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
-            auto placed = motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform);
+            auto placed = LyN::Motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform);
 
             // 0x741160: object-less static placements carry the same initial apply state
             // as the object that would own the modifier (T22).

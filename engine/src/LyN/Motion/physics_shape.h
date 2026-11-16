@@ -6,7 +6,7 @@
 // A body wrapper's shape (the engine's shape wrapper, 0x18 bytes: 0x735770 for a sphere, 0x735DB0
 // a capsule, ...; its handle at +8 is the library body and the entry's index): what the .mtn
 // shape's properties go through into the library's entry (0x7A7020 at the creation).
-namespace motion {
+namespace LyN::Motion {
 
 class PhysicsBody;
 struct Shape;
@@ -72,4 +72,4 @@ private:
     const Shape* data_;
 };
 
-}  // namespace motion
+}  // namespace LyN::Motion

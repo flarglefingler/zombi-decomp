@@ -18,7 +18,7 @@
 #include "Motion/physics_shape.h"
 #include "Physics/CapsuleCast.h"
 
-namespace motion {
+namespace LyN::Motion {
 
 namespace {
 
@@ -167,4 +167,4 @@ void PhysicsEntity::extractFrom(u32 index, bool clear, Gear::Vec3 ref, f32 facto
     }
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion

@@ -22,7 +22,7 @@
 // damping and sleep thresholds while in it, are pushed up by the buoyancy every substep, and the
 // zone copies a splash (with its sound) and ripples for each entity that falls in. In the exe's
 // scalar order: 0x79C0F0, 0x79C010, 0x79C6D0, 0x79D140, 0x79D6C0 and their helpers.
-namespace motion {
+namespace LyN::Motion {
 
 namespace {
 
@@ -372,4 +372,4 @@ void PhysicsBody::leaveWorld() {
     if (isFloatingZone()) releaseFloatingZone();
 }
 
-}  // namespace motion
+}  // namespace LyN::Motion
