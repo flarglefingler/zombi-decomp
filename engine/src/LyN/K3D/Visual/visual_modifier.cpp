@@ -32,7 +32,7 @@ VisualModifier::~VisualModifier() {
         if (auto inst = w.lock()) inst->renderInstanceSet(nullptr);
 }
 
-std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library, u32 viiKey, u32 objectKey) {
+std::unique_ptr<VisualModifier> VisualModifier::load(const LyN::BigFile::Library& library, u32 viiKey, u32 objectKey) {
     auto read = [&](u32 key) {
         auto bytes = library.read(key);
         if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));

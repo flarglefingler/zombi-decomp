@@ -4,7 +4,7 @@
 #include "NavigationModifier/Nmob/delayed_placement.h"
 #include "Objects/modifier.h"
 
-namespace big {
+namespace LyN::BigFile {
 class Library;
 }
 namespace navigation {
@@ -24,7 +24,7 @@ class NmobModifier final : public obj::Modifier {
 public:
     NmobModifier(u32 key, u32 object, Nmob file);
     ~NmobModifier() override;
-    static std::unique_ptr<NmobModifier> load(const big::Library& library, u32 key, u32 object);
+    static std::unique_ptr<NmobModifier> load(const LyN::BigFile::Library& library, u32 key, u32 object);
     std::unique_ptr<obj::Modifier> copy() const override;
     void enterWorld() override;
     void init() override;

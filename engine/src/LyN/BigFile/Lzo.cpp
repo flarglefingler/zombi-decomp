@@ -13,7 +13,7 @@
 // With 0 trailing literals the next byte is a top-level instruction; otherwise it's
 // the next match.
 
-namespace big {
+namespace LyN::BigFile {
 namespace {
 
 class Decoder {
@@ -317,4 +317,4 @@ long lzo1xDecompress(const u8* in, size_t inSize, u8* out, size_t outCapacity) {
     return Decoder(in, inSize, out, outCapacity).run();
 }
 
-}  // namespace big
+}  // namespace LyN::BigFile

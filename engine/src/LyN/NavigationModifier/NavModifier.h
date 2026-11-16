@@ -5,7 +5,7 @@
 
 #include "NavigationModifier/NavFile.h"
 
-namespace big {
+namespace LyN::BigFile {
 class Library;
 }
 namespace navigation {
@@ -26,13 +26,13 @@ class Modifier {
 public:
     // The load (0x76A690): the file read, its Pilot blob into the navmesh manager (EditorInterface
     // vt+0xC) and the ids kept (+0x8C). Throws core::LoadError.
-    static std::unique_ptr<Modifier> load(const big::Library& library, u32 key,
+    static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 key,
                                           navigation::EditorImplementation& editor);
 
     // The world's .nav modifiers in its .mdf's order, each loaded, then its AfterLoading and Attach
     // run, as the world's load does (0x60E2F0: vt+0xC0 then vt+0xC4). A .nav that can't be read is
     // logged and skipped.
-    static std::vector<std::unique_ptr<Modifier>> loadWorld(const big::Library& library, u32 worldKey,
+    static std::vector<std::unique_ptr<Modifier>> loadWorld(const LyN::BigFile::Library& library, u32 worldKey,
                                                             navigation::EditorImplementation& editor,
                                                             bool deferAttach = false);
 

@@ -7,7 +7,7 @@
 #include "Gear/Core/Types.h"
 #include "Overlay/TextRenderer.h"
 
-namespace big {
+namespace LyN::BigFile {
 class Library;
 }
 namespace render {
@@ -30,7 +30,7 @@ namespace overlay {
 
 // What ZOMBI hands the overlay once the level is loaded
 struct Source {
-    const big::Library* library = nullptr;
+    const LyN::BigFile::Library* library = nullptr;
     tools::PlayerSession* player = nullptr;  // the play session; null without the gamecode library
 
     // The view the frame renders (the free camera, or the player's) and whether it's the player's

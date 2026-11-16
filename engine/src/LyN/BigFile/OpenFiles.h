@@ -10,7 +10,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace big {
+namespace LyN::BigFile {
 
 // An archive file kept open for `pread`s (thread safe: one descriptor, positional reads).
 class OpenFile {
@@ -44,4 +44,4 @@ private:
     std::unordered_map<std::string, Recent::iterator> byPath_;
 };
 
-}  // namespace big
+}  // namespace LyN::BigFile

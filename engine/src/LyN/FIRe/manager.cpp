@@ -16,7 +16,8 @@ constexpr u32 kMovieRuns = 4, kMovieLoaded = 8;
 constexpr u32 kScreenSpace = 1, kActive = 0x10, kDrawn = 0x100;
 }  // namespace
 
-Manager::Manager(const big::Library& library, const ManagerFile& file, const std::string& language, bool engineClock) {
+Manager::Manager(const LyN::BigFile::Library& library, const ManagerFile& file, const std::string& language,
+                 bool engineClock) {
     for (const ManagerFile::MovieEntry& e : file.movies) {
         MovieSlot m;
         m.key = e.key;

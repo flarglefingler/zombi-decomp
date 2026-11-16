@@ -21,7 +21,7 @@ bool sameRuleName(std::string_view a, std::string_view b) {
     return true;
 }
 
-res::Resource resource(const big::Library& library, u32 key) {
+res::Resource resource(const LyN::BigFile::Library& library, u32 key) {
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError("SCR resource is absent from the archives");
     return res::Resource(std::move(*bytes));
@@ -29,7 +29,7 @@ res::Resource resource(const big::Library& library, u32 key) {
 
 }  // namespace
 
-Program Program::load(const big::Library& library, u32 key) {
+Program Program::load(const LyN::BigFile::Library& library, u32 key) {
     // 0x6F0210: the model follows the SCR instance's reference; role -3 is a rule list,
     // role -2 a procedure library and role -1 a function. The model also has five init slots.
     Program out;

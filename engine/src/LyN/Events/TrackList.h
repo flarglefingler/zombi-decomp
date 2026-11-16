@@ -134,8 +134,10 @@ std::optional<EventTimeline> parseEventTimeline(const res::Resource& trackList);
 // Decodes the ordered tracks sequentially through their v0x24 serializers,
 // including variable CHUK stocks and camera events. An unsupported variant
 // yields no tracks; no marker scan can conceal a bad boundary.
-std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& trackList, const big::Library& library);
-std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& trackList, const big::Library& library);
+std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& trackList,
+                                                   const LyN::BigFile::Library& library);
+std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& trackList,
+                                                   const LyN::BigFile::Library& library);
 std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& trackList);
 
 // The spin a track list describes, or nothing when it does anything else. Throws core::LoadError

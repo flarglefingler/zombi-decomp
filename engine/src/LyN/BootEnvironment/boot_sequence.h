@@ -32,7 +32,7 @@ public:
     static constexpr std::array<Entry, 5> kTable = {
         {{0, 0, 0.0f}, {1, 0xD4D00086u, -1.0f}, {1, 0x000001C2u, -1.0f}, {2, 0xCCC00C00u, 5.0f}, {4, 0, 0.0f}}};
 
-    BootSequence(const big::Library& library, snd::Mixer* mixer = nullptr);
+    BootSequence(const LyN::BigFile::Library& library, snd::Mixer* mixer = nullptr);
 
     // 0xBC1F10's work for `dt` of the host's time
     void update(double dt);
@@ -51,7 +51,7 @@ public:
 private:
     void next();
 
-    const big::Library& library_;
+    const LyN::BigFile::Library& library_;
     snd::Mixer* mixer_ = nullptr;
     std::unique_ptr<bink::Player> video_;
     size_t entry_ = 0;

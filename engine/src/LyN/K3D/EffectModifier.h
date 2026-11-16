@@ -35,7 +35,7 @@ std::array<Gear::Vec3, 4> lineEffectCorners(const LineEffect& line, Gear::Vec3 c
 class EffectModifier final : public obj::Modifier {
 public:
     EffectModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const LineEffect> file);
-    static std::unique_ptr<EffectModifier> load(const big::Library& library, u32 key, u32 objectKey);
+    static std::unique_ptr<EffectModifier> load(const LyN::BigFile::Library& library, u32 key, u32 objectKey);
     std::unique_ptr<obj::Modifier> copy() const override;
     void seti(u64 key, i64 value) override;
     void setf(u64 key, f32 value) override;

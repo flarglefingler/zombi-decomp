@@ -7,7 +7,7 @@
 
 namespace scr {
 
-Modifier::Modifier(const big::Library& library, wor::Objects& world, u32 instanceKey, u32 worldKey)
+Modifier::Modifier(const LyN::BigFile::Library& library, wor::Objects& world, u32 instanceKey, u32 worldKey)
     : obj::Modifier(0, instanceKey, worldKey), program_(Program::load(library, instanceKey)), env_(world, this) {}
 
 void Modifier::init() {

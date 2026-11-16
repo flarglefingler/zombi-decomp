@@ -35,7 +35,7 @@ NmobModifier::~NmobModifier() {
     if (registered_) editor_->actorRemove(file_.id, this);
 }
 
-std::unique_ptr<NmobModifier> NmobModifier::load(const big::Library& library, u32 key, u32 object) {
+std::unique_ptr<NmobModifier> NmobModifier::load(const LyN::BigFile::Library& library, u32 key, u32 object) {
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(".nmo not in the archives");
     const res::Resource resource(std::move(*bytes));

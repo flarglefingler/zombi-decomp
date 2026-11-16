@@ -52,7 +52,7 @@ namespace wor {
 
 namespace {
 // The ID in a component file's modifier header; -1 when it has none that can be read.
-i32 modifierId(const big::Library& library, u32 key) {
+i32 modifierId(const LyN::BigFile::Library& library, u32 key) {
     try {
         auto bytes = library.read(key);
         return bytes ? obj::readModifierHeader(res::Resource(std::move(*bytes))).id : -1;
@@ -62,7 +62,7 @@ i32 modifierId(const big::Library& library, u32 key) {
 }
 }  // namespace
 
-Objects::Objects(const big::Library& library, const ai::ClassRegistrator& classes)
+Objects::Objects(const LyN::BigFile::Library& library, const ai::ClassRegistrator& classes)
     : library_(library), classes_(classes), curves_(library) {}
 
 Objects::~Objects() {

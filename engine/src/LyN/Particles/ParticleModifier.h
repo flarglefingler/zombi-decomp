@@ -27,7 +27,7 @@ public:
     Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const ParticleSystemDef> def);
 
     // Reads the .par (0x7EA4D0). Throws core::LoadError.
-    static std::unique_ptr<Modifier> load(const big::Library& library, u32 parKey, u32 objectKey);
+    static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 parKey, u32 objectKey);
 
     // A copy has the .par, not the sub-systems' state.
     std::unique_ptr<obj::Modifier> copy() const override;

@@ -115,7 +115,7 @@ void writeWav(const std::string& path, const std::vector<i16>& pcm, u32 channels
     f.write(reinterpret_cast<const char*>(pcm.data()), bytes);
 }
 
-u32 findByName(const big::Library& lib, std::string name, const std::string& ext) {
+u32 findByName(const LyN::BigFile::Library& lib, std::string name, const std::string& ext) {
     auto lower = [](std::string s) {
         for (char& c : s) c = char(std::tolower(u8(c)));
         return s;
@@ -123,7 +123,7 @@ u32 findByName(const big::Library& lib, std::string name, const std::string& ext
 
     name = lower(name);
     for (const auto& a : lib.archives()) {
-        for (const big::Entry& e : a->entries()) {
+        for (const LyN::BigFile::Entry& e : a->entries()) {
             const std::string n = lower(e.name);
             if (n == name || n == name + ext) return e.key;
         }
@@ -200,7 +200,7 @@ struct ItemOptions {
 };
 
 // --kit mode: plays one bank item with switches and parameters and prints what plays.
-int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o) {
+int playItem(const LyN::BigFile::Library& lib, snd::System& system, const ItemOptions& o) {
     char* end = nullptr;
     u32 key = u32(std::strtoul(o.kit.c_str(), &end, 16));
     if (!(end && *end == 0 && lib.find(key))) key = findByName(lib, o.kit, ".skm");
@@ -441,7 +441,7 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
 }
 
 // --music: ZombiU_Musics.sld through snd::SnlLink, each entry's sound described from the set
-int listMusic(const big::Library& lib, snd::System& system) {
+int listMusic(const LyN::BigFile::Library& lib, snd::System& system) {
     const u32 key = findByName(lib, "ZombiU_Musics", ".sld");
     const auto bytes = key ? lib.read(key) : std::nullopt;
     if (!bytes) {
@@ -771,7 +771,7 @@ int kitCheck(const std::string& path) {
 // --selftest-keyed-probes: the keyed propagation probes (0x5CFC50, 0x5D06E0, 0x5D00C0): the sounds that follow one object
 // share one probe, which outlives the last of them by the grace time and is taken back by a new sound; 0x40 of them at
 // most, a full table refusing a new object unless a probe waits on the grace list; the object's death frees its probes
-int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
+int selfTestKeyedProbes(const LyN::BigFile::Library& lib, snd::System& system) {
     int failures = 0;
     auto expect = [&](bool ok, const char* what) {
         std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
@@ -781,7 +781,7 @@ int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
     // A set whose filter insert has the propagation flag and whose category has no polyphony limit (64 of them play at once)
     u32 key = 0;
     for (const auto& a : lib.archives())
-        for (const big::Entry& e : a->entries()) {
+        for (const LyN::BigFile::Entry& e : a->entries()) {
             if (key || e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
             const auto set = system.set(e.key);
             const snd::Insert* filter = set ? set->insert(snd::Insert::kFilter) : nullptr;
@@ -1024,7 +1024,7 @@ int selfTestPropagationFollowers(snd::System& system) {
 // --selftest-object-events: SLib's object events (0xC31AA0 cases 0xE .. 0x12, 0x5E6C10 ..): a sound that follows an object
 // is stopped or held by its set's flags (us_Flags 0x100 / 0x200 / 0x400 for the object's death and apply, 0x800 / 0x1000
 // for its sector), and an event for another object leaves it alone
-int selfTestObjectEvents(const big::Library& lib, snd::System& system) {
+int selfTestObjectEvents(const LyN::BigFile::Library& lib, snd::System& system) {
     int failures = 0;
     auto expect = [&](bool ok, const char* what) {
         std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
@@ -1098,7 +1098,7 @@ int selfTestObjectEvents(const big::Library& lib, snd::System& system) {
 // --selftest-mic-angle: the sets' insert type 27 (0x5F6450): a zombie voice heard from the front, the side and behind the
 // listener at one distance gets the micro's angle curves (Curves_Mic_Vol: 0 dB in front, -12 dB behind, Curves_Mic_Filt:
 // 20 kHz in front, 5 kHz behind) on top of its distance law; a set without the insert does not
-int selfTestMicAngle(const big::Library& lib, snd::System& system) {
+int selfTestMicAngle(const LyN::BigFile::Library& lib, snd::System& system) {
     int failures = 0;
     auto expect = [&](bool ok, const char* what) {
         std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
@@ -1111,7 +1111,7 @@ int selfTestMicAngle(const big::Library& lib, snd::System& system) {
     std::vector<u32> candidates;
 
     for (const auto& a : lib.archives())
-        for (const big::Entry& e : a->entries()) {
+        for (const LyN::BigFile::Entry& e : a->entries()) {
             if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
             const auto set = system.set(e.key);
             if (!set || !set->insert(snd::Insert::kVolume3d)) continue;
@@ -1214,7 +1214,7 @@ int selfTestMicAngle(const big::Library& lib, snd::System& system) {
 // --selftest-mix-state: the group counts the sound kits' mode 7 reads (0x5C8A20 counts an updated set instance on its
 // bus, 0x5DF210 adds a group's count to every group above it and commits them) and the custom limit's registry
 // (0x6E1690: the play count plus what the kit registered before, against the limit)
-int selfTestMixState(const big::Library& lib, snd::System& system) {
+int selfTestMixState(const LyN::BigFile::Library& lib, snd::System& system) {
     int failures = 0;
     auto expect = [&](bool ok, const char* what) {
         std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
@@ -1333,7 +1333,7 @@ int selfTestChain() {
 // 0x5EBE20 makes the effect of a slot's preset by its type; the engine routes slot 0's type 1 to its reverb)
 // --scan-census: how many shipped resources reach each piece of SLib the engine doesn't apply, so that each is
 // either a piece to build or one nothing uses (the counts are in docs/formats/sound.md, Not done)
-int scanCensus(const big::Library& lib, snd::System& system) {
+int scanCensus(const LyN::BigFile::Library& lib, snd::System& system) {
     std::map<u32, u32> insertTypes, userTargets, groupInsertTypes, histories, playModes, stopModes, playKinds,
         stopKinds;
     std::map<u32, std::set<std::string>> examples;
@@ -1349,7 +1349,7 @@ int scanCensus(const big::Library& lib, snd::System& system) {
     u32 historyDepth = 0, kind2Play = 0, kind2Stop = 0, mode7Play = 0, mode7Stop = 0, kind2Negative = 0;
 
     for (const auto& archive : lib.archives())
-        for (const big::Entry& entry : archive->entries()) {
+        for (const LyN::BigFile::Entry& entry : archive->entries()) {
             if (!seen.insert(entry.key).second) continue;
             if (ext(entry.name, ".set")) {
                 const auto set = system.set(entry.key);
@@ -1453,7 +1453,7 @@ int scanCensus(const big::Library& lib, snd::System& system) {
     return 0;
 }
 
-int scanAuxSends(const big::Library& lib, snd::System& system) {
+int scanAuxSends(const LyN::BigFile::Library& lib, snd::System& system) {
     std::map<u32, u32> setSlots, groupSlots;  // slot -> sets / (mix, group) pairs that send on it
     std::map<std::pair<u32, u32>, u32> presets;  // (slot, type + 1) -> mixes
     std::map<std::pair<u32, u32>, std::set<std::string>> examples;
@@ -1466,7 +1466,7 @@ int scanAuxSends(const big::Library& lib, snd::System& system) {
 
     u32 sets = 0, mixes = 0;
     for (const auto& archive : lib.archives())
-        for (const big::Entry& entry : archive->entries()) {
+        for (const LyN::BigFile::Entry& entry : archive->entries()) {
             if (!seen.insert(entry.key).second) continue;
             if (ext(entry.name, ".set")) {
                 const auto set = system.set(entry.key);
@@ -1514,7 +1514,7 @@ int scanAuxSends(const big::Library& lib, snd::System& system) {
 
 // --scan-modes: the play modes of every shipped set (the inherited me_PlayMode), and for the chains and
 // sequences which banks, multi-players and kits name them
-int scanPlayModes(const big::Library& lib, snd::System& system) {
+int scanPlayModes(const LyN::BigFile::Library& lib, snd::System& system) {
     std::map<u32, std::vector<u32>> byMode;  // mode -> unique set keys
     std::map<u32, std::set<std::string>> users;  // set key -> the resources that play it
     std::set<u32> seen;
@@ -1525,7 +1525,7 @@ int scanPlayModes(const big::Library& lib, snd::System& system) {
     };
 
     for (const auto& archive : lib.archives())
-        for (const big::Entry& entry : archive->entries()) {
+        for (const LyN::BigFile::Entry& entry : archive->entries()) {
             if (ext(entry.name, ".set") && seen.insert(entry.key).second) {
                 if (auto set = system.set(entry.key)) byMode[set->playMode].push_back(entry.key);
             } else if (ext(entry.name, ".snk")) {
@@ -1596,13 +1596,13 @@ int scanPlayModes(const big::Library& lib, snd::System& system) {
 // mu_PlayingMaxCount): the sets per limitation and maximum, and the ones SLib's admission (0x5C9030)
 // can never start: a limitation 1..4 with a maximum of 0 (the count 0 is already "full", and no
 // other instance of the set is there to steal from). The engine admits them (deviations.md T323)
-int scanPlayLimits(const big::Library& lib, snd::System& system) {
+int scanPlayLimits(const LyN::BigFile::Library& lib, snd::System& system) {
     std::map<std::pair<u32, bool>, size_t> counts;  // (limitation, maximum is 0) -> sets
     std::vector<u32> never;
     std::set<u32> seen;
 
     for (const auto& archive : lib.archives())
-        for (const big::Entry& entry : archive->entries()) {
+        for (const LyN::BigFile::Entry& entry : archive->entries()) {
             const std::string& n = entry.name;
             if (n.size() < 4 || n.compare(n.size() - 4, 4, ".set") != 0 || !seen.insert(entry.key).second) continue;
             const auto set = system.set(entry.key);
@@ -1630,13 +1630,13 @@ int scanPlayLimits(const big::Library& lib, snd::System& system) {
 // --scan-voice-slots: the sets of play mode 7 (one file per audio language; SLib's DAT_00DA7650 picks the slot, 0x5C2D80,
 // and slot 0 is English's, SA-030). The engine plays slot 0. Which of them have no slot-0 wave: the parents the dialogue
 // banks inherit their inserts from (DIAL_*_Mod, no files at all) and any line that exists in other languages only
-int scanVoiceSlots(const big::Library& lib, snd::System& system) {
+int scanVoiceSlots(const LyN::BigFile::Library& lib, snd::System& system) {
     size_t modeSeven = 0, withEnglish = 0;
     std::set<u32> seen;
     std::vector<u32> without;
 
     for (const auto& archive : lib.archives())
-        for (const big::Entry& entry : archive->entries()) {
+        for (const LyN::BigFile::Entry& entry : archive->entries()) {
             const std::string& n = entry.name;
             if (n.size() < 4 || n.compare(n.size() - 4, 4, ".set") != 0 || !seen.insert(entry.key).second) continue;
             const auto set = system.set(entry.key);
@@ -1818,7 +1818,7 @@ int main(int argc, char** argv) {
     if (selfTestEchoOnly) return selfTestEcho();
     if (!rngFile.empty()) return rngCheck(rngFile);
     if (!kitFile.empty()) return kitCheck(kitFile);
-    big::Library lib(dataDir);
+    LyN::BigFile::Library lib(dataDir);
     snd::System system(lib, dataDir, /*background=*/false);
     std::printf("scene mix: %zu groups\n", system.sceneMix().groups.size());
     if (selfTestMix) return selfTestMixState(lib, system);
@@ -1840,7 +1840,7 @@ int main(int argc, char** argv) {
         std::map<u32, u32> insertFlags, channelFlags;
         u32 panSets = 0, stereoSets = 0, printed = 0, randomPrinted = 0, monoPrinted = 0;
         for (const auto& archive : lib.archives())
-            for (const big::Entry& entry : archive->entries()) {
+            for (const LyN::BigFile::Entry& entry : archive->entries()) {
                 if (entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".set") continue;
                 auto set = system.set(entry.key);
                 if (!set) continue;
@@ -2027,7 +2027,7 @@ int main(int argc, char** argv) {
         // the curve's ends
         size_t count = 0;
         for (const auto& archive : lib.archives()) {
-            for (const big::Entry& e : archive->entries()) {
+            for (const LyN::BigFile::Entry& e : archive->entries()) {
                 if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
                 auto set = system.set(e.key);
                 if (!set) continue;
@@ -2060,7 +2060,7 @@ int main(int argc, char** argv) {
         f32 nearest = 1e30f, farthest = 0;
 
         for (const auto& archive : lib.archives()) {
-            for (const big::Entry& e : archive->entries()) {
+            for (const LyN::BigFile::Entry& e : archive->entries()) {
                 if (e.name.size() >= 4 && e.name.substr(e.name.size() - 4) == ".smx") {
                     auto mix = system.sceneMixResource(e.key);
                     if (mix)
@@ -2139,7 +2139,7 @@ int main(int argc, char** argv) {
         std::map<u32, std::set<u32>> kitsByMode;
         std::map<u32, std::map<u32, size_t>> zoneRanges;  // +0x40 by mode
         for (const auto& archive : lib.archives())
-            for (const big::Entry& e : archive->entries()) {
+            for (const LyN::BigFile::Entry& e : archive->entries()) {
                 if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".skm") continue;
                 if (auto bytes = lib.read(e.key)) {
                     try {
@@ -2171,7 +2171,7 @@ int main(int argc, char** argv) {
 
     if (scanFields) {
         for (const auto& archive : lib.archives())
-            for (const big::Entry& e : archive->entries()) {
+            for (const LyN::BigFile::Entry& e : archive->entries()) {
                 if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".snf") continue;
                 if (auto bytes = lib.read(e.key)) {
                     try {

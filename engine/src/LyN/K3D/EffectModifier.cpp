@@ -55,7 +55,7 @@ std::array<Gear::Vec3, 4> lineEffectCorners(const LineEffect& line, Gear::Vec3 c
 EffectModifier::EffectModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const LineEffect> file)
     : obj::Modifier(kComponentEffect, fileKey, objectKey), file_(std::move(file)), current_(*file_) {}
 
-std::unique_ptr<EffectModifier> EffectModifier::load(const big::Library& library, u32 key, u32 objectKey) {
+std::unique_ptr<EffectModifier> EffectModifier::load(const LyN::BigFile::Library& library, u32 key, u32 objectKey) {
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
     return std::make_unique<EffectModifier>(

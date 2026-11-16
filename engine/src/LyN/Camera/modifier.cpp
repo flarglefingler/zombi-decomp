@@ -5,7 +5,7 @@
 
 namespace cam {
 
-std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 fileKey, u32 objectKey) {
+std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 fileKey, u32 objectKey) {
     auto bytes = library.read(fileKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: camera not in the archives", fileKey));
     const res::Resource file(std::move(*bytes));

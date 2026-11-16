@@ -10,7 +10,7 @@ u32 Kit::trackListKey(const edge::Animation* animation) const {
     return 0;
 }
 
-std::shared_ptr<const Kit> Kit::load(const big::Library& library, u32 ackKey) {
+std::shared_ptr<const Kit> Kit::load(const LyN::BigFile::Library& library, u32 ackKey) {
     auto read = [&](u32 key) {
         auto bytes = library.read(key);
         if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));

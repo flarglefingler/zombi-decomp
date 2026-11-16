@@ -57,7 +57,7 @@ bool mayPair(const Seen& a, const Seen& b) {
 
 }  // namespace
 
-int motionCensus(const big::Library& lib) {
+int motionCensus(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
     std::vector<Seen> all;
     std::map<std::string, size_t> counts;
@@ -65,7 +65,7 @@ int motionCensus(const big::Library& lib) {
     std::map<std::string, std::set<std::string>> flagFiles;  // body flags 0x2 and 0x1000: the files that set them
 
     for (const auto& archive : lib.archives()) {
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".mtn") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             motion::File f;

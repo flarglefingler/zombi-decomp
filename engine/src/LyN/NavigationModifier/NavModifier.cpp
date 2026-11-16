@@ -8,7 +8,7 @@
 
 namespace nav {
 
-std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 key,
+std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 key,
                                          navigation::EditorImplementation& editor) {
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
@@ -31,7 +31,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 key,
     return m;
 }
 
-std::vector<std::unique_ptr<Modifier>> Modifier::loadWorld(const big::Library& library, u32 worldKey,
+std::vector<std::unique_ptr<Modifier>> Modifier::loadWorld(const LyN::BigFile::Library& library, u32 worldKey,
                                                            navigation::EditorImplementation& editor, bool deferAttach) {
     std::vector<std::unique_ptr<Modifier>> out;
     try {

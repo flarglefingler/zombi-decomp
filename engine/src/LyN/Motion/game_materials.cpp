@@ -15,7 +15,7 @@ const mot::Material* GameMaterials::find(u32 id) const {
     return &physics[size_t(&m - list.materials.data())];
 }
 
-std::shared_ptr<const GameMaterials> loadGameMaterials(const big::Library& library, u32 gmlKey) {
+std::shared_ptr<const GameMaterials> loadGameMaterials(const LyN::BigFile::Library& library, u32 gmlKey) {
     static std::unordered_map<u32, std::shared_ptr<const GameMaterials>> cache;
     if (auto it = cache.find(gmlKey); it != cache.end()) return it->second;
     std::shared_ptr<GameMaterials> out;

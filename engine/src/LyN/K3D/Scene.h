@@ -33,9 +33,9 @@ namespace k3d {
 // A key that fails to load is remembered, logged once, and returns nullptr afterwards.
 class Assets {
 public:
-    explicit Assets(const big::Library& library) : lib_(library) {}
+    explicit Assets(const LyN::BigFile::Library& library) : lib_(library) {}
 
-    const big::Library& library() const { return lib_; }
+    const LyN::BigFile::Library& library() const { return lib_; }
 
     struct Mesh {
         RenderMesh render;
@@ -93,7 +93,7 @@ private:
     bool failedBefore(u32 key);
     void markFailed(u32 key, const char* what, const std::exception& e);
 
-    const big::Library& lib_;
+    const LyN::BigFile::Library& lib_;
     std::mutex mutex_;
     u64 generation_ = 1;  // beginGeneration's count
     AssetCache<Mesh> meshes_;

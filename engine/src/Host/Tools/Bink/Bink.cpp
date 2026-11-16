@@ -44,7 +44,7 @@ uint64_t frameHash(const bink::Frame& frame) {
     return h;
 }
 
-uint64_t check(const big::Library& lib, std::string_view name, int frameNumber) {
+uint64_t check(const LyN::BigFile::Library& lib, std::string_view name, int frameNumber) {
     u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("Bink clip not found: " + std::string(name));
     auto bytes = lib.read(key);
@@ -64,7 +64,7 @@ uint64_t check(const big::Library& lib, std::string_view name, int frameNumber) 
     return hash;
 }
 
-void tracks(const big::Library& lib, std::string_view name) {
+void tracks(const LyN::BigFile::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
@@ -107,7 +107,7 @@ void tracks(const big::Library& lib, std::string_view name) {
     }
 }
 
-void scriptCues(const big::Library& lib, std::string_view name) {
+void scriptCues(const LyN::BigFile::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
@@ -125,7 +125,7 @@ void scriptCues(const big::Library& lib, std::string_view name) {
     }
 }
 
-void allScriptCues(const big::Library& lib) {
+void allScriptCues(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
     for (const auto& archive : lib.archives())
         for (const auto& entry : archive->entries())
@@ -134,7 +134,7 @@ void allScriptCues(const big::Library& lib) {
                 scriptCues(lib, entry.name);
 }
 
-void eventTypes(const big::Library& lib, std::string_view name) {
+void eventTypes(const LyN::BigFile::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
@@ -152,7 +152,7 @@ void eventTypes(const big::Library& lib, std::string_view name) {
         std::cout << name << " type " << type << " tracks " << count.first << " cues " << count.second << '\n';
 }
 
-void eventAudit(const big::Library& lib, std::string_view name) {
+void eventAudit(const LyN::BigFile::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
@@ -184,7 +184,7 @@ void eventAudit(const big::Library& lib, std::string_view name) {
         std::cout << "rotation channel " << item.first << " type " << item.second << " count " << count << '\n';
 }
 
-void eventHex(const big::Library& lib, std::string_view name, int typeFilter = -1) {
+void eventHex(const LyN::BigFile::Library& lib, std::string_view name, int typeFilter = -1) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
@@ -281,7 +281,7 @@ void snapshotCheck() {
         throw std::runtime_error("EVE snapshot check failed");
 }
 
-void workerCheck(const big::Library& lib, std::string_view name) {
+void workerCheck(const LyN::BigFile::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("clip not found: " + std::string(name));
     bink::Player player(lib, key, nullptr, 0x40);
@@ -297,7 +297,7 @@ void workerCheck(const big::Library& lib, std::string_view name) {
     if (!player.finished()) throw std::runtime_error("clip did not finish");
 }
 
-void startupCheck(const big::Library& lib) {
+void startupCheck(const LyN::BigFile::Library& lib) {
     bootEnvironment::BootSequence startup(lib);
 
     // 0xD920F0's entries by what they show
@@ -321,7 +321,7 @@ void startupCheck(const big::Library& lib) {
     if (!startup.done()) throw std::runtime_error("startup did not reach the handoff");
 }
 
-void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& dataDir, std::string_view name,
+void eventPlaybackCheck(const LyN::BigFile::Library& lib, const std::filesystem::path& dataDir, std::string_view name,
                         bool positions = false) {
     const u32 key = lib.keyByName(std::string(name) + ".obj");
     if (!key) throw std::runtime_error("event object not found: " + std::string(name));
@@ -371,7 +371,7 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
 
 // Plays an event object from frame 0 at 60 Hz and prints its bound objects at each listed frame
 // ("N" or "N,M,..." ascending).
-void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dataDir, std::string_view name,
+void cinaPlaybackCheck(const LyN::BigFile::Library& lib, const std::filesystem::path& dataDir, std::string_view name,
                        std::string_view frameList, bool skeletons = false, bool sounds = false,
                        std::string_view paramsWorld = {}, int audioDelay = -1) {
     // audioDelay >= 0 (--event-sound-clock-check): the mixer is not pulled for that many frames, as when the audio device
@@ -465,7 +465,7 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
 // moves the bound object). The evacuation film's zombies are placed at the walk's start by a held position cue and
 // walk to the spot their object was authored at: the object is sampled at frame 1 (authored), at `from` (the walk's
 // start) and at `to` (the walk's end). A walker must have moved, and ended where it was authored.
-void eventWalkCheck(const big::Library& lib, std::string_view name, int from, int to) {
+void eventWalkCheck(const LyN::BigFile::Library& lib, std::string_view name, int from, int to) {
     const u32 key = lib.keyByName(std::string(name) + ".obj");
     if (!key) throw std::runtime_error("event object not found: " + std::string(name));
     ai::ClassRegistrator classes;
@@ -526,7 +526,7 @@ void eventWalkCheck(const big::Library& lib, std::string_view name, int from, in
     std::cout << name << " walkers moved " << moved << " of " << walkers.size() << '\n';
 }
 
-void eventBindings(const big::Library& lib, std::string_view name) {
+void eventBindings(const LyN::BigFile::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(std::string(name) + ".eve");
     if (!key) throw std::runtime_error("event component not found: " + std::string(name));
     const auto event = eve::EventModifier::load(lib, key, 0);
@@ -585,7 +585,7 @@ void eventBindings(const big::Library& lib, std::string_view name) {
     }
 }
 
-void animationSignals(const big::Library& lib, std::string_view name) {
+void animationSignals(const LyN::BigFile::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("track list not found: " + std::string(name));
     auto bytes = lib.read(key);
@@ -599,7 +599,7 @@ void animationSignals(const big::Library& lib, std::string_view name) {
                       << signal.channel << '\n';
 }
 
-void audioAudit(const big::Library& lib) {
+void audioAudit(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
     for (const auto& archive : lib.archives())
         for (const auto& entry : archive->entries()) {
@@ -615,7 +615,7 @@ void audioAudit(const big::Library& lib) {
     if (seen.size() != 20) throw std::runtime_error("expected 20 Bink clips");
 }
 
-void transportCheck(const big::Library& lib, std::string_view name) {
+void transportCheck(const LyN::BigFile::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
@@ -657,7 +657,7 @@ void transportCheck(const big::Library& lib, std::string_view name) {
 // sound track is given the playback position of a sound that loops every `loop` seconds, as the sound track's apply does with
 // a looping wave (0x839CD0 -> 0x5CA3F0; its first 0.1 s skipped), and every other track follows it: at the loop's end it is walked back
 // (a negative step of 0x791060), so each of its cues is applied again
-void transportSoundCheck(const big::Library& lib, std::string_view name, float loop) {
+void transportSoundCheck(const LyN::BigFile::Library& lib, std::string_view name, float loop) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
@@ -696,7 +696,7 @@ void transportSoundCheck(const big::Library& lib, std::string_view name, float l
                   << applications[i] << '\n';
 }
 
-void eventListsCheck(const big::Library& lib) {
+void eventListsCheck(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
     size_t checked = 0;
     for (const auto& archive : lib.archives()) {
@@ -736,7 +736,7 @@ void eventListsCheck(const big::Library& lib) {
     if (checked != 19) throw std::runtime_error("expected 19 shipped Bink event lists");
 }
 
-void eventPlayAllCheck(const big::Library& lib, const std::filesystem::path& dataDir) {
+void eventPlayAllCheck(const LyN::BigFile::Library& lib, const std::filesystem::path& dataDir) {
     // The EXE's 0x70C200 / 0x770770 timeline path, exercised for every
     // shipped list that references Bink. The 60-frame pass reaches the
     // frame-zero sound/video starts and their bound objects.
@@ -767,7 +767,7 @@ void eventPlayAllCheck(const big::Library& lib, const std::filesystem::path& dat
     if (checked != 19) throw std::runtime_error("expected 19 shipped Bink event lists");
 }
 
-void cinaListsCheck(const big::Library& lib) {
+void cinaListsCheck(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
     size_t checked = 0;
     std::map<unsigned, size_t> types;
@@ -826,7 +826,7 @@ void cinaListsCheck(const big::Library& lib) {
     for (const auto& [type, count] : cameraTypes) std::cout << "  camera type " << type << " cues " << count << '\n';
 }
 
-void cinaUsers(const big::Library& lib, std::string_view name) {
+void cinaUsers(const LyN::BigFile::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("CINA list not found: " + std::string(name));
     std::unordered_set<u32> seen;
@@ -856,7 +856,7 @@ void cinaUsers(const big::Library& lib, std::string_view name) {
         }
 }
 
-void eventComponentsCheck(const big::Library& lib, bool all) {
+void eventComponentsCheck(const LyN::BigFile::Library& lib, bool all) {
     std::unordered_set<u32> seen;
     size_t checked = 0;
     for (const auto& archive : lib.archives()) {
@@ -903,7 +903,7 @@ int main(int argc, char** argv) {
     }
 
     try {
-        big::Library lib(argv[1]);
+        LyN::BigFile::Library lib(argv[1]);
         if (argc == 3 && std::string_view(argv[2]) == "--event-lists-check") {
             eventListsCheck(lib);
         } else if (argc == 3 && std::string_view(argv[2]) == "--event-play-all-check") {

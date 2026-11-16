@@ -73,7 +73,7 @@ u32 groupIndex(u64 bit) {
     return n;
 }
 
-std::string keyName(const big::Library& lib, u32 key) {
+std::string keyName(const LyN::BigFile::Library& lib, u32 key) {
     if (!key) return "-";
     const std::string n = lib.nameOf(key);
     return Gear::format("%08X %s", key, n.empty() ? "?" : n.c_str());
@@ -81,7 +81,7 @@ std::string keyName(const big::Library& lib, u32 key) {
 
 void printVec(const char* label, Gear::Vec3 v) { std::printf("%s (%.6g, %.6g, %.6g)", label, v.x, v.y, v.z); }
 
-void printFile(const big::Library& lib, const motion::File& f) {
+void printFile(const LyN::BigFile::Library& lib, const motion::File& f) {
     std::printf("header flags %#x id %u, gml %s, mat %s\n", f.headerFlags, f.id, keyName(lib, f.gmlKey).c_str(),
                 keyName(lib, f.matKey).c_str());
     std::printf("contact analysis %u, bodies [", f.contactAnalyze);
@@ -185,7 +185,7 @@ void printFile(const big::Library& lib, const motion::File& f) {
     }
 }
 
-void printBody(const big::Library& lib, motion::PhysicsBody& w, u32 objectKey) {
+void printBody(const LyN::BigFile::Library& lib, motion::PhysicsBody& w, u32 objectKey) {
     mot::Body& b = w.library();
     std::printf("  body %u", w.index());
     if (objectKey) std::printf(" of %s", lib.nameOf(objectKey).c_str());
@@ -222,13 +222,13 @@ void printBody(const big::Library& lib, motion::PhysicsBody& w, u32 objectKey) {
 
 }  // namespace
 
-int motionCheck(const big::Library& lib) {
+int motionCheck(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
     size_t files = 0, exact = 0, failed = 0, entries = 0;
     std::map<std::string, size_t> counts;
 
     for (const auto& archive : lib.archives()) {
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".mtn") != 0) continue;
             entries++;
             if (!seen.insert(e.key).second) continue;
@@ -263,10 +263,10 @@ int motionCheck(const big::Library& lib) {
     return failed || exact != files ? 1 : 0;
 }
 
-void motionHulls(const big::Library& lib) {
+void motionHulls(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
     for (const auto& archive : lib.archives()) {
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".mtn") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             try {
@@ -289,7 +289,7 @@ void motionHulls(const big::Library& lib) {
     }
 }
 
-void motionListFile(const big::Library& lib, u32 key) {
+void motionListFile(const LyN::BigFile::Library& lib, u32 key) {
     std::printf("%s\n", keyName(lib, key).c_str());
     std::unique_ptr<motion::Modifier> m;
     motion::Physics physics;
@@ -312,7 +312,7 @@ void motionListFile(const big::Library& lib, u32 key) {
     motion::Physics::setInstance(previous);
 }
 
-void motionListLevel(const big::Library& lib, const std::vector<k3d::SceneMotionObject>& objects,
+void motionListLevel(const LyN::BigFile::Library& lib, const std::vector<k3d::SceneMotionObject>& objects,
                      const std::string& filter) {
     motion::Physics physics;
     motion::Physics* previous = motion::Physics::instance();
@@ -340,8 +340,8 @@ void motionListLevel(const big::Library& lib, const std::vector<k3d::SceneMotion
     motion::Physics::setInstance(previous);
 }
 
-void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame, f32 time, const std::string& filter,
-                const std::vector<const obj::GameObject*>* only) {
+void motionRows(const LyN::BigFile::Library& lib, const wor::Objects& objects, u32 frame, f32 time,
+                const std::string& filter, const std::vector<const obj::GameObject*>* only) {
     for (const auto& o : objects.all()) {
         const std::string name = lib.nameOf(o->key());
         if (!filter.empty() && name.find(filter) == std::string::npos) continue;
@@ -410,7 +410,7 @@ void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame,
     }
 }
 
-void motionSupport(const big::Library& lib, const wor::Objects& objects, u32 frame, f32 time,
+void motionSupport(const LyN::BigFile::Library& lib, const wor::Objects& objects, u32 frame, f32 time,
                    const std::string& filter) {
     motion::Physics* physics = motion::Physics::instance();
     if (!physics || physics->worldCount() == 0) return;

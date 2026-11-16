@@ -324,7 +324,8 @@ std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, cons
     return value;
 }
 
-std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource, const big::Library& library) {
+std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource,
+                                                   const LyN::BigFile::Library& library) {
     std::vector<EventVideoTrack> found;
     const auto data = resource.data();
     const auto headers = trackHeaders(resource);
@@ -383,7 +384,8 @@ std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource
     return found;
 }
 
-std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& resource, const big::Library& library) {
+std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& resource,
+                                                   const LyN::BigFile::Library& library) {
     std::vector<EventSoundTrack> found;
     const auto data = resource.data();
     const auto headers = trackHeaders(resource);

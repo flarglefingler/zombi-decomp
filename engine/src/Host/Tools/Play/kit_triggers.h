@@ -11,6 +11,6 @@ class PlayerSession;
 // that method with the class registrator (the exe's `0x7AC550` loads them as `ai::Trigger`s, whose
 // call `0x700CD0` finds the method by those two hashes). Prints a table and returns 0, or 1 when a
 // method the shipped kits name isn't registered.
-int kitTriggerCensus(const big::Library& library, PlayerSession& session);
+int kitTriggerCensus(const LyN::BigFile::Library& library, PlayerSession& session);
 
 }  // namespace tools

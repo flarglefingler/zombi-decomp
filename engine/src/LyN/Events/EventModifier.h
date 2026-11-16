@@ -52,7 +52,7 @@ class EventModifier final : public obj::Modifier {
 public:
     EventModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const EventComponent> file);
     ~EventModifier() override;
-    static std::unique_ptr<EventModifier> load(const big::Library& library, u32 key, u32 objectKey);
+    static std::unique_ptr<EventModifier> load(const LyN::BigFile::Library& library, u32 key, u32 objectKey);
     std::unique_ptr<obj::Modifier> copy() const override;
     void apply(f32 dt) override;
     void enterWorld() override;

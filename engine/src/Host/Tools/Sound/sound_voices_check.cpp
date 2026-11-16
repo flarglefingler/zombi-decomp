@@ -26,10 +26,10 @@ struct Check {
 };
 
 // The shipped sets by name, once each
-std::vector<std::pair<std::string, u32>> shippedSets(const big::Library& lib) {
+std::vector<std::pair<std::string, u32>> shippedSets(const LyN::BigFile::Library& lib) {
     std::vector<std::pair<std::string, u32>> sets;
     for (const auto& archive : lib.archives())
-        for (const big::Entry& e : archive->entries())
+        for (const LyN::BigFile::Entry& e : archive->entries())
             if (e.name.size() > 4 && e.name.substr(e.name.size() - 4) == ".set") sets.push_back({e.name, e.key});
     std::sort(sets.begin(), sets.end());
     sets.erase(std::unique(sets.begin(), sets.end()), sets.end());
@@ -37,9 +37,9 @@ std::vector<std::pair<std::string, u32>> shippedSets(const big::Library& lib) {
     return sets;
 }
 
-u32 keyOf(const big::Library& lib, const std::string& name) {
+u32 keyOf(const LyN::BigFile::Library& lib, const std::string& name) {
     for (const auto& archive : lib.archives())
-        for (const big::Entry& e : archive->entries())
+        for (const LyN::BigFile::Entry& e : archive->entries())
             if (e.name == name) return e.key;
     return 0;
 }
@@ -58,8 +58,8 @@ float firstFileSeconds(snd::System& system, const snd::SoundSet& set, u32* chann
 
 // The first set (by name) of the plain kind a scenario needs: no limit of its own, no category, a mode that plays its first
 // file, and at least `seconds` of it. `channels` 0: any
-std::pair<std::string, u32> pickPlain(const big::Library& lib, snd::System& system, float seconds, u32 channels,
-                                      float atMostSeconds = 1.0e9f) {
+std::pair<std::string, u32> pickPlain(const LyN::BigFile::Library& lib, snd::System& system, float seconds,
+                                      u32 channels, float atMostSeconds = 1.0e9f) {
     for (const auto& [name, key] : shippedSets(lib)) {
         const auto set = system.set(key);
         if (!set || set->playingLimitation != 0 || set->category != 0 || set->playMode > 1 || (set->flags & 0x2000))
@@ -80,7 +80,7 @@ std::pair<std::string, u32> pickPlain(const big::Library& lib, snd::System& syst
 }
 
 // A set whose limit steals the oldest play (limitation 2) after one
-std::pair<std::string, u32> pickStealing(const big::Library& lib, snd::System& system) {
+std::pair<std::string, u32> pickStealing(const LyN::BigFile::Library& lib, snd::System& system) {
     for (const auto& [name, key] : shippedSets(lib)) {
         const auto set = system.set(key);
         if (!set || set->playingLimitation != 2 || set->playingMax != 1 || set->category != 0 || set->playMode > 1)
@@ -108,7 +108,7 @@ void frame(snd::System& system, float wallDt = -1.0f) {
 
 }  // namespace
 
-int selfTestVoices(const big::Library& lib, snd::System& system) {
+int selfTestVoices(const LyN::BigFile::Library& lib, snd::System& system) {
     Check c;
 
     // ---- SA-023: default.cfg, every key the exe reads (0x5D0C70), against the shipped file and the exe's defaults ----

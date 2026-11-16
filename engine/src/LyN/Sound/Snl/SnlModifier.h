@@ -26,7 +26,7 @@ public:
 
     // 0x819450: the modifier header, then the .sld's key (+0x2C), whose link the resource manager
     // loads (0x81A1B0 into +0x30). Throws core::LoadError.
-    static std::unique_ptr<SnlModifier> load(const big::Library& library, u32 snlKey, u32 objectKey);
+    static std::unique_ptr<SnlModifier> load(const LyN::BigFile::Library& library, u32 snlKey, u32 objectKey);
 
     // SNL::po_Duplicate (0x762DF0): the key and the link (shared), no instance
     std::unique_ptr<obj::Modifier> copy() const override;

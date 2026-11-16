@@ -23,7 +23,7 @@ namespace snd {
 class Streamer {
 public:
     // background: false for offline rendering, where the caller runs flush() itself.
-    explicit Streamer(const big::Library& library, bool background = true);
+    explicit Streamer(const LyN::BigFile::Library& library, bool background = true);
     ~Streamer();
 
     // A source for one voice of `waveKey`. nullptr if the wave can't be played.
@@ -51,7 +51,7 @@ private:
     // waiting to be let go, until that time
     void sleep();
 
-    const big::Library& lib_;
+    const LyN::BigFile::Library& lib_;
     mutable std::mutex mutex_;
 
     // The thread's wake-up: the audio thread's reads release it (a stream read that left room for a block), so

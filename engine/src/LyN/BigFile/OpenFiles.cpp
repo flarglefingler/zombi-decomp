@@ -5,7 +5,7 @@
 
 #include "Gear/Logging/Log.h"
 
-namespace big {
+namespace LyN::BigFile {
 
 OpenFile::OpenFile(const std::filesystem::path& path) : fd_(::open(path.c_str(), O_RDONLY)) {
     if (fd_ < 0) throw Gear::LoadError("can't open " + path.string());
@@ -51,4 +51,4 @@ std::shared_ptr<const OpenFile> OpenFiles::get(const std::filesystem::path& path
     return file;
 }
 
-}  // namespace big
+}  // namespace LyN::BigFile

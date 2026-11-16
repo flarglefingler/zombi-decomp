@@ -78,7 +78,7 @@ private:
 // ring (the streaming thread writes, the audio thread reads).
 class Streamer::StreamSource : public Source {
 public:
-    StreamSource(const big::Archive& archive, const big::Entry& entry, const WaveFormat& f, bool loop,
+    StreamSource(const LyN::BigFile::Archive& archive, const LyN::BigFile::Entry& entry, const WaveFormat& f, bool loop,
                  std::shared_ptr<WakeSignal> wake)
         : archive_(archive), entry_(entry), format_(f), loop_(loop), ring_(kRingSamples), wake_(std::move(wake)) {}
 
@@ -150,8 +150,8 @@ public:
     }
 
 private:
-    const big::Archive& archive_;
-    const big::Entry& entry_;
+    const LyN::BigFile::Archive& archive_;
+    const LyN::BigFile::Entry& entry_;
     WaveFormat format_;
     bool loop_;
     std::vector<i16> ring_;
@@ -162,7 +162,7 @@ private:
     std::shared_ptr<WakeSignal> wake_;  // the streamer's (the audio thread's reads release it)
 };
 
-Streamer::Streamer(const big::Library& library, bool background) : lib_(library) {
+Streamer::Streamer(const LyN::BigFile::Library& library, bool background) : lib_(library) {
     if (background) thread_ = std::thread([this] { run(); });
 }
 

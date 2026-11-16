@@ -19,10 +19,11 @@ struct Component {
 
 // The .ai file: the modifier header, a u32, then the class name (u32 length + bytes).
 // Throws core::LoadError.
-Component readComponent(const big::Library& library, u32 aiKey);
+Component readComponent(const LyN::BigFile::Library& library, u32 aiKey);
 
 // The first .ai component of an object whose class is `className` (any class if empty); nullopt
 // if the object has none. Throws core::LoadError on unreadable files.
-std::optional<Component> findComponent(const big::Library& library, u32 objectKey, std::string_view className = {});
+std::optional<Component> findComponent(const LyN::BigFile::Library& library, u32 objectKey,
+                                       std::string_view className = {});
 
 }  // namespace ai

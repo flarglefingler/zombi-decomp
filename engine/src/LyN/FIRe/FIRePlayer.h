@@ -15,7 +15,7 @@
 #include "FIRe/Tessellator.h"
 #include "FIRe/TextLayout.h"
 
-namespace big {
+namespace LyN::BigFile {
 class Library;
 }
 namespace fire::as {
@@ -40,7 +40,7 @@ public:
     // `setup`: called with the runtime before the root's first frame runs (a tool's trace sink).
     // `engineClock`: getTimer from the engine's clock from the start (useEngineClock); the first
     // frame runs inside the constructor and may already read it (FIRe's Math.random seeds from it)
-    Player(std::shared_ptr<const Movie> movie, const big::Library& library, std::string language = "English",
+    Player(std::shared_ptr<const Movie> movie, const LyN::BigFile::Library& library, std::string language = "English",
            bool scripts = false, const std::function<void(as::Runtime&)>& setup = {}, bool engineClock = false);
     ~Player();
 
@@ -134,7 +134,7 @@ private:
     void collectGarbage();
 
     std::shared_ptr<const Movie> movie_;
-    const big::Library& library_;
+    const LyN::BigFile::Library& library_;
     std::string language_;
     std::unique_ptr<Host> host_;
     std::unique_ptr<as::Runtime> runtime_;

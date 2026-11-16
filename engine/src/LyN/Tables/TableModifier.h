@@ -28,7 +28,7 @@ public:
     // Reads the .tbl (0x73B780: the modifier header, the "group" and "shape" references,
     // po_New->mu32_Default, po_New->mu32_DefaultSkl) with its group and shapes. Throws
     // core::LoadError.
-    static std::unique_ptr<Modifier> load(const big::Library& library, u32 tblKey, u32 objectKey);
+    static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 tblKey, u32 objectKey);
 
     // The .tbl's "group" reference (0x73B780, after the modifier header), 0 for none. Throws
     // core::LoadError.

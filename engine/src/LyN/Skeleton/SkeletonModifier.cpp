@@ -22,7 +22,7 @@ Modifier::Modifier(u32 fileKey, u32 objectKey, u32 sknKey, Skeleton skeleton)
     owners_[1].resize(locals_.size());
 }
 
-std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 sklKey, u32 objectKey) {
+std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 sklKey, u32 objectKey) {
     auto read = [&](u32 key) {
         auto bytes = library.read(key);
         if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));

@@ -12,7 +12,7 @@
 #include "Math/Trmatrix.h"
 #include "Resource/ResourceContainer.h"
 
-namespace big {
+namespace LyN::BigFile {
 class Library;
 }
 namespace k3d {
@@ -132,7 +132,7 @@ public:
 // also tests isn't modelled: every sector counts as active). The run-time 0x400 is the object
 // initialisation's (k3d::SceneCollisionObject::applied: from the file's 0x4, 0x632250 → 0x632BA0),
 // not the file's 0x400, which 22 never-applied objects carry (docs/formats/physics.md 2.4).
-World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionObject>& objects);
+World buildWorld(const LyN::BigFile::Library& lib, const std::vector<k3d::SceneCollisionObject>& objects);
 
 // World box of a mesh-space box through a transform.
 void transformBox(const mth::TrMatrix& m, Gear::Vec3 lo, Gear::Vec3 hi, Gear::Vec3& outLo, Gear::Vec3& outHi);

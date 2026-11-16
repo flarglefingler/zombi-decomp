@@ -14,7 +14,7 @@
 
 // .bfz archives (magic "ABE"). Format notes: tools/zombi/bfz.py.
 // Files are identified by 32-bit keys, never by name (names aren't unique).
-namespace big {
+namespace LyN::BigFile {
 
 struct Entry {
     u32 key = 0;
@@ -96,4 +96,4 @@ private:
     mutable std::unordered_map<std::string, u32> keysByName_;  // lower-case name -> key
 };
 
-}  // namespace big
+}  // namespace LyN::BigFile

@@ -7,7 +7,7 @@
 #include "Script/Program.h"
 #include "Script/ScriptRuntime.h"
 
-namespace big {
+namespace LyN::BigFile {
 class Library;
 }
 namespace wor {
@@ -20,7 +20,7 @@ namespace scr {
 // program is shared by all of that instance's rules and five function tracks.
 class Modifier final : public obj::Modifier {
 public:
-    Modifier(const big::Library& library, wor::Objects& world, u32 instanceKey, u32 worldKey);
+    Modifier(const LyN::BigFile::Library& library, wor::Objects& world, u32 instanceKey, u32 worldKey);
     void init() override;
     void apply(f32 dt) override;
     void reinit() override;

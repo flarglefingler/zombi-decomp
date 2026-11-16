@@ -43,7 +43,7 @@ namespace {
 
 // The slot-0 worlds of a group (or with `allSlots` every slot's), nested groups flattened
 // (0x613670, 0x611920), optionally without the kit groups.
-std::vector<u32> flatten(const big::Library& lib, u32 groupKey, bool skipKits, bool allSlots = false) {
+std::vector<u32> flatten(const LyN::BigFile::Library& lib, u32 groupKey, bool skipKits, bool allSlots = false) {
     std::vector<u32> worlds;
     std::unordered_set<u32> seen;
     std::function<void(u32)> visit = [&](u32 key) {
@@ -73,11 +73,11 @@ std::vector<u32> flatten(const big::Library& lib, u32 groupKey, bool skipKits, b
 
 }  // namespace
 
-std::vector<u32> worldsToLoad(const big::Library& lib, u32 groupKey, bool allSlots) {
+std::vector<u32> worldsToLoad(const LyN::BigFile::Library& lib, u32 groupKey, bool allSlots) {
     return flatten(lib, groupKey, true, allSlots);
 }
 
-std::vector<u32> zombieKitWorlds(const big::Library& lib, u32 groupKey) {
+std::vector<u32> zombieKitWorlds(const LyN::BigFile::Library& lib, u32 groupKey) {
     std::vector<u32> worlds;
     std::unordered_set<u32> visited;
     std::function<void(u32)> visit = [&](u32 key) {
@@ -104,10 +104,10 @@ std::vector<u32> zombieKitWorlds(const big::Library& lib, u32 groupKey) {
     return worlds;
 }
 
-const std::vector<KitGroup>& kitGroups(const big::Library& lib) {
+const std::vector<KitGroup>& kitGroups(const LyN::BigFile::Library& lib) {
     // (a scene can be built on the loader's worker while the main thread builds another)
     static std::mutex lock;
-    static std::unordered_map<const big::Library*, std::vector<KitGroup>> cache;
+    static std::unordered_map<const LyN::BigFile::Library*, std::vector<KitGroup>> cache;
     std::lock_guard<std::mutex> guard(lock);
 
     if (auto it = cache.find(&lib); it != cache.end()) return it->second;
@@ -135,9 +135,9 @@ namespace {
 
 // The objects one world's load makes (zd_WOR_Load's list), with the members of their prefab groups
 // (0x7E0D40) and of their tables' object groups (0x7A66B0), each object once. Read once per world.
-const std::vector<u32>& worldObjects(const big::Library& lib, u32 worldKey) {
+const std::vector<u32>& worldObjects(const LyN::BigFile::Library& lib, u32 worldKey) {
     static std::mutex lock;
-    static std::unordered_map<const big::Library*, std::unordered_map<u32, std::vector<u32>>> cache;
+    static std::unordered_map<const LyN::BigFile::Library*, std::unordered_map<u32, std::vector<u32>>> cache;
     std::lock_guard<std::mutex> guard(lock);
     auto& worlds = cache[&lib];
 
@@ -185,7 +185,7 @@ const std::vector<u32>& worldObjects(const big::Library& lib, u32 worldKey) {
 
 }  // namespace
 
-std::unordered_set<u32> loadedObjects(const big::Library& lib, u32 groupKey, bool includeFixedKits) {
+std::unordered_set<u32> loadedObjects(const LyN::BigFile::Library& lib, u32 groupKey, bool includeFixedKits) {
     std::unordered_set<u32> out;
     auto bytes = lib.read(groupKey);
     if (!bytes) return out;
@@ -204,9 +204,9 @@ std::unordered_set<u32> loadedObjects(const big::Library& lib, u32 groupKey, boo
     return out;
 }
 
-std::vector<u32> kitWorlds(const big::Library& lib) {
+std::vector<u32> kitWorlds(const LyN::BigFile::Library& lib) {
     for (const auto& archive : lib.archives()) {
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name.size() == 11 && strncasecmp(e.name.c_str(), "MAP_kit.wog", 11) == 0)
                 return flatten(lib, e.key, false);
         }

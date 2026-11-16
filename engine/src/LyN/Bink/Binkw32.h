@@ -39,7 +39,7 @@ struct Bink {
 // BinkOpen (0x6AED50): the clip of that key from the user's data; its first sound track to the
 // mixer's left and right outputs, as 0x6AED50's BinkSetSoundTrack / BinkSetSpeakerVolumes route
 // track 0 (no shipped clip has tracks 1-3)
-std::unique_ptr<Bink> BinkOpen(const big::Library& library, u32 key, snd::Mixer* mixer);
+std::unique_ptr<Bink> BinkOpen(const LyN::BigFile::Library& library, u32 key, snd::Mixer* mixer);
 
 // BinkClose (0x6AE040)
 void BinkClose(Bink& bink);

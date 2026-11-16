@@ -31,7 +31,7 @@ public:
 
     // Reads the .vii (zd_VIS_LoadCallback 0x7DCEB0) and its visual's skin, elements' materials and
     // .mat. Throws core::LoadError.
-    static std::unique_ptr<VisualModifier> load(const big::Library& library, u32 viiKey, u32 objectKey);
+    static std::unique_ptr<VisualModifier> load(const LyN::BigFile::Library& library, u32 viiKey, u32 objectKey);
 
     // A copy has the visual instance, not the registration or the binding.
     std::unique_ptr<obj::Modifier> copy() const override;

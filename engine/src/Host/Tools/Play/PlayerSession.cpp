@@ -56,13 +56,13 @@ void PlayerSession::setSoundWorld(snd::SoundWorld* world) {
 
 namespace {
 
-std::vector<u8> readFile(const big::Library& library, u32 key) {
+std::vector<u8> readFile(const LyN::BigFile::Library& library, u32 key) {
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
     return std::move(*bytes);
 }
 
-u32 requireKey(const big::Library& library, const char* name) {
+u32 requireKey(const LyN::BigFile::Library& library, const char* name) {
     const u32 key = library.keyByName(name);
     if (!key) throw Gear::LoadError(Gear::format("no %s in the archives", name));
     return key;
@@ -72,7 +72,7 @@ const obj::GameObject* gameObject(OBJ* o) { return o ? obj::GameObject::from(o) 
 
 }  // namespace
 
-PlayerSession::PlayerSession(const big::Library& library, cob::World* collision, bool fireEngineClock)
+PlayerSession::PlayerSession(const LyN::BigFile::Library& library, cob::World* collision, bool fireEngineClock)
     : objects_(library, classes_), texts_(library), engine_(objects_, callbacks_) {
     motion::Physics::setInstance(&motion_);  // DAT_00D327E8, which the MTN modifiers make their entities in
     motion_.queries = &physics_;  // the manager is also physics::Interface in the exe
@@ -152,7 +152,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision,
 }
 
 void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
-    const big::Library& library = objects_.library();
+    const LyN::BigFile::Library& library = objects_.library();
 
     // 0x1019DB90 requests the character and voice groups with the level state.
     // 0x610F30 / 0x60F430 retain the complete request; 0x6137F0 loads every
@@ -201,7 +201,7 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
 
 void PlayerSession::startSession(const Gear::Mat4* start) {
     if (kitLoaded_) return;
-    const big::Library& library = objects_.library();
+    const LyN::BigFile::Library& library = objects_.library();
 
     // The AI universe (the boot's config processing, 0x6005A0 -> 0x61E020, before the level state's
     // load): made, initialised (its game flow's machine started), applied first in every object pass
@@ -256,7 +256,7 @@ void PlayerSession::startSession(const Gear::Mat4* start) {
 
 void PlayerSession::kitLoad(bool defaultBank) {
     if (kitLoaded_) return;
-    const big::Library& library = objects_.library();
+    const LyN::BigFile::Library& library = objects_.library();
 
     // The outgame WOG already took in several persistent kit objects.  The
     // direct-start tool path has none.  Both paths must hand gamecode the
@@ -563,7 +563,7 @@ void PlayerSession::startFrontEnd() {
     // its game flow start, then state 8 asks the loader for m_OutgameWog.
     if (universe_) return;
     loading_.setBootState(0);
-    const big::Library& library = objects_.library();
+    const LyN::BigFile::Library& library = objects_.library();
     universe_ = std::make_unique<ai::Universe>(library, objects_);
     objects_.setUniverse(&universe_->modifier());
     universe_->init();
@@ -587,7 +587,7 @@ void PlayerSession::frontEndFrame(f32 dt, const io::Input& input) {
 
 void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
     if (created_ || !kitLoaded_) return;
-    const big::Library& library = objects_.library();
+    const LyN::BigFile::Library& library = objects_.library();
 
     // The worlds' modifiers initialised: the AI manager's reset starts the game flow's session (the
     // direct start, 0x1019CAC0), the MapOverwriters take the session's map
@@ -654,7 +654,7 @@ void PlayerSession::zombieKitsLoad(u32 state) {
     // materials', skin sets' and textile sets' managers, and the infected skin association), which the
     // exe's loader makes with the state's worlds. [I] The managers only, by class: the kit worlds'
     // other objects are templates the loader finds by key (docs/deviations.md T10)
-    const big::Library& library = objects_.library();
+    const LyN::BigFile::Library& library = objects_.library();
     static const std::initializer_list<const char*> kManagerClasses = {
         "rabbids::EnumObjectManager",         "rabbids::EnumListEnumManager", "rabbids::EnumMtaManager",
         "rabbids::EnumColorManager",          "rabbids::EnumSkinSetManager",  "rabbids::EnumTextileSetManager",
@@ -692,7 +692,7 @@ void PlayerSession::zombieKitsLoad(u32 state) {
 }
 
 size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_list<const char*> classes) {
-    const big::Library& library = objects_.library();
+    const LyN::BigFile::Library& library = objects_.library();
     const u32 key = library.keyByName(worldName);
     if (!key) {
         LOG_WARN("player: no %s", worldName);
@@ -722,7 +722,8 @@ size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_lis
     return n;
 }
 
-void PlayerSession::setLevelMotion(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects,
+void PlayerSession::setLevelMotion(const LyN::BigFile::Library& library,
+                                   const std::vector<k3d::SceneMotionObject>& objects,
                                    const std::set<u32>* runOverride) {
     std::set<u32> builtRun;
     if (!runOverride) {
@@ -793,7 +794,7 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
 }
 
 void PlayerSession::loadNavigation(const std::vector<u32>& worldKeys) {
-    const big::Library& library = objects_.library();
+    const LyN::BigFile::Library& library = objects_.library();
     for (u32 w : worldKeys)
         for (auto& m : nav::Modifier::loadWorld(library, w, navEditor_, true)) {
             navModifiers_.push_back(std::move(m));
@@ -801,8 +802,8 @@ void PlayerSession::loadNavigation(const std::vector<u32>& worldKeys) {
         }
 }
 
-std::optional<Gear::Mat4> PlayerSession::findStart(const big::Library& library, const std::vector<u32>& worldKeys,
-                                                   std::string_view name) {
+std::optional<Gear::Mat4> PlayerSession::findStart(const LyN::BigFile::Library& library,
+                                                   const std::vector<u32>& worldKeys, std::string_view name) {
     auto lower = [](std::string s) {
         for (char& c : s) c = char(std::tolower(u8(c)));
         return s;
@@ -1010,7 +1011,8 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     loading_.frameEnd();
 }
 
-int PlayerSession::spawnerPlace(const big::Library& library, const std::string& name, Gear::Vec3 pos, f32 yawDeg) {
+int PlayerSession::spawnerPlace(const LyN::BigFile::Library& library, const std::string& name, Gear::Vec3 pos,
+                                f32 yawDeg) {
     int moved = 0;
     const f32 yaw = yawDeg * 0.017453292f;
     const Gear::Vec3 sight{std::cos(yaw), std::sin(yaw), 0.0f}, banking{0.0f, 0.0f, 1.0f};
@@ -1030,7 +1032,7 @@ int PlayerSession::spawnerPlace(const big::Library& library, const std::string& 
     return moved;
 }
 
-int PlayerSession::spawnerApply(const big::Library& library, const std::string& name) {
+int PlayerSession::spawnerApply(const LyN::BigFile::Library& library, const std::string& name) {
     int applied = 0;
     for (const ZombieState& z : zombies()) {
         if (!z.spawner) continue;
@@ -1048,7 +1050,7 @@ int PlayerSession::spawnerApply(const big::Library& library, const std::string& 
     return applied;
 }
 
-bool PlayerSession::customBitsSet(const big::Library& library, const std::string& name, u32 set, u32 clear) {
+bool PlayerSession::customBitsSet(const LyN::BigFile::Library& library, const std::string& name, u32 set, u32 clear) {
     const u32 key = library.keyByName(name + ".obj");
     obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
     if (!o) return false;
@@ -1057,7 +1059,8 @@ bool PlayerSession::customBitsSet(const big::Library& library, const std::string
     return true;
 }
 
-bool PlayerSession::mdfActive(const big::Library& library, const std::string& object, i32 type, i32 rank, bool on) {
+bool PlayerSession::mdfActive(const LyN::BigFile::Library& library, const std::string& object, i32 type, i32 rank,
+                              bool on) {
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16))
                                                : library.keyByName(object + ".obj");
     obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
@@ -1068,7 +1071,7 @@ bool PlayerSession::mdfActive(const big::Library& library, const std::string& ob
     return true;
 }
 
-std::string PlayerSession::zonePairs(const big::Library& library, const std::string& object) {
+std::string PlayerSession::zonePairs(const LyN::BigFile::Library& library, const std::string& object) {
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16))
                                                : library.keyByName(object + ".obj");
     obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
@@ -1107,7 +1110,8 @@ std::string PlayerSession::zonePairs(const big::Library& library, const std::str
     return text;
 }
 
-bool PlayerSession::lightMultiplierSet(const big::Library& library, const std::string& object, f32 multiplier) {
+bool PlayerSession::lightMultiplierSet(const LyN::BigFile::Library& library, const std::string& object,
+                                       f32 multiplier) {
     const bool hex = object.rfind("0x", 0) == 0;
     const u32 key = hex ? u32(std::strtoul(object.c_str(), nullptr, 16)) : library.keyByName(object + ".obj");
     obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
@@ -1118,7 +1122,8 @@ bool PlayerSession::lightMultiplierSet(const big::Library& library, const std::s
     return true;
 }
 
-bool PlayerSession::objectApply(const big::Library& library, const std::string& object, bool on, bool initial) {
+bool PlayerSession::objectApply(const LyN::BigFile::Library& library, const std::string& object, bool on,
+                                bool initial) {
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16))
                                                : library.keyByName(object + ".obj");
     obj::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
@@ -1131,7 +1136,7 @@ bool PlayerSession::objectApply(const big::Library& library, const std::string& 
     return true;
 }
 
-i32 PlayerSession::scriptMethodCall(const big::Library& library, const std::string& object,
+i32 PlayerSession::scriptMethodCall(const LyN::BigFile::Library& library, const std::string& object,
                                     const std::string& className, i32 rank, const std::string& method, u32 argument,
                                     u32 argument1, const std::string& stockObject) {
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16))
@@ -1150,7 +1155,7 @@ i32 PlayerSession::scriptMethodCall(const big::Library& library, const std::stri
     return tools_->scriptMethodCall(found, className.c_str(), rank, method.c_str(), argument, argument1, named);
 }
 
-i32 PlayerSession::sequencerTriggersRun(const big::Library& library, const std::string& object, i32 sequence,
+i32 PlayerSession::sequencerTriggersRun(const LyN::BigFile::Library& library, const std::string& object, i32 sequence,
                                         bool execution) {
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16))
                                                : library.keyByName(object + ".obj");
@@ -1159,7 +1164,7 @@ i32 PlayerSession::sequencerTriggersRun(const big::Library& library, const std::
     return found ? tools_->sequencerTriggersRun(found, sequence, execution) : -2;
 }
 
-int PlayerSession::spawnerEvolved(const big::Library& library, const std::string& name) {
+int PlayerSession::spawnerEvolved(const LyN::BigFile::Library& library, const std::string& name) {
     int changed = 0;
     for (const ZombieState& z : zombies()) {
         if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
@@ -1170,7 +1175,7 @@ int PlayerSession::spawnerEvolved(const big::Library& library, const std::string
     return changed;
 }
 
-int PlayerSession::spawnerRoamingRadius(const big::Library& library, const std::string& name, f32 radius) {
+int PlayerSession::spawnerRoamingRadius(const LyN::BigFile::Library& library, const std::string& name, f32 radius) {
     int changed = 0;
     for (const ZombieState& z : zombies()) {
         if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
@@ -1181,7 +1186,7 @@ int PlayerSession::spawnerRoamingRadius(const big::Library& library, const std::
     return changed;
 }
 
-int PlayerSession::spawnerItem(const big::Library& library, const std::string& name, i32 type, i32 count) {
+int PlayerSession::spawnerItem(const LyN::BigFile::Library& library, const std::string& name, i32 type, i32 count) {
     int changed = 0;
     for (const ZombieState& z : zombies()) {
         if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos)
@@ -1192,7 +1197,7 @@ int PlayerSession::spawnerItem(const big::Library& library, const std::string& n
     return changed;
 }
 
-bool PlayerSession::weaponGive(const big::Library& library, const std::string& spec) {
+bool PlayerSession::weaponGive(const LyN::BigFile::Library& library, const std::string& spec) {
     const size_t comma = spec.find(',');
     const std::string name = spec.substr(0, comma);
     int clip = -1, reserve = 0;
@@ -1202,7 +1207,7 @@ bool PlayerSession::weaponGive(const big::Library& library, const std::string& s
     return key && tools_->playerWeaponGive(key, clip, reserve);
 }
 
-bool PlayerSession::inventoryProfile(const big::Library& library, const std::string& name) {
+bool PlayerSession::inventoryProfile(const LyN::BigFile::Library& library, const std::string& name) {
     // A direct-start test override, applied to the universe's SaveManager before restore.
     (void)library;
     if (name != "rebirth" && name != "new") return false;
@@ -1212,7 +1217,7 @@ bool PlayerSession::inventoryProfile(const big::Library& library, const std::str
 void PlayerSession::openingDone() {
     constexpr i32 kSafeHouseMap = 1;       // the M01/M02 Safe House states' map id
     constexpr u32 kCineRebirthSequence = 16;
-    const big::Library& library = objects_.library();
+    const LyN::BigFile::Library& library = objects_.library();
 
     tools_->testSequenceDone(kSafeHouseMap, requireKey(library, "LD_MissionObj_SEQ_M01.obj"), kCineRebirthSequence);
     tools_->testActivatorDone(kSafeHouseMap, requireKey(library, "CineEVT_RTC_SafeHouse_M01_BOB.obj"));
@@ -1254,7 +1259,7 @@ const std::vector<k3d::TrailItem>& PlayerSession::trailItems() const { return ob
 const std::vector<const k3d::EffectModifier*>& PlayerSession::effectItems() const { return objects_.effectItems(); }
 const std::vector<eve::EventVideoFrame>& PlayerSession::eventVideoFrames() const { return objects_.eventVideoFrames(); }
 
-bool PlayerSession::eventPlay(const big::Library& library, const std::string& object) {
+bool PlayerSession::eventPlay(const LyN::BigFile::Library& library, const std::string& object) {
     const u32 key = library.keyByName(object + ".obj");
     obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
     if (!o) return false;
@@ -1266,7 +1271,7 @@ bool PlayerSession::eventPlay(const big::Library& library, const std::string& ob
     return true;
 }
 
-bool PlayerSession::eventActivate(const big::Library& library, const std::string& object) {
+bool PlayerSession::eventActivate(const LyN::BigFile::Library& library, const std::string& object) {
     const u32 key = library.keyByName(object + ".obj");
     obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
     if (!o || !o->modifier(obj::kComponentEvents, 0)) return false;

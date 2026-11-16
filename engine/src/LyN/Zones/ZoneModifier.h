@@ -30,7 +30,7 @@ public:
     ~Modifier() override;
 
     // Loads the .zde. Throws core::LoadError.
-    static std::unique_ptr<Modifier> load(const big::Library& library, u32 zdeKey, u32 objectKey);
+    static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 zdeKey, u32 objectKey);
 
     // In the world: 0x75DB20, the init's last step: flag 8 follows the modifier's apply flag together
     // with its object's apply (+0x14 & 0x400), and its body goes in the Zde world (Zones/ZoneWorld.h) when

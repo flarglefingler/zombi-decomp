@@ -24,7 +24,7 @@ public:
     LightModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Light> light);
 
     // Reads the .lig (the load callback 0x7E7530). Throws core::LoadError.
-    static std::unique_ptr<LightModifier> load(const big::Library& library, u32 ligKey, u32 objectKey);
+    static std::unique_ptr<LightModifier> load(const LyN::BigFile::Library& library, u32 ligKey, u32 objectKey);
 
     // A copy has the light as it is now, not the registration.
     std::unique_ptr<obj::Modifier> copy() const override;

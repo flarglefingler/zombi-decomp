@@ -48,7 +48,7 @@
 
 namespace {
 
-u32 findByName(const big::Library& lib, std::string name, const std::string& ext) {
+u32 findByName(const LyN::BigFile::Library& lib, std::string name, const std::string& ext) {
     auto lower = [](std::string s) {
         for (char& c : s) c = char(std::tolower(u8(c)));
         return s;
@@ -56,7 +56,7 @@ u32 findByName(const big::Library& lib, std::string name, const std::string& ext
 
     name = lower(name);
     for (const auto& a : lib.archives())
-        for (const big::Entry& e : a->entries()) {
+        for (const LyN::BigFile::Entry& e : a->entries()) {
             const std::string n = lower(e.name);
             if (n == name || n == name + ext) return e.key;
         }
@@ -68,10 +68,10 @@ bool parseVec3(const std::string& s, Gear::Vec3* v) {
     return std::sscanf(s.c_str(), "%f,%f,%f", &v->x, &v->y, &v->z) == 3;
 }
 
-int check(const big::Library& lib) {
+int check(const LyN::BigFile::Library& lib) {
     size_t files = 0, failed = 0, meshes = 0, verts = 0, tris = 0, links = 0, master = 0, nmobs = 0;
     for (const auto& a : lib.archives()) {
-        for (const big::Entry& e : a->entries()) {
+        for (const LyN::BigFile::Entry& e : a->entries()) {
             const bool isNav = e.name.size() > 4 && e.name.compare(e.name.size() - 4, 4, ".nav") == 0;
             const bool isNmo = e.name.size() > 4 && e.name.compare(e.name.size() - 4, 4, ".nmo") == 0;
             if (!isNav && !isNmo) continue;
@@ -201,7 +201,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    big::Library lib(dataDir);
+    LyN::BigFile::Library lib(dataDir);
     if (doCheck) return check(lib);
     if (!wog.empty()) {
         char* end = nullptr;

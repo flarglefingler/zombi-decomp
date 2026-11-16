@@ -134,7 +134,7 @@ u32 EventModifier::currentFrameNumber() const {
     return frame;
 }
 
-std::unique_ptr<EventModifier> EventModifier::load(const big::Library& library, u32 key, u32 objectKey) {
+std::unique_ptr<EventModifier> EventModifier::load(const LyN::BigFile::Library& library, u32 key, u32 objectKey) {
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: event component not in archives", key));
     const res::Resource event(std::move(*bytes));

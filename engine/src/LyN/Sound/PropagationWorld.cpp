@@ -6,7 +6,7 @@
 
 namespace snd {
 
-PropagationWorld::PropagationWorld(const big::Library& library, const k3d::Scene& scene,
+PropagationWorld::PropagationWorld(const LyN::BigFile::Library& library, const k3d::Scene& scene,
                                    const std::vector<u32>& worlds) {
     previous_ = motion::Physics::instance();
     motion::Physics::setInstance(&physics_);

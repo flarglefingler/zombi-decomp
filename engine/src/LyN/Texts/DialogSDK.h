@@ -17,7 +17,7 @@ namespace txt {
 
 class DialogSdk final : public TeXTs::DialogSDK {
 public:
-    explicit DialogSdk(const big::Library& library) : library_(library) {}
+    explicit DialogSdk(const LyN::BigFile::Library& library) : library_(library) {}
     const char* lineGet(MDF* txt, i32 txtRank, i32 txdRank, i32 sub) override;
     u32 entryUser0Get(MDF* txt, i32 txtRank, i32 txdRank, i32 sub) override;
 
@@ -56,7 +56,7 @@ private:
     static const TextFile::Entry* resolve(TeXTs::TextCursor& cursor);
     const Line* line(u32 key);
 
-    const big::Library& library_;
+    const LyN::BigFile::Library& library_;
     std::unordered_map<u32, std::unique_ptr<TextFile>> files_;  // null: failed
     std::unordered_map<u32, std::unique_ptr<Line>> lines_;
 

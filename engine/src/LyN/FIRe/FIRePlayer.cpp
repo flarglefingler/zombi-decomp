@@ -86,8 +86,8 @@ struct Player::Host : as::Host {
     Player& player;
 };
 
-Player::Player(std::shared_ptr<const Movie> movie, const big::Library& library, std::string language, bool scripts,
-               const std::function<void(as::Runtime&)>& setup, bool engineClock)
+Player::Player(std::shared_ptr<const Movie> movie, const LyN::BigFile::Library& library, std::string language,
+               bool scripts, const std::function<void(as::Runtime&)>& setup, bool engineClock)
     : movie_(std::move(movie)), library_(library), language_(std::move(language)), engineClock_(engineClock),
       loadedAtUs_(wallClockUs()) {
     // the movie starts inside 0xACD3C0, which sets the x87 to 64-bit precision (docs/formats/fire.md 8.11)

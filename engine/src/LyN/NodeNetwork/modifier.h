@@ -25,7 +25,7 @@ class Modifier final : public obj::Modifier {
 public:
     Modifier(u32 fileKey, u32 objectKey, std::vector<Node> nodes)
         : obj::Modifier(kComponent, fileKey, objectKey), nodes_(std::move(nodes)) {}
-    static std::unique_ptr<Modifier> load(const big::Library& library, u32 fileKey, u32 objectKey);
+    static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 fileKey, u32 objectKey);
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 
     size_t count() const { return nodes_.size(); }

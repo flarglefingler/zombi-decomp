@@ -11,7 +11,7 @@ namespace fire {
 Localizer::Localizer() = default;
 Localizer::~Localizer() = default;
 
-void Localizer::create(const ai::ClassRegistrator& classes, const big::Library& library) {
+void Localizer::create(const ai::ClassRegistrator& classes, const LyN::BigFile::Library& library) {
     try {
         const std::string name = ai::configRead(library).library + "::FireLocalizer";  // 0x61E310
         const reflx::CreateFn create = classes.find(name);

@@ -6,7 +6,7 @@
 
 namespace txt {
 
-std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 txtKey, u32 objectKey) {
+std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 txtKey, u32 objectKey) {
     auto bytes = library.read(txtKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", txtKey));
     const res::Resource r(std::move(*bytes));

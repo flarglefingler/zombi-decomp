@@ -10,7 +10,7 @@
 
 namespace motion {
 
-std::shared_ptr<const MeshGeometry> loadMeshGeometry(const big::Library& library, u32 geoKey) {
+std::shared_ptr<const MeshGeometry> loadMeshGeometry(const LyN::BigFile::Library& library, u32 geoKey) {
     static std::unordered_map<u32, std::shared_ptr<const MeshGeometry>> cache;
     if (auto it = cache.find(geoKey); it != cache.end()) return it->second;
     std::shared_ptr<MeshGeometry> out;
@@ -49,7 +49,7 @@ std::shared_ptr<const MeshGeometry> loadMeshGeometry(const big::Library& library
     return out;
 }
 
-std::shared_ptr<const mot::MeshData> loadMeshData(const big::Library& library, u32 geoKey) {
+std::shared_ptr<const mot::MeshData> loadMeshData(const LyN::BigFile::Library& library, u32 geoKey) {
     std::shared_ptr<const MeshGeometry> g = loadMeshGeometry(library, geoKey);
     return g ? g->data : nullptr;
 }

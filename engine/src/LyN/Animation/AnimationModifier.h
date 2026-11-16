@@ -30,7 +30,7 @@ public:
     // 0x7F5350: the 18-byte modifier header (mu32_Flags +0xC, with 2 and 8 set by 0x6ECC80), the
     // three track lists (+0x2C + 0x20 i), from version 3 three event track lists (+0xA0 + 0x3C i:
     // none in the data, not kept), u32 mu32_DefaultSkl (+0x144). Throws core::LoadError.
-    static std::unique_ptr<Modifier> load(const big::Library& library, u32 aniKey, u32 objectKey);
+    static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 aniKey, u32 objectKey);
 
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 

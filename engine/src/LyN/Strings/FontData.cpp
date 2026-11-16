@@ -21,7 +21,7 @@ GlyphSource parseFontData(const res::Resource& resource) {
     return result;
 }
 
-std::vector<std::optional<GlyphSource>> materialSources(const big::Library& library,
+std::vector<std::optional<GlyphSource>> materialSources(const LyN::BigFile::Library& library,
                                                         std::span<const u32> submaterials) {
     std::vector<std::optional<GlyphSource>> sources(submaterials.size());
     for (size_t i = 0; i < submaterials.size(); ++i) {

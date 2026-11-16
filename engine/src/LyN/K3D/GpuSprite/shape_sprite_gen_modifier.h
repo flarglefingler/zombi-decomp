@@ -23,7 +23,7 @@ public:
     ~ShapeSpriteGenModifier() override;
 
     // Reads the .ssg (its loader 0xC15DF0). Throws core::LoadError.
-    static std::unique_ptr<ShapeSpriteGenModifier> load(const big::Library& library, u32 key, u32 objectKey);
+    static std::unique_ptr<ShapeSpriteGenModifier> load(const LyN::BigFile::Library& library, u32 key, u32 objectKey);
     std::unique_ptr<obj::Modifier> copy() const override;
 
     // vt+0x1C (0x76FE90): the header's apply and render bits (0x63EBC0), the visual item made

@@ -38,7 +38,7 @@ ShapeSpriteGenModifier::~ShapeSpriteGenModifier() {
     if (commands_ && generator_) commands_->forget(generator_.get());
 }
 
-std::unique_ptr<ShapeSpriteGenModifier> ShapeSpriteGenModifier::load(const big::Library& library, u32 key,
+std::unique_ptr<ShapeSpriteGenModifier> ShapeSpriteGenModifier::load(const LyN::BigFile::Library& library, u32 key,
                                                                      u32 objectKey) {
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));

@@ -19,7 +19,7 @@ void expect(bool ok, const char* what) {
 
 // 0x6A1A60 through the DialogSDK's setters (0x6A1C60 / 0x6A1C90): the voices' language keeps 0, 2, 3,
 // 4, 5 and 0x1A, the texts' also 6, 7 and 0xB; any other value, a negative one too, is 0
-void languages(const big::Library& lib) {
+void languages(const LyN::BigFile::Library& lib) {
     txt::DialogSdk sdk(lib);
     bool table = true;
     for (int language = -2; language < 0x24; ++language) {
@@ -60,7 +60,7 @@ void normalSnapping() {
 
 }  // namespace
 
-int worldNativesCheck(const big::Library& lib) {
+int worldNativesCheck(const LyN::BigFile::Library& lib) {
     languages(lib);
     normalSnapping();
     return failures ? 1 : 0;

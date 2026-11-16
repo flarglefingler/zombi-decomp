@@ -6,14 +6,14 @@
 namespace ai {
 
 namespace {
-std::vector<u8> readFile(const big::Library& library, u32 key) {
+std::vector<u8> readFile(const LyN::BigFile::Library& library, u32 key) {
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
     return std::move(*bytes);
 }
 }  // namespace
 
-Component readComponent(const big::Library& library, u32 aiKey) {
+Component readComponent(const LyN::BigFile::Library& library, u32 aiKey) {
     const res::Resource resource(readFile(library, aiKey));
     resource.expectTag("AI");
     res::Reader r(resource.data());
@@ -34,7 +34,8 @@ Component readComponent(const big::Library& library, u32 aiKey) {
     return c;
 }
 
-std::optional<Component> findComponent(const big::Library& library, u32 objectKey, std::string_view className) {
+std::optional<Component> findComponent(const LyN::BigFile::Library& library, u32 objectKey,
+                                       std::string_view className) {
     const obj::Object o = obj::parse(res::Resource(readFile(library, objectKey)));
     for (const res::Ref* ref : o.components(obj::kComponentAi)) {
         Component c = readComponent(library, ref->key);

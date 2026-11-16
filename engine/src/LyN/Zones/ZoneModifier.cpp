@@ -36,7 +36,7 @@ Modifier::Modifier(const Modifier& o) : obj::Modifier(o), zone_(o.zone_), flags_
     renderedSet((zone_.headerFlags & 4) != 0);
 }
 
-std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 zdeKey, u32 objectKey) {
+std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 zdeKey, u32 objectKey) {
     auto bytes = library.read(zdeKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", zdeKey));
     return std::make_unique<Modifier>(parse(res::Resource(std::move(*bytes))), zdeKey, objectKey);

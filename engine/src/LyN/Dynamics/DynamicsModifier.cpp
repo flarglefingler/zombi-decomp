@@ -60,7 +60,7 @@ private:
 
 }  // namespace
 
-std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 dynKey, u32 objectKey) {
+std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 dynKey, u32 objectKey) {
     auto bytes = library.read(dynKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", dynKey));
     return std::make_unique<Modifier>(Dyn::load(res::Resource(std::move(*bytes))), dynKey, objectKey);

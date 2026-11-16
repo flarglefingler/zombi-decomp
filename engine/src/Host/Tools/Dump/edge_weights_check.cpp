@@ -100,7 +100,7 @@ double distance(const Matrix& a, const Matrix& b) {
 
 }  // namespace
 
-int edgeWeightsCheck(const big::Library& lib) {
+int edgeWeightsCheck(const LyN::BigFile::Library& lib) {
     auto load = [&](u32 key) {
         auto bytes = lib.read(key);
         if (!bytes) {

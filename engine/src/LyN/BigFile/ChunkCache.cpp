@@ -7,7 +7,7 @@
 
 #include "Gear/Core/ThreadQos.h"
 
-namespace big {
+namespace LyN::BigFile {
 namespace {
 
 // 96 chunks: with the load order's locality (a texture, then the next one's archive...) fewer decodes than
@@ -169,4 +169,4 @@ ChunkCache::Stats ChunkCache::stats() const {
     return s;
 }
 
-}  // namespace big
+}  // namespace LyN::BigFile

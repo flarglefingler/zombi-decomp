@@ -79,7 +79,7 @@
 #include "Particles/ParticleSystemDefinition.h"
 #include "World/World.h"
 
-static int checkLights(const big::Library& lib) {
+static int checkLights(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
     size_t ok = 0, failed = 0, live = 0, probes = 0;
 
@@ -90,7 +90,7 @@ static int checkLights(const big::Library& lib) {
     std::map<unsigned, size_t> types;
 
     for (const auto& archive : lib.archives()) {
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".lig") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             try {
@@ -129,7 +129,7 @@ static int checkLights(const big::Library& lib) {
 }
 
 // Parses every .mta: how many are read to their last layer, and whether those end exactly.
-static int checkMaterials(const big::Library& lib) {
+static int checkMaterials(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
     size_t files = 0, failed = 0, full = 0, exact = 0;
     std::map<std::string, size_t> layers, stoppedAt, shadowKinds, maskModes;
@@ -145,7 +145,7 @@ static int checkMaterials(const big::Library& lib) {
     std::map<std::string, ClassCensus> census;
     std::vector<std::string> unregistered;
     for (const auto& archive : lib.archives()) {
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".mta") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             files++;
@@ -264,12 +264,12 @@ static int checkMaterials(const big::Library& lib) {
 
 // Parses every .par and .pam: how many read exactly to their end.
 // Every world's sector block (World/Sector.h): how many worlds read, and their sectors and portals.
-static int checkWorlds(const big::Library& lib) {
+static int checkWorlds(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
     size_t worlds = 0, withBlock = 0, withSectors = 0, sectors = 0, portals = 0, failed = 0;
 
     for (const auto& archive : lib.archives()) {
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".wor") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             try {
@@ -296,13 +296,13 @@ static int checkWorlds(const big::Library& lib) {
 }
 
 // Every text file: how many read exactly, their entries, and the messages (mu16_User0 = 1)
-static int checkTexts(const big::Library& lib) {
+static int checkTexts(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
     size_t files = 0, exact = 0, entries = 0, messages = 0, failed = 0;
     std::map<u32, size_t> user1;
 
     for (const auto& archive : lib.archives()) {
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".txd") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             try {
@@ -342,7 +342,7 @@ static int checkTexts(const big::Library& lib) {
 
 // Every language of every text line: the '<name ...>' tags with their attributes and the '&name;'
 // entities (the census behind docs/formats/fire.md 8.10's HTML subset)
-static int checkTextMarkup(const big::Library& lib) {
+static int checkTextMarkup(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen, lines;
     std::map<std::string, size_t> tags, attributes, entities;
     std::map<std::string, std::vector<std::string>> samples;
@@ -350,7 +350,7 @@ static int checkTextMarkup(const big::Library& lib) {
     size_t files = 0, texts = 0, withMarkup = 0;
 
     for (const auto& archive : lib.archives()) {
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".txd") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             try {
@@ -433,13 +433,13 @@ static int checkTextMarkup(const big::Library& lib) {
     return 0;
 }
 
-static int checkVfx(const big::Library& lib) {
+static int checkVfx(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
     size_t par = 0, parExact = 0, pam = 0, pamExact = 0, failed = 0, elements = 0;
     std::map<unsigned, size_t> flags;
 
     for (const auto& archive : lib.archives()) {
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || !seen.insert(e.key).second) continue;
             const char* ext = e.name.c_str() + e.name.size() - 4;
             try {
@@ -475,7 +475,7 @@ static int checkVfx(const big::Library& lib) {
 }
 
 // --reflx: each field path's value, typed by what the node holds
-int printReflection(const big::Library& lib, int argc, char** argv) {
+int printReflection(const LyN::BigFile::Library& lib, int argc, char** argv) {
     char* end = nullptr;
     u32 key = u32(std::strtoul(argv[0], &end, 16));
     if (*end != 0) key = lib.keyByName(argv[0]);
@@ -529,7 +529,7 @@ int printReflection(const big::Library& lib, int argc, char** argv) {
 }
 
 // --skin: the skin, then the bind pose's skinned vertices against the mesh's
-int checkSkin(const big::Library& lib, const char* meshName, const char* sknName) {
+int checkSkin(const LyN::BigFile::Library& lib, const char* meshName, const char* sknName) {
     auto keyOf = [&](const char* s) {
         char* end = nullptr;
         u32 key = u32(std::strtoul(s, &end, 16));
@@ -645,14 +645,14 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
 }
 
 // --find: the archives' entries whose name contains the text, once per key
-static int findNames(const big::Library& lib, const char* text) {
+static int findNames(const LyN::BigFile::Library& lib, const char* text) {
     std::unordered_set<u32> seen;
     std::vector<std::pair<std::string, u32>> found;
     std::string needle = text;
 
     for (char& c : needle) c = char(std::tolower(u8(c)));
     for (const auto& archive : lib.archives()) {
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             std::string name = e.name;
             for (char& c : name) c = char(std::tolower(u8(c)));
             if (name.find(needle) == std::string::npos || !seen.insert(e.key).second) continue;
@@ -666,12 +666,12 @@ static int findNames(const big::Library& lib, const char* text) {
 }
 
 // --refs: the files that hold a key as a word
-static int findRefs(const big::Library& lib, u32 key, std::vector<std::string> extensions) {
+static int findRefs(const LyN::BigFile::Library& lib, u32 key, std::vector<std::string> extensions) {
     if (extensions.empty()) extensions = {".wor", ".grp", ".tbl", ".obj", ".mdf", ".ai"};
     std::unordered_set<u32> seen;
     const u8 pattern[4] = {u8(key), u8(key >> 8), u8(key >> 16), u8(key >> 24)};
     for (const auto& archive : lib.archives()) {
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             const size_t dot = e.name.rfind('.');
             if (dot == std::string::npos) continue;
             std::string ext = e.name.substr(dot);
@@ -696,7 +696,7 @@ int main(int argc, char** argv) {
         return 2;
     }
 
-    big::Library lib(argv[1]);
+    LyN::BigFile::Library lib(argv[1]);
     LOG_INFO("%zu archives, %zu keys", lib.archiveCount(), lib.keyCount());
     if (std::strcmp(argv[2], "--find") == 0 && argc > 3) return findNames(lib, argv[3]);
     if (std::strcmp(argv[2], "--refs") == 0 && argc > 3)

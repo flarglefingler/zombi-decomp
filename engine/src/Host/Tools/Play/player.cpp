@@ -265,7 +265,7 @@ int headlessMain(int argc, char** argv) {
         return 2;
     }
 
-    big::Library lib(argv[1]);
+    LyN::BigFile::Library lib(argv[1]);
     std::vector<u32> worlds;
     bool frontEndProbe = false;  // trace the retail no-state boot through the flow
     bool frontEndOptionsProbe = false;

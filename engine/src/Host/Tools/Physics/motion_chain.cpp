@@ -136,8 +136,8 @@ Diagnosis diagnose(motion::Modifier& m, bool print) {
 
 }  // namespace
 
-void motionChain(const big::Library& lib, const std::vector<k3d::SceneMotionObject>& objects, u32 key, Gear::Vec3 drop,
-                 int frames, f32 dt, bool powered) {
+void motionChain(const LyN::BigFile::Library& lib, const std::vector<k3d::SceneMotionObject>& objects, u32 key,
+                 Gear::Vec3 drop, int frames, f32 dt, bool powered) {
     motion::Physics physics;
     motion::Physics* previous = motion::Physics::instance();
     motion::Physics::setInstance(&physics);

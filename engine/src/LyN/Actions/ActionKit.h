@@ -19,7 +19,7 @@ class Kit {
 public:
     // Loads the kit, its actions and their track lists. An action or track list that can't be read
     // is logged and left out. Throws core::LoadError when the kit itself can't be read.
-    static std::shared_ptr<const Kit> load(const big::Library& library, u32 ackKey);
+    static std::shared_ptr<const Kit> load(const LyN::BigFile::Library& library, u32 ackKey);
 
     // The action of that number, null when the slot is empty.
     const Action* action(u32 number) const { return number < kActionSlots ? actions_[number].get() : nullptr; }

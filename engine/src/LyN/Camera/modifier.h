@@ -13,7 +13,7 @@ class Modifier final : public obj::Modifier {
 public:
     Modifier(u32 fileKey, u32 objectKey, u32 cameraFlags, f32 focal, f32 ratio)
         : obj::Modifier(0x34, fileKey, objectKey), cameraFlags_(cameraFlags), focal_(focal), ratio_(ratio) {}
-    static std::unique_ptr<Modifier> load(const big::Library& library, u32 fileKey, u32 objectKey);
+    static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 fileKey, u32 objectKey);
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 
     u32 cameraFlags() const { return cameraFlags_; }

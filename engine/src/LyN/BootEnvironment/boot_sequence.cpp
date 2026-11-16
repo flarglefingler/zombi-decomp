@@ -4,7 +4,7 @@
 
 namespace bootEnvironment {
 
-BootSequence::BootSequence(const big::Library& library, snd::Mixer* mixer) : library_(library), mixer_(mixer) {
+BootSequence::BootSequence(const LyN::BigFile::Library& library, snd::Mixer* mixer) : library_(library), mixer_(mixer) {
     // Entry 0 (type 0, no duration) ends at once (0xBC1E10), and 0xBC1F10 opens entry 1's video
     next();
 }

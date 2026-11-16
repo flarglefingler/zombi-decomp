@@ -738,7 +738,7 @@ int main(int argc, char** argv) {
     }
 
     try {
-        const big::Library library{std::filesystem::path(argv[1])};
+        const LyN::BigFile::Library library{std::filesystem::path(argv[1])};
 
         // Both shipped .gfx resources use EFF type 2. Check the resource
         // serialization and 0x200C00/1's A/B/Z update on the actual sniper line.
@@ -1035,7 +1035,7 @@ int main(int argc, char** argv) {
         size_t linkedRules = 0;
 
         for (const auto& archive : library.archives()) {
-            for (const big::Entry& entry : archive->entries()) {
+            for (const LyN::BigFile::Entry& entry : archive->entries()) {
                 if (library.find(entry.key)->entry != &entry) continue;
                 const auto dot = entry.name.rfind('.');
                 if (dot == std::string::npos) continue;

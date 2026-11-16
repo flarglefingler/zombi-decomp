@@ -100,7 +100,7 @@ f32 rnd(Emitter& e, f32 a, f32 b) { return a + (b - a) * rnd(e); }
 
 std::shared_ptr<const EmitterDef> EmitterDefs::get(u32 pamKey, k3d::Assets& assets) {
     if (auto it = defs_.find(pamKey); it != defs_.end()) return it->second;
-    const big::Library& lib = assets.library();
+    const LyN::BigFile::Library& lib = assets.library();
     std::shared_ptr<const EmitterDef> pam;
     try {
         auto pbytes = lib.read(pamKey);
@@ -235,7 +235,7 @@ Gear::Vec3 meshItemCentre(const ParticleSystem& sys, const Emitter& emitter) {
 }
 
 ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
-    const big::Library& lib = assets.library();
+    const LyN::BigFile::Library& lib = assets.library();
     EmitterDefs defs;
     for (const k3d::SceneParticles& sp : scene.particles) {
         if (sp.scripted) {  // driven by gamecode (started, stopped and tuned by script)

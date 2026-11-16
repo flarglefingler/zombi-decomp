@@ -29,9 +29,9 @@ struct Check {
     }
 };
 
-u32 keyOf(const big::Library& lib, const std::string& name) {
+u32 keyOf(const LyN::BigFile::Library& lib, const std::string& name) {
     for (const auto& archive : lib.archives())
-        for (const big::Entry& e : archive->entries())
+        for (const LyN::BigFile::Entry& e : archive->entries())
             if (e.name == name) return e.key;
     return 0;
 }
@@ -53,10 +53,10 @@ snd::Millibel groupLevel(const snd::SceneMix& mix, u32 group) {
 
 }  // namespace
 
-int scanMixTags(const big::Library& lib, snd::System& system) {
+int scanMixTags(const LyN::BigFile::Library& lib, snd::System& system) {
     std::vector<std::pair<std::string, u32>> mixes;
     for (const auto& archive : lib.archives())
-        for (const big::Entry& e : archive->entries())
+        for (const LyN::BigFile::Entry& e : archive->entries())
             if (e.name.size() > 4 && e.name.substr(e.name.size() - 4) == ".smx") mixes.push_back({e.name, e.key});
     std::sort(mixes.begin(), mixes.end());
     mixes.erase(std::unique(mixes.begin(), mixes.end()), mixes.end());
@@ -86,7 +86,7 @@ int scanMixTags(const big::Library& lib, snd::System& system) {
     return 0;
 }
 
-int selfTestMixer(const big::Library& lib, snd::System& system) {
+int selfTestMixer(const LyN::BigFile::Library& lib, snd::System& system) {
     Check c;
     const u32 setType = u32(snd::SlibType::Set);
     const u32 mixType = u32(snd::SlibType::SceneMix);
@@ -255,7 +255,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         // a set on the same bus that the list does not name
         u32 control = 0;
         for (const auto& archive : lib.archives()) {
-            for (const big::Entry& e : archive->entries()) {
+            for (const LyN::BigFile::Entry& e : archive->entries()) {
                 if (control || e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
                 const auto s = system.set(e.key);
                 bool timed = false;
@@ -336,7 +336,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         std::string found;
         u32 setKey = 0;
         for (const auto& archive : lib.archives()) {
-            for (const big::Entry& e : archive->entries()) {
+            for (const LyN::BigFile::Entry& e : archive->entries()) {
                 if (setKey || e.name.rfind("Zmb_Gen_Sfx_BodyFall_", 0) != 0 || e.name.size() < 4 ||
                     e.name.substr(e.name.size() - 4) != ".set")
                     continue;
@@ -456,7 +456,7 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         // a positioned set on that bus (or below it) whose 3D volume has no curve
         u32 setKey = 0;
         for (const auto& archive : lib.archives()) {
-            for (const big::Entry& e : archive->entries()) {
+            for (const LyN::BigFile::Entry& e : archive->entries()) {
                 if (setKey || e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
                 const auto s = system.set(e.key);
                 const snd::Insert* v3 = s ? s->insert(snd::Insert::kVolume3d) : nullptr;

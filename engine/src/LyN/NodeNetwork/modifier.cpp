@@ -8,7 +8,7 @@
 
 namespace net {
 
-std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 fileKey, u32 objectKey) {
+std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 fileKey, u32 objectKey) {
     auto bytes = library.read(fileKey);
     if (!bytes) throw Gear::LoadError("NET: missing file");
     const res::Resource resource(std::move(*bytes));

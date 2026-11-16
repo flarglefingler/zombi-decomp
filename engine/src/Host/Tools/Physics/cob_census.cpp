@@ -14,14 +14,14 @@
 
 namespace tools {
 
-int cobCensus(const big::Library& lib) {
+int cobCensus(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
     std::unordered_set<u32> meshes;
     size_t files = 0;
     std::map<std::string, size_t> counts;
 
     for (const auto& archive : lib.archives()) {
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".coi") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             cob::CobFile c;

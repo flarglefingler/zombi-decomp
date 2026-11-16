@@ -61,6 +61,6 @@ struct ParticleVolumeData {
 
 // Reads the .par and its .pam files. Throws core::LoadError for a .par that can't be read; a .pam
 // that can't be read is a null slot, as a sub-system whose .pam didn't load is (0x7598A0).
-ParticleVolumeData particleVolumeData(const big::Library& library, u32 parKey);
+ParticleVolumeData particleVolumeData(const LyN::BigFile::Library& library, u32 parKey);
 
 }  // namespace vfx

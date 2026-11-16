@@ -5,7 +5,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace big {
+namespace LyN::BigFile {
 class Library;
 }
 namespace mot {
@@ -31,7 +31,7 @@ struct MeshGeometry {
     std::vector<u16> elementMaterials;
 };
 
-std::shared_ptr<const MeshGeometry> loadMeshGeometry(const big::Library& library, u32 geoKey);
-std::shared_ptr<const mot::MeshData> loadMeshData(const big::Library& library, u32 geoKey);
+std::shared_ptr<const MeshGeometry> loadMeshGeometry(const LyN::BigFile::Library& library, u32 geoKey);
+std::shared_ptr<const mot::MeshData> loadMeshData(const LyN::BigFile::Library& library, u32 geoKey);
 
 }  // namespace motion

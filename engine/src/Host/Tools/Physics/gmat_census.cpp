@@ -27,8 +27,8 @@ constexpr u64 kGroundRayMask = 0x801;
 
 }  // namespace
 
-void gmatCensus(const big::Library& lib, const cob::World& world, const std::vector<k3d::SceneMotionObject>& objects,
-                const std::vector<u32>& ids) {
+void gmatCensus(const LyN::BigFile::Library& lib, const cob::World& world,
+                const std::vector<k3d::SceneMotionObject>& objects, const std::vector<u32>& ids) {
     // The collision meshes: a DYN contact's report carries the triangle's id only when its COB's .gml
     // holds it (0x737480: the list's search, else the default record, id −1)
     std::map<u32, size_t> cobTotal;

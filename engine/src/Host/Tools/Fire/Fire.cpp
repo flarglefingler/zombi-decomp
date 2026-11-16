@@ -95,10 +95,10 @@ bool endsWith(const std::string& s, const std::string& end) {
 }
 
 // Every key whose file name ends with the extension, by name
-std::vector<std::pair<std::string, u32>> filesOf(const big::Library& lib, const std::string& ext) {
+std::vector<std::pair<std::string, u32>> filesOf(const LyN::BigFile::Library& lib, const std::string& ext) {
     std::vector<std::pair<std::string, u32>> out;
     for (const auto& a : lib.archives())
-        for (const big::Entry& e : a->entries())
+        for (const LyN::BigFile::Entry& e : a->entries())
             if (endsWith(lower(e.name), ext)) out.push_back({e.name, e.key});
     std::sort(out.begin(), out.end());
     out.erase(std::unique(out.begin(), out.end()), out.end());
@@ -106,7 +106,7 @@ std::vector<std::pair<std::string, u32>> filesOf(const big::Library& lib, const 
     return out;
 }
 
-u32 keyOf(const big::Library& lib, const std::string& text, const std::string& ext) {
+u32 keyOf(const LyN::BigFile::Library& lib, const std::string& text, const std::string& ext) {
     char* end = nullptr;
     const u32 asKey = u32(std::strtoul(text.c_str(), &end, 16));
     if (end && *end == 0 && lib.find(asKey)) return asKey;
@@ -116,13 +116,13 @@ u32 keyOf(const big::Library& lib, const std::string& text, const std::string& e
     return 0;
 }
 
-std::unique_ptr<fire::Movie> loadMovie(const big::Library& lib, u32 key) {
+std::unique_ptr<fire::Movie> loadMovie(const LyN::BigFile::Library& lib, u32 key) {
     auto bytes = lib.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));
     return fire::Movie::fromResource(res::Resource(std::move(*bytes)));
 }
 
-void printMovie(const big::Library& lib, u32 key) {
+void printMovie(const LyN::BigFile::Library& lib, u32 key) {
     auto m = loadMovie(lib, key);
     const fire::Rect& s = m->stage();
     size_t sprites = 0, shapes = 0, texts = 0, bitmaps = 0, fonts = 0;
@@ -148,7 +148,7 @@ void printMovie(const big::Library& lib, u32 key) {
 // What the movie's shapes ask of the tessellator, over every shape character and morph shape
 // (at its ends): the fills by kind, the strokes by width, caps, joins and flags, the curves, the
 // winding flag (docs/formats/fire.md 8.7)
-void printShapes(const big::Library& lib, u32 key) {
+void printShapes(const LyN::BigFile::Library& lib, u32 key) {
     auto m = loadMovie(lib, key);
     size_t shapes = 0, edges = 0, curves = 0, layers = 0, winding = 0;
     std::map<std::string, size_t> fills, lines;
@@ -184,7 +184,7 @@ void printShapes(const big::Library& lib, u32 key) {
 // What a movie's masks (the placements with a clip depth) put in the stencil, by the character that
 // is the mask: counted over every sprite's frames (docs/formats/fire.md 8.8; the regression's
 // coverage counts of the mask paths)
-void printMasks(const big::Library& lib, u32 key) {
+void printMasks(const LyN::BigFile::Library& lib, u32 key) {
     auto m = loadMovie(lib, key);
     std::map<std::string, size_t> kinds;
     std::map<u16, std::string> memo;
@@ -248,7 +248,7 @@ void printMasks(const big::Library& lib, u32 key) {
 // The gradient fills of a movie's shapes: the stops, the kind, the spread and interpolation bits the
 // SWF carries (FIRe reads neither), the texture made of them (FIRe/GradientRamp.h); FIRe's own
 // gradient characters (tag 250) beside them (docs/formats/fire.md 8.9)
-void printGradients(const big::Library& lib, u32 key) {
+void printGradients(const LyN::BigFile::Library& lib, u32 key) {
     auto m = loadMovie(lib, key);
     std::string out;
     size_t fills = 0, tag250 = 0;
@@ -305,7 +305,7 @@ u32 g_dumpScale = 0;
 // makes of them at a scale, in the format of tools/fire_tess_golden.txt: `tools/fire_tess_golden.py
 // --check-dump` runs the exe's code on the same paths. For checking against the shipped movies' shapes;
 // the output holds the game's vector art and stays out of the repository.
-void dumpFills(const big::Library& lib, u32 key) {
+void dumpFills(const LyN::BigFile::Library& lib, u32 key) {
     auto m = loadMovie(lib, key);
     auto dump = [&](const fire::Shape& s) {
         const fire::tess::ShapePaths sp = fire::tess::buildShapePaths(s);
@@ -348,7 +348,7 @@ void dumpFills(const big::Library& lib, u32 key) {
 // Every shape and morph shape of a movie meshed as if drawn at a few scales and turns (twips to quarter
 // pixels: the stage at 1:1 is 0.2, 16.16 0x3333), whether or not the timelines place it: the
 // tessellator's branches the movie can ask for (--tess-coverage prints them)
-void meshAll(const big::Library& lib, u32 key) {
+void meshAll(const LyN::BigFile::Library& lib, u32 key) {
     auto m = loadMovie(lib, key);
     struct Turn {
         f64 scale, angle;
@@ -379,7 +379,7 @@ void meshAll(const big::Library& lib, u32 key) {
     std::printf("%08X %-24s %zu shapes meshed\n", key, lib.nameOf(key).c_str(), shapes);
 }
 
-void printFont(const big::Library& lib, u32 key) {
+void printFont(const LyN::BigFile::Library& lib, u32 key) {
     auto bytes = lib.read(key);
     if (!bytes) throw Gear::LoadError("not in the archives");
     auto f = fire::Font::fromResource(res::Resource(std::move(*bytes)));
@@ -393,7 +393,7 @@ void printFont(const big::Library& lib, u32 key) {
     std::printf("\n");
 }
 
-void printManager(const big::Library& lib, u32 key) {
+void printManager(const LyN::BigFile::Library& lib, u32 key) {
     auto bytes = lib.read(key);
     if (!bytes) throw Gear::LoadError("not in the archives");
     const fire::ManagerFile m = fire::parseManager(res::Resource(std::move(*bytes)));
@@ -560,7 +560,7 @@ std::string flashTraceLine(const std::string& text) {
 }
 
 // --run: the movie with its scripts, the steps in order
-int runMovie(const big::Library& lib, std::shared_ptr<const fire::Movie> movie, int argc, char** argv, int i,
+int runMovie(const LyN::BigFile::Library& lib, std::shared_ptr<const fire::Movie> movie, int argc, char** argv, int i,
              bool flashTrace) {
     bool wall = false;
     for (int k = i; k < argc; k++)
@@ -698,7 +698,7 @@ int runMovie(const big::Library& lib, std::shared_ptr<const fire::Movie> movie, 
 }
 
 // --run-all: each movie's scripts for some frames, what they made and the errors they hit
-int runAll(const big::Library& lib, u32 frames) {
+int runAll(const LyN::BigFile::Library& lib, u32 frames) {
     int failures = 0;
     for (const auto& [name, key] : filesOf(lib, ".feu")) {
         try {
@@ -770,7 +770,7 @@ int main(int argc, char** argv) {
                             (unsigned long long)c.count[0], (unsigned long long)c.count[1],
                             (unsigned long long)c.count[2]);
             });
-    big::Library lib(argv[1]);
+    LyN::BigFile::Library lib(argv[1]);
     bool check = false, tree = false, draws = false, masksScan = false, gradientsScan = false, shapesScan = false,
          meshScan = false, dumpScan = false;
     std::string movieArg, setArg;

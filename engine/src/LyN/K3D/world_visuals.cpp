@@ -26,7 +26,7 @@ bool isObject(const std::vector<u8>& bytes) {
 
 // The objects a table's shapes pick from its group: the parts of the outfits it makes (.tbl, component class 7),
 // each once, in the order the shapes name them
-std::vector<u32> tableParts(const big::Library& library, const res::Resource& table) {
+std::vector<u32> tableParts(const LyN::BigFile::Library& library, const res::Resource& table) {
     std::optional<tbl::Group> group;
     std::optional<tbl::ShapeTable> shapes;
     for (const res::Ref& ref : table.refs()) {
@@ -60,7 +60,8 @@ std::vector<u32> tableParts(const big::Library& library, const res::Resource& ta
 
 }  // namespace
 
-std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32>& worldKeys, bool withOutfits) {
+std::vector<u32> worldVisuals(const LyN::BigFile::Library& library, const std::vector<u32>& worldKeys,
+                              bool withOutfits) {
     std::vector<u32> visuals;
     std::unordered_set<u32> seen, visited;
 
@@ -115,7 +116,7 @@ std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32
     return visuals;
 }
 
-std::vector<u32> stateVisuals(const big::Library& library, u32 state) {
+std::vector<u32> stateVisuals(const LyN::BigFile::Library& library, u32 state) {
     static const bool outfits = std::getenv("ZD_PREWARM_OUTFITS") != nullptr;
     return worldVisuals(library, wor::zombieKitWorlds(library, state), outfits);
 }

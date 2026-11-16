@@ -83,7 +83,7 @@
 
 namespace {
 
-u32 findByName(const big::Library& lib, std::string name, const std::string& ext) {
+u32 findByName(const LyN::BigFile::Library& lib, std::string name, const std::string& ext) {
     auto lower = [](std::string s) {
         for (char& c : s) c = char(std::tolower(u8(c)));
         return s;
@@ -91,7 +91,7 @@ u32 findByName(const big::Library& lib, std::string name, const std::string& ext
 
     name = lower(name);
     for (const auto& a : lib.archives()) {
-        for (const big::Entry& e : a->entries()) {
+        for (const LyN::BigFile::Entry& e : a->entries()) {
             const std::string n = lower(e.name);
             if (n == name || n == name + ext) return e.key;
         }
@@ -247,7 +247,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    big::Library lib(dataDir);
+    LyN::BigFile::Library lib(dataDir);
     if (motionCheck) return tools::motionCheck(lib);
     if (motionCensus) return tools::motionCensus(lib);
     if (motionIgnoreCensus) return tools::motionIgnoreCensus(lib);

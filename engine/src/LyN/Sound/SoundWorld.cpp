@@ -55,7 +55,7 @@ Gear::Vec3 axisOf(const Gear::Mat4& m, int i) { return Gear::normalize({m.m[i * 
 }  // namespace
 
 SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system) {
-    const big::Library& lib = system.library();
+    const LyN::BigFile::Library& lib = system.library();
     for (const k3d::ScenePlacement& placement : scene.placements) placements_.emplace(placement.objectKey, placement);
     for (const k3d::SceneSoundObject& so : scene.soundObjects) {
         const std::string objName = lib.nameOf(so.objectKey);
@@ -1159,7 +1159,7 @@ void SoundWorld::scanBinds() const {
 }
 
 void SoundWorld::list() const {
-    const big::Library& lib = system_.library();
+    const LyN::BigFile::Library& lib = system_.library();
     for (const auto& e : emitters_) {
         const SoundKit& k = e->kit;
         const bool autoStart =

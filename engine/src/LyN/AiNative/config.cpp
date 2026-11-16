@@ -8,9 +8,9 @@
 
 namespace ai {
 
-Config configRead(const big::Library& library) {
+Config configRead(const LyN::BigFile::Library& library) {
     for (const auto& archive : library.archives())
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name != "default.cfg") continue;
             auto bytes = library.read(e.key);
             if (!bytes) break;

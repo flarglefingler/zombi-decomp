@@ -8,7 +8,7 @@
 
 namespace ai {
 
-Universe::Universe(const big::Library& library, const wor::Objects& world) {
+Universe::Universe(const LyN::BigFile::Library& library, const wor::Objects& world) {
     // 0x61E020: "<library>::Universe" (strcat_s with "::Universe"); 0x61E650 -> 0x61E910 loads the
     // AI_UniverseData model of that class
     const Config c = configRead(library);

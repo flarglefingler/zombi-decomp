@@ -37,7 +37,7 @@ public:
     Modifier(u32 fileKey, u32 objectKey, u32 sknKey, Skeleton skeleton);
 
     // Loads the .skl and the .skn it references. Throws core::LoadError.
-    static std::unique_ptr<Modifier> load(const big::Library& library, u32 sklKey, u32 objectKey);
+    static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 sklKey, u32 objectKey);
 
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 

@@ -1568,7 +1568,7 @@ struct Renderer::Impl {
 
     // ZD_PICK=x,y (with --screenshot): every draw visible at that pixel after the frame, nearest
     // opaque surface and the transparent draws in front of it, in draw order.
-    const big::Library* library = nullptr;
+    const LyN::BigFile::Library* library = nullptr;
     MTLVertexDescriptor* gbufferVertexDescriptor;
     id<MTLRenderPipelineState> pickPipeline;
     void pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const std::vector<DrawItem>& extra);

@@ -22,7 +22,7 @@ struct ReflectionFiles::File {
     reflx::Resource view;
 };
 
-ReflectionFiles::ReflectionFiles(const big::Library& library, u32 reflxKey, std::string_view className) {
+ReflectionFiles::ReflectionFiles(const LyN::BigFile::Library& library, u32 reflxKey, std::string_view className) {
     auto bytes = library.read(reflxKey);
     if (!bytes) throw Gear::LoadError(Gear::format("reflection %08X: not in the archives", reflxKey));
     instance_ = std::make_unique<File>(res::Resource(std::move(*bytes)));
@@ -42,7 +42,7 @@ ReflectionFiles::ReflectionFiles(const big::Library& library, u32 reflxKey, std:
     }
 }
 
-ReflectionFiles::ReflectionFiles(const big::Library& library, std::string_view className) {
+ReflectionFiles::ReflectionFiles(const LyN::BigFile::Library& library, std::string_view className) {
     std::string defaultsName(className);
     for (size_t p; (p = defaultsName.find("::")) != std::string::npos;) defaultsName.replace(p, 2, "_");
     defaultsName += ".rflxi";

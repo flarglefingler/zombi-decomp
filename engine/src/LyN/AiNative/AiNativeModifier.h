@@ -30,7 +30,7 @@ public:
     ~Modifier() override;
 
     // Reads the .ai. Throws core::LoadError.
-    static std::unique_ptr<Modifier> load(const big::Library& library, u32 aiKey, u32 objectKey);
+    static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 aiKey, u32 objectKey);
 
     const Component& component() const { return component_; }
     Model* model() const override { return model_.get(); }

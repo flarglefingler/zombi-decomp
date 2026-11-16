@@ -35,19 +35,19 @@ WorldGroup parseWorldGroup(const res::Resource& resource);  // throws core::Load
 // origin). With `allSlots` (the tools' --all-slots, a viewing aid, not the game's behaviour), the
 // later slots' too: the rooms the game streams in behind its doors (docs/levels.md, Streaming:
 // rooms behind doors).
-std::vector<u32> worldsToLoad(const big::Library& lib, u32 groupKey, bool allSlots = false);
+std::vector<u32> worldsToLoad(const LyN::BigFile::Library& lib, u32 groupKey, bool allSlots = false);
 
 // The worlds of the zombie kit a level state names: the `_kit_ZombiePuppet_<area>.wog` group in its
 // tree (through its common wog: SafeHouse_Common, Buckingham_CommonFront...), flattened, in the group's
 // order. Each area's kit holds the managers of the families its zombies may be (and the heads,
 // accessories, colours and materials every area shares); worldsToLoad leaves the group out. Empty for a
 // state without one (docs/gameplay/zombies.md 7.7, Per level).
-std::vector<u32> zombieKitWorlds(const big::Library& lib, u32 groupKey);
+std::vector<u32> zombieKitWorlds(const LyN::BigFile::Library& lib, u32 groupKey);
 
 // The kit worlds every level state also loads (MAP_kit.wog, flattened): templates the game
 // clones, and the global render modifiers of _kit_RDP (Culling.rdp: the camera's clip planes)
 // and _kit_PC_character.
-std::vector<u32> kitWorlds(const big::Library& lib);
+std::vector<u32> kitWorlds(const LyN::BigFile::Library& lib);
 
 // A kit world's object that carries a prefab group (component class 4), with its world: _kit_interne's
 // PFB_GPE_SafeChest_New (the Safe House chest, GPE_SafeChest_BaseNew, its lid and its points), the
@@ -59,7 +59,7 @@ struct KitGroup {
     u32 objectKey = 0;
 };
 
-const std::vector<KitGroup>& kitGroups(const big::Library& lib);
+const std::vector<KitGroup>& kitGroups(const LyN::BigFile::Library& lib);
 
 // The objects a level state's load leaves in the loader's table (0xB88970, where loa::Interface
 // vt+0x28, 0xB92EE0 -> 0xB88A00, looks a key up: OBJ_IsLoaded 0x6CEFA0, ai::EngineInterface vt+0x18
@@ -71,6 +71,6 @@ const std::vector<KitGroup>& kitGroups(const big::Library& lib);
 // them, T10). A lookup reads no file, so a key outside this set finds none (docs/gameplay/flow/
 // scripts.md 8). Empty when the key isn't a world group (a world list's run): not known.
 // includeFixedKits is false for the additional groups passed by the session loading request.
-std::unordered_set<u32> loadedObjects(const big::Library& lib, u32 groupKey, bool includeFixedKits = true);
+std::unordered_set<u32> loadedObjects(const LyN::BigFile::Library& lib, u32 groupKey, bool includeFixedKits = true);
 
 }  // namespace wor

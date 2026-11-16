@@ -32,7 +32,7 @@ public:
     Modifier(const Modifier& o);
 
     // Reads the .aci and loads its kit (the actions and their track lists). Throws core::LoadError.
-    static std::unique_ptr<Modifier> load(const big::Library& library, u32 aciKey, u32 objectKey);
+    static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 aciKey, u32 objectKey);
 
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 

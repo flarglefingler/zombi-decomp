@@ -25,7 +25,7 @@ Modifier::Modifier(const Modifier& o)
     tree_.signals = &signals_;
 }
 
-std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aciKey, u32 objectKey) {
+std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 aciKey, u32 objectKey) {
     auto bytes = library.read(aciKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", aciKey));
     const res::Resource aci(std::move(*bytes));

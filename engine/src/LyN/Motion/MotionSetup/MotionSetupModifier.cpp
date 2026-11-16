@@ -23,7 +23,7 @@
 
 namespace motion {
 
-Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const File> file, const big::Library* library)
+Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const File> file, const LyN::BigFile::Library* library)
     : obj::Modifier(kComponent, fileKey, objectKey), file_(std::move(file)), library_(library) {}
 
 Modifier::Modifier(const Modifier& o)
@@ -53,7 +53,7 @@ Modifier::~Modifier() {
     effectors_.clear();
 }
 
-std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 mtnKey, u32 objectKey) {
+std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 mtnKey, u32 objectKey) {
     // The files are shared by every object that has them (the level's doors, the zombies' fixed part)
     static std::unordered_map<u32, std::shared_ptr<const File>> files;
     auto it = files.find(mtnKey);
@@ -66,7 +66,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 mtnKey
     return std::make_unique<Modifier>(mtnKey, objectKey, it->second, &library);
 }
 
-std::unique_ptr<Modifier> Modifier::level(const big::Library& library, u32 mtnKey, u32 objectKey,
+std::unique_ptr<Modifier> Modifier::level(const LyN::BigFile::Library& library, u32 mtnKey, u32 objectKey,
                                           const Gear::Mat4& world) {
     std::unique_ptr<Modifier> m = load(library, mtnKey, objectKey);
     m->levelMatrix_ = world;

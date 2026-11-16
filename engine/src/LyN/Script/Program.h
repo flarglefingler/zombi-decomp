@@ -7,7 +7,7 @@
 
 #include "Script/Format.h"
 
-namespace big {
+namespace LyN::BigFile {
 class Library;
 }
 
@@ -26,7 +26,7 @@ struct Program {
     size_t linkedCalls = 0;
     size_t linkedRules = 0;
 
-    static Program load(const big::Library& archive, u32 instanceKey);
+    static Program load(const LyN::BigFile::Library& archive, u32 instanceKey);
     const Procedure* procedure(std::string_view name) const;
     const Rule* rule(std::string_view name) const;
 

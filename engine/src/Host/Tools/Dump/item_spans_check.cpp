@@ -11,7 +11,7 @@
 
 namespace tools {
 
-int itemSpansCheck(const big::Library& lib) {
+int itemSpansCheck(const LyN::BigFile::Library& lib) {
     std::map<u32, std::unique_ptr<anim::AnimationTrackList>> trackLists;
     auto trackList = [&](u32 key) -> const anim::AnimationTrackList* {
         if (!key) return nullptr;
@@ -30,7 +30,7 @@ int itemSpansCheck(const big::Library& lib) {
 
     size_t items = 0, withByte = 0, sub = 0, failures = 0;
     for (const auto& archive : lib.archives()) {
-        for (const big::Entry& entry : archive->entries()) {
+        for (const LyN::BigFile::Entry& entry : archive->entries()) {
             if (entry.name.size() < 4 || entry.name.compare(entry.name.size() - 4, 4, ".act") != 0) continue;
             auto bytes = lib.read(entry.key);
             if (!bytes) continue;

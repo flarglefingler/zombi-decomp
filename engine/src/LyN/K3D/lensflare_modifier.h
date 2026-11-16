@@ -23,7 +23,7 @@ public:
     LensFlareModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const LensFlare> flare);
 
     // Reads the .lns (0x8342A0). Throws core::LoadError.
-    static std::unique_ptr<LensFlareModifier> load(const big::Library& library, u32 lnsKey, u32 objectKey);
+    static std::unique_ptr<LensFlareModifier> load(const LyN::BigFile::Library& library, u32 lnsKey, u32 objectKey);
     std::unique_ptr<obj::Modifier> copy() const override;
 
     // vt+0x40 (0x76D550): 0x63F550 on the render instance, the visual kind's rule: with change

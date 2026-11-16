@@ -69,7 +69,7 @@ TrailModifier::TrailModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const T
     renderedSet((def_->headerFlags & 4) != 0);
 }
 
-std::unique_ptr<TrailModifier> TrailModifier::load(const big::Library& library, u32 key, u32 objectKey) {
+std::unique_ptr<TrailModifier> TrailModifier::load(const LyN::BigFile::Library& library, u32 key, u32 objectKey) {
     auto bytes = library.read(key);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in archives", key));
     return std::make_unique<TrailModifier>(

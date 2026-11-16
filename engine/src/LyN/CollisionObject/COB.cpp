@@ -175,7 +175,7 @@ size_t World::triangleCount() const {
     return n;
 }
 
-World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionObject>& objects) {
+World buildWorld(const LyN::BigFile::Library& lib, const std::vector<k3d::SceneCollisionObject>& objects) {
     World world;
     std::unordered_map<u32, std::shared_ptr<const Geometry>> geometries;
     std::unordered_map<u32, std::shared_ptr<const GameMaterialList>> lists;

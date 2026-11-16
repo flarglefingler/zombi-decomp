@@ -11,7 +11,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace big {
+namespace LyN::BigFile {
 
 // A decoded archive chunk: the 512 KiB (at most) the archive's chunk table maps to a run of its
 // unpacked address space, after the LZO decode (docs/formats/bfz.md).
@@ -79,4 +79,4 @@ private:
     std::atomic<u64> hits_{0}, misses_{0}, decodedBytes_{0};
 };
 
-}  // namespace big
+}  // namespace LyN::BigFile

@@ -45,8 +45,8 @@ void row(const char* name, const mot::RigidBody& b) {
 
 }  // namespace
 
-void motionDrop(const big::Library& lib, const std::vector<k3d::SceneMotionObject>& objects, u32 key, Gear::Vec3 drop,
-                int frames, f32 dt) {
+void motionDrop(const LyN::BigFile::Library& lib, const std::vector<k3d::SceneMotionObject>& objects, u32 key,
+                Gear::Vec3 drop, int frames, f32 dt) {
     motion::Physics physics;
     motion::Physics* previous = motion::Physics::instance();
     motion::Physics::setInstance(&physics);

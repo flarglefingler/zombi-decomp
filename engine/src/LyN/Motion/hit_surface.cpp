@@ -78,7 +78,7 @@ u32 hitGameMaterial(PhysicsBody& body, u32 entry, u32 triangle) {
     return g->materialIds[element][local];
 }
 
-std::shared_ptr<const std::vector<u32>> loadSurfaceSounds(const big::Library& library, u32 matKey) {
+std::shared_ptr<const std::vector<u32>> loadSurfaceSounds(const LyN::BigFile::Library& library, u32 matKey) {
     static std::unordered_map<u32, std::shared_ptr<const std::vector<u32>>> cache;
     static std::unordered_map<u32, u32> sounds;
     if (auto it = cache.find(matKey); it != cache.end()) return it->second;

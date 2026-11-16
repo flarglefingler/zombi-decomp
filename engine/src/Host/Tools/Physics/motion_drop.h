@@ -4,7 +4,7 @@
 
 #include "Gear/Math/Math.h"
 
-namespace big {
+namespace LyN::BigFile {
 class Library;
 }
 namespace k3d {
@@ -19,7 +19,7 @@ struct SceneMotionObject;
 // both sleep (or `frames` frames).
 namespace tools {
 
-void motionDrop(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects, u32 ragdollKey,
-                Gear::Vec3 drop, int frames, f32 dt);
+void motionDrop(const LyN::BigFile::Library& library, const std::vector<k3d::SceneMotionObject>& objects,
+                u32 ragdollKey, Gear::Vec3 drop, int frames, f32 dt);
 
 }  // namespace tools

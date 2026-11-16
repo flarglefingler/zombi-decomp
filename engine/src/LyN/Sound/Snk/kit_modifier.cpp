@@ -6,7 +6,7 @@
 
 namespace snd {
 
-std::unique_ptr<KitModifier> KitModifier::load(const big::Library& library, u32 skmKey, u32 objectKey) {
+std::unique_ptr<KitModifier> KitModifier::load(const LyN::BigFile::Library& library, u32 skmKey, u32 objectKey) {
     auto bytes = library.read(skmKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", skmKey));
     return std::make_unique<KitModifier>(skmKey, objectKey, parseSoundKit(res::Resource(std::move(*bytes))));

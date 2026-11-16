@@ -26,7 +26,7 @@ int main(int argc, char** argv) {
     }
 
     auto t0 = std::chrono::steady_clock::now();
-    big::Library lib(argv[1]);
+    LyN::BigFile::Library lib(argv[1]);
     auto t1 = std::chrono::steady_clock::now();
     k3d::Assets assets(lib);
     std::vector<u32> worlds;

@@ -9,7 +9,7 @@
 #include "Navigation/Implementation.h"
 #include "Navigation/EditorImplementation.h"
 
-namespace big {
+namespace LyN::BigFile {
 class Library;
 }
 namespace motion {
@@ -25,7 +25,7 @@ class Modifier;
 namespace snd {
 class PropagationWorld {
 public:
-    PropagationWorld(const big::Library& library, const k3d::Scene& scene, const std::vector<u32>& worlds);
+    PropagationWorld(const LyN::BigFile::Library& library, const k3d::Scene& scene, const std::vector<u32>& worlds);
     ~PropagationWorld();
     physics::Interface& physics() { return queries_; }
     navigation::Interface& navigation() { return navigation_; }

@@ -75,7 +75,7 @@ public:
     // hits (null for none). Throws core::LoadError.
     // fireEngineClock: FIRe's getTimer from the engine's clock from the movies' first frames, which
     // the manager runs as it is made (fireUseEngineClock afterwards is too late for them: T33).
-    PlayerSession(const big::Library& library, cob::World* collision, bool fireEngineClock = false);
+    PlayerSession(const LyN::BigFile::Library& library, cob::World* collision, bool fireEngineClock = false);
     ~PlayerSession();
 
     // Test-only (headless and offscreen runs; docs/engine.md, Headless determinism): what a frame
@@ -226,7 +226,7 @@ public:
 
     // The spawn's place: the object named `name` among the worlds' objects (Player_Start_LD for
     // the Safe House room; docs/player.md, Spawn). Its world matrix, or nullopt.
-    static std::optional<Gear::Mat4> findStart(const big::Library& library, const std::vector<u32>& worldKeys,
+    static std::optional<Gear::Mat4> findStart(const LyN::BigFile::Library& library, const std::vector<u32>& worldKeys,
                                                std::string_view name);
 
     // The viewer's teleport (the player placed with its feet at the matrix, facing its sight, its DYN
@@ -286,11 +286,11 @@ public:
 
     // Inspection: EVE_PlayAll (0x772760) on a placed event object's class-13
     // modifier. The real campaign starts these through ActivatorEvent.
-    bool eventPlay(const big::Library& library, const std::string& object);
+    bool eventPlay(const LyN::BigFile::Library& library, const std::string& object);
 
     // Inspection: apply a placed rabbids::ActivatorEvent object, letting its
     // gamecode state machine start the EVE modifier on the next frame.
-    bool eventActivate(const big::Library& library, const std::string& object);
+    bool eventActivate(const LyN::BigFile::Library& library, const std::string& object);
 
     // The level objects the world runs (the doors), for the renderer
     // (render::Renderer::setObjectPlacements), as they are after the last frame.
@@ -367,7 +367,7 @@ public:
     // instance (the props, a body of theirs moving or keyframed) are kept for startSession, which
     // takes their objects into the world after the zones (wor::Objects::loadLevelBodies), so their
     // write-back moves them and the scene's draws follow
-    void setLevelMotion(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects,
+    void setLevelMotion(const LyN::BigFile::Library& library, const std::vector<k3d::SceneMotionObject>& objects,
                         const std::set<u32>* runOverride = nullptr);
 
     // The sound system the gamecode's sounds play in (slib::ai, snk::Interface and the SND_*
@@ -489,13 +489,13 @@ public:
     // `name` moved to `pos`, facing `yawDeg` (degrees from +X, up Z), before they spawn: the
     // spawner reads its object's position and sight when it spawns (0x1023D390). A test switch
     // (docs/deviations.md 7); how many were moved.
-    int spawnerPlace(const big::Library& library, const std::string& name, Gear::Vec3 pos, f32 yawDeg);
+    int spawnerPlace(const LyN::BigFile::Library& library, const std::string& name, Gear::Vec3 pos, f32 yawDeg);
 
     // ZOMBI --headless --zapply, ZOMBI --play-zapply: the zombie spawners whose object's name contains
     // `name` applied and rendered, as a script starts one (a sequencer's Exec_GaoControlFlagSet with
     // mode 1, docs/gameplay/zombies.md 3.1), so a spawner that waits for its script spawns. A test
     // switch (docs/deviations.md 7); how many were applied.
-    int spawnerApply(const big::Library& library, const std::string& name);
+    int spawnerApply(const LyN::BigFile::Library& library, const std::string& name);
 
     // ZOMBI --headless --mission: a mission exec (Abi/Inspection.h missionAct, a test switch)
     bool missionAct(i32 action, i32 mission, i32 objective) { return tools_->missionAct(action, mission, objective); }
@@ -531,57 +531,58 @@ public:
     // ZOMBI --headless --custom-bits: the level object `name`'s custom bits |= set, then &= ~clear, as
     // OBJ_CustomBitsSet does (a test switch for what its interaction does, docs/deviations.md 7);
     // false without the object
-    bool customBitsSet(const big::Library& library, const std::string& name, u32 set, u32 clear);
+    bool customBitsSet(const LyN::BigFile::Library& library, const std::string& name, u32 set, u32 clear);
 
     // ZOMBI --headless --mdf-active: the level object `object`'s (a name, or a hex key: several objects share a
     // name) modifier of component class `type` and rank `rank` (OBJ_MDFGet's) switched on or off, as
     // MDF_ControlApplySet does (Exec_MdfActive: a test switch for a cinematic's stop exec,
     // docs/deviations.md 7); false without the object or the modifier
-    bool mdfActive(const big::Library& library, const std::string& object, i32 type, i32 rank, bool on);
+    bool mdfActive(const LyN::BigFile::Library& library, const std::string& object, i32 type, i32 rank, bool on);
 
     // ZOMBI --headless --zone-pairs: the level object `object`'s zones (component class 0x13, every rank) as
     // the gamecode's queries see them (zde::World::overlapObjects, at most 32): one line each, the zone's
     // body position in the Zde world and the keys of the objects its pairs hold; empty without the object
-    std::string zonePairs(const big::Library& library, const std::string& object);
-    bool objectApply(const big::Library& library, const std::string& object, bool on, bool initial = false);
+    std::string zonePairs(const LyN::BigFile::Library& library, const std::string& object);
+    bool objectApply(const LyN::BigFile::Library& library, const std::string& object, bool on, bool initial = false);
 
     // ZOMBI --headless --call: a script method called by hand (Abi/Inspection.h scriptMethodCall) on the level object
     // `object` (a name, or a hex key); its result, -2 without the AI instance, -3 without the method, -4 without
     // the object. `argument1` is the stock's second word, `stockObject` the level object named at +0x28
-    i32 scriptMethodCall(const big::Library& library, const std::string& object, const std::string& className, i32 rank,
-                         const std::string& method, u32 argument, u32 argument1 = 0,
+    i32 scriptMethodCall(const LyN::BigFile::Library& library, const std::string& object, const std::string& className,
+                         i32 rank, const std::string& method, u32 argument, u32 argument1 = 0,
                          const std::string& stockObject = {});
 
     // --play-light: the level object `object`'s light modifier's multiplier set (MDF_Setf 1, 0x7E8750), as the gamecode
     // sets a lamp's; a test switch for a light that loads at 0 and is raised (docs/deviations.md T167); false without
     // the object or its light
-    bool lightMultiplierSet(const big::Library& library, const std::string& object, f32 multiplier);
+    bool lightMultiplierSet(const LyN::BigFile::Library& library, const std::string& object, f32 multiplier);
 
     // ZOMBI --headless --omniscient: a spawner's zombie made omniscient (Abi/Inspection.h)
     bool zombieOmniscient(OBJ* spawner) { return tools_->zombieOmniscientSet(spawner); }
 
     // --eval-triggers: the activation triggers of the named sequencer run once (-2: no such object)
-    i32 sequencerTriggersRun(const big::Library& library, const std::string& object, i32 sequence, bool execution);
-    int spawnerEvolved(const big::Library& library, const std::string& name);
+    i32 sequencerTriggersRun(const LyN::BigFile::Library& library, const std::string& object, i32 sequence,
+                             bool execution);
+    int spawnerEvolved(const LyN::BigFile::Library& library, const std::string& name);
 
     // --zroam: the matching spawners' next zombie takes this m_RoamingRadius (a test switch)
-    int spawnerRoamingRadius(const big::Library& library, const std::string& name, f32 radius);
+    int spawnerRoamingRadius(const LyN::BigFile::Library& library, const std::string& name, f32 radius);
 
     // --zitem: the matching spawners' next zombie carries this item in its loot (a test switch)
-    int spawnerItem(const big::Library& library, const std::string& name, i32 type, i32 count);
+    int spawnerItem(const LyN::BigFile::Library& library, const std::string& name, i32 type, i32 count);
     void criticalRollForce(bool on) { tools_->criticalRollForce(on); }
 
     // ZOMBI --headless --give / ZOMBI --play-give NAME[,clip[,reserve]]: the weapon entity NAME given
     // to the player through the inventory, its clip (full when left out) and its ammunition's
     // reserve in the slots after it (none when left out; Abi/Inspection.h, docs/deviations.md 7). False
     // when NAME isn't a weapon entity.
-    bool weaponGive(const big::Library& library, const std::string& spec);
+    bool weaponGive(const LyN::BigFile::Library& library, const std::string& spec);
 
     // ZOMBI --headless --profile / ZOMBI --play-profile: the save's player state the actor's first spawn
     // loads into the inventory (docs/gameplay/inventory.md 3.3), read from rabbids_Universe.reflx's
     // save manager: "rebirth" its m_RebirthState, "new" its m_DefaultProfile's player's state. Before
     // the spawn. False for another name or missing template.
-    bool inventoryProfile(const big::Library& library, const std::string& name);
+    bool inventoryProfile(const LyN::BigFile::Library& library, const std::string& name);
 
     // The console's give_item, ZOMBI --headless --give-item: an item given as a script's
     // Exec_InventoryAddItem gives it (Abi/Inspection.h)

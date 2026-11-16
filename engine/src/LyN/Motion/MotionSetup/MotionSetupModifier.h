@@ -33,20 +33,20 @@ struct MeshGeometry;
 
 class Modifier final : public obj::Modifier {
 public:
-    Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const File> file, const big::Library* library);
+    Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const File> file, const LyN::BigFile::Library* library);
 
     // A copy has the file, not the physics side, which it makes when it enters the world
     Modifier(const Modifier& o);
     ~Modifier() override;
 
     // Reads the .mtn (Motion/MotionSetup/File.h). Throws core::LoadError.
-    static std::unique_ptr<Modifier> load(const big::Library& library, u32 mtnKey, u32 objectKey);
+    static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 mtnKey, u32 objectKey);
 
     // [I] A level object's MOTION component when the engine's world doesn't run its object (the
     // scene's objects, k3d::Scene::motionObjects; docs/deviations.md T22): no object, `world` its
     // object's world matrix. Its physics side is made at once and put in the world (as the level's
     // load and init would).
-    static std::unique_ptr<Modifier> level(const big::Library& library, u32 mtnKey, u32 objectKey,
+    static std::unique_ptr<Modifier> level(const LyN::BigFile::Library& library, u32 mtnKey, u32 objectKey,
                                            const Gear::Mat4& world);
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 
@@ -127,7 +127,7 @@ private:
     void removeFromWorld();  // 0x751E80
 
     std::shared_ptr<const File> file_;
-    const big::Library* library_ = nullptr;
+    const LyN::BigFile::Library* library_ = nullptr;
     std::optional<Gear::Mat4> levelMatrix_;
     std::unique_ptr<PhysicsEntity> entity_;
     std::vector<std::unique_ptr<MotionBody>> bodies_;

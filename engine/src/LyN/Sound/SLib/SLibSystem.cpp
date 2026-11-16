@@ -105,11 +105,11 @@ Config parseConfig(const std::string& text) {
     return c;
 }
 
-System::System(const big::Library& library, const std::filesystem::path& dataDir, bool background)
+System::System(const LyN::BigFile::Library& library, const std::filesystem::path& dataDir, bool background)
     : lib_(library), streamer_(library, background), background_(background) {
     // default.cfg isn't referenced by key anywhere; find it by name.
     for (const auto& archive : lib_.archives()) {
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name != "default.cfg") continue;
             if (auto bytes = lib_.read(e.key)) {
                 try {

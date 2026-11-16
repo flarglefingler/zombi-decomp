@@ -4,7 +4,7 @@
 
 #include "Gear/Math/Math.h"
 
-namespace big {
+namespace LyN::BigFile {
 class Library;
 }
 namespace k3d {
@@ -23,7 +23,7 @@ struct SceneMotionObject;
 // end each joint's angles against its limits.
 namespace tools {
 
-void motionChain(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects, u32 ragdollKey,
-                 Gear::Vec3 drop, int frames, f32 dt, bool powered);
+void motionChain(const LyN::BigFile::Library& library, const std::vector<k3d::SceneMotionObject>& objects,
+                 u32 ragdollKey, Gear::Vec3 drop, int frames, f32 dt, bool powered);
 
 }  // namespace tools

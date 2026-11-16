@@ -18,7 +18,7 @@ Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Group> grou
     : obj::Modifier(kComponent, fileKey, objectKey), group_(std::move(group)), shapes_(std::move(shapes)),
       defaultShape_(defaultShape), defaultSkeleton_(defaultSkeleton) {}
 
-std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 tblKey, u32 objectKey) {
+std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 tblKey, u32 objectKey) {
     auto read = [&](u32 key) {
         auto bytes = library.read(key);
         if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", key));

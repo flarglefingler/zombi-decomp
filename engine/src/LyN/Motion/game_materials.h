@@ -7,7 +7,7 @@
 #include "Gear/Core/Types.h"
 #include "MotionLibrary/material.h"
 
-namespace big {
+namespace LyN::BigFile {
 class Library;
 }
 
@@ -26,6 +26,6 @@ struct GameMaterials {
 };
 
 // Loaded once per key; null (logged once) when the .gml can't be read
-std::shared_ptr<const GameMaterials> loadGameMaterials(const big::Library& library, u32 gmlKey);
+std::shared_ptr<const GameMaterials> loadGameMaterials(const LyN::BigFile::Library& library, u32 gmlKey);
 
 }  // namespace motion

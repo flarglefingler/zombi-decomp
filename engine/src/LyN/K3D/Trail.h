@@ -38,7 +38,7 @@ struct TrailItem;
 class TrailModifier final : public obj::Modifier {
 public:
     TrailModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const TrailDef> def);
-    static std::unique_ptr<TrailModifier> load(const big::Library& library, u32 key, u32 objectKey);
+    static std::unique_ptr<TrailModifier> load(const LyN::BigFile::Library& library, u32 key, u32 objectKey);
     std::unique_ptr<obj::Modifier> copy() const override;
     void enterWorld() override;
     void stateChange(u32 flags) override;

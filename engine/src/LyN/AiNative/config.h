@@ -16,6 +16,6 @@ struct Config {
 };
 
 // Throws core::LoadError without default.cfg.
-Config configRead(const big::Library& library);
+Config configRead(const LyN::BigFile::Library& library);
 
 }  // namespace ai

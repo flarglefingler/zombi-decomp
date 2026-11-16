@@ -136,7 +136,7 @@ std::vector<u32> worldsMatching(const std::string& logPath, const std::string& p
 
 // A resource key by file name: an exact match (case-insensitive, extension optional) first,
 // otherwise the only name containing the text. 0 if none or ambiguous.
-u32 findByName(const big::Library& lib, const std::string& text, const std::string& ext) {
+u32 findByName(const LyN::BigFile::Library& lib, const std::string& text, const std::string& ext) {
     auto lower = [](std::string s) {
         for (char& c : s) c = char(std::tolower(u8(c)));
         return s;
@@ -145,7 +145,7 @@ u32 findByName(const big::Library& lib, const std::string& text, const std::stri
     const std::string want = lower(text), wantExt = lower(ext);
     std::vector<std::pair<u32, std::string>> partial;
     for (const auto& archive : lib.archives()) {
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             const std::string name = lower(e.name);
             if (name.size() < wantExt.size() ||
                 name.compare(name.size() - wantExt.size(), wantExt.size(), wantExt) != 0)
@@ -170,7 +170,7 @@ u32 findByName(const big::Library& lib, const std::string& text, const std::stri
 // its timelines' own state; ZD_FIRE_SCRIPTS=1 runs it (its classes, frame scripts, tweens), and
 // ZD_FIRE_RUN="frames N;event NAME ARG,...;..." (FIRe/DebugRun.h, which implies the scripts) runs
 // frames and sends it the gamecode's events first, on the engine's clock (getTimer included).
-std::unique_ptr<fire::Player> makeFirePlayer(const big::Library& library, const std::string& spec) {
+std::unique_ptr<fire::Player> makeFirePlayer(const LyN::BigFile::Library& library, const std::string& spec) {
     std::string name = spec;
     u32 frame = 1;
     if (const size_t colon = spec.rfind(':'); colon != std::string::npos) {
@@ -402,7 +402,7 @@ io::Input rawInput(const platform::Input& in) {
 // Play mode's state: the gamecode library, loaded at start-up (null if it can't be), and the
 // player, made on first use.
 struct Play {
-    const big::Library* library = nullptr;
+    const LyN::BigFile::Library* library = nullptr;
     std::vector<u32> worlds;
     std::unique_ptr<tools::PlayerSession> player;
     bool haveStart = false;  // --play-start: the feet and the sight's yaw, instead of Player_Start_LD
@@ -428,21 +428,22 @@ struct Play {
 
 // --play-profile: the save's player state the first spawn loads into the inventory (the headless mode's
 // --profile; a tools stand-in for the save manager's, docs/deviations.md T71)
-void loadProfile(tools::PlayerSession& player, const big::Library& library, const std::string& name) {
+void loadProfile(tools::PlayerSession& player, const LyN::BigFile::Library& library, const std::string& name) {
     if (name.empty()) return;
     if (!player.inventoryProfile(library, name)) LOG_ERROR("--play-profile: %s isn't rebirth or new", name.c_str());
 }
 
 // --play-give: the weapon given through the inventory (a tools' stand-in, docs/deviations.md 7)
-void giveWeapon(tools::PlayerSession& player, const big::Library& library, const std::string& spec) {
+void giveWeapon(tools::PlayerSession& player, const LyN::BigFile::Library& library, const std::string& spec) {
     if (spec.empty()) return;
     if (!player.weaponGive(library, spec)) LOG_ERROR("--play-give: %s isn't a weapon entity", spec.c_str());
 }
 
 // --play-zplace name,x,y,z,yawDeg: spawners moved before the first frame; then --play-zapply
 // NAME: spawners started as a script would, after the moves. Scripted and live play alike.
-void applySpawners(tools::PlayerSession& player, const big::Library& library, const std::vector<std::string>& zplace,
-                   const std::vector<std::string>& zevolved, const std::vector<std::string>& zapply) {
+void applySpawners(tools::PlayerSession& player, const LyN::BigFile::Library& library,
+                   const std::vector<std::string>& zplace, const std::vector<std::string>& zevolved,
+                   const std::vector<std::string>& zapply) {
     for (const std::string& v : zplace) {
         const size_t comma = v.find(',');
         Gear::Vec3 at;
@@ -715,7 +716,7 @@ public:
 
     // ZD_FIRE's player, drawn by the renderer; it advances only with ZD_FIRE_PLAY
     // logos: the BootSequence's videos and image first (off: the front end at once, a test run's)
-    void setRetailBoot(const big::Library& library, snd::Mixer* mixer, bool logos = true) {
+    void setRetailBoot(const LyN::BigFile::Library& library, snd::Mixer* mixer, bool logos = true) {
         retailBoot_ = true;
         if (logos) startup_ = std::make_unique<bootEnvironment::BootSequence>(library, mixer);
         play_.player->bootSequenceSet(startup_.get());
@@ -1376,7 +1377,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         worlds.insert(worlds.end(), found.begin(), found.end());
     }
 
-    big::Library library(dataDir);
+    LyN::BigFile::Library library(dataDir);
     LOG_INFO("%zu archives, %zu keys", library.archiveCount(), library.keyCount());
     if (listWogs) {
         // Every level state (.wog), with how many worlds it loads (docs/levels.md explains the names)
@@ -1387,7 +1388,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
         std::vector<std::pair<std::string, u32>> wogs;
         for (const auto& archive : library.archives())
-            for (const big::Entry& e : archive->entries()) {
+            for (const LyN::BigFile::Entry& e : archive->entries()) {
                 const std::string name = lower(e.name);
                 if (name.size() > 4 && name.compare(name.size() - 4, 4, ".wog") == 0 &&
                     (listFilter.empty() || name.find(lower(listFilter)) != std::string::npos))

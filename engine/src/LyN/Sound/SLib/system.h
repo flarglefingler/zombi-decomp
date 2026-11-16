@@ -134,10 +134,10 @@ public:
 
     // dataDir holds SoundHeaders.bin. background = false renders offline: the caller pulls
     // audio with render(), which also does the streaming work.
-    System(const big::Library& library, const std::filesystem::path& dataDir, bool background = true);
+    System(const LyN::BigFile::Library& library, const std::filesystem::path& dataDir, bool background = true);
     ~System();
 
-    const big::Library& library() const { return lib_; }
+    const LyN::BigFile::Library& library() const { return lib_; }
     Mixer& mixer() { return mixer_; }
     const SceneMix& sceneMix() const { return sceneMix_; }
     const SceneMix::ReverbPreset& reverbPreset() const { return reverbBus_.preset(); }
@@ -538,7 +538,7 @@ private:
     void pauseStep(f32 dt);
     Millibel pauseFade(u32 levelBits) const;
 
-    const big::Library& lib_;
+    const LyN::BigFile::Library& lib_;
     Config config_;
     SceneMix sceneMix_;
     std::vector<Category> categories_;

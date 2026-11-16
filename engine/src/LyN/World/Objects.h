@@ -55,10 +55,10 @@ class ObjectsCheck;
 class Objects {
 public:
     // classes: the gamecode's classes, which the AI modifiers instantiate.
-    Objects(const big::Library& library, const ai::ClassRegistrator& classes);
+    Objects(const LyN::BigFile::Library& library, const ai::ClassRegistrator& classes);
     ~Objects();
 
-    const big::Library& library() const { return library_; }
+    const LyN::BigFile::Library& library() const { return library_; }
     const ai::ClassRegistrator& classes() const { return classes_; }
     void setNavigationEditor(navigation::EditorImplementation* editor) { navigationEditor_ = editor; }
     navigation::EditorImplementation* navigationEditor() const { return navigationEditor_; }
@@ -474,7 +474,7 @@ private:
     std::optional<Gear::Mat4> hierarchyWorld(const k3d::SceneAiObject& child) const;
     friend class ObjectsCheck;
 
-    const big::Library& library_;
+    const LyN::BigFile::Library& library_;
     navigation::EditorImplementation* navigationEditor_ = nullptr;
     snd::System* eventSound_ = nullptr;
     const ai::ClassRegistrator& classes_;

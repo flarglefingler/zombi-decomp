@@ -5,7 +5,7 @@
 
 #include "Gear/Core/Types.h"
 
-namespace big {
+namespace LyN::BigFile {
 class Library;
 }
 
@@ -30,6 +30,6 @@ u32 hitGameMaterial(PhysicsBody& body, u32 entry, u32 triangle);
 
 // A .mat's materials' sound ids by slot (each .mta's +0x20, MAT_SoundTypeIdGet; 0 for an empty
 // slot or a material not read), loaded once per key; null when the .mat can't be read
-std::shared_ptr<const std::vector<u32>> loadSurfaceSounds(const big::Library& library, u32 matKey);
+std::shared_ptr<const std::vector<u32>> loadSurfaceSounds(const LyN::BigFile::Library& library, u32 matKey);
 
 }  // namespace motion

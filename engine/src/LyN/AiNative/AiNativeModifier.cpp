@@ -17,7 +17,7 @@ Modifier::Modifier(Component component, u32 fileKey, u32 objectKey)
 
 Modifier::~Modifier() = default;
 
-std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aiKey, u32 objectKey) {
+std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 aiKey, u32 objectKey) {
     return std::make_unique<Modifier>(readComponent(library, aiKey), aiKey, objectKey);
 }
 

@@ -56,7 +56,7 @@ void PlayerSession::levelPrepBegin(u32 state) {
     ++levelPrepGeneration_;
     if (levelPrep_.valid()) staleLevelPreps_.push_back(std::move(levelPrep_));
     preparedLevel_.reset();
-    const big::Library* library = &objects_.library();
+    const LyN::BigFile::Library* library = &objects_.library();
     const std::vector<u32> currentWorlds = levelWorlds_;
     levelPrep_ = std::async(std::launch::async, [library, state, currentWorlds] {
         // The player waits for this load, so not the background class (the streamer's), but below the
@@ -120,7 +120,7 @@ bool PlayerSession::levelSwap(u32 state) {
     using Clock = std::chrono::steady_clock;
     const auto begun = Clock::now();
     auto mark = [&]() { return std::chrono::duration<double, std::milli>(Clock::now() - begun).count(); };
-    const big::Library& library = objects_.library();
+    const LyN::BigFile::Library& library = objects_.library();
 
     // The new state's worlds: its slot 0, which the load creates (0x611920), and every slot's, which
     // the commit keeps (0x613670); [I] the kit groups left out as the boot's load leaves them (the
@@ -396,7 +396,7 @@ bool PlayerSession::levelSwapStep() {
     if (!pendingSwap_) return false;
     PendingSwap& p = *pendingSwap_;
     const auto begun = std::chrono::steady_clock::now();
-    const big::Library& library = objects_.library();
+    const LyN::BigFile::Library& library = objects_.library();
     const bool profile = std::getenv("ZD_LOAD_PROFILE") != nullptr;
 
     auto withinBudget = [&] {

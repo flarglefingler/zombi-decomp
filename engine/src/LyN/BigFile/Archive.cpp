@@ -11,7 +11,7 @@
 #include "Gear/Core/Bytes.h"
 #include "Gear/Logging/Log.h"
 
-namespace big {
+namespace LyN::BigFile {
 namespace {
 
 constexpr u32 kUnusedChunkRow = 0xF8F8F8F8;
@@ -218,4 +218,4 @@ u32 Library::keyByName(std::string_view name) const {
     return it == keysByName_.end() ? 0 : it->second;
 }
 
-}  // namespace big
+}  // namespace LyN::BigFile

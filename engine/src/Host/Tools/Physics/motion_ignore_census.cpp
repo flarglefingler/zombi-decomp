@@ -33,7 +33,7 @@ u64 queryMaskOf(const motion::Body& b) {
 
 }  // namespace
 
-int motionIgnoreCensus(const big::Library& lib) {
+int motionIgnoreCensus(const LyN::BigFile::Library& lib) {
     std::unordered_set<u32> seen;
     struct Reached {
         std::string file;
@@ -51,7 +51,7 @@ int motionIgnoreCensus(const big::Library& lib) {
     std::map<std::string, size_t> found1000, found21000;
     size_t filesWith = 0, filesAll = 0;
     for (const auto& archive : lib.archives()) {
-        for (const big::Entry& e : archive->entries()) {
+        for (const LyN::BigFile::Entry& e : archive->entries()) {
             if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".mtn") != 0) continue;
             if (!seen.insert(e.key).second) continue;
             motion::File f;

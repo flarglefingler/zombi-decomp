@@ -10,7 +10,7 @@
 #include "FIRe/DPSRegistry.h"
 #include "FIRe/manager_file.h"
 
-namespace big {
+namespace LyN::BigFile {
 class Library;
 }
 
@@ -58,7 +58,7 @@ public:
     // traced]; `language` picks the fonts (tag 251). Movies that fail are logged and their players
     // left without an instance. `engineClock`: the players' getTimer from the engine's clock from
     // their first frame, which the constructor runs (Player).
-    Manager(const big::Library& library, const ManagerFile& file, const std::string& language = "English",
+    Manager(const LyN::BigFile::Library& library, const ManagerFile& file, const std::string& language = "English",
             bool engineClock = false);
     ~Manager();
     Manager(const Manager&) = delete;

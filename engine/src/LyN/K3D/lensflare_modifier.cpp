@@ -19,7 +19,8 @@ LensFlareModifier::LensFlareModifier(u32 fileKey, u32 objectKey, std::shared_ptr
     renderedSet((file_->modifierFlags & 4) != 0);
 }
 
-std::unique_ptr<LensFlareModifier> LensFlareModifier::load(const big::Library& library, u32 lnsKey, u32 objectKey) {
+std::unique_ptr<LensFlareModifier> LensFlareModifier::load(const LyN::BigFile::Library& library, u32 lnsKey,
+                                                           u32 objectKey) {
     auto bytes = library.read(lnsKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", lnsKey));
     return std::make_unique<LensFlareModifier>(

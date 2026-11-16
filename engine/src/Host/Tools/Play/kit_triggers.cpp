@@ -12,7 +12,7 @@
 
 namespace tools {
 
-int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
+int kitTriggerCensus(const LyN::BigFile::Library& library, PlayerSession& session) {
     const ai::ClassRegistrator& classes = session.objects().classes();
     struct Row {
         u32 stocks = 0;
@@ -26,7 +26,7 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
     const char* slotName[snd::SoundKit::kTriggerCount] = {"play test", "play exec", "stop test", "stop exec"};
 
     for (const auto& archive : library.archives()) {
-        for (const big::Entry& entry : archive->entries()) {
+        for (const LyN::BigFile::Entry& entry : archive->entries()) {
             if (entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".skm") continue;
             const auto bytes = library.read(entry.key);
             if (!bytes) continue;

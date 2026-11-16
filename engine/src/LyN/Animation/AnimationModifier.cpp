@@ -19,7 +19,7 @@ Modifier::Modifier(u32 fileKey, u32 objectKey, u32 flags,
     for (size_t i = 0; i < 3; i++) slots_[i].trl = std::move(anims[i]);
 }
 
-std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aniKey, u32 objectKey) {
+std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 aniKey, u32 objectKey) {
     auto bytes = library.read(aniKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", aniKey));
     const res::Resource ani(std::move(*bytes));

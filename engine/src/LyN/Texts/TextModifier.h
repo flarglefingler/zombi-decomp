@@ -22,7 +22,7 @@ public:
     // Reads the .txt: after the modifier header, its text files are its references with flag
     // 0x10000001, in the order of their place in the data [I: the loader isn't traced]. Throws
     // core::LoadError.
-    static std::unique_ptr<Modifier> load(const big::Library& library, u32 txtKey, u32 objectKey);
+    static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 txtKey, u32 objectKey);
 
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
     const std::vector<u32>& files() const { return files_; }

@@ -22,7 +22,7 @@ public:
         : obj::Modifier(kComponent, fileKey, objectKey), dyn(std::move(dyn)) {}
 
     // Loads the .dyn. Throws core::LoadError.
-    static std::unique_ptr<Modifier> load(const big::Library& library, u32 dynKey, u32 objectKey);
+    static std::unique_ptr<Modifier> load(const LyN::BigFile::Library& library, u32 dynKey, u32 objectKey);
 
     void apply(f32 dt) override;
     void frameEnd() override;

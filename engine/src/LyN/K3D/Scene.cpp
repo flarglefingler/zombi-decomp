@@ -299,7 +299,7 @@ bool hasTag(const std::vector<u8>& bytes, const char* tag) {
 
 // world -> its .mdf (modifier list) -> .lml (lightmap list) and .rdp (world-wide render
 // parameters, reference role 0x10028: component class 40 with flag 0x10000)
-void collectWorldModifiers(const big::Library& lib, const wor::World& world, LightmapList& out, size_t& lists,
+void collectWorldModifiers(const LyN::BigFile::Library& lib, const wor::World& world, LightmapList& out, size_t& lists,
                            std::vector<SceneRenderParams>& renderParams) {
     for (const res::Ref& ref : world.refs) {
         auto mdf = lib.read(ref.key);
@@ -331,7 +331,7 @@ void collectWorldModifiers(const big::Library& lib, const wor::World& world, Lig
 Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys, BuildActivity activity) {
     Scene scene;
     std::vector<Gear::Vec3> positions;
-    const big::Library& lib = assets.library();
+    const LyN::BigFile::Library& lib = assets.library();
 
     // Lightmap lists first: the lighting layer can come after the geometry layer.
     LightmapList lightmaps;

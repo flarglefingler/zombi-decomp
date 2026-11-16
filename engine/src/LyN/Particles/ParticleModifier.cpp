@@ -19,7 +19,7 @@ Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const ParticleSys
     renderedSet((def_->modifierFlags & 4) != 0);
 }
 
-std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 parKey, u32 objectKey) {
+std::unique_ptr<Modifier> Modifier::load(const LyN::BigFile::Library& library, u32 parKey, u32 objectKey) {
     auto bytes = library.read(parKey);
     if (!bytes) throw Gear::LoadError(Gear::format("%08X: not in the archives", parKey));
     auto def = std::make_shared<const ParticleSystemDef>(parseParticleSystem(res::Resource(std::move(*bytes))));
