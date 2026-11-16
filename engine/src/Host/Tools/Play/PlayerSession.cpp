@@ -956,7 +956,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // The STR entries' times counted down by the frame's dt (0x63BC00 -> 0x4AAF70, after the objects'
     // preparation): the menu pointer's, submitted afresh each frame with 1e-5 s, is drawn this frame
     // and gone at the next count
-    str::system().tick(dt);
+    LyN::Strings::system().tick(dt);
 
     // The view's render parameters (0x607270 -> 0x6A6940, in the render's set-up of view 0) at TIME's
     // clock (DAT_00D93A58)

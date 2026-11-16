@@ -8,7 +8,7 @@ namespace LyN::Script {
 class Registry;
 }
 
-namespace str {
+namespace LyN::Strings {
 
 // AI table 1585, exe 0x6758F0 -> 0x517C30: a numbered entry on that viewport; `option` is its time in
 // seconds (a float's bits: the generic menu's pointer /FFFFFFFF/+, DLL 0x10009A60, passes 1e-5, so it
@@ -28,4 +28,4 @@ void STR_MaterialSet(MAT* material);
 // insert (text, integer, hexadecimal, float), the text's pointer, 3D, order and the font material
 void scrRegister(LyN::Script::Registry& registry);
 
-}  // namespace str
+}  // namespace LyN::Strings

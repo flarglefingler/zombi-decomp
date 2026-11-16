@@ -4,7 +4,7 @@
 #include <bit>
 #include <utility>
 
-namespace str {
+namespace LyN::Strings {
 namespace {
 
 // 0x517BC0 reads the decimal prefix of a /M.../ or /m.../ marker.
@@ -164,4 +164,4 @@ i32 System::selectMaterial(const void* material, std::vector<std::optional<Glyph
     return i32(std::count_if(sources_.begin(), sources_.end(), [](const auto& source) { return source.has_value(); }));
 }
 
-}  // namespace str
+}  // namespace LyN::Strings

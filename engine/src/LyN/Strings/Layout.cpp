@@ -4,7 +4,7 @@
 #include <cmath>
 #include <string>
 
-namespace str {
+namespace LyN::Strings {
 namespace {
 
 u32 decimal(std::u16string_view s) {  // 0x517BC0: stop at its first non-digit
@@ -288,4 +288,4 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
     return out;
 }
 
-}  // namespace str
+}  // namespace LyN::Strings

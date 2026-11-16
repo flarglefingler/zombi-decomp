@@ -1555,8 +1555,8 @@ int headlessMain(int argc, char** argv) {
             if (verbose) {
                 // The pointer's glyph (0x10009A60's STR_DisplayViewport_W): when it appears, moves or
                 // goes (its entry, time 1e-5 s, expired in this frame's count and drawn once more)
-                const str::Entry* glyph = nullptr;
-                for (const str::Entry& e : str::system().entries())
+                const LyN::Strings::Entry* glyph = nullptr;
+                for (const LyN::Strings::Entry& e : LyN::Strings::system().entries())
                     if ((e.displayed || e.expiring) && e.text == u"/FFFFFFFF/+") glyph = &e;
                 const std::array<f32, 3> at = glyph ? glyph->position : std::array<f32, 3>{-1, -1, 0};
                 if (at != pointerShown) {

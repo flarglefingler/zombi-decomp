@@ -617,7 +617,7 @@ int vmCheck() {
 
     // 0x517C30/0x517690/0x517540: a text handle is recycled after deletion, and
     // inserting after the first visible character skips a leading STR escape.
-    str::System strings;
+    LyN::Strings::System strings;
     const i32 first = strings.display(u"/CFF0000/AB", {0.5f, 0.5f, 0}, 0, 0);
     if (first != 0 || !strings.insert(first, 1, u"X") ||
         strings.string(first) != std::optional<std::u16string_view>(u"/CFF0000/AXB"))
@@ -1013,23 +1013,23 @@ int main(int argc, char** argv) {
                                      ": " + textResult.reason);
         u32 textIndex = ~0u;
         std::memcpy(&textIndex, textVm.locals().data(), 4);
-        const auto displayedText = str::system().string(i32(textIndex));
+        const auto displayedText = LyN::Strings::system().string(i32(textIndex));
         if (!displayedText || displayedText->find(u"HI!") == std::u16string_view::npos)
             throw std::runtime_error("shipped LD_Text_Create did not display its UTF-16 argument");
-        const auto& fonts = str::system().sources();
+        const auto& fonts = LyN::Strings::system().sources();
         if (fonts.size() != 17 ||
             std::count_if(fonts.begin(), fonts.end(), [](const auto& source) { return source.has_value(); }) != 4 ||
             !fonts[0] || fonts[0]->width != 512 || fonts[0]->height != 512 ||
             fonts[0]->uv[65][1] <= fonts[0]->uv[65][0])
             throw std::runtime_error("FONTS.mat did not build its four shipped FOD sources");
-        const str::Entry* textEntry = str::system().entry(i32(textIndex));
+        const LyN::Strings::Entry* textEntry = LyN::Strings::system().entry(i32(textIndex));
         if (!textEntry) throw std::runtime_error("shipped LD_Text_Create lost its STR entry");
-        const str::TextLayout textLayout = str::layout(*textEntry, fonts, 1280, 720);
+        const LyN::Strings::TextLayout textLayout = LyN::Strings::layout(*textEntry, fonts, 1280, 720);
         if (textLayout.glyphs.size() != 3 || textLayout.glyphs[0].character != u'H' ||
             textLayout.glyphs[1].character != u'I' || textLayout.glyphs[2].character != u'!' ||
             textLayout.glyphs[0].textureKey != fonts[0]->textureKey || textLayout.glyphs[1].x <= textLayout.glyphs[0].x)
             throw std::runtime_error("shipped FOD glyph layout did not place HI!");
-        str::system().erase(i32(textIndex));
+        LyN::Strings::system().erase(i32(textIndex));
 
         // This isolated fixture started with a Safe House object. The Front Gates
         // script's ao_thunder references are placed objects in that area's world,

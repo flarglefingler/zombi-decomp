@@ -8,7 +8,7 @@
 #include "BigFile/Archive.h"
 #include "Resource/ResourceContainer.h"
 
-namespace str {
+namespace LyN::Strings {
 
 // 0x54EFF0: TEX's optional font data. The PC allocates 256 four-float UV records
 // followed by two scale floats; the texture dimensions are set by 0x518C40.
@@ -26,4 +26,4 @@ GlyphSource parseFontData(const LyN::Resource::Resource& resource);
 std::vector<std::optional<GlyphSource>> materialSources(const LyN::BigFile::Library& library,
                                                         std::span<const u32> submaterials);
 
-}  // namespace str
+}  // namespace LyN::Strings

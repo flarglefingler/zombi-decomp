@@ -2,7 +2,7 @@
 
 #include "K3D/Material.h"
 
-namespace str {
+namespace LyN::Strings {
 
 GlyphSource parseFontData(const LyN::Resource::Resource& resource) {
     resource.expectTag("FOD_");
@@ -63,4 +63,4 @@ std::vector<std::optional<GlyphSource>> materialSources(const LyN::BigFile::Libr
     return sources;
 }
 
-}  // namespace str
+}  // namespace LyN::Strings

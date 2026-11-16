@@ -5,7 +5,7 @@
 
 #include "Strings/StringSystem.h"
 
-namespace str {
+namespace LyN::Strings {
 
 // The CPU half of 0x516350 -> 0x516AB0 -> 0x48E770. Coordinates are pixels in
 // the STR viewport, with its origin at the upper left. UVs retain the TEX/FOD
@@ -29,4 +29,4 @@ struct TextLayout {
 TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>> sources, u32 viewportWidth,
                   u32 viewportHeight);
 
-}  // namespace str
+}  // namespace LyN::Strings

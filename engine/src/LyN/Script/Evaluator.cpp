@@ -134,7 +134,7 @@ std::u16string Evaluator::wideString(Address a) const {
         if (ref != stringRefs_.end() && (ref->second.wide || ref->second.strIndex)) {
             if (ref->second.strIndex) {
                 // STR_StringGet_W's pointer into the slot's text (0x517650)
-                const auto text = str::system().string(*ref->second.strIndex);
+                const auto text = LyN::Strings::system().string(*ref->second.strIndex);
                 if (!text) throw std::runtime_error("SCR STR pointer refers to deleted text");
                 return std::u16string(*text);
             }

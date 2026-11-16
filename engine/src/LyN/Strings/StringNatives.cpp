@@ -15,7 +15,7 @@
 #include "World/WorldNatives.h"
 #include "World/Objects.h"
 
-namespace str {
+namespace LyN::Strings {
 
 i64 STR_DisplayViewport_W(const char16_t* text, const Gear::Vec3* position, i64 option, i64 viewport) {
     // 0x6758F0 -> 0x517C30(-1, text, position, -1, option, 0, -1, viewport): a numbered entry, its time
@@ -149,4 +149,4 @@ void scrRegister(LyN::Script::Registry& r) {
     });
 }
 
-}  // namespace str
+}  // namespace LyN::Strings

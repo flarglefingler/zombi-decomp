@@ -25,10 +25,10 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor*
     // pointer, 0x10198190, is viewport 3's) in its view's rectangle (Renderer::setDisplays).
     // An entry whose time ran out in this frame's count (0x4AAF70) is drawn once more (flag 8), by
     // each display that draws its viewport
-    const auto& entries = str::system().entries();
-    const auto& sources = str::system().sources();
+    const auto& entries = LyN::Strings::system().entries();
+    const auto& sources = LyN::Strings::system().sources();
     if (!assets || sources.empty()) return;
-    std::vector<const str::Entry*> selected;
+    std::vector<const LyN::Strings::Entry*> selected;
     for (const auto& e : entries)
         if ((e.displayed || e.expiring) && e.viewport == viewport && !e.threeD) selected.push_back(&e);
     if (selected.empty()) return;
@@ -58,9 +58,9 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor*
     [enc setScissorRect:(MTLScissorRect){left, top, right - left, bottom - top}];
     [enc setRenderPipelineState:strPipeline];
     [enc setFragmentSamplerState:clampSampler atIndex:0];
-    for (const str::Entry* entry : selected) {
-        const str::TextLayout laid = str::layout(*entry, sources, w, h);
-        for (const str::GlyphQuad& q : laid.glyphs) {
+    for (const LyN::Strings::Entry* entry : selected) {
+        const LyN::Strings::TextLayout laid = LyN::Strings::layout(*entry, sources, w, h);
+        for (const LyN::Strings::GlyphQuad& q : laid.glyphs) {
             id<MTLTexture> tex = rawTexture(q.textureKey, *assets);
             if (!tex || q.width <= 0 || q.height <= 0) continue;
 

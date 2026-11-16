@@ -1483,10 +1483,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         if (!fontBytes) throw Gear::LoadError("STR test: FONTS.mat missing");
         const std::vector<u32> submaterials = LyN::K3D::parseMaterialList(LyN::Resource::Resource(*fontBytes));
         static const int fontIdentity = 0;
-        str::system().selectMaterial(&fontIdentity, str::materialSources(library, submaterials));
+        LyN::Strings::system().selectMaterial(&fontIdentity, LyN::Strings::materialSources(library, submaterials));
         std::u16string wide;
         for (unsigned char c : strTest) wide.push_back(char16_t(c));
-        str::system().display(wide, {0.5f, 0.5f, 0}, 0, std::bit_cast<u32>(-1.0f));  // (a negative time stays)
+        LyN::Strings::system().display(wide, {0.5f, 0.5f, 0}, 0, std::bit_cast<u32>(-1.0f));  // (a negative time stays)
     }
 
     vfx::ParticleWorld particles(scene, assets);

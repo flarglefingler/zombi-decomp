@@ -12,7 +12,7 @@
 
 // LyN's STR text store, separate from FIRe. ZOMBI.exe 0x517590/0x517C30 allocate and
 // display numbered UTF-16 strings; 0x517690 inserts text; 0x517540 releases a number.
-namespace str {
+namespace LyN::Strings {
 
 struct Entry {
     std::u16string text;
@@ -69,4 +69,4 @@ private:
 
 System& system();
 
-}  // namespace str
+}  // namespace LyN::Strings

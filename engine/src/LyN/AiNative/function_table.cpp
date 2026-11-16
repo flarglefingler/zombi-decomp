@@ -108,9 +108,9 @@ AIFunctionTable build() {
     t.VIS_InstanceColorSet = LyN::K3D::VIS_InstanceColorSet;
     t.VIS_InstanceExtraSet = LyN::K3D::VIS_InstanceExtraSet;
     t.VIS_MaterialGet = LyN::K3D::VIS_MaterialGet;
-    t.STR_DisplayViewport_W = str::STR_DisplayViewport_W;
-    t.STR_InsText_W = str::STR_InsText_W;
-    t.STR_MaterialSet = str::STR_MaterialSet;
+    t.STR_DisplayViewport_W = LyN::Strings::STR_DisplayViewport_W;
+    t.STR_InsText_W = LyN::Strings::STR_InsText_W;
+    t.STR_MaterialSet = LyN::Strings::STR_MaterialSet;
     t.MAT_SubCountGet = LyN::K3D::MAT_SubCountGet;
 
     t.MATANIM_CreateInstanceAnim = LyN::K3D::MATANIM_CreateInstanceAnim;
