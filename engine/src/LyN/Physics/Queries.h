@@ -22,9 +22,9 @@ class Objects;
 // sweeps (vt+0x94) are the library's casts on MOTION's world (MotionLibrary/Queries/world_query.h,
 // docs/formats/motion_library.md 9), queued in their context and run when the context's queries
 // are run (vt+0xFC), as in the exe; each library hit becomes the engine's (0x7348A0).
-namespace physics {
+namespace LyN::Physics {
 
-class Queries final : public Interface {
+class Queries final : public ::physics::Interface {
 public:
     Queries();
     ~Queries();
@@ -33,43 +33,46 @@ public:
     // none)
     void setObjects(LyN::World::Objects* objects) { objects_ = objects; }
 
-    World* worldGet(i32 index) override;
+    ::physics::World* worldGet(i32 index) override;
 
     // vt+0x2C (0x645300): a run-time MOTION component's entity (motion::PhysicsEntity) when the
     // manager made it; without one (no manager: the tools that don't run MOTION), [I] its bodies,
     // a bone-linked one at its bone as the capsule sweep sees it, the others at the object, with
     // no collision to switch (docs/deviations.md T37); none for another modifier
-    Entity* entityGet(MDF* motion) override;
+    ::physics::Entity* entityGet(MDF* motion) override;
 
     // vt+0x5C / +0x70: a point-to-point joint between two MOTION bodies (motion::Joint), its release
-    Joint* pointToPointCreate(const char* name, Body* a, Body* b, const Gear::Vec3* anchorA,
-                              const Gear::Vec3* anchorB) override;
-    void jointRelease(Joint* joint) override;
-    Result* castRayWorld(i32 context, World* world, Ray* ray, i32 maxHits, QueryParams* params) override;
-    Result* castSphereSweepWorld(i32 context, World* world, SphereSweep* sweep, i32 maxHits,
-                                 QueryParams* params) override;
-    Result* castCapsuleSweepWorld(i32 context, World* world, CapsuleSweep* sweep, i32 maxHits,
-                                  QueryParams* params) override;
-    Result* overlapSphereWorld(i32 context, World* world, Sphere* sphere, i32 maxHits, QueryParams* params) override;
-    Sphere* sphereNew() override;
-    void sphereRelease(Sphere* sphere) override;
+    ::physics::Joint* pointToPointCreate(const char* name, ::physics::Body* a, ::physics::Body* b,
+                                         const Gear::Vec3* anchorA, const Gear::Vec3* anchorB) override;
+    void jointRelease(::physics::Joint* joint) override;
+    ::physics::Result* castRayWorld(i32 context, ::physics::World* world, ::physics::Ray* ray, i32 maxHits,
+                                    ::physics::QueryParams* params) override;
+    ::physics::Result* castSphereSweepWorld(i32 context, ::physics::World* world, ::physics::SphereSweep* sweep,
+                                            i32 maxHits, ::physics::QueryParams* params) override;
+    ::physics::Result* castCapsuleSweepWorld(i32 context, ::physics::World* world, ::physics::CapsuleSweep* sweep,
+                                             i32 maxHits, ::physics::QueryParams* params) override;
+    ::physics::Result* overlapSphereWorld(i32 context, ::physics::World* world, ::physics::Sphere* sphere, i32 maxHits,
+                                          ::physics::QueryParams* params) override;
+    ::physics::Sphere* sphereNew() override;
+    void sphereRelease(::physics::Sphere* sphere) override;
 
     // vt+0xB4 (0x732F30) / vt+0xB0 (0x732DB0): a box against a world / against some bodies, like the
     // sphere's (the library's box overlaps, MotionLibrary/Queries/world_overlaps.cpp); vt+0xEC / +0xF0 the box
-    Result* overlapBoxWorld(i32 context, World* world, Box* box, i32 maxHits, QueryParams* params) override;
-    Result* overlapBoxBodies(i32 context, Body* const* bodies, u32 bodyCount, Box* box, i32 maxHits,
-                             QueryParams* params) override;
-    Box* boxNew() override;
-    void boxRelease(Box* box) override;
-    void resultRelease(Result* result) override;
-    Ray* rayNew() override;
-    void rayRelease(Ray* ray) override;
-    SphereSweep* sphereSweepNew() override;
-    void sphereSweepRelease(SphereSweep* sweep) override;
-    CapsuleSweep* capsuleSweepNew() override;
-    void capsuleSweepRelease(CapsuleSweep* sweep) override;
-    QueryParams* queryParamsNew() override;
-    void queryParamsRelease(QueryParams* params) override;
+    ::physics::Result* overlapBoxWorld(i32 context, ::physics::World* world, ::physics::Box* box, i32 maxHits,
+                                       ::physics::QueryParams* params) override;
+    ::physics::Result* overlapBoxBodies(i32 context, ::physics::Body* const* bodies, u32 bodyCount, ::physics::Box* box,
+                                        i32 maxHits, ::physics::QueryParams* params) override;
+    ::physics::Box* boxNew() override;
+    void boxRelease(::physics::Box* box) override;
+    void resultRelease(::physics::Result* result) override;
+    ::physics::Ray* rayNew() override;
+    void rayRelease(::physics::Ray* ray) override;
+    ::physics::SphereSweep* sphereSweepNew() override;
+    void sphereSweepRelease(::physics::SphereSweep* sweep) override;
+    ::physics::CapsuleSweep* capsuleSweepNew() override;
+    void capsuleSweepRelease(::physics::CapsuleSweep* sweep) override;
+    ::physics::QueryParams* queryParamsNew() override;
+    void queryParamsRelease(::physics::QueryParams* params) override;
     void queriesRun(i32 context) override;
 
     // vt+0x10C (0x645530): the MOTION manager's RagdollMaxCount (5); [I] 0 without one (the tools
@@ -81,9 +84,9 @@ public:
     bool ballisticVelocityGet(f32 speed, Gear::Vec3 from, Gear::Vec3 to, f32 gravity, Gear::Vec3* out) const override;
 
     // The world's vt+0x2C, +0xC and +0x10: its gravity and the disabled pairs (motion::PhysicsWorld)
-    void worldGravityGet(World* world, Gear::Vec3* out) override;
-    void worldCollisionsOff(World* world, Entity* a, Entity* b, bool flag) override;
-    void worldBodyCollisionsOff(World* world, Body* a, Entity* b, bool flag) override;
+    void worldGravityGet(::physics::World* world, Gear::Vec3* out) override;
+    void worldCollisionsOff(::physics::World* world, ::physics::Entity* a, ::physics::Entity* b, bool flag) override;
+    void worldBodyCollisionsOff(::physics::World* world, ::physics::Body* a, ::physics::Entity* b, bool flag) override;
 
 private:
     struct RayImplementation;
@@ -117,4 +120,4 @@ private:
     std::vector<Cast> queued_;
 };
 
-}  // namespace physics
+}  // namespace LyN::Physics

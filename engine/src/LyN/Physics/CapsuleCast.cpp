@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace physics {
+namespace LyN::Physics {
 
 namespace {
 
@@ -98,4 +98,4 @@ bool raySegment(Gear::Vec3 origin, Gear::Vec3 delta, Gear::Vec3 q0, Gear::Vec3 q
     return contact(best);
 }
 
-}  // namespace physics
+}  // namespace LyN::Physics

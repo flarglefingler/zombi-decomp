@@ -55,7 +55,7 @@ void expect(const char* what, bool ok) {
 
 int motionIgnoreCheck() {
     LyN::Motion::Physics physics;
-    physics::Queries queries;
+    LyN::Physics::Queries queries;
     physics.queries = &queries;
     LyN::Motion::Physics::setInstance(&physics);
     LyN::Motion::PhysicsWorld& world = physics.world(0);

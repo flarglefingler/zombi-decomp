@@ -808,7 +808,7 @@ private:
     bool generatorDone_ = false;   // generatorDoneSet
     std::vector<std::tuple<i32, std::string, u32>> sequencersDone_;  // sequencerDoneSet
     bool continueOk_ = false;
-    physics::Queries physics_;
+    LyN::Physics::Queries physics_;
     LyN::Sound::SlibAi slibAi_;
     LyN::Sound::SnkInterface snk_;
     LyN::Sound::SnfInterface snf_;

@@ -6,7 +6,7 @@
 // library's ray against an entity, physics::Interface vt+0x80 with the flags' 0x2, the hits from
 // inside and the exits, isn't transcribed; the queries' casts are the library's,
 // MotionLibrary/Queries/world_query.h). Distances in float.
-namespace physics {
+namespace LyN::Physics {
 
 struct CapsuleContact {
     f32 time = 0;           // along the ray, 0..1
@@ -23,4 +23,4 @@ f32 segmentSegment(Gear::Vec3 p0, Gear::Vec3 p1, Gear::Vec3 q0, Gear::Vec3 q1, G
 // point to it.
 bool raySegment(Gear::Vec3 origin, Gear::Vec3 delta, Gear::Vec3 q0, Gear::Vec3 q1, f32 reach, CapsuleContact& out);
 
-}  // namespace physics
+}  // namespace LyN::Physics

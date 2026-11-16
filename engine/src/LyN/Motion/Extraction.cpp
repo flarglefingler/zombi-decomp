@@ -75,8 +75,8 @@ bool bodyRayHit(PhysicsBody& b, Gear::Vec3 origin, Gear::Vec3 delta, Gear::Vec3&
             continue;
         }
 
-        physics::CapsuleContact k;
-        if (!physics::raySegment(origin, delta, q0, q1, reach, k)) continue;
+        LyN::Physics::CapsuleContact k;
+        if (!LyN::Physics::raySegment(origin, delta, q0, q1, reach, k)) continue;
         hit = k.onCapsule;
         any = true;
     }

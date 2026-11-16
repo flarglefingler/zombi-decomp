@@ -33,7 +33,7 @@ public:
 
 private:
     LyN::Motion::Physics physics_;
-    physics::Queries queries_;
+    LyN::Physics::Queries queries_;
     navigation::Implementation navigation_;
     navigation::EditorImplementation editor_{navigation_};
     LyN::Motion::Physics* previous_ = nullptr;
